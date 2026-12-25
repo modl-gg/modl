@@ -334,7 +334,7 @@ class DatabaseMoveServiceTest {
         assertThat(maintenance.active(MaintenanceKind.DATABASE_MOVE)).isFalse();
         assertThat(writesAdmitted()).isTrue();
         verify(restart, never()).restart();
-        verify(auditor).recordStaffAction(eq(server), eq(OWNER), contains("failed"));
+        verify(auditor, timeout(SETTLED.toMillis())).recordStaffAction(eq(server), eq(OWNER), contains("failed"));
         assertThat(live.dsl().fetchCount(DATABASE_DEPARTURE)).as("a mark left by an earlier attempt is removed").isZero();
     }
 

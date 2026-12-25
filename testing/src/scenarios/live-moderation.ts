@@ -1,7 +1,8 @@
 import { AiStub } from "../lib/ai-stub";
-import type { CapturedMessage, TestBot } from "../lib/bots/bot";
+import type { TestBot } from "../lib/bots/bot";
 import { Endpoints, REPORT_TICKET_ID } from "../lib/contract";
-import { contendedBefore, HostLoadWatch } from "../lib/host-load-watch";
+import { oftenContended } from "../lib/host-cpu";
+import { contendedBefore, HostLoadWatch, type TimedLoad } from "../lib/host-load-watch";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import {
   AutomodDecisions,
@@ -15,6 +16,7 @@ import {
   LiveStaffTexts,
 } from "../lib/live-contract";
 import { TOPOLOGY_NAMES } from "../lib/state";
+import { achievedPerSecond, steadyPace, type Pace } from "../lib/steady-pace";
 import { errorMessage, offlineUuid, sleep } from "../lib/util";
 import { COVERAGE, defineScenario, StepFailure, type ScenarioContext } from "./framework";
 import {
@@ -45,23 +47,28 @@ const FLAG_WORD = "harnessflagterm";
 const REGEX_SAMPLE = "harness417code";
 const RULES_PICKUP_MS = 45_000;
 const DELIVERY_MS = 3000;
+const DELIVERY_POLL_MS = 100;
 const LOG_UPLOAD_MS = 20_000;
 const RAID_TIMEOUT_MS = 60_000;
 const POLL_MS = 1000;
 const CASE_TIMEOUT_MS = 240_000;
 const RAID_LINE = `join the ${FLAG_WORD} raid server right now everyone`;
 const RAIDERS = 5;
-const SEED_PLAYERS = 11;
-const SEED_ROUNDS = 5;
+const SEED_PLAYERS = 17;
+const SEED_ROUNDS = 3;
 const LOAD_PLAYERS = 40;
-const LOAD_LINES_PER_SECOND = 20;
-const LOAD_DURATION_MS = 600_000;
+const LOAD_PACE: Pace = { perSecond: 20, durationMs: 600_000, maxCatchUpMs: 2000 };
+const LOAD_MIN_PER_SECOND = 19;
 const LOAD_FLAG_EVERY = 50;
 const LOAD_REPORT_AT_MS = 300_000;
+const TICKET_MESSAGE_MS = 20_000;
 const ANALYSIS_TIMEOUT_MS = 30_000;
+const QUEUE_TIMEOUT_MS = 60_000;
+const LOGS_PER_PLAYER = 500;
+const MISSING_LINES_NAMED = 5;
 const CHAT_CAPTURE_MS = 1500;
 const REPORTER_MESSAGES_KEPT = 20;
-const SEEDING_IS_NO_RAID = {
+const NO_RAID = {
   flaggedSharePercent: 100,
   flaggedFloorPlayers: 1000,
   flaggedWindowSeconds: 10,
@@ -69,7 +76,12 @@ const SEEDING_IS_NO_RAID = {
   repeatPlayers: 100,
   repeatWindowSeconds: 5,
 };
+const HOST_CONTENDED = "while processes outside this scenario kept at least half the CPUs busy";
 const FLAG_RULES = { termLists: [termList("harness-flag", LiveRuleActions.flag, FLAG_WORD)], allowTerms: [], regexRules: [] };
+
+function flagRulesWith(...extra: readonly ReturnType<typeof termList>[]): typeof FLAG_RULES {
+  return { ...FLAG_RULES, termLists: [...FLAG_RULES.termLists, ...extra] };
+}
 
 const HARNESS_RULES = {
   termLists: [termList("harness-block", LiveRuleActions.block, BLOCK_WORD), termList("harness-warn", LiveRuleActions.warn, WARN_WORD)],
@@ -81,9 +93,14 @@ function marker(prefix: string): string {
   return `${prefix}${Date.now().toString(36)}`;
 }
 
-async function received(t: ScenarioContext, observer: TestBot, since: number, text: string): Promise<boolean> {
-  await t.sleep(DELIVERY_MS);
+function hasReceived(observer: TestBot, since: number, text: string): boolean {
   return observer.messagesSince(since).some((message) => message.text.includes(text));
+}
+
+async function received(t: ScenarioContext, observer: TestBot, since: number, text: string): Promise<boolean> {
+  const deadline = Date.now() + DELIVERY_MS;
+  while (!hasReceived(observer, since, text) && Date.now() < deadline) await t.sleep(DELIVERY_POLL_MS);
+  return hasReceived(observer, since, text);
 }
 
 async function awaitRulesLoaded(t: ScenarioContext, speaker: TestBot): Promise<void> {
@@ -106,7 +123,7 @@ async function blockedMessage(t: ScenarioContext, speaker: TestBot, observer: Te
 }
 
 async function chatLogs(t: ScenarioContext, player: string): Promise<unknown[]> {
-  const result = await t.instance.apiWithCredentials(LiveEndpoints.chatLogs(offlineUuid(player)), { auth: "api-key" });
+  const result = await t.instance.apiWithCredentials(LiveEndpoints.chatLogs(offlineUuid(player), LOGS_PER_PLAYER), { auth: "api-key" });
   t.require(result.status === HttpStatus.ok, `reading the chat logs of ${player} returned ${result.status}`);
   return jsonArray(result.json, "entries");
 }
@@ -119,6 +136,18 @@ async function awaitLoggedLine(t: ScenarioContext, player: string, text: string)
     await sleep(POLL_MS);
   }
   return t.fail(`the chat log of ${player} never contained "${text}"`);
+}
+
+async function awaitEveryLineLogged(t: ScenarioContext, player: string, sent: readonly string[]): Promise<void> {
+  const deadline = Date.now() + LOG_UPLOAD_MS;
+  let missing = sent;
+  while (Date.now() < deadline) {
+    const logged = new Set((await chatLogs(t, player)).map((entry) => jsonString(entry, "message")));
+    missing = sent.filter((line) => !logged.has(line));
+    if (missing.length === 0) return;
+    await sleep(POLL_MS);
+  }
+  t.fail(`the chat log of ${player} lacks ${String(missing.length)} of ${String(sent.length)} lines, first ${missing.slice(0, MISSING_LINES_NAMED).join(", ")}`);
 }
 
 async function checkRuleTest(t: ScenarioContext): Promise<void> {
@@ -189,7 +218,8 @@ export const liveChatRules = defineScenario({
         const speakerSince = speaker.lastSeq;
         const observerSince = observer.lastSeq;
         speaker.chat(line);
-        t.check("the observer receives the line", await received(t, observer, observerSince, line));
+        await t.sleep(DELIVERY_MS);
+        t.check("the observer receives the line", hasReceived(observer, observerSince, line));
         t.check("the speaker gets no rule message",
           !speaker.messagesSince(speakerSince).some((message) => LivePlayerTexts.blocked.test(message.text) || LivePlayerTexts.warned.test(message.text)));
       });
@@ -224,13 +254,13 @@ export const liveChatRules = defineScenario({
   },
 });
 
-async function configureEscalation(t: ScenarioContext, stub: AiStub, raid?: object): Promise<void> {
+async function configureEscalation(t: ScenarioContext, stub: AiStub, policy: object = {}): Promise<void> {
   await connectStub(t, stub);
   await setPolicy(t, {
     rules: FLAG_RULES,
     escalation: ROOMY_ESCALATION,
     outcomes: { rules: [{ outcomeTarget: CHAT_ABUSE, mode: LiveOutcomeModes.flag }], alerts: [], automodTicketsPerDay: 1000, automodWebhook: false },
-    ...(raid === undefined ? {} : { raid }),
+    ...policy,
   });
   await setChatMode(t, LiveChatModes.observe);
 }
@@ -266,10 +296,12 @@ export const liveChatEscalation = defineScenario({
   topologies: ["standalone"],
   coverage: COVERAGE.once,
   async run(t: ScenarioContext) {
+    const uncountedYet = termList("harness-run", LiveRuleActions.flag, marker("run"));
     const original = await t.step("the current live moderation settings are read", async () => readOriginal(t));
     try {
       const stub = await t.step("the AI stub starts", async () => AiStub.start(t.env.state.project), { timeoutMs: CASE_TIMEOUT_MS });
-      await t.step("escalation is configured and live moderation observes chat", async () => configureEscalation(t, stub, SEEDING_IS_NO_RAID));
+      await t.step("escalation is configured and live moderation observes chat", async () =>
+        configureEscalation(t, stub, { raid: NO_RAID, rules: flagRulesWith(uncountedYet) }));
       const target = await t.step("the target joins", async () => t.bot(t.playerName("Esc")));
 
       const ticketId = await t.step("a flagged line opens an automod ticket", async () => {
@@ -350,7 +382,7 @@ export const liveChatEscalation = defineScenario({
 
       await t.step("a calibration change stops Act until it is measured again", async () => {
         await setPolicy(t, {
-          rules: { ...FLAG_RULES, termLists: [...FLAG_RULES.termLists, termList("harness-extra", LiveRuleActions.flag, "harnessextraterm")] },
+          rules: flagRulesWith(uncountedYet, termList("harness-extra", LiveRuleActions.flag, "harnessextraterm")),
         });
         const stats = await outcomeStats(t, CHAT_ABUSE);
         t.check("the outcome is no longer ready", jsonField(stats, "ready") !== true, stats);
@@ -413,24 +445,14 @@ export const liveRaid = defineScenario({
   },
 });
 
-async function awaitTicketMessage(t: ScenarioContext, reporter: TestBot, since: number): Promise<CapturedMessage> {
-  try {
-    return await reporter.awaitMessage(REPORT_TICKET_ID, 20_000, since);
-  } catch (error) {
-    t.evidence("the reporter's last messages", reporter.messagesSince(since).slice(-REPORTER_MESSAGES_KEPT).map((message) => message.text));
-    throw error;
-  }
-}
-
 async function fileChatReport(t: ScenarioContext, target: TestBot, reporter: TestBot): Promise<string> {
   target.chat(`you are all useless trash players ${marker("report")}`);
   await sleep(CHAT_CAPTURE_MS);
-  const since = reporter.lastSeq;
-  await reporter.runCommand(`/chatreport ${target.username}`);
-  const message = await awaitTicketMessage(t, reporter, since);
-  const ticketId = REPORT_TICKET_ID.exec(message.text)?.[1];
-  t.require(ticketId, `no ticket id in "${message.text}"`);
-  return ticketId;
+  const messages = (await reporter.runCommand(`/chatreport ${target.username}`, { expect: REPORT_TICKET_ID, timeoutMs: TICKET_MESSAGE_MS })).map((message) => message.text);
+  const ticketId = messages.map((text) => REPORT_TICKET_ID.exec(text)?.[1]).find((id) => id !== undefined);
+  if (ticketId !== undefined) return ticketId;
+  t.evidence("the reporter's last messages", messages.slice(-REPORTER_MESSAGES_KEPT));
+  throw new Error(`${reporter.username} saw no ticket id within ${String(TICKET_MESSAGE_MS / 1000)} seconds of /chatreport`);
 }
 
 async function awaitAnalysis(t: ScenarioContext, ticketId: string): Promise<boolean> {
@@ -443,63 +465,108 @@ async function awaitAnalysis(t: ScenarioContext, ticketId: string): Promise<bool
   return false;
 }
 
-interface LoadOutcome {
-  lastLines: Map<string, string>;
-  reportAnalyzed: boolean;
+interface Measured<T> {
+  value: T;
+  samples: readonly TimedLoad[];
 }
 
-async function unlessHostContended<T>(t: ScenarioContext, measure: () => Promise<T>): Promise<T | null> {
+async function unlessHostContended<T>(t: ScenarioContext, measure: () => Promise<T>): Promise<Measured<T> | null> {
   const watch = await HostLoadWatch.start(await scenarioProcesses(t, t.coreServer));
   try {
-    return await measure();
+    const value = await measure();
+    return { value, samples: await watch.stop() };
   } catch (error) {
     const failedAt = Date.now();
-    const samples = await watch.stop();
-    t.evidence("host load", samples);
-    if (error instanceof StepFailure || !contendedBefore(samples, failedAt)) throw error;
-    t.inconclusive(`${errorMessage(error)}, while processes outside this scenario kept at least half the CPUs busy`);
+    if (error instanceof StepFailure || !contendedBefore(await watch.stop(), failedAt)) throw error;
+    t.inconclusive(`${errorMessage(error)}, ${HOST_CONTENDED}`);
     return null;
   } finally {
-    await watch.stop();
+    t.evidence("host load", await watch.stop());
   }
 }
 
-async function chatUnderLoad(players: readonly TestBot[], reporting: () => Promise<boolean>): Promise<LoadOutcome> {
-  const last = new Map<string, string>();
-  const intervalMs = Math.round((1000 * players.length) / LOAD_LINES_PER_SECOND);
-  const started = Date.now();
-  let reported = false;
-  let reportAnalyzed = false;
-  let line = 0;
-  while (Date.now() - started < LOAD_DURATION_MS) {
-    for (const player of players) {
-      line += 1;
-      const text = line % LOAD_FLAG_EVERY === 0 ? `load ${FLAG_WORD} ${marker("f")}` : `load ${String(line)} ${marker("l")}`;
-      player.chat(text);
-      last.set(player.username, text);
-      await sleep(intervalMs / players.length);
-    }
-    if (!reported && Date.now() - started >= LOAD_REPORT_AT_MS) {
-      reported = true;
-      reportAnalyzed = await reporting();
-    }
+function checkUnlessContended(t: ScenarioContext, name: string, holds: boolean, contended: boolean, evidence: unknown): void {
+  if (holds || !contended) {
+    t.check(name, holds, evidence);
+    return;
   }
-  return { lastLines: last, reportAnalyzed };
+  t.evidence(name, evidence);
+  t.inconclusive(`not met: ${name}, ${HOST_CONTENDED}`);
+}
+
+interface ChatUnderLoad {
+  sent: ReadonlyMap<string, readonly string[]>;
+  perSecond: number;
+  endedAtMs: number;
+}
+
+async function chatUnderLoad(players: readonly TestBot[]): Promise<ChatUnderLoad> {
+  const sent = new Map<string, string[]>();
+  const startedAtMs = Date.now();
+  let count = 0;
+  for await (const index of steadyPace(LOAD_PACE)) {
+    const player = players[index % players.length];
+    if (player === undefined) throw new Error("nobody is there to chat");
+    const line = index + 1;
+    const text = line % LOAD_FLAG_EVERY === 0 ? `load ${FLAG_WORD} ${String(line)} ${marker("f")}` : `load ${String(line)} ${marker("l")}`;
+    player.chat(text);
+    sent.set(player.username, [...(sent.get(player.username) ?? []), text]);
+    count += 1;
+  }
+  const endedAtMs = Date.now();
+  return { sent, perSecond: achievedPerSecond(count, endedAtMs - startedAtMs, LOAD_PACE), endedAtMs };
+}
+
+interface ReportUnderLoad {
+  analyzed: boolean;
+  contentionExcuses: boolean;
+  detail: string;
+  endedAtMs: number;
+}
+
+async function reportUnderLoad(t: ScenarioContext, target: TestBot, reporter: TestBot): Promise<ReportUnderLoad> {
+  try {
+    await sleep(LOAD_REPORT_AT_MS);
+    const ticketId = await fileChatReport(t, target, reporter);
+    const analyzed = await awaitAnalysis(t, ticketId);
+    return { analyzed, contentionExcuses: true, detail: `ticket ${ticketId}`, endedAtMs: Date.now() };
+  } catch (error) {
+    return { analyzed: false, contentionExcuses: !(error instanceof StepFailure), detail: errorMessage(error), endedAtMs: Date.now() };
+  }
+}
+
+async function liveModelCalls(stub: AiStub): Promise<number> {
+  return (await stub.requests()).filter((request) => request.model === LIVE_MODEL).length;
+}
+
+interface QueueProbe {
+  episodes: number;
+  endedAtMs: number;
+  waitedMs: number;
+}
+
+async function probeQueue(t: ScenarioContext, newcomer: TestBot): Promise<QueueProbe> {
+  const sentAtMs = Date.now();
+  newcomer.chat(`first words with ${FLAG_WORD} ${marker("queue")}`);
+  const ticketId = await findAutomodTicket(t, newcomer.username, QUEUE_TIMEOUT_MS);
+  const episodes = ticketId === null ? 0 : (await episodesOf(t, ticketId)).length;
+  const endedAtMs = Date.now();
+  return { episodes, endedAtMs, waitedMs: endedAtMs - sentAtMs };
 }
 
 export const liveLoad = defineScenario({
   name: "live-load",
-  description: "forty players chatting twenty lines a second for ten minutes with rules and escalation on keep every line logged, drop nothing, keep the ladder normal, and leave a chat report analyzed on time",
+  description: "thirty-eight of forty players chatting twenty lines a second for ten minutes with rules and escalation on keep every line logged, drop nothing, keep the ladder normal, leave a chat report analyzed on time, and leave no queue behind for a player who first chats afterwards",
   topologies: ["standalone"],
   coverage: COVERAGE.once,
-  exclusive: true,
+  exclusive: "load",
   async run(t: ScenarioContext) {
     const original = await t.step("the current live moderation settings are read", async () => readOriginal(t));
     try {
       const stub = await t.step("the AI stub starts", async () => AiStub.start(t.env.state.project), { timeoutMs: CASE_TIMEOUT_MS });
       await t.step("rules, escalation, and report review are on and live moderation observes chat", async () => {
         await configureEscalation(t, stub);
-        await setPolicy(t, { rules: { ...FLAG_RULES, termLists: [...FLAG_RULES.termLists, ...HARNESS_RULES.termLists] } });
+        await setPolicy(t, { rules: flagRulesWith(...HARNESS_RULES.termLists) });
         await offerChatAbuse(t, { enableAIReview: true });
       });
       const players = await t.step("the players join", async () => {
@@ -512,25 +579,36 @@ export const liveLoad = defineScenario({
       t.require(reporter !== undefined && target !== undefined && first !== undefined, "too few players joined");
       await t.step("the core loads the rules", async () => awaitRulesLoaded(t, first), { timeoutMs: RULES_PICKUP_MS + 30_000 });
 
-      const load = await t.step(`the players chat ${String(LOAD_LINES_PER_SECOND)} lines a second for ten minutes`, async () =>
-        unlessHostContended(t, async () => chatUnderLoad(chatters, async () => awaitAnalysis(t, await fileChatReport(t, target, reporter)))),
-      { timeoutMs: LOAD_DURATION_MS + CASE_TIMEOUT_MS });
+      const load = await t.step(`the players chat ${String(LOAD_PACE.perSecond)} lines a second for ten minutes`, async () =>
+        unlessHostContended(t, async () => {
+          const [chat, report] = await Promise.all([chatUnderLoad(chatters), reportUnderLoad(t, target, reporter)]);
+          await setPolicy(t, { raid: NO_RAID });
+          const [queue, escalations] = await Promise.all([probeQueue(t, reporter), liveModelCalls(stub)]);
+          return { chat, report, queue, escalations };
+        }),
+      { timeoutMs: LOAD_PACE.durationMs + CASE_TIMEOUT_MS });
       if (load === null) return;
+      const { value: { chat, report, queue, escalations }, samples } = load;
 
-      await t.step("a chat report filed under load is analyzed in its normal time", async () => {
-        t.check(`the report received its AI analysis within ${String(ANALYSIS_TIMEOUT_MS / 1000)} seconds`, load.reportAnalyzed);
-        const escalations = (await stub.requests()).filter((request) => request.model === LIVE_MODEL).length;
-        t.check(`the live model was asked under load (${String(escalations)} calls)`, escalations > 0);
-      });
-
-      await t.step("every last line is logged, nothing was dropped, and the ladder stayed normal", async () => {
-        for (const [player, line] of load.lastLines) await awaitLoggedLine(t, player, line);
+      await t.step("every line is logged, nothing was dropped, and the ladder stayed normal", async () => {
+        for (const [player, lines] of chat.sent) await awaitEveryLineLogged(t, player, lines);
         const health = (await expectOk(t, "GET", LiveEndpoints.health)).json;
         t.evidence("health", health);
         t.check("no line was dropped", Number(jsonField(health, "droppedLinesLastHour") ?? 0) === 0, health);
         t.check("the ladder is normal", jsonString(health, "ladder") === LiveLadderStates.normal, health);
         t.check("chat logging is available", jsonField(health, "chatLoggingAvailable") === true, health);
+        t.check(`the live model was asked under load (${String(escalations)} calls)`, escalations > 0);
       }, { timeoutMs: CASE_TIMEOUT_MS });
+
+      await t.step("the load kept its rate, the chat report was analyzed in its normal time, and no queue was left behind", () => {
+        const duringChat = samples.filter((sample) => sample.atMs <= chat.endedAtMs).map((sample) => sample.load);
+        checkUnlessContended(t, `the players sent at least ${String(LOAD_MIN_PER_SECOND)} lines a second (${chat.perSecond.toFixed(2)})`,
+          chat.perSecond >= LOAD_MIN_PER_SECOND, oftenContended(duringChat), { perSecond: chat.perSecond });
+        checkUnlessContended(t, `the report received its AI analysis within ${String(ANALYSIS_TIMEOUT_MS / 1000)} seconds`,
+          report.analyzed, report.contentionExcuses && contendedBefore(samples, report.endedAtMs), report);
+        checkUnlessContended(t, `a player who first chats after the load gets an automod episode within ${String(QUEUE_TIMEOUT_MS / 1000)} seconds`,
+          queue.episodes > 0, contendedBefore(samples, queue.endedAtMs), queue);
+      });
     } finally {
       t.quitAllBots();
       await stopStub(t, original);

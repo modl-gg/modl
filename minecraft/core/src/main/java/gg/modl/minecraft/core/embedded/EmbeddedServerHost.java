@@ -34,7 +34,7 @@ public final class EmbeddedServerHost {
     private static final long RECOMMENDED_MAX_HEAP_BYTES = 2L * 1024 * 1024 * 1024;
     private static final long BYTES_PER_MEBIBYTE = 1024L * 1024;
     private static final int INTERNAL_KEY_BYTES = 32;
-    private static final long PORT_RELEASE_WAIT_MILLIS = 10_000;
+    static final long PORT_RELEASE_WAIT_MILLIS = 10_000;
 
     private final EmbeddedSettings settings;
     private final EmbeddedServerPaths paths;
@@ -46,6 +46,8 @@ public final class EmbeddedServerHost {
     private final String internalApiKey;
     @Builder.Default
     private final Map<String, String> forwardedSwitches = Collections.emptyMap();
+    @Builder.Default
+    private final long portReleaseWaitMillis = PORT_RELEASE_WAIT_MILLIS;
     private final LongSupplier nanoClock;
     private final StartupProgress progress;
     private final LockHeartbeat heartbeat;
@@ -87,7 +89,7 @@ public final class EmbeddedServerHost {
         EmbeddedServerLock lock = lock(started);
         try {
             progress.advance();
-            PortProbe.awaitAvailable(settings.bind(), configPath, PORT_RELEASE_WAIT_MILLIS);
+            PortProbe.awaitAvailable(settings.bind(), configPath, portReleaseWaitMillis);
             return startPlanned(plan(), lock, started);
         } catch (Throwable failure) {
             lock.close();
@@ -160,7 +162,7 @@ public final class EmbeddedServerHost {
         }
         PayloadPlan fallback = plan();
         logger.warning(failed.describe() + " did not start (" + reason + "). Returning to " + fallback.describe() + ".");
-        PortProbe.awaitAvailable(settings.bind(), configPath, PORT_RELEASE_WAIT_MILLIS);
+        PortProbe.awaitAvailable(settings.bind(), configPath, portReleaseWaitMillis);
         return startPlanned(fallback, lock, started);
     }
 

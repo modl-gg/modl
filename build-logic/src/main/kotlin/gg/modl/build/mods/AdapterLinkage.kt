@@ -1,6 +1,7 @@
 package gg.modl.build.mods
 
 import gg.modl.build.ModlArtifacts
+import gg.modl.build.PayloadPinNormalization
 import gg.modl.build.VerifyPlatformLinkage
 import gg.modl.build.modlArtifact
 import org.gradle.api.Action
@@ -60,6 +61,7 @@ class AdapterLinkage private constructor(
                 isTransitive = false
                 attributes { modlArtifact(project.objects, ModlArtifacts.RELEASE_JAR) }
             }
+            PayloadPinNormalization.ignoreIn(project)
             project.dependencies.add(SHIPPED_MOD, project.dependencies.project(mapOf("path" to target.loader.distributionPath)))
             return AdapterLinkage(project, target, shippedModJar)
         }

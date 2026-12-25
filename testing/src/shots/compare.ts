@@ -47,8 +47,8 @@ export interface Comparison {
   ratio: number;
 }
 
-function dataUrl(file: string): string {
-  return `data:image/png;base64,${readFileSync(file).toString("base64")}`;
+function dataUrl(picture: Buffer): string {
+  return `data:image/png;base64,${picture.toString("base64")}`;
 }
 
 export class ImageComparer {
@@ -68,16 +68,22 @@ export class ImageComparer {
 
   async compare(baseline: string, current: string, diffFile: string): Promise<Comparison> {
     if (!existsSync(baseline)) return { changedPixels: Number.POSITIVE_INFINITY, ratio: 1 };
-    const before = readFileSync(baseline);
-    const after = readFileSync(current);
-    if (before.equals(after)) return { changedPixels: 0, ratio: 0 };
-    const raw: unknown = await this.page.evaluate(`(${DIFF_SOURCE})(${JSON.stringify(dataUrl(baseline))}, ${JSON.stringify(dataUrl(current))}, ${String(CHANNEL_TOLERANCE)})`);
-    const result = DIFF_RESULT.parse(raw);
+    const result = await this.difference(readFileSync(baseline), readFileSync(current));
     if (result.diff !== null) writeFileSync(diffFile, Buffer.from(result.diff.replace(/^data:image\/png;base64,/, ""), "base64"));
     return { changedPixels: result.changed, ratio: result.total === 0 ? 0 : result.changed / result.total };
   }
 
+  async looksSame(before: Buffer, after: Buffer): Promise<boolean> {
+    return (await this.difference(before, after)).changed === 0;
+  }
+
   async close(): Promise<void> {
     await this.closeBrowser();
+  }
+
+  private async difference(before: Buffer, after: Buffer): Promise<z.infer<typeof DIFF_RESULT>> {
+    if (before.equals(after)) return { changed: 0, total: 0, diff: null };
+    const raw: unknown = await this.page.evaluate(`(${DIFF_SOURCE})(${JSON.stringify(dataUrl(before))}, ${JSON.stringify(dataUrl(after))}, ${String(CHANNEL_TOLERANCE)})`);
+    return DIFF_RESULT.parse(raw);
   }
 }

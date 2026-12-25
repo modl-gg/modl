@@ -23,6 +23,7 @@ import net.ltgt.gradle.errorprone.errorprone
 plugins {
     id("modl.minecraft-module")
     id("modl.mockito-agent")
+    id("modl.quick-tests")
     id("com.gradleup.shadow")
 }
 

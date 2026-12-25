@@ -6,7 +6,18 @@ import { CACHE_DIR } from "../lib/paths";
 import { createLogger } from "../lib/log";
 import { errorMessage } from "../lib/util";
 import { lengthPrefixed, opusPackets } from "./ogg-packets";
-import { CALIBRATION_DIR, CALIBRATION_SAMPLES, CHECKSUM_FILE, MUSIC_SAMPLE, OUTPUT_DIR, PROBE_RESOURCE, PROBE_SAMPLE, SAMPLES } from "./voice-samples";
+import {
+  CALIBRATION_DIR,
+  CALIBRATION_SAMPLES,
+  CALIBRATION_SOURCES,
+  CHECKSUM_FILE,
+  MUSIC_SAMPLE,
+  OUTPUT_DIR,
+  PROBE_RESOURCE,
+  PROBE_SAMPLE,
+  SAMPLES,
+  type VoiceSample,
+} from "./voice-samples";
 
 const log = createLogger("fixture:voice");
 const WORK_MOUNT = "/work";
@@ -45,15 +56,16 @@ async function ensureImage(dockerfile: string): Promise<string> {
   return name;
 }
 
-function sourceLines(): string[] {
+function sourceLines(samples: readonly VoiceSample[]): string[] {
   const lines = ["set -eu", `export HOME=${WORK_MOUNT}`];
-  for (const sample of SAMPLES) {
-    const source = `${WORK_MOUNT}/${sample.name}.source.wav`;
+  for (const sample of samples) {
+    const spoken = `${WORK_MOUNT}/${sample.name}.source.wav`;
     const mono = `${WORK_MOUNT}/${sample.name}.wav`;
-    if (sample.speech === null) lines.push(`sox -R -n -r 48000 -c 1 -b 16 ${mono} synth 30 pinknoise vol 0.3`);
-    else {
-      lines.push(`espeak-ng -v en-us -s 150 -w ${source} '${sample.speech}'`);
-      lines.push(`sox -R ${source} -r 48000 -c 1 -b 16 ${mono}`);
+    if (sample.source.kind === "pink-noise") {
+      lines.push(`sox -R -n -r 48000 -c 1 -b 16 ${mono} synth ${String(sample.source.seconds)} pinknoise vol 0.3`);
+    } else {
+      lines.push(`espeak-ng -v en-us -s 150 -w ${spoken} '${sample.source.phrase}'`);
+      lines.push(`sox -R ${spoken} -r 48000 -c 1 -b 16 ${mono}`);
     }
   }
   return lines;
@@ -61,15 +73,15 @@ function sourceLines(): string[] {
 
 function renderScript(): string {
   return [
-    ...sourceLines(),
-    ...SAMPLES.map(({ name }) =>
-      `opusenc --quiet --serial 1 --framesize 20 --bitrate 24 ${WORK_MOUNT}/${name}.wav ${WORK_MOUNT}/${name}.opus`),
+    ...sourceLines(SAMPLES),
+    ...SAMPLES.map(({ name, encoding }) =>
+      `opusenc --quiet --serial 1 --framesize 20 ${encoding} ${WORK_MOUNT}/${name}.wav ${WORK_MOUNT}/${name}.opus`),
   ].join("\n");
 }
 
 function calibrationScript(): string {
   return [
-    ...sourceLines(),
+    ...sourceLines(CALIBRATION_SOURCES),
     `sox -R -n -r 48000 -c 1 -b 16 ${WORK_MOUNT}/${MUSIC_SAMPLE}.wav ${MUSIC_EFFECTS}`,
     ...CALIBRATION_SAMPLES.map((name) =>
       `ffmpeg -nostdin -loglevel error -i ${WORK_MOUNT}/${name}.wav -c:a libopus -application voip -frame_duration 20 -vbr on`

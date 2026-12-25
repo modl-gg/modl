@@ -1,10 +1,9 @@
-import { ConsoleCommands, StaffMessages } from "../lib/contract";
+import { StaffMessages } from "../lib/contract";
 import { lineOf } from "../lib/lines";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { measuredMovement, memberNames, probeMovement } from "./support";
+import { measuredMovement, memberNames, probeMovement, quitAndAwaitLeft, toggleFreeze } from "./support";
 
 const HELD_WITHIN_BLOCKS = 0.2;
-const DISCONNECT_SETTLE_MS = 2000;
 const TELEPORT_DISTANCE_BLOCKS = 1500;
 const TELEPORT_SETTLE_MS = 3000;
 
@@ -18,9 +17,7 @@ export const freezeSurvivesRejoin = defineScenario({
     const target = await t.step("a target joins", async () => t.bot(name));
 
     await t.step("the console freezes the target", async () => {
-      const since = target.lastSeq;
-      await t.consoleRun(ConsoleCommands.freeze(name), { server: t.coreServer, settleMs: 1500, timeoutMs: 10_000 });
-      await target.awaitMessage(StaffMessages.frozen, 10_000, since);
+      await toggleFreeze(t, target, StaffMessages.frozen);
       const probe = await probeMovement(target);
       t.evidence("movement while frozen", probe);
       t.check("the target cannot move while frozen", measuredMovement(t, probe, name) <= HELD_WITHIN_BLOCKS, probe);
@@ -43,8 +40,7 @@ export const freezeSurvivesRejoin = defineScenario({
     }, { timeoutMs: 30_000 });
 
     const rejoined = await t.step("the target disconnects and joins again", async () => {
-      t.quitBot(name);
-      await t.sleep(DISCONNECT_SETTLE_MS);
+      await quitAndAwaitLeft(t, name);
       return t.bot(name);
     });
 
@@ -56,9 +52,7 @@ export const freezeSurvivesRejoin = defineScenario({
     }, { timeoutMs: 30_000 });
 
     await t.step("the next freeze toggle releases the target", async () => {
-      const since = rejoined.lastSeq;
-      await t.consoleRun(ConsoleCommands.freeze(name), { server: t.coreServer, settleMs: 1500, timeoutMs: 10_000 });
-      await rejoined.awaitMessage(StaffMessages.unfrozen, 10_000, since);
+      await toggleFreeze(t, rejoined, StaffMessages.unfrozen);
       const probe = await probeMovement(rejoined);
       t.evidence("movement after the unfreeze", probe);
       t.check("the target can move again", measuredMovement(t, probe, name) > HELD_WITHIN_BLOCKS, probe);

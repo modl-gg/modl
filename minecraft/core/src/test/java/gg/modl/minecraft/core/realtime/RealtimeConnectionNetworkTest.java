@@ -32,8 +32,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RealtimeConnectionNetworkTest {
     private static final long TEST_HANDSHAKE_TIMEOUT_MILLIS = 300;
+    private static final long INITIAL_RECONNECT_DELAY_MILLIS = 50;
     private static final long WAIT_SECONDS = 20;
-    private static final long PAST_THE_DEADLINE_MILLIS = TEST_HANDSHAKE_TIMEOUT_MILLIS * 5;
+    private static final long ANSWERED_HANDSHAKE_TIMEOUT_MILLIS = 1_000;
+    private static final long PAST_THE_DEADLINE_MILLIS = ANSWERED_HANDSHAKE_TIMEOUT_MILLIS * 3 / 2;
 
     @Test
     void rateLimitAndVersionMismatchClosesReconnectInsteadOfStopping() {
@@ -64,7 +66,7 @@ class RealtimeConnectionNetworkTest {
     void aBackendThatNeverAnswersTheUpgradeIsAbandonedAndRetried() throws Exception {
         try (SilentBackend backend = new SilentBackend(2)) {
             RecordingPluginLogger logger = new RecordingPluginLogger();
-            RealtimeConnection connection = connectionTo(backend.port(), logger);
+            RealtimeConnection connection = connectionTo(backend.port(), logger, TEST_HANDSHAKE_TIMEOUT_MILLIS);
             try {
                 connection.start();
 
@@ -79,14 +81,18 @@ class RealtimeConnectionNetworkTest {
 
     @Test
     void aBackendThatRefusesTheConnectionIsRetriedWithoutConsoleWarnings() throws Exception {
-        int closedPort;
-        try (ServerSocket probe = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-            closedPort = probe.getLocalPort();
+        try (Socket boundWithoutListening = new Socket()) {
+            boundWithoutListening.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
+            assertRefusedConnectionsAreRetriedQuietly(boundWithoutListening.getLocalPort());
         }
+    }
+
+    private static void assertRefusedConnectionsAreRetriedQuietly(int refusedPort) throws InterruptedException {
         RecordingPluginLogger logger = new RecordingPluginLogger();
-        RealtimeConnection connection = new RealtimeConnection(TestConnections.to("http://127.0.0.1:" + closedPort, "key"), 1,
+        RealtimeConnection connection = new RealtimeConnection(TestConnections.to("http://127.0.0.1:" + refusedPort, "key"), 1,
                 Collections.singleton(Topic.TOPIC_NETWORK_MODERATION), () -> "lobby", null, ServerRole.SERVER_ROLE_MEMBER,
-                logger, false);
+                logger, false,
+                new RealtimeTimings(RealtimeTimings.STANDARD.getHandshakeTimeoutMillis(), INITIAL_RECONNECT_DELAY_MILLIS));
         CountingListener listener = new CountingListener();
         connection.addListener(listener);
         try {
@@ -113,7 +119,7 @@ class RealtimeConnectionNetworkTest {
         RealtimeConnection connection = null;
         try {
             assertTrue(backend.started.await(WAIT_SECONDS, TimeUnit.SECONDS));
-            connection = connectionTo(backend.getPort(), new RecordingPluginLogger());
+            connection = connectionTo(backend.getPort(), new RecordingPluginLogger(), ANSWERED_HANDSHAKE_TIMEOUT_MILLIS);
             CountingListener listener = new CountingListener();
             connection.addListener(listener);
             connection.start();
@@ -130,10 +136,11 @@ class RealtimeConnectionNetworkTest {
         }
     }
 
-    private static RealtimeConnection connectionTo(int port, RecordingPluginLogger logger) {
+    private static RealtimeConnection connectionTo(int port, RecordingPluginLogger logger, long handshakeTimeoutMillis) {
         return new RealtimeConnection(TestConnections.to("http://127.0.0.1:" + port, "key"), 1,
                 Collections.singleton(Topic.TOPIC_MINECRAFT_PUNISHMENTS), () -> "Server 1", null,
-                ServerRole.SERVER_ROLE_CORE, logger, false, TEST_HANDSHAKE_TIMEOUT_MILLIS);
+                ServerRole.SERVER_ROLE_CORE, logger, false,
+                new RealtimeTimings(handshakeTimeoutMillis, INITIAL_RECONNECT_DELAY_MILLIS));
     }
 
     private static final class SilentBackend implements AutoCloseable {

@@ -607,10 +607,11 @@ export const PaperProblems = {
   ),
 } as const;
 
+const VIA_CLASSES_GONE = "The plugin classloader for ViaVersion has thrown a zip file error";
+
 export const ViaVersionProblems = {
-  droppedAfterReload: (player: string) => new RegExp(
-    `(?:^|: )${escapeRegExp(player)} lost connection: .*The plugin classloader for ViaVersion has thrown a zip file error`,
-  ),
+  droppedAfterReload: (player: string) => new RegExp(`(?:^|: )${escapeRegExp(player)} lost connection: .*${VIA_CLASSES_GONE}`),
+  kickedAfterReload: new RegExp(VIA_CLASSES_GONE),
 } as const;
 
 export const VoicePluginProblems = {

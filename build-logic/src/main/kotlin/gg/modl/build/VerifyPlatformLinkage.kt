@@ -18,12 +18,9 @@ import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.Nested
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
-import org.gradle.api.tasks.PathSensitive
-import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.newInstance
 import org.yaml.snakeyaml.Yaml
@@ -33,8 +30,7 @@ import javax.inject.Inject
 
 @CacheableTask
 abstract class VerifyPlatformLinkage @Inject constructor(private val objects: ObjectFactory) : DefaultTask() {
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    @get:Classpath
     abstract val pluginJar: RegularFileProperty
 
     @get:Classpath
@@ -60,10 +56,11 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
     @TaskAction
     fun verify() {
         val jar = pluginJar.get().asFile
-        val plugin = ClassIndex.read(listOf(jar) + runtimeLoadedLibraries.files.sortedBy(File::getName))
         val packages = PackageSet(ModlPackages.SHIPPED)
         val runtimeLoaded = PackageSet(runtimeLoadedPackages.get())
-        val results = platforms.get().map { it.linkage(jar, plugin, packages, runtimeLoaded).verify() }
+        val results = ClassIndex.open(listOf(jar) + runtimeLoadedLibraries.files.sortedBy(File::getName)).use { plugin ->
+            platforms.get().map { it.verify(jar, plugin, packages, runtimeLoaded) }
+        }
         val problems = results.flatMap(LinkageResult::problems)
         if (problems.isNotEmpty()) {
             throw GradleException(
@@ -107,8 +104,21 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
             unavailableServerPackages.convention(emptySet())
         }
 
-        internal fun linkage(jar: File, plugin: ClassIndex, pluginPackages: PackageSet, runtimeLoaded: PackageSet): PlatformLinkage {
+        internal fun verify(jar: File, plugin: ClassIndex, pluginPackages: PackageSet, runtimeLoaded: PackageSet): LinkageResult {
             val libraryFiles = serverLibraries.files.sortedBy { it.name }
+            return ClassIndex.open(libraryFiles).use { libraries ->
+                linkage(jar, plugin, libraries, libraryFiles, pluginPackages, runtimeLoaded).verify()
+            }
+        }
+
+        private fun linkage(
+            jar: File,
+            plugin: ClassIndex,
+            libraries: ClassIndex,
+            libraryFiles: List<File>,
+            pluginPackages: PackageSet,
+            runtimeLoaded: PackageSet,
+        ): PlatformLinkage {
             val unavailablePackages = unavailableServerPackages.get().sorted()
             return PlatformLinkage(
                 label = descriptor.get(),
@@ -117,7 +127,7 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
                 javaVersion = javaVersion.get(),
                 runtimeGates = runtimeGates.get().map(::internalName).toSet(),
                 serverLibraries = ServerLibraries(
-                    ClassIndex.read(libraryFiles).without(PackageSet(unavailablePackages)),
+                    libraries.without(PackageSet(unavailablePackages)),
                     PackageSet(serverLibraryPackages.get()),
                     describe(libraryFiles, unavailablePackages),
                 ),

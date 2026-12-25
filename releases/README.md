@@ -2,6 +2,8 @@
 
 `<version>.properties` states the policy of one release: `critical`, `minUpgradeFrom`, optional `requires.host`, `requires.launcher`, and `revokedKeys` (comma-separated key ids, only for a recovery release).
 
+The `modl-dist` files of a build outside a tag are unsigned, are uploaded even when that build's tests fail, and are deleted after 3 days (14 for a tag); never publish or install them as a release.
+
 ## Release keys
 
 `libs/update-protocol/src/main/resources/gg/modl/update/release-keys.txt` lists the Ed25519 public keys every build trusts, one `<role> <base64 public key>` per line. A key id is the first 16 hex characters of the SHA-256 of the DER public key; `./gradlew :libs:update-protocol:verifyReleaseKeys` prints each id with its role.

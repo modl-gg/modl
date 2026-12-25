@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeJob, expectedEnd, jobCpus, longestFirst, nextJobIndex, runsAlone, simulatedSeconds, type Capacity, type SchedulableJob } from "./schedule";
+import { activeJob, expectedEnd, jobCpus, nextJobIndex, runsAlone, simulatedSeconds, startOrder, type Capacity, type SchedulableJob } from "./schedule";
 
 function job(estimateSeconds: number, memoryMb: number): SchedulableJob {
-  return { estimateSeconds, memoryMb, exclusive: false };
+  return { estimateSeconds, memoryMb, exclusive: null };
+}
+
+function loadJob(estimateSeconds: number, memoryMb: number): SchedulableJob {
+  return { estimateSeconds, memoryMb, exclusive: "load" };
 }
 
 function exclusiveJob(estimateSeconds: number, memoryMb: number): SchedulableJob {
-  return { estimateSeconds, memoryMb, exclusive: true };
+  return { estimateSeconds, memoryMb, exclusive: "alone" };
 }
 
 const ROOMY: Capacity = { lanes: 3, memoryBudgetMb: 4000, cpus: 6 };
@@ -60,9 +64,28 @@ await test("an exclusive job starts only on an idle pool and nothing starts besi
   assert.equal(simulatedSeconds([job(100, 500), job(100, 500), exclusiveJob(100, 500)], ROOMY), 200);
 });
 
+await test("load jobs start beside each other, never beside an ordinary job or a job that runs alone", () => {
+  const load = loadJob(300, 1000);
+  assert.ok(!runsAlone(load, ROOMY));
+  assert.equal(nextJobIndex([load], [activeJob(load, 0), activeJob(load, 0)], 5, ROOMY), 0);
+  assert.equal(nextJobIndex([loadJob(300, 2001)], [activeJob(load, 0), activeJob(load, 0)], 5, ROOMY), -1);
+  assert.equal(nextJobIndex([load], [activeJob(job(100, 500), 0)], 0, ROOMY), -1);
+  assert.equal(nextJobIndex([job(50, 500)], [activeJob(load, 0)], 0, ROOMY), -1);
+  assert.equal(nextJobIndex([load], [activeJob(exclusiveJob(100, 500), 0)], 0, ROOMY), -1);
+  assert.equal(nextJobIndex([exclusiveJob(50, 500)], [activeJob(load, 0)], 0, ROOMY), -1);
+  assert.equal(nextJobIndex([load, job(100, 500)], [activeJob(job(100, 500), 0)], 0, ROOMY), 1);
+});
+
+await test("load jobs run together before the jobs that run alone, whatever their length", () => {
+  const jobs = [exclusiveJob(400, 1000), loadJob(300, 1000), exclusiveJob(200, 1000), loadJob(310, 1000), loadJob(300, 1000)];
+  assert.deepEqual(startOrder(jobs).map((entry) => entry.estimateSeconds), [310, 300, 300, 400, 200]);
+  assert.equal(simulatedSeconds(jobs, ROOMY), 310 + 400 + 200);
+  assert.equal(simulatedSeconds(jobs, { ...ROOMY, memoryBudgetMb: 2000 }), 600 + 400 + 200);
+});
+
 await test("the simulated time follows lanes, memory, and runs-alone jobs", () => {
   const jobs = [job(100, 1000), job(300, 1000), job(200, 1000)];
-  assert.deepEqual(longestFirst(jobs).map((entry) => entry.estimateSeconds), [300, 200, 100]);
+  assert.deepEqual(startOrder(jobs).map((entry) => entry.estimateSeconds), [300, 200, 100]);
   assert.equal(simulatedSeconds(jobs, { lanes: 2, memoryBudgetMb: 4000, cpus: 4 }), 300);
   assert.equal(simulatedSeconds(jobs, { lanes: 1, memoryBudgetMb: 4000, cpus: 2 }), 600);
   assert.equal(simulatedSeconds(jobs, { lanes: 3, memoryBudgetMb: 2000, cpus: 6 }), 300);
@@ -75,6 +98,7 @@ await test("a lane's jobs share the Docker CPUs evenly and a job that runs alone
   const capacity: Capacity = { lanes: 4, memoryBudgetMb: 4000, cpus: 10 };
   assert.equal(jobCpus(job(100, 1000), capacity), 2);
   assert.equal(jobCpus(exclusiveJob(100, 1000), capacity), 10);
+  assert.equal(jobCpus(loadJob(100, 1000), capacity), 2);
   assert.equal(jobCpus(job(100, 5000), capacity), 10);
   assert.equal(jobCpus(job(100, 1000), { lanes: 5, memoryBudgetMb: 4000, cpus: 4 }), 1);
 });

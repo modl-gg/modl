@@ -52,8 +52,6 @@ public final class RealtimeConnection {
     private static final long HEARTBEAT_INTERVAL_SECONDS = 25;
     private static final long INBOUND_LIVENESS_TIMEOUT_MILLIS = HEARTBEAT_INTERVAL_SECONDS * 3 * 1000;
     static final int CONNECT_TIMEOUT_MILLIS = 10_000;
-    static final long HANDSHAKE_TIMEOUT_MILLIS = 30_000;
-    private static final long INITIAL_RECONNECT_DELAY_MS = 1000;
     private static final long MAX_RECONNECT_DELAY_MS = 30000;
     private static final long MAX_ADVISED_RECONNECT_DELAY_MS = 60000;
     static final long RATE_LIMITED_RECONNECT_DELAY_MS = 30000;
@@ -72,7 +70,7 @@ public final class RealtimeConnection {
     private final ServerRole role;
     private final PluginLogger logger;
     private final boolean debugMode;
-    private final long handshakeTimeoutMillis;
+    private final RealtimeTimings timings;
     private final ScheduledExecutorService executor;
     private final AtomicLong heartbeatSequence = new AtomicLong(0);
     private final Random random = new Random();
@@ -104,15 +102,15 @@ public final class RealtimeConnection {
                               Supplier<String> serverName, @Nullable String serverInstanceId, ServerRole role,
                               PluginLogger logger, boolean debugMode) {
         this(connections, protocolVersion, topics, serverName, serverInstanceId, role, logger, debugMode,
-            HANDSHAKE_TIMEOUT_MILLIS);
+            RealtimeTimings.STANDARD);
     }
 
     RealtimeConnection(BackendConnections connections, int protocolVersion, Set<Topic> topics,
                        Supplier<String> serverName, @Nullable String serverInstanceId, ServerRole role,
-                       PluginLogger logger, boolean debugMode, long handshakeTimeoutMillis) {
+                       PluginLogger logger, boolean debugMode, RealtimeTimings timings) {
         this.connections = connections;
         this.role = role;
-        this.handshakeTimeoutMillis = handshakeTimeoutMillis;
+        this.timings = timings;
         this.protocolVersion = protocolVersion;
         this.topics = Collections.unmodifiableSet(new LinkedHashSet<>(topics));
         this.serverName = serverName;
@@ -239,7 +237,7 @@ public final class RealtimeConnection {
     private void armHandshakeDeadlineLocked(WebSocketClient pending) {
         cancelHandshakeDeadlineLocked();
         handshakeDeadlineCancel = Scheduling.after(executor, () -> onHandshakeDeadline(pending),
-            handshakeTimeoutMillis, TimeUnit.MILLISECONDS, logger);
+            timings.getHandshakeTimeoutMillis(), TimeUnit.MILLISECONDS, logger);
     }
 
     private void onHandshakeDeadline(WebSocketClient pending) {
@@ -250,7 +248,7 @@ public final class RealtimeConnection {
             state = State.DISCONNECTED;
         }
         logger.warning("[Realtime] No answer from the backend within "
-            + (handshakeTimeoutMillis / 1000) + "s; reconnecting");
+            + (timings.getHandshakeTimeoutMillis() / 1000) + "s; reconnecting");
         abort(pending);
         notifyListeners(ConnectionListener::onDisconnected);
         scheduleReconnect();
@@ -534,7 +532,7 @@ public final class RealtimeConnection {
             return advisedReconnectDelayMs(override);
         }
         int attempt = Math.min(reconnectAttempt++, 5);
-        long baseDelay = Math.min(MAX_RECONNECT_DELAY_MS, INITIAL_RECONNECT_DELAY_MS << attempt);
+        long baseDelay = Math.min(MAX_RECONNECT_DELAY_MS, timings.getInitialReconnectDelayMillis() << attempt);
         long jitter = random.nextInt((int) Math.min(baseDelay, 1000L) + 1);
         return baseDelay + jitter;
     }

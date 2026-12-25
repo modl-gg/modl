@@ -87,6 +87,10 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
     }
 
     EmbeddedServerHost host(PanelRestarts restarts) {
+        return hostBuilder(restarts).build();
+    }
+
+    EmbeddedServerHost.EmbeddedServerHostBuilder hostBuilder(PanelRestarts restarts) {
         return EmbeddedServerHost.builder()
                 .settings(settings)
                 .paths(paths)
@@ -101,7 +105,6 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
                 .progress(progress)
                 .heartbeat(heartbeat)
                 .configPath(configPath)
-                .logger(logger)
-                .build();
+                .logger(logger);
     }
 }

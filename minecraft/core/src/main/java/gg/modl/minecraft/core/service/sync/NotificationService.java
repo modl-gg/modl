@@ -40,7 +40,8 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 class NotificationService {
     private static final int MAX_HOVER_TEXT_LENGTH = 200;
-    private static final long NOTIFICATION_INITIAL_DELAY_MS = 2000, NOTIFICATION_INTER_DELAY_MS = 1500;
+    static final long NOTIFICATION_INITIAL_DELAY_MS = 2000;
+    private static final long NOTIFICATION_INTER_DELAY_MS = 1500;
     private static final int MAX_ACK_BATCH_SIZE = 100;
     private static final int ANNOUNCED_STAFF_NOTIFICATION_CAPACITY = 512;
 

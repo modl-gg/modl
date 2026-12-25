@@ -21,7 +21,7 @@ import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import { offlineUuid } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { replayScene, type ReplayScene } from "./replay-scene";
-import { awaitFeatures, captureReplayOf, memberNames, notOnMods, proxyLocation, recordEveryPlayer, type CapturedReplay } from "./support";
+import { awaitFeatures, awaitPosition, awaitVisibility, captureReplayOf, memberNames, notOnMods, proxyLocation, recordEveryPlayer, type CapturedReplay } from "./support";
 
 const CHAT_LINE = "replay harness hello";
 const SHARE_VIEW_FLUSH_TIMEOUT_MS = 90_000;
@@ -75,12 +75,12 @@ async function recordScene(t: ScenarioContext, server: string, onDemand: boolean
     await armored.wear(scene.outfit);
   }, { timeoutMs: 180_000 });
 
-  await t.step("the recorded player joins and looks at the scene", async () => {
-    await joinOn(t, target, server);
-    await t.sleep(3000);
+  const recordedBot = await t.step("the recorded player joins and looks at the scene", async () => {
+    const recorded = await joinOn(t, target, server);
     await rcon(`tp ${target} 7.5 ${String(scene.baseY)} 34.5 180 20`);
+    await awaitPosition(t, recorded, 7.5, 34.5);
     await rcon(`give ${target} diamond 3`);
-    await t.sleep(3000);
+    return recorded;
   });
 
   if (onDemand) {
@@ -112,7 +112,8 @@ async function recordScene(t: ScenarioContext, server: string, onDemand: boolean
   await t.step("another player walks into view, chats, and the world changes", async () => {
     const second = await joinOn(t, walker, server);
     await rcon(`tp ${walker} 14.5 ${String(scene.baseY)} 32.5 180 0`);
-    await t.sleep(1500);
+    await awaitPosition(t, second, 14.5, 32.5);
+    t.require(await awaitVisibility(recordedBot, walker, true), `${target} never saw ${walker}`);
     second.chat(CHAT_LINE);
     await second.wander(3000);
     await rcon(scene.legacy
@@ -148,9 +149,10 @@ async function recordScene(t: ScenarioContext, server: string, onDemand: boolean
 
   if (!scene.legacy) {
     await t.step("a nether run is recorded with the nether height", async () => {
+      const switches = recordedBot.serverSwitches;
       await rcon(`gamemode spectator ${target}`);
       await rcon(`execute in minecraft:the_nether run tp ${target} 0.5 100 0.5`);
-      await t.sleep(8000);
+      await recordedBot.awaitServerSwitch(switches);
       const result = await captureReplayOf(t, target);
       keepFixture(t, result, "nether");
       const dimensions = [result.replay.header.dimension, ...result.replay.events.flatMap(({ event }) =>
@@ -314,10 +316,9 @@ function assertScene(t: ScenarioContext, scene: ReplayScene, file: ParsedReplay,
   const entities = sceneEntities(file);
   const types = new Set(entities.map((entity) => stringAt(file, entity.type)));
   t.check("the scene mobs, items and players are recorded", SCENE_ENTITY_TYPES.every((type) => types.has(type)), [...types]);
-  const armored = entities.find((entity) => entity.uuid === offlineUuid("Armored"));
-  const helmet = armored?.equipment.find((slot) => slot.slot === ReplayEquipmentSlot.HEAD && slot.item !== undefined);
-  t.check("the armored player wears the diamond helmet", helmet?.item !== undefined && stringAt(file, helmet.item.item) === "minecraft:diamond_helmet",
-    armored?.equipment.map((slot) => ({ slot: slot.slot, item: slot.item ? stringAt(file, slot.item.item) : null })));
+  const worn = wornItems(file, offlineUuid("Armored"));
+  t.check("the armored player wears the diamond helmet", worn.get(ReplayEquipmentSlot.HEAD) === "minecraft:diamond_helmet",
+    [...worn].map(([slot, item]) => ({ slot, item })));
 
   const players = new Set(playerNames(file));
   t.check("the player list holds every player with a name", ["Armored", target, walker].every((name) => players.has(name)), [...players]);
@@ -358,6 +359,15 @@ function sceneEntities(file: ParsedReplay): ReplayEntitySnapshot[] {
   const fromKeyframes = file.keyframes.flatMap((keyframe) => keyframe.entities);
   const fromSpawns = file.events.flatMap(({ event }) => event.event.case === "entitySpawn" && event.event.value.entity ? [event.event.value.entity] : []);
   return [...fromKeyframes, ...fromSpawns];
+}
+
+function wornItems(file: ParsedReplay, uuid: string): Map<ReplayEquipmentSlot, string | null> {
+  const snapshots = sceneEntities(file).filter((entity) => entity.uuid === uuid);
+  const entityIds = new Set(snapshots.map((entity) => entity.entityId));
+  const updates = file.events.flatMap(({ event }) =>
+    event.event.case === "entityEquipment" && entityIds.has(event.event.value.entityId) ? event.event.value.equipment : []);
+  return new Map([...snapshots.flatMap((entity) => entity.equipment), ...updates]
+    .map((worn) => [worn.slot, worn.item ? stringAt(file, worn.item.item) : null]));
 }
 
 function playerNames(file: ParsedReplay): string[] {

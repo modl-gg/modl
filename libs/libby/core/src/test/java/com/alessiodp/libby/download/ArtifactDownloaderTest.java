@@ -10,11 +10,14 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -27,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ArtifactDownloaderTest {
@@ -36,6 +40,8 @@ class ArtifactDownloaderTest {
     private static final int FOUND = 302;
     private static final int LARGE_CONTENT_LENGTH = 200 * 1024;
     private static final int TRUNCATED_LENGTH = 50 * 1024;
+    private static final int SHORT_TIMEOUT_MILLIS = 100;
+    private static final Duration ONE_STANDARD_TIMEOUT = Duration.ofMillis(ArtifactDownloader.TIMEOUT_MILLIS);
 
     @TempDir
     Path directory;
@@ -250,6 +256,34 @@ class ArtifactDownloaderTest {
 
         assertTrue(failure.getMessage().contains("not found at " + server.url(missing)), failure.getMessage());
         assertEquals(1, server.requests(missing));
+    }
+
+    @Test
+    void givesUpOnAServerThatNeverAnswersWithinTheConfiguredTimeout() throws Exception {
+        ArtifactDownloader impatient = new ArtifactDownloader(new Logger(new RecordingAdapter()), RetryPolicy.of(2, 0),
+                SHORT_TIMEOUT_MILLIS);
+        Path target = directory.resolve("lib-1.0.jar");
+        try (ServerSocket silent = new ServerSocket(0, 0, InetAddress.getByName("127.0.0.1"))) {
+            String url = "http://127.0.0.1:" + silent.getLocalPort() + ARTIFACT_PATH;
+
+            assertTimeout(ONE_STANDARD_TIMEOUT, () -> {
+                assertThrows(IOException.class, () -> impatient.download("org.example:lib:1.0", Collections.singletonList(url),
+                        sha256(CONTENT), CONTENT.length, target, TransferListener.NONE));
+            });
+        }
+
+        assertFalse(Files.exists(target));
+    }
+
+    @Test
+    void aServerHasFiveSecondsToAnswerUnlessToldOtherwise() {
+        assertEquals(5_000, ArtifactDownloader.TIMEOUT_MILLIS);
+    }
+
+    @Test
+    void refusesATimeoutThatWouldWaitForever() {
+        assertThrows(IllegalArgumentException.class, () -> new ArtifactDownloader(new Logger(new RecordingAdapter()),
+                RetryPolicy.DEFAULT, 0));
     }
 
     @Test

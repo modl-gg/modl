@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { JoinRefusedError, type TestBot, type WindowSlot } from "../lib/bots/bot";
 import { botDaemonStatus } from "../lib/bots/daemon-client";
+import { cancellable } from "../lib/cancellation";
 import {
   ConsoleCommands,
   ConsolePatterns,
@@ -20,7 +21,7 @@ import { isModLine, lineOf } from "../lib/lines";
 import { listProxiedServers, type ListedProxiedServer, type ProxiedServerState } from "../lib/server-keys";
 import { settings } from "../lib/settings";
 import { voiceReloadRefusal } from "../lib/voice/hosts";
-import { normalizeUuid, offlineUuid, sleep } from "../lib/util";
+import { errorMessage, escapeRegExp, normalizeUuid, offlineUuid, sleep } from "../lib/util";
 import { openingTarget, openingTargetAtOrigin, parseReplay, printable, type ParsedReplay } from "../lib/replay-file";
 import type { UpOptions } from "../lib/state";
 import type { ScenarioContext } from "./framework";
@@ -78,6 +79,67 @@ export function isLinkedTo(profile: Profile | null, player: string): boolean {
   return profile !== null && normalizeUuid(profile.minecraftUuid) === normalizeUuid(offlineUuid(player));
 }
 
+export async function toggleFreeze(t: ScenarioContext, bot: TestBot, answer: RegExp): Promise<void> {
+  const since = bot.lastSeq;
+  const command = ConsoleCommands.freeze(bot.username);
+  await t.env.console(t.coreServer).send(command);
+  const told = await bot.awaitMessage(answer, 10_000, since);
+  t.evidence(`console ${t.coreServer}: ${command}`, { told: told.text });
+}
+
+const LEFT_TIMEOUT_MS = 15_000;
+const DISCONNECT_HANDLERS_MS = 500;
+
+export function leftServer(player: string): RegExp {
+  const name = escapeRegExp(player);
+  return new RegExp(`(?:^|\\s)(?:${name} lost connection: |\\[connected player\\] ${name} \\([^)]*\\) has disconnected|\\[${name}\\] -> UpstreamBridge has disconnected)`);
+}
+
+async function anyOf(waits: readonly Promise<unknown>[]): Promise<void> {
+  if (waits.length === 0) return;
+  try {
+    await Promise.any(waits);
+  } catch (error) {
+    throw error instanceof AggregateError ? new Error(error.errors.map(errorMessage).join("; ")) : error;
+  }
+}
+
+export async function awaitOnEntryAndOneMember(entry: () => Promise<unknown>, members: readonly (() => Promise<unknown>)[]): Promise<void> {
+  const seen = new AbortController();
+  try {
+    await cancellable(seen.signal, async () => Promise.all([entry(), anyOf(members.map(async (member) => member()))]));
+  } finally {
+    seen.abort();
+  }
+}
+
+export async function quitAndAwaitLeft(t: ScenarioContext, player: string): Promise<void> {
+  const left = leftServer(player);
+  const watched = async (server: string) => {
+    const log = t.env.log(server);
+    const since = await log.mark();
+    return async () => log.waitFor(left, { since, timeoutMs: LEFT_TIMEOUT_MS });
+  };
+  const entry = await watched(t.env.state.entryServer);
+  const members = await Promise.all(memberNames(t).map(watched));
+  t.quitBot(player);
+  await awaitOnEntryAndOneMember(entry, members);
+  await sleep(DISCONNECT_HANDLERS_MS);
+}
+
+const POSITION_TIMEOUT_MS = 10_000;
+const POSITION_TOLERANCE_BLOCKS = 1;
+
+export async function awaitPosition(t: ScenarioContext, bot: TestBot, x: number, z: number): Promise<void> {
+  const deadline = Date.now() + POSITION_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const at = bot.status().position;
+    if (at !== null && Math.hypot(at.x - x, at.z - z) <= POSITION_TOLERANCE_BLOCKS) return;
+    await sleep(100);
+  }
+  t.fail(`${bot.username} did not arrive at ${String(x)}, ${String(z)} within ${String(POSITION_TIMEOUT_MS)}ms (position: ${JSON.stringify(bot.status().position)})`);
+}
+
 const LINK_ANSWER = /account/i;
 
 export async function linkOwnerAccount(t: ScenarioContext, bot: TestBot): Promise<Profile> {
@@ -96,8 +158,7 @@ export async function linkedOwnerBot(t: ScenarioContext): Promise<TestBot> {
   const bot = await t.bot(name);
   if (isLinkedTo(await t.instance.profile(), name)) return bot;
   await linkOwnerAccount(t, bot);
-  t.quitBot(name);
-  await sleep(2500);
+  await quitAndAwaitLeft(t, name);
   return t.bot(name);
 }
 
@@ -192,7 +253,8 @@ export async function awaitFeatures(t: ScenarioContext, server: string, wanted: 
 }
 
 export async function proxyLocation(t: ScenarioContext, player: string): Promise<string | null> {
-  const result = await t.env.console("proxy").run(ConsoleCommands.velocityPlayerList, { settleMs: 1200, timeoutMs: 6000 });
+  const listed = new RegExp(`\\[[\\w-]+\\] \\(\\d+\\): (?:.*,\\s*)?${escapeRegExp(player)}(?:,|\\s*$)`);
+  const result = await t.env.console("proxy").run(ConsoleCommands.velocityPlayerList, { expect: listed, timeoutMs: 6000 });
   for (const line of result.lines) {
     const match = /\[([\w-]+)\] \(\d+\): (.*)$/.exec(line);
     if (match?.[2]?.split(/,\s*/).includes(player)) return match[1] ?? null;
@@ -267,7 +329,7 @@ export async function awaitVisibility(bot: TestBot, other: string, visible: bool
 }
 
 export async function staffListShowsVanished(t: ScenarioContext, player: string): Promise<boolean | null> {
-  const result = await t.consoleRun(ConsoleCommands.staffList, { server: t.coreServer, settleMs: 1200, timeoutMs: 6000 });
+  const result = await t.consoleRun(ConsoleCommands.staffList, { server: t.coreServer, expect: new RegExp(escapeRegExp(player)), timeoutMs: 6000 });
   const entry = result.lines.find((line) => line.includes(player));
   return entry === undefined ? null : StaffMessages.staffListVanishTag.test(entry);
 }

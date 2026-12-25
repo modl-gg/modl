@@ -1,10 +1,9 @@
 import type { TestBot } from "../lib/bots/bot";
 import { PlayerCommands, presenceAnnouncement, quitAnnouncement, StaffMessages } from "../lib/contract";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { awaitStaffListVanished, awaitVisibility, linkedOwnerBot, staffListShowsVanished } from "./support";
+import { awaitStaffListVanished, awaitVisibility, linkedOwnerBot, quitAndAwaitLeft, staffListShowsVanished } from "./support";
 
-const QUIT_SETTLE_MS = 3000;
-const REJOIN_SETTLE_MS = 2500;
+const QUIT_ANNOUNCEMENT_WINDOW_MS = 3000;
 
 function quitAnnouncements(observer: TestBot, player: string, since: number): string[] {
   return observer.messagesSince(since)
@@ -14,8 +13,8 @@ function quitAnnouncements(observer: TestBot, player: string, since: number): st
 
 async function quitSeenBy(t: ScenarioContext, observer: TestBot, player: string): Promise<string[]> {
   const since = observer.lastSeq;
-  t.quitBot(player);
-  await t.sleep(QUIT_SETTLE_MS);
+  await quitAndAwaitLeft(t, player);
+  await t.sleep(QUIT_ANNOUNCEMENT_WINDOW_MS);
   return quitAnnouncements(observer, player, since);
 }
 
@@ -42,7 +41,6 @@ export const vanishQuit = defineScenario({
     });
 
     const visibleOwner = await t.step("the owner joins again and is visible", async () => {
-      await t.sleep(REJOIN_SETTLE_MS);
       const rejoined = await t.bot(owner.username);
       if ((await staffListShowsVanished(t, rejoined.username)) === true) {
         await rejoined.runCommand(PlayerCommands.staffMode, { expect: StaffMessages.staffModeDisabled, timeoutMs: 8000 });

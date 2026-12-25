@@ -49,6 +49,28 @@ export function isFlaky(result: SuiteResult): boolean {
   return result.status === "passed" && (result.firstAttempt !== undefined || result.knownOccurrenceCount !== undefined);
 }
 
+export function worthRetrying(result: SuiteResult): boolean {
+  return result.knownBreakage === undefined && (result.status === "failed" || result.status === "inconclusive");
+}
+
+export function settleRetry(first: SuiteResult, retry: SuiteResult): SuiteResult {
+  const firstAttempt = { seconds: first.seconds, reason: first.reason, report: first.report };
+  switch (retry.status) {
+    case "passed":
+    case "failed":
+      return { ...retry, firstAttempt };
+    case "skipped":
+      return { ...first, firstAttempt };
+    case "inconclusive":
+      return first.status === "failed" ? { ...first, firstAttempt } : { ...retry, firstAttempt };
+    case "known-broken": {
+      if (first.status === "inconclusive") return { ...first, firstAttempt };
+      const reason = `${first.reason ?? "the first attempt failed"}; the retry then failed with known breakage ${retry.knownBreakage?.id ?? "without an id"}`;
+      return { ...first, status: "failed", reason, firstAttempt };
+    }
+  }
+}
+
 export function suiteCounts(results: readonly SuiteResult[]): SuiteCounts {
   const count = (status: SuiteStatus) => results.filter((result) => result.status === status).length;
   return {
@@ -58,5 +80,25 @@ export function suiteCounts(results: readonly SuiteResult[]): SuiteCounts {
     knownBroken: count("known-broken"),
     flaky: results.filter(isFlaky).length,
     inconclusive: count("inconclusive"),
+  };
+}
+
+function knownBreakageResults(results: readonly SuiteResult[]): KnownBreakageResult[] {
+  return results.flatMap((result) =>
+    result.status === "known-broken" && result.knownBreakage !== undefined ? [{ scenario: result.scenario, ...result.knownBreakage, reason: result.reason, report: result.report }] : [],
+  );
+}
+
+export type SuiteVerdict = SuiteCounts & Pick<SuiteSummary, "interrupted" | "ok" | "teardown" | "results" | "knownBreakages">;
+
+export function suiteVerdict(results: SuiteResult[], interrupted: string | null, teardown: Teardown | null): SuiteVerdict {
+  const counts = suiteCounts(results);
+  return {
+    interrupted,
+    ...counts,
+    ok: interrupted === null && counts.failed === 0 && teardown?.clean !== false,
+    teardown,
+    results,
+    knownBreakages: knownBreakageResults(results),
   };
 }

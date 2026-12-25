@@ -2,12 +2,17 @@ package gg.modl.backend.hostedimport.mapping;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class SourcePlayerIndexTest {
     private static final int PLAYERS = 200_000;
+    private static final int NEIGHBOURS = 1_000;
+    private static final long SHARED_HALF = 0x5d1c9e7a33f04b26L;
+    private static final int CAPACITY = 1 << 12;
 
     @Test
     void everyObjectIdResolvesToItsOwnPlayerAfterTheTableGrows() {
@@ -55,6 +60,41 @@ class SourcePlayerIndexTest {
         assertThat(seen.add(uuid(42))).isFalse();
         assertThat(seen.add(new UUID(0, 0))).isTrue();
         assertThat(seen.add(new UUID(0, 0))).isFalse();
+    }
+
+    @Test
+    void aUuidSetTellsUuidsApartThatShareOneHalf() {
+        UuidSet seen = new UuidSet();
+        for (int i = 0; i < NEIGHBOURS; i++) {
+            assertThat(seen.add(new UUID(SHARED_HALF, i))).isTrue();
+            assertThat(seen.add(new UUID(i, SHARED_HALF))).isTrue();
+        }
+
+        for (int i = 0; i < NEIGHBOURS; i++) {
+            assertThat(seen.add(new UUID(SHARED_HALF, i))).isFalse();
+            assertThat(seen.add(new UUID(i, SHARED_HALF))).isFalse();
+        }
+    }
+
+    @Test
+    void uuidsWhoseHalvesDifferByAConstantStartInDifferentSlots() {
+        UuidSet seen = new UuidSet();
+        Set<Integer> slots = new HashSet<>();
+        for (int i = 0; i < NEIGHBOURS; i++) {
+            slots.add(seen.firstSlotOf(uuid(i).getMostSignificantBits(), uuid(i).getLeastSignificantBits(), CAPACITY));
+        }
+
+        assertThat(slots).hasSizeGreaterThan(NEIGHBOURS / 2);
+    }
+
+    @Test
+    void theSlotOfAUuidDiffersFromSetToSet() {
+        Set<Integer> slots = new HashSet<>();
+        for (int i = 0; i < NEIGHBOURS; i++) {
+            slots.add(new UuidSet().firstSlotOf(SHARED_HALF, SHARED_HALF, CAPACITY));
+        }
+
+        assertThat(slots).hasSizeGreaterThan(NEIGHBOURS / 2);
     }
 
     private static String objectId(int i) {

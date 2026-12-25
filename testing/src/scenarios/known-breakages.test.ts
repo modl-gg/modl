@@ -7,8 +7,9 @@ import { lineNamed, lineTopologies } from "../lib/lines";
 import { VOICE_HOSTS, type LineName, type TopologyName, type UpOptions } from "../lib/state";
 import { voiceHostUnavailable } from "../lib/voice/hosts";
 import { notApplicableReason, type ScenarioReport } from "./framework";
-import { SCENARIOS, scenarioByName } from "./index";
-import { HARNESS_PINS, KNOWN_BREAKAGES_FILE, KnownBreakages, pinName, settleRetry, worthRetrying, type PinKey, type PinnedVersion } from "./known-breakages";
+import { resultOf, SCENARIOS, scenarioByName } from "./index";
+import { HARNESS_PINS, KNOWN_BREAKAGES_FILE, KnownBreakages, pinName, type PinKey, type PinnedVersion } from "./known-breakages";
+import { settleRetry, worthRetrying, type SuiteResult } from "./suite-summary";
 
 const NAMES = SCENARIOS.map((scenario) => scenario.name);
 const BRAND_PROBLEM = "java.lang.IllegalStateException: Brand already set to vanilla";
@@ -46,6 +47,14 @@ function report(status: ScenarioReport["status"], options: { reason?: string; pr
   };
 }
 
+function judged(breakages: KnownBreakages, run: ScenarioReport): SuiteResult {
+  return resultOf(run, breakages.judge(run));
+}
+
+function attemptOf(result: SuiteResult): SuiteResult["firstAttempt"] {
+  return { seconds: result.seconds, reason: result.reason, report: result.report };
+}
+
 function placesOn(line: LineName, topology: TopologyName): UpOptions[] {
   const base = upOptions({ topology, line });
   return VOICE_HOSTS.filter((voice) => voiceHostUnavailable({ ...base, voice }) === null).map((voice) => upOptions({ topology, line, voice }));
@@ -78,14 +87,14 @@ await test("a failure that shows the symptom is known broken and is not retried"
   assert.equal(judgement.kind, "known-broken");
   assert.equal(judgement.status, "known-broken");
   assert.equal(judgement.reason, "the bot was disconnected");
-  assert.ok(!worthRetrying(judgement));
+  assert.ok(!worthRetrying(judged(registry(), report("failed", { reason: "the bot was disconnected", problem: BRAND_PROBLEM }))));
   assert.equal(registry().judge(report("failed", { reason: BRAND_PROBLEM })).kind, "known-broken");
 });
 
 await test("a failure without the symptom stays a failure and is retried", () => {
-  const judgement = registry().judge(report("failed", { reason: "a check failed", problem: "java.lang.NullPointerException" }));
-  assert.deepEqual(judgement, { kind: "as-run", status: "failed", reason: "a check failed" });
-  assert.ok(worthRetrying(judgement));
+  const failing = report("failed", { reason: "a check failed", problem: "java.lang.NullPointerException" });
+  assert.deepEqual(registry().judge(failing), { kind: "as-run", status: "failed", reason: "a check failed" });
+  assert.ok(worthRetrying(judged(registry(), failing)));
 });
 
 await test("a pass where a breakage is in force fails and names the entry to remove", () => {
@@ -93,7 +102,7 @@ await test("a pass where a breakage is in force fails and names the entry to rem
   assert.equal(judgement.kind, "breakage-gone");
   assert.equal(judgement.status, "failed");
   assert.match(judgement.reason, /known breakage proxy-brand no longer happens; remove it/);
-  assert.ok(!worthRetrying(judgement));
+  assert.ok(!worthRetrying(judged(registry(), report("passed"))));
 });
 
 await test("an entry applies only to its scenarios, topologies, lines, and current pins", () => {
@@ -133,19 +142,21 @@ await test("only the failing step's console problems count as evidence", () => {
 
 await test("a retry rescues a failure only by passing", () => {
   const breakages = registry();
-  const first = breakages.judge(report("failed", { reason: "a check failed" }));
-  const knownBroken = settleRetry(first, breakages.judge(report("failed", { problem: BRAND_PROBLEM })));
-  assert.equal(knownBroken.decidedBy, "first");
-  assert.equal(knownBroken.judgement.kind, "as-run");
-  assert.equal(knownBroken.judgement.status, "failed");
-  assert.match(knownBroken.judgement.reason ?? "", /^a check failed; the retry then failed with known breakage proxy-brand$/);
+  const first = judged(breakages, report("failed", { reason: "a check failed" }));
+  const knownBroken = settleRetry(first, judged(breakages, report("failed", { problem: BRAND_PROBLEM })));
+  assert.equal(knownBroken.status, "failed");
+  assert.equal(knownBroken.knownBreakage, undefined);
+  assert.match(knownBroken.reason ?? "", /^a check failed; the retry then failed with known breakage proxy-brand$/);
+  assert.deepEqual(knownBroken.firstAttempt, attemptOf(first));
   const unbound = registry({ topologies: ["network"] });
-  const passed = settleRetry(unbound.judge(report("failed", { reason: "a check failed" })), unbound.judge(report("passed")));
-  assert.deepEqual(passed, { judgement: { kind: "as-run", status: "passed", reason: undefined }, decidedBy: "retry" });
-  const failedAgain = settleRetry(first, breakages.judge(report("failed", { reason: "another check failed" })));
-  assert.deepEqual(failedAgain, { judgement: { kind: "as-run", status: "failed", reason: "another check failed" }, decidedBy: "retry" });
-  assert.deepEqual(settleRetry(first, breakages.judge(report("skipped", { reason: "needs a fresh instance" }))), { judgement: first, decidedBy: "first" });
-  assert.equal(settleRetry(first, breakages.judge(report("passed"))).judgement.kind, "breakage-gone");
+  const pass = judged(unbound, report("passed"));
+  assert.deepEqual(settleRetry(judged(unbound, report("failed", { reason: "a check failed" })), pass), { ...pass, firstAttempt: attemptOf(first) });
+  const other = judged(breakages, report("failed", { reason: "another check failed" }));
+  assert.deepEqual(settleRetry(first, other), { ...other, firstAttempt: attemptOf(first) });
+  assert.deepEqual(settleRetry(first, judged(breakages, report("skipped", { reason: "needs a fresh instance" }))), { ...first, firstAttempt: attemptOf(first) });
+  const gone = settleRetry(first, judged(breakages, report("passed")));
+  assert.equal(gone.status, "failed");
+  assert.match(gone.reason ?? "", /known breakage proxy-brand no longer happens/);
 });
 
 const RACE_LINE = "neoforge-26.4";
@@ -201,7 +212,7 @@ await test("a pass while the race occurred is counted apart and never as a clean
   assert.equal(judgement.kind, "known-race");
   assert.equal(judgement.status, "passed");
   assert.match(judgement.reason, /known breakage loader-join-race occurred 2 time\(s\): Bot0 refused: Network Protocol Error; Bot1 refused/);
-  assert.ok(!worthRetrying(judgement));
+  assert.ok(!worthRetrying(judged(raceRegistry(), raceReport("passed", 2))));
 });
 
 await test("a join race that did not happen in a run is not reported gone, and one out of retries is known broken only when its last refusal carries the server's signature", () => {
@@ -226,31 +237,42 @@ await test("a stale failure entry is reported gone even when a join race occurre
 });
 
 await test("a known breakage on the retry of an inconclusive run leaves it inconclusive", () => {
-  const settled = settleRetry({ kind: "as-run", status: "inconclusive", reason: "contended" }, raceRegistry().judge(raceReport("failed", 3, { reason: "Bot3 could not join: Network Protocol Error", pairedRefusal: true })));
-  assert.equal(settled.judgement.status, "inconclusive");
-  assert.equal(settled.decidedBy, "first");
+  const first: SuiteResult = { scenario: "smoke", status: "inconclusive", reason: "contended" };
+  const retry = judged(raceRegistry(), raceReport("failed", 3, { reason: "Bot3 could not join: Network Protocol Error", pairedRefusal: true }));
+  assert.equal(retry.status, "known-broken");
+  assert.deepEqual(settleRetry(first, retry), { ...first, firstAttempt: attemptOf(first) });
 });
 
 await test("an inconclusive run is retried and stays inconclusive only when the retry is too", () => {
   const unbound = registry({ topologies: ["network"] });
-  const inconclusive = unbound.judge(report("inconclusive", { reason: "the host was contended" }));
-  assert.deepEqual(inconclusive, { kind: "as-run", status: "inconclusive", reason: "the host was contended" });
+  const run = report("inconclusive", { reason: "the host was contended" });
+  assert.deepEqual(unbound.judge(run), { kind: "as-run", status: "inconclusive", reason: "the host was contended" });
+  const inconclusive = judged(unbound, run);
   assert.equal(worthRetrying(inconclusive), true);
-  assert.equal(worthRetrying(unbound.judge(report("skipped"))), false);
-  const again = settleRetry(inconclusive, unbound.judge(report("inconclusive", { reason: "still contended" })));
-  assert.deepEqual(again, { judgement: { kind: "as-run", status: "inconclusive", reason: "still contended" }, decidedBy: "retry" });
-  assert.equal(settleRetry(inconclusive, unbound.judge(report("passed"))).judgement.status, "passed");
-  assert.deepEqual(settleRetry(inconclusive, unbound.judge(report("failed", { reason: "over budget on a quiet host" }))).judgement,
-    { kind: "as-run", status: "failed", reason: "over budget on a quiet host" });
+  assert.equal(worthRetrying(judged(unbound, report("skipped"))), false);
+  const again = judged(unbound, report("inconclusive", { reason: "still contended" }));
+  assert.deepEqual(settleRetry(inconclusive, again), { ...again, firstAttempt: attemptOf(inconclusive) });
+  assert.equal(settleRetry(inconclusive, judged(unbound, report("passed"))).status, "passed");
+  const overBudget = judged(unbound, report("failed", { reason: "over budget on a quiet host" }));
+  assert.deepEqual(settleRetry(inconclusive, overBudget), { ...overBudget, firstAttempt: attemptOf(inconclusive) });
 });
 
 await test("an inconclusive retry never rescues a failure", () => {
   const unbound = registry({ topologies: ["network"] });
-  const failed = unbound.judge(report("failed", { reason: "over budget on a quiet host" }));
-  const settled = settleRetry(failed, unbound.judge(report("inconclusive", { reason: "the host was contended" })));
-  assert.deepEqual(settled, { judgement: failed, decidedBy: "first" });
+  const failed = judged(unbound, report("failed", { reason: "over budget on a quiet host" }));
+  const settled = settleRetry(failed, judged(unbound, report("inconclusive", { reason: "the host was contended" })));
+  assert.deepEqual(settled, { ...failed, firstAttempt: attemptOf(failed) });
 });
 
 await test("known breakages never claim an inconclusive run", () => {
   assert.equal(registry().judge(report("inconclusive", { reason: BRAND_PROBLEM })).kind, "as-run");
+});
+
+await test("a run with several failed steps is known broken only when each of them shows the symptom", () => {
+  const known = report("failed", { problem: BRAND_PROBLEM });
+  const other = report("failed", { problem: "java.lang.NullPointerException" });
+  const late = `step "a player joins" failed: 1 console problem(s) right after the step, first on lobby: ${BRAND_PROBLEM}`;
+  assert.equal(registry().judge({ ...known, reason: late, steps: [...known.steps, ...known.steps] }).kind, "known-broken");
+  assert.equal(registry().judge({ ...known, reason: late, steps: [...known.steps, ...other.steps] }).kind, "as-run");
+  assert.equal(registry().judge({ ...known, reason: late, steps: [...other.steps, ...known.steps] }).kind, "as-run");
 });

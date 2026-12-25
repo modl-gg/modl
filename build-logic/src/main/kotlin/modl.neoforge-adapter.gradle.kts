@@ -22,6 +22,7 @@ import net.neoforged.moddevgradle.dsl.NeoForgeExtension
 plugins {
     id("modl.java")
     id("modl.mockito-agent")
+    id("modl.quick-tests")
     id("com.gradleup.shadow")
 }
 

@@ -15,6 +15,7 @@ import {
   needsUpdateFixture,
   offer,
   RESTART_TIMEOUT_MS,
+  RUNS_BY_HAND,
   seedBan,
   UPDATE_TIMEOUT_MS,
   updateFile,
@@ -47,6 +48,7 @@ export const updateEmbedded = defineScenario({
   description: "Update now swaps a patch of the built-in panel in place; another line needs the plugin jar",
   topologies: ["standalone", "network"],
   coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
   unsupportedBy: needsUpdateFixture,
   async run(t: ScenarioContext) {
     const host = t.coreServer;
@@ -108,6 +110,7 @@ export const updateEmbeddedRollback = defineScenario({
   description: "a broken payload returns the built-in panel to the packed version with its data and without a stuck lock",
   topologies: ["standalone"],
   coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
   unsupportedBy: needsUpdateFixture,
   async run(t: ScenarioContext) {
     const host = t.coreServer;

@@ -65,7 +65,7 @@ class ServerCrashDurabilityTest {
             assertThat(read.body()).contains(punishmentId, REASON);
         }
 
-        try (SqlTestDatabase database = SqlTestDatabase.start(TestDialects.SQLITE, directory)) {
+        try (SqlTestDatabase database = SqlTestDatabase.startUnmigrated(TestDialects.SQLITE, directory)) {
             PunishmentsRecord stored = database.dsl().selectFrom(PUNISHMENTS).where(PUNISHMENTS.ID.eq(punishmentId)).fetchSingle();
             assertThat(stored.getReason()).isEqualTo(REASON);
             assertThat(stored.getTypeOrdinal()).isEqualTo(MANUAL_BAN);

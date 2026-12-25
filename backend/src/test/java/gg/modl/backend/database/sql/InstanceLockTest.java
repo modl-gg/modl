@@ -50,7 +50,7 @@ class InstanceLockTest {
             assertOtherProcessesAreLockedOut();
             first.kill();
         }
-        try (SqlTestDatabase database = SqlTestDatabase.start(TestDialects.SQLITE, dataDirectory)) {
+        try (SqlTestDatabase database = SqlTestDatabase.startUnmigrated(TestDialects.SQLITE, dataDirectory)) {
             assertEquals(InstanceFence.State.SERVING, database.fence().state());
         }
     }

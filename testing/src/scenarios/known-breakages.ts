@@ -102,32 +102,6 @@ export type JudgedStatus = Judgement["status"];
 
 export type PinnedVersion = (key: PinKey, run?: LineChoice) => string;
 
-export function worthRetrying(judgement: Judgement): boolean {
-  return judgement.kind === "as-run" && (judgement.status === "failed" || judgement.status === "inconclusive");
-}
-
-export interface SettledRetry {
-  judgement: Judgement;
-  decidedBy: "first" | "retry";
-}
-
-export function settleRetry(first: Judgement, retry: Judgement): SettledRetry {
-  switch (retry.kind) {
-    case "as-run":
-      return retry.status === "skipped" || (first.status === "failed" && retry.status === "inconclusive")
-        ? { judgement: first, decidedBy: "first" }
-        : { judgement: retry, decidedBy: "retry" };
-    case "known-race":
-    case "breakage-gone":
-      return { judgement: retry, decidedBy: "retry" };
-    case "known-broken": {
-      if (first.status === "inconclusive") return { judgement: first, decidedBy: "first" };
-      const reason = `${first.reason ?? "the first attempt failed"}; the retry then failed with known breakage ${retry.breakage.id}`;
-      return { judgement: { kind: "as-run", status: "failed", reason }, decidedBy: "first" };
-    }
-  }
-}
-
 function harnessPin(key: PinKey, run?: LineChoice): string {
   switch (key.kind) {
     case "artifact":
@@ -139,30 +113,36 @@ function harnessPin(key: PinKey, run?: LineChoice): string {
 
 export const HARNESS_PINS: PinnedVersion = harnessPin;
 
-function showsBreakage(entry: KnownBreakage, evidence: readonly string[], serverEvidence: readonly string[]): boolean {
-  if (!evidence.some((text) => entry.symptom.test(text))) return false;
+interface FailureEvidence {
+  texts: readonly string[];
+  refusals: readonly string[];
+}
+
+function showsBreakage(entry: KnownBreakage, { texts, refusals }: FailureEvidence): boolean {
+  if (!texts.some((text) => entry.symptom.test(text))) return false;
   switch (entry.effect.kind) {
     case "failure":
       return true;
     case "join-race": {
       const signature = entry.effect.console;
-      return serverEvidence.some((text) => signature.test(text));
+      return refusals.some((text) => signature.test(text));
     }
   }
 }
 
-function failingStep(report: ScenarioReport): StepRecord | undefined {
-  return report.steps.findLast((step) => !step.ok);
+function stepEvidence(step: StepRecord): FailureEvidence {
+  const problems = step.consoleProblems ?? [];
+  return {
+    texts: [...(step.error === undefined ? [] : [step.error]), ...problems.flatMap((problem) => [problem.message, ...problem.trace])],
+    refusals: step.pairedRefusal === undefined ? [] : [problemText(step.pairedRefusal)],
+  };
 }
 
-function failureEvidence(report: ScenarioReport): string[] {
-  const failing = failingStep(report);
-  const problems = failing?.consoleProblems ?? [];
-  return [
-    ...(report.reason === undefined ? [] : [report.reason]),
-    ...(failing?.error === undefined ? [] : [failing.error]),
-    ...problems.flatMap((problem) => [problem.message, ...problem.trace]),
-  ];
+function failureEvidence(report: ScenarioReport): FailureEvidence[] {
+  const failures = report.steps.filter((step) => !step.ok).map(stepEvidence);
+  if (failures.length > 1) return failures;
+  const { texts, refusals } = failures[0] ?? { texts: [], refusals: [] };
+  return [{ texts: [...(report.reason === undefined ? [] : [report.reason]), ...texts], refusals }];
 }
 
 export class KnownBreakages {
@@ -231,10 +211,8 @@ export class KnownBreakages {
         return this.occurredBreakage(report.knownOccurrences ?? [], inForce) ?? asRun;
       }
       case "failed": {
-        const evidence = failureEvidence(report);
-        const paired = failingStep(report)?.pairedRefusal;
-        const serverEvidence = paired === undefined ? [] : [problemText(paired)];
-        const matched = inForce.find((entry) => showsBreakage(entry, evidence, serverEvidence));
+        const failures = failureEvidence(report);
+        const matched = inForce.find((entry) => failures.every((failure) => showsBreakage(entry, failure)));
         return matched === undefined ? asRun : { kind: "known-broken", status: "known-broken", reason: report.reason, breakage: matched };
       }
     }

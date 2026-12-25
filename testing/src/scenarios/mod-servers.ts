@@ -11,7 +11,7 @@ import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { awaitFeatures, memberNames } from "./support";
 
 const REPLAY_NOT_AVAILABLE = /Replay recording is not available on this server\./;
-const GUI_UNAVAILABLE = /GUI menus are not available on this server\./;
+export const GUI_UNAVAILABLE = /GUI menus are not available on this server\./;
 const REPLAYS_OFF = { enabled: false } as const;
 const REFUSED_STEP_TIMEOUT_MS = 900_000;
 const MODL_CONSOLE_TAG = "[modl]";

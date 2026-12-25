@@ -156,7 +156,7 @@ class SqliteSettingsTest {
         Files.move(copy, restored.resolve("database").resolve(SqliteConnections.DATABASE_FILE_NAME));
 
         try (MockedConstruction<OperatorNotice> notices = mockConstruction(OperatorNotice.class);
-             SqlTestDatabase database = SqlTestDatabase.start(TestDialects.SQLITE, restored);
+             SqlTestDatabase database = SqlTestDatabase.startUnmigrated(TestDialects.SQLITE, restored);
              Connection writer = pools(database).writer().getConnection()) {
             assertEquals("wal", SqlitePragmas.text(writer, "journal_mode"));
             assertEquals(1, database.dsl().fetchCount(SETTINGS));
@@ -179,7 +179,7 @@ class SqliteSettingsTest {
     }
 
     private SqlTestDatabase start() {
-        return SqlTestDatabase.start(TestDialects.SQLITE, dataDirectory);
+        return SqlTestDatabase.startUnmigrated(TestDialects.SQLITE, dataDirectory);
     }
 
     private static ConnectionPools pools(SqlTestDatabase database) {

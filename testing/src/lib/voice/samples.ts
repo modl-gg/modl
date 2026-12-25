@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HARNESS_ROOT } from "../paths";
 
-export const VOICE_SAMPLE_NAMES = ["probe", "pangram", "pink-noise"] as const;
+export const VOICE_SAMPLE_NAMES = ["probe", "pangram", "pink-noise", "dense-noise"] as const;
 export type VoiceSampleName = (typeof VOICE_SAMPLE_NAMES)[number];
 
 export const OPUS_FRAME_MS = 20;

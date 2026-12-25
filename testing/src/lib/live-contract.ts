@@ -12,7 +12,7 @@ export const LiveEndpoints = {
   playerTickets: (uuid: string) => `/v1/panel/tickets/player/${encodeURIComponent(uuid)}`,
   watch: (uuid: string) => `/v1/panel/live-moderation/watch/${encodeURIComponent(uuid)}`,
   chatLog: "/v3/minecraft/players/chat-log",
-  chatLogs: (uuid: string) => `/v1/minecraft/players/${encodeURIComponent(uuid)}/chat-logs?limit=50`,
+  chatLogs: (uuid: string, limit: number) => `/v1/minecraft/players/${encodeURIComponent(uuid)}/chat-logs?limit=${String(limit)}`,
 } as const;
 
 export const LiveChatModes = {

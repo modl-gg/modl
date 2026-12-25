@@ -43,7 +43,7 @@ const CONFIG_FOLDERS: Record<VoicePlugin, { bukkit: string; mods: string; proxie
   },
   plasmo: {
     bukkit: join("plugins", "PlasmoVoice"),
-    mods: join("config", "plasmovoice"),
+    mods: join("config", "plasmovoice", "server"),
     proxies: { velocity: join("plugins", "plasmovoice"), bungeecord: join("plugins", "PlasmoVoice") },
   },
 };

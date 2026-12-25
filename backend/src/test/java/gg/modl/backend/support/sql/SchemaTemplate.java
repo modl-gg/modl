@@ -32,8 +32,9 @@ final class SchemaTemplate {
         this.copyStatements = copyStatements;
     }
 
-    static SqlDatabaseProperties migratedCopy(DialectTarget target) {
+    static SqlDatabaseProperties migratedCopy(DialectTarget target, Path dataDirectory) {
         if (target.isSqlite()) {
+            SqliteTemplate.MIGRATED.copyInto(dataDirectory);
             return TestDialects.freshDatabase(target);
         }
         return TEMPLATES.computeIfAbsent(target.name(), key -> migrate(target)).copy();

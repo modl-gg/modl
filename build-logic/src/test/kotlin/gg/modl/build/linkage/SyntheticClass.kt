@@ -27,7 +27,7 @@ class SyntheticClass(private val name: String, private val javaVersion: Int = 8)
 
     fun toClassFile(): ClassFile = ClassFile.parse(bytes())
 
-    private fun bytes(): ByteArray {
+    fun bytes(): ByteArray {
         val writer = ClassWriter(0)
         writer.visit(
             ClassFile.majorVersionOf(javaVersion),

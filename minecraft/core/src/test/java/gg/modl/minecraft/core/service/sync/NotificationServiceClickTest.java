@@ -14,6 +14,7 @@ import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
+import gg.modl.minecraft.core.support.ManualScheduledExecutor;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.support.TestNotifications;
 import gg.modl.minecraft.core.text.ChatText;
@@ -26,13 +27,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ScheduledThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 class NotificationServiceClickTest {
     @Test
@@ -88,7 +86,7 @@ class NotificationServiceClickTest {
     }
 
     @Test
-    void liveAndPendingDeliveriesUseTheSameTicketReplyTemplate() throws Exception {
+    void liveAndPendingDeliveriesUseTheSameTicketReplyTemplate() {
         UUID playerUuid = UUID.randomUUID();
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
         LocaleManager localeManager = new LocaleManager();
@@ -103,14 +101,7 @@ class NotificationServiceClickTest {
         String live = platform.lastMessage();
 
         registry.createProfile(playerUuid, PlayerConnection.of(new Object())).addNotification(notification);
-        ScheduledThreadPoolExecutor scheduler = new ScheduledThreadPoolExecutor(1);
-        try {
-            service.setExecutor(scheduler);
-            service.deliverPendingNotifications(playerUuid);
-            awaitMessages(platform, 2);
-        } finally {
-            scheduler.shutdownNow();
-        }
+        deliverPendingAfterTheJoinDelay(service, platform, playerUuid);
 
         assertEquals(localeManager.text("notification.ticket_reply",
                 Collections.singletonMap("message", "Staff replied to your ticket")).legacyText(), live);
@@ -118,7 +109,7 @@ class NotificationServiceClickTest {
     }
 
     @Test
-    void aWarningIsShownWithTheWarningMessageLiveAndAfterJoining() throws Exception {
+    void aWarningIsShownWithTheWarningMessageLiveAndAfterJoining() {
         UUID playerUuid = UUID.randomUUID();
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
         LocaleManager localeManager = new LocaleManager();
@@ -134,14 +125,7 @@ class NotificationServiceClickTest {
 
         service.processPlayerNotification(notification);
         registry.createProfile(playerUuid, PlayerConnection.of(new Object())).addNotification(notification);
-        ScheduledThreadPoolExecutor scheduler = new ScheduledThreadPoolExecutor(1);
-        try {
-            service.setExecutor(scheduler);
-            service.deliverPendingNotifications(playerUuid);
-            awaitMessages(platform, 2);
-        } finally {
-            scheduler.shutdownNow();
-        }
+        deliverPendingAfterTheJoinDelay(service, platform, playerUuid);
 
         Map<String, String> values = new HashMap<>();
         values.put("issuer", "Moderator");
@@ -222,12 +206,17 @@ class NotificationServiceClickTest {
                 Collections.singletonMap("message", "Welcome back")).legacyText(), platform.lastMessage());
     }
 
-    private static void awaitMessages(FakePlatform platform, int count) throws InterruptedException {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (platform.sentMessages().size() < count) {
-            if (System.nanoTime() > deadline) fail("expected " + count + " messages but got " + platform.sentMessages().size());
-            Thread.sleep(20);
-        }
+    private static void deliverPendingAfterTheJoinDelay(NotificationService service, FakePlatform platform, UUID playerUuid) {
+        int alreadySent = platform.sentMessages().size();
+        ManualScheduledExecutor scheduler = new ManualScheduledExecutor();
+        service.setExecutor(scheduler);
+
+        service.deliverPendingNotifications(playerUuid);
+        scheduler.advance(NotificationService.NOTIFICATION_INITIAL_DELAY_MS - 1);
+        assertEquals(alreadySent, platform.sentMessages().size());
+
+        scheduler.advance(1);
+        assertEquals(alreadySent + 1, platform.sentMessages().size());
     }
 
     private static final class AcknowledgingClient extends FakeModlHttpClient {

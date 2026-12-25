@@ -22,6 +22,8 @@ export interface PatternRule {
   pattern: RegExp;
 }
 
+const PEER_CLOSED = /\w+\(\.\.\) failed(?: with error\(-(?:32|104)\))?: (?:Broken pipe|Connection reset by peer)$/;
+
 export const BENIGN_PROBLEMS: readonly PatternRule[] = [
   { id: "paper-version-check", pattern: /\[PaperVersionFetcher\]|Error obtaining version information/i },
   { id: "packetevents-update-check", pattern: /\[packetevents\][^\n]*(?:Failed to check for updates|Failed to parse packetevents version|There is an update available|You are running a development build)/ },
@@ -32,7 +34,9 @@ export const BENIGN_PROBLEMS: readonly PatternRule[] = [
   { id: "vanilla-offline-profile-lookup", pattern: /Couldn't find profile with name: \S+(\s+com\.mojang\.authlib\.exceptions\.MinecraftClientHttpException)?/ },
   { id: "sqlite-native-access", pattern: ConsolePatterns.sqliteNativeAccessWarning },
   { id: "minecraft-netty-kqueue-probe", pattern: /Appender DebugFile[\s\S]*io\.netty\.channel\.kqueue\.Native/ },
-  { id: "proxy-compatible-forge-peer-closed", pattern: /\[pcf\/\]: Exception in PacketDecoder for \/\S+: \w+\(\.\.\) failed with error\(-(?:32|104)\): (?:Broken pipe|Connection reset by peer)$/m },
+  { id: "proxy-compatible-forge-peer-closed", pattern: new RegExp(`\\[pcf/\\]: Exception in PacketDecoder for /\\S+: ${PEER_CLOSED.source}`, "m") },
+  { id: "neoforge-peer-closed", pattern: new RegExp(`\\[minecraft/Connection\\]: Exception caught in connection\\s+io\\.netty\\.channel\\.unix\\.Errors\\$NativeIoException: ${PEER_CLOSED.source}`, "m") },
+  { id: "minecraft-chat-to-a-closed-connection", pattern: /: Failed to deliver packet, sending fallback clientbound\/minecraft:system_chat\s+io\.netty\.channel\.StacklessClosedChannelException/ },
   { id: "jvm-native-access", pattern: /terminally deprecated|sun\.misc\.Unsafe|--enable-native-access|restricted method in java\.lang/ },
 ];
 
@@ -81,6 +85,10 @@ export function hasRawFormatting(entry: ConsoleEntry): boolean {
 function isProblem(entry: ConsoleEntry): boolean {
   if (entry.level === "ERROR" || entry.level === "FATAL" || hasRawFormatting(entry)) return true;
   return entry.level === "WARN" && EXCEPTION_MARKER.test(entryText(entry));
+}
+
+export function mayGrowIntoProblem(entry: ConsoleEntry): boolean {
+  return entry.level === "WARN" && !isProblem(entry);
 }
 
 const UNCAUGHT_EXCEPTION_HEADER = /Caught previously unhandled exception :\s*$/;

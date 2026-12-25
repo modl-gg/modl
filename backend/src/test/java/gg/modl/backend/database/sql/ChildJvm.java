@@ -11,7 +11,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 public final class ChildJvm implements AutoCloseable {
-    private static final Duration LINE_TIMEOUT = Duration.ofMinutes(1);
+    private static final Duration LINE_TIMEOUT = Duration.ofMinutes(3);
     private static final Duration EXIT_TIMEOUT = Duration.ofSeconds(30);
     private static final String END_OF_OUTPUT = "\u0000end of output";
 

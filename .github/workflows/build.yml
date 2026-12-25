@@ -23,13 +23,12 @@ jobs:
   changes:
     name: Changed areas
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
-      java: ${{ steps.areas.outputs.java }}
+      jobs: ${{ steps.jobs.outputs.jobs }}
+      databases: ${{ steps.databases.outputs.databases }}
+      loaders: ${{ steps.loaders.outputs.loaders }}
       panel: ${{ steps.areas.outputs.panel }}
-      sql: ${{ steps.areas.outputs.sql }}
-      image: ${{ steps.areas.outputs.image }}
-      harness: ${{ steps.areas.outputs.harness }}
-      wiki: ${{ steps.areas.outputs.wiki }}
       proto: ${{ steps.areas.outputs.proto }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,11 +47,33 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         run: .github/scripts/changed-areas.sh
 
+      - name: Select the jobs the changed areas need
+        id: jobs
+        env:
+          JAVA: ${{ steps.areas.outputs.java }}
+          PANEL: ${{ steps.areas.outputs.panel }}
+          SQL: ${{ steps.areas.outputs.sql }}
+          IMAGE: ${{ steps.areas.outputs.image }}
+          HARNESS: ${{ steps.areas.outputs.harness }}
+          WIKI: ${{ steps.areas.outputs.wiki }}
+          PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
+          IMAGE_CHECK: ${{ format('{0}', inputs.image-check) != 'false' }}
+        run: .github/scripts/selected-jobs.sh >> "$GITHUB_OUTPUT"
+
+      - name: List the external test databases
+        id: databases
+        run: .github/scripts/test-databases.sh >> "$GITHUB_OUTPUT"
+
+      - name: List the mod loaders
+        id: loaders
+        run: .github/scripts/mod-loaders.sh >> "$GITHUB_OUTPUT"
+
   java:
-    name: Java build and SQLite tests
+    name: Java build and checks
     needs: changes
-    if: ${{ needs.changes.outputs.java == 'true' }}
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'java') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,78 +97,123 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/unpublished-version.sh
 
-      - uses: ./.github/actions/setup-jdks
-
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: ./.github/actions/setup-gradle
+        id: gradle
         with:
-          cache-provider: basic
+          scope: java
+          saves: true
 
-      - name: Build and test
+      - name: Build and check everything except the backend tests and the mods
         env:
           MODL_SOURCE_COMMIT: ${{ github.sha }}
           MODL_SOURCE_REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
-        run: ./gradlew build dist
+        run: ./gradlew build dist -x :backend:test -Pmodl.skipMods=true
 
-      - name: Sign and verify a manifest with a throwaway key
-        if: ${{ github.event_name != 'pull_request' }}
-        env:
-          DIST_DIR: dist
-        run: .github/scripts/release-selftest.sh
+      - name: Stop the Gradle daemon before its files are saved
+        if: ${{ steps.gradle.outputs.save == 'true' }}
+        run: ./gradlew --stop
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ github.event_name != 'pull_request' }}
+      - name: Save the Gradle downloads
+        if: ${{ steps.gradle.outputs.save == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          name: modl-dist
-          path: dist/*
-          if-no-files-found: error
-          retention-days: 14
+          path: ${{ steps.gradle.outputs.paths }}
+          key: ${{ steps.gradle.outputs.key }}
 
-  dialects:
-    name: SQL tests on ${{ matrix.dialect }}
+  backend-tests:
+    name: Backend tests on SQLite
     needs: changes
-    if: ${{ github.event_name != 'pull_request' && needs.changes.outputs.sql == 'true' }}
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'backend-tests') }}
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - dialect: mysql-8.4
-            http-task: httpTestMysql
-          - dialect: mariadb-10.11
-            http-task: httpTestMariadb
-          - dialect: mariadb-11.4
-            http-task: httpTestMariadbLatest
-          - dialect: postgresql-15
-            http-task: httpTestPostgresql
-          - dialect: postgresql-17
-            http-task: httpTestPostgresqlLatest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-jdks
-
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: ./.github/actions/setup-gradle
+        id: gradle
         with:
-          cache-provider: basic
+          scope: backend
+          saves: true
+
+      - name: Run the backend tests
+        run: ./gradlew :backend:test :backend:sqliteFullSizeTest --continue -Pmodl.skipPanel=true -Pmodl.skipMods=true
+
+      - name: Stop the Gradle daemon before its files are saved
+        if: ${{ steps.gradle.outputs.save == 'true' }}
+        run: ./gradlew --stop
+
+      - name: Save the Gradle downloads
+        if: ${{ steps.gradle.outputs.save == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.gradle.outputs.paths }}
+          key: ${{ steps.gradle.outputs.key }}
+
+  mods:
+    name: Mod build and checks (${{ matrix.loader }})
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'mods') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        loader: ${{ fromJSON(needs.changes.outputs.loaders) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-gradle
+        with:
+          scope: mods
+
+      - name: Check that the release build still finds every artifact
+        run: ./gradlew dist --dry-run -Pmodl.skipPanel=true
+
+      - name: Build and check the mod with the modules every mod shares
+        env:
+          LOADER: ${{ matrix.loader }}
+        run: ./gradlew -p "minecraft/platforms/$LOADER" build :minecraft:platforms:modded:outer:build -Pmodl.skipPanel=true
+
+  dialects:
+    name: SQL tests on ${{ matrix.database.name }}
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'dialects') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        database: ${{ fromJSON(needs.changes.outputs.databases) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-gradle
+        with:
+          scope: backend
 
       - name: SQL contract and HTTP tests
         env:
-          MODL_TEST_DIALECTS: ${{ matrix.dialect }}
-        run: ./gradlew :backend:sqlTest ":backend:${{ matrix.http-task }}" -Pmodl.skipPanel=true -Pmodl.skipMods=true
+          DATABASE: ${{ matrix.database.suffix }}
+        run: ./gradlew ":backend:sqlTest$DATABASE" ":backend:httpTest$DATABASE" --continue -Pmodl.skipPanel=true -Pmodl.skipMods=true
 
   panel:
     name: Panel checks
     needs: changes
-    if: ${{ needs.changes.outputs.panel == 'true' || needs.changes.outputs.wiki == 'true' }}
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'panel') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -190,8 +256,9 @@ jobs:
   harness:
     name: Harness checks
     needs: changes
-    if: ${{ needs.changes.outputs.harness == 'true' }}
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'harness') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -213,18 +280,89 @@ jobs:
       - name: Check the harness
         run: npm --prefix testing run check
 
+  dist:
+    name: Release artifacts
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'dist') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: ./.github/actions/setup-gradle
+        id: gradle
+        with:
+          scope: mods
+          saves: true
+
+      - name: Build and verify the release artifacts
+        env:
+          MODL_SOURCE_COMMIT: ${{ github.sha }}
+          MODL_SOURCE_REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
+        run: ./gradlew dist
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: modl-dist
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ github.ref_type == 'tag' && 14 || 3 }}
+
+      - name: Stop the Gradle daemon before its files are saved
+        if: ${{ steps.gradle.outputs.save == 'true' }}
+        run: ./gradlew --stop
+
+      - name: Save the Gradle downloads
+        if: ${{ steps.gradle.outputs.save == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.gradle.outputs.paths }}
+          key: ${{ steps.gradle.outputs.key }}
+
+  release-selftest:
+    name: Release signing selftest
+    needs: [changes, dist]
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'release-selftest') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-gradle
+        with:
+          scope: mods
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: modl-dist
+          path: dist
+
+      - name: Sign and verify a manifest with a throwaway key
+        env:
+          DIST_DIR: dist
+        run: .github/scripts/release-selftest.sh
+
   scenarios:
     name: Quick scenarios
-    needs: changes
-    if: ${{ github.event_name != 'pull_request' && (needs.changes.outputs.java == 'true' || needs.changes.outputs.panel == 'true' || needs.changes.outputs.harness == 'true') }}
+    needs: [changes, dist]
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'scenarios') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: ./.github/actions/setup-jdks
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -234,22 +372,17 @@ jobs:
             package-lock.json
             testing/package-lock.json
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-provider: basic
-
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             testing/.cache/artifacts
             testing/.cache/server-installs
-          key: harness-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'testing/src/lib/paper.ts', 'testing/src/lib/fabric.ts', 'testing/src/lib/forge-servers.ts', 'testing/src/lib/published-directory.ts', 'testing/src/lib/server-installs.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/*/targets.json') }}
+          key: harness-scenarios-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'testing/src/lib/paper.ts', 'testing/src/lib/fabric.ts', 'testing/src/lib/forge-servers.ts', 'testing/src/lib/published-directory.ts', 'testing/src/lib/server-installs.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/*/targets.json') }}
 
-      - name: Build the release artifacts
-        env:
-          MODL_SOURCE_COMMIT: ${{ github.sha }}
-          MODL_SOURCE_REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
-        run: ./gradlew dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: modl-dist
+          path: dist
 
       - name: Install the npm projects
         run: |
@@ -271,8 +404,8 @@ jobs:
 
   fabric-loader:
     name: Fabric smoke on the newest Fabric Loader
-    needs: changes
-    if: ${{ github.event_name != 'pull_request' && (needs.changes.outputs.java == 'true' || needs.changes.outputs.harness == 'true') }}
+    needs: [changes, dist]
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'fabric-loader') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true
@@ -280,8 +413,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: ./.github/actions/setup-jdks
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -291,20 +422,15 @@ jobs:
             package-lock.json
             testing/package-lock.json
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-provider: basic
-
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: testing/.cache/artifacts
-          key: harness-fabric-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/*/targets.json') }}
+          key: harness-fabric-loader-${{ hashFiles('testing/src/lib/*artifacts.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/*/targets.json') }}
 
-      - name: Build the release artifacts
-        env:
-          MODL_SOURCE_COMMIT: ${{ github.sha }}
-          MODL_SOURCE_REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
-        run: ./gradlew dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: modl-dist
+          path: dist
 
       - name: Install the npm projects
         run: |
@@ -327,16 +453,14 @@ jobs:
 
   panel-e2e:
     name: Panel screenshots and flows
-    needs: changes
-    if: ${{ github.event_name != 'pull_request' && (needs.changes.outputs.java == 'true' || needs.changes.outputs.panel == 'true' || needs.changes.outputs.harness == 'true') }}
+    needs: [changes, dist]
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'panel-e2e') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: ./.github/actions/setup-jdks
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -346,22 +470,10 @@ jobs:
             package-lock.json
             testing/package-lock.json
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          cache-provider: basic
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            testing/.cache/artifacts
-            testing/.cache/server-installs
-          key: harness-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'testing/src/lib/paper.ts', 'testing/src/lib/fabric.ts', 'testing/src/lib/forge-servers.ts', 'testing/src/lib/published-directory.ts', 'testing/src/lib/server-installs.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/*/targets.json') }}
-
-      - name: Build the release artifacts
-        env:
-          MODL_SOURCE_COMMIT: ${{ github.sha }}
-          MODL_SOURCE_REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
-        run: ./gradlew dist
+          name: modl-dist
+          path: dist
 
       - name: Install the npm projects
         run: |
@@ -373,7 +485,9 @@ jobs:
         working-directory: testing
         run: echo "key=$(npx tsx src/shots/cli.ts dataset-key)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore the screenshot dataset
+        id: saved-dataset
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: testing/.shots/datasets
           key: shots-dataset-${{ steps.dataset.outputs.key }}
@@ -390,20 +504,24 @@ jobs:
       - name: Check that every screen renders
         run: npm --prefix testing run shots -- --check
 
+      - name: Save the screenshot dataset
+        if: ${{ steps.saved-dataset.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: testing/.shots/datasets
+          key: shots-dataset-${{ steps.dataset.outputs.key }}
+
       - name: Run the panel flows
         if: ${{ !cancelled() }}
         run: npm --prefix testing run flows
 
-      - name: Redact and show the end of the screenshot backend log
+      - name: Redact and show the end of the screenshot backend logs
+        id: redact
         if: ${{ failure() }}
-        run: |
-          log=testing/reports/review/backend.log
-          [ -f "$log" ] || exit 0
-          sed -i -E -e 's/([Cc]ode( for [^:]+)?: ).*/\1[redacted]/' -e 's#(https?://[^ ]*/)[A-Za-z0-9_-]{16,}#\1[redacted]#g' -e 's/(token=)[^& ]+/\1[redacted]/g' "$log"
-          tail -n 200 "$log"
+        run: .github/scripts/redact-backend-logs.sh testing/reports/review
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ failure() }}
+        if: ${{ failure() && steps.redact.outcome == 'success' }}
         with:
           name: panel-e2e-reports
           path: |
@@ -414,8 +532,9 @@ jobs:
   docker:
     name: Docker image smoke test
     needs: changes
-    if: ${{ needs.changes.outputs.image == 'true' && format('{0}', inputs.image-check) != 'false' }}
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'docker') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -435,9 +554,39 @@ jobs:
             MODL_SOURCE_COMMIT=${{ github.sha }}
             MODL_SOURCE_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max' || '' }}
 
       - name: Smoke-test the image
         env:
           IMAGE: modl-selfhost:ci
         run: .github/scripts/image-smoke.sh
+
+  build-result:
+    name: Build result
+    needs:
+      - changes
+      - java
+      - backend-tests
+      - mods
+      - dialects
+      - panel
+      - harness
+      - dist
+      - release-selftest
+      - scenarios
+      - panel-e2e
+      - docker
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that every job the changed areas need passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          SELECTED: ${{ needs.changes.outputs.jobs }}
+          NOT_BLOCKING: fabric-loader
+        run: .github/scripts/build-result.sh

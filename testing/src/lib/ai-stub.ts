@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { containerLogs, removeSidecar, startSidecar } from "./docker";
+import { containerLogs, removeSidecar, startSidecar, waitForListening } from "./docker";
 import { CONTAINER_ASSETS_DIR } from "./paths";
-import { randomSecret, sleep } from "./util";
+import { randomSecret } from "./util";
 
 export const TRANSCRIPTION_ROUTE = "/v1/audio/transcriptions";
 export const PROBE_TRANSCRIPTION_MODEL = "stub-whisper-probe";
@@ -72,7 +72,7 @@ export class AiStub {
       environment: { AI_STUB_KEY: stub.key },
       command: ["node", `${ASSETS_MOUNT}/ai-stub.mjs`],
     });
-    await stub.awaitReady();
+    await waitForListening({ container: stub.container, line: READY_LINE, what: stub.container, timeoutMs: READY_TIMEOUT_MS });
     return stub;
   }
 
@@ -90,14 +90,5 @@ export class AiStub {
 
   async transcriptions(): Promise<StubRequest[]> {
     return (await this.requests()).filter((request) => request.path === TRANSCRIPTION_ROUTE);
-  }
-
-  private async awaitReady(): Promise<void> {
-    const deadline = Date.now() + READY_TIMEOUT_MS;
-    while (Date.now() < deadline) {
-      if ((await containerLogs(this.container)).includes(READY_LINE)) return;
-      await sleep(500);
-    }
-    throw new Error(`${this.container} did not start listening within ${READY_TIMEOUT_MS}ms`);
   }
 }

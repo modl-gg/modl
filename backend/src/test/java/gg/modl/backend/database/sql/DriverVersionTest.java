@@ -2,6 +2,7 @@ package gg.modl.backend.database.sql;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import gg.modl.backend.support.RepositoryFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.sqlite.SQLiteJDBCLoader;
 
 class DriverVersionTest {
-    private static final Path VERSION_CATALOG = Path.of("..", "gradle", "libs.versions.toml");
+    private static final Path VERSION_CATALOG = RepositoryFiles.path("gradle/libs.versions.toml");
     private static final Pattern SQLITE_JDBC_PIN = Pattern.compile("(?m)^sqlite-jdbc\\s*=\\s*\"([^\"]+)\"");
 
     @Test

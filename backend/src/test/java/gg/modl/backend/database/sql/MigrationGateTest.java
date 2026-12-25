@@ -47,7 +47,7 @@ class MigrationGateTest {
 
     @SqlContractTest
     void anEmptyDatabaseMigratesToTheLatestVersion(DialectTarget target) {
-        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+        try (SqlTestDatabase database = SqlTestDatabase.startUnmigrated(target, dataDirectory)) {
             DatabaseMigration migration = database.bean(DatabaseMigration.class);
 
             assertEquals(migrationFiles(target.dialect()).size(), migration.appliedMigrations());
@@ -57,7 +57,7 @@ class MigrationGateTest {
 
     @SqlContractTest
     void aSecondMigrateAppliesNothing(DialectTarget target) {
-        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+        try (SqlTestDatabase database = SqlTestDatabase.startUnmigrated(target, dataDirectory)) {
             MigrateResult second = database.bean(Flyway.class).migrate();
 
             assertEquals(0, second.migrationsExecuted);
@@ -67,7 +67,7 @@ class MigrationGateTest {
 
     @SqlContractTest
     void theMigratedSchemaValidates(DialectTarget target) {
-        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+        try (SqlTestDatabase database = SqlTestDatabase.startUnmigrated(target, dataDirectory)) {
             assertTrue(database.bean(Flyway.class).validateWithResult().validationSuccessful);
         }
     }

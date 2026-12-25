@@ -1,0 +1,5 @@
+.env.example
+Dockerfile
+backend/build.gradle.kts
+docker-compose.yml
+gradle/libs.versions.toml

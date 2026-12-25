@@ -9,15 +9,17 @@ import { HttpStatus, jsonArray, jsonField, jsonObject, jsonString, type HttpMeth
 import { AUTOMOD_SUBJECT, AutomodDecisions, LiveEndpoints } from "../lib/live-contract";
 import type { Logger } from "../lib/log";
 import { REPO_ROOT } from "../lib/paths";
-import { errorMessage, writeJson, writeText } from "../lib/util";
+import { errorMessage, sleep, writeJson, writeText } from "../lib/util";
 import { EXAMPLE_PLAYER, seedPlayers } from "../seed/dataset";
 import { APPLIED_SUSPECT, DISMISSED_SUSPECT, type AutomodSuspect } from "./automod";
 import type { ShotsBackend } from "./backend";
 import { MOBILE, ShotBrowser } from "./capture";
+import { flowReport, type FlowResult, type FlowRun } from "./flow-panels";
 import { findInJson } from "./json";
 import { VARIANTS } from "./screens";
 
 const STEP_TIMEOUT_MS = 15_000;
+const POLL_MS = 200;
 const DESKTOP_DARK = VARIANTS.find((variant) => variant.id === "dark-desktop");
 const LOCALE_FILE = join(REPO_ROOT, "panel", "client", "src", "locales", "en.json");
 const LOCALE = z.record(z.string(), z.unknown());
@@ -58,7 +60,7 @@ export class FlowContext {
   }
 
   async open(page: Page, path: string): Promise<void> {
-    await page.goto(`${this.backend.baseUrl}${path}`, { waitUntil: "load" });
+    await page.goto(`${this.backend.origin}${path}`, { waitUntil: "load" });
   }
 
   async api(path: string, method: HttpMethod = "GET", json?: unknown): Promise<HttpResult> {
@@ -124,7 +126,7 @@ async function eventually(check: () => Promise<boolean>, message: string): Promi
   const deadline = Date.now() + STEP_TIMEOUT_MS;
   while (Date.now() < deadline) {
     if (await check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await sleep(POLL_MS);
   }
   throw new Error(message);
 }
@@ -1060,6 +1062,7 @@ function settingsFlow(edit: SettingsEdit): Flow {
 
 const CHAT_ABUSE = "6";
 const AI_ANALYSIS_TIMEOUT_MS = 60_000;
+const ANALYSIS_POLL_MS = 500;
 const AI_SUGGESTED_PLAYER = seedPlayers().find((player) => player.name === "Creeperz");
 const AI_MUTED_PLAYER = seedPlayers().find((player) => player.name === "FrostByte");
 const AI_REPORTER = seedPlayers().find((player) => player.name === "LunaBuilds");
@@ -1125,7 +1128,7 @@ async function analysisOf(context: FlowContext, ticketId: string, ready: (analys
   while (Date.now() < deadline) {
     const analysis = jsonField((await context.api(Endpoints.ticket(ticketId))).json, "aiAnalysis");
     if (ready(analysis)) return analysis;
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await sleep(ANALYSIS_POLL_MS);
   }
   throw new Error(`ticket ${ticketId} received no AI analysis`);
 }
@@ -1207,47 +1210,54 @@ const DECIDE_AUTOMOD_EPISODES: Flow = {
 
 export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, VOICE_EVIDENCE, VOICE_LABEL, VOICE_SHARE, REPLAY_SHARE, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, DECIDE_AUTOMOD_EPISODES, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, TRANSCRIPTION_TRAINING_PROVIDER, VOICE_REPORTS_SETTINGS, VOICE_TRANSCRIBE_ACTION, ...SETTINGS_EDITS.map(settingsFlow)];
 
-export interface FlowResult {
-  name: string;
-  ok: boolean;
-  seconds: number;
-  error?: string;
-  screenshot?: string;
+export function selectedFlows(only: string | null): readonly Flow[] {
+  const selected = FLOWS.filter((flow) => only === null || flow.name.includes(only));
+  if (selected.length === 0) throw new Error(`no flow name contains "${only ?? ""}"`);
+  return selected;
 }
 
 function fileSafe(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 }
 
-export async function runFlows(backend: ShotsBackend, owner: SessionCredentials, outDir: string, only: string | null, logger: Logger): Promise<FlowResult[]> {
-  const browser = await ShotBrowser.open(backend);
-  const results: FlowResult[] = [];
+export interface FlowPanel {
+  backend: ShotsBackend;
+  owner: SessionCredentials;
+  outDir: string;
+  logger: Logger;
+}
+
+async function runFlow(flow: Flow, panel: FlowPanel, browser: ShotBrowser): Promise<FlowResult> {
+  const context = new FlowContext(panel.backend, browser, panel.owner);
+  const started = Date.now();
+  const ended = () => ({ name: flow.name, panel: panel.backend.name, seconds: Math.round((Date.now() - started) / 1000) });
   try {
-    for (const flow of FLOWS.filter((candidate) => only === null || candidate.name.includes(only))) {
-      await backend.skipRateLimitWindow();
-      const context = new FlowContext(backend, browser, owner);
-      const started = Date.now();
-      try {
-        await flow.run(context);
-        results.push({ name: flow.name, ok: true, seconds: Math.round((Date.now() - started) / 1000) });
-        logger.info(`passed: ${flow.name}`);
-      } catch (error) {
-        const screenshot = join(outDir, `${fileSafe(flow.name)}.png`);
-        const page = context.pages.at(-1);
-        if (page) await page.screenshot({ path: screenshot }).catch(() => undefined);
-        results.push({ name: flow.name, ok: false, seconds: Math.round((Date.now() - started) / 1000), error: errorMessage(error).split("\n")[0] ?? "", ...(page ? { screenshot } : {}) });
-        logger.warn(`FAILED: ${flow.name}: ${errorMessage(error).split("\n")[0] ?? ""}`);
-      } finally {
-        await Promise.all(context.pages.map(async (page) => page.context().close()));
-      }
-    }
+    await panel.backend.skipRateLimitWindow();
+    await flow.run(context);
+    panel.logger.info(`passed: ${flow.name}`);
+    return { ...ended(), ok: true };
+  } catch (error) {
+    const reason = errorMessage(error).split("\n")[0] ?? "";
+    panel.logger.warn(`FAILED: ${flow.name}: ${reason}`);
+    const page = context.pages.at(-1);
+    const screenshot = join(panel.outDir, `${fileSafe(flow.name)}.${panel.backend.name}.png`);
+    const pictured = await page?.screenshot({ path: screenshot }).then(() => true, () => false) ?? false;
+    return { ...ended(), ok: false, error: reason, ...(pictured ? { screenshot } : {}) };
+  } finally {
+    await Promise.allSettled(context.pages.map(async (page) => page.context().close()));
+  }
+}
+
+export async function runWaitingFlows(waiting: Flow[], panel: FlowPanel, results: FlowResult[]): Promise<void> {
+  const browser = await ShotBrowser.open(panel.backend);
+  try {
+    for (let flow = waiting.shift(); flow !== undefined; flow = waiting.shift()) results.push(await runFlow(flow, panel, browser));
   } finally {
     await browser.close();
   }
-  writeJson(join(outDir, "flows.json"), results);
-  writeText(
-    join(outDir, "flows.md"),
-    [`# Panel flows`, "", ...results.map((result) => `- ${result.ok ? "passed" : "**FAILED**"} ${result.name} (${String(result.seconds)} s)${result.error ? `: ${result.error}` : ""}${result.screenshot ? ` ([screenshot](${result.screenshot.slice(outDir.length + 1)}))` : ""}`), ""].join("\n"),
-  );
-  return results;
+}
+
+export function writeFlowReport(run: FlowRun, outDir: string): void {
+  writeJson(join(outDir, "flows.json"), run);
+  writeText(join(outDir, "flows.md"), flowReport(run, (path) => path.slice(outDir.length + 1)));
 }

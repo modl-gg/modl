@@ -25,6 +25,7 @@ import {
   offer,
   replaceServerJar,
   RESTART_TIMEOUT_MS,
+  RUNS_BY_HAND,
   seedBan,
   UPDATE_TIMEOUT_MS,
   updateFile,
@@ -59,6 +60,7 @@ export const updateJar = defineScenario({
   description: "Update now installs a signed patch of the server jar, keeps the data, and survives a clean stop",
   topologies: ["remote"],
   coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, SERVERS, async (lab) => {
@@ -99,6 +101,7 @@ export const updateJarRollback = defineScenario({
   description: "a broken release returns the server jar to the old version and restores the database",
   topologies: ["remote"],
   coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, SERVERS, async (lab) => {
@@ -126,6 +129,7 @@ export const updateJarInterrupted = defineScenario({
   description: "a SIGKILL during an update is finished or rolled back by the next start, never both",
   topologies: ["remote"],
   coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, SERVERS, async (lab) => {
@@ -168,6 +172,7 @@ export const updateBackupFailure = defineScenario({
   description: "an unwritable backups folder refuses Update now and aborts a manual upgrade without changing anything",
   topologies: ["remote"],
   coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, SERVERS, async (lab) => {
@@ -223,6 +228,7 @@ export const updateManualGuard = defineScenario({
   description: "a manual upgrade backs up, refuses a downgrade, and the old jar undoes a failed upgrade by itself",
   topologies: ["remote"],
   coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, SERVERS, async (lab) => {

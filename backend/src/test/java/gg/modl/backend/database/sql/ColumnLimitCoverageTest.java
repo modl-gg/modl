@@ -1,10 +1,12 @@
 package gg.modl.backend.database.sql;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gg.modl.backend.database.jooq.DefaultSchema;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -24,20 +26,27 @@ class ColumnLimitCoverageTest {
     private static final String GUARDS = String.join("|",
         "require", "requireIfPresent", "identityIfPresent", "fitIfPresent", "canMatch", "matches", "matchable", "matchesAny", "differsFrom", "matchesIdentity", "identity",
         "fit", "fitOrNull", "reference", "sortedValues", "valueOrUnchanged", "updateText", "storableKeys");
+    private static final String COLUMN = "([A-Z][A-Z0-9_]*\\.[A-Z][A-Z0-9_]*)";
+    private static final Set<String> USED = columnsMatching("(?<!\\w)(?=" + COLUMN + "(?!\\w))");
+    private static final Set<String> GUARDED = columnsMatching("(?<!\\w)(?:" + GUARDS + ")\\(\\s*(?:Tables\\.)?" + COLUMN + "\\s*,");
 
     @Test
     void everyBoundedColumnTheCodeUsesPassesATextGuard() {
+        Set<String> usedBounded = new TreeSet<>();
         Set<String> unguarded = new TreeSet<>();
         for (Table<?> table : DefaultSchema.DEFAULT_SCHEMA.getTables()) {
             for (Field<?> field : table.fields()) {
                 String column = javaName(table, field);
-                if (isBoundedText(field) && !KEYS_COPIED_FROM_STORED_PARENTS.contains(column)
-                    && isUsed(column) && !isGuarded(column)) {
-                    unguarded.add(column);
+                if (isBoundedText(field) && USED.contains(column)) {
+                    usedBounded.add(column);
+                    if (!KEYS_COPIED_FROM_STORED_PARENTS.contains(column) && !GUARDED.contains(column)) {
+                        unguarded.add(column);
+                    }
                 }
             }
         }
 
+        assertFalse(usedBounded.isEmpty());
         assertEquals(Set.of(), unguarded);
     }
 
@@ -51,7 +60,7 @@ class ColumnLimitCoverageTest {
                 if (KEYS_COPIED_FROM_STORED_PARENTS.contains(column)) {
                     Field<?> parent = key.getKeyFields().getFirst();
                     assertEquals(parent.getDataType().length(), child.getDataType().length(), column);
-                    assertTrue(isGuarded(javaName(key.getKey().getTable(), parent)), column);
+                    assertTrue(GUARDED.contains(javaName(key.getKey().getTable(), parent)), column);
                     verified.add(column);
                 }
             });
@@ -64,14 +73,13 @@ class ColumnLimitCoverageTest {
         return field.getType() == String.class && field.getDataType().length() > 0;
     }
 
-    private static boolean isUsed(String column) {
-        Pattern use = Pattern.compile("(?<![\\w])" + Pattern.quote(column) + "(?![\\w])");
-        return SOURCES.stream().anyMatch(source -> use.matcher(source.code()).find());
-    }
-
-    private static boolean isGuarded(String column) {
-        Pattern guard = Pattern.compile("(?<![\\w])(" + GUARDS + ")\\(\\s*(?:Tables\\.)?" + Pattern.quote(column) + "\\s*,");
-        return SOURCES.stream().anyMatch(source -> guard.matcher(source.code()).find());
+    private static Set<String> columnsMatching(String expression) {
+        Pattern pattern = Pattern.compile(expression);
+        Set<String> columns = new HashSet<>();
+        for (JavaSource source : SOURCES) {
+            pattern.matcher(source.code()).results().forEach(match -> columns.add(match.group(1)));
+        }
+        return Set.copyOf(columns);
     }
 
     private static String javaName(Table<?> table, Field<?> field) {

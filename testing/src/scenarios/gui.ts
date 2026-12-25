@@ -18,6 +18,18 @@ function requireSlot(t: ScenarioContext, bot: TestBot, pattern: RegExp): WindowS
   return slot;
 }
 
+const SHOWN_SESSION_MS = 2000;
+const NEXT_PAGE = /^Next Page$/;
+
+async function slotOnAnyPage(t: ScenarioContext, bot: TestBot, pattern: RegExp): Promise<WindowSlot> {
+  for (;;) {
+    const found = bot.findSlot(pattern);
+    const next = bot.findSlot(NEXT_PAGE);
+    if (found !== null || next === null) return requireSlot(t, bot, pattern);
+    await bot.clickAndAwaitWindow(next.slot);
+  }
+}
+
 const DURATION_PART = /(\d+)([dhms])/g;
 const UNIT_SECONDS: Readonly<Record<string, number>> = { d: 86_400, h: 3600, m: 60, s: 1 };
 
@@ -49,6 +61,7 @@ export const gui = defineScenario({
   async run(t: ScenarioContext) {
     const player = await t.step("a player joins", async () => t.bot(t.playerName("Gui")));
     const target = await t.step("a target joins", async () => t.bot(t.playerName("GuiT")));
+    const targetPlaysSince = Date.now();
 
     await t.step("the standing menu opens with readable items", async () => {
       const view = await player.openWindow(PlayerCommands.standing);
@@ -91,12 +104,12 @@ export const gui = defineScenario({
 
     await t.step("the online players menu counts the live session in the total playtime", async () => {
       const owner = await linkedOwnerBot(t);
-      await sleep(3000);
+      await sleep(Math.max(0, targetPlaysSince + SHOWN_SESSION_MS - Date.now()));
       await owner.openWindow(PlayerCommands.staffMenu);
       const tab = requireSlot(t, owner, /^Online Players$/);
       const view = await owner.clickAndAwaitWindow(tab.slot);
       t.evidence("online players menu", summarize(view));
-      const entry = requireSlot(t, owner, new RegExp(`^${target.username}$`));
+      const entry = await slotOnAnyPage(t, owner, new RegExp(`^${target.username}$`));
       const session = loreDuration(entry, /^Session:\s*/);
       const total = loreDuration(entry, /^Total Playtime:\s*/);
       t.evidence("target playtime lore", { lore: entry.lore, session, total });

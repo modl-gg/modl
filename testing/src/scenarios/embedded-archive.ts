@@ -9,7 +9,7 @@ import { RELEASE_MIRROR_URL, ReleaseMirror } from "../lib/topologies/release-mir
 import { downloadedArchiveFile, embeddedArchiveFile, embeddedServerDir, patchConnection } from "../lib/topologies/server-files";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused } from "./support";
-import { needsUpdateFixture } from "./update-support";
+import { needsUpdateFixture, RUNS_BY_HAND } from "./update-support";
 
 const RESTART_TIMEOUT_MS = 600_000;
 const NOTICE_TIMEOUT_MS = 120_000;
@@ -148,6 +148,7 @@ export const embeddedDownload = defineScenario({
   description: "without an archive in plugins/modl/server/ the plugin downloads its pinned release (archive and signed release file) from the release mirror and starts",
   topologies: ["standalone"],
   coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
   unsupportedBy: needsUpdateFixture,
   async run(t: ScenarioContext) {
     const server = t.coreServer;

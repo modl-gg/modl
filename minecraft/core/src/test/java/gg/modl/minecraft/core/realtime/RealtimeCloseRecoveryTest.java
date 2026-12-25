@@ -12,6 +12,7 @@ import gg.modl.proto.modl.v1.ErrorCode;
 import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ServerHello;
+import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.Topic;
 import org.java_websocket.WebSocket;
 import org.java_websocket.handshake.ClientHandshake;
@@ -36,7 +37,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RealtimeCloseRecoveryTest {
     private static final long RECONNECT_WAIT_SECONDS = 45;
-    private static final long NO_RECONNECT_WAIT_MILLIS = 3_500;
+    private static final long HANDSHAKE_TIMEOUT_MILLIS = RealtimeTimings.STANDARD.getHandshakeTimeoutMillis();
+    private static final long INITIAL_RECONNECT_DELAY_MILLIS = 50;
+    private static final long LONGEST_FIRST_RECONNECT_MILLIS = 2 * INITIAL_RECONNECT_DELAY_MILLIS;
+    private static final long NO_RECONNECT_WAIT_MILLIS = 5 * LONGEST_FIRST_RECONNECT_MILLIS;
 
     private final VersionMismatchReports mismatches = new VersionMismatchReports();
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
@@ -184,9 +188,8 @@ class RealtimeCloseRecoveryTest {
     }
 
     private void assertNoFurtherConnection() throws InterruptedException {
-        int hellosAtTheEnd = backend.hellos.get();
         TimeUnit.MILLISECONDS.sleep(NO_RECONNECT_WAIT_MILLIS);
-        assertEquals(hellosAtTheEnd, backend.hellos.get());
+        assertEquals(1, backend.hellos.get());
     }
 
     private void start(RealtimeCloseCode closeCode, RecordingListener listener) throws InterruptedException {
@@ -209,7 +212,8 @@ class RealtimeCloseRecoveryTest {
         connections.onKeyRejected(keyRejected::countDown);
         connection = new RealtimeConnection(connections, 1,
                 Collections.singleton(Topic.TOPIC_MINECRAFT_PUNISHMENTS), () -> "Server 1", null,
-                logger, false);
+                ServerRole.SERVER_ROLE_CORE, logger, false,
+                new RealtimeTimings(HANDSHAKE_TIMEOUT_MILLIS, INITIAL_RECONNECT_DELAY_MILLIS));
         connection.addListener(listener);
         connection.start();
     }

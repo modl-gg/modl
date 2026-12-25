@@ -1,22 +1,29 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
-import { chromium, type Browser, type BrowserContext, type Page, type Request, type Route } from "playwright-core";
+import { chromium, type Browser, type BrowserContext, type ConsoleMessage, type Page, type Request, type Response, type Route } from "playwright-core";
 import { SETUP_STEPS } from "../lib/setup-choices";
 import { HttpStatus, type SessionCredentials } from "../lib/http";
 import type { Logger } from "../lib/log";
-import { errorMessage } from "../lib/util";
+import { errorMessage, sleep } from "../lib/util";
 import type { ShotsBackend } from "./backend";
+import { ClockGate } from "./clock-gate";
+import { ImageComparer } from "./compare";
 import { VIRTUAL_NOW } from "./dataset";
+import { relay } from "./page-relay";
 import { SHOTS_ASSETS } from "./paths";
+import { blockersAfterWaiting, READY_PROBE } from "./ready";
 import { SCREENS_THAT_POLL, SCREENS_WITH_A_PERMANENT_SPINNER, SETUP_CODE_SCREEN, setupScreenId, shotFile, STABLE_TEXT, VARIANTS, type Screen, type ScreenAccess, type ScreenContext, type StableText, type Variant } from "./screens";
+import { PageLog, watchedPicture, type Attempt, type Look } from "./watched-picture";
 
 const DESKTOP = { width: 1440, height: 900 } as const;
 export const MOBILE = { width: 390, height: 844 } as const;
 const SESSION_KEY_STORAGE = "modl.sessionKey";
 const HEADS_HOST = "mc-heads.net";
-const SETTLE_TIMEOUT_MS = 15_000;
-const FINAL_PAUSE_MS = 300;
+const READY_TIMEOUT_MS = 15_000;
+const WATCH_MS = 800;
+const POLLING_WATCH_MS = 2800;
 const NAVIGATION_TIMEOUT_MS = 45_000;
 const FREEZE_CSS = [
   "*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;",
@@ -57,7 +64,8 @@ export class ShotBrowser {
   }
 
   static async open(backend: ShotsBackend): Promise<ShotBrowser> {
-    return new ShotBrowser(await chromium.launch({ args: ["--hide-scrollbars", "--font-render-hinting=none"] }), backend);
+    const panelAddress = `--host-resolver-rules=MAP ${new URL(backend.origin).host} ${new URL(backend.baseUrl).host}`;
+    return new ShotBrowser(await chromium.launch({ args: ["--hide-scrollbars", "--font-render-hinting=none", panelAddress] }), backend);
   }
 
   blockedHosts(): string[] {
@@ -80,7 +88,7 @@ export class ShotBrowser {
     await context.clock.setFixedTime(VIRTUAL_NOW);
     await context.addInitScript({ content: initScript(credentials?.sessionKey ?? null) });
     if (credentials !== null) {
-      const url = new URL(this.backend.baseUrl);
+      const url = new URL(this.backend.origin);
       await context.addCookies(Object.entries(credentials.cookies).map(([name, value]) => ({ name, value, domain: url.hostname, path: "/" })));
     }
     await context.route("**/*", async (route) => this.handle(route));
@@ -89,7 +97,7 @@ export class ShotBrowser {
 
   private async handle(route: Route): Promise<void> {
     const url = new URL(route.request().url());
-    if (url.origin === new URL(this.backend.baseUrl).origin) {
+    if (url.origin === this.backend.origin) {
       await route.continue();
       return;
     }
@@ -125,14 +133,6 @@ export class ShotBrowser {
   }
 }
 
-interface SettleRules {
-  spinnerExpected: boolean;
-  polls: boolean;
-  stableText: readonly StableText[];
-}
-
-const POLLING_SETTLE_MS = 2500;
-
 const REPLACE_TEXT = `(rules) => {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const patterns = rules.map((rule) => ({ pattern: new RegExp(rule.source, rule.flags), replacement: rule.replacement }));
@@ -152,90 +152,124 @@ async function stabilizeText(page: Page, rules: readonly StableText[]): Promise<
   await page.evaluate(`(${REPLACE_TEXT})(${JSON.stringify(serialized)})`);
 }
 
-async function settle(page: Page, rules: SettleRules): Promise<string[]> {
-  const problems: string[] = [];
-  if (rules.polls) await page.waitForTimeout(POLLING_SETTLE_MS);
-  else await page.waitForLoadState("networkidle", { timeout: SETTLE_TIMEOUT_MS }).catch(() => problems.push("the network never went quiet"));
-  await page.evaluate("document.fonts.ready.then(() => true)");
-  if (rules.spinnerExpected) {
-    await page.waitForTimeout(FINAL_PAUSE_MS);
-    return problems;
+class PageWatch {
+  readonly log = new PageLog();
+  readonly inFlight = new Set<Request>();
+  private readonly page: Page;
+
+  constructor(page: Page) {
+    this.page = page;
+    page.on("pageerror", this.onError);
+    page.on("console", this.onConsole);
+    page.on("response", this.onResponse);
+    page.on("request", this.onRequest);
+    page.on("requestfinished", this.onSettled);
+    page.on("requestfailed", this.onSettled);
   }
-  await page
-    .waitForFunction(`document.querySelectorAll(${JSON.stringify(BUSY_SELECTOR)}).length === 0`, undefined, { timeout: SETTLE_TIMEOUT_MS })
-    .catch(() => problems.push(STALLED));
-  await page.waitForTimeout(FINAL_PAUSE_MS);
-  return problems;
+
+  close(): void {
+    this.page.off("pageerror", this.onError);
+    this.page.off("console", this.onConsole);
+    this.page.off("response", this.onResponse);
+    this.page.off("request", this.onRequest);
+    this.page.off("requestfinished", this.onSettled);
+    this.page.off("requestfailed", this.onSettled);
+  }
+
+  private readonly onError = (error: Error): void => {
+    this.log.pageError(error.message);
+  };
+
+  private readonly onConsole = (message: ConsoleMessage): void => {
+    this.log.consoleMessage(message.type(), message.text());
+  };
+
+  private readonly onResponse = (response: Response): void => {
+    this.log.response(response.status(), response.url());
+  };
+
+  private readonly onRequest = (request: Request): void => {
+    this.inFlight.add(request);
+  };
+
+  private readonly onSettled = (request: Request): void => {
+    this.inFlight.delete(request);
+  };
 }
 
 const RATE_LIMIT_RETAKES = 3;
-
-const STALL_RETAKES = 1;
+const UNREADY_RETAKES = 1;
 const SETUP_WARM_UP = ["/v1/public/settings", "/v1/public/setup/status", "/v1/panel/auth/me", "/v1/panel/auth/permissions", "/v1/panel/setup"];
-const STALLED = "a spinner or loading placeholder was still showing";
 
-async function shoot(page: Page, backend: ShotsBackend, screen: string, path: string, file: string): Promise<string[]> {
-  let stalls = 0;
-  for (let attempt = 0; ; attempt += 1) {
-    const outcome = await shootOnce(page, backend.baseUrl, path, file, {
-      spinnerExpected: SCREENS_WITH_A_PERMANENT_SPINNER.has(screen),
-      polls: SCREENS_THAT_POLL.has(screen),
-      stableText: STABLE_TEXT.get(screen) ?? [],
-    });
-    if (outcome.rateLimited) {
-      if (attempt >= RATE_LIMIT_RETAKES) return [...outcome.problems, "rate limited on every attempt"];
-      await backend.skipRateLimitWindow();
-      continue;
-    }
-    if (!outcome.problems.some((problem) => problem.startsWith(STALLED)) || stalls >= STALL_RETAKES) return outcome.problems;
-    stalls += 1;
-  }
+interface Target {
+  screen: string;
+  variant: Variant;
+  path: string;
 }
 
-async function shootOnce(page: Page, baseUrl: string, path: string, file: string, rules: SettleRules): Promise<{ problems: string[]; rateLimited: boolean }> {
-  const problems: string[] = [];
-  let rateLimited = false;
-  const onError = (error: Error) => problems.push(`page error: ${error.message}`);
-  const onConsole = (message: { type(): string; text(): string }) => {
-    if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) problems.push(`console error: ${message.text().slice(0, 300)}`);
-  };
-  const onResponse = (response: { status(): number; url(): string }) => {
-    if (response.status() === 429) rateLimited = true;
-    const pathname = new URL(response.url()).pathname;
-    const missingAsset = response.status() === 404 && !pathname.startsWith("/v1/");
-    if (response.status() >= 500 || missingAsset) problems.push(`HTTP ${String(response.status())} from ${pathname}`);
-  };
-  const pending = new Set<Request>();
-  const onRequest = (request: Request) => pending.add(request);
-  const onSettled = (request: Request) => pending.delete(request);
-  page.on("pageerror", onError);
-  page.on("console", onConsole);
-  page.on("response", onResponse);
-  page.on("request", onRequest);
-  page.on("requestfinished", onSettled);
-  page.on("requestfailed", onSettled);
-  try {
+class Photographer {
+  private readonly backend: ShotsBackend;
+  private readonly comparer: ImageComparer;
+  private readonly outDir: string;
+  private readonly clock: ClockGate;
+
+  constructor(backend: ShotsBackend, comparer: ImageComparer, outDir: string) {
+    this.backend = backend;
+    this.comparer = comparer;
+    this.outDir = outDir;
+    this.clock = new ClockGate(async () => backend.skipRateLimitWindow());
+  }
+
+  async shoot(page: Page, target: Target, onPicture: () => void): Promise<Shot> {
+    const file = join(this.outDir, shotFile(target.screen, target.variant));
     rmSync(file, { force: true });
-    await page.goto(`${baseUrl}${path}`, { waitUntil: "load", timeout: NAVIGATION_TIMEOUT_MS });
-    problems.push(...(await settle(page, rules)).map((problem) => (problem === STALLED ? withPending(problem, pending) : problem)));
-    await stabilizeText(page, rules.stableText);
-    await page.screenshot({ path: file, animations: "disabled", caret: "hide" });
-  } catch (error) {
-    problems.push(`capture failed: ${errorMessage(error)}`);
-  } finally {
-    page.off("pageerror", onError);
-    page.off("console", onConsole);
-    page.off("response", onResponse);
-    page.off("request", onRequest);
-    page.off("requestfinished", onSettled);
-    page.off("requestfailed", onSettled);
+    let retakes = 0;
+    let rateLimits = 0;
+    for (;;) {
+      const attempt = await this.clock.capture(async () => this.attempt(page, target, onPicture));
+      if (attempt.outcome === "rate-limited" && rateLimits < RATE_LIMIT_RETAKES) {
+        rateLimits += 1;
+        await this.clock.move();
+      } else if (attempt.outcome === "unready" && retakes < UNREADY_RETAKES) {
+        retakes += 1;
+      } else {
+        if (attempt.outcome === "taken") writeFileSync(file, attempt.picture);
+        const problems = attempt.outcome === "rate-limited" ? [...attempt.problems, "rate limited on every attempt"] : attempt.problems;
+        return { screen: target.screen, variant: target.variant, file: attempt.outcome === "taken" ? file : "", problems };
+      }
+    }
   }
-  return { problems: problems.filter((problem) => !problem.includes("ERR_BLOCKED_BY_CLIENT")), rateLimited };
-}
 
-function withPending(problem: string, pending: ReadonlySet<Request>): string {
-  const paths = [...pending].map((request) => new URL(request.url()).pathname).filter((path) => path.startsWith("/v1/"));
-  return paths.length === 0 ? problem : `${problem} (waiting on ${paths.join(", ")})`;
+  private async attempt(page: Page, target: Target, onPicture: () => void): Promise<Attempt> {
+    const watch = new PageWatch(page);
+    const { log } = watch;
+    try {
+      await page.goto(`${this.backend.origin}${target.path}`, { waitUntil: "load", timeout: NAVIGATION_TIMEOUT_MS });
+      return await watchedPicture({
+        log,
+        look: async () => this.look(page, target, watch),
+        looksSame: async (before, after) => this.comparer.looksSame(before, after),
+        watch: async () => sleep(SCREENS_THAT_POLL.has(target.screen) ? POLLING_WATCH_MS : WATCH_MS),
+        onPicture,
+      });
+    } catch (error) {
+      return { outcome: log.isRateLimited() ? "rate-limited" : "failed", problems: [...log.problems, `capture failed: ${errorMessage(error)}`] };
+    } finally {
+      watch.close();
+    }
+  }
+
+  private async look(page: Page, target: Target, watch: PageWatch): Promise<Look> {
+    const blockers = await blockersAfterWaiting(page, {
+      busySelector: SCREENS_WITH_A_PERMANENT_SPINNER.has(target.screen) ? null : BUSY_SELECTOR,
+      timeoutMs: READY_TIMEOUT_MS,
+      inFlight: watch.inFlight,
+      isAbandoned: () => watch.log.isRateLimited(),
+    });
+    if (blockers.length > 0) return { ready: false, blockers };
+    await stabilizeText(page, STABLE_TEXT.get(target.screen) ?? []);
+    return { ready: true, picture: await page.screenshot({ animations: "disabled", caret: "hide" }) };
+  }
 }
 
 function selected(only: string | null, screen: string): boolean {
@@ -249,55 +283,52 @@ export interface PanelCaptureInput {
   context: ScreenContext;
 }
 
-const PARALLEL_VARIANTS = 2;
+const PAGES_PER_VARIANT = Math.min(2, Math.max(1, Math.floor(availableParallelism() / VARIANTS.length)));
+const PAGES_PER_RELAY = 3;
 
-async function withPages<T>(browser: ShotBrowser, credentials: SessionCredentials | null, run: (variant: Variant, page: Page) => Promise<T[]>): Promise<T[]> {
-  const results: T[] = [];
-  for (let start = 0; start < VARIANTS.length; start += PARALLEL_VARIANTS) {
-    const batch = await Promise.all(
-      VARIANTS.slice(start, start + PARALLEL_VARIANTS).map(async (variant) => {
-        const context = await browser.context(variant, credentials);
-        try {
-          return await run(variant, await context.newPage());
-        } finally {
-          await context.close();
-        }
-      }),
-    );
-    results.push(...batch.flat());
-  }
-  return results;
+async function openPage(browser: ShotBrowser, variant: Variant, credentials: SessionCredentials | null): Promise<Page> {
+  const context = await browser.context(variant, credentials);
+  await context.addInitScript({ content: READY_PROBE });
+  return context.newPage();
 }
 
 export async function capturePanel(input: PanelCaptureInput, options: CaptureOptions, logger: Logger): Promise<Shot[]> {
   const browser = await ShotBrowser.open(input.backend);
+  const comparer = await ImageComparer.open();
+  const photographer = new Photographer(input.backend, comparer, options.outDir);
+  const captureAll = async (variant: Variant, credentials: SessionCredentials | null, screens: readonly Screen[]): Promise<Shot[]> => {
+    const waiting = [...screens];
+    const opened: Page[] = [];
+    const open = async (): Promise<Page> => {
+      const page = await openPage(browser, variant, credentials);
+      opened.push(page);
+      return page;
+    };
+    const captureWaiting = async (): Promise<Shot[]> =>
+      relay(waiting, { limit: PAGES_PER_RELAY, open }, async (page, screen, startNext) => {
+        const path = screen.path(input.context);
+        return path === null
+          ? { screen: screen.id, variant, file: "", problems: ["its data was not found in the dataset"] }
+          : photographer.shoot(page, { screen: screen.id, variant, path }, startNext);
+      });
+    const shots = (await Promise.all(Array.from({ length: PAGES_PER_VARIANT }, captureWaiting))).flat();
+    await Promise.all(opened.map(async (page) => page.context().close()));
+    return shots;
+  };
   try {
-    const byAccess = (access: ScreenAccess) => input.screens.filter((screen) => screen.access === access && selected(options.only, screen.id));
     const shots: Shot[] = [];
-    for (const access of ["owner", "anonymous"] as const) {
-      const screens = byAccess(access);
+    for (const access of ["owner", "anonymous"] as const satisfies readonly ScreenAccess[]) {
+      const screens = input.screens.filter((screen) => screen.access === access && selected(options.only, screen.id));
       if (screens.length === 0) continue;
-      logger.info(`capturing ${String(screens.length)} ${access === "owner" ? "panel" : "public"} screens in ${String(VARIANTS.length)} variants`);
-      shots.push(
-        ...(await withPages(browser, access === "owner" ? input.credentials : null, async (variant, page) => {
-          const taken: Shot[] = [];
-          for (const screen of screens) {
-            const path = screen.path(input.context);
-            if (path === null) {
-              taken.push({ screen: screen.id, variant, file: "", problems: ["its data was not found in the dataset"] });
-              continue;
-            }
-            const file = join(options.outDir, shotFile(screen.id, variant));
-            taken.push({ screen: screen.id, variant, file, problems: await shoot(page, input.backend, screen.id, path, file) });
-          }
-          return taken;
-        })),
-      );
+      logger.info(`capturing ${String(screens.length)} ${access === "owner" ? "panel" : "public"} screens in ${String(VARIANTS.length)} variants, ${String(PAGES_PER_VARIANT * VARIANTS.length)} pages at once`);
+      const credentials = access === "owner" ? input.credentials : null;
+      shots.push(...(await Promise.all(VARIANTS.map(async (variant) => captureAll(variant, credentials, screens)))).flat());
     }
     const blocked = browser.blockedHosts();
     if (blocked.length > 0) logger.info(`blocked outside requests to ${blocked.join(", ")}`);
     return shots;
   } finally {
+    await comparer.close();
     await browser.close();
   }
 }
@@ -307,15 +338,17 @@ export async function captureSetup(backend: ShotsBackend, options: CaptureOption
   if (wanted.length === 0) return [];
   logger.info(`capturing ${String(wanted.length)} setup screens in ${String(VARIANTS.length)} variants`);
   const browser = await ShotBrowser.open(backend);
+  const comparer = await ImageComparer.open();
+  const photographer = new Photographer(backend, comparer, options.outDir);
   const shots: Shot[] = [];
   const take = async (screen: string, path: string, credentials: SessionCredentials | null) => {
     if (!wanted.includes(screen)) return;
-    shots.push(
-      ...(await withPages(browser, credentials, async (variant, page) => {
-        const file = join(options.outDir, shotFile(screen, variant));
-        return [{ screen, variant, file, problems: await shoot(page, backend, screen, path, file) }];
-      })),
-    );
+    shots.push(...(await Promise.all(VARIANTS.map(async (variant) => {
+      const page = await openPage(browser, variant, credentials);
+      const shot = await photographer.shoot(page, { screen, variant, path }, () => undefined);
+      await page.context().close();
+      return shot;
+    }))));
   };
   try {
     await take(SETUP_CODE_SCREEN, "/setup", null);
@@ -331,6 +364,7 @@ export async function captureSetup(backend: ShotsBackend, options: CaptureOption
     }
     return shots;
   } finally {
+    await comparer.close();
     await browser.close();
   }
 }

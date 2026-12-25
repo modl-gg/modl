@@ -2,18 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { suiteCounts, type SuiteResult, type SuiteSummary } from "../scenarios/suite-summary";
 import type { MatrixJob } from "./plan";
-import { inconclusiveResults, jobFailed, markdown, outcomeCounts, type JobOutcome } from "./report";
+import { inconclusiveResults, jobFailed, markdown, notCoveredNotice, notProvenResults, outcomeCounts, type JobOutcome } from "./report";
 
 const JOB: MatrixJob = {
   id: "standalone-latest-replay-load",
   topology: "standalone",
   line: "latest",
   timingPlace: { topology: "standalone", line: "latest", variant: null },
+  bootPlace: { topology: "standalone", line: "latest", variant: "claimed" },
   scenarios: ["replay-load"],
   flags: [],
   estimateSeconds: 600,
   memoryMb: 3584,
-  exclusive: true,
+  exclusive: "alone",
+  retryFailed: true,
 };
 
 const CONTENDED = "the median round MSPT with recording was measured while processes outside this scenario kept at least half the host CPUs busy";
@@ -43,7 +45,7 @@ await test("a scenario still inconclusive after its retry is counted apart and d
 });
 
 await test("the matrix summary lists inconclusive scenarios in their own section and column", () => {
-  const report = markdown({ tier: "full", capacity: { lanes: 1, memoryBudgetMb: 8000, cpus: 4 }, outcomes: [outcome([stillInconclusive])], notStarted: [], seconds: 600, plannedSeconds: 600 });
+  const report = markdown({ tier: "full", notCovered: null, capacity: { lanes: 1, memoryBudgetMb: 8000, cpus: 4 }, outcomes: [outcome([stillInconclusive])], notStarted: [], seconds: 600, plannedSeconds: 600 });
   assert.match(report, /\| Job \| Lane \| Passed \| Failed \| Flaky \| Inconclusive \| Known broken \| Skipped \| Time \|/);
   assert.match(report, /\| standalone-latest-replay-load \| 0 \| 0 \| 0 \| 0 \| 1 \| 0 \| 0 \| 600 s \|/);
   assert.match(report, /## Inconclusive \(measured on a contended host, also on the retry\)\n\n- standalone-latest-replay-load \/ replay-load: the median round/);
@@ -56,7 +58,7 @@ await test("a budget failure on a quiet host fails the job, and a failure that n
   assert.equal(suiteCounts(results).inconclusive, 0);
   const run = outcome(results);
   assert.equal(jobFailed(run), true);
-  const report = markdown({ tier: "full", capacity: { lanes: 1, memoryBudgetMb: 8000, cpus: 4 }, outcomes: [run], notStarted: [], seconds: 600, plannedSeconds: 600 });
+  const report = markdown({ tier: "full", notCovered: null, capacity: { lanes: 1, memoryBudgetMb: 8000, cpus: 4 }, outcomes: [run], notStarted: [], seconds: 600, plannedSeconds: 600 });
   assert.match(report, /## Failures\n\n- \*\*standalone-latest-replay-load \/ replay-load\*\*: .*live heap.*; median round MSPT/);
   assert.doesNotMatch(report, /## Inconclusive/);
 });
@@ -65,4 +67,22 @@ await test("a scenario that passes after an inconclusive attempt is flaky, not i
   const counts = suiteCounts([{ scenario: "replay-load", status: "passed", firstAttempt: { reason: CONTENDED } }]);
   assert.equal(counts.flaky, 1);
   assert.equal(counts.inconclusive, 0);
+});
+
+await test("a tier that leaves load scenarios out says so in its summary", () => {
+  const notCovered = notCoveredNotice(["replay-load", "voice-load", "live-load"]);
+  assert.equal(notCovered, "Not covered here: replay-load, voice-load, and live-load. Run `matrix --tier load` for them.");
+  assert.equal(notCoveredNotice([]), null);
+  const report = markdown({ tier: "full", notCovered, capacity: { lanes: 1, memoryBudgetMb: 8000, cpus: 4 }, outcomes: [], notStarted: [], seconds: 600, plannedSeconds: 600 });
+  assert.ok(report.includes("Not covered here: replay-load, voice-load, and live-load."));
+});
+
+await test("a result that stays inconclusive is not proven in the load tier, and only there", () => {
+  const outcomes = [outcome([stillInconclusive])];
+  assert.deepEqual(notProvenResults("load", outcomes).map(({ result }) => result.scenario), ["replay-load"]);
+  assert.deepEqual(notProvenResults("full", outcomes), []);
+  assert.deepEqual(notProvenResults("load", [outcome([{ scenario: "replay-load", status: "passed", firstAttempt: { reason: CONTENDED } }])]), []);
+  const report = markdown({ tier: "load", notCovered: null, capacity: { lanes: 1, memoryBudgetMb: 8000, cpus: 4 }, outcomes, notStarted: [], seconds: 600, plannedSeconds: 600 });
+  assert.match(report, /## Not proven \(measured on a contended host, also on the retry, so this tier fails\)\n\n- standalone-latest-replay-load/);
+  assert.doesNotMatch(report, /## Inconclusive/);
 });

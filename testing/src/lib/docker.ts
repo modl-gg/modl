@@ -99,7 +99,7 @@ export async function containerLogs(container: string, since?: string): Promise<
   const args = ["logs", "--timestamps"];
   if (since) args.push("--since", since);
   args.push(container);
-  const result = await runDocker(args, { allowFailure: true, timeoutMs: 60_000 });
+  const result = await runDocker(args, { timeoutMs: 60_000 });
   return `${result.stdout}${result.stderr}`;
 }
 
@@ -116,7 +116,7 @@ const LISTENING_LOG_TAIL = 20;
 export async function waitForListening(wait: ListeningWait): Promise<void> {
   const deadline = Date.now() + wait.timeoutMs;
   while (Date.now() < deadline) {
-    const logs = await containerLogs(wait.container);
+    const logs = await containerLogs(wait.container).catch(errorMessage);
     if (logs.includes(wait.line)) return;
     const state = await containerState(wait.container);
     if (state.status === "exited" || state.status === "dead") throw new Error(`${wait.what} exited before it listened:\n${logs.trimEnd().split("\n").slice(-LISTENING_LOG_TAIL).join("\n")}`);

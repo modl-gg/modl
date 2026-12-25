@@ -15,6 +15,7 @@ import type { LineName, TopologyName, UpOptions, VoicePlugin } from "../lib/stat
 import type { VoiceClient } from "../lib/voice/client";
 import { voiceClientFor } from "../lib/voice/hosts";
 import { errorDetail, errorMessage, sleep, type Awaitable, truncate, uniquePlayerName, writeJson, writeText } from "../lib/util";
+import { ConsoleScan } from "./console-scan";
 import { JoinRaceLedger, type JoinRaceSource, type KnownJoinRace, type KnownOccurrence } from "./join-race";
 
 export interface Coverage {
@@ -32,6 +33,8 @@ export const COVERAGE = {
   once: { lines: "reference", topologies: "one" },
 } as const satisfies Record<string, Coverage>;
 
+export type Isolation = "alone" | "load";
+
 export interface Scenario {
   name: string;
   description: string;
@@ -40,7 +43,8 @@ export interface Scenario {
   coverage: Coverage;
   voice?: readonly VoicePlugin[];
   setupPhase?: SetupPhase;
-  exclusive?: boolean;
+  exclusive?: Isolation;
+  outsideTiers?: string;
   unsupportedBy?(options: UpOptions): string | null;
   run(t: ScenarioContext): Promise<void>;
 }
@@ -97,9 +101,20 @@ export interface StepRecord {
 
 type LogMarks = Record<string, LogMark>;
 
+interface StepTolerance {
+  allowErrors: boolean;
+  expected: readonly RegExp[];
+}
+
+interface JudgedProblems {
+  problems: ConsoleProblem[];
+  known: ConsoleProblem[];
+}
+
 const RACE_EVIDENCE_POLLS = 5;
 const RACE_EVIDENCE_POLL_MS = 400;
 const REJOIN_BACKOFF_MS = 1000;
+const OUTSIDE_STEPS = "outside the steps";
 
 export interface ScenarioReport {
   scenario: string;
@@ -118,6 +133,8 @@ export interface ScenarioReport {
 }
 
 export class StepFailure extends Error {}
+
+class FailedStep extends StepFailure {}
 
 export class InconclusiveStep extends Error {}
 
@@ -158,8 +175,12 @@ export class ScenarioContext {
   private readonly pool: BotPool;
   private readonly strays = new Set<TestBot>();
   private readonly voices = new Set<VoiceClient>();
+  private readonly reloaded = new Set<string>();
   private current: StepRecord | null = null;
   private problemsExpectedInStep: RegExp[] = [];
+  private tolerance: StepTolerance = { allowErrors: false, expected: [] };
+  private lateFailure: FailedStep | null = null;
+  private readonly scan: ConsoleScan;
   readonly env: Environment;
   readonly logger: Logger;
   private readonly report: ScenarioReport;
@@ -169,6 +190,7 @@ export class ScenarioContext {
     this.env = env;
     this.logger = logger;
     this.report = report;
+    this.scan = new ConsoleScan(env);
     this.joinRace = joinRace === null ? null : new JoinRaceLedger(joinRace);
     this.pool = new BotPool(() => entryTarget(env.state), logger);
   }
@@ -201,8 +223,11 @@ export class ScenarioContext {
     const record: StepRecord = { name, ok: true, ms: 0, checks: [], evidence: [] };
     this.current = record;
     const started = Date.now();
-    this.problemsExpectedInStep = [...(options.ignoreProblems ?? []), ...this.env.problemsExpectedUntilConnected()];
-    const marks = await this.env.markAll();
+    const allowErrors = options.allowConsoleErrors === true;
+    const tolerated = options.ignoreProblems ?? [];
+    if (allowErrors || tolerated.length > 0) await this.chargeLateProblems();
+    this.problemsExpectedInStep = [...tolerated, ...this.env.problemsExpectedUntilConnected()];
+    await this.scan.start();
     this.logger.info(`> ${name}`);
     let outcome: { value: T } | null = null;
     try {
@@ -211,15 +236,16 @@ export class ScenarioContext {
       record.ok = false;
       record.error = errorMessage(error);
     }
-    await sleep(400);
-    const scanned = await this.env.problems(marks, this.problemsExpectedInStep);
-    const known = await this.knownProblems(scanned);
+    this.tolerance = { allowErrors, expected: this.problemsExpectedInStep };
+    const tolerant = allowErrors || this.problemsExpectedInStep.length > 0;
+    const joinedInRace = this.joinRace !== null && this.joinRace.firstJoinMarks !== null;
+    const passedSoFar = record.ok && record.inconclusive === undefined && record.checks.every((check) => check.ok);
+    const { problems, known } = await this.stepProblems(record, tolerant || joinedInRace || !passedSoFar);
     if (known.length > 0) record.knownProblems = known;
-    const problems = scanned.filter((problem) => !known.includes(problem));
     const firstProblem = problems[0];
     if (firstProblem) {
       record.consoleProblems = problems;
-      if (!options.allowConsoleErrors) {
+      if (!allowErrors) {
         record.ok = false;
         record.error ??= `${problems.length} console problem(s), first on ${firstProblem.server}: ${truncate(firstProblem.message, 200)}`;
       }
@@ -236,7 +262,7 @@ export class ScenarioContext {
     switch (verdict.kind) {
       case "failed":
         this.logger.info(`FAIL ${name} (${record.ms}ms): ${verdict.error}`);
-        throw new StepFailure(`step "${name}" failed: ${verdict.error}`);
+        throw new FailedStep(`step "${name}" failed: ${verdict.error}`);
       case "inconclusive":
         this.logger.warn(`INCONCLUSIVE ${name} (${record.ms}ms): ${verdict.reason}`);
         throw new InconclusiveStep(`step "${name}" was inconclusive: ${verdict.reason}`);
@@ -246,11 +272,58 @@ export class ScenarioContext {
     }
   }
 
-  private async knownProblems(scanned: readonly ConsoleProblem[]): Promise<ConsoleProblem[]> {
+  private async stepProblems(record: StepRecord, settle: boolean): Promise<JudgedProblems> {
+    try {
+      return await this.judgedProblems(settle, this.problemsExpectedInStep);
+    } catch (error) {
+      record.ok = false;
+      record.error = [record.error, errorMessage(error)].filter((part) => part !== undefined).join("; ");
+      return { problems: [], known: [] };
+    }
+  }
+
+  private async judgedProblems(settle: boolean, expected: readonly RegExp[]): Promise<JudgedProblems> {
+    const scanned = settle ? await this.scan.settledSinceLastScan(expected) : await this.scan.sinceLastScan(expected);
+    const known = await this.knownProblems(scanned, expected);
+    return { problems: scanned.filter((problem) => !known.includes(problem)), known };
+  }
+
+  private async chargeLateProblems(): Promise<void> {
+    const last = this.report.steps.at(-1);
+    if (last === undefined) return;
+    const failure = await this.lateProblemsOf(last).catch(errorMessage);
+    if (failure === null) return;
+    last.ok = false;
+    last.error = [last.error, failure].filter((part) => part !== undefined).join("; ");
+    this.lateFailure ??= new FailedStep(`step "${last.name}" failed: ${last.error}`);
+  }
+
+  private async lateProblemsOf(last: StepRecord): Promise<string | null> {
+    const { problems } = await this.judgedProblems(true, this.tolerance.expected);
+    const first = problems[0];
+    if (first === undefined) return null;
+    last.consoleProblems = [...(last.consoleProblems ?? []), ...problems];
+    if (this.tolerance.allowErrors) return null;
+    return `${String(problems.length)} console problem(s) right after the step, first on ${first.server}: ${truncate(first.message, 200)}`;
+  }
+
+  async finish(): Promise<void> {
+    await this.chargeLateProblems();
+    if (this.lateFailure !== null) throw this.lateFailure;
+  }
+
+  failureOf(error: unknown): unknown {
+    if (!(error instanceof FailedStep) && !(error instanceof InconclusiveStep)) {
+      this.report.steps.push({ name: OUTSIDE_STEPS, ok: false, ms: 0, error: errorMessage(error), checks: [], evidence: [] });
+    }
+    return this.lateFailure ?? error;
+  }
+
+  private async knownProblems(scanned: readonly ConsoleProblem[], expected: readonly RegExp[]): Promise<ConsoleProblem[]> {
     const ledger = this.joinRace;
     if (ledger === null) return [];
     const marks = ledger.firstJoinMarks;
-    const sinceFirstJoin = marks === null ? [] : await this.env.problems(marks, this.problemsExpectedInStep);
+    const sinceFirstJoin = marks === null ? [] : await this.env.problems(marks, expected);
     return ledger.tolerated(scanned, sinceFirstJoin);
   }
 
@@ -267,6 +340,7 @@ export class ScenarioContext {
   async sendReload(server: string): Promise<void> {
     if (this.current === null) throw new StepFailure("sendReload runs only inside a step, which owns the reload's expected problems");
     this.problemsExpectedInStep.push(PaperProblems.reloadCommandTreeRace);
+    this.reloaded.add(server);
     await this.env.console(server).send(ConsoleCommands.reload);
   }
 
@@ -380,6 +454,13 @@ export class ScenarioContext {
     return this.env.restart(server);
   }
 
+  async restartReloadedServers(): Promise<void> {
+    for (const server of this.reloaded) {
+      this.logger.info(`restarting ${server}, which this scenario reloaded, so the next one starts on a clean server`);
+      await this.env.restart(server);
+    }
+  }
+
   async kill(server: string): Promise<{ server: string; exitCode: number | null }> {
     this.quitAllBots();
     return this.env.kill(server);
@@ -440,7 +521,9 @@ export async function runScenario(scenario: Scenario, env: Environment, logger: 
   try {
     if (!scenario.setupPhase) await context.connectPendingServers("the servers waiting for the API key are connected");
     await scenario.run(context);
-  } catch (error) {
+    await context.finish();
+  } catch (thrown) {
+    const error = context.failureOf(thrown);
     report.status = error instanceof InconclusiveStep ? "inconclusive" : "failed";
     report.reason = errorMessage(error);
     if (!(error instanceof StepFailure) && !(error instanceof InconclusiveStep)) report.notes.push(`aborted: ${errorDetail(error)}`);
@@ -453,6 +536,11 @@ export async function runScenario(scenario: Scenario, env: Environment, logger: 
   }
   report.finishedAt = new Date().toISOString();
   if (report.status === "failed") await keepPanelLog(env, report);
+  if (report.status !== "passed") {
+    await context.restartReloadedServers().catch((error: unknown) => {
+      report.notes.push(`a reloaded server did not restart: ${errorMessage(error)}`);
+    });
+  }
   report.file = reportFile(report, "json");
   writeJson(report.file, report);
   logger.info(`=== ${report.status.toUpperCase()} ${scenario.name}${report.reason ? `: ${report.reason}` : ""}`);

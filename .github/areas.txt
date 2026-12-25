@@ -1,52 +1,56 @@
 path wiki/* wiki harness
 path listings/*
 path README.md
-path LICENSE build-logic image
-path THIRD_PARTY_NOTICES.md build-logic image
-path licenses/* build-logic image
-path panel/* panel
+path LICENSE build-logic image harness
+path THIRD_PARTY_NOTICES.md build-logic image harness
+path licenses/* build-logic image harness
+path panel/* panel harness
 path panel/client/src/* panel-source
 path package.json panel harness
 path package-lock.json panel harness
 path tsconfig.strict.json panel harness
 path eslint.strict.mjs panel harness
 path testing/* harness
-path minecraft/platforms/*/targets.json harness
-path minecraft/platforms/targets.schema.json harness
-path gradle/libs.versions.toml harness sql
-path libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt panel harness
-path libs/voice-format/src/test/resources/gg/modl/voice/format/voice-limits.txt panel harness
-path libs/voice-format/src/test/resources/gg/modl/voice/format/voice-refusals.txt panel harness
-path libs/voice-format/src/test/resources/gg/modl/voice/format/golden-v1.modlvoice panel harness
-path build.gradle.kts build-logic
-path settings.gradle.kts build-logic sql
-path gradle.properties build-logic sql
-path lombok.config build-logic
-path gradlew build-logic
-path gradlew.bat build-logic
-path build-logic/* build-logic
-path gradle/* build-logic
+path gradle/libs.versions.toml sql
+path libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt panel
+path libs/voice-format/src/test/resources/gg/modl/voice/format/voice-limits.txt panel
+path libs/voice-format/src/test/resources/gg/modl/voice/format/voice-refusals.txt panel
+path libs/voice-format/src/test/resources/gg/modl/voice/format/golden-v1.modlvoice panel
+path build.gradle.kts build-logic harness
+path settings.gradle.kts build-logic sql harness
+path gradle.properties build-logic sql harness
+path lombok.config build-logic harness
+path gradlew build-logic harness
+path gradlew.bat build-logic harness
+path build-logic/* build-logic harness
+path gradle/* build-logic harness
 path gradle/gradle-daemon-jvm.properties sql
-path releases/*.properties build-logic image
-path releases/*-compat.txt build-logic image
+path releases/*.properties build-logic image harness
+path releases/*-compat.txt build-logic image harness
 path releases/README.md
-path backend/* backend sql
+path backend/* backend sql harness
 path backend/src/main/java/gg/modl/backend/ticket/data/TicketCategory.java panel
-path backend/src/test/resources/golden/acknowledgement-texts.txt panel harness
+path backend/src/test/resources/golden/acknowledgement-texts.txt panel
 path backend/src/test/resources/golden/produces-mutes.txt panel
-path minecraft/* minecraft
-path libs/*/* lib
+path minecraft/* minecraft harness
+path libs/*/* lib harness
 path proto/* proto
-path Dockerfile image
-path .dockerignore image
-path docker-compose.yml image
-path docker-compose.build.yml image
-path .github/scripts/image-smoke.sh image
-path .github/actions/* java sql
-path .github/scripts/java-releases.sh java sql
+path Dockerfile backend image harness
+path .dockerignore image harness
+path docker-compose.yml backend image harness
+path docker-compose.build.yml image harness
+path .github/scripts/image-smoke.sh image harness
+path .github/actions/* java sql harness
+path .github/scripts/java-releases.sh java sql harness
+path .github/scripts/gradle-downloads.sh java sql harness
+path .github/scripts/test-databases.sh java sql harness
+path .github/scripts/mod-loaders.sh java harness
+path .github/scripts/redact-backend-logs.sh harness
 path .github/workflows/build.yml all
 path .github/scripts/changed-areas.sh all harness
+path .github/scripts/selected-jobs.sh all harness
+path .github/scripts/build-result.sh all harness
 path .github/areas.txt all harness
 path .github/compatibility-shim-markers.txt build-logic harness
-default java
+default java harness
 mention releases/*-compat.txt compatibility-shims

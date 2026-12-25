@@ -2,7 +2,7 @@ import { join, posix } from "node:path";
 import { consoleFor, type ServerConsole } from "./console";
 import { artifactPath, jarsUnder } from "./artifacts";
 import { buildLeakIndex, type LeakIndex } from "./console-leaks";
-import { scanProblems, type ConsoleProblem } from "./console-policy";
+import { mayGrowIntoProblem, scanProblems, type ConsoleProblem } from "./console-policy";
 import {
   ConsolePatterns,
   DataDirectories,
@@ -19,6 +19,7 @@ import { InstanceClient } from "./instance";
 import { lineOf } from "./lines";
 import type { Logger } from "./log";
 import { parseEntries, type ConsoleEntry } from "./log-entries";
+import { LogStreamError } from "./log-source";
 import { ContainerLog, LOG_START, type LogMark } from "./logs";
 import { REPORTS_DIR } from "./paths";
 import { EMBEDDED_PANEL_LOGS, keptPanelLog } from "./panel-log";
@@ -31,6 +32,13 @@ import { TOPOLOGIES } from "./topologies/index";
 import { modlFolderOf, pluginLibraryDir } from "./topologies/server-files";
 import type { BootContext, BootStep, ModlReadiness } from "./topologies/types";
 import { errorMessage, readTextFile, sleep, writeText } from "./util";
+
+export type LogCursors = Readonly<Record<string, number>>;
+
+export interface ConsoleWindow {
+  problems: ConsoleProblem[];
+  unfinished: boolean;
+}
 
 export interface StopReport {
   server: string;
@@ -208,6 +216,31 @@ export class Environment {
     return Object.fromEntries(marks);
   }
 
+  async reconcileLogs(): Promise<void> {
+    await Promise.all(this.serverNames().map(async (name) => this.requirePresent(name, (await this.log(name).reconcile()) === "present")));
+  }
+
+  async cursorAll(): Promise<LogCursors> {
+    return Object.fromEntries(await Promise.all(this.serverNames().map(async (name) => {
+      const cursor = await this.log(name).cursor();
+      this.requirePresent(name, cursor !== null);
+      return [name, cursor ?? 0] as const;
+    })));
+  }
+
+  consoleBetween(from: LogCursors, to: LogCursors, ignore: readonly RegExp[]): ConsoleWindow {
+    const windows = this.serverNames().map((name) => {
+      const entries = parseEntries(this.log(name).linesBetween(from[name] ?? 0, to[name] ?? 0));
+      const last = entries.at(-1);
+      return { problems: scanProblems(name, entries, ignore), unfinished: last !== undefined && mayGrowIntoProblem(last) };
+    });
+    return { problems: windows.flatMap((window) => window.problems), unfinished: windows.some((window) => window.unfinished) };
+  }
+
+  private requirePresent(name: string, present: boolean): void {
+    if (!present && !this.state.connectPending) throw new LogStreamError(`the console of ${name} could not be read: its container does not exist`);
+  }
+
   async startMark(name: string): Promise<LogMark> {
     return (await containerState(this.server(name).container)).startedAt ?? LOG_START;
   }
@@ -218,13 +251,20 @@ export class Environment {
 
   async problems(since: Record<string, LogMark> = {}, ignore: readonly RegExp[] = []): Promise<ConsoleProblem[]> {
     const perServer = await Promise.all(
-      this.serverNames().map(async (name) => scanProblems(name, await this.entries(name, since[name] ?? LOG_START), ignore)),
+      this.serverNames().map(async (name) => {
+        const log = this.log(name);
+        const present = (await log.cursor()) !== null;
+        this.requirePresent(name, present);
+        return present ? scanProblems(name, await this.entries(name, since[name] ?? LOG_START), ignore) : [];
+      }),
     );
     return perServer.flat();
   }
 
   async composeUp(services: string[], options: { build?: boolean } = {}): Promise<void> {
     const args = ["up", "-d", "--force-recreate", "--remove-orphans", ...(options.build ? ["--build"] : []), ...services];
+    const recreated = Object.values(this.state.servers).filter((server) => services.includes(server.service));
+    await Promise.all(recreated.map(async (server) => this.log(server.name).reconcile()));
     await compose(this.state.project, this.state.composeFile, args, { timeoutMs: options.build ? 1_800_000 : 600_000 });
   }
 
@@ -273,7 +313,7 @@ export class Environment {
       if (await this.instance.isHealthy()) return secondsSince(started);
       const state = await containerState(host.container);
       if (state.status === "exited" || state.status === "dead") {
-        const tail = (await containerLogs(host.container)).trimEnd().split("\n").slice(-PANEL_HOST_LOG_TAIL).join("\n");
+        const tail = (await containerLogs(host.container).catch(errorMessage)).trimEnd().split("\n").slice(-PANEL_HOST_LOG_TAIL).join("\n");
         throw new Error(`${host.name} exited (code ${String(state.exitCode)}${state.oomKilled ? ", OOM killed" : ""}) before the panel became healthy:\n${tail}`);
       }
       await sleep(PANEL_POLL_MS);
@@ -366,12 +406,12 @@ export class Environment {
   }
 
   async panelLog(): Promise<string | null> {
-    const written = this.noticeHostIsBackend() ? await this.backendConsole() : await this.embeddedPanelLog();
+    const written = this.noticeHostIsBackend() ? await this.consoleText(this.state.instance.noticeServer) : await this.embeddedPanelLog();
     return written === "" ? null : keptPanelLog(written, this.secrets());
   }
 
-  private async backendConsole(): Promise<string> {
-    return (await this.log(this.state.instance.noticeServer).lines()).map((line) => `${line.ts} ${line.text}\n`).join("");
+  private async consoleText(name: string): Promise<string> {
+    return (await this.log(name).lines()).map((line) => `${line.ts} ${line.text}\n`).join("");
   }
 
   private async embeddedPanelLog(): Promise<string> {
@@ -387,9 +427,18 @@ export class Environment {
   async archiveLogs(): Promise<string> {
     const directory = join(REPORTS_DIR, "logs", `${this.state.topology}-${new Date().toISOString().replace(/[:.]/g, "-")}`);
     for (const name of this.serverNames()) {
-      writeText(join(directory, `${name}.log`), await containerLogs(this.server(name).container));
+      writeText(join(directory, `${name}.log`), await this.archivedConsole(name));
     }
     return directory;
+  }
+
+  private async archivedConsole(name: string): Promise<string> {
+    try {
+      return await this.consoleText(name);
+    } catch (error) {
+      this.logger.warn(`${name}: its console could not be archived: ${errorMessage(error)}`);
+      return `${errorMessage(error)}\n`;
+    }
   }
 
   async prepareWorlds(): Promise<void> {

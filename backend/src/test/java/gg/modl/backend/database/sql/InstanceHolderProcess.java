@@ -18,7 +18,7 @@ public final class InstanceHolderProcess {
     public static void main(String[] args) throws IOException {
         SqlTestDatabase database;
         try {
-            database = SqlTestDatabase.start(TestDialects.SQLITE, Path.of(args[0]));
+            database = SqlTestDatabase.startUnmigrated(TestDialects.SQLITE, Path.of(args[0]));
         } catch (RuntimeException e) {
             System.out.println(FAILED + CauseChain.messages(e));
             System.out.flush();

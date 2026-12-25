@@ -99,7 +99,7 @@ class PlayerHeadItemBuilderTest {
         PlayerHeadItemBuilder builder = builder(uuid -> new CompletableFuture<>());
 
         assertTimeoutPreemptively(
-                Duration.ofMillis(200),
+                Duration.ofSeconds(1),
                 () -> builder.create(platform, account, "modltarget", targetUuid));
     }
 

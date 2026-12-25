@@ -11,7 +11,7 @@ import { alts } from "../scenarios/alts";
 import { banKick } from "../scenarios/ban-kick";
 import { commandErrors } from "../scenarios/command-errors";
 import { consoleAllowlist } from "../scenarios/console-allowlist";
-import { notApplicableReason, type Scenario } from "../scenarios/framework";
+import { notApplicableReason, type Isolation, type Scenario } from "../scenarios/framework";
 import { gui } from "../scenarios/gui";
 import { SCENARIOS } from "../scenarios/index";
 import { memberKeyScope } from "../scenarios/member-key-scope";
@@ -26,14 +26,20 @@ import { smoke } from "../scenarios/smoke";
 import { voiceMute, voiceMuteExpiry } from "../scenarios/voice-mute";
 import { whitelist } from "../scenarios/whitelist";
 
-export const MATRIX_TIERS = ["quick", "full", "ci", ...MOD_LOADERS] as const;
+const COVERED_TIERS = ["full", ...MOD_LOADERS] as const;
+export const SUITE_TIERS = ["quick", "ci", ...COVERED_TIERS] as const;
+export type SuiteTier = (typeof SUITE_TIERS)[number];
+export const LOAD_TIER = "load";
+export const MATRIX_TIERS = [...SUITE_TIERS, LOAD_TIER] as const;
 export type MatrixTier = (typeof MATRIX_TIERS)[number];
 
 export function isMatrixTier(value: string): value is MatrixTier {
   return MATRIX_TIERS.some((tier) => tier === value);
 }
 
-export type StageRequest = Omit<UpRequest, "topology" | "line" | "fresh">;
+export interface StageRequest extends Omit<UpRequest, "topology" | "line" | "fresh"> {
+  claim?: boolean;
+}
 
 export interface Stage {
   topology: TopologyName;
@@ -52,11 +58,18 @@ export interface MatrixJob {
   topology: TopologyName;
   line: LineName;
   timingPlace: TimingPlace;
+  bootPlace: TimingPlace;
   scenarios: string[];
   flags: string[];
   estimateSeconds: number;
   memoryMb: number;
-  exclusive: boolean;
+  exclusive: Isolation | null;
+  retryFailed: boolean;
+}
+
+export interface PlannedJobs {
+  suites: MatrixJob[];
+  load: MatrixJob[];
 }
 
 export interface JobTimings {
@@ -163,7 +176,7 @@ function modPlan(loader: ModLoaderId): TierPlan {
   return { reference: newest.name, stages };
 }
 
-export function tierPlan(tier: MatrixTier): TierPlan {
+export function tierPlan(tier: SuiteTier): TierPlan {
   switch (tier) {
     case "full":
       return fullPlan();
@@ -196,6 +209,7 @@ export function stageOptions(stage: Stage, request: StageRequest = stage.request
 export function stageFlags(request: StageRequest): string[] {
   return [
     ...(request.deferSetup === true ? ["--defer-setup"] : []),
+    ...(request.claim === true ? ["--claim"] : []),
     ...(request.backend === undefined ? [] : ["--backend", request.backend]),
     ...(request.adminEmail === undefined || request.adminEmail === null ? [] : ["--admin-email", request.adminEmail]),
     ...(request.java === undefined ? [] : ["--java", request.java]),
@@ -209,6 +223,7 @@ function requestNames(request: StageRequest): string[] {
     ...(request.java === undefined ? [] : [`java${request.java}`]),
     ...(request.voice === undefined ? [] : [`voice-${request.voice}`]),
     ...(request.deferSetup === true ? ["defer-setup"] : []),
+    ...(request.claim === true ? ["claimed"] : []),
     ...(request.adminEmail === undefined || request.adminEmail === null ? [] : ["admin-email"]),
   ];
 }
@@ -217,13 +232,28 @@ function jobId(stage: Stage, request: StageRequest, detail: string | null): stri
   return [stage.topology, stage.line, ...(detail === null ? [] : [detail]), ...requestNames(request)].join("-");
 }
 
-function timingPlace(stage: Stage, request: StageRequest): TimingPlace {
-  const variant = [
+function claimedStart(request: StageRequest): StageRequest {
+  return request.deferSetup === true ? { ...request, deferSetup: false, claim: true } : request;
+}
+
+function placeWith(stage: Stage, variant: readonly string[]): TimingPlace {
+  return { topology: stage.topology, line: stage.line, variant: variant.length === 0 ? null : variant.join("+") };
+}
+
+function serverVariant(request: StageRequest): string[] {
+  return [
     ...(request.backend === undefined ? [] : [request.backend]),
     ...(request.java === undefined ? [] : [`java${request.java}`]),
     ...(request.voice === undefined ? [] : [`voice-${request.voice}`]),
-  ].join("+");
-  return { topology: stage.topology, line: stage.line, variant: variant === "" ? null : variant };
+  ];
+}
+
+function timingPlace(stage: Stage, request: StageRequest): TimingPlace {
+  return placeWith(stage, serverVariant(request));
+}
+
+function bootPlace(stage: Stage, request: StageRequest): TimingPlace {
+  return placeWith(stage, [...serverVariant(request), ...(request.deferSetup === true ? [] : ["claimed"])]);
 }
 
 export function isDedicatedSetup(scenario: Scenario): boolean {
@@ -270,9 +300,9 @@ function coveredPlaces(scenario: Scenario, plan: TierPlan, candidates: readonly 
   return new Set([...chosen.values()].map(placeOf));
 }
 
-export function splitIntoParts<T>(pool: readonly T[], seconds: (item: T) => number, targetSeconds: number, name: (item: T) => string): T[][] {
-  const total = pool.reduce((sum, item) => sum + seconds(item), 0);
-  const parts = Array.from({ length: Math.max(1, Math.ceil(total / targetSeconds)) }, () => ({ seconds: 0, items: new Array<T>() }));
+export function splitIntoParts<T>(pool: readonly T[], seconds: (item: T) => number, targetSeconds: number, name: (item: T) => string, firstPartSeconds = 0): T[][] {
+  const total = pool.reduce((sum, item) => sum + seconds(item), firstPartSeconds);
+  const parts = Array.from({ length: Math.max(1, Math.ceil(total / targetSeconds)) }, (_, index) => ({ seconds: index === 0 ? firstPartSeconds : 0, items: new Array<T>() }));
   const byLength = [...pool].sort((left, right) => seconds(right) - seconds(left) || name(left).localeCompare(name(right)));
   for (const item of byLength) {
     const lightest = parts.reduce((best, part) => (part.seconds < best.seconds ? part : best));
@@ -296,9 +326,12 @@ class JobPlanner {
     this.deferredStages = this.coveredStages.filter((stage) => stage.request.deferSetup === true);
   }
 
-  jobs(): MatrixJob[] {
+  jobs(): PlannedJobs {
     this.requireEveryScenarioPlaced();
-    return [...this.plan.stages.flatMap((stage) => this.stageJobs(stage)), ...this.dedicatedSetupJobs()];
+    return {
+      suites: [...this.plan.stages.flatMap((stage) => this.suiteJobs(stage)), ...this.dedicatedSetupJobs()],
+      load: this.coveredStages.flatMap((stage) => this.loadJobs(stage)),
+    };
   }
 
   private requireEveryScenarioPlaced(): void {
@@ -313,17 +346,30 @@ class JobPlanner {
     if (unplaced.length > 0) throw new Error(`these scenarios apply to the plan but its coverage gives them no place: ${unplaced.map((scenario) => scenario.name).join(", ")}`);
   }
 
-  private stageJobs(stage: Stage): MatrixJob[] {
+  private scenariosAt(stage: Stage): Scenario[] {
+    const place = placeOf(stage);
+    return SCENARIOS.filter((scenario) => scenario.setupPhase === undefined && coveredPlaces(scenario, this.plan, this.coveredStages, (candidate) => candidate.request).has(place));
+  }
+
+  private suiteJobs(stage: Stage): MatrixJob[] {
     if (stage.scenarios !== null) return [this.job(stage, stage.request, stage.scenarios, null)];
     const options = stageOptions(stage);
-    const place = placeOf(stage);
-    const pool = SCENARIOS.filter((scenario) => scenario.setupPhase === undefined && coveredPlaces(scenario, this.plan, this.coveredStages, (candidate) => candidate.request).has(place));
-    const lead = options.deferSetup && notApplicableReason(setupWizard, options) === null ? [setupWizard] : [];
     const timing = timingPlace(stage, stage.request);
-    const shared = pool.filter((scenario) => scenario.exclusive !== true);
-    const parts = shared.length === 0 ? [] : splitIntoParts(shared, (scenario) => this.timings.scenarioSeconds(scenario.name, timing), SHARD_TARGET_SECONDS, (scenario) => scenario.name);
-    const exclusive = pool.filter((scenario) => scenario.exclusive === true).map((scenario) => this.job(stage, stage.request, [...lead, scenario], scenario.name));
-    return [...parts.map((part, index) => this.job(stage, stage.request, [...lead, ...part], parts.length === 1 ? null : `part${String(index + 1)}`)), ...exclusive];
+    const seconds = (scenario: Scenario) => this.timings.scenarioSeconds(scenario.name, timing);
+    const wizard = options.deferSetup && notApplicableReason(setupWizard, options) === null ? [setupWizard] : [];
+    const wizardSeconds = wizard.reduce((sum, scenario) => sum + seconds(scenario), 0);
+    const shared = this.scenariosAt(stage).filter((scenario) => scenario.exclusive === undefined);
+    const parts = splitIntoParts(shared, seconds, SHARD_TARGET_SECONDS, (scenario) => scenario.name, wizardSeconds)
+      .map((part, index) => index === 0 && wizard.length > 0
+        ? { request: stage.request, scenarios: [...wizard, ...part] }
+        : { request: claimedStart(stage.request), scenarios: part })
+      .filter((part) => part.scenarios.length > 0);
+    return parts.map((part, index) => this.job(stage, part.request, part.scenarios, parts.length === 1 ? null : `part${String(index + 1)}`));
+  }
+
+  private loadJobs(stage: Stage): MatrixJob[] {
+    return this.scenariosAt(stage).filter((scenario) => scenario.exclusive !== undefined)
+      .map((scenario) => this.job(stage, claimedStart(stage.request), [scenario], scenario.name));
   }
 
   private dedicatedSetupJobs(): MatrixJob[] {
@@ -335,21 +381,42 @@ class JobPlanner {
 
   private job(stage: Stage, request: StageRequest, scenarios: readonly Scenario[], detail: string | null): MatrixJob {
     const place = timingPlace(stage, request);
-    const estimateSeconds = this.timings.bootSeconds(place) + scenarios.reduce((sum, scenario) => sum + this.timings.scenarioSeconds(scenario.name, place), 0);
+    const boot = bootPlace(stage, request);
+    const exclusive = scenarios.find((scenario) => scenario.exclusive !== undefined)?.exclusive ?? null;
+    const estimateSeconds = this.timings.bootSeconds(boot) + scenarios.reduce((sum, scenario) => sum + this.timings.scenarioSeconds(scenario.name, place), 0);
     return {
       id: jobId(stage, request, detail),
       topology: stage.topology,
       line: stage.line,
       timingPlace: place,
+      bootPlace: boot,
       scenarios: scenarios.map((scenario) => scenario.name),
       flags: stageFlags(request),
       estimateSeconds: Math.round(estimateSeconds),
       memoryMb: topologyMemoryMegabytes(stageOptions(stage, request)) + JOB_HEADROOM_MB,
-      exclusive: scenarios.some((scenario) => scenario.exclusive === true),
+      exclusive,
+      retryFailed: exclusive !== "load",
     };
   }
 }
 
-export function matrixJobs(tier: MatrixTier, timings: JobTimings): MatrixJob[] {
+export function plannedJobs(tier: SuiteTier, timings: JobTimings): PlannedJobs {
   return new JobPlanner(tierPlan(tier), timings).jobs();
+}
+
+export function matrixJobs(tier: MatrixTier, timings: JobTimings): MatrixJob[] {
+  return tier === LOAD_TIER ? COVERED_TIERS.flatMap((suiteTier) => plannedJobs(suiteTier, timings).load) : plannedJobs(tier, timings).suites;
+}
+
+export interface OutsideTiers {
+  scenario: string;
+  reason: string;
+}
+
+export function outsideEveryTier(): OutsideTiers[] {
+  return SCENARIOS.flatMap((scenario) => (scenario.outsideTiers === undefined ? [] : [{ scenario: scenario.name, reason: scenario.outsideTiers }]));
+}
+
+export function leftToLoadTier(tier: MatrixTier, timings: JobTimings): string[] {
+  return tier === LOAD_TIER ? [] : [...new Set(plannedJobs(tier, timings).load.flatMap((job) => job.scenarios))];
 }

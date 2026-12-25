@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -65,8 +66,14 @@ class ViewerRefusalsTest {
     private static final String BLOCK_OUTSIDE = "block outside the world";
     private static final String TOO_MANY_BLOCK_ENTITIES = "too many block entities";
 
+    private static final List<Arguments> REFUSALS = framedRefusals();
+
     static Stream<Arguments> refusals() {
-        return Stream.of(
+        return REFUSALS.stream();
+    }
+
+    private static List<Arguments> framedRefusals() {
+        return List.of(
                 refusal("replay file is too short", TRUNCATED, () -> ReplayFileFormat.magic()),
                 refusal("not a modl replay", NOT_A_REPLAY, () -> "NOPE\0\5".getBytes(StandardCharsets.US_ASCII)),
                 refusal("unsupported replay format", "Unsupported replay format version 6", () -> withVersion(6, List.of(header(), end()))),
@@ -184,7 +191,12 @@ class ViewerRefusalsTest {
     }
 
     private static Arguments refusal(String viewerRefusal, String scanRefusal, Supplier<byte[]> replay) {
-        return Arguments.of(viewerRefusal, scanRefusal, replay);
+        return Arguments.of(viewerRefusal, scanRefusal, builtOnce(replay));
+    }
+
+    private static Supplier<byte[]> builtOnce(Supplier<byte[]> replay) {
+        AtomicReference<byte[]> built = new AtomicReference<>();
+        return () -> built.updateAndGet(earlier -> earlier == null ? replay.get() : earlier);
     }
 
     private static Set<String> fixture() throws IOException {

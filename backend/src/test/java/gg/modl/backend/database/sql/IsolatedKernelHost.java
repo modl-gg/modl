@@ -6,14 +6,12 @@ import gg.modl.backend.auth.password.PasswordHasher;
 import gg.modl.backend.auth.password.PasswordHashingGate;
 import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.database.jooq.tables.records.SettingsRecord;
-import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.util.stream.Stream;
 
 public final class IsolatedKernelHost {
     private SqlTestDatabase database;
@@ -21,17 +19,12 @@ public final class IsolatedKernelHost {
     private PasswordHashingGate hashingGate;
 
     public void start(Path dataDirectory) {
-        database = SqlTestDatabase.start(TestDialects.SQLITE, dataDirectory);
+        database = SqlTestDatabase.startUnmigrated(TestDialects.SQLITE, dataDirectory);
     }
 
     public void startExternal(Path dataDirectory, String dialectName, String url, String username, String password) {
-        DialectTarget target = Stream.of(TestDialects.MYSQL, TestDialects.MARIADB, TestDialects.POSTGRESQL, TestDialects.MARIADB_LATEST,
-                TestDialects.POSTGRESQL_LATEST)
-            .filter(candidate -> candidate.name().equals(dialectName))
-            .findFirst()
-            .orElseThrow();
-        database = SqlTestDatabase.start(target, dataDirectory, new SqlDatabaseProperties(url, username, password, null, null),
-            WriteAttemptHook.NONE);
+        database = SqlTestDatabase.start(TestDialects.named(dialectName), dataDirectory,
+            new SqlDatabaseProperties(url, username, password, null, null), WriteAttemptHook.NONE);
     }
 
     public void writeSettings(String type) {

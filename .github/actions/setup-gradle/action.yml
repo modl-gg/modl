@@ -1,0 +1,47 @@
+name: Set up Gradle
+description: Installs the JDKs and Gradle, and restores what Gradle downloads for one kind of job. Task outputs and test results are never part of the cache
+
+inputs:
+  scope:
+    description: The kind of job, java for builds without the mod projects, backend for the backend tests, or mods for builds with the mod projects
+    required: true
+  saves:
+    description: Whether this job saves the downloads of its scope on main
+    default: "false"
+
+outputs:
+  save:
+    description: Whether the job has to save the downloads after its build
+    value: ${{ steps.downloads.outputs.saves == 'true' && steps.restore.outputs.cache-hit != 'true' }}
+  paths:
+    description: The paths of the downloads
+    value: ${{ steps.downloads.outputs.paths }}
+  key:
+    description: The cache key of the downloads
+    value: ${{ steps.downloads.outputs.key }}
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup-jdks
+
+    - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      with:
+        cache-disabled: true
+
+    - name: Name the downloads
+      id: downloads
+      shell: bash
+      env:
+        SCOPE: ${{ inputs.scope }}
+        SAVES: ${{ inputs.saves == 'true' && github.ref == 'refs/heads/main' }}
+        VERSIONS: ${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'minecraft/platforms/*/targets.json') }}
+      run: .github/scripts/gradle-downloads.sh >> "$GITHUB_OUTPUT"
+
+    - name: Restore the downloads
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.downloads.outputs.paths }}
+        key: ${{ steps.downloads.outputs.key }}
+        restore-keys: ${{ steps.downloads.outputs.fallback }}

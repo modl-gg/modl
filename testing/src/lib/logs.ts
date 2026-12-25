@@ -1,54 +1,16 @@
 import { z } from "zod";
-import { containerLogs, containerState, runDocker } from "./docker";
+import { containerState } from "./docker";
+import { timestampKey, type LogLine } from "./log-lines";
+import { LogStreamError } from "./log-source";
+import { logStreamOf, type ContainerLogStream, type ContainerPresence } from "./log-stream";
 import { MARKS_FILE } from "./paths";
-import { carriesSectionSign, plainText, readJson, sleep, writeJson } from "./util";
+import { readJson, writeJson, type Awaitable } from "./util";
+
+export { parseOutput, timestampKey, type LogLine } from "./log-lines";
 
 export type LogMark = string;
 
 export const LOG_START: LogMark = "";
-
-export interface LogLine {
-  ts: string;
-  text: string;
-  sectionSign: boolean;
-}
-
-const DOCKER_TIMESTAMP = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?Z$/;
-
-export function timestampKey(ts: string): bigint {
-  const [, wholeSeconds, fraction = ""] = DOCKER_TIMESTAMP.exec(ts) ?? [];
-  if (wholeSeconds === undefined) return -1n;
-  const seconds = BigInt(Math.floor(Date.parse(`${wholeSeconds}Z`) / 1000));
-  const nanos = BigInt(fraction.padEnd(9, "0"));
-  return seconds * 1_000_000_000n + nanos;
-}
-
-function visibleConsoleText(printed: string): string {
-  const line = plainText(printed).replace(/\r$/, "");
-  return line.slice(line.lastIndexOf("\r") + 1);
-}
-
-function parseLine(raw: string): LogLine | null {
-  const separator = raw.indexOf(" ");
-  if (separator <= 0) return null;
-  const ts = raw.slice(0, separator);
-  if (!DOCKER_TIMESTAMP.test(ts)) return null;
-  const printed = raw.slice(separator + 1);
-  return { ts, text: visibleConsoleText(printed), sectionSign: carriesSectionSign(printed) };
-}
-
-function chronological(left: LogLine, right: LogLine): number {
-  const difference = timestampKey(left.ts) - timestampKey(right.ts);
-  return difference < 0n ? -1 : difference > 0n ? 1 : 0;
-}
-
-export function parseOutput(output: string): LogLine[] {
-  return output
-    .split("\n")
-    .map(parseLine)
-    .filter((line): line is LogLine => line !== null)
-    .sort(chronological);
-}
 
 export interface ProgressWindow {
   pattern: RegExp;
@@ -58,7 +20,6 @@ export interface ProgressWindow {
 export interface WaitOptions {
   since?: LogMark;
   timeoutMs: number;
-  pollMs?: number;
   failOn?: RegExp | undefined;
   requireRunning?: boolean;
   progress?: ProgressWindow;
@@ -66,82 +27,144 @@ export interface WaitOptions {
 
 class ProgressTracker {
   private readonly window: ProgressWindow;
-  private seen = 0;
   private lastProgressAt = Date.now();
+  private suspected = false;
 
   constructor(window: ProgressWindow) {
     this.window = window;
   }
 
-  stall(lines: readonly LogLine[]): string | null {
-    const seen = lines.filter((line) => this.window.pattern.test(line.text)).length;
-    if (seen > this.seen) {
-      this.seen = seen;
-      this.lastProgressAt = Date.now();
-    }
+  async stall(fresh: readonly LogLine[], readInFull: () => Promise<unknown>): Promise<string | null> {
+    if (fresh.some((line) => this.window.pattern.test(line.text))) this.lastProgressAt = Date.now();
     const idle = Date.now() - this.lastProgressAt;
-    return idle > this.window.idleMs ? `no progress line matching ${this.window.pattern.toString()} for ${idle}ms` : null;
+    if (idle <= this.window.idleMs) {
+      this.suspected = false;
+      return null;
+    }
+    if (this.suspected) return `no progress line matching ${this.window.pattern.toString()} for ${idle}ms`;
+    this.suspected = true;
+    await readInFull();
+    return null;
   }
 }
 
+const STATE_CHECK_MS = 3000;
+const IDLE_RECHECK_MS = 250;
+const TAIL_LINES = 40;
+
+export interface StreamAccess {
+  streamOf(container: string): ContainerLogStream;
+  fullReadMs: number;
+}
+
+const DOCKER_STREAMS: StreamAccess = { streamOf: logStreamOf, fullReadMs: 5000 };
+
 export class LogWaitError extends Error {}
+
+function floorOf(since: LogMark): bigint | null {
+  return since === LOG_START ? null : timestampKey(since);
+}
 
 export class ContainerLog {
   readonly server: string;
   readonly container: string;
+  private readonly access: StreamAccess;
 
-  constructor(server: string, container: string) {
+  constructor(server: string, container: string, access: StreamAccess = DOCKER_STREAMS) {
     this.server = server;
     this.container = container;
+    this.access = access;
+  }
+
+  private get stream(): ContainerLogStream {
+    return this.access.streamOf(this.container);
+  }
+
+  async reconcile(): Promise<ContainerPresence> {
+    return this.stream.reconciled();
   }
 
   async lines(since: LogMark = LOG_START): Promise<LogLine[]> {
-    const all = parseOutput(await containerLogs(this.container, since || undefined));
-    if (!since) return all;
-    const floor = timestampKey(since);
-    return all.filter((line) => timestampKey(line.ts) > floor);
+    if ((await this.reconcile()) === "not-created") throw new LogStreamError(`the console of ${this.server} could not be read: its container ${this.container} does not exist`);
+    return this.stream.since(floorOf(since));
+  }
+
+  async cursor(): Promise<number | null> {
+    return (await this.stream.attached()) === "present" ? this.stream.cursor : null;
+  }
+
+  linesBetween(from: number, to: number): LogLine[] {
+    return this.stream.between(from, to);
   }
 
   async text(since: LogMark = LOG_START): Promise<string[]> {
     return (await this.lines(since)).map((line) => line.text);
   }
 
+  async printedSoFar(since: LogMark): Promise<string[]> {
+    await this.stream.attached();
+    return this.stream.since(floorOf(since)).map((line) => line.text);
+  }
+
   async mark(): Promise<LogMark> {
-    const result = await runDocker(["logs", "--timestamps", "--tail", "1", this.container], { allowFailure: true });
-    const last = parseOutput(`${result.stdout}${result.stderr}`).at(-1);
-    return last?.ts ?? LOG_START;
+    return (await this.stream.lastMark()) ?? LOG_START;
   }
 
   async find(pattern: RegExp, since: LogMark = LOG_START): Promise<LogLine[]> {
     return (await this.lines(since)).filter((line) => pattern.test(line.text));
   }
 
-  async waitFor(pattern: RegExp, options: WaitOptions): Promise<LogLine> {
-    const deadline = Date.now() + options.timeoutMs;
-    const pollMs = options.pollMs ?? 750;
-    const progress = options.progress ? new ProgressTracker(options.progress) : null;
-    let polls = 0;
+  async untilFound(since: LogMark, timeoutMs: number, found: (fresh: readonly LogLine[]) => Awaitable<LogLine | null>): Promise<LogLine | null> {
+    const deadline = Date.now() + timeoutMs;
+    const floor = floorOf(since);
+    const stream = this.stream;
+    await stream.reconciled();
+    let nextFullRead = Date.now() + this.access.fullReadMs;
+    let checkedTo = stream.containerStart;
     while (Date.now() < deadline) {
-      const lines = await this.lines(options.since ?? LOG_START);
-      const hit = lines.find((line) => pattern.test(line.text));
-      if (hit) return hit;
-      const failOn = options.failOn;
-      const failure = failOn ? lines.find((line) => failOn.test(line.text)) : undefined;
-      if (failure) throw new LogWaitError(`${this.server}: ${failure.text}`);
-      const stall = progress?.stall(lines);
-      if (stall) throw new LogWaitError(`${this.server}: no console line matching ${pattern.toString()}, and ${stall}`);
-      polls += 1;
-      if (options.requireRunning && polls % 4 === 0) await this.assertRunning(lines);
-      await sleep(pollMs);
+      if (Date.now() >= nextFullRead) {
+        await stream.reconciled();
+        nextFullRead = Date.now() + this.access.fullReadMs;
+      } else {
+        await stream.attached();
+      }
+      const from = checkedTo;
+      checkedTo = stream.cursor;
+      const fresh = stream.between(from, checkedTo).filter((line) => floor === null || line.key > floor);
+      const hit = await found(fresh);
+      if (hit !== null) return hit;
+      if (stream.cursor === checkedTo) await stream.nextLine(Math.min(IDLE_RECHECK_MS, Math.max(1, deadline - Date.now())));
     }
-    throw new LogWaitError(`${this.server}: no console line matching ${pattern.toString()} within ${options.timeoutMs}ms`);
+    return found(await this.lines(since));
   }
 
-  private async assertRunning(lines: LogLine[]): Promise<void> {
+  async waitFor(pattern: RegExp, options: WaitOptions): Promise<LogLine> {
+    const since = options.since ?? LOG_START;
+    const progress = options.progress ? new ProgressTracker(options.progress) : null;
+    let nextStateCheck = Date.now() + STATE_CHECK_MS;
+    const hit = await this.untilFound(since, options.timeoutMs, async (fresh) => {
+      const match = fresh.find((line) => pattern.test(line.text));
+      if (match) return match;
+      const failOn = options.failOn;
+      const failure = failOn ? fresh.find((line) => failOn.test(line.text)) : undefined;
+      if (failure) throw new LogWaitError(`${this.server}: ${failure.text}`);
+      const stall = await progress?.stall(fresh, async () => this.reconcile());
+      if (stall) throw new LogWaitError(`${this.server}: no console line matching ${pattern.toString()}, and ${stall}`);
+      if (options.requireRunning && Date.now() >= nextStateCheck) {
+        await this.assertRunning(since);
+        nextStateCheck = Date.now() + STATE_CHECK_MS;
+      }
+      return null;
+    });
+    if (hit === null) throw new LogWaitError(`${this.server}: no console line matching ${pattern.toString()} within ${options.timeoutMs}ms`);
+    return hit;
+  }
+
+  private async assertRunning(since: LogMark): Promise<void> {
     const state = await containerState(this.container);
     if (state.status === "running" || state.status === "created" || state.status === "restarting") return;
-    const tail = lines.slice(-40).map((line) => line.text).join("\n");
-    const reason = state.oomKilled ? "out of memory (container limit)" : `exit code ${String(state.exitCode)}`;
+    const tail = this.stream.since(floorOf(since)).slice(-TAIL_LINES).map((line) => line.text).join("\n");
+    const reason = state.oomKilled ? "out of memory (its container limit, or Docker itself ran out)" : `exit code ${String(state.exitCode)}`;
     throw new LogWaitError(`${this.server} stopped (${state.status}, ${reason}). Last console lines:\n${tail}`);
   }
 }

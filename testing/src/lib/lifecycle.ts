@@ -7,6 +7,7 @@ import { compose, containerState, dockerAvailability, forceRemoveProject, harnes
 import { Environment, secondsSince, type StopReport } from "./environment";
 import { lineOf } from "./lines";
 import type { Logger } from "./log";
+import { forgetLogStreams } from "./log-stream";
 import { busyPorts, hostPortText, type HostPort } from "./ports";
 import { activeReleaseDir, HARNESS_LANE, HARNESS_ROOT, MARKS_FILE, RELEASE_MIRROR_DIR, RUNTIME_DIR, serverDataDir, topologyRuntimeDir } from "./paths";
 import { requirePluginJar, requireServerJar } from "./product";
@@ -171,6 +172,7 @@ async function busyPortsProblem(busy: readonly HostPort[]): Promise<string> {
 }
 
 export async function up(options: UpOptions, logger: Logger): Promise<UpReport> {
+  forgetLogStreams();
   const definition = TOPOLOGIES[options.topology];
   const existing = readState();
   if (existing && existing.topology !== options.topology) {
@@ -286,6 +288,7 @@ export async function down(options: { keepData: boolean }, logger: Logger): Prom
     const environment = new Environment(state, logger);
     stopped = await environment.stopAll();
     archivedLogs = await environment.archiveLogs();
+    forgetLogStreams(Object.values(state.servers).map((server) => server.container));
     if (existsSync(state.composeFile)) {
       const volumes = options.keepData ? [] : ["--volumes"];
       await compose(state.project, state.composeFile, ["down", ...volumes, "--remove-orphans", "--timeout", "30"], {

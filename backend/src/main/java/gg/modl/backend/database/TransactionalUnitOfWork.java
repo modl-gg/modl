@@ -130,7 +130,7 @@ public final class TransactionalUnitOfWork implements UnitOfWork, InFlightUnits 
                 if (attempt >= MAX_WRITE_ATTEMPTS) {
                     throw exhausted(failure);
                 }
-                backOff();
+                backOff(failure);
             }
         }
     }
@@ -180,10 +180,10 @@ public final class TransactionalUnitOfWork implements UnitOfWork, InFlightUnits 
         }
     }
 
-    private static void backOff() {
+    private void backOff(RuntimeException conflict) {
         long millis = ThreadLocalRandom.current().nextLong(MIN_BACKOFF_MILLIS, MAX_BACKOFF_MILLIS + 1);
         try {
-            Thread.sleep(Duration.ofMillis(millis));
+            Thread.sleep(attemptHook.pauseBeforeRetry(conflict, Duration.ofMillis(millis)));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new DatabaseBusyException("Interrupted while retrying a write", DatabaseBusyException.POOL_RETRY_AFTER, e);

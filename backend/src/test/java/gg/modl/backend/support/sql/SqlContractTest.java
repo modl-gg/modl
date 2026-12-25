@@ -15,4 +15,5 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource("gg.modl.backend.support.sql.TestDialects#availableStream")
 public @interface SqlContractTest {
     String TAG = "sql";
+    String FULL_SIZE_TAG = "full-size";
 }

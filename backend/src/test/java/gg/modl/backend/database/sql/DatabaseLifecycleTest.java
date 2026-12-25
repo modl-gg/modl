@@ -180,7 +180,7 @@ class DatabaseLifecycleTest {
     }
 
     private SqlTestDatabase start() {
-        return SqlTestDatabase.start(TestDialects.SQLITE, dataDirectory);
+        return SqlTestDatabase.startUnmigrated(TestDialects.SQLITE, dataDirectory);
     }
 
     private int settingsRowsAfterRestart() {

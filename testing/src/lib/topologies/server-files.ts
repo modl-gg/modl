@@ -179,6 +179,8 @@ export function writePaperFiles(serverDir: string, files: PaperFiles): void {
   });
 }
 
+const PROXY_READ_TIMEOUT_MS = 120_000;
+
 export interface VelocityFiles {
   velocityJar: string;
   secret: string;
@@ -199,6 +201,7 @@ export async function writeVelocityFiles(serverDir: string, files: VelocityFiles
       "player-info-forwarding-mode": '"modern"',
       "forwarding-secret-file": '"forwarding.secret"',
       "login-ratelimit": "0",
+      "read-timeout": String(PROXY_READ_TIMEOUT_MS),
     },
     files.backends,
   );
@@ -238,6 +241,7 @@ export function writeBungeeFiles(serverDir: string, files: BungeeFiles): void {
     online_mode: false,
     enforce_secure_profile: false,
     connection_throttle: -1,
+    timeout: PROXY_READ_TIMEOUT_MS,
     log_pings: false,
     log_commands: false,
     prevent_proxy_connections: false,

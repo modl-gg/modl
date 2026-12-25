@@ -17,7 +17,9 @@ import { expectJoinRefused } from "./support";
 const IMPORT_TIMEOUT_MS = 600_000;
 const RESTART_TIMEOUT_MS = 420_000;
 const SEED_TIMEOUT_MS = 240_000;
-const COMMAND_SETTLE_MS = 2500;
+const JOIN_SETTLE_MS = 1000;
+const COMMAND_QUIET_MS = 700;
+const COMMAND_TIMEOUT_MS = 4000;
 const SETTLE_TIMEOUT_MS = 60_000;
 const SETTLE_POLL_MS = 1000;
 const MUTE_HOURS = 2;
@@ -312,11 +314,12 @@ async function restartPlacement(t: ScenarioContext, placement: Placement): Promi
 
 async function seed(t: ScenarioContext, plugin: SourcePlugin, placement: Placement, names: SeedNames): Promise<void> {
   for (const name of [names.banned, names.muted, names.lifted]) await t.bot(name);
-  await t.sleep(COMMAND_SETTLE_MS);
+  await t.sleep(JOIN_SETTLE_MS);
+  const about = new RegExp([names.banned, names.muted, names.lifted].flatMap((name) => [name, offlineUuid(name)]).join("|"), "i");
   for (const command of plugin.commands(names, offlineUuid)) {
-    await t.consoleRun(command, { server: placement.holder });
-    await t.sleep(COMMAND_SETTLE_MS);
+    await t.consoleRun(command, { server: placement.holder, about, settleMs: COMMAND_QUIET_MS, timeoutMs: COMMAND_TIMEOUT_MS });
   }
+  await t.sleep(COMMAND_QUIET_MS);
   plugin.writes?.(placement.holderDir, names);
   t.quitAllBots();
   const settled = plugin.settled;

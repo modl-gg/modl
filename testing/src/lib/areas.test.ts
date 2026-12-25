@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { allAreas, fileAreas, isDocsOnly, isLockfile, mentionsShim, readAreaTable, shimMarker } from "./areas";
+import { allAreas, fileAreas, isDocsOnly, isLockfile, mentionsShim, readAreaTable, shimMarker, type Area } from "./areas";
 import { HARNESS_ROOT, REPO_ROOT } from "./paths";
 
 const SCRIPT = join(REPO_ROOT, ".github", "scripts", "changed-areas.sh");
 const MARKER_FIXTURE = join(REPO_ROOT, ".github", "compatibility-shim-markers.txt");
+const FILES_READ_BY_BACKEND_TESTS = join(REPO_ROOT, "backend", "src", "test", "resources", "gg", "modl", "backend", "support", "repository-files.txt");
 const DOCS_ONLY_FILE = join(HARNESS_ROOT, "docs-only-paths.txt");
 
 const SAMPLES: Readonly<Record<string, string>> = {
@@ -18,11 +19,11 @@ const SAMPLES: Readonly<Record<string, string>> = {
   "wiki/Requirements.md": "harness wiki",
   "listings/modrinth.md": "",
   "README.md": "",
-  LICENSE: "build-logic image",
-  "THIRD_PARTY_NOTICES.md": "build-logic image",
-  "licenses/protobuf.txt": "build-logic image",
-  "panel/package.json": "panel",
-  "panel/client/src/App.tsx": "panel panel-source",
+  LICENSE: "build-logic harness image",
+  "THIRD_PARTY_NOTICES.md": "build-logic harness image",
+  "licenses/protobuf.txt": "build-logic harness image",
+  "panel/package.json": "harness panel",
+  "panel/client/src/App.tsx": "harness panel panel-source",
   "package.json": "harness panel",
   "package-lock.json": "harness panel",
   "tsconfig.strict.json": "harness panel",
@@ -34,39 +35,50 @@ const SAMPLES: Readonly<Record<string, string>> = {
   "minecraft/platforms/targets.schema.json": "harness minecraft",
   "gradle/libs.versions.toml": "build-logic harness sql",
   "libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt": "harness lib panel",
-  "build.gradle.kts": "build-logic",
-  "settings.gradle.kts": "build-logic sql",
-  "gradle.properties": "build-logic sql",
-  "lombok.config": "build-logic",
-  gradlew: "build-logic",
-  "gradlew.bat": "build-logic",
-  "build-logic/src/main/kotlin/modl.java.gradle.kts": "build-logic",
-  "gradle/wrapper/gradle-wrapper.properties": "build-logic",
-  "gradle/gradle-daemon-jvm.properties": "build-logic sql",
-  "releases/3.0.0.properties": "build-logic image",
+  "build.gradle.kts": "build-logic harness",
+  "settings.gradle.kts": "build-logic harness sql",
+  "gradle.properties": "build-logic harness sql",
+  "lombok.config": "build-logic harness",
+  gradlew: "build-logic harness",
+  "gradlew.bat": "build-logic harness",
+  "build-logic/src/main/kotlin/modl.java.gradle.kts": "build-logic harness",
+  "gradle/wrapper/gradle-wrapper.properties": "build-logic harness",
+  "gradle/gradle-daemon-jvm.properties": "build-logic harness sql",
+  "releases/3.0.0.properties": "build-logic harness image",
   "releases/README.md": "compatibility-shims",
-  "releases/rc9-compat.txt": "build-logic image",
+  "releases/rc9-compat.txt": "build-logic harness image",
   ".github/compatibility-shim-markers.txt": "build-logic harness",
-  "backend/build.gradle.kts": "backend sql",
+  "backend/build.gradle.kts": "backend harness sql",
   "backend/src/test/resources/golden/acknowledgement-texts.txt": "backend harness panel sql",
-  "minecraft/core/build.gradle.kts": "minecraft",
-  "libs/address-scope/build.gradle.kts": "lib",
-  "libs/README.md": "java",
+  "minecraft/core/build.gradle.kts": "harness minecraft",
+  "libs/address-scope/build.gradle.kts": "harness lib",
+  "libs/README.md": "harness java",
   "proto/proto/modl/v1/player.proto": "proto",
-  Dockerfile: "image",
-  ".dockerignore": "image",
-  "docker-compose.yml": "image",
-  "docker-compose.build.yml": "image",
-  ".github/scripts/image-smoke.sh": "image",
-  ".github/actions/setup-jdks/action.yml": "java sql",
-  ".github/scripts/java-releases.sh": "java sql",
+  Dockerfile: "backend harness image",
+  ".dockerignore": "harness image",
+  "docker-compose.yml": "backend harness image",
+  "docker-compose.build.yml": "harness image",
+  ".github/scripts/image-smoke.sh": "harness image",
+  ".github/actions/setup-jdks/action.yml": "harness java sql",
+  ".github/scripts/java-releases.sh": "harness java sql",
+  ".github/actions/setup-gradle/action.yml": "harness java sql",
+  ".github/scripts/gradle-downloads.sh": "harness java sql",
+  ".github/scripts/test-databases.sh": "harness java sql",
+  ".github/scripts/mod-loaders.sh": "harness java",
+  ".github/scripts/redact-backend-logs.sh": "harness",
+  ".github/scripts/selected-jobs.sh": "all harness",
+  ".github/scripts/build-result.sh": "all harness",
+  "backend/src/main/java/gg/modl/backend/BackendApplication.java": "backend harness sql",
+  "backend/src/main/resources/db/migration/sqlite/V1__baseline.sql": "backend harness sql",
+  "minecraft/core/src/main/resources/gg/modl/minecraft/core/locale/en_US.yml": "harness minecraft",
+  "libs/voice-recording/src/main/java/gg/modl/voice/recording/SpeakerRing.java": "harness lib",
   ".github/workflows/build.yml": "all",
   ".github/scripts/changed-areas.sh": "all harness",
   ".github/areas.txt": "all harness",
-  ".github/workflows/release.yml": "java",
-  "dev/server.sh": "java",
-  "releases/beta7-compat.txt": "build-logic compatibility-shims image",
-  "panel/client/src/legacy.ts": "compatibility-shims panel panel-source",
+  ".github/workflows/release.yml": "harness java",
+  "dev/server.sh": "harness java",
+  "releases/beta7-compat.txt": "build-logic compatibility-shims harness image",
+  "panel/client/src/legacy.ts": "compatibility-shims harness panel panel-source",
   "testing/src/plain.ts": "harness",
 };
 
@@ -82,11 +94,13 @@ const CI_SELECTIONS: readonly (readonly [readonly string[], string])[] = [
   [["listings/modrinth.md", "README.md"], "java=false panel=false sql=false image=false harness=false wiki=false proto=false"],
   [["releases/README.md"], "java=true panel=false sql=false image=true harness=false wiki=false proto=false"],
   [["testing/src/plain.ts"], "java=false panel=false sql=false image=false harness=true wiki=false proto=false"],
-  [["panel/package.json"], "java=false panel=true sql=false image=true harness=false wiki=false proto=false"],
+  [["panel/package.json"], "java=false panel=true sql=false image=true harness=true wiki=false proto=false"],
   [["proto/proto/modl/v1/player.proto"], "java=true panel=true sql=false image=true harness=true wiki=false proto=true"],
-  [["backend/build.gradle.kts"], "java=true panel=false sql=true image=true harness=false wiki=false proto=false"],
-  [["Dockerfile"], "java=false panel=false sql=false image=true harness=false wiki=false proto=false"],
-  [[".github/actions/setup-jdks/action.yml"], "java=true panel=false sql=true image=true harness=false wiki=false proto=false"],
+  [["backend/build.gradle.kts"], "java=true panel=false sql=true image=true harness=true wiki=false proto=false"],
+  [["minecraft/core/src/main/resources/gg/modl/minecraft/core/locale/en_US.yml"], "java=true panel=false sql=false image=true harness=true wiki=false proto=false"],
+  [["docker-compose.yml"], "java=true panel=false sql=false image=true harness=true wiki=false proto=false"],
+  [["Dockerfile"], "java=true panel=false sql=false image=true harness=true wiki=false proto=false"],
+  [[".github/actions/setup-jdks/action.yml"], "java=true panel=false sql=true image=true harness=true wiki=false proto=false"],
   [["testing/src/plain.ts", "panel/client/src/legacy.ts"], "java=true panel=true sql=false image=true harness=true wiki=false proto=false"],
   [[".github/workflows/build.yml"], "java=true panel=true sql=true image=true harness=true wiki=true proto=true"],
 ];
@@ -142,12 +156,48 @@ await test("the CI areas follow from the table areas of the changed files", () =
   }
 });
 
+function ciSelection(headSha: string): { status: number | null; output: string } {
+  const directory = mkdtempSync(join(tmpdir(), "modl-ci-"));
+  try {
+    const output = join(directory, "output");
+    writeFileSync(output, "");
+    const env = { PATH: process.env["PATH"] ?? "", GITHUB_OUTPUT: output, BASE_SHA: "HEAD", HEAD_SHA: headSha };
+    const result = spawnSync("bash", [SCRIPT], { cwd: REPO_ROOT, encoding: "utf8", env });
+    return { status: result.status, output: readFileSync(output, "utf8") };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+await test("a commit that git cannot compare stops the area detection instead of selecting nothing", () => {
+  const unchanged = ciSelection("HEAD");
+  assert.equal(unchanged.status, 0);
+  assert.match(unchanged.output, /^java=false$/m);
+  const unreadable = ciSelection("f".repeat(40));
+  assert.notEqual(unreadable.status, 0);
+  assert.equal(unreadable.output, "");
+});
+
+await test("every line of the area table selects the harness check, except the documentation outside the wiki", () => {
+  const harnessAreas: readonly Area[] = ["harness", "proto", "all"];
+  const table = readAreaTable(REPO_ROOT);
+  const missing = [...table.paths.map((rule) => rule.glob), "a-new-file.txt"]
+    .filter((path) => !fileAreas(path, table, REPO_ROOT).paths.some((area) => harnessAreas.includes(area)));
+  assert.deepEqual(missing.sort(), ["README.md", "listings/*", "releases/README.md"]);
+});
+
+await test("every repository file the backend tests read selects the Java build and its tests", () => {
+  const files = readFileSync(FILES_READ_BY_BACKEND_TESTS, "utf8").split("\n").filter((line) => line !== "");
+  assert.ok(files.length > 0, `${FILES_READ_BY_BACKEND_TESTS} is empty`);
+  for (const file of files) assert.match(shellSelection(REPO_ROOT, [file]).ci, /^java=true /, file);
+});
+
 await test("a mention counts apart from the path areas, so it never maps a file for verify", () => {
   const root = sampleRoot();
   try {
     const areas = fileAreas("panel/client/src/legacy.ts", readAreaTable(REPO_ROOT), root);
     assert.deepEqual(areas.mentions, ["compatibility-shims"]);
-    assert.deepEqual(areas.paths, ["panel", "panel-source"]);
+    assert.deepEqual(areas.paths, ["harness", "panel", "panel-source"]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

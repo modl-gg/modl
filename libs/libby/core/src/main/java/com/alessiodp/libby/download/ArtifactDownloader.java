@@ -26,8 +26,7 @@ import static java.util.Objects.requireNonNull;
 
 public final class ArtifactDownloader {
     public static final long UNKNOWN_SIZE = -1;
-    private static final int CONNECT_TIMEOUT_MILLIS = 5000;
-    private static final int READ_TIMEOUT_MILLIS = 5000;
+    static final int TIMEOUT_MILLIS = 5000;
     private static final int BUFFER_SIZE = 64 * 1024;
     private static final String PARTIAL_SUFFIX = ".part";
     private static final String DIGEST_ALGORITHM = "SHA-256";
@@ -36,12 +35,19 @@ public final class ArtifactDownloader {
 
     private final Logger logger;
     private final RetryPolicy retryPolicy;
+    private final int timeoutMillis;
 
     public ArtifactDownloader(@NotNull Logger logger) {
         this(logger, RetryPolicy.DEFAULT);
     }
 
     public ArtifactDownloader(@NotNull Logger logger, @NotNull RetryPolicy retryPolicy) {
+        this(logger, retryPolicy, TIMEOUT_MILLIS);
+    }
+
+    public ArtifactDownloader(@NotNull Logger logger, @NotNull RetryPolicy retryPolicy, int timeoutMillis) {
+        if (timeoutMillis < 1) throw new IllegalArgumentException("timeoutMillis must be at least 1");
+        this.timeoutMillis = timeoutMillis;
         this.logger = requireNonNull(logger, "logger");
         this.retryPolicy = requireNonNull(retryPolicy, "retryPolicy");
     }
@@ -97,8 +103,8 @@ public final class ArtifactDownloader {
                        TransferListener listener) throws IOException {
         listener.transferred(0);
         URLConnection connection = new URL(url).openConnection();
-        connection.setConnectTimeout(CONNECT_TIMEOUT_MILLIS);
-        connection.setReadTimeout(READ_TIMEOUT_MILLIS);
+        connection.setConnectTimeout(timeoutMillis);
+        connection.setReadTimeout(timeoutMillis);
         connection.setUseCaches(false);
         connection.setRequestProperty("User-Agent", LibbyProperties.HTTP_USER_AGENT);
         try {

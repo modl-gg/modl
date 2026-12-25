@@ -29,7 +29,7 @@ class SqlCrashDurabilityTest {
             CrashingEngineProcess.killRightAfterTheAcknowledgement(directory, CrashWorkload.PUNISH, ban);
         }
 
-        try (SqlTestDatabase database = SqlTestDatabase.start(TestDialects.SQLITE, directory)) {
+        try (SqlTestDatabase database = SqlTestDatabase.startUnmigrated(TestDialects.SQLITE, directory)) {
             PlayerRepositories repositories = PlayerRepositories.on(database);
             assertThat(database.dsl().select(Tables.INSTANCE.SERVER_NAME).from(Tables.INSTANCE).fetch(Tables.INSTANCE.SERVER_NAME))
                 .containsExactly(CLAIMED_SERVER);

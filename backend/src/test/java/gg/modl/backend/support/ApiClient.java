@@ -19,7 +19,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public final class ApiClient {
     private static final String PLUGIN_VERSION = ReleaseBuild.current().versionText();
-    private static final int RATE_LIMIT_RETRIES = 5;
+    static final int RATE_LIMIT_RETRIES = 5;
+    private static final Duration RATE_LIMIT_BUDGET = Duration.ofSeconds(15);
+    private static final int TOO_MANY_REQUESTS = 429;
     private static final int OCTET = 256;
     private static final int HTTP_PORT = 80;
     private static final int UNREAD_ANSWER_TIMEOUT_MILLIS = 10_000;
@@ -31,18 +33,21 @@ public final class ApiClient {
     private final String sessionToken;
     private final String sessionKey;
     private final String panelOrigin;
+    private final RateLimitWait rateLimitWait;
     private final Gson gson = new Gson();
 
     public ApiClient() {
         this(TestServerCredentials.baseUrl(), TestServerCredentials.apiKey(), TestServerCredentials.sessionToken(),
-            TestServerCredentials.sessionKey() == null ? "" : TestServerCredentials.sessionKey());
+            TestServerCredentials.sessionKey() == null ? "" : TestServerCredentials.sessionKey(),
+            TestServerCredentials.usesExternalServer() ? Thread::sleep : InProcessServer.get()::skipRateLimits);
     }
 
-    ApiClient(String baseUrl, String apiKey, String sessionToken, String sessionKey) {
+    ApiClient(String baseUrl, String apiKey, String sessionToken, String sessionKey, RateLimitWait rateLimitWait) {
         this.baseUrl = baseUrl;
         this.apiKey = apiKey;
         this.sessionToken = sessionToken;
         this.sessionKey = sessionKey;
+        this.rateLimitWait = rateLimitWait;
         this.panelOrigin = TestServerCredentials.originOf(baseUrl);
         this.httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
@@ -125,7 +130,7 @@ public final class ApiClient {
     }
 
     public ApiClient withSession(String token, String key) {
-        return new ApiClient(baseUrl, apiKey, token, key);
+        return new ApiClient(baseUrl, apiKey, token, key, rateLimitWait);
     }
 
     public HttpResponse<String> minecraftPutFile(String path, HttpRequest.BodyPublisher body)
@@ -204,13 +209,22 @@ public final class ApiClient {
 
     private <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> body)
         throws IOException, InterruptedException {
-        for (int attempt = 0; attempt < RATE_LIMIT_RETRIES; attempt++) {
-            HttpResponse<T> response = httpClient.send(request, body);
-            if (response.statusCode() != 429) {
+        Duration waited = Duration.ZERO;
+        HttpResponse<T> response = httpClient.send(request, body);
+        for (int retry = 0; retry < RATE_LIMIT_RETRIES && response.statusCode() == TOO_MANY_REQUESTS; retry++) {
+            Duration wait = retryAfter(response);
+            waited = waited.plus(wait);
+            if (waited.compareTo(RATE_LIMIT_BUDGET) > 0) {
                 return response;
             }
-            Thread.sleep(1000L * (attempt + 1));
+            rateLimitWait.pass(wait);
+            response = httpClient.send(request, body);
         }
-        return httpClient.send(request, body);
+        return response;
+    }
+
+    private static Duration retryAfter(HttpResponse<?> refusal) {
+        return Duration.ofSeconds(refusal.headers().firstValueAsLong("Retry-After")
+            .orElseThrow(() -> new IllegalStateException(refusal.uri() + " answered 429 without Retry-After")));
     }
 }

@@ -6,11 +6,23 @@ import { expectJoinRefused, ownerSession } from "./support";
 
 const WHITELIST_CHANGED = /white-?list/i;
 const WHITELIST_REFUSAL = /not white-?listed/i;
+const JOIN_RECORDED_MS = 10_000;
+const POLL_MS = 250;
 const MADE_OPERATOR = /Made \S+ a server operator|Opped \S+/i;
 
 async function playerStatus(t: ScenarioContext, name: string): Promise<number> {
   await ownerSession(t);
   return (await t.instance.api(Endpoints.panelPlayer(offlineUuid(name)))).status;
+}
+
+async function statusOnceRecorded(t: ScenarioContext, name: string): Promise<number> {
+  const deadline = Date.now() + JOIN_RECORDED_MS;
+  let status = await playerStatus(t, name);
+  while (status === HttpStatus.notFound && Date.now() < deadline) {
+    await t.sleep(POLL_MS);
+    status = await playerStatus(t, name);
+  }
+  return status;
 }
 
 function offlineListName(t: ScenarioContext, prefix: string): string {
@@ -43,7 +55,7 @@ export const whitelist = defineScenario({
       await t.step("a whitelisted player joins", async () => {
         await t.consoleExpect(`whitelist add ${listed}`, WHITELIST_CHANGED);
         await t.bot(listed);
-        const status = await playerStatus(t, listed);
+        const status = await statusOnceRecorded(t, listed);
         t.check("the panel knows the whitelisted player", status === HttpStatus.ok, { status });
       });
 

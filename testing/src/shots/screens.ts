@@ -86,8 +86,8 @@ export function shotFile(screen: string, variant: Variant): string {
   return `${screen}.${variant.id}.png`;
 }
 
-export const SCREENS_WITH_A_PERMANENT_SPINNER: ReadonlySet<string> = new Set(["setup-servers", "settings-minecraft-servers"]);
 export const SCREENS_THAT_POLL: ReadonlySet<string> = new Set(["panel-home", "setup-account"]);
+export const SCREENS_WITH_A_PERMANENT_SPINNER: ReadonlySet<string> = new Set(["setup-servers", "settings-minecraft-servers"]);
 
 export interface StableText {
   pattern: RegExp;

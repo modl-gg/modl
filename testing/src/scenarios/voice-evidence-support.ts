@@ -11,7 +11,7 @@ import {
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import type { TopologyName } from "../lib/state";
 import { voiceEvidenceChange, voiceSettingsVersion } from "../lib/voice-evidence-settings";
-import type { VoiceClient } from "../lib/voice/client";
+import { becomes, type VoiceClient } from "../lib/voice/client";
 import type { VoiceSampleName } from "../lib/voice/samples";
 import type { ScenarioContext } from "./framework";
 import { expectOk, passOptionalReplayStep } from "./support";
@@ -22,7 +22,10 @@ const SETTINGS_PICKUP_MS = 60_000;
 const NETWORK_JOIN_SERVER = "lobby";
 const NOTICE_TIMEOUT_MS = 15_000;
 const CLIP_TIMEOUT_MS = 90_000;
+const CLIP_POLL_MS = 500;
+const TELEPORT_TIMEOUT_MS = 15_000;
 const SPEECH_FRAMES = 150;
+export const HEARD_TIMEOUT_MS = 5000;
 export const ATTACH_VOICE = /Attach Voice/i;
 export const VOICE_OFFER_MS = 3000;
 export const VOICE_WILL_BE_CAPTURED = /Voice will be captured/i;
@@ -114,16 +117,15 @@ export async function joinSpeaker(t: ScenarioContext, prefix: string): Promise<S
 
 export async function bringTo(t: ScenarioContext, meetingPoint: TestBot, ...bots: TestBot[]): Promise<void> {
   const console = t.env.console(playServer(t));
-  for (const bot of bots) await console.rcon(`tp ${bot.username} ${meetingPoint.username}`);
-  await t.sleep(1000);
+  for (const bot of bots) await bot.teleportedBy(async () => console.rcon(`tp ${bot.username} ${meetingPoint.username}`), TELEPORT_TIMEOUT_MS);
 }
 
 export async function speakTo(t: ScenarioContext, speaker: Speaker, listener: Speaker, sample: VoiceSampleName = "pangram"): Promise<void> {
   await bringTo(t, speaker.bot, listener.bot);
   const since = Date.now();
   await speaker.voice.speak(sample, SPEECH_FRAMES);
-  await t.sleep(1000);
-  t.check(`${listener.bot.username} heard ${speaker.bot.username}`, listener.voice.heardFrom(speaker.voice.uuid, since).length > 0);
+  t.check(`${listener.bot.username} heard ${speaker.bot.username}`,
+    await becomes(() => listener.voice.heardFrom(speaker.voice.uuid, since).length > 0, HEARD_TIMEOUT_MS));
 }
 
 export async function bufferState(t: ScenarioContext, player: string): Promise<string> {
@@ -132,8 +134,11 @@ export async function bufferState(t: ScenarioContext, player: string): Promise<s
 }
 
 export async function teleportAway(t: ScenarioContext, bot: TestBot): Promise<void> {
-  await t.env.console(playServer(t)).rcon(`tp ${bot.username} 2000 -59 2000`);
-  await t.sleep(2000);
+  const console = t.env.console(playServer(t));
+  const { position } = bot.status();
+  t.require(position !== null, `${bot.username} has no position yet, so it cannot be moved away at its own height`);
+  const height = Math.ceil(position.y);
+  await bot.teleportedBy(async () => console.rcon(`tp ${bot.username} 2000 ${String(height)} 2000`), TELEPORT_TIMEOUT_MS);
 }
 
 export interface ReportOutcome {
@@ -186,7 +191,7 @@ export async function ticketVoiceClipIds(t: ScenarioContext, ticketId: string, e
       return id === null ? [] : [id];
     }))];
     if (ids.length >= expected) return ids;
-    await t.sleep(2000);
+    await t.sleep(CLIP_POLL_MS);
   }
   return ids;
 }

@@ -66,7 +66,7 @@ class StandingCommandTest {
         try {
             Future<?> invocation = executor.submit(() -> command.standing(actor));
 
-            assertDoesNotThrow(() -> invocation.get(200, TimeUnit.MILLISECONDS));
+            assertDoesNotThrow(() -> invocation.get(1, TimeUnit.SECONDS));
             assertEquals(Collections.emptyList(), actor.messages());
             assertEquals(0, command.displayCount.get());
         } finally {

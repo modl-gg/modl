@@ -8,7 +8,7 @@ import type { ScenarioTimings } from "../lib/scenario-timings";
 import { errorMessage } from "../lib/util";
 import type { MatrixJob } from "./plan";
 import { JOB_TIMEOUT_MS, outcomeCounts, parseSummary, stopReason, type JobOutcome } from "./report";
-import { activeJob, longestFirst, nextJobIndex, type ActiveJob, type Capacity } from "./schedule";
+import { activeJob, nextJobIndex, startOrder, type ActiveJob, type Capacity } from "./schedule";
 
 const KILL_GRACE_MS = 120_000;
 const running = new Set<ChildProcess>();
@@ -71,7 +71,7 @@ async function settledRun(job: MatrixJob, lane: number, run: JobRunner): Promise
 }
 
 export async function runPool(jobs: readonly MatrixJob[], capacity: Capacity, stopping: AbortSignal, run: JobRunner): Promise<PoolResult> {
-  const pending = longestFirst(jobs);
+  const pending = startOrder(jobs);
   const freeLanes = Array.from({ length: capacity.lanes }, (_, index) => HARNESS_SLOT + index);
   const active = new Map<number, Promise<void>>();
   const admitted = new Map<number, ActiveJob>();
@@ -114,7 +114,7 @@ function laneName(lane: number): string {
 
 export async function runJob(job: MatrixJob, lane: number, cpus: number, outDir: string, logger: Logger): Promise<JobOutcome> {
   const log = join(outDir, `${job.id}.log`);
-  const args = ["--import", "tsx", "src/cli.ts", "scenario", ...job.scenarios, "--up", job.topology, "--line", job.line, "--fresh", "--down", "--retry-failed", ...job.flags];
+  const args = ["--import", "tsx", "src/cli.ts", "scenario", ...job.scenarios, "--up", job.topology, "--line", job.line, "--fresh", "--down", ...(job.retryFailed ? ["--retry-failed"] : []), ...job.flags];
   const started = Date.now();
   logger.info(`[lane ${String(lane)}] ${job.id}: starting (about ${String(Math.round(job.estimateSeconds / 60))} min)`);
   const stream = createWriteStream(log);
@@ -174,6 +174,6 @@ export function learnTimings(timings: ScenarioTimings, outcome: JobOutcome): voi
     scenarioSeconds += result.seconds;
     if (result.status === "passed") timings.recordScenario(result.scenario, place, result.seconds);
   }
-  if (summary.results.some((result) => result.status === "passed" && result.seconds !== undefined)) timings.recordBoot(place, Math.max(0, outcome.seconds - scenarioSeconds));
+  if (summary.results.some((result) => result.status === "passed" && result.seconds !== undefined)) timings.recordBoot(outcome.job.bootPlace, Math.max(0, outcome.seconds - scenarioSeconds));
   timings.save();
 }

@@ -4,11 +4,16 @@ import gg.modl.build.ArchiveEntries
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 object TestJars {
-    fun archive(entries: Map<String, ByteArray>): ArchiveEntries {
+    fun archive(entries: Map<String, ByteArray>): ArchiveEntries = ArchiveEntries.read("test.jar", zipped(entries))
+
+    fun write(jar: File, entries: Map<String, ByteArray>): File = jar.apply { writeBytes(zipped(entries)) }
+
+    private fun zipped(entries: Map<String, ByteArray>): ByteArray {
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
             entries.forEach { (name, content) ->
@@ -17,7 +22,7 @@ object TestJars {
                 zip.closeEntry()
             }
         }
-        return ArchiveEntries.read("test.jar", bytes.toByteArray())
+        return bytes.toByteArray()
     }
 
     fun classEntry(binaryName: String): String = binaryName.replace('.', '/') + ".class"

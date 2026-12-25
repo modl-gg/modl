@@ -1,7 +1,7 @@
 import { relative } from "node:path";
 import { REPORTS_DIR } from "../lib/paths";
 import { isFlaky, SUITE_SUMMARY, type SuiteResult, type SuiteSummary } from "../scenarios/suite-summary";
-import type { MatrixJob, MatrixTier } from "./plan";
+import { LOAD_TIER, type MatrixJob, type MatrixTier } from "./plan";
 import type { Capacity } from "./schedule";
 
 export const JOB_TIMEOUT_MS = 60 * 60_000;
@@ -71,8 +71,18 @@ export function inconclusiveResults(outcomes: readonly JobOutcome[]): { outcome:
   return resultsWith(outcomes, (result) => result.status === "inconclusive");
 }
 
+export function notProvenResults(tier: MatrixTier, outcomes: readonly JobOutcome[]): { outcome: JobOutcome; result: SuiteResult }[] {
+  return tier === LOAD_TIER ? inconclusiveResults(outcomes) : [];
+}
+
+export function notCoveredNotice(leftOut: readonly string[]): string | null {
+  if (leftOut.length === 0) return null;
+  return `Not covered here: ${new Intl.ListFormat("en").format(leftOut)}. Run \`matrix --tier ${LOAD_TIER}\` for them.`;
+}
+
 export interface MatrixRun {
   tier: MatrixTier;
+  notCovered: string | null;
   capacity: Capacity;
   outcomes: readonly JobOutcome[];
   notStarted: readonly MatrixJob[];
@@ -114,6 +124,9 @@ export function markdown(run: MatrixRun): string {
     const first = result.firstAttempt ? `; first attempt: ${result.firstAttempt.reason ?? "inconclusive"}${link(result.firstAttempt.report)}` : "";
     return `- ${outcome.job.id} / ${result.scenario}: ${result.reason ?? "no reason"}${link(result.report)}${first}`;
   });
+  const inconclusiveHeading = notProvenResults(run.tier, outcomes).length > 0
+    ? "## Not proven (measured on a contended host, also on the retry, so this tier fails)"
+    : "## Inconclusive (measured on a contended host, also on the retry)";
   const flaky = flakyResults(outcomes).map(({ outcome, result }) => {
     const notes = [
       ...(result.firstAttempt === undefined ? [] : [`first attempt ${result.firstAttempt.reason ?? "failed"}${link(result.firstAttempt.report)}`]),
@@ -125,6 +138,7 @@ export function markdown(run: MatrixRun): string {
     `# Scenario matrix (${run.tier})`,
     "",
     `${String(outcomes.length)} jobs in ${minutes(run.seconds)} min on ${String(run.capacity.lanes)} lanes with ${String(run.capacity.memoryBudgetMb)} MB for containers (planned ${minutes(run.plannedSeconds)} min).`,
+    ...(run.notCovered === null ? [] : ["", run.notCovered]),
     ...(notStarted.length > 0 ? ["", `Interrupted: ${String(notStarted.length)} queued jobs were not started.`] : []),
     "",
     "| Job | Lane | Passed | Failed | Flaky | Inconclusive | Known broken | Skipped | Time |",
@@ -133,7 +147,7 @@ export function markdown(run: MatrixRun): string {
     ...notStartedRows,
     "",
     ...(failures.length + crashed.length + stoppedJobs.length > 0 ? ["## Failures", "", ...crashed, ...stoppedJobs, ...failures, ""] : []),
-    ...(inconclusive.length > 0 ? ["## Inconclusive (measured on a contended host, also on the retry)", "", ...inconclusive, ""] : []),
+    ...(inconclusive.length > 0 ? [inconclusiveHeading, "", ...inconclusive, ""] : []),
     ...(knownBroken.length > 0 ? ["## Known breakages", "", ...knownBroken, ""] : []),
     ...(flaky.length > 0 ? ["## Flaky (passed on the second attempt, or while a known breakage occurred)", "", ...flaky, ""] : []),
   ].join("\n");

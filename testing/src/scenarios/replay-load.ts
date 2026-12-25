@@ -1,6 +1,6 @@
 import type { TestBot } from "../lib/bots/bot";
 import { ConnectedPlatforms, RECORD_EVERY_PLAYER } from "../lib/contract";
-import { contendedFromOutside, cpuLoadBetween, oftenContended, readCpuCounters, type CpuCounters, type CpuLoad, type ScenarioProcesses } from "../lib/host-cpu";
+import { contendedFromOutside, cpuLoadBetween, readCpuCounters, type CpuCounters, type CpuLoad, type ScenarioProcesses } from "../lib/host-cpu";
 import { liveHeapMegabytes } from "../lib/jvm-heap";
 import { lineOf } from "../lib/lines";
 import type { GameServerBuild } from "../lib/paper";
@@ -10,17 +10,16 @@ import type { VoiceClient } from "../lib/voice/client";
 import { versionAtLeast } from "../lib/voice/hosts";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { captureReplayOf, scenarioProcesses } from "./support";
+import { judgeTicks, TICK_MS } from "./tick-judgement";
 import { setVoiceEvidence } from "./voice-evidence-support";
 
 const BOTS = 30;
 const LOAD_ROUNDS = 14;
 const ROUND_MS = 5000;
 const SPREAD_BLOCKS = 600;
-const MSPT_BUDGET_SHARE_OF_TICK = 0.05;
 const SURFACE_Y = -59;
 const LIVE_HEAP_SLACK_MEGABYTES = 48;
 const LIVE_HEAP_BUDGET_MEGABYTES = RECORD_EVERY_PLAYER.memoryBudgetMb * 1.1 + LIVE_HEAP_SLACK_MEGABYTES;
-const TICK_MS = 50;
 const SETTLE_MS = 10_000;
 const VOICE_BOTS = 20;
 const VOICE_FRAMES_PER_ROUND = 200;
@@ -99,7 +98,7 @@ export const replayLoad = defineScenario({
   topologies: ["standalone", "remote"],
   coverage: COVERAGE.oneTopology,
   lines: ["latest", "1.21", "folia"],
-  exclusive: true,
+  exclusive: "alone",
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const names = Array.from({ length: BOTS }, (_, index) => t.playerName(`L${String(index)}`));
@@ -135,15 +134,15 @@ function judgeLoad(t: ScenarioContext, off: LoadSample, on: LoadSample, heapBudg
     t.check(`the live heap after a full GC grows by at most the budget plus ${String(LIVE_HEAP_SLACK_MEGABYTES)} MB (${String(heapDelta)} MB)`,
       heapDelta <= heapBudgetMegabytes, { off: off.liveHeapMegabytes, on: on.liveHeapMegabytes });
   }
-  const budget = before + TICK_MS * MSPT_BUDGET_SHARE_OF_TICK;
-  const withinBudget = after <= budget && after < TICK_MS;
-  if (!withinBudget && (oftenContended(off.roundCpu) || oftenContended(on.roundCpu))) {
-    t.inconclusive(`the median round MSPT with ${what} (${after.toFixed(2)} ms, budget ${budget.toFixed(2)} ms, off ${before.toFixed(2)} ms) was measured `
+  const judged = judgeTicks({ medianBusyMs: before, roundCpu: off.roundCpu }, { medianBusyMs: after, roundCpu: on.roundCpu });
+  const budget = judged.budgetMs.toFixed(2);
+  if (judged.kind === "inconclusive") {
+    t.inconclusive(`the median round MSPT with ${what} (${after.toFixed(2)} ms, budget ${budget} ms, off ${before.toFixed(2)} ms) was measured `
       + `while processes outside this scenario kept at least half the host CPUs busy (${String(off.contendedRounds)} off and ${String(on.contendedRounds)} on rounds of ${String(LOAD_ROUNDS)})`);
     return;
   }
-  t.check(`median round MSPT with ${what} (${after.toFixed(2)} ms) is within the budget (${budget.toFixed(2)} ms, off ${before.toFixed(2)} ms)`, after <= budget, { off, on });
-  t.check(`the median round keeps 20 TPS with ${what} (under 50 ms per tick)`, after < TICK_MS, after);
+  t.check(`median round MSPT with ${what} (${after.toFixed(2)} ms) is within the budget (${budget} ms, off ${before.toFixed(2)} ms)`, judged.withinBudget, { off, on });
+  t.check(`the median round keeps 20 TPS with ${what} (under 50 ms per tick)`, judged.keepsTickRate, after);
 }
 
 export const voiceLoad = defineScenario({
@@ -153,7 +152,7 @@ export const voiceLoad = defineScenario({
   coverage: COVERAGE.perVoiceHost,
   voice: ["svc", "plasmo"],
   unsupportedBy: withoutTickReport,
-  exclusive: true,
+  exclusive: "alone",
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const names = Array.from({ length: VOICE_BOTS }, (_, index) => t.playerName(`V${String(index)}`));

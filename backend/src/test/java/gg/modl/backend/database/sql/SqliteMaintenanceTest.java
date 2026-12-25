@@ -24,7 +24,7 @@ class SqliteMaintenanceTest {
 
     @Test
     void freedPagesGoBackToTheDiskAndTheWriteAheadLogIsTruncated() throws SQLException, IOException {
-        try (SqlTestDatabase database = SqlTestDatabase.start(TestDialects.SQLITE, dataDirectory)) {
+        try (SqlTestDatabase database = SqlTestDatabase.startUnmigrated(TestDialects.SQLITE, dataDirectory)) {
             freePages(database, SMALL_MEBIBYTES);
             long before = number(database, "freelist_count");
             long pagesBefore = number(database, "page_count");
@@ -41,7 +41,7 @@ class SqliteMaintenanceTest {
 
     @Test
     void oneNightReleasesABoundedNumberOfPagesAndTheNextNightContinues() throws SQLException {
-        try (SqlTestDatabase database = SqlTestDatabase.start(TestDialects.SQLITE, dataDirectory)) {
+        try (SqlTestDatabase database = SqlTestDatabase.startUnmigrated(TestDialects.SQLITE, dataDirectory)) {
             freePages(database, MORE_THAN_ONE_NIGHT_MEBIBYTES);
             allocateStatisticsTables(database);
             long before = number(database, "freelist_count");

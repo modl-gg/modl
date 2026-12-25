@@ -8,6 +8,7 @@ import gg.modl.backend.hostedimport.ImportTestContexts;
 import gg.modl.backend.hostedimport.mapping.ArchiveAnalyzer;
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -45,7 +46,7 @@ class HostileArchiveTest {
     @Test
     void anArchiveWithMoreEntriesThanZip32HoldsIsRead() throws IOException {
         Path archive = directory.resolve("many.zip");
-        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(archive))) {
+        try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(archive)))) {
             zip.setLevel(Deflater.NO_COMPRESSION);
             for (int index = 1; index < MORE_THAN_ZIP32_HOLDS; index++) {
                 zip.putNextEntry(new ZipEntry("storage/" + index));

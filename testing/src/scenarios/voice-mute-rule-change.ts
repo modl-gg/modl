@@ -1,26 +1,10 @@
 import { ConsoleCommands, PARDON_SUCCESS, VoiceScopes, punishmentIssued } from "../lib/contract";
-import type { TestBot } from "../lib/bots/bot";
 import { TOPOLOGY_NAMES } from "../lib/state";
+import { chatSettlesTo } from "./chat-probe";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 
 const RULE_CHANGE_TYPE = "HarnessRuleChange";
 const RESYNC_MS = 15_000;
-
-async function chatReaches(t: ScenarioContext, speaker: TestBot, observer: TestBot): Promise<boolean> {
-  const marker = `rule-${Date.now().toString(36)}`;
-  const since = observer.lastSeq;
-  speaker.chat(marker);
-  await t.sleep(3000);
-  return observer.messagesSince(since).some((message) => message.text.includes(marker));
-}
-
-async function chatReachesWithin(t: ScenarioContext, speaker: TestBot, observer: TestBot, open: boolean): Promise<boolean> {
-  const deadline = Date.now() + RESYNC_MS;
-  while (Date.now() < deadline) {
-    if ((await chatReaches(t, speaker, observer)) === open) return true;
-  }
-  return false;
-}
 
 export const voiceMuteRuleChange = defineScenario({
   name: "voice-mute-rule-change",
@@ -46,22 +30,22 @@ export const voiceMuteRuleChange = defineScenario({
         if (!issued) await t.sleep(3000);
       }
       t.require(issued, `the console never issued ${RULE_CHANGE_TYPE} for ${targetName}`);
-      t.check("the target's chat is blocked", await chatReachesWithin(t, target, observer, false));
+      t.check("the target's chat is blocked", await chatSettlesTo(t, target, observer, "refused", RESYNC_MS));
     });
 
     await t.step("switching the type to voice only reopens chat without a reconnect", async () => {
       await t.instance.setMuteTypeScope(ordinal, VoiceScopes.voice);
-      t.check("the target's chat reaches the observer again", await chatReachesWithin(t, target, observer, true));
+      t.check("the target's chat reaches the observer again", await chatSettlesTo(t, target, observer, "delivered", RESYNC_MS));
     });
 
     await t.step("switching it back blocks chat again", async () => {
       await t.instance.setMuteTypeScope(ordinal, VoiceScopes.chatAndVoice);
-      t.check("the target's chat is blocked again", await chatReachesWithin(t, target, observer, false));
+      t.check("the target's chat is blocked again", await chatSettlesTo(t, target, observer, "refused", RESYNC_MS));
     });
 
     await t.step("unmute restores chat", async () => {
       await t.consoleExpect(ConsoleCommands.unmute(targetName), PARDON_SUCCESS);
-      t.check("the target's chat reaches the observer", await chatReachesWithin(t, target, observer, true));
+      t.check("the target's chat reaches the observer", await chatSettlesTo(t, target, observer, "delivered", RESYNC_MS));
     });
   },
 });

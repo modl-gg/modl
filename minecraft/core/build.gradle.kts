@@ -8,6 +8,7 @@ import gg.modl.build.VendoredComponent
 import gg.modl.build.VerifyLocaleParity
 import gg.modl.build.expandPluginDescriptor
 import gg.modl.build.pluginDescriptorProperties
+import gg.modl.build.testing.TestForks
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 
 plugins {
@@ -161,4 +162,8 @@ tasks.processResources {
 
 tasks.check {
     dependsOn(verifyLocaleParity)
+}
+
+tasks.test {
+    maxParallelForks = TestForks.of(providers).get()
 }

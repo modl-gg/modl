@@ -14,6 +14,7 @@ import {
   needsUpdateFixture,
   offer,
   RESTART_TIMEOUT_MS,
+  RUNS_BY_HAND,
   updateStatus,
   withUpdateLab,
 } from "./update-support";
@@ -26,6 +27,7 @@ export const updateCheck = defineScenario({
   description: "the release check shows the offer, notifies once across restarts, honours dismissal, and sends nothing when switched off",
   topologies: ["remote"],
   coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, SERVERS, async (lab) => {
@@ -88,6 +90,7 @@ export const updateDocker = defineScenario({
   description: "the compose deployment reports Docker, refuses Update now, and names the image tag of the offered release",
   topologies: ["remote"],
   coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
   unsupportedBy: (options) =>
     needsUpdateFixture(options) ?? (options.remoteBackend === "compose" ? null : "needs the compose backend (--backend compose)"),
   async run(t: ScenarioContext) {

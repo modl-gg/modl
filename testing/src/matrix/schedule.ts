@@ -1,3 +1,5 @@
+import type { Isolation } from "../scenarios/framework";
+
 export interface Capacity {
   lanes: number;
   memoryBudgetMb: number;
@@ -7,21 +9,22 @@ export interface Capacity {
 export interface SchedulableJob {
   estimateSeconds: number;
   memoryMb: number;
-  exclusive: boolean;
+  exclusive: Isolation | null;
 }
 
 export interface ActiveJob {
   memoryMb: number;
   endsAt: number;
   estimateSeconds: number;
-  exclusive: boolean;
+  exclusive: Isolation | null;
 }
 
 const OVERRUN_GRACE_SECONDS = 60;
 const OVERRUN_SHARE = 0.25;
 
-export function longestFirst<T extends SchedulableJob>(jobs: readonly T[]): T[] {
-  return [...jobs].sort((left, right) => right.estimateSeconds - left.estimateSeconds);
+export function startOrder<T extends SchedulableJob>(jobs: readonly T[]): T[] {
+  const load = (job: T) => Number(job.exclusive === "load");
+  return [...jobs].sort((left, right) => load(right) - load(left) || right.estimateSeconds - left.estimateSeconds);
 }
 
 export function activeJob(job: SchedulableJob, startsAt: number): ActiveJob {
@@ -33,7 +36,7 @@ export function expectedEnd(entry: ActiveJob, now: number): number {
 }
 
 export function runsAlone(job: SchedulableJob, capacity: Capacity): boolean {
-  return job.exclusive || job.memoryMb > capacity.memoryBudgetMb;
+  return job.exclusive === "alone" || job.memoryMb > capacity.memoryBudgetMb;
 }
 
 export function jobCpus(job: SchedulableJob, capacity: Capacity): number {
@@ -44,8 +47,12 @@ function usedMemory(active: readonly ActiveJob[]): number {
   return active.reduce((sum, entry) => sum + entry.memoryMb, 0);
 }
 
+function mayShare(job: SchedulableJob, active: readonly ActiveJob[], capacity: Capacity): boolean {
+  return !runsAlone(job, capacity) && active.every((entry) => entry.exclusive === job.exclusive);
+}
+
 function headStartsAt(head: SchedulableJob, active: readonly ActiveJob[], now: number, capacity: Capacity): number {
-  if (runsAlone(head, capacity)) return Math.max(now, ...active.map((entry) => expectedEnd(entry, now)));
+  if (!mayShare(head, active, capacity)) return Math.max(now, ...active.map((entry) => expectedEnd(entry, now)));
   let usedMb = usedMemory(active);
   for (const entry of [...active].sort((left, right) => expectedEnd(left, now) - expectedEnd(right, now))) {
     usedMb -= entry.memoryMb;
@@ -58,15 +65,15 @@ export function nextJobIndex(pending: readonly SchedulableJob[], active: readonl
   const head = pending.at(0);
   if (head === undefined) return -1;
   if (active.length === 0) return 0;
-  if (active.some((entry) => entry.exclusive)) return -1;
   const usedMb = usedMemory(active);
-  if (!runsAlone(head, capacity) && usedMb + head.memoryMb <= capacity.memoryBudgetMb) return 0;
+  const mayStart = (job: SchedulableJob) => mayShare(job, active, capacity) && usedMb + job.memoryMb <= capacity.memoryBudgetMb;
+  if (mayStart(head)) return 0;
   const headStart = headStartsAt(head, active, now, capacity);
-  return pending.findIndex((job) => !runsAlone(job, capacity) && usedMb + job.memoryMb <= capacity.memoryBudgetMb && now + job.estimateSeconds <= headStart);
+  return pending.findIndex((job) => mayStart(job) && now + job.estimateSeconds <= headStart);
 }
 
 export function simulatedSeconds(jobs: readonly SchedulableJob[], capacity: Capacity): number {
-  const pending = longestFirst(jobs);
+  const pending = startOrder(jobs);
   let active: ActiveJob[] = [];
   let now = 0;
   while (pending.length > 0 || active.length > 0) {

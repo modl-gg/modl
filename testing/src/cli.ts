@@ -13,14 +13,14 @@ import type { SetupCodeSource } from "./lib/instance";
 import { doctorReport, instanceOverview } from "./lib/overview";
 import { errorDetail, offlineUuid } from "./lib/util";
 import { runSuite, scenarioCatalog, scenarioMatrix, suiteAutoUp } from "./scenarios/index";
-import { isMatrixTier, MATRIX_TIERS, planMatrix, runMatrix } from "./matrix/index";
+import { isMatrixTier, LOAD_TIER, MATRIX_TIERS, planMatrix, runMatrix } from "./matrix/index";
 import { lineChoices } from "./lib/lines";
 import { UP_REQUEST_FIELDS, upRequestOf } from "./lib/up-request";
 import { MOD_LOADERS } from "./lib/mod-targets";
 
 const logger = createLogger("modl-testing");
 
-const BOOLEAN_FLAGS = new Set(["fresh", "keep-data", "down", "since-mark", "without-proxy-packetevents", "defer-setup", "update-fixture", "file", "help", "retry-failed", "real-client", "plan"]);
+const BOOLEAN_FLAGS = new Set(["fresh", "keep-data", "down", "since-mark", "without-proxy-packetevents", "defer-setup", "claim", "update-fixture", "file", "help", "retry-failed", "real-client", "plan"]);
 
 function chosenFlag(flags: ParsedArgs["flags"], key: string): true | undefined {
   return flagSet(flags, key) ? true : undefined;
@@ -129,7 +129,7 @@ Bots (kept alive by a background daemon between calls)
   bot say <name> <message...>
 
 Scenarios
-  scenario <name...|all> [--up <topology>] [--down] [--retry-failed] [up flags]   --down also tears down on Ctrl+C; --retry-failed runs a failed scenario once more and reports a pass as flaky
+  scenario <name...|all> [--up <topology>] [--down] [--claim] [--retry-failed] [up flags]   --down also tears down on Ctrl+C; --claim boots with the setup deferred, then connects the servers and finishes the setup before the first scenario, and fails when a console prints a problem meanwhile; --retry-failed runs a failed scenario once more and reports a pass as flaky
   list
   matrix [--tier ${MATRIX_TIERS.join("|")}] [--lanes <n>] [--memory <MB>] [--plan]
                                         run scenario jobs on parallel lanes (each boots fresh and tears down), longest first,
@@ -137,11 +137,17 @@ Scenarios
                                         quick: standalone and network on latest; ci: standalone only; full: every Paper line and topology;
                                         ${MOD_LOADERS.join(", ")}: every line of that mod loader standalone, and the oldest and newest
                                         line that offers network or remote also there;
+                                        ${LOAD_TIER}: the load scenarios at the places full, ${MOD_LOADERS.join(", ")} give them;
+                                        live-load jobs run beside each other, replay-load and voice-load with nothing beside them;
+                                        a live-load job that does not pass beside others runs once more alone at the end;
+                                        those tiers leave them out and say so; a result that stays inconclusive is not proven and fails this tier;
+                                        every server the jobs need is installed once before the first job starts;
                                         a scenario's coverage decides whether it repeats on every line and topology or runs once;
                                         long jobs are split into parts by the timings learned in .cache/scenario-timings.json;
                                         --lanes defaults to one per 2 Docker CPUs (at most 5); lane n uses port slot n (MODL_TEST_SLOT);
                                         --memory is Docker's memory in MB (default: what Docker reports); with --lanes and --memory nothing asks Docker;
-                                        --plan prints the jobs and the planned time without running anything (without Docker, capacity stays unknown);
+                                        --plan prints the jobs, the planned time, and the scenarios no tier runs with their reason, without running
+                                        anything (without Docker, capacity stays unknown);
                                         a failure that matches an entry of known-breakages.json counts as known broken, a pass there fails
 
 Wiki videos
@@ -341,7 +347,7 @@ async function main(argv: readonly string[]): Promise<number> {
       const interruption = new AbortController();
       const releaseSignals = downAfter ? interruptOnSignal(interruption) : () => undefined;
       try {
-        const summary = await runSuite(rest, { autoUp, downAfter, retryFailed: flagSet(flags, "retry-failed"), signal: interruption.signal }, logger);
+        const summary = await runSuite(rest, { autoUp, downAfter, claim: flagSet(flags, "claim"), retryFailed: flagSet(flags, "retry-failed"), signal: interruption.signal }, logger);
         out(summary);
         const reason: unknown = interruption.signal.reason;
         if (reason instanceof SignalInterruption) return reason.exitCode;

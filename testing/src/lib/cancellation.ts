@@ -13,6 +13,10 @@ export async function cancellable<T>(signal: AbortSignal, body: () => T | Promis
   return scope.run(parent ? AbortSignal.any([parent, signal]) : signal, body);
 }
 
+export async function uncancelled<T>(body: () => Promise<T>): Promise<T> {
+  return scope.exit(body);
+}
+
 export function currentSignal(): AbortSignal | undefined {
   return scope.getStore();
 }

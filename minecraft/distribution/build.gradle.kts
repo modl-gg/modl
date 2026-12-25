@@ -3,6 +3,7 @@ import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModuleHost
 import gg.modl.build.PackageRelocation
+import gg.modl.build.PayloadPinNormalization
 import gg.modl.build.PluginJarContents
 import gg.modl.build.PluginRelocations
 import gg.modl.build.VerifyArchiveSize
@@ -120,6 +121,8 @@ val verifyPluginJarSize = tasks.register<VerifyArchiveSize>("verifyPluginJarSize
     maximumBytes = PluginJarContents.UPLOAD_BUDGET_BYTES
     report = layout.buildDirectory.file("verify-plugin-jar-size/report.txt")
 }
+
+PayloadPinNormalization.ignoreIn(project)
 
 val oldestPluginJava = ModlJavaExtension.minecraftJava(providers).get()
 

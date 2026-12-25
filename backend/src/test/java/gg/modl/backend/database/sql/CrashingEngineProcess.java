@@ -17,7 +17,7 @@ public final class CrashingEngineProcess {
     public static void main(String[] args) throws InterruptedException {
         haltWhenParentIsGone();
         CrashWorkload workload = CrashWorkload.valueOf(args[1]);
-        SqlTestDatabase database = SqlTestDatabase.start(TestDialects.SQLITE, Path.of(args[0]));
+        SqlTestDatabase database = SqlTestDatabase.startUnmigrated(TestDialects.SQLITE, Path.of(args[0]));
         workload.run(new CrashWorkload.Writes(database), args[2], CrashingEngineProcess::print);
         print(ACKNOWLEDGED);
         Thread.sleep(Long.MAX_VALUE);

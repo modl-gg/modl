@@ -22,6 +22,7 @@ import net.neoforged.nfrtgradle.CreateMinecraftArtifacts
 plugins {
     id("modl.java")
     id("modl.mockito-agent")
+    id("modl.quick-tests")
 }
 
 group = "gg.modl"

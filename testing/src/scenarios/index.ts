@@ -1,4 +1,4 @@
-import { cancellable, cancellationError, throwIfCancelled } from "../lib/cancellation";
+import { cancellable, cancellationError } from "../lib/cancellation";
 import { Environment } from "../lib/environment";
 import { resolvedUpOptions, upOptions, type UpRequest } from "../lib/inspect";
 import { down, up } from "../lib/lifecycle";
@@ -25,7 +25,7 @@ import { notApplicableReason, runScenario, type Scenario, type ScenarioReport } 
 import { freezeSurvivesRejoin } from "./freeze-survives-rejoin";
 import { gui } from "./gui";
 import { hostedImport } from "./hosted-import";
-import { KnownBreakages, settleRetry, worthRetrying, type Judgement } from "./known-breakages";
+import { KnownBreakages, type Judgement } from "./known-breakages";
 import { litebansImport } from "./litebans-import";
 import {
   advancedbanImport,
@@ -59,7 +59,8 @@ import { replay } from "./replay";
 import { replayLoad, voiceLoad } from "./replay-load";
 import { report } from "./report";
 import { setupConfigClaim, setupNoConsole, setupWizard } from "./setup";
-import { suiteCounts, type KnownBreakageNote, type KnownBreakageResult, type SuiteResult, type SuiteSummary, type Teardown } from "./suite-summary";
+import { runAttempts } from "./suite-attempts";
+import { suiteVerdict, type KnownBreakageNote, type SuiteResult, type SuiteSummary, type Teardown } from "./suite-summary";
 import { smoke } from "./smoke";
 import { updateCheck, updateDocker } from "./update-check";
 import { updateEmbedded, updateEmbeddedRollback } from "./update-embedded";
@@ -197,6 +198,7 @@ export async function suiteAutoUp(topology: string | undefined, request: Omit<Up
 export interface SuiteOptions {
   autoUp: UpOptions | null;
   downAfter: boolean;
+  claim?: boolean;
   retryFailed?: boolean;
   signal?: AbortSignal;
 }
@@ -237,11 +239,6 @@ interface SuiteTarget {
   line: LineName;
 }
 
-interface Attempt {
-  report: ScenarioReport;
-  judgement: Judgement;
-}
-
 function knownBreakageOf(judgement: Judgement): KnownBreakageNote | undefined {
   switch (judgement.kind) {
     case "as-run":
@@ -253,8 +250,7 @@ function knownBreakageOf(judgement: Judgement): KnownBreakageNote | undefined {
   }
 }
 
-function resultOf(run: Attempt): SuiteResult {
-  const { report: outcome, judgement } = run;
+export function resultOf(outcome: ScenarioReport, judgement: Judgement): SuiteResult {
   return {
     scenario: outcome.scenario,
     status: judgement.status,
@@ -266,7 +262,7 @@ function resultOf(run: Attempt): SuiteResult {
   };
 }
 
-async function runAttempt(scenario: Scenario, environment: Environment, breakages: KnownBreakages, logger: Logger): Promise<Attempt> {
+async function runAttempt(scenario: Scenario, environment: Environment, breakages: KnownBreakages, logger: Logger): Promise<SuiteResult> {
   const { topology } = environment.state;
   const { line } = environment.state.options;
   const run = breakages.forRun(environment.state.options);
@@ -285,40 +281,25 @@ async function runAttempt(scenario: Scenario, environment: Environment, breakage
       logger.warn(`${scenario.name} passed: ${judgement.reason}`);
       break;
   }
-  return { report: outcome, judgement };
+  return resultOf(outcome, judgement);
+}
+
+function startOptions(options: SuiteOptions): UpOptions | null {
+  return options.claim === true && options.autoUp !== null ? { ...options.autoUp, deferSetup: true } : options.autoUp;
 }
 
 async function runScenarios(names: readonly string[], options: SuiteOptions, logger: Logger, results: SuiteSummary["results"]): Promise<SuiteTarget> {
   const breakages = KnownBreakages.load(SCENARIOS.map((scenario) => scenario.name));
-  const environment = await prepareEnvironment(options.autoUp, logger);
-  for (const scenario of resolveScenarios(names, environment.state.options)) {
-    throwIfCancelled();
-    const first = await runAttempt(scenario, environment, breakages, logger);
-    if (!worthRetrying(first.judgement) || options.retryFailed !== true) {
-      results.push(resultOf(first));
-      continue;
-    }
-    logger.warn(`${scenario.name} ${first.judgement.status} (${first.report.reason ?? "no reason"}); running it once more`);
-    throwIfCancelled();
-    const retry = await runAttempt(scenario, environment, breakages, logger);
-    const settled = settleRetry(first.judgement, retry.judgement);
-    const decisive = settled.decidedBy === "first" ? first.report : retry.report;
-    results.push({ ...resultOf({ report: decisive, judgement: settled.judgement }), firstAttempt: { seconds: secondsOf(first.report), reason: first.report.reason, report: first.report.file } });
-  }
+  const environment = await prepareEnvironment(startOptions(options), logger);
+  const suite = { scenarios: resolveScenarios(names, environment.state.options), claim: options.claim === true, retryFailed: options.retryFailed === true };
+  await runAttempts(suite, async (scenario) => runAttempt(scenario, environment, breakages, logger), logger, results);
   return { topology: environment.state.topology, line: environment.state.options.line };
-}
-
-function knownBreakageSection(results: readonly SuiteResult[]): KnownBreakageResult[] {
-  return results.flatMap((result) =>
-    result.status === "known-broken" && result.knownBreakage !== undefined ? [{ scenario: result.scenario, ...result.knownBreakage, reason: result.reason, report: result.report }] : [],
-  );
 }
 
 export async function runSuite(names: readonly string[], options: SuiteOptions, logger: Logger): Promise<SuiteSummary> {
   const results: SuiteSummary["results"] = [];
   const run = async () => runScenarios(names, options, logger, results);
-  const current = readState();
-  let target: SuiteTarget | null = options.autoUp ?? (current ? { topology: current.topology, line: current.options.line } : null);
+  let target: SuiteTarget | null = options.autoUp ?? readState()?.options ?? null;
   let interrupted: string | null = null;
   let teardown: Teardown | null = null;
   try {
@@ -332,17 +313,7 @@ export async function runSuite(names: readonly string[], options: SuiteOptions, 
       teardown = removal.clean ? { clean: true } : { clean: false, leftovers: JSON.stringify(removal.leftovers) };
     }
   }
-  const counts = suiteCounts(results);
-  return {
-    topology: target?.topology ?? null,
-    line: target?.line ?? null,
-    interrupted,
-    ...counts,
-    ok: interrupted === null && counts.failed === 0 && teardown?.clean !== false,
-    teardown,
-    results,
-    knownBreakages: knownBreakageSection(results),
-  };
+  return { topology: target?.topology ?? null, line: target?.line ?? null, ...suiteVerdict(results, interrupted, teardown) };
 }
 
 export interface ScenarioMatrixEntry extends LineSummary {

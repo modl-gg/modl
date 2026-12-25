@@ -3,7 +3,6 @@
   "include": ["vite.config.ts", "test-support/**/*.ts", "client/src/**/*.test.ts"],
   "exclude": ["node_modules", "dist"],
   "compilerOptions": {
-    "tsBuildInfoFile": "./node_modules/.cache/tsbuildinfo-node",
     "types": ["node"]
   }
 }

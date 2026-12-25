@@ -1,18 +1,38 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SetupPhases } from "../lib/contract";
+import { MOD_LOADERS } from "../lib/mod-targets";
 import { corePlatform, dataHost } from "../lib/topologies/index";
 import { notApplicableReason, type Scenario } from "../scenarios/framework";
 import { SCENARIOS } from "../scenarios/index";
 import { setupWizard } from "../scenarios/setup";
-import { isDedicatedSetup, matrixJobs, MATRIX_TIERS, PRESET_OWNER, splitIntoParts, stageFlags, stageOptions, stageServes, tierPlan, type JobTimings, type MatrixJob, type Stage } from "./plan";
+import {
+  isDedicatedSetup, LOAD_TIER, leftToLoadTier, MATRIX_TIERS, matrixJobs, outsideEveryTier, PRESET_OWNER, splitIntoParts, stageFlags, stageOptions, stageServes, SUITE_TIERS, tierPlan,
+  type JobTimings, type MatrixJob, type Stage, type SuiteTier,
+} from "./plan";
+
+const TIERS_WITH_LOAD = ["full", ...MOD_LOADERS] as const;
+const START_FLAGS: ReadonlySet<string> = new Set(["--defer-setup", "--claim"]);
 
 function fixedTimings(scenarioSeconds: number): JobTimings {
   return { scenarioSeconds: () => scenarioSeconds, bootSeconds: () => 90 };
 }
 
+function serverKind(topology: string, line: string, flags: readonly string[]): string {
+  return [topology, line, ...flags.filter((flag) => !START_FLAGS.has(flag))].join(" ");
+}
+
 function stageKey(job: MatrixJob): string {
-  return [job.topology, job.line, ...job.flags].join(" ");
+  return serverKind(job.topology, job.line, job.flags);
+}
+
+function kindOf(stage: Stage): string {
+  return serverKind(stage.topology, stage.line, stageFlags(stage.request));
+}
+
+function allJobs(tier: SuiteTier, timings: JobTimings): MatrixJob[] {
+  const lines = new Set(tierPlan(tier).stages.map((stage) => stage.line));
+  return [...matrixJobs(tier, timings), ...matrixJobs(LOAD_TIER, timings).filter((job) => lines.has(job.line))];
 }
 
 function jobsWith(jobs: readonly MatrixJob[], scenario: Scenario): MatrixJob[] {
@@ -35,10 +55,10 @@ function ordinary(scenario: Scenario): boolean {
   return scenario.setupPhase === undefined;
 }
 
-for (const tier of MATRIX_TIERS) {
+for (const tier of SUITE_TIERS) {
   await test(`the ${tier} tier places every scenario that applies to one of its stages`, () => {
     const plan = tierPlan(tier);
-    const jobs = matrixJobs(tier, fixedTimings(30));
+    const jobs = tier === "quick" || tier === "ci" ? matrixJobs(tier, fixedTimings(30)) : allJobs(tier, fixedTimings(30));
     const placed = new Set(jobs.flatMap((job) => job.scenarios));
     const covered = coveredStages(plan.stages);
     const deferred = covered.filter((stage) => stage.request.deferSetup === true);
@@ -53,7 +73,7 @@ for (const tier of MATRIX_TIERS) {
 
 await test("the full tier repeats a scenario only where its coverage asks", () => {
   const plan = tierPlan("full");
-  const jobs = matrixJobs("full", fixedTimings(30));
+  const jobs = allJobs("full", fixedTimings(30));
   const covered = coveredStages(plan.stages);
   for (const scenario of SCENARIOS.filter(ordinary)) {
     const places = placesOf(jobs, scenario);
@@ -81,17 +101,105 @@ await test("the full tier repeats a scenario only where its coverage asks", () =
   }
 });
 
-await test("every job of a stage that defers setup starts with the setup wizard where the wizard applies", () => {
-  const plan = tierPlan("full");
-  const jobs = matrixJobs("full", fixedTimings(30));
-  const deferred = coveredStages(plan.stages).filter((stage) => stage.request.deferSetup === true);
-  assert.ok(deferred.length > 0);
-  for (const stage of deferred) {
-    const suites = jobs.filter((job) => job.topology === stage.topology && job.line === stage.line && stageKey(job) === [stage.topology, stage.line, ...stageFlags(stage.request)].join(" ") && !SCENARIOS.some((scenario) => isDedicatedSetup(scenario) && job.scenarios[0] === scenario.name));
-    assert.ok(suites.length > 0, `${stage.topology} ${stage.line} has no suite`);
-    const lead = notApplicableReason(setupWizard, stageOptions(stage)) === null ? setupWizard.name : undefined;
-    for (const job of suites) assert.equal(job.scenarios[0] === setupWizard.name ? setupWizard.name : undefined, lead, job.id);
+function coverageGroup(scenario: Scenario, stage: Stage): string {
+  const options = stageOptions(stage);
+  switch (scenario.coverage.topologies) {
+    case "every":
+      return kindOf(stage);
+    case "one-per-core-platform":
+      return corePlatform(options);
+    case "one-per-voice-host":
+      return `${stage.line} ${corePlatform(options)} ${options.voice}`;
+    case "one-per-backend":
+      return `${stage.line} ${dataHost(options)}`;
+    case "one":
+      return stage.line;
   }
+}
+
+function declaredPlaces(tier: SuiteTier): string[] {
+  const plan = tierPlan(tier);
+  return SCENARIOS.filter(ordinary).flatMap((scenario) => {
+    const applicable = coveredStages(plan.stages)
+      .filter((stage) => appliesTo(scenario, stage) && (scenario.coverage.lines === "every" || stage.line === plan.reference));
+    const listed = plan.stages.filter((stage) => stage.scenarios?.includes(scenario) === true);
+    const groups = [...new Set(applicable.map((stage) => coverageGroup(scenario, stage)))];
+    const chosen = groups.map((name) => {
+      const group = applicable.filter((stage) => coverageGroup(scenario, stage) === name);
+      const preferred = scenario.topologies.find((topology) => group.some((stage) => stage.topology === topology));
+      return group.find((stage) => stage.topology === preferred);
+    });
+    return [...chosen, ...listed].flatMap((stage) => (stage === undefined ? [] : [`${scenario.name} @ ${kindOf(stage)}`]));
+  }).sort();
+}
+
+for (const tier of TIERS_WITH_LOAD) {
+  for (const seconds of [30, 300]) {
+    await test(`the ${tier} tier and its share of the load tier are exactly the declared places, at ${String(seconds)} seconds a scenario`, () => {
+      const ordinaryNames = new Set(SCENARIOS.filter(ordinary).map((scenario) => scenario.name));
+      const planned = allJobs(tier, fixedTimings(seconds))
+        .flatMap((job) => job.scenarios.filter((name) => ordinaryNames.has(name)).map((name) => `${name} @ ${stageKey(job)}`));
+      assert.deepEqual(planned.sort(), declaredPlaces(tier));
+    });
+
+    await test(`the ${tier} tier runs the setup wizard once per kind of server that defers setup, at ${String(seconds)} seconds a scenario`, () => {
+      const jobs = matrixJobs(tier, fixedTimings(seconds));
+      const expected = coveredStages(tierPlan(tier).stages)
+        .filter((stage) => stage.request.deferSetup === true && notApplicableReason(setupWizard, stageOptions(stage)) === null).map(kindOf);
+      const wizards = jobsWith(jobs, setupWizard);
+      assert.deepEqual(wizards.map(stageKey).sort(), expected.sort());
+      for (const job of wizards) {
+        assert.equal(job.scenarios[0], setupWizard.name, job.id);
+        assert.ok(job.flags.includes("--defer-setup") && !job.flags.includes("--claim"), job.id);
+      }
+      const deferring = jobs.filter((job) => job.flags.includes("--defer-setup"));
+      for (const job of deferring) {
+        assert.ok(SCENARIOS.some((scenario) => scenario.name === job.scenarios[0] && scenario.setupPhase !== undefined), job.id);
+      }
+    });
+  }
+}
+
+await test("the load tier holds every load scenario and nothing else, each in its own job on a claimed server", () => {
+  const jobs = matrixJobs(LOAD_TIER, fixedTimings(30));
+  const exclusive = new Set(SCENARIOS.filter((scenario) => scenario.exclusive !== undefined).map((scenario) => scenario.name));
+  assert.deepEqual(new Set(jobs.flatMap((job) => job.scenarios)), exclusive);
+  assert.equal(new Set(jobs.map((job) => job.id)).size, jobs.length);
+  for (const job of jobs) {
+    assert.equal(job.scenarios.length, 1, job.id);
+    const [declared] = SCENARIOS.filter((scenario) => job.scenarios.includes(scenario.name));
+    assert.equal(job.exclusive, declared?.exclusive, job.id);
+    assert.equal(job.retryFailed, job.exclusive === "alone", job.id);
+    assert.ok(!job.flags.includes("--defer-setup"), job.id);
+  }
+});
+
+await test("every other tier runs no load scenario and names the ones it leaves out", () => {
+  const timings = fixedTimings(30);
+  for (const tier of SUITE_TIERS) for (const job of matrixJobs(tier, timings)) {
+    assert.equal(job.exclusive, null, job.id);
+    assert.ok(job.retryFailed, job.id);
+  }
+  const left = new Set(TIERS_WITH_LOAD.flatMap((tier) => leftToLoadTier(tier, timings)));
+  assert.deepEqual(left, new Set(matrixJobs(LOAD_TIER, timings).flatMap((job) => job.scenarios)));
+  assert.deepEqual(leftToLoadTier(LOAD_TIER, timings), []);
+});
+
+await test("a scenario either runs in a tier or declares why none runs it", () => {
+  const timings = fixedTimings(30);
+  const planned = new Set(MATRIX_TIERS.flatMap((tier) => matrixJobs(tier, timings)).flatMap((job) => job.scenarios));
+  const unplanned = SCENARIOS.filter((scenario) => !planned.has(scenario.name)).map((scenario) => scenario.name);
+  assert.deepEqual(outsideEveryTier().map(({ scenario }) => scenario), unplanned);
+});
+
+await test("boot times of claimed servers are kept apart from servers that wait for the wizard, scenario times are not", () => {
+  const jobs = [...matrixJobs("full", fixedTimings(300)), ...matrixJobs(LOAD_TIER, fixedTimings(300))];
+  const bootKey = (job: MatrixJob) => [job.bootPlace.topology, job.bootPlace.line, job.bootPlace.variant].join("|");
+  const deferred = new Set(jobs.filter((job) => job.flags.includes("--defer-setup")).map(bootKey));
+  const claimed = new Set(jobs.filter((job) => !job.flags.includes("--defer-setup")).map(bootKey));
+  assert.ok(deferred.size > 0 && claimed.size > 0);
+  assert.deepEqual([...deferred].filter((place) => claimed.has(place)), []);
+  for (const job of jobs) assert.ok(job.timingPlace.variant?.includes("claimed") !== true, job.id);
 });
 
 await test("each setup variant gets its own fresh job that defers setup, with a preset owner for the owner sign-in phase", () => {
@@ -129,9 +237,9 @@ await test("the quick and ci tiers carry voice jobs, so voice scenarios never dr
   }
 });
 
-await test("voice stages run only voice scenarios, and every voice scenario has a place in the full tier", () => {
+await test("voice stages run only voice scenarios, and every voice scenario has a place in the full or load tier", () => {
   const plan = tierPlan("full");
-  const jobs = matrixJobs("full", fixedTimings(30));
+  const jobs = allJobs("full", fixedTimings(30));
   for (const job of jobs) {
     const voiced = job.flags.includes("--voice");
     for (const name of job.scenarios.filter((scenario) => scenario !== setupWizard.name)) {
@@ -142,13 +250,13 @@ await test("voice stages run only voice scenarios, and every voice scenario has 
   const voiceStages = coveredStages(plan.stages).filter((stage) => stage.request.voice !== undefined);
   for (const scenario of SCENARIOS.filter((candidate) => candidate.voice !== undefined)) {
     if (!voiceStages.some((stage) => appliesTo(scenario, stage))) continue;
-    assert.ok(jobsWith(jobs, scenario).length > 0, `${scenario.name} has no voice job in the full tier`);
+    assert.ok(jobsWith(jobs, scenario).length > 0, `${scenario.name} has no voice job`);
   }
 });
 
 await test("per voice host coverage places a voice scenario once per core platform and voice plugin, on every line it applies to", () => {
   const plan = tierPlan("full");
-  const jobs = matrixJobs("full", fixedTimings(30));
+  const jobs = allJobs("full", fixedTimings(30));
   for (const scenario of SCENARIOS.filter((candidate) => candidate.coverage.topologies === "one-per-voice-host")) {
     const applicable = coveredStages(plan.stages).filter((stage) => appliesTo(scenario, stage));
     const hosts = new Set(applicable.map((stage) => `${stage.line} ${corePlatform(stageOptions(stage))} ${stageOptions(stage).voice}`));
@@ -168,32 +276,21 @@ await test("parts take the longest scenario first into the lightest part and kee
   assert.deepEqual(parts, [["a", "d"], ["b", "c"]]);
   assert.deepEqual(splitIntoParts(["a", "b"], () => 10, 600, (name) => name), [["a", "b"]]);
   assert.deepEqual(splitIntoParts([], () => 10, 600, (name: string) => name), [[]]);
+  assert.deepEqual(splitIntoParts(["a", "b", "c", "d"], (name) => seconds[name] ?? 0, 600, (name) => name, 250), [["c"], ["a"], ["b", "d"]]);
 });
 
-await test("a stage longer than the part target is split into parts that each boot fresh with the wizard first", () => {
+await test("a stage longer than the part target is split into parts that each boot fresh, the first with the wizard and the others claimed", () => {
   const jobs = matrixJobs("full", fixedTimings(300));
   const parts = jobs.filter((job) => job.id.startsWith("standalone-latest-part") && !job.flags.includes("--voice"));
   assert.ok(parts.length > 1);
-  const scenarios = parts.flatMap((job) => job.scenarios.slice(1));
+  const [first, ...later] = parts;
+  assert.equal(first?.scenarios[0], setupWizard.name);
+  assert.deepEqual(first.flags, ["--defer-setup"]);
+  for (const job of later) assert.deepEqual(job.flags, ["--claim"], job.id);
+  const scenarios = parts.flatMap((job) => job.scenarios);
   assert.equal(new Set(scenarios).size, scenarios.length);
   for (const job of parts) {
-    assert.equal(job.scenarios[0], setupWizard.name, job.id);
+    assert.ok(job.scenarios.length > 0, job.id);
     assert.equal(job.estimateSeconds, 90 + 300 * job.scenarios.length, job.id);
-  }
-});
-
-await test("an exclusive scenario gets a job of its own, marked exclusive, behind the setup wizard where setup is deferred", () => {
-  const jobs = matrixJobs("full", fixedTimings(30));
-  for (const scenario of SCENARIOS.filter((candidate) => candidate.exclusive === true)) {
-    const own = jobsWith(jobs, scenario);
-    assert.ok(own.length > 0, `${scenario.name} has no job`);
-    for (const job of own) {
-      assert.ok(job.exclusive, job.id);
-      assert.deepEqual(job.scenarios.filter((name) => name !== setupWizard.name), [scenario.name], job.id);
-      assert.equal(job.scenarios.includes(setupWizard.name), job.flags.includes("--defer-setup"), job.id);
-    }
-  }
-  for (const job of jobs.filter((candidate) => candidate.exclusive)) {
-    assert.ok(job.scenarios.some((name) => SCENARIOS.some((scenario) => scenario.name === name && scenario.exclusive === true)), job.id);
   }
 });

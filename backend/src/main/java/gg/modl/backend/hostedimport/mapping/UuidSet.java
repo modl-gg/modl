@@ -1,14 +1,23 @@
 package gg.modl.backend.hostedimport.mapping;
 
+import java.util.SplittableRandom;
 import java.util.UUID;
 
 final class UuidSet {
     private static final int INITIAL_CAPACITY = 1 << 12;
 
+    private final long mostSeed;
+    private final long leastSeed;
     private long[] most = new long[INITIAL_CAPACITY];
     private long[] least = new long[INITIAL_CAPACITY];
     private boolean[] used = new boolean[INITIAL_CAPACITY];
     private int size;
+
+    UuidSet() {
+        SplittableRandom random = new SplittableRandom();
+        mostSeed = random.nextLong();
+        leastSeed = random.nextLong();
+    }
 
     boolean add(UUID uuid) {
         if ((size + 1) * 2L > used.length) {
@@ -46,13 +55,22 @@ final class UuidSet {
         }
     }
 
-    private static int slotOf(long high, long low, long[] highs, long[] lows, boolean[] occupied) {
+    private int slotOf(long high, long low, long[] highs, long[] lows, boolean[] occupied) {
         int mask = occupied.length - 1;
-        long mixed = (high ^ low) * 0x9E3779B97F4A7C15L;
-        int slot = (int) (mixed ^ (mixed >>> 32)) & mask;
+        int slot = firstSlotOf(high, low, occupied.length);
         while (occupied[slot] && (highs[slot] != high || lows[slot] != low)) {
             slot = (slot + 1) & mask;
         }
         return slot;
+    }
+
+    int firstSlotOf(long high, long low, int capacity) {
+        return (int) (mix(high ^ mostSeed) + mix(low ^ leastSeed)) & (capacity - 1);
+    }
+
+    private static long mix(long value) {
+        long mixed = (value ^ (value >>> 33)) * 0xFF51AFD7ED558CCDL;
+        mixed = (mixed ^ (mixed >>> 33)) * 0xC4CEB9FE1A85EC53L;
+        return mixed ^ (mixed >>> 33);
     }
 }

@@ -33,6 +33,7 @@ class EmbeddedPayloadTest {
     private static final byte[] SPRING_JAR = "spring-classes".getBytes(StandardCharsets.UTF_8);
     private static final byte[] NATIVE_JAR = "native-transport-classes".getBytes(StandardCharsets.UTF_8);
     private static final long PARTIAL_FILE_TIMEOUT_MILLIS = 10_000;
+    private static final int STALLED_READ_TIMEOUT_MILLIS = 1_500;
 
     @TempDir
     Path temp;
@@ -140,7 +141,7 @@ class EmbeddedPayloadTest {
                 .central(missing, SPRING_JAR)
                 .write();
 
-        assertThrows(EmbeddedServerException.class, () -> install(payload, EmbeddedPayloadTest::neverCancelled));
+        assertThrows(EmbeddedServerException.class, () -> installFromAStalledRepository(payload, EmbeddedPayloadTest::neverCancelled));
         release.countDown();
 
         awaitNoPartialFiles();
@@ -153,7 +154,7 @@ class EmbeddedPayloadTest {
         CountDownLatch springRequested = repository.arrivalOf(springCore);
         CountDownLatch nativeRequested = repository.arrivalOf(nativeTransport);
 
-        assertThrows(CancellationException.class, () -> install(standardPayload(),
+        assertThrows(CancellationException.class, () -> installFromAStalledRepository(standardPayload(),
                 () -> springRequested.getCount() == 0 && nativeRequested.getCount() == 0));
         release.countDown();
 
@@ -220,9 +221,16 @@ class EmbeddedPayloadTest {
     }
 
     private InstalledPayload install(PayloadSource source, BooleanSupplier cancelled) throws IOException {
-        MavenCentralDownloader downloader = new MavenCentralDownloader(
-                new ArtifactDownloader(new Logger(new DebugLogAdapter(logger)), RetryPolicy.of(2, 0)),
-                repository.repositoryUrl(), 2);
+        return install(source, cancelled, new ArtifactDownloader(new Logger(new DebugLogAdapter(logger)), RetryPolicy.of(2, 0)));
+    }
+
+    private InstalledPayload installFromAStalledRepository(PayloadSource source, BooleanSupplier cancelled) throws IOException {
+        return install(source, cancelled, new ArtifactDownloader(new Logger(new DebugLogAdapter(logger)), RetryPolicy.of(2, 0),
+                STALLED_READ_TIMEOUT_MILLIS));
+    }
+
+    private InstalledPayload install(PayloadSource source, BooleanSupplier cancelled, ArtifactDownloader artifacts) throws IOException {
+        MavenCentralDownloader downloader = new MavenCentralDownloader(artifacts, repository.repositoryUrl(), 2);
         return new EmbeddedPayload(source, directories(), downloader, logger)
                 .install(new DownloadProgress(logger, System::nanoTime, () -> { }), cancelled, LibraryRetention.REMOVE_STALE);
     }

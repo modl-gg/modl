@@ -2,6 +2,7 @@ package gg.modl.backend.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import gg.modl.backend.support.RepositoryFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,7 +15,8 @@ class NoVendorSdkTest {
         "com.google.genai", "com.openai", "com.anthropic", "dev.langchain4j", "org.springframework.ai");
     private static final List<String> FORBIDDEN = Stream.concat(SDK_GROUPS.stream(),
         Stream.of("LLMService", "AiApiKey", "settings/ai-key")).toList();
-    private static final List<Path> BUILD_FILES = List.of(Path.of("..", "gradle", "libs.versions.toml"), Path.of("build.gradle.kts"));
+    private static final List<Path> BUILD_FILES = List.of(
+        RepositoryFiles.path("gradle/libs.versions.toml"), RepositoryFiles.path("backend/build.gradle.kts"));
 
     @Test
     void theBackendTalksToProvidersOnlyThroughItsOwnClients() throws IOException {

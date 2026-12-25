@@ -1,4 +1,4 @@
-package gg.modl.minecraft.core.network.link;
+package gg.modl.minecraft.core.support;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -11,13 +11,13 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
-final class ManualScheduledExecutor extends AbstractExecutorService implements ScheduledExecutorService {
+public final class ManualScheduledExecutor extends AbstractExecutorService implements ScheduledExecutorService {
     private final List<Task> tasks = new ArrayList<>();
     private long now;
     private long sequence;
     private boolean shutdown;
 
-    void advance(long millis) {
+    public void advance(long millis) {
         long target;
         synchronized (this) {
             target = now + millis;
@@ -29,11 +29,11 @@ final class ManualScheduledExecutor extends AbstractExecutorService implements S
         }
     }
 
-    void runDue() {
+    public void runDue() {
         advance(0);
     }
 
-    synchronized int queued() {
+    public synchronized int queued() {
         return tasks.size();
     }
 

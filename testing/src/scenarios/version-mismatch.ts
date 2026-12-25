@@ -14,6 +14,7 @@ import {
   replacePluginJar,
   replaceServerJar,
   RESTART_TIMEOUT_MS,
+  RUNS_BY_HAND,
   UPDATE_TIMEOUT_MS,
   withUpdateLab,
 } from "./update-support";
@@ -40,6 +41,7 @@ export const versionMismatch = defineScenario({
   description: "older and newer plugins are denied with the remedy, a refused running plugin stays quiet, and a backend rollback heals it without a restart",
   topologies: ["remote"],
   coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, [BACKEND, PAPER], async (lab) => {
@@ -126,6 +128,7 @@ export const memberVersionMismatch = defineScenario({
   description: "a server behind the proxy with another line degrades while players still join, and recovers after the jar fix",
   topologies: ["network"],
   coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
   unsupportedBy: needsUpdateFixture,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, [PROXY, "lobby", MEMBER], async () => {

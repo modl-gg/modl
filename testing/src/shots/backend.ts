@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { AiStub } from "../lib/ai-stub";
 import { yamlText } from "../lib/config-files";
 import { DataDirectories, SetupCodeFiles } from "../lib/contract";
 import { compose, containerLogs, containerState, harnessLabels, runDocker } from "../lib/docker";
@@ -16,12 +17,12 @@ import { serverJarPath } from "../lib/product";
 import { hostUser } from "../lib/settings";
 import type { InstanceState } from "../lib/state";
 import { backendJvmOptions, identityMounts, writeIdentityFiles } from "../lib/topologies/compose";
-import { newestModification, readTextFile, removePath, sleep, writeText } from "../lib/util";
-import { REVIEW_DIR, SHOTS_CLOCK_DIR, SHOTS_COMPOSE_FILE, SHOTS_DATA, SHOTS_IDENTITY } from "./paths";
+import { errorMessage, newestModification, readTextFile, removePath, sleep, writeText } from "../lib/util";
+import { panelPaths, REVIEW_DIR, SHOTS_RUNTIME, type PanelPaths } from "./paths";
 
 const PROJECT = `modl-shots-${CHECKOUT_ID}`;
 const SERVICE = "backend";
-export const SHOTS_CONTAINER = `${PROJECT}-${SERVICE}`;
+const MAIN_PANEL = "main";
 const PREFERRED_PORT = 18130;
 const CONTAINER_DATA = "/data";
 const CLOCK_FILE = "offset";
@@ -33,6 +34,7 @@ const HEAP_MB = 1024;
 const RATE_LIMIT_WINDOW_MS = 61_000;
 const RATE_LIMIT_RETRIES = 3;
 const RETRY_MARGIN_MS = 1000;
+const NO_CREDENTIALS: SessionCredentials = { cookies: {}, sessionKey: null };
 const PANEL_SOURCE = join(REPO_ROOT, "panel", "client", "src");
 
 export const SHOTS_OWNER_EMAIL = "owner@modl.test";
@@ -79,42 +81,96 @@ async function sendWithNetworkRetry(send: () => Promise<HttpResult>): Promise<Ht
   }
 }
 
+function loopbackUrl(port: number): string {
+  return `http://127.0.0.1:${String(port)}`;
+}
+
 function retryAfterMs(result: HttpResult): number {
   const seconds = Number(jsonField(result.json, "retryAfterSeconds"));
   return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : RATE_LIMIT_WINDOW_MS;
 }
 
+function projectOf(panel: string): string {
+  return panel === MAIN_PANEL ? PROJECT : `${PROJECT}-${panel}`;
+}
+
+function containerOf(panel: string): string {
+  return `${projectOf(panel)}-${SERVICE}`;
+}
+
+async function removeContainers(panel: string): Promise<void> {
+  const file = panelPaths(panel).composeFile;
+  if (!existsSync(file)) return;
+  await AiStub.stop(projectOf(panel));
+  await compose(projectOf(panel), file, ["down", "--volumes", "--timeout", "60"], { allowFailure: true, timeoutMs: 180_000 });
+}
+
+async function clearRuntime(): Promise<void> {
+  const folders = existsSync(SHOTS_RUNTIME) ? readdirSync(SHOTS_RUNTIME) : [];
+  const panels = [...new Set([MAIN_PANEL, ...folders])];
+  const states = await Promise.all(panels.map(async (panel) => containerState(containerOf(panel))));
+  const running = panels.filter((_, index) => states[index]?.status === "running").map(containerOf);
+  if (running.length > 0) throw new Error(`a screenshot panel is already running (${running.join(", ")}, for example npm run serve); stop it first`);
+  await Promise.all(panels.map(removeContainers));
+  removePath(SHOTS_RUNTIME);
+}
+
+interface PanelPlace {
+  name: string;
+  port: number;
+  origin: string;
+}
+
 export type DataSource = { kind: "fresh" } | { kind: "snapshot"; dir: string };
 
 export class ShotsBackend {
-  readonly project = PROJECT;
+  readonly name: string;
+  readonly project: string;
+  readonly container: string;
   readonly port: number;
-  readonly log = new ContainerLog(SERVICE, SHOTS_CONTAINER);
+  readonly origin: string;
+  readonly log: ContainerLog;
+  private readonly paths: PanelPaths;
   private readonly logger: Logger;
   private client: InstanceClient | null = null;
   private offsetMs = 0;
-  private credentials: SessionCredentials = { cookies: {}, sessionKey: null };
+  private credentials: SessionCredentials = NO_CREDENTIALS;
   private apiKey: string | null = null;
 
-  private constructor(port: number, logger: Logger) {
-    this.port = port;
+  private constructor(place: PanelPlace, logger: Logger) {
+    this.name = place.name;
+    this.project = projectOf(place.name);
+    this.container = containerOf(place.name);
+    this.port = place.port;
+    this.origin = place.origin;
+    this.log = new ContainerLog(SERVICE, this.container);
+    this.paths = panelPaths(place.name);
     this.logger = logger;
   }
 
   static async open(logger: Logger, preferredPort: number | null = null): Promise<ShotsBackend> {
-    if ((await containerState(SHOTS_CONTAINER)).status === "running") {
-      throw new Error(`a screenshot panel is already running (${SHOTS_CONTAINER}, for example npm run serve); stop it first`);
+    await clearRuntime();
+    const port = await nearestFreePort(preferredPort ?? PREFERRED_PORT, harnessHostPorts());
+    return new ShotsBackend({ name: MAIN_PANEL, port, origin: loopbackUrl(port) }, logger);
+  }
+
+  async besides(names: readonly string[]): Promise<ShotsBackend[]> {
+    const taken = new Set([...harnessHostPorts(), this.port]);
+    const panels: ShotsBackend[] = [];
+    for (const name of names) {
+      const port = await nearestFreePort(this.port + 1, taken);
+      taken.add(port);
+      panels.push(new ShotsBackend({ name, port, origin: this.origin }, this.logger));
     }
-    await compose(PROJECT, SHOTS_COMPOSE_FILE, ["down", "--volumes", "--timeout", "30"], { allowFailure: true, timeoutMs: 120_000 });
-    return new ShotsBackend(await nearestFreePort(preferredPort ?? PREFERRED_PORT, harnessHostPorts()), logger);
+    return panels;
   }
 
   get baseUrl(): string {
-    return `http://127.0.0.1:${String(this.port)}`;
+    return loopbackUrl(this.port);
   }
 
   get dataDir(): string {
-    return SHOTS_DATA;
+    return this.paths.data;
   }
 
   async start(source: DataSource, virtualNow: number): Promise<void> {
@@ -122,14 +178,18 @@ export class ShotsBackend {
     const jar = serverJarPath();
     if (!existsSync(jar)) throw new Error(`${jar} is missing; run ./gradlew dist in the repository`);
     if (newestModification(PANEL_SOURCE) > statSync(jar).mtimeMs) throw new Error(`${jar} is older than the panel source; run ./gradlew dist so the screenshots show the current panel`);
-    removePath(SHOTS_DATA);
-    if (source.kind === "snapshot") cpSync(source.dir, SHOTS_DATA, { recursive: true });
-    else mkdirSync(SHOTS_DATA, { recursive: true });
-    writeIdentityFiles(SHOTS_IDENTITY);
+    removePath(this.paths.data);
+    if (source.kind === "snapshot") {
+      cpSync(source.dir, this.paths.data, { recursive: true });
+    } else {
+      mkdirSync(this.paths.data, { recursive: true });
+      this.useSession(NO_CREDENTIALS, null);
+    }
+    writeIdentityFiles(this.paths.identity);
     this.writeClock(virtualNow);
-    writeText(SHOTS_COMPOSE_FILE, this.composeFile(image, jar));
+    writeText(this.paths.composeFile, this.composeFile(image, jar));
     this.client = null;
-    await compose(PROJECT, SHOTS_COMPOSE_FILE, ["up", "-d", "--force-recreate"], { timeoutMs: 180_000 });
+    await compose(this.project, this.paths.composeFile, ["up", "-d", "--force-recreate"], { timeoutMs: 180_000 });
     await this.instance().waitHealthy(HEALTH_TIMEOUT_MS);
   }
 
@@ -177,9 +237,8 @@ export class ShotsBackend {
   }
 
   async stop(): Promise<void> {
-    const logs = await containerLogs(SHOTS_CONTAINER).catch(() => "");
-    if (logs !== "") writeText(join(REVIEW_DIR, "backend.log"), logs);
-    await compose(PROJECT, SHOTS_COMPOSE_FILE, ["down", "--volumes", "--timeout", "60"], { allowFailure: true, timeoutMs: 180_000 });
+    await this.saveLog();
+    await removeContainers(this.name);
   }
 
   useSession(credentials: SessionCredentials, apiKey: string | null): void {
@@ -193,7 +252,7 @@ export class ShotsBackend {
       this.instanceState(),
       this.log,
       {
-        readFile: async (path) => Promise.resolve(readTextFile(join(SHOTS_DATA, path))),
+        readFile: async (path) => Promise.resolve(readTextFile(join(this.paths.data, path))),
         setupCodeFile: () => SetupCodeFiles.standalone,
         dataDirectory: () => DataDirectories.standalone,
         restartForNewSetupCode: async () => this.restart(),
@@ -205,6 +264,15 @@ export class ShotsBackend {
       this.logger,
     );
     return this.client;
+  }
+
+  private async saveLog(): Promise<void> {
+    try {
+      if (!(await containerState(this.container)).exists) return;
+      writeText(join(REVIEW_DIR, this.name === MAIN_PANEL ? "backend.log" : `backend-${this.name}.log`), await containerLogs(this.container));
+    } catch (error) {
+      this.logger.warn(`the log of ${this.container} was not saved: ${errorMessage(error)}`);
+    }
   }
 
   private instanceState(): InstanceState {
@@ -221,7 +289,7 @@ export class ShotsBackend {
   }
 
   private async restart(): Promise<void> {
-    await compose(PROJECT, SHOTS_COMPOSE_FILE, ["restart", SERVICE], { timeoutMs: 180_000 });
+    await compose(this.project, this.paths.composeFile, ["restart", SERVICE], { timeoutMs: 180_000 });
     await this.instance().waitHealthy(HEALTH_TIMEOUT_MS);
   }
 
@@ -231,16 +299,16 @@ export class ShotsBackend {
 
   private writeClock(virtualNow: number): void {
     this.offsetMs = virtualNow - Date.now();
-    writeText(join(SHOTS_CLOCK_DIR, CLOCK_FILE), offsetText(this.offsetMs));
+    writeText(join(this.paths.clock, CLOCK_FILE), offsetText(this.offsetMs));
   }
 
   private composeFile(image: string, jar: string): string {
     return yamlText({
-      name: PROJECT,
+      name: this.project,
       services: {
         [SERVICE]: {
           image,
-          container_name: SHOTS_CONTAINER,
+          container_name: this.container,
           labels: harnessLabels(),
           user: hostUser(),
           working_dir: CONTAINER_DATA,
@@ -261,11 +329,11 @@ export class ShotsBackend {
             MODL_UPDATE_CHECK: "false",
           },
           volumes: [
-            `${SHOTS_DATA}:${CONTAINER_DATA}`,
+            `${this.paths.data}:${CONTAINER_DATA}`,
             `${CONTAINER_ASSETS_DIR}:/modl-testing:ro`,
             `${dirname(jar)}:/server:ro`,
-            `${SHOTS_CLOCK_DIR}:/clock:ro`,
-            ...identityMounts(SHOTS_IDENTITY),
+            `${this.paths.clock}:/clock:ro`,
+            ...identityMounts(this.paths.identity),
           ],
           ports: [`127.0.0.1:${String(this.port)}:8080`],
           stop_grace_period: "60s",

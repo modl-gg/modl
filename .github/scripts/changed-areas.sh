@@ -234,9 +234,11 @@ if ! git cat-file -e "$BASE_SHA^{commit}" 2> /dev/null; then
   exit 0
 fi
 
+changed_files="$(git -c core.quotePath=false diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA")"
+
 while IFS= read -r file; do
   [ -n "$file" ] || continue
   selected_areas+="$(areas_of "$file") "
-done < <(git -c core.quotePath=false diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA")
+done <<< "$changed_files"
 
 emit_selected

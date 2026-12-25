@@ -19,6 +19,8 @@ const POLL_MS = 1000;
 
 const MODS_NOT_RELEASED = "the test releases carry the plugin, the embedded payload, and the server jar but no mod, so a mod server has no older build to update from";
 
+export const RUNS_BY_HAND = "it needs the test releases, whose build rewrites build/; run it by hand before a release with --update-fixture";
+
 export function needsUpdateFixture(options: UpOptions): string | null {
   if (isModLine(lineOf(options))) return MODS_NOT_RELEASED;
   return options.updateFixture ? null : "needs the test releases (boot with up --update-fixture)";

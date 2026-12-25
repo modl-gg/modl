@@ -10,7 +10,7 @@ export interface TimedLoad {
 }
 
 export function contendedBefore(samples: readonly TimedLoad[], atMs: number): boolean {
-  return oftenContended(samples.filter((sample) => sample.atMs > atMs - RECENT_MS).map((sample) => sample.load));
+  return oftenContended(samples.filter((sample) => sample.atMs > atMs - RECENT_MS && sample.atMs <= atMs + SAMPLE_EVERY_MS).map((sample) => sample.load));
 }
 
 export class HostLoadWatch {

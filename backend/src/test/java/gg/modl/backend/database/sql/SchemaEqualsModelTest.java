@@ -290,7 +290,7 @@ class SchemaEqualsModelTest {
     }
 
     private static LiveSchema readLiveSchema(DialectTarget target) {
-        try (SqlTestDatabase database = SqlTestDatabase.start(target, Files.createDirectories(dataDirectories.resolve(target.name())));
+        try (SqlTestDatabase database = SqlTestDatabase.startUnmigrated(target, Files.createDirectories(dataDirectories.resolve(target.name())));
              Connection connection = database.bean(DataSource.class).getConnection()) {
             return LiveSchema.read(connection, target.dialect());
         } catch (IOException e) {

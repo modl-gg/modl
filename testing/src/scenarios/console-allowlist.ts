@@ -1,3 +1,4 @@
+import type { TestBot } from "../lib/bots/bot";
 import type { LeakIndex } from "../lib/console-leaks";
 import { auditConsole, isModlEntry, rawFormattingKind, type ConsoleAudit, type RawFormattingKind } from "../lib/console-policy";
 import { PlayerCommands } from "../lib/contract";
@@ -5,8 +6,11 @@ import { parseEntries, type ConsoleEntry } from "../lib/log-entries";
 import { parseOutput, timestampKey } from "../lib/logs";
 import { errorMessage } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
+import { GUI_UNAVAILABLE } from "./mod-servers";
+import { needsMenus, quitAndAwaitLeft } from "./support";
 
 const BOOT_GRACE_NS = 20_000_000_000n;
+const MENU_TIMEOUT_MS = 8000;
 
 const CANARY_TIMESTAMP = "2026-01-01T00:00:00.000000000Z";
 
@@ -60,6 +64,16 @@ async function auditServers(t: ScenarioContext, leaks: LeakIndex, label: string,
   }
 }
 
+async function useMenu(t: ScenarioContext, bot: TestBot, command: string): Promise<void> {
+  if (needsMenus(t.env.state.options) === null) {
+    await bot.openWindow(command, MENU_TIMEOUT_MS).catch((error: unknown) => t.note(`${command}: ${errorMessage(error)}`));
+  } else {
+    const answer = await bot.runCommand(command, { expect: GUI_UNAVAILABLE, timeoutMs: MENU_TIMEOUT_MS });
+    t.note(`${command}: ${answer.map((message) => message.text).join(" / ")}`);
+  }
+  if (bot.readWindow()) bot.closeWindow();
+}
+
 export const consoleAllowlist = defineScenario({
   name: "console-allowlist",
   description: "the Minecraft consoles show only expected modl lines during up and during play, and no output from the bundled server libraries",
@@ -99,11 +113,9 @@ export const consoleAllowlist = defineScenario({
       const other = await t.bot(t.playerName("Calm"));
       await bot.runCommand(`hello from ${bot.username}`, { timeoutMs: 3000 });
       for (const menu of [PlayerCommands.standing, PlayerCommands.report(other.username)]) {
-        await bot.openWindow(menu).catch((error: unknown) => t.note(`${menu}: ${errorMessage(error)}`));
-        if (bot.readWindow()) bot.closeWindow();
+        await useMenu(t, bot, menu);
       }
-      t.quitBot(bot.username);
-      t.quitBot(other.username);
+      for (const player of [bot, other]) await quitAndAwaitLeft(t, player.username);
       await t.sleep(4000);
       await auditServers(t, leaks, "activity", async (server) => t.env.entries(server, marks[server]));
     });

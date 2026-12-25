@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EmbeddedServerHostTest {
     private static final long WAIT_MILLIS = 10_000;
+    private static final long PORT_WAIT_MILLIS = 300;
     private static final long START_SECONDS = 30;
     private static final long SECOND_START_WAIT_MILLIS = 750;
     private static final byte[] SPRING_JAR = "spring-classes".getBytes(StandardCharsets.UTF_8);
@@ -97,10 +98,16 @@ class EmbeddedServerHostTest {
     }
 
     @Test
+    void aStartWaitsTenSecondsForThePortUnlessToldOtherwise() {
+        assertEquals(TimeUnit.SECONDS.toMillis(10), EmbeddedServerHost.PORT_RELEASE_WAIT_MILLIS);
+    }
+
+    @Test
     void failsWithAClearMessageWhenThePortIsTaken() throws Exception {
         try (ServerSocket occupied = new ServerSocket(0)) {
-            ExecutionException failure = assertThrows(ExecutionException.class, () -> host(EmbeddedSettings.builder()
-                    .port(occupied.getLocalPort()).build()).start().get(START_SECONDS, TimeUnit.SECONDS));
+            ExecutionException failure = assertThrows(ExecutionException.class, () -> releases.assembly(EmbeddedSettings.builder()
+                    .port(occupied.getLocalPort()).build()).hostBuilder(NO_RESTARTS)
+                    .portReleaseWaitMillis(PORT_WAIT_MILLIS).build().start().get(START_SECONDS, TimeUnit.SECONDS));
 
             assertInstanceOf(EmbeddedServerException.class, failure.getCause());
             assertTrue(failure.getCause().getMessage().contains("already in use"));

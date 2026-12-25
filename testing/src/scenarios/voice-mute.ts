@@ -7,6 +7,7 @@ import { replaceSharedFile } from "../lib/shared-files";
 import type { TopologyName } from "../lib/state";
 import type { VoiceClient } from "../lib/voice/client";
 import { nativeVoiceMuteUnsupported } from "../lib/voice/hosts";
+import { chatSettlesTo, probeChat, type ChatOutcome } from "./chat-probe";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { reloadUnsupported } from "./support";
 
@@ -52,20 +53,8 @@ async function settlesTo(t: ScenarioContext, pair: Pair, heard: boolean): Promis
   return false;
 }
 
-async function chatReaches(t: ScenarioContext, pair: Pair): Promise<boolean> {
-  const marker = `voice-${Date.now().toString(36)}`;
-  const since = pair.listenerBot.lastSeq;
-  pair.speakerBot.chat(marker);
-  await t.sleep(3000);
-  return pair.listenerBot.messagesSince(since).some((message) => message.text.includes(marker));
-}
-
-async function chatSettlesTo(t: ScenarioContext, pair: Pair, open: boolean): Promise<boolean> {
-  const deadline = Date.now() + SETTLE_MS;
-  while (Date.now() < deadline) {
-    if ((await chatReaches(t, pair)) === open) return true;
-  }
-  return false;
+async function chatBecomes(t: ScenarioContext, pair: Pair, wanted: ChatOutcome): Promise<boolean> {
+  return chatSettlesTo(t, pair.speakerBot, pair.listenerBot, wanted, SETTLE_MS);
 }
 
 async function joinPair(t: ScenarioContext, tag: string): Promise<Pair> {
@@ -160,36 +149,36 @@ export const voiceMute = defineScenario({
       t.check("the listener no longer hears the speaker", await settlesTo(t, pair, false));
       const notice = await pair.speakerBot.awaitActionBar(PlayerNotices.voiceMuted, NOTICE_TIMEOUT_MS, since);
       t.evidence("muted notice", notice.text);
-      t.check("the speaker's chat is blocked too", await chatSettlesTo(t, pair, false));
+      t.check("the speaker's chat is blocked too", await chatBecomes(t, pair, "refused"));
     });
 
     await t.step("unmute restores voice and chat", async () => {
       await unmute(t, pair);
       t.check("the listener hears the speaker again", await settlesTo(t, pair, true));
-      t.check("the speaker's chat reaches the listener again", await chatSettlesTo(t, pair, true));
+      t.check("the speaker's chat reaches the listener again", await chatBecomes(t, pair, "delivered"));
     });
 
     await t.step("a voice-only mute closes voice and leaves chat open", async () => {
       await punish(t, target, VOICE_ONLY_TYPE);
       t.check("the listener no longer hears the speaker", await settlesTo(t, pair, false));
-      t.check("the speaker's chat still reaches the listener", await chatReaches(t, pair));
+      t.check("the speaker's chat still reaches the listener", await probeChat(t, pair.speakerBot, pair.listenerBot) === "delivered");
       await unmute(t, pair);
       t.check("voice returns after the unmute", await settlesTo(t, pair, true));
     });
 
     await t.step("a chat-only mute blocks chat and leaves voice open", async () => {
       await punish(t, target, CHAT_ONLY_TYPE);
-      t.check("the speaker's chat is blocked", await chatSettlesTo(t, pair, false));
+      t.check("the speaker's chat is blocked", await chatBecomes(t, pair, "refused"));
       t.check("the listener still hears the speaker", await hearsOnce(t, pair));
     });
 
     await t.step("changing the chat-only type to voice only silences the muted speaker and reopens chat without a reconnect", async () => {
       await t.instance.setMuteTypeScope(types.chat, VoiceScopes.voice);
       t.check("the listener no longer hears the speaker", await settlesTo(t, pair, false));
-      t.check("the speaker's chat reaches the listener again", await chatSettlesTo(t, pair, true));
+      t.check("the speaker's chat reaches the listener again", await chatBecomes(t, pair, "delivered"));
       await t.instance.setMuteTypeScope(types.chat, VoiceScopes.chat);
       t.check("changing it back reopens voice", await settlesTo(t, pair, true));
-      t.check("changing it back blocks chat again", await chatSettlesTo(t, pair, false));
+      t.check("changing it back blocks chat again", await chatBecomes(t, pair, "refused"));
       await unmute(t, pair);
     });
 
@@ -241,6 +230,7 @@ export const voiceMuteNative = defineScenario({
   topologies: VOICE_TOPOLOGIES,
   coverage: COVERAGE.perVoiceHost,
   voice: ["svc"],
+  outsideTiers: "the pinned Simple Voice Chat has no native mute yet; it arrives in 2.7",
   unsupportedBy: nativeVoiceMuteUnsupported,
   async run(t: ScenarioContext) {
     const pair = await joinPair(t, "Vn");
@@ -268,47 +258,83 @@ async function staysSilent(t: ScenarioContext, pair: Pair): Promise<boolean> {
   return true;
 }
 
-async function viaDropSince(t: ScenarioContext, pair: Pair, since: LogMark): Promise<string | null> {
-  for (const bot of [pair.speakerBot, pair.listenerBot]) {
-    if (bot.connected) continue;
-    const drop = (await t.env.log(t.coreServer).find(ViaVersionProblems.droppedAfterReload(bot.username), since)).at(0);
-    if (drop !== undefined) return drop.text;
+class PairAcrossReloads {
+  private readonly t: ScenarioContext;
+  private readonly pair: Pair;
+  private readonly rejoined = new Set<string>();
+  private reloadedAt: LogMark | null = null;
+
+  constructor(t: ScenarioContext, pair: Pair) {
+    this.t = t;
+    this.pair = pair;
   }
-  return null;
-}
 
-async function inconclusiveAfterViaDrop(t: ScenarioContext, pair: Pair, since: LogMark): Promise<boolean> {
-  const drop = await viaDropSince(t, pair, since);
-  if (drop === null) return false;
-  t.inconclusive(`the server dropped a bot after the reload because the reloaded ViaVersion could not load its classes any more, so voice could not be measured: ${drop}`);
-  return true;
-}
+  async reload(label: string, replaceJar: () => Promise<void>): Promise<void> {
+    const { t, pair } = this;
+    await t.step(`${label} restarts modl and reattaches the voice integration`, async () => {
+      const log = t.env.log(t.coreServer);
+      const since = await log.mark();
+      const reloadedAt = Date.now();
+      this.reloadedAt = since;
+      this.rejoined.clear();
+      await replaceJar();
+      await t.sendReload(t.coreServer);
+      await log.waitFor(ConsolePatterns.bukkitReloadComplete, { since, timeoutMs: 120_000, requireRunning: true });
+      await log.waitFor(ConsolePatterns.pluginBooted, { since, timeoutMs: 240_000, requireRunning: true, failOn: ConsolePatterns.pluginFailed });
+      await log.waitFor(ConsolePatterns.voiceIntegrationAttached, { since, timeoutMs: 60_000, requireRunning: true, failOn: ConsolePatterns.voiceIntegrationFailed });
+      await this.pastViaDrops(async () => {
+        await pair.speaker.rejoin(reloadedAt, REJOIN_TIMEOUT_MS);
+        await pair.listener.rejoin(reloadedAt, REJOIN_TIMEOUT_MS);
+      });
+    }, { timeoutMs: 420_000, ignoreProblems: [VoicePluginProblems.svcReloadWarning] });
+  }
 
-async function measuredAfterReload(t: ScenarioContext, pair: Pair, since: LogMark, name: string, condition: boolean): Promise<boolean> {
-  if (await inconclusiveAfterViaDrop(t, pair, since)) return false;
-  for (const bot of [pair.speakerBot, pair.listenerBot]) t.check(`${bot.username} is still connected`, bot.connected);
-  t.check(name, condition);
-  return true;
-}
+  async measure(name: string, probe: () => Promise<boolean>): Promise<void> {
+    const outcome = await this.pastViaDrops(probe);
+    for (const bot of [this.pair.speakerBot, this.pair.listenerBot]) this.t.check(`${bot.username} is still connected`, bot.connected);
+    this.t.check(name, outcome);
+  }
 
-async function reloadAndRejoin(t: ScenarioContext, pair: Pair, label: string, replaceJar: () => Promise<void>, firstReloadAt: LogMark): Promise<void> {
-  await t.step(`${label} restarts modl and reattaches the voice integration`, async () => {
-    const log = t.env.log(t.coreServer);
-    const since = await log.mark();
-    const reloadedAt = Date.now();
-    await replaceJar();
-    await t.sendReload(t.coreServer);
-    await log.waitFor(ConsolePatterns.bukkitReloadComplete, { since, timeoutMs: 120_000, requireRunning: true });
-    await log.waitFor(ConsolePatterns.pluginBooted, { since, timeoutMs: 240_000, requireRunning: true, failOn: ConsolePatterns.pluginFailed });
-    await log.waitFor(ConsolePatterns.voiceIntegrationAttached, { since, timeoutMs: 60_000, requireRunning: true, failOn: ConsolePatterns.voiceIntegrationFailed });
+  private async pastViaDrops<T>(action: () => Promise<T>): Promise<T> {
     try {
-      await pair.speaker.rejoin(reloadedAt, REJOIN_TIMEOUT_MS);
-      await pair.listener.rejoin(reloadedAt, REJOIN_TIMEOUT_MS);
+      const value = await action();
+      if (!(await this.rejoinedAfterViaDrop())) return value;
     } catch (error) {
-      if (await inconclusiveAfterViaDrop(t, pair, firstReloadAt)) return;
-      throw error;
+      if (!(await this.rejoinedAfterViaDrop())) throw error;
     }
-  }, { timeoutMs: 420_000, ignoreProblems: [VoicePluginProblems.svcReloadWarning] });
+    return this.pastViaDrops(action);
+  }
+
+  private async rejoinedAfterViaDrop(): Promise<boolean> {
+    const { t, pair } = this;
+    const speakerDrop = await this.viaDropOf(pair.speakerBot);
+    const listenerDrop = await this.viaDropOf(pair.listenerBot);
+    if (speakerDrop !== null) {
+      pair.speaker.close();
+      pair.speakerBot = await this.joinAgain(pair.speakerBot, speakerDrop);
+      pair.speaker = await t.voice(pair.speakerBot);
+    }
+    if (listenerDrop !== null) {
+      pair.listener.close();
+      pair.listenerBot = await this.joinAgain(pair.listenerBot, listenerDrop);
+      pair.listener = await t.voice(pair.listenerBot);
+    }
+    return speakerDrop !== null || listenerDrop !== null;
+  }
+
+  private async joinAgain(bot: TestBot, drop: string): Promise<TestBot> {
+    this.rejoined.add(bot.username);
+    this.t.evidence(`${bot.username} joined again because ViaVersion lost its classes in the reload`, drop);
+    return this.t.bot(bot.username);
+  }
+
+  private async viaDropOf(bot: TestBot): Promise<string | null> {
+    if (bot.connected || this.reloadedAt === null || this.rejoined.has(bot.username)) return null;
+    const { kickReason } = bot.status();
+    if (kickReason !== null && ViaVersionProblems.kickedAfterReload.test(kickReason)) return kickReason;
+    const drop = (await this.t.env.log(this.t.coreServer).find(ViaVersionProblems.droppedAfterReload(bot.username), this.reloadedAt)).at(0);
+    return drop?.text ?? null;
+  }
 }
 
 export const voiceMuteReload = defineScenario({
@@ -329,28 +355,29 @@ export const voiceMuteReload = defineScenario({
     await t.step("the chat and voice mute type exists", async () => t.instance.ensureMuteType(CHAT_AND_VOICE_TYPE, VoiceScopes.chatAndVoice));
     await voiceReaches(t, pair, "voice reaches the listener before the reloads");
 
-    const firstReloadAt = await t.env.log(t.coreServer).mark();
-    await reloadAndRejoin(t, pair, "/reload with a replaced modl jar before any mute", replaceJar, firstReloadAt);
-    const measured = async (name: string, condition: boolean): Promise<boolean> => measuredAfterReload(t, pair, firstReloadAt, name, condition);
+    const reloads = new PairAcrossReloads(t, pair);
+    const heard = async (): Promise<boolean> => settlesTo(t, pair, true);
+    const silent = async (): Promise<boolean> => settlesTo(t, pair, false);
+    await reloads.reload("/reload with a replaced modl jar before any mute", replaceJar);
     await t.step("the first muted speech after the replaced-jar /reload is silenced", async () => {
-      if (!(await measured("the listener hears the speaker after the reload", await settlesTo(t, pair, true)))) return;
+      await reloads.measure("the listener hears the speaker after the reload", heard);
       await punish(t, target, CHAT_AND_VOICE_TYPE);
-      await measured("the muted speaker is silent", await settlesTo(t, pair, false));
+      await reloads.measure("the muted speaker is silent", silent);
     });
 
-    await reloadAndRejoin(t, pair, "a second /reload with a replaced modl jar", replaceJar, firstReloadAt);
+    await reloads.reload("a second /reload with a replaced modl jar", replaceJar);
     await t.step("the mute from before the second reload still silences the speaker without being issued again", async () => {
-      if (!(await measured("the muted speaker is silent", await settlesTo(t, pair, false)))) return;
-      if (!(await measured("the muted speaker stays silent", await staysSilent(t, pair)))) return;
+      await reloads.measure("the muted speaker is silent", silent);
+      await reloads.measure("the muted speaker stays silent", async () => staysSilent(t, pair));
       await unmute(t, pair);
-      await measured("the listener hears the speaker after the unmute", await settlesTo(t, pair, true));
+      await reloads.measure("the listener hears the speaker after the unmute", heard);
     });
 
     await t.step("after the second /reload a new voice mute silences the speaker and unmute restores it", async () => {
       await punish(t, target, CHAT_AND_VOICE_TYPE);
-      if (!(await measured("the muted speaker is silent", await settlesTo(t, pair, false)))) return;
+      await reloads.measure("the muted speaker is silent", silent);
       await unmute(t, pair);
-      await measured("the listener hears the speaker after the unmute", await settlesTo(t, pair, true));
+      await reloads.measure("the listener hears the speaker after the unmute", heard);
     });
   },
 });

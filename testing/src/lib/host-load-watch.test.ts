@@ -20,6 +20,10 @@ await test("a build that ended long before the failure does not excuse it", () =
   assert.equal(contendedBefore(samples((atMs) => atMs <= 200_000), FAILED_AT), false);
 });
 
+await test("a build that began after the failure does not excuse it", () => {
+  assert.equal(contendedBefore(samples((atMs) => atMs > 210_000), 200_000), false);
+});
+
 await test("a failure without samples is not excused", () => {
   assert.equal(contendedBefore([], FAILED_AT), false);
 });
