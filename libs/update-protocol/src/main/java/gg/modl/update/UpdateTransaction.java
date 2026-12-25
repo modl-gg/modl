@@ -141,6 +141,10 @@ public final class UpdateTransaction {
         return next.build();
     }
 
+    public boolean awaitsCommitOf(String transactionId) {
+        return id.equals(transactionId) && direction == UpdateDirection.FORWARD && phase == UpdatePhase.STARTING;
+    }
+
     public UpdateTransaction rollingBack() {
         if (direction == UpdateDirection.ROLLBACK) {
             return this;

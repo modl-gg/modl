@@ -10,9 +10,7 @@ import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.guard.StartupDeadline;
 import gg.modl.backend.update.guard.UpdateOutcomes;
 import gg.modl.backend.update.state.InstanceStateRepository;
-import gg.modl.update.CommittedUpdate;
 import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdatePhase;
 import gg.modl.update.UpdateTransaction;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -83,8 +81,9 @@ public class UpdateCommit {
         requireStillPending(transaction);
         probeWritable();
         try {
-            files.writeCommitted(CommittedUpdate.of(transaction, clock.instant()));
-            files.deletePending();
+            if (!files.commitPending(transaction, clock.instant())) {
+                throw changedWhileStarting();
+            }
         } catch (IOException e) {
             throw new UncheckedIOException("The finished update could not be recorded in " + files.root(), e);
         }
@@ -107,9 +106,13 @@ public class UpdateCommit {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        if (current == null || !current.id().equals(transaction.id()) || current.phase() != UpdatePhase.STARTING) {
-            throw new IllegalStateException(files.pendingFile() + " changed while modl " + build.version() + " was starting");
+        if (current == null || !current.awaitsCommitOf(transaction.id())) {
+            throw changedWhileStarting();
         }
+    }
+
+    private IllegalStateException changedWhileStarting() {
+        return new IllegalStateException(files.pendingFile() + " changed while modl " + build.version() + " was starting");
     }
 
     private void probeWritable() {

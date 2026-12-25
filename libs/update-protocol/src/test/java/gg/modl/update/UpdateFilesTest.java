@@ -282,6 +282,23 @@ class UpdateFilesTest {
     }
 
     @Test
+    void onlyAStartThatIsStillGoingForwardIsCommitted() throws Exception {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        UpdateTransaction starting = UpdateTransaction.builder("held", TransactionKind.MANUAL, ReleaseVersion.parse("3.0.0"),
+            ReleaseVersion.parse("3.0.1"), NOW).build().migrating(false).starting();
+
+        files.writePending(starting.rollingBack());
+        assertFalse(files.commitPending(starting, NOW));
+        assertNull(files.readCommitted());
+        assertEquals(UpdateDirection.ROLLBACK, files.readPending().direction());
+
+        files.writePending(starting);
+        assertTrue(files.commitPending(starting, NOW));
+        assertEquals("held", files.readCommitted().transactionId());
+        assertNull(files.readPending());
+    }
+
+    @Test
     void aChangeForAnotherAttemptWritesNothing() throws Exception {
         UpdateFiles files = new UpdateFiles(dataDirectory);
         UpdateTransaction pending = UpdateTransaction.builder("id-5", TransactionKind.EMBEDDED, ReleaseVersion.parse("3.0.0"),

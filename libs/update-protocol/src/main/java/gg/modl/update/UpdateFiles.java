@@ -165,6 +165,18 @@ public final class UpdateFiles {
         });
     }
 
+    public boolean commitPending(UpdateTransaction started, Instant at) throws IOException {
+        return locked(() -> {
+            UpdateTransaction current = readPending();
+            if (current == null || !current.awaitsCommitOf(started.id())) {
+                return false;
+            }
+            writeAtomically(committedFile(), Json.write(CommittedUpdate.of(started, at).toJson()));
+            deleteDurably(pendingFile());
+            return true;
+        });
+    }
+
     public void deletePending() throws IOException {
         locked(() -> {
             deleteDurably(pendingFile());

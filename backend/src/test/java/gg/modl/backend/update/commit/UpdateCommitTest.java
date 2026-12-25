@@ -72,7 +72,8 @@ class UpdateCommitTest {
         gate.hold(starting);
         files.writePending(starting.rollingBack());
 
-        assertThatThrownBy(() -> commit(files).commit()).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> commit(files).commit()).isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("changed while modl");
 
         assertThat(gate.committed()).isFalse();
         verify(events, never()).publishEvent(any(InstanceCommittedEvent.class));
