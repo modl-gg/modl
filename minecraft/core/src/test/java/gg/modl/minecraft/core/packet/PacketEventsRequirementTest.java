@@ -32,6 +32,14 @@ class PacketEventsRequirementTest {
     }
 
     @Test
+    void aPacketEventsThatDidNotStartIsNamedWithItsVersion() {
+        StartupFailure failure = PacketEventsRequirement.failedToStart("2.15.1");
+
+        assertEquals("PacketEvents 2.15.1 is installed but did not start.", failure.getReason());
+        assertEquals("Check the errors above and restart the server.", failure.getRemedy());
+    }
+
+    @Test
     void aSupportedPacketEventsMeetsTheRequirement() {
         assertFalse(PacketEventsRequirement.unmetBy("2.15.1").isPresent());
         assertFalse(PacketEventsRequirement.unmetBy("2.16.0+abc").isPresent());

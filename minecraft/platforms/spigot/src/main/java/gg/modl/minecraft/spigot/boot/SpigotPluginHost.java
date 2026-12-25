@@ -64,8 +64,18 @@ public final class SpigotPluginHost implements PluginHost {
         return ServerPropertiesFile.in(Paths.get("")).rconPorts();
     }
 
+    public Optional<StartupFailure> failedPacketEvents() {
+        Plugin packetEvents = packetEvents();
+        if (packetEvents == null || packetEvents.isEnabled()) return Optional.empty();
+        return Optional.of(PacketEventsRequirement.failedToStart(packetEvents.getDescription().getVersion()));
+    }
+
     private @Nullable String installedPacketEventsVersion() {
-        Plugin packetEvents = plugin.getServer().getPluginManager().getPlugin(PacketInterceptionPolicy.PACKETEVENTS_PLUGIN_ID);
+        Plugin packetEvents = packetEvents();
         return packetEvents == null ? null : packetEvents.getDescription().getVersion();
+    }
+
+    private @Nullable Plugin packetEvents() {
+        return plugin.getServer().getPluginManager().getPlugin(PacketInterceptionPolicy.PACKETEVENTS_PLUGIN_ID);
     }
 }

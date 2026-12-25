@@ -20,4 +20,9 @@ public final class PacketEventsRequirement {
                 LOGIN_MESSAGE_KEY,
                 Collections.singletonMap("version", PacketEventsVersion.MINIMUM)));
     }
+
+    public static StartupFailure failedToStart(String installedVersion) {
+        return StartupFailure.of("PacketEvents " + installedVersion + " is installed but did not start.",
+                "Check the errors above and restart the server.");
+    }
 }

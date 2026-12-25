@@ -60,6 +60,7 @@ public class SpigotPlugin extends JavaPlugin {
     private final PolarHookLatch polarHooks = new PolarHookLatch();
     private final LoadedDriverLibraries driverLibraries = new LoadedDriverLibraries();
     private final PluginLogger pluginLogger = PluginLogger.fromJul(getLogger());
+    private final SpigotPluginHost host = new SpigotPluginHost(this, pluginLogger);
     private final SpigotChat chat = SpigotChat.detect(pluginLogger);
     private final SpigotDisconnects disconnects = SpigotDisconnects.detect(pluginLogger);
     private final SignedVelocityBootstrap signedVelocityBootstrap = new SignedVelocityBootstrap(this, pluginLogger);
@@ -76,7 +77,7 @@ public class SpigotPlugin extends JavaPlugin {
         DetectedForwarding detectedForwarding =
                 SpigotProxyForwarding.detect(getServer(), Paths.get("").toAbsolutePath(), pluginLogger);
         proxyForwarding = detectedForwarding.kind();
-        PluginLifecycle loaded = new PluginLifecycle(new SpigotPluginHost(this, pluginLogger), detectedForwarding);
+        PluginLifecycle loaded = new PluginLifecycle(host, detectedForwarding);
         lifecycle = loaded;
         loaded.load(() -> {
             registerPolarLoaderCallback();
@@ -166,6 +167,7 @@ public class SpigotPlugin extends JavaPlugin {
             pluginLogger.severe(invalid.getMessage());
         } catch (RuntimeException | LinkageError failure) {
             pluginLogger.warning("modl failed to start in behind-proxy mode", failure);
+            host.failedPacketEvents().ifPresent(cause -> pluginLogger.severe(cause.getReason() + " " + cause.getRemedy()));
         }
     }
 
