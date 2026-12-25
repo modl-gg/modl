@@ -272,9 +272,11 @@ public final class VoiceRecorder implements AutoCloseable {
         if (share.exceeded()) pool.trim();
         synchronized (admission) {
             while (share.exceeded() && pool.pinnedBytes() + share.reservedBytes() < share.limitBytes()) {
-                Speaker victim = lowest(null, Collections.<UUID>emptySet(), true);
-                if (victim == null) break;
-                shed(victim);
+                if (!shortenAnyone()) {
+                    Speaker victim = lowest(null, Collections.<UUID>emptySet(), true);
+                    if (victim == null) break;
+                    shed(victim);
+                }
                 outOfRoom();
                 pool.trim();
             }

@@ -660,6 +660,25 @@ class VoiceRecorderTest {
     }
 
     @Test
+    void maintenanceOfAFullShareTrimsTheLongestBuffersAndKeepsEverySpeaker() {
+        EvidenceShare share = TestVoice.share(64L * Slab.BYTES);
+        recorder = TestVoice.recorder(TestVoice.evidence(300), share, directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        TestVoice.speak(recorder, TARGET, t, t + 4_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, TARGET, t, t + 4_000, REPORTER);
+        List<UUID> crowd = speakFor(recorder, 16, t + 4_000, t + 124_000);
+        for (UUID speaker : crowd) TestVoice.sample(recorder, speaker, t + 4_000, t + 124_000, REPORTER, TARGET);
+        assertTrue(share.exceeded());
+
+        recorder.maintain(t + 124_000);
+
+        assertFalse(share.exceeded());
+        assertEquals(17, recorder.bufferedSpeakers());
+        assertTrue(recorder.offersCapture(REPORTER, TARGET, t + 124_000));
+    }
+
+    @Test
     void aReportInACrowdStillGetsItsClipWhenTheShareIsFull() throws Exception {
         EvidenceShare share = TestVoice.share(64L * Slab.BYTES);
         recorder = TestVoice.recorder(TestVoice.evidence(300), share, directory, clock);
