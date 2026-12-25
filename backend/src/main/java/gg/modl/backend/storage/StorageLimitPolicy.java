@@ -77,16 +77,11 @@ public class StorageLimitPolicy {
     }
 
     public void reserve(String key, long bytes, Instant uploadDeadline) {
-        admit(key, bytes, uploadDeadline, Admission.AUTHENTICATED);
+        admit(key, bytes, uploadDeadline, new AuthenticatedUpload(0));
     }
 
     public void reserveRewrite(String key, long bytes, long replacedBytes, Instant uploadDeadline) {
-        admit(key, bytes, uploadDeadline, new Admission() {
-            @Override
-            public long growth(long requested) {
-                return Math.max(requested - replacedBytes, 0L);
-            }
-        });
+        admit(key, bytes, uploadDeadline, new AuthenticatedUpload(replacedBytes));
     }
 
     public boolean reserveReplacement(String uploadKey, String replacementKey, long bytes) {
@@ -105,6 +100,11 @@ public class StorageLimitPolicy {
             @Override
             public UploadOrigin origin() {
                 return UploadOrigin.ANONYMOUS;
+            }
+
+            @Override
+            public long growth(long requested) {
+                return requested;
             }
 
             @Override
@@ -178,21 +178,32 @@ public class StorageLimitPolicy {
     }
 
     private interface Admission {
-        Admission AUTHENTICATED = new Admission() {
-        };
+        UploadOrigin origin();
 
-        default UploadOrigin origin() {
+        long growth(long requestedBytes);
+
+        void require(long requestedBytes);
+
+        void charge(long requestedBytes);
+    }
+
+    private record AuthenticatedUpload(long replacedBytes) implements Admission {
+        @Override
+        public UploadOrigin origin() {
             return UploadOrigin.AUTHENTICATED;
         }
 
-        default long growth(long requestedBytes) {
-            return requestedBytes;
+        @Override
+        public long growth(long requestedBytes) {
+            return Math.max(requestedBytes - replacedBytes, 0L);
         }
 
-        default void require(long requestedBytes) {
+        @Override
+        public void require(long requestedBytes) {
         }
 
-        default void charge(long requestedBytes) {
+        @Override
+        public void charge(long requestedBytes) {
         }
     }
 }

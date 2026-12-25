@@ -101,7 +101,7 @@ class VoiceRetentionTaskTest {
             mock(StorageMetadataService.class), mock(StorageDeletionService.class), new ImmediateUnitOfWork(), List.of()), new MutableClock(NOW));
         VoiceClip reduced = clip("reduced", MediaStatus.COMPLETE).toBuilder().trackCount(1).minimizedAt(NOW.minusSeconds(3_600)).build();
         when(clips.findSettledBefore(any(), isNull(), eq(VoiceRetentionTask.PAGE_SIZE))).thenReturn(List.of(reduced));
-        when(deletion.heldAmong(server, MediaKind.VOICE, List.of("reduced"))).thenReturn(Set.of("reduced"), Set.of());
+        when(deletion.heldAmong(server, MediaKind.VOICE, List.of("reduced"))).thenReturn(Set.of("reduced")).thenReturn(Set.of());
         when(deletion.deleteUnheld(server, MediaKind.VOICE, List.of("reduced"))).thenReturn(1L);
         VoiceRetentionTask task = task(realMinimizer);
 
