@@ -35,6 +35,7 @@ function LiveModelForm({ provider, connection, disabled }: LiveModelFormProps) {
     <div className="max-w-md space-y-5">
       <AiModelPicker
         label={t('settings.live.escalation.model')}
+        clearable
         draft={draftOf(provider, connection, { model })}
         disabled={disabled}
         onChange={(chosen) => {

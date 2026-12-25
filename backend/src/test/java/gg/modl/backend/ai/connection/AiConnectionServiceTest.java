@@ -106,6 +106,20 @@ class AiConnectionServiceTest {
     }
 
     @SqlContractTest
+    void anEmptyLiveModelIsClearedAndAnAbsentOneIsKept(DialectTarget target) {
+        run(target, CapabilityEnvironment.NONE, (kit, service) -> {
+            service.saveConnection(OWNER, OPENAI, new AiConnectionInput(null, "sk-1", "m", false, "live", null));
+            service.saveConnection(OWNER, OPENAI, new AiConnectionInput(null, null, "m2", false));
+            assertThat(info(service, OPENAI).liveModel()).isEqualTo("live");
+
+            service.saveConnection(OWNER, OPENAI, new AiConnectionInput(null, null, null, false, "", null));
+
+            assertThat(info(service, OPENAI).liveModel()).isNull();
+            assertThat(info(service, OPENAI).model()).isEqualTo("m2");
+        });
+    }
+
+    @SqlContractTest
     void inputsAreValidated(DialectTarget target) {
         run(target, CapabilityEnvironment.NONE, (kit, service) -> {
             assertCode(() -> service.saveConnection(OWNER, "acme", new AiConnectionInput(null, null, null, false)),

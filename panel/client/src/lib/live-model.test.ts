@@ -29,6 +29,10 @@ await test('a save names only the live model and its prices', () => {
   });
 });
 
+await test('an empty model is sent so the server clears it', () => {
+  assert.equal(liveModelSave('openai', { model: '', inputPrice: '', outputPrice: '' })?.liveModel, '');
+});
+
 await test('empty prices are cleared', () => {
   assert.deepEqual(
     liveModelSave('openai', { model: 'live-model', inputPrice: '', outputPrice: ' ' })?.livePrices,

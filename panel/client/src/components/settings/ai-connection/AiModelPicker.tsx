@@ -48,9 +48,10 @@ interface AiModelPickerProps {
   onChange: (model: string) => void;
   modelsPath?: string;
   label?: string;
+  clearable?: boolean;
 }
 
-export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODELS_PATH, label }: AiModelPickerProps) {
+export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODELS_PATH, label, clearable = false }: AiModelPickerProps) {
   const { t } = useTranslation();
   const id = useId();
   const fieldLabel = label ?? t('settings.ai.model');
@@ -58,7 +59,7 @@ export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODEL
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [loaded, setLoaded] = useState<LoadedModels | null>(null);
   const [loadError, setLoadError] = useState<LoadError | null>(null);
 
@@ -69,8 +70,10 @@ export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODEL
   const models = list?.models ?? [];
   const matches = visibleModels(models, query, showAll).slice(0, RENDERED_MODELS);
   const typed = query.trim();
-  const choices = isTypedModelNew(models, query) ? [...matches.map((model) => model.id), typed] : matches.map((model) => model.id);
-  const active = Math.min(activeIndex, Math.max(0, choices.length - 1));
+  const clearing = clearable && typed === '' && draft.model !== '' ? [''] : [];
+  const modelChoices = isTypedModelNew(models, query) ? [...matches.map((model) => model.id), typed] : matches.map((model) => model.id);
+  const choices = [...clearing, ...modelChoices];
+  const active = Math.max(0, Math.min(activeIndex ?? clearing.length, choices.length - 1));
   const optionId = (index: number) => `${id}-option-${index.toString()}`;
 
   const load = async (refresh: boolean) => {
@@ -85,7 +88,7 @@ export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODEL
   const changeOpen = (next: boolean) => {
     setOpen(next);
     setQuery('');
-    setActiveIndex(0);
+    setActiveIndex(null);
     if (next && list === null && !listModels.isPending && canListModels(draft)) {
       void load(false);
     }
@@ -138,7 +141,7 @@ export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODEL
                 onKeyDown={navigate}
                 onChange={(event) => {
                   setQuery(event.target.value);
-                  setActiveIndex(0);
+                  setActiveIndex(null);
                 }}
               />
               <Button
@@ -163,7 +166,8 @@ export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODEL
 
             <div id={`${id}-list`} role="listbox" aria-label={fieldLabel} className="max-h-64 overflow-y-auto">
               {choices.map((choice, index) => {
-                const model = matches[index];
+                const model = matches[index - clearing.length];
+                const unlisted = choice === '' ? t('common.none') : t('settings.ai.modelManual', { model: choice });
                 return (
                   <button
                     key={choice}
@@ -178,14 +182,14 @@ export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODEL
                       choose(choice);
                     }}
                   >
-                    <span className="break-all">{model ? choice : t('settings.ai.modelManual', { model: choice })}</span>
+                    <span className="break-all">{model ? choice : unlisted}</span>
                     {model?.displayName && model.displayName !== choice && <span className="text-xs text-muted-foreground">{model.displayName}</span>}
                     {model && <ModelBadges model={model} />}
                   </button>
                 );
               })}
             </div>
-            {choices.length === 0 && !listModels.isPending && <p className="px-2 text-xs text-muted-foreground">{t('settings.ai.modelNone')}</p>}
+            {modelChoices.length === 0 && !listModels.isPending && <p className="px-2 text-xs text-muted-foreground">{t('settings.ai.modelNone')}</p>}
 
             {models.some((model) => !model.chatCapable) && (
               <div className="flex items-center gap-2 px-2 text-xs">
