@@ -34,10 +34,8 @@ public final class MemberVoiceCapture implements VoiceCaptureHandler {
     @Override
     public CompletableFuture<VoiceCaptureResult> capture(VoiceCaptureRequest request) {
         VoiceEvidence current = evidence.get();
-        UUID target;
-        try {
-            target = UUID.fromString(request.getTargetUuid());
-        } catch (IllegalArgumentException malformed) {
+        UUID target = Uuids.parse(request.getTargetUuid());
+        if (target == null) {
             return answered(request, VoiceClipOutcome.refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_FAILED));
         }
         if (current == null) {

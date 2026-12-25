@@ -8,6 +8,7 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.Uuids;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
@@ -40,9 +41,8 @@ class StaffSyncProcessor {
         Set<UUID> activeStaffUuids = new HashSet<>();
         for (SyncResponse.ActiveStaffMember staffMember : staffMembers) {
             processActiveStaffMember(staffMember, reportedIps);
-            try {
-                activeStaffUuids.add(UUID.fromString(staffMember.getMinecraftUuid()));
-            } catch (IllegalArgumentException ignored) {}
+            UUID uuid = Uuids.parse(staffMember.getMinecraftUuid());
+            if (uuid != null) activeStaffUuids.add(uuid);
         }
         evictStaleStaff(activeStaffUuids);
     }

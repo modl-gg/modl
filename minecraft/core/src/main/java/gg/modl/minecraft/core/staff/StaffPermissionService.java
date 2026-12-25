@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.util.Throwables;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.Uuids;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -35,16 +36,15 @@ public final class StaffPermissionService {
         return httpClient.getStaffPermissions().thenApply(response -> {
             Set<UUID> currentStaff = new HashSet<>();
             for (StaffPermissionsResponse.StaffMember staffMember : response.getData().getStaff()) {
-                if (staffMember.getMinecraftUuid() != null) {
-                    try {
-                        UUID uuid = UUID.fromString(staffMember.getMinecraftUuid());
-                        cache.cacheStaffPermissions(uuid, staffMember.getStaffUsername(), staffMember.getStaffId(),
-                                staffMember.getStaffRole(), staffMember.getSuperAdmin(), staffMember.getPermissions());
-                        currentStaff.add(uuid);
-                    } catch (IllegalArgumentException e) {
-                        logger.warning("Invalid UUID for staff member: " + staffMember.getMinecraftUuid());
-                    }
+                if (staffMember.getMinecraftUuid() == null) continue;
+                UUID uuid = Uuids.parse(staffMember.getMinecraftUuid());
+                if (uuid == null) {
+                    logger.warning("Invalid UUID for staff member: " + staffMember.getMinecraftUuid());
+                    continue;
                 }
+                cache.cacheStaffPermissions(uuid, staffMember.getStaffUsername(), staffMember.getStaffId(),
+                        staffMember.getStaffRole(), staffMember.getSuperAdmin(), staffMember.getPermissions());
+                currentStaff.add(uuid);
             }
             cache.retainStaff(currentStaff);
             afterChange.run();

@@ -24,6 +24,7 @@ import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.RecentIds;
 import gg.modl.minecraft.core.util.Scheduling;
+import gg.modl.minecraft.core.util.Uuids;
 import lombok.Setter;
 import org.jspecify.annotations.Nullable;
 
@@ -119,10 +120,8 @@ class NotificationService {
                 return;
             }
 
-            UUID playerUuid;
-            try {
-                playerUuid = UUID.fromString(targetPlayerUuid);
-            } catch (IllegalArgumentException e) {
+            UUID playerUuid = Uuids.parse(targetPlayerUuid);
+            if (playerUuid == null) {
                 logger.warning("Invalid UUID format in notification: " + targetPlayerUuid);
                 return;
             }

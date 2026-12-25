@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.service.sync.StatWipeConditions;
 import gg.modl.minecraft.core.service.sync.StatWipeExecutor;
 import gg.modl.minecraft.core.service.sync.StatWipeOutcome;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.Uuids;
 import gg.modl.minecraft.features.AbstractServerFeatures;
 import lombok.RequiredArgsConstructor;
 
@@ -17,10 +18,8 @@ public class DirectStatWipeExecutor implements StatWipeExecutor {
 
     @Override
     public void executeStatWipe(String username, String uuid, String punishmentId, StatWipeCallback callback) {
-        UUID playerId;
-        try {
-            playerId = UUID.fromString(uuid);
-        } catch (IllegalArgumentException malformed) {
+        UUID playerId = Uuids.parse(uuid);
+        if (playerId == null) {
             logger.warning("[stat-wipe] Skipped a stat wipe with an invalid player id");
             callback.onComplete(StatWipeOutcome.FAILED, serverName);
             return;
