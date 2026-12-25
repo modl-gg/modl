@@ -6,15 +6,6 @@ import { awaitMembersOnHub, measuredMovement, memberNames, probeMovement } from 
 const HELD_WITHIN_BLOCKS = 0.2;
 const RELEASE_TIMEOUT_MS = 200_000;
 
-async function awaitRelease(t: ScenarioContext, bot: TestBot): Promise<number | null> {
-  const startedAt = Date.now();
-  while (Date.now() - startedAt < RELEASE_TIMEOUT_MS) {
-    const probe = await probeMovement(bot);
-    if (measuredMovement(t, probe, bot.username) > HELD_WITHIN_BLOCKS) return Date.now() - startedAt;
-  }
-  return null;
-}
-
 async function toggleFreeze(t: ScenarioContext, bot: TestBot, answer: RegExp): Promise<number> {
   const since = bot.lastSeq;
   await t.consoleRun(ConsoleCommands.freeze(bot.username), { server: t.coreServer, settleMs: 1500, timeoutMs: 10_000 });
@@ -51,9 +42,11 @@ export const proxyRestartReleasesFreeze = defineScenario({
     await t.step(
       "the freeze from before the restart ends",
       async () => {
-        const releasedAfterMs = await awaitRelease(t, rejoined);
-        t.evidence("released after", { releasedAfterMs });
-        t.check("the player can move again", releasedAfterMs !== null, { releasedAfterMs, timeoutMs: RELEASE_TIMEOUT_MS });
+        const startedAt = Date.now();
+        await rejoined.awaitMessage(StaffMessages.unfrozen, RELEASE_TIMEOUT_MS, 0);
+        t.evidence("released after", { releasedAfterMs: Date.now() - startedAt });
+        const probe = await probeMovement(rejoined);
+        t.check("the player can move again", measuredMovement(t, probe, rejoined.username) > HELD_WITHIN_BLOCKS, probe);
       },
       { timeoutMs: RELEASE_TIMEOUT_MS + 30_000 },
     );

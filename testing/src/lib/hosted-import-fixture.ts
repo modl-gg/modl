@@ -3,10 +3,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { dateValue, everyTypeValue, javaLegacyUuid, longValue, objectIdValue } from "./extended-json";
 import { ARCHIVE_COLLECTIONS, buildHostedArchive, type ArchiveCollection, type ArchiveObject, type HostedArchiveContent } from "./hosted-archive";
-import { HARNESS_ROOT } from "./paths";
+import { HARNESS_ROOT, REPO_ROOT } from "./paths";
 import { offlineUuid } from "./util";
 
 const RAW_BSON_LINE_FILE = join(HARNESS_ROOT, "fixtures", "hosted-import", "form-b-audit.ndjson");
+const OLD_FORMAT_REPLAY_FILE = join(REPO_ROOT, "libs", "replay-format", "src", "test", "resources", "fixtures", "v4", "golden.modlreplay");
 const DAY_MS = 86_400_000;
 const FILLER_PLAYERS = 120_000;
 const DELETED_TYPE_ORDINAL = 42;
@@ -68,16 +69,16 @@ function player(name: string): ImportedPlayer {
   return { name, uuid: offlineUuid(name) };
 }
 
-function storedObject(relativeKey: string, content: string, contentType: string): ArchiveObject {
-  return { key: `${KEY_PREFIX}${relativeKey}`, content: Buffer.from(content, "utf8"), contentType };
+function storedObject(relativeKey: string, content: Buffer, contentType: string): ArchiveObject {
+  return { key: `${KEY_PREFIX}${relativeKey}`, content, contentType };
 }
 
 function fixtureObjects(): { upper: ArchiveObject; lower: ArchiveObject; attachment: ArchiveObject; replay: ArchiveObject } {
   return {
-    upper: storedObject("evidence/Proof.png", "harness evidence, upper case key", "image/png"),
-    lower: storedObject("evidence/proof.png", "harness evidence, lower case key", "image/png"),
-    attachment: storedObject("tickets/BUG-100001/attachment.png", "harness attachment", "image/png"),
-    replay: storedObject("replays/harness-replay.modlreplay", "MODL harness replay", "application/octet-stream"),
+    upper: storedObject("evidence/Proof.png", Buffer.from("harness evidence, upper case key"), "image/png"),
+    lower: storedObject("evidence/proof.png", Buffer.from("harness evidence, lower case key"), "image/png"),
+    attachment: storedObject("tickets/BUG-100001/attachment.png", Buffer.from("harness attachment"), "image/png"),
+    replay: storedObject("replays/harness-replay.modlreplay", readFileSync(OLD_FORMAT_REPLAY_FILE), "application/octet-stream"),
   };
 }
 

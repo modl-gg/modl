@@ -198,7 +198,7 @@ export const liveChatRules = defineScenario({
         const text = `${BLOCK_WORD} ${marker("pm")}`;
         const speakerSince = speaker.lastSeq;
         const observerSince = observer.lastSeq;
-        speaker.chat(`/msg ${observer.username} ${text}`);
+        speaker.chat(`/tell ${observer.username} ${text}`);
         const told = await speaker.awaitMessage(LivePlayerTexts.blocked, 8000, speakerSince).then(() => true, () => false);
         t.evidence("speaker messages", speaker.messagesSince(speakerSince).map((message) => message.text));
         t.check("the speaker is told the message was not sent", told);
@@ -209,7 +209,7 @@ export const liveChatRules = defineScenario({
         const text = marker("pmclean");
         const speakerSince = speaker.lastSeq;
         const observerSince = observer.lastSeq;
-        speaker.chat(`/msg ${observer.username} ${text}`);
+        speaker.chat(`/tell ${observer.username} ${text}`);
         const delivered = await received(t, observer, observerSince, text);
         t.evidence("messages after the private message", {
           speaker: speaker.messagesSince(speakerSince).map((message) => message.text),
