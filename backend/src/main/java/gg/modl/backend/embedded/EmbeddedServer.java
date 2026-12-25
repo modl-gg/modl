@@ -20,12 +20,14 @@ public final class EmbeddedServer implements Function<Map<String, Object>, AutoC
 
     @Override
     public AutoCloseable apply(Map<String, Object> input) {
-        EmbeddedHostContract.Inputs inputs = EmbeddedHostContract.Inputs.read(input);
+        EmbeddedHostContract.Inputs given = EmbeddedHostContract.Inputs.read(input);
+        BeanStartupProgress progress = new BeanStartupProgress(given.progress());
+        EmbeddedHostContract.Inputs inputs = given.withProgress(progress);
         ClassLoader serverClassLoader = EmbeddedServer.class.getClassLoader();
         HostLog hostLog = new HostLog(inputs.logSink());
         String logDir = logDirectory(inputs);
         String logFile = logDir + "/" + LOG_FILE_NAME;
-        return ServerClassLoader.call(serverClassLoader, () -> start(inputs, hostLog, logDir, logFile, serverClassLoader));
+        return ServerClassLoader.call(serverClassLoader, () -> start(inputs, progress, hostLog, logDir, logFile, serverClassLoader));
     }
 
     static String logDirectory(EmbeddedHostContract.Inputs inputs) {
@@ -33,13 +35,14 @@ public final class EmbeddedServer implements Function<Map<String, Object>, AutoC
         return configured != null && !configured.isBlank() ? configured : DEFAULT_LOG_DIR;
     }
 
-    private static AutoCloseable start(EmbeddedHostContract.Inputs inputs, HostLog hostLog, String logDir, String logFile,
-                                       ClassLoader serverClassLoader) {
+    private static AutoCloseable start(EmbeddedHostContract.Inputs inputs, BeanStartupProgress progress, HostLog hostLog,
+                                       String logDir, String logFile, ClassLoader serverClassLoader) {
         TomcatURLStreamHandlerFactory.disable();
         ServerResources serverResources = new ServerResources(serverClassLoader, JulForwarding.install(serverClassLoader));
         boolean started = false;
         try {
-            ConfigurableApplicationContext context = application(inputs, hostLog, logDir, logFile).run();
+            ConfigurableApplicationContext context = application(inputs, progress, hostLog, logDir, logFile).run();
+            progress.finish();
             started = true;
             return new EmbeddedServerHandle(context, serverClassLoader, serverResources);
         } catch (RuntimeException e) {
@@ -53,13 +56,16 @@ public final class EmbeddedServer implements Function<Map<String, Object>, AutoC
         }
     }
 
-    private static SpringApplication application(EmbeddedHostContract.Inputs inputs, HostLog hostLog, String logDir,
-                                                 String logFile) {
+    private static SpringApplication application(EmbeddedHostContract.Inputs inputs, BeanStartupProgress progress,
+                                                 HostLog hostLog, String logDir, String logFile) {
         SpringApplication application = BackendApplication.application(overrides(inputs, logDir));
         application.setRegisterShutdownHook(false);
         application.setBannerMode(Banner.Mode.OFF);
         application.addListeners(new IsolatedEnvironment(), new EmbeddedLogging(hostLog, logFile));
-        application.addInitializers(context -> context.getBeanFactory().registerSingleton(HOST_INPUTS_BEAN, inputs));
+        application.addInitializers(context -> {
+            context.getBeanFactory().registerSingleton(HOST_INPUTS_BEAN, inputs);
+            context.getBeanFactory().addBeanPostProcessor(progress);
+        });
         return application;
     }
 

@@ -35,8 +35,21 @@ class StartupProgressTest {
         now.addAndGet(TimeUnit.SECONDS.toNanos(170));
 
         progress.report(0);
+        now.addAndGet(TimeUnit.SECONDS.toNanos(170));
 
-        assertEquals(0, progress.since(start).idleSeconds());
+        assertFalse(progress.since(start).stalled());
+    }
+
+    @Test
+    void onlyHostStepsRestartThePanelStartTime() {
+        long start = progress.nowNanos();
+        now.addAndGet(TimeUnit.SECONDS.toNanos(170));
+
+        progress.report(0);
+        assertEquals(170, progress.since(start).panelStartSeconds());
+
+        progress.advance();
+        assertEquals(0, progress.since(start).panelStartSeconds());
     }
 
     @Test

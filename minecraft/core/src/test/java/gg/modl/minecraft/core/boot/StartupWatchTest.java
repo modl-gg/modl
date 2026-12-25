@@ -74,6 +74,22 @@ class StartupWatchTest {
     }
 
     @Test
+    void aSlowPanelThatKeepsReportingProgressNeverStallsAndStillPrintsTheWaitingNotices() {
+        CompletableFuture<String> launch = new CompletableFuture<>();
+        StartupWatch.Watch<String> watched = watch.begin(launch);
+
+        for (int check = 0; check < 60; check++) {
+            progress.report(0);
+            watched.check();
+        }
+        launch.complete("started");
+
+        assertEquals("started", watched.result().join());
+        assertTrue(TimeUnit.NANOSECONDS.toSeconds(now.get()) > AttemptClock.EMBEDDED_IDLE_SECONDS * 2);
+        assertTrue(logger.infos().contains("Waiting for the built-in panel to start (180s)..."), logger.infos().toString());
+    }
+
+    @Test
     void timeThatPassedBeforeAnyoneWaitedDoesNotCountAsAStall() {
         now.addAndGet(TimeUnit.SECONDS.toNanos(AttemptClock.EMBEDDED_IDLE_SECONDS * 5));
         CompletableFuture<String> launch = new CompletableFuture<>();

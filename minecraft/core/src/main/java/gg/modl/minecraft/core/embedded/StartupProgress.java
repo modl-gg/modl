@@ -21,7 +21,7 @@ public final class StartupProgress {
 
     public void advance() {
         long now = nowNanos();
-        state.updateAndGet(current -> current.progressedAt(now));
+        state.updateAndGet(current -> current.hostStepAt(now));
         onProgress.run();
     }
 
@@ -37,34 +37,35 @@ public final class StartupProgress {
 
     public void waitingForPreviousStart(boolean waiting) {
         long now = nowNanos();
-        state.updateAndGet(current -> current.progressedAt(now).waiting(waiting));
+        state.updateAndGet(current -> current.hostStepAt(now).waiting(waiting));
         onProgress.run();
     }
 
     public Reading since(long watchStartNanos) {
         State current = state.get();
-        return new Reading(current, idleNanos(current, watchStartNanos, nowNanos()));
+        long now = nowNanos();
+        long watchedNanos = now - watchStartNanos;
+        return new Reading(current, Math.min(now - current.lastProgressNanos, watchedNanos),
+                Math.min(now - current.lastHostStepNanos, watchedNanos));
     }
 
     public long nowNanos() {
         return nanoClock.getAsLong();
     }
 
-    private static long idleNanos(State current, long startNanos, long now) {
-        return Math.min(now - current.lastProgressNanos, now - startNanos);
-    }
-
     public static final class Reading {
         private final State state;
         private final long idleNanos;
+        private final long panelStartNanos;
 
-        private Reading(State state, long idleNanos) {
+        private Reading(State state, long idleNanos, long panelStartNanos) {
             this.state = state;
             this.idleNanos = idleNanos;
+            this.panelStartNanos = panelStartNanos;
         }
 
-        public long idleSeconds() {
-            return TimeUnit.NANOSECONDS.toSeconds(idleNanos);
+        public long panelStartSeconds() {
+            return TimeUnit.NANOSECONDS.toSeconds(panelStartNanos);
         }
 
         public long windowSeconds() {
@@ -78,29 +79,35 @@ public final class StartupProgress {
 
     private static final class State {
         private final long lastProgressNanos;
+        private final long lastHostStepNanos;
         private final long budgetSeconds;
         private final boolean waitingForPreviousStart;
 
-        private State(long lastProgressNanos, long budgetSeconds, boolean waitingForPreviousStart) {
+        private State(long lastProgressNanos, long lastHostStepNanos, long budgetSeconds, boolean waitingForPreviousStart) {
             this.lastProgressNanos = lastProgressNanos;
+            this.lastHostStepNanos = lastHostStepNanos;
             this.budgetSeconds = budgetSeconds;
             this.waitingForPreviousStart = waitingForPreviousStart;
         }
 
         private static State freshAt(long nanos) {
-            return new State(nanos, 0, false);
+            return new State(nanos, nanos, 0, false);
         }
 
         private State progressedAt(long nanos) {
-            return new State(nanos, budgetSeconds, waitingForPreviousStart);
+            return new State(nanos, lastHostStepNanos, budgetSeconds, waitingForPreviousStart);
+        }
+
+        private State hostStepAt(long nanos) {
+            return new State(nanos, nanos, budgetSeconds, waitingForPreviousStart);
         }
 
         private State asking(long budget) {
-            return new State(lastProgressNanos, budget, waitingForPreviousStart);
+            return new State(lastProgressNanos, lastHostStepNanos, budget, waitingForPreviousStart);
         }
 
         private State waiting(boolean waiting) {
-            return new State(lastProgressNanos, budgetSeconds, waiting);
+            return new State(lastProgressNanos, lastHostStepNanos, budgetSeconds, waiting);
         }
     }
 }

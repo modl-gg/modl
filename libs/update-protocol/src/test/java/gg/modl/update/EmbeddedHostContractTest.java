@@ -40,6 +40,23 @@ class EmbeddedHostContractTest {
     }
 
     @Test
+    void replacingTheProgressKeepsEveryOtherInput() {
+        AtomicLong budget = new AtomicLong();
+        Map<String, Object> given = EmbeddedHostContract.Inputs.builder(Map.of("MODL_PORT", "8080"), (logger, line) -> { }, value -> { },
+                ReleaseVersion.parse("3.0.1"), List.of("94731ab187c48467"))
+            .updates(version -> CompletableFuture.completedFuture(null), () -> { })
+            .panelRestart(() -> { })
+            .build().toMap();
+
+        Map<String, Object> replaced = new HashMap<>(EmbeddedHostContract.Inputs.read(given).withProgress(budget::set).toMap());
+
+        EmbeddedHostContract.Inputs.read(replaced).progress().accept(90);
+        assertEquals(90, budget.get());
+        replaced.put("progress", given.get("progress"));
+        assertEquals(given, replaced);
+    }
+
+    @Test
     void aMissingRequiredInputIsNamed() {
         Map<String, Object> input = new HashMap<>(EmbeddedHostContract.Inputs.builder(Map.of(), (logger, line) -> { }, value -> { },
             ReleaseVersion.parse("3.0.1"), List.of()).build().toMap());

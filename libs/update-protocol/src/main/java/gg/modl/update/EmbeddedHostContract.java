@@ -134,6 +134,14 @@ public final class EmbeddedHostContract {
             return builder.build();
         }
 
+        public Inputs withProgress(LongConsumer replacement) {
+            Builder builder = new Builder(properties, logSink, replacement, hostVersion, hostKeyIds);
+            builder.updatePrepare = updatePrepare;
+            builder.updateRestart = updateRestart;
+            builder.panelRestart = panelRestart;
+            return builder.build();
+        }
+
         public Map<String, Object> toMap() {
             Map<String, Object> map = new LinkedHashMap<String, Object>();
             map.put(Key.PROPERTIES.wireName, properties);

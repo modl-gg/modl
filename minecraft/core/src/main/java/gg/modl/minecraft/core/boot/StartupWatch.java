@@ -92,7 +92,7 @@ final class StartupWatch {
                 }
                 return;
             }
-            long steps = reading.idleSeconds() / NOTICE_INTERVAL_SECONDS;
+            long steps = reading.panelStartSeconds() / NOTICE_INTERVAL_SECONDS;
             if (steps > noticedSteps) {
                 logger.info("Waiting for the built-in panel to start (" + steps * NOTICE_INTERVAL_SECONDS + "s)...");
             }

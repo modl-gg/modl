@@ -49,7 +49,7 @@ class DownloadProgressTest {
 
         progress.listenerFor(NETTY).transferred(1);
 
-        assertEquals(0, startup.since(begun).idleSeconds());
+        assertEquals(0, startup.since(begun).panelStartSeconds());
     }
 
     @Test
