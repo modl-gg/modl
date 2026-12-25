@@ -112,7 +112,14 @@ export async function joinSpeaker(t: ScenarioContext, prefix: string): Promise<S
   return { bot, voice };
 }
 
+export async function bringTo(t: ScenarioContext, meetingPoint: TestBot, ...bots: TestBot[]): Promise<void> {
+  const console = t.env.console(playServer(t));
+  for (const bot of bots) await console.rcon(`tp ${bot.username} ${meetingPoint.username}`);
+  await t.sleep(1000);
+}
+
 export async function speakTo(t: ScenarioContext, speaker: Speaker, listener: Speaker, sample: VoiceSampleName = "pangram"): Promise<void> {
+  await bringTo(t, speaker.bot, listener.bot);
   const since = Date.now();
   await speaker.voice.speak(sample, SPEECH_FRAMES);
   await t.sleep(1000);

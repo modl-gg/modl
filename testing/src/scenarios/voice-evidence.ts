@@ -6,6 +6,7 @@ import { opusSample } from "../lib/voice/samples";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { linkedOwnerBot, needsMenus, ownerSession } from "./support";
 import {
+  bringTo,
   bufferState,
   clipServer,
   clipTracks,
@@ -149,6 +150,7 @@ export const voiceEvidence = defineScenario({
       const reporter = await t.step("the reporter joins voice", async () => joinSpeaker(t, "VeR"));
       const second = await t.step("a second reporter joins voice", async () => joinSpeaker(t, "VeS"));
       await t.step("the reported player talks next to both reporters", async () => {
+        await bringTo(t, target.bot, second.bot);
         await speakTo(t, target, reporter);
         t.check("the second reporter heard the target too", second.voice.heardFrom(target.voice.uuid, 0).length > 0);
       });
@@ -269,6 +271,7 @@ export const voiceEvidenceBudget = defineScenario({
       await t.step("a report still attaches a clip after shedding", async () => {
         await speakTo(t, target, reporter);
         const outcome = await reportThroughMenus(t, reporter.bot, target.bot.username, true);
+        t.evidence("buffer state of the reported player", await bufferState(t, target.bot.username));
         t.check("the confirm menu offers Attach Voice", outcome.voiceOffered);
         const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);
         t.check("the ticket holds a voice clip", clips.length > 0, clips);
