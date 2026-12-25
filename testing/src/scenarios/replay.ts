@@ -10,7 +10,8 @@ import {
   REPLAY_FILE_MAGIC,
   ReplayErrors,
   ReplayRecordingMessages,
-  ReplayShareExpiries,
+  MEDIA_KIND_REPLAY,
+  MediaShareExpiries,
   RECORD_EVERY_PLAYER,
 } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
@@ -206,7 +207,7 @@ async function awaitShareViews(t: ScenarioContext, replayId: string, shareId: st
 
 async function checkShareLink(t: ScenarioContext, captured: CapturedReplay, target: string): Promise<void> {
   const created = await t.instance.apiWithCredentials(Endpoints.replayShares(captured.id),
-    { method: "POST", json: { expiry: ReplayShareExpiries.sevenDays } });
+    { method: "POST", json: { kind: MEDIA_KIND_REPLAY, expiry: MediaShareExpiries.sevenDays } });
   t.require(created.status === HttpStatus.ok, `creating a share link answered ${String(created.status)}: ${created.text}`);
   const token = jsonString(created.json, "token");
   const shareId = jsonString(jsonField(created.json, "share"), "id");

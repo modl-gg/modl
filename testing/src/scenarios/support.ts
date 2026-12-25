@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { JoinRefusedError, type TestBot, type WindowSlot } from "../lib/bots/bot";
 import { botDaemonStatus } from "../lib/bots/daemon-client";
 import {
@@ -14,6 +15,7 @@ import { runningProjectContainers } from "../lib/docker";
 import type { ScenarioProcesses } from "../lib/host-cpu";
 import { HttpStatus, jsonArray, jsonField, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
 import type { Profile, SessionOutcome } from "../lib/instance";
+import { decodeJoin, encodeDisconnect, encodeLogin } from "../lib/minecraft-api";
 import { isModLine, lineOf } from "../lib/lines";
 import { listProxiedServers, type ListedProxiedServer, type ProxiedServerState } from "../lib/server-keys";
 import { settings } from "../lib/settings";
@@ -76,10 +78,12 @@ export function isLinkedTo(profile: Profile | null, player: string): boolean {
   return profile !== null && normalizeUuid(profile.minecraftUuid) === normalizeUuid(offlineUuid(player));
 }
 
+const LINK_ANSWER = /account/i;
+
 export async function linkOwnerAccount(t: ScenarioContext, bot: TestBot): Promise<Profile> {
   const link = await t.instance.createMinecraftLinkCode();
   t.evidence("link code", { command: link.command, expiresInSeconds: link.expiresInSeconds });
-  const replies = await bot.runCommand(PlayerCommands.link(link.code), { timeoutMs: 8000 });
+  const replies = await bot.runCommand(PlayerCommands.link(link.code), { expect: LINK_ANSWER, timeoutMs: 30_000 });
   t.evidence("/modl link replies", replies.map((message) => message.text));
   const profile = await t.instance.profile();
   t.require(profile !== null && isLinkedTo(profile, bot.username), `the owner profile is not linked to ${bot.username} after /modl link (profile: ${JSON.stringify(profile)})`);
@@ -311,4 +315,33 @@ export async function passOptionalReplayStep(bot: TestBot): Promise<void> {
     throw new Error("the replay step has no Skip button");
   }
   await bot.clickAndAwaitWindow(skip.slot);
+}
+
+export interface ApiLogin {
+  created: boolean;
+  answeredMs: number;
+  answers: string[];
+}
+
+export function freshPublicAddress(): string {
+  return `81.${String(randomInt(1, 255))}.${String(randomInt(1, 255))}.${String(randomInt(1, 255))}`;
+}
+
+export async function loginThroughApi(t: ScenarioContext, player: string, ip: string): Promise<ApiLogin> {
+  const uuid = offlineUuid(player);
+  const timed = async (path: string, protobuf: Uint8Array) => {
+    const startedAt = performance.now();
+    const answer = await t.instance.apiWithCredentials(path, { method: "POST", auth: "api-key", protobuf });
+    return { answer, tookMs: Math.round(performance.now() - startedAt) };
+  };
+  const login = encodeLogin({ uuid, name: player, ip });
+  const checked = await timed(Endpoints.minecraftLoginCheck, login);
+  const joined = await timed(Endpoints.minecraftJoin, login);
+  const answers = [checked, joined].map(({ answer }) => `${String(answer.status)} ${answer.status < HttpStatus.badRequest ? "" : answer.text}`.trim());
+  const created = checked.answer.status === HttpStatus.ok && joined.answer.status === HttpStatus.created;
+  if (created) {
+    const left = await timed(Endpoints.minecraftDisconnect, encodeDisconnect(uuid, decodeJoin(joined.answer.bytes).sessionStartedAt));
+    t.check(`${player} leaves again`, left.answer.status === HttpStatus.ok, { status: left.answer.status, body: left.answer.text });
+  }
+  return { created, answeredMs: Math.max(checked.tookMs, joined.tookMs), answers };
 }

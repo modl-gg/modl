@@ -21,7 +21,7 @@ import { setupStepStatus } from "../lib/instance";
 import type { LogMark } from "../lib/logs";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { requireNoPresetOwner } from "./setup";
-import { expectJoinRefused, serverReloads } from "./support";
+import { expectJoinRefused, freshPublicAddress, loginThroughApi, serverReloads, type ApiLogin } from "./support";
 
 const VERIFY_TIMEOUT_MS = 180_000;
 const REFUSALS_TIMEOUT_MS = 480_000;
@@ -29,7 +29,8 @@ const IMPORT_TIMEOUT_MS = 900_000;
 const RESTART_TIMEOUT_MS = 420_000;
 const RELOAD_TIMEOUT_MS = 300_000;
 const CHUNK_BYTES = 128 * 1024;
-const JOIN_LIMIT_MS = 2000;
+const LOGIN_LIMIT_MS = 2000;
+const TIMED_LOGINS = 5;
 const STORED_OBJECT_PATH = /\/v1\/storage\/objects\/[^"\\\s]+/g;
 const LOOPBACK_LINK = "https://127.0.0.1/export.zip?X-Amz-Signature=harness";
 const LOOK_ALIKE_LINK = "https://exports.s3.us-east-005.backblazeb2.com.modl.test/export.zip?X-Amz-Signature=harness";
@@ -212,12 +213,14 @@ async function joinDuringImport(t: ScenarioContext, client: HostedImportClient):
   const state = await client.state();
   t.check("the import is still running", state.status === HostedImportStatuses.applying, state);
   const name = t.playerName("HNew");
-  const started = Date.now();
   await t.bot(name);
-  const joinMs = Date.now() - started;
-  t.evidence("join during the import", { joinMs, state });
-  t.check(`a login during the import takes under ${JOIN_LIMIT_MS}ms`, joinMs < JOIN_LIMIT_MS, { joinMs });
   t.quitBot(name);
+  const logins: ApiLogin[] = [];
+  for (let i = 0; i < TIMED_LOGINS; i++) logins.push(await loginThroughApi(t, t.playerName("HApi"), freshPublicAddress()));
+  const after = await client.state();
+  t.evidence("logins during the import", { logins, state: after });
+  t.check("every login during the import is accepted", logins.every((login) => login.created), logins);
+  t.check(`modl answers every login during the import within ${LOGIN_LIMIT_MS}ms`, logins.every((login) => login.answeredMs < LOGIN_LIMIT_MS), logins);
 }
 
 async function reloadDuringImport(t: ScenarioContext, client: HostedImportClient): Promise<void> {

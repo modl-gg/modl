@@ -207,9 +207,15 @@ export const liveChatRules = defineScenario({
 
       await t.step("a clean private message is delivered", async () => {
         const text = marker("pmclean");
+        const speakerSince = speaker.lastSeq;
         const observerSince = observer.lastSeq;
         speaker.chat(`/msg ${observer.username} ${text}`);
-        t.check("the observer receives it", await received(t, observer, observerSince, text));
+        const delivered = await received(t, observer, observerSince, text);
+        t.evidence("messages after the private message", {
+          speaker: speaker.messagesSince(speakerSince).map((message) => message.text),
+          observer: observer.messagesSince(observerSince).map((message) => message.text),
+        });
+        t.check("the observer receives it", delivered);
       });
     } finally {
       t.quitAllBots();

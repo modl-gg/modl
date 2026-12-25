@@ -144,6 +144,7 @@ await test("a retry rescues a failure only by passing", () => {
   assert.deepEqual(passed, { judgement: { kind: "as-run", status: "passed", reason: undefined }, decidedBy: "retry" });
   const failedAgain = settleRetry(first, breakages.judge(report("failed", { reason: "another check failed" })));
   assert.deepEqual(failedAgain, { judgement: { kind: "as-run", status: "failed", reason: "another check failed" }, decidedBy: "retry" });
+  assert.deepEqual(settleRetry(first, breakages.judge(report("skipped", { reason: "needs a fresh instance" }))), { judgement: first, decidedBy: "first" });
   assert.equal(settleRetry(first, breakages.judge(report("passed"))).judgement.kind, "breakage-gone");
 });
 

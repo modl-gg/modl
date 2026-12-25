@@ -1,17 +1,10 @@
-import { randomInt } from "node:crypto";
-import { ConsoleCommands, Endpoints } from "../lib/contract";
-import { HttpStatus } from "../lib/http";
-import { decodeJoin, encodeDisconnect, encodeLogin } from "../lib/minecraft-api";
+import { ConsoleCommands } from "../lib/contract";
 import { TOPOLOGY_NAMES } from "../lib/state";
-import { offlineUuid } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
+import { freshPublicAddress, loginThroughApi } from "./support";
 
 const PAGE_FOOTER = /Page (\d+)\/(\d+)/i;
 const NO_ALTS = /No linked accounts/i;
-
-function freshPublicAddress(): string {
-  return `81.${String(randomInt(1, 255))}.${String(randomInt(1, 255))}.${String(randomInt(1, 255))}`;
-}
 
 async function altPages(t: ScenarioContext, player: string): Promise<string[]> {
   const ending = new RegExp(`${PAGE_FOOTER.source}|${NO_ALTS.source}`, "i");
@@ -29,20 +22,8 @@ function lists(lines: readonly string[], player: string): boolean {
 }
 
 async function joinThroughApi(t: ScenarioContext, player: string, ip: string): Promise<void> {
-  const uuid = offlineUuid(player);
-  const joined = await t.instance.apiWithCredentials(Endpoints.minecraftJoin, {
-    method: "POST",
-    auth: "api-key",
-    protobuf: encodeLogin({ uuid, name: player, ip }),
-  });
-  t.check(`the first join of ${player} creates the player`, joined.status === HttpStatus.created, { status: joined.status, body: joined.text });
-  if (joined.status !== HttpStatus.created) return;
-  const left = await t.instance.apiWithCredentials(Endpoints.minecraftDisconnect, {
-    method: "POST",
-    auth: "api-key",
-    protobuf: encodeDisconnect(uuid, decodeJoin(joined.bytes).sessionStartedAt),
-  });
-  t.check(`${player} leaves again`, left.status === HttpStatus.ok, { status: left.status, body: left.text });
+  const login = await loginThroughApi(t, player, ip);
+  t.check(`the first join of ${player} creates the player`, login.created, login);
 }
 
 export const alts = defineScenario({

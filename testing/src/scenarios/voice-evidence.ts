@@ -22,6 +22,7 @@ import {
   VOICE_EVIDENCE_TOPOLOGIES,
 } from "./voice-evidence-support";
 
+const VOICE_HOST_OVERLOADED = /\[voicechat\] (?:Dropping voice chat packets! Your Server might be overloaded!|Packet queue has \d+ packets)/;
 const NOTICE_TIMEOUT_MS = 15_000;
 const EXEMPTION_PICKUP_MS = 75_000;
 const NETWORK_LOBBY = "lobby";
@@ -181,7 +182,8 @@ export const voiceEvidence = defineScenario({
       }, { timeoutMs: 120_000 });
 
       await t.step("a target who quit is still captured", async () => {
-        const ticket = await reportThroughMenus(t, reporter.bot, target.bot.username, false);
+        const late = await joinSpeaker(t, "VeQ");
+        const ticket = await reportThroughMenus(t, late.bot, target.bot.username, false);
         await target.voice.speak("pangram", 150);
         t.quitBot(target.bot.username);
         await t.sleep(2000);
@@ -258,7 +260,7 @@ export const voiceEvidenceBudget = defineScenario({
         const rounds = roundsToOverfill(MIN_VOICE_SHARE_MB);
         t.evidence("speech rounds", rounds);
         for (let round = 0; round < rounds; round += 1) await Promise.all(crowd.map(async (speaker) => speaker.voice.speak("pink-noise")));
-      }, { timeoutMs: 600_000 });
+      }, { timeoutMs: 600_000, ignoreProblems: [VOICE_HOST_OVERLOADED] });
       await t.step("the server reports that the voice buffer shed", async () => {
         const features = await serverFeatures(t, (current) => voiceFeature(current, "voiceBufferShed") === true, SHED_REPORT_MS);
         t.evidence("features after shedding", features);

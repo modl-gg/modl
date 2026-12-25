@@ -525,6 +525,7 @@ export const VoiceTrackRoles = {
 } as const;
 
 export const MEDIA_KIND_VOICE = "MEDIA_KIND_VOICE";
+export const MEDIA_KIND_REPLAY = "MEDIA_KIND_REPLAY";
 export const VOICE_STAFF_CAPTURE_AUDIT = /Started a voice capture of /;
 
 export const CommandSourceMessages = {
@@ -835,7 +836,7 @@ export const ReplayErrors = {
   notChosen: "SETUP_REPLAYS_NOT_CHOSEN",
 } as const;
 
-export const ReplayShareExpiries = { sevenDays: "REPLAY_SHARE_EXPIRY_SEVEN_DAYS" } as const;
+export const MediaShareExpiries = { sevenDays: "MEDIA_SHARE_EXPIRY_SEVEN_DAYS" } as const;
 
 export const REPLAY_FILE_MAGIC = "MODL";
 

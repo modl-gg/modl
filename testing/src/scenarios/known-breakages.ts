@@ -114,7 +114,9 @@ export interface SettledRetry {
 export function settleRetry(first: Judgement, retry: Judgement): SettledRetry {
   switch (retry.kind) {
     case "as-run":
-      return first.status === "failed" && retry.status === "inconclusive" ? { judgement: first, decidedBy: "first" } : { judgement: retry, decidedBy: "retry" };
+      return retry.status === "skipped" || (first.status === "failed" && retry.status === "inconclusive")
+        ? { judgement: first, decidedBy: "first" }
+        : { judgement: retry, decidedBy: "retry" };
     case "known-race":
     case "breakage-gone":
       return { judgement: retry, decidedBy: "retry" };
