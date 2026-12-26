@@ -20,7 +20,6 @@ import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.jooq.tables.PlayerIps;
 import gg.modl.backend.database.jooq.tables.Punishments;
-import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
 import gg.modl.backend.database.jooq.tables.records.PunishmentEvidenceRecord;
 import gg.modl.backend.database.jooq.tables.records.PunishmentModificationsRecord;
 import gg.modl.backend.database.jooq.tables.records.PunishmentNotesRecord;
@@ -53,6 +52,7 @@ import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Name;
 import org.jooq.Record;
+import org.jooq.Record2;
 import org.jooq.Select;
 import org.jooq.SelectOnConditionStep;
 import org.jooq.Table;
@@ -214,15 +214,6 @@ public class JooqPunishmentRepository implements PunishmentRepository {
     }
 
     @Override
-    public List<String> findLinkedBanIds(Collection<String> parentIds) {
-        return InClauseChunks.collect(ColumnLookups.matchable(PUNISHMENTS.LINKED_BAN_ID, parentIds),
-            chunk -> dsl.select(PUNISHMENTS.ID)
-                .from(PUNISHMENTS)
-                .where(PUNISHMENTS.LINKED_BAN_ID.in(chunk))
-                .fetch(PUNISHMENTS.ID));
-    }
-
-    @Override
     public boolean hasQueuedWhileOnline(String playerId) {
         return dsl.fetchExists(dsl.selectOne()
             .from(PUNISHMENTS)
@@ -284,7 +275,7 @@ public class JooqPunishmentRepository implements PunishmentRepository {
                 return false;
             }
             PunishmentsRecord current = found.get();
-            Punishment started = children.forDerivation(current);
+            Punishment started = children.forEnforcement(List.of(current)).getFirst();
             started.setStarted(startedAt);
             started.data().removeStatus();
             int updated = bumpVersion()
@@ -308,7 +299,7 @@ public class JooqPunishmentRepository implements PunishmentRepository {
                 return false;
             }
             PunishmentsRecord current = found.get();
-            Punishment promoted = children.forDerivation(current);
+            Punishment promoted = children.forEnforcement(List.of(current)).getFirst();
             if (promoted.hasEndedEnforcement()) {
                 return false;
             }
@@ -408,19 +399,6 @@ public class JooqPunishmentRepository implements PunishmentRepository {
     }
 
     @Override
-    public List<String> pageIdsByIssuer(IssuerMatch issuer, @Nullable Instant issuedFrom, @Nullable Instant issuedUntil,
-                                        @Nullable String afterId, int limit) {
-        Condition issued = IssuerConditions.issuedByStaff(issuer);
-        if (issuedFrom != null) {
-            issued = issued.and(PUNISHMENTS.ISSUED_AT.ge(issuedFrom));
-        }
-        if (issuedUntil != null) {
-            issued = issued.and(PUNISHMENTS.ISSUED_AT.le(issuedUntil));
-        }
-        return pageIds(issued, afterId, limit);
-    }
-
-    @Override
     public List<String> pageIdsByTypes(Collection<Integer> typeOrdinals, Collection<PunishmentPhase> phases, Instant now,
                                        @Nullable String afterId, int limit) {
         return typeOrdinals.isEmpty() || phases.isEmpty()
@@ -451,17 +429,19 @@ public class JooqPunishmentRepository implements PunishmentRepository {
 
     @Override
     public Map<ResolvedCategory, Long> countByCategory(PunishmentPhase phase, Instant now) {
-        Map<ResolvedCategory, Long> counts = new EnumMap<>(ResolvedCategory.class);
-        for (ResolvedCategory category : ResolvedCategory.values()) {
-            counts.put(category, 0L);
-        }
-        dsl.select(PUNISHMENTS.ENFORCEMENT_CATEGORY, DSL.count())
-            .from(PUNISHMENTS)
-            .where(PunishmentConditions.inPhase(phase, now))
-            .groupBy(PUNISHMENTS.ENFORCEMENT_CATEGORY)
-            .fetch()
-            .forEach(row -> counts.put(ResolvedCategory.fromStored(row.value1()), row.value2().longValue()));
-        return counts;
+        return unitOfWork.report(() -> {
+            Map<ResolvedCategory, Long> counts = new EnumMap<>(ResolvedCategory.class);
+            for (ResolvedCategory category : ResolvedCategory.values()) {
+                counts.put(category, 0L);
+            }
+            dsl.select(PUNISHMENTS.ENFORCEMENT_CATEGORY, DSL.count())
+                .from(PUNISHMENTS)
+                .where(PunishmentConditions.inPhase(phase, now))
+                .groupBy(PUNISHMENTS.ENFORCEMENT_CATEGORY)
+                .fetch()
+                .forEach(row -> counts.put(ResolvedCategory.fromStored(row.value1()), row.value2().longValue()));
+            return counts;
+        });
     }
 
     @Override
@@ -474,16 +454,6 @@ public class JooqPunishmentRepository implements PunishmentRepository {
             .orderBy(count.desc(), PUNISHMENTS.ISSUER_KIND.asc(), PUNISHMENTS.ISSUER_ID.asc().nullsFirst(),
                 PUNISHMENTS.ISSUER_NAME.asc().nullsFirst())
             .fetch(row -> new IssuerCount(PunishmentIssuerKind.fromStored(row.value1()), row.value2(), row.value3(), row.value4())));
-    }
-
-    @Override
-    public long count(PunishmentPhase phase, Instant now) {
-        return dsl.selectCount()
-            .from(PUNISHMENTS)
-            .where(PunishmentConditions.inPhase(phase, now))
-            .fetchSingle()
-            .value1()
-            .longValue();
     }
 
     @Override
@@ -505,38 +475,41 @@ public class JooqPunishmentRepository implements PunishmentRepository {
     @Override
     public PunishmentListPage pageListed(PunishmentListQuery query, Instant now, @Nullable PunishmentListCursor after, int limit) {
         return unitOfWork.report(() -> {
-            List<Record> rows = listedRows(query, now, after, limit + 1);
-            boolean hasMore = rows.size() > limit;
-            List<Record> shown = hasMore ? rows.subList(0, limit) : rows;
-            PunishmentListCursor next = hasMore ? cursorAfter(shown.getLast()) : null;
-            return new PunishmentListPage(recordsOfHeaders(shown.stream().map(row -> row.into(PUNISHMENTS)).toList()), next);
+            List<ListedKey> keys = listedKeys(query, now, after, limit + 1);
+            boolean hasMore = keys.size() > limit;
+            List<ListedKey> shown = hasMore ? keys.subList(0, limit) : keys;
+            PunishmentListCursor next = hasMore ? new PunishmentListCursor(shown.getLast().key(), shown.getLast().id()) : null;
+            return new PunishmentListPage(recordsInOrder(shown.stream().map(ListedKey::id).toList()), next);
         });
     }
 
-    private static PunishmentListCursor cursorAfter(Record last) {
-        return new PunishmentListCursor(last.get(PunishmentListOrder.KEY, Long.class), last.get(PUNISHMENTS.ID));
+    private List<PunishmentRecord> recordsInOrder(List<String> ids) {
+        Map<String, PunishmentRecord> found = completeRecords(InClauseChunks.<String, Record>collect(ids,
+            chunk -> selectWithPlayer().where(PUNISHMENTS.ID.in(chunk)).fetch()))
+            .stream()
+            .collect(Collectors.toMap(punishment -> punishment.punishment().getId(), Function.identity()));
+        return ids.stream().map(found::get).toList();
     }
 
-    private List<Record> listedRows(PunishmentListQuery query, Instant now, @Nullable PunishmentListCursor after, int fetched) {
+    private List<ListedKey> listedKeys(PunishmentListQuery query, Instant now, @Nullable PunishmentListCursor after, int fetched) {
         Field<Long> key = PunishmentListOrder.keyOf(query.sortKey());
-        List<Select<Record>> branches = PunishmentConditions.listed(query, now).stream()
+        List<Select<Record2<String, Long>>> branches = PunishmentConditions.listed(query, now).stream()
             .map(branch -> listedBranch(branch, key, query.ascending(), after, fetched))
             .toList();
         if (branches.size() == 1) {
-            return branches.getFirst().fetch();
+            return branches.getFirst().fetch(JooqPunishmentRepository::toListedKey);
         }
-        Table<Record> merged = branches.stream().reduce(Select::unionAll).orElseThrow().asTable(LISTED);
+        Table<Record2<String, Long>> merged = branches.stream().reduce(Select::unionAll).orElseThrow().asTable(LISTED);
         return dsl.selectFrom(merged)
             .orderBy(PunishmentListOrder.orderBy(DerivedColumns.of(merged, DSL.field(PunishmentListOrder.KEY, Long.class)),
                 DerivedColumns.of(merged, PUNISHMENTS.ID), query.ascending()))
             .limit(fetched)
-            .fetch();
+            .fetch(JooqPunishmentRepository::toListedKey);
     }
 
-    private Select<Record> listedBranch(Condition branch, Field<Long> key, boolean ascending, @Nullable PunishmentListCursor after,
-                                        int fetched) {
-        return dsl.select(PUNISHMENTS.fields())
-            .select(key.as(PunishmentListOrder.KEY))
+    private Select<Record2<String, Long>> listedBranch(Condition branch, Field<Long> key, boolean ascending,
+                                                       @Nullable PunishmentListCursor after, int fetched) {
+        return dsl.select(PUNISHMENTS.ID, key.as(PunishmentListOrder.KEY))
             .from(PUNISHMENTS)
             .where(branch)
             .and(PunishmentListOrder.after(key, ascending, after))
@@ -544,21 +517,8 @@ public class JooqPunishmentRepository implements PunishmentRepository {
             .limit(fetched);
     }
 
-    private List<PunishmentRecord> recordsOfHeaders(List<PunishmentsRecord> headers) {
-        List<Punishment> punishments = children.complete(headers);
-        Map<String, PlayersRecord> players = InClauseChunks.<String, PlayersRecord>collect(
-                headers.stream().map(PunishmentsRecord::getPlayerId).toList(),
-                chunk -> dsl.selectFrom(PLAYERS).where(PLAYERS.ID.in(chunk)).fetch())
-            .stream()
-            .collect(Collectors.toMap(PlayersRecord::getId, Function.identity()));
-        List<PunishmentRecord> records = new ArrayList<>(headers.size());
-        for (int index = 0; index < headers.size(); index++) {
-            PunishmentsRecord header = headers.get(index);
-            PlayersRecord player = owningPlayer(players, header);
-            records.add(new PunishmentRecord(header.getPlayerId(), player.getMinecraftUuid(), player.getUsername(),
-                punishments.get(index), header.getVersion()));
-        }
-        return records;
+    private static ListedKey toListedKey(Record row) {
+        return new ListedKey(row.get(PUNISHMENTS.ID), row.get(PunishmentListOrder.KEY, Long.class));
     }
 
     private List<PunishmentRecord> findNewest(Condition filter, int limit) {
@@ -585,14 +545,6 @@ public class JooqPunishmentRepository implements PunishmentRepository {
                 PUNISHMENTS.ISSUER_NAME, PUNISHMENTS.ISSUER_ID, PUNISHMENTS.REASON, PUNISHMENTS.ISSUED_AT, PUNISHMENTS.ACTIVE_UNTIL_AT))
             .from(PUNISHMENTS)
             .join(PLAYERS).on(PLAYERS.ID.eq(PUNISHMENTS.PLAYER_ID));
-    }
-
-    private static PlayersRecord owningPlayer(Map<String, PlayersRecord> players, PunishmentsRecord header) {
-        PlayersRecord player = players.get(header.getPlayerId());
-        if (player == null) {
-            throw new IllegalStateException("Punishment " + header.getId() + " references missing player " + header.getPlayerId());
-        }
-        return player;
     }
 
     private static PunishmentSearchRow toSearchRow(Record row) {
@@ -675,7 +627,7 @@ public class JooqPunishmentRepository implements PunishmentRepository {
 
     private void deriveState(String id) {
         findHeader(id).ifPresent(header -> {
-            Punishment current = children.forDerivation(header);
+            Punishment current = children.forEnforcement(List.of(header)).getFirst();
             UpdateSetMoreStep<PunishmentsRecord> update = dsl.update(PUNISHMENTS)
                 .set(PUNISHMENTS.ACTIVE_UNTIL_AT, PunishmentState.activeUntil(current))
                 .set(PUNISHMENTS.MODIFIED_AT, PunishmentRows.modifiedAt(current.getModifications()));
@@ -727,5 +679,8 @@ public class JooqPunishmentRepository implements PunishmentRepository {
 
     private static Condition idIs(String id) {
         return ColumnLookups.matches(PUNISHMENTS.ID, id);
+    }
+
+    private record ListedKey(String id, long key) {
     }
 }

@@ -17,11 +17,8 @@ final class PunishmentSeverities {
     private PunishmentSeverities() {
     }
 
-    static void requireAccepted(@Nullable Object severity) {
-        if (severity == null) {
-            return;
-        }
-        if (!(severity instanceof String text) || !ACCEPTED.contains(text.toLowerCase(Locale.ROOT))) {
+    static void requireAccepted(@Nullable String severity) {
+        if (severity != null && !ACCEPTED.contains(severity.toLowerCase(Locale.ROOT))) {
             throw new ValidationException("severity must be lenient, regular, severe, or single", "INVALID_ARGUMENT");
         }
     }

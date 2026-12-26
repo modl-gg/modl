@@ -6,7 +6,9 @@ import java.util.List;
 public record PaginatedTicketsResponse(
     List<TicketListItemResponse> tickets,
     PaginationInfo pagination,
-    FiltersInfo filters
+    FiltersInfo filters,
+    long open,
+    long closed
 ) {
     public record PaginationInfo(
         int current,

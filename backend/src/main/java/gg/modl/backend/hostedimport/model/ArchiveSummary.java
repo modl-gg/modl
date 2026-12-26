@@ -6,7 +6,6 @@ import java.util.List;
 
 public record ArchiveSummary(
     String exportId,
-    String sourceVersion,
     @Nullable Instant exportedAt,
     @Nullable String serverName,
     @Nullable String subdomain,

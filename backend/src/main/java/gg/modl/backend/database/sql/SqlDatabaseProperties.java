@@ -1,6 +1,7 @@
 package gg.modl.backend.database.sql;
 
 import gg.modl.backend.database.DatabaseDialect;
+import gg.modl.backend.infrastructure.util.TextValues;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -27,9 +28,9 @@ public record SqlDatabaseProperties(
         + " (connection.yml embedded.database.username and embedded.database.password)";
 
     public SqlDatabaseProperties {
-        url = blankToNull(url);
-        username = blankToNull(username);
-        password = blankToNull(password);
+        url = TextValues.trimmedOrNull(url);
+        username = TextValues.trimmedOrNull(username);
+        password = password == null || password.isEmpty() ? null : password;
         poolSize = poolSize == null ? DEFAULT_POOL_SIZE : poolSize;
         sqlite = sqlite == null ? new Sqlite(null) : sqlite;
         requireNoCredentialsInUrl(url);
@@ -59,7 +60,7 @@ public record SqlDatabaseProperties(
 
     public record Sqlite(@Nullable String nativeDir) {
         public Sqlite {
-            nativeDir = blankToNull(nativeDir);
+            nativeDir = TextValues.trimmedOrNull(nativeDir);
         }
 
         public Optional<String> configuredNativeDir() {
@@ -114,14 +115,5 @@ public record SqlDatabaseProperties(
         if (poolSize < 1 || poolSize > MAX_POOL_SIZE) {
             throw new IllegalArgumentException("MODL_DATABASE_POOL_SIZE must be between 1 and " + MAX_POOL_SIZE);
         }
-    }
-
-    @Nullable
-    private static String blankToNull(@Nullable String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 }

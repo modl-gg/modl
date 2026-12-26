@@ -11,9 +11,11 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.regex.Pattern;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Component
+@Slf4j
 public class UpgradeBackups {
     public static final String PREFIX = "pre-update-";
     public static final int KEEP = 3;
@@ -35,6 +37,7 @@ public class UpgradeBackups {
     public UpgradeBackup write(String fromVersion, String toVersion) throws IOException {
         UpgradeLabel label = new UpgradeLabel(fromVersion, toVersion, source.tablesAnUpgradeCreates());
         WrittenBackup written = backup.writeInto(series, backup.preferredKind(), label);
+        written.notRemoved().forEach(kept -> log.warn("{}", kept.description(), kept.cause()));
         Path archive = written.archive();
         return new UpgradeBackup(archive.getFileName().toString(), ArtifactFiles.sha256(archive), archive);
     }

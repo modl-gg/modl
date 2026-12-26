@@ -32,9 +32,8 @@ final class TicketConditions {
         return isPresent(filter.search()) || isPresent(filter.author());
     }
 
-    static Condition search(TicketSearchFilter filter) {
+    static Condition matching(TicketSearchFilter filter) {
         return DSL.and(
-            lifecycle(filter.status()),
             text(filter.search()),
             types(filter.types()),
             author(filter.author()),
@@ -59,12 +58,8 @@ final class TicketConditions {
             : DSL.noCondition();
     }
 
-    static Condition notUnfinished() {
-        return TICKETS.STATUS.ne(TicketStatus.UNFINISHED.getId());
-    }
-
     static Condition minecraftStatus(@Nullable TicketStatus status) {
-        return status != null ? TICKETS.STATUS.eq(status.getId()) : notUnfinished();
+        return status != null ? TICKETS.STATUS.eq(status.getId()) : SubmittedTickets.submitted();
     }
 
     static Condition minecraftType(@Nullable String type) {
@@ -74,12 +69,9 @@ final class TicketConditions {
                 TicketCategory.SUPPORT.getId(), TicketCategory.BUG.getId(), TicketCategory.APPEAL.getId()));
     }
 
-    private static Condition lifecycle(@Nullable String rawStatus) {
-        return requestedStatus(rawStatus)
-            .map(status -> status == TicketStatus.UNFINISHED
-                ? TICKETS.STATUS.eq(status.getId())
-                : notUnfinished().and(TICKETS.IS_LOCKED.eq(status.isTerminal())))
-            .orElseGet(TicketConditions::notUnfinished);
+    static Condition reportType(@Nullable String type) {
+        Condition report = TICKETS.TYPE.in(TicketCategory.reportCategoryIds());
+        return present(type).map(requested -> report.and(type(requested))).orElse(report);
     }
 
     private static Condition text(@Nullable String term) {
@@ -155,12 +147,6 @@ final class TicketConditions {
             }
         }
         return alternatives.isEmpty() ? DSL.noCondition() : DSL.or(alternatives);
-    }
-
-    private static Optional<TicketStatus> requestedStatus(@Nullable String rawStatus) {
-        return present(rawStatus)
-            .filter(value -> !FILTER_ALL.equalsIgnoreCase(value))
-            .flatMap(TicketStatus::find);
     }
 
     private static boolean isPresent(@Nullable String value) {

@@ -1,15 +1,15 @@
 package gg.modl.backend.instance.setup;
 
+import gg.modl.address.IpLiteral;
 import gg.modl.backend.infrastructure.exception.TooManyRequestsException;
+import gg.modl.backend.infrastructure.net.GuardedHttpClients;
+import gg.modl.backend.infrastructure.net.GuardedHttpClients.Limits;
+import gg.modl.backend.infrastructure.net.RequestDeadline;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.infrastructure.web.HttpOrigin;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -18,36 +18,48 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.hc.client5.http.DnsResolver;
+import org.apache.hc.client5.http.SystemDefaultDnsResolver;
+import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.core5.http.ClassicHttpResponse;
+import org.apache.hc.core5.http.HeaderElements;
+import org.apache.hc.core5.http.HttpHeaders;
+import org.apache.hc.core5.http.HttpHost;
+import org.apache.hc.core5.http.HttpStatus;
+import org.apache.hc.core5.io.CloseMode;
+import org.apache.hc.core5.util.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 @Component
+@Slf4j
 public class PublicUrlProbe {
     static final String PROBE_PATH = "/probe/";
+    private static final String RATE_LIMITED = "RATE_LIMITED";
     private static final List<String> LOOPBACK_ADDRESSES = List.of("127.0.0.1", "[::1]");
-    private static final Duration TIMEOUT = Duration.ofSeconds(3);
+    private static final Duration DEADLINE = Duration.ofSeconds(3);
+    private static final Timeout TIMEOUT = Timeout.ofSeconds(3);
     private static final Duration NONCE_LIFETIME = Duration.ofSeconds(10);
     private static final int MAX_OUTSTANDING_PROBES = 32;
+    private static final Limits LIMITS =
+        new Limits(TIMEOUT, TIMEOUT, TIMEOUT, null, MAX_OUTSTANDING_PROBES, MAX_OUTSTANDING_PROBES, false);
 
     private final IdGenerator idGenerator;
     private final Clock clock;
-    private final HttpClient httpClient;
+    private final CloseableHttpClient client;
     private final Map<String, Instant> outstanding = new ConcurrentHashMap<>();
 
     @Autowired
     public PublicUrlProbe(IdGenerator idGenerator, Clock clock) {
-        this(idGenerator, clock, HttpClient.newBuilder()
-            .version(HttpClient.Version.HTTP_1_1)
-            .followRedirects(HttpClient.Redirect.NEVER)
-            .connectTimeout(TIMEOUT)
-            .build());
+        this(idGenerator, clock, SystemDefaultDnsResolver.INSTANCE);
     }
 
-    PublicUrlProbe(IdGenerator idGenerator, Clock clock, HttpClient httpClient) {
+    PublicUrlProbe(IdGenerator idGenerator, Clock clock, DnsResolver resolver) {
         this.idGenerator = idGenerator;
         this.clock = clock;
-        this.httpClient = httpClient;
+        this.client = GuardedHttpClients.create(resolver, LIMITS);
     }
 
     public PublicUrlCheck check(String url) {
@@ -67,7 +79,8 @@ public class PublicUrlProbe {
         Instant now = clock.instant();
         outstanding.values().removeIf(issuedAt -> !issuedAt.plus(NONCE_LIFETIME).isAfter(now));
         if (outstanding.size() >= MAX_OUTSTANDING_PROBES) {
-            throw new TooManyRequestsException("Too many address checks are running; try again in a few seconds");
+            throw new TooManyRequestsException("Too many address checks are running; try again in a few seconds", RATE_LIMITED,
+                NONCE_LIFETIME);
         }
         String nonce = idGenerator.generateToken();
         outstanding.put(nonce, now);
@@ -99,26 +112,30 @@ public class PublicUrlProbe {
     }
 
     private PublicUrlVerdict send(HttpOrigin origin, String nonce) {
-        try {
-            HttpResponse<Void> response = httpClient.send(probeRequest(origin, nonce), HttpResponse.BodyHandlers.discarding());
-            return response.statusCode() == HttpStatus.NO_CONTENT.value() ? PublicUrlVerdict.REACHABLE : PublicUrlVerdict.OTHER_SERVICE;
+        HttpGet request = new HttpGet(RESTMappingV1.PUBLIC_SETUP + PROBE_PATH + nonce);
+        request.setHeader(HttpHeaders.CONNECTION, HeaderElements.CLOSE);
+        HttpHost target = new HttpHost(origin.scheme(), IpLiteral.withoutBrackets(origin.host()), origin.port());
+        try (RequestDeadline deadline = RequestDeadline.start(request, DEADLINE)) {
+            ClassicHttpResponse response = client.executeOpen(target, request, null);
+            int status = response.getCode();
+            abandon(request, response);
+            return status == HttpStatus.SC_NO_CONTENT ? PublicUrlVerdict.REACHABLE : PublicUrlVerdict.OTHER_SERVICE;
         } catch (IOException e) {
             return PublicUrlVerdict.UNREACHABLE;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return PublicUrlVerdict.UNREACHABLE;
+        }
+    }
+
+    private static void abandon(HttpGet request, ClassicHttpResponse response) {
+        request.abort();
+        try {
+            response.close();
+        } catch (IOException e) {
+            log.debug("Could not close the answer of an address check", e);
         }
     }
 
     @PreDestroy
     void close() {
-        httpClient.close();
-    }
-
-    private static HttpRequest probeRequest(HttpOrigin origin, String nonce) {
-        return HttpRequest.newBuilder(URI.create(origin.value() + RESTMappingV1.PUBLIC_SETUP + PROBE_PATH + nonce))
-            .timeout(TIMEOUT)
-            .GET()
-            .build();
+        client.close(CloseMode.IMMEDIATE);
     }
 }

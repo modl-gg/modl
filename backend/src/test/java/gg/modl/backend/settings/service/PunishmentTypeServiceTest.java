@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import gg.modl.backend.instance.InstanceTestKit;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.player.service.MuteRuleChangePublisher;
+import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.PunishmentType;
 import java.nio.file.Path;
@@ -47,17 +49,16 @@ class PunishmentTypeServiceTest {
     @Test
     void aDeletedTypeKeepsItsNameAndAppealabilityButNotItsDefinition() {
         PunishmentTypeEditor editor =
-            new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(), mock(AIModerationSettingsService.class), mock(MuteRuleChangePublisher.class));
-        PunishmentType created = editor.createPunishmentType(kit.server(), PunishmentType.builder()
-            .name("Griefing").category("Gameplay").appealable(true).customPoints(4).build());
-        assertThat(service.getPointsForPunishment(kit.server(), created.getOrdinal(), "regular")).isEqualTo(4);
+            new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(), mock(AIModerationSettingsService.class),
+                mock(MuteRuleChangePublisher.class), mock(PermissionService.class), mock(PanelActionAuditor.class));
+        PunishmentType created = editor.createPunishmentType(kit.server(), null, PunishmentTypeEditorTest.withEveryLength(PunishmentType.builder()
+            .name("Griefing").category("Gameplay").appealable(true).build()));
+        assertThat(service.getPunishmentTypeByOrdinal(kit.server(), created.getOrdinal())).contains(created);
 
-        editor.deletePunishmentType(kit.server(), created.getOrdinal());
+        editor.deletePunishmentType(kit.server(), null, created.getOrdinal());
 
         assertThat(service.getPunishmentTypeName(kit.server(), created.getOrdinal())).isEqualTo("Griefing (deleted)");
         assertThat(service.getPunishmentTypeByOrdinal(kit.server(), created.getOrdinal())).isEmpty();
         assertThat(service.isAppealable(kit.server(), created.getOrdinal())).isTrue();
-        assertThat(service.getPointsForPunishment(kit.server(), created.getOrdinal(), "regular")).isZero();
-        assertThat(service.calculateDurationMillis(kit.server(), created.getOrdinal(), null, null)).isZero();
     }
 }

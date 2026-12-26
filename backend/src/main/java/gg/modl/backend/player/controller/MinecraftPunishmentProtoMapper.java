@@ -1,16 +1,20 @@
 package gg.modl.backend.player.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.longValue;
+import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalBoolean;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalEpochMillis;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalLong;
+import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalString;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
+import gg.modl.backend.player.data.punishment.PunishmentDataView;
 import gg.modl.backend.player.dto.request.MinecraftCreatePunishmentRequest;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.proto.modl.v1.CreatePunishmentRequest;
 import gg.modl.proto.modl.v1.PunishmentDetailResponse;
 import gg.modl.proto.modl.v1.RecentPunishmentsResponse;
+import org.jspecify.annotations.Nullable;
 
 final class MinecraftPunishmentProtoMapper {
     private MinecraftPunishmentProtoMapper() {
@@ -41,6 +45,9 @@ final class MinecraftPunishmentProtoMapper {
         punishment.evidence().forEach(evidence -> builder
             .addEvidenceEntries(PunishmentEntryProto.evidence(evidence))
             .addEvidence(PunishmentEntryProto.legacyEvidence(evidence)));
+        builder.addAllChannels(MuteChannelProtos.of(punishment.standing().mute().channels()));
+        setOptionalBoolean(builder::setVoiceMute, punishment.standing().mute().voiceChoice());
+        setOptionalString(builder::setEffectiveCategory, categoryOf(punishment));
 
         return builder.build();
     }
@@ -69,8 +76,15 @@ final class MinecraftPunishmentProtoMapper {
         punishment.attachedTicketIds().forEach(builder::addAttachedTicketIds);
 
         builder.setData(ProtoMapperSupport.legacyStruct(punishment.releasedData()));
+        builder.addAllChannels(MuteChannelProtos.of(punishment.standing().mute().channels()));
+        setOptionalBoolean(builder::setVoiceMute, punishment.standing().mute().voiceChoice());
+        setOptionalString(builder::setEffectiveCategory, categoryOf(punishment));
 
         return builder.build();
+    }
+
+    private static @Nullable String categoryOf(PunishmentView punishment) {
+        return PunishmentDataView.ofMap(punishment.data()).enforcementCategory().displayName();
     }
 
     static MinecraftCreatePunishmentRequest toLegacyCreatePunishmentRequest(

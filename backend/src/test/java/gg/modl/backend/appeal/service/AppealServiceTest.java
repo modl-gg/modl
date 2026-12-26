@@ -92,8 +92,8 @@ class AppealServiceTest {
                 .doesNotContainKey("whatHappened");
             assertThat(appeal.getFormData()).containsEntry("whatHappened", "I was framed").containsEntry("punishmentId", "victim-ban");
             assertThat(appeal.getReplies().getFirst().getContent()).contains("I was framed");
-            assertEquals(1, harness.tickets().findAppealsByPunishmentId(PUNISHMENT).size());
-            assertEquals(0, harness.tickets().findAppealsByPunishmentId("victim-ban").size());
+            assertEquals(1, harness.tickets().findAppealSummariesByPunishmentId(PUNISHMENT).size());
+            assertEquals(0, harness.tickets().findAppealSummariesByPunishmentId("victim-ban").size());
             verify(punishments, atLeastOnce()).patch(PUNISHMENT, 3, PunishmentPatch.NONE);
             verify(mutations, atLeastOnce()).linkAppealToPunishment(eq(server), eq(PLAYER_UUID), eq(PUNISHMENT), eq(id), any());
         }
@@ -192,7 +192,7 @@ class AppealServiceTest {
 
             assertThrows(ValidationException.class,
                 () -> service(harness).createAppeal(server, request(null, Map.of(), tooLarge)));
-            assertEquals(0, harness.tickets().findAppealsByPunishmentId(PUNISHMENT).size());
+            assertEquals(0, harness.tickets().findAppealSummariesByPunishmentId(PUNISHMENT).size());
         }
     }
 
@@ -205,7 +205,7 @@ class AppealServiceTest {
                 () -> service(harness).createAppeal(server, request(null, Map.of(), List.of())));
 
             assertEquals("PUNISHMENT_NOT_STARTED", rejection.getMachineCode());
-            assertEquals(0, harness.tickets().findAppealsByPunishmentId(PUNISHMENT).size());
+            assertEquals(0, harness.tickets().findAppealSummariesByPunishmentId(PUNISHMENT).size());
         }
     }
 
@@ -240,7 +240,7 @@ class AppealServiceTest {
             service(harness).createAppeal(server, request(null, Map.of(), List.of()));
 
             assertThrows(ConflictException.class, () -> service(harness).createAppeal(server, request(null, Map.of(), List.of())));
-            assertEquals(1, harness.tickets().findAppealsByPunishmentId(PUNISHMENT).size());
+            assertEquals(1, harness.tickets().findAppealSummariesByPunishmentId(PUNISHMENT).size());
         }
     }
 
@@ -262,7 +262,7 @@ class AppealServiceTest {
                 assertEquals("PUNISHMENT_NOT_ACTIVE", rejection.getMachineCode());
             }
 
-            assertEquals(0, harness.tickets().findAppealsByPunishmentId(PUNISHMENT).size());
+            assertEquals(0, harness.tickets().findAppealSummariesByPunishmentId(PUNISHMENT).size());
             verify(punishments, never()).patch(any(), anyInt(), any());
             verify(mutations, never()).linkAppealToPunishment(any(), any(), any(), any(), any());
         }

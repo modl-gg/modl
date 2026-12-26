@@ -18,7 +18,7 @@ class RepositoryFilesTest {
     private static final Pattern PATH_LITERAL = Pattern.compile("(?:Path\\.of|Paths\\.get|new File)\\(\\s*\"([^\"]*)\"");
     private static final Pattern WAY_OUT_OF_THE_MODULE = Pattern.compile("\"(?:\\.\\.|user\\.dir)\"");
     private static final Set<Path> FOLDERS_OF_TESTS = Set.of(Path.of("src"), Path.of("build"));
-    private static final Set<String> OWNERS_OF_OUTSIDE_PATHS = Set.of("RepositoryFiles.java", "TestServerCredentials.java");
+    private static final String OWNER_OF_OUTSIDE_PATHS = "RepositoryFiles.java";
 
     @Test
     void aFileGradleTracksIsFound() {
@@ -34,7 +34,7 @@ class RepositoryFilesTest {
     void testsReachFilesOutsideTheirSourcesOnlyThroughTheTrackedList() throws IOException {
         try (Stream<Path> sources = Files.walk(Path.of("src", "test", "java"))) {
             assertThat(sources.filter(source -> source.toString().endsWith(".java"))
-                .filter(source -> !OWNERS_OF_OUTSIDE_PATHS.contains(source.getFileName().toString()))
+                .filter(source -> !source.endsWith(OWNER_OF_OUTSIDE_PATHS))
                 .filter(source -> leavesTheSources(read(source))))
                 .isEmpty();
         }

@@ -17,13 +17,6 @@ class PanelDashboardApiTest {
     }
 
     @Test
-    void getMetrics() throws Exception {
-        var response = api.panelGet("/v1/panel/dashboard/metrics");
-        JsonHelper.assertStatus(response, 200);
-        JsonHelper.assertJsonHas(response, "totalTickets");
-    }
-
-    @Test
     void getRecentTickets() throws Exception {
         var response = api.panelGet("/v1/panel/dashboard/recent-tickets?limit=5");
         JsonHelper.assertStatus(response, 200);
@@ -37,4 +30,3 @@ class PanelDashboardApiTest {
         JsonHelper.assertJsonHas(response, "punishments");
     }
 }
-

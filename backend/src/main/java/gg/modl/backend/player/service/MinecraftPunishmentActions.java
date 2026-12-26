@@ -1,7 +1,7 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.player.data.punishment.PunishmentOperationResult;
 import gg.modl.backend.player.dto.request.ModifyPunishmentTicketsRequest;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.server.data.Server;
@@ -42,14 +42,14 @@ public class MinecraftPunishmentActions {
     public Optional<String> createEvidenceUploadToken(Server server, String punishmentId, @Nullable String issuerName,
                                                       MinecraftIssuer issuer) {
         authorize(server, issuer, MinecraftModification.EVIDENCE);
-        return queries.createEvidenceUploadToken(server, punishmentId, issuerName);
+        return queries.createEvidenceUploadToken(server, punishmentId, issuerName, issuer.staffId());
     }
 
     public PunishmentOperationResult changeDuration(Server server, String punishmentId, @Nullable Long newDuration,
                                                     @Nullable String issuerName, MinecraftIssuer issuer) {
         authorize(server, issuer, MinecraftModification.DURATION);
         return mutations.changeDuration(server, punishmentId, newDuration, issuerName, issuer.staffId(),
-            modificationAuthorizer.shorteningBy(server, issuer));
+            modificationAuthorizer.shorteningBy(server, issuer), null);
     }
 
     public PunishmentOperationResult toggleOption(Server server, String punishmentId, String option, boolean enabled,

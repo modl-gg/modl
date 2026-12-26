@@ -25,7 +25,6 @@ import org.springframework.stereotype.Repository;
 public class JooqHomepageCardRepository implements HomepageCardRepository {
     private static final List<SortField<?>> DISPLAY_ORDER =
         List.of(HOMEPAGE_CARDS.ORDINAL.asc(), HOMEPAGE_CARDS.CREATED_AT.asc(), HOMEPAGE_CARDS.ID.asc());
-    private static final int NO_ORDINAL = -1;
 
     private final DSLContext dsl;
 
@@ -36,11 +35,9 @@ public class JooqHomepageCardRepository implements HomepageCardRepository {
         row.setTitle(TextLimits.require(HOMEPAGE_CARDS.TITLE, card.getTitle()));
         row.setDescription(card.getDescription());
         row.setIcon(TextLimits.requireIfPresent(HOMEPAGE_CARDS.ICON, card.getIcon()));
-        row.setIconColor(TextLimits.requireIfPresent(HOMEPAGE_CARDS.ICON_COLOR, card.getIconColor()));
         row.setActionType(TextLimits.requireIfPresent(HOMEPAGE_CARDS.ACTION_TYPE, card.getActionType()));
         row.setActionUrl(card.getActionUrl());
         row.setCategoryId(TextLimits.requireIfPresent(HOMEPAGE_CARDS.CATEGORY_ID, existingCategoryId(card.getCategoryId())));
-        row.setBackgroundColor(TextLimits.requireIfPresent(HOMEPAGE_CARDS.BACKGROUND_COLOR, card.getBackgroundColor()));
         row.setOrdinal(card.getOrdinal());
         row.setIsEnabled(card.isEnabled());
         row.setCreatedAt(card.getCreatedAt());
@@ -79,22 +76,12 @@ public class JooqHomepageCardRepository implements HomepageCardRepository {
     }
 
     @Override
-    public int findMaxOrdinal() {
-        return dsl.select(DSL.coalesce(DSL.max(HOMEPAGE_CARDS.ORDINAL), NO_ORDINAL))
-            .from(HOMEPAGE_CARDS)
-            .fetchSingle()
-            .value1();
-    }
-
-    @Override
     public Optional<HomepageCard> update(String id, HomepageCardPatch patch) {
         Map<Field<?>, Object> changes = new LinkedHashMap<>();
         changes.put(HOMEPAGE_CARDS.UPDATED_AT, patch.updatedAt());
         ContentRows.putIfPresent(changes, HOMEPAGE_CARDS.TITLE, TextLimits.requireIfPresent(HOMEPAGE_CARDS.TITLE, patch.title()));
         ContentRows.putIfPresent(changes, HOMEPAGE_CARDS.DESCRIPTION, patch.description());
         ContentRows.putIfPresent(changes, HOMEPAGE_CARDS.ICON, TextLimits.requireIfPresent(HOMEPAGE_CARDS.ICON, patch.icon()));
-        ContentRows.putIfPresent(changes, HOMEPAGE_CARDS.ICON_COLOR,
-            TextLimits.requireIfPresent(HOMEPAGE_CARDS.ICON_COLOR, patch.iconColor()));
         ContentRows.putIfPresent(changes, HOMEPAGE_CARDS.ACTION_TYPE,
             TextLimits.requireIfPresent(HOMEPAGE_CARDS.ACTION_TYPE, patch.actionType()));
         ContentRows.putIfPresent(changes, HOMEPAGE_CARDS.ACTION_URL, patch.actionUrl());
@@ -102,8 +89,6 @@ public class JooqHomepageCardRepository implements HomepageCardRepository {
             changes.put(HOMEPAGE_CARDS.CATEGORY_ID,
                 TextLimits.requireIfPresent(HOMEPAGE_CARDS.CATEGORY_ID, existingCategoryId(patch.categoryId())));
         }
-        ContentRows.putIfPresent(changes, HOMEPAGE_CARDS.BACKGROUND_COLOR,
-            TextLimits.requireIfPresent(HOMEPAGE_CARDS.BACKGROUND_COLOR, patch.backgroundColor()));
         ContentRows.putIfPresent(changes, HOMEPAGE_CARDS.IS_ENABLED, patch.enabled());
         dsl.update(HOMEPAGE_CARDS).set(changes).where(HOMEPAGE_CARDS.ID.eq(id)).execute();
         return findById(id);
@@ -141,11 +126,9 @@ public class JooqHomepageCardRepository implements HomepageCardRepository {
             .title(row.getTitle())
             .description(row.getDescription())
             .icon(row.getIcon())
-            .iconColor(row.getIconColor())
             .actionType(row.getActionType())
             .actionUrl(row.getActionUrl())
             .categoryId(row.getCategoryId())
-            .backgroundColor(row.getBackgroundColor())
             .ordinal(row.getOrdinal())
             .isEnabled(row.getIsEnabled())
             .createdAt(row.getCreatedAt())

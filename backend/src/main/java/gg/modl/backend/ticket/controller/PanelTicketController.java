@@ -13,10 +13,10 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.request.BulkTicketUpdateRequest;
-import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
 import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
 import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
+import gg.modl.backend.ticket.service.TicketAssignmentService;
 import gg.modl.backend.ticket.service.TicketMediaQuery;
 import gg.modl.backend.ticket.service.TicketNoteVisibility;
 import gg.modl.backend.ticket.service.TicketReplyService;
@@ -25,6 +25,7 @@ import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.ticket.service.TicketSubscriptionService;
 import gg.modl.backend.transcription.job.ReportTranscriptionTrigger;
 import gg.modl.proto.modl.v1.AISuggestionActionResponse;
+import gg.modl.proto.modl.v1.TicketAssignees;
 import gg.modl.proto.modl.v1.TicketsMediaResponse;
 import gg.modl.proto.modl.v1.AddNoteRequest;
 import gg.modl.proto.modl.v1.AddReplyRequest;
@@ -33,14 +34,12 @@ import gg.modl.proto.modl.v1.AddTicketReplyResponse;
 import gg.modl.proto.modl.v1.BulkTicketUpdateResponse;
 import gg.modl.proto.modl.v1.PanelResource;
 import gg.modl.proto.modl.v1.PlayerTicketsResponse;
-import gg.modl.proto.modl.v1.TicketCountsResponse;
 import gg.modl.proto.modl.v1.TicketNote;
 import gg.modl.proto.modl.v1.TicketTagsResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -51,6 +50,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -65,6 +65,7 @@ public class PanelTicketController {
     private final TicketService ticketService;
     private final TicketSearchService ticketSearchService;
     private final TicketReplyService ticketReplyService;
+    private final TicketAssignmentService assignmentService;
     private final TicketSubscriptionService subscriptionService;
     private final RealtimeEventPublisher realtimeEventPublisher;
     private final IssuerNameResolver issuerNameResolver;
@@ -92,23 +93,6 @@ public class PanelTicketController {
         PaginatedTicketsResponse response = ticketSearchService.searchTickets(
             server, page, limit, search, status, type, author, labels, assignee, media, automod, sort);
         return ResponseEntity.ok(PanelTicketProtoMapper.toPaginatedTicketsResponse(response));
-    }
-
-    @GetMapping("/counts")
-    public ResponseEntity<TicketCountsResponse> getTicketCounts(
-        @RequestParam(required = false) @Nullable String search,
-        @RequestParam(required = false) @Nullable List<String> type,
-        @RequestParam(required = false) @Nullable String author,
-        @RequestParam(required = false) @Nullable List<String> labels,
-        @RequestParam(required = false) @Nullable List<String> assignee,
-        @RequestParam(required = false) @Nullable List<String> media,
-        @RequestParam(defaultValue = "false") boolean automod,
-        HttpServletRequest request
-    ) {
-        Server server = RequestUtil.getRequestServer(request);
-        Map<String, Long> counts = ticketSearchService.getTicketCounts(server, search, type, author, labels, assignee, media,
-            automod);
-        return ResponseEntity.ok(PanelTicketProtoMapper.toTicketCountsResponse(counts));
     }
 
     @PostMapping("/bulk")
@@ -151,17 +135,6 @@ public class PanelTicketController {
         reportTranscription.reportOpened(server, staffEmail, stored, ticket.media());
 
         return ResponseEntity.ok(PanelTicketProtoMapper.toTicketResponse(noteVisibility.visibleTo(server, staffEmail, ticket)));
-    }
-
-    @PostMapping
-    public ResponseEntity<gg.modl.proto.modl.v1.TicketResponse> createTicket(
-        @RequestBody gg.modl.proto.modl.v1.CreateTicketRequest createRequest,
-        HttpServletRequest request
-    ) {
-        Server server = RequestUtil.getRequestServer(request);
-        TicketResponse ticket = ticketService.createTicket(server, PanelTicketProtoMapper.fromCreateTicketRequest(createRequest));
-        return ResponseEntity.status(HttpStatus.CREATED).body(PanelTicketProtoMapper.toTicketResponse(
-            noteVisibility.visibleTo(server, RequestUtil.requireSessionEmail(request), ticket)));
     }
 
     @PatchMapping("/{id}")
@@ -242,6 +215,18 @@ public class PanelTicketController {
         List<String> tags = ticketReplyService.removeTag(server, id, tag, RequestUtil.requireSessionEmail(request));
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
         return ResponseEntity.ok(PanelTicketProtoMapper.toTagsResponse(tags));
+    }
+
+    @PutMapping("/{id}/assignees/self")
+    public ResponseEntity<TicketAssignees> assignSelf(@PathVariable String id, HttpServletRequest request) {
+        return ResponseEntity.ok(PanelTicketProtoMapper.toAssignees(assignmentService.assignSelf(
+            RequestUtil.getRequestServer(request), id, RequestUtil.requireSessionEmail(request))));
+    }
+
+    @DeleteMapping("/{id}/assignees/self")
+    public ResponseEntity<TicketAssignees> unassignSelf(@PathVariable String id, HttpServletRequest request) {
+        return ResponseEntity.ok(PanelTicketProtoMapper.toAssignees(assignmentService.unassignSelf(
+            RequestUtil.getRequestServer(request), id, RequestUtil.requireSessionEmail(request))));
     }
 
     @GetMapping("/player/{uuid}")

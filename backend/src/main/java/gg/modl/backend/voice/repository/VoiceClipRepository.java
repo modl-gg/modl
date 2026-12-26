@@ -1,5 +1,6 @@
 package gg.modl.backend.voice.repository;
 
+import gg.modl.backend.media.retention.MediaCursor;
 import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.voice.data.ValidatedVoiceClip;
@@ -36,11 +37,11 @@ public interface VoiceClipRepository {
 
     List<String> findIdsInvolving(String playerUuid, @Nullable String afterId, int limit);
 
-    List<VoiceClip> findSettledBefore(Instant cutoff, @Nullable VoiceClipCursor after, int limit);
+    List<VoiceClip> findUnusable(Instant cutoff, @Nullable MediaCursor after, int limit);
 
-    List<VoiceClip> findAbandonedUploads(Instant cutoff, @Nullable VoiceClipCursor after, int limit);
+    List<VoiceClip> findCompletedBefore(Instant cutoff, @Nullable MediaCursor after, int limit);
 
-    List<VoiceClip> findOldestComplete(@Nullable VoiceClipCursor after, int limit);
+    List<VoiceClip> findOldestComplete(@Nullable MediaCursor after, int limit);
 
     Set<String> findPreservedAmong(Collection<String> clipIds);
 

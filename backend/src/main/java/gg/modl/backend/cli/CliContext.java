@@ -3,8 +3,10 @@ package gg.modl.backend.cli;
 import gg.modl.backend.backup.ArchivedStorage;
 import gg.modl.backend.backup.BackupDiskSpace;
 import gg.modl.backend.backup.BackupFiles;
+import gg.modl.backend.backup.BackupFiles.NotRemoved;
 import gg.modl.backend.backup.BackupSeries;
 import gg.modl.backend.backup.BackupSeries.WrittenBackup;
+import gg.modl.backend.backup.RestoredDatabaseMarker;
 import gg.modl.backend.backup.StorageArchive;
 import gg.modl.backend.backup.StorageFolder;
 import gg.modl.backend.backup.UploadsRestoreMarker;
@@ -28,13 +30,14 @@ import java.io.PrintStream;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipOutputStream;
 
 record CliContext(CliSettings settings, PrintStream out, Clock clock) {
     private static final int SAFETY_BACKUPS_KEPT = 3;
     private static final SettingsCodec<StorageBackendSettings> STORAGE_BACKEND_CODEC =
-        SettingsCodec.of(StorageBackendSettings.class, () -> StorageBackendSettings.DEFAULTS);
+        SettingsCodec.withoutDefaults(StorageBackendSettings.class, () -> StorageBackendSettings.DEFAULTS);
 
     OfflineDatabase openConfiguredDatabase() {
         return OfflineDatabase.open(settings.database(), settings.dataDirectory());
@@ -65,10 +68,6 @@ record CliContext(CliSettings settings, PrintStream out, Clock clock) {
     }
 
     StorageBackendSettings storageBackend(BackupSource source) throws IOException {
-        Optional<StorageType> configured = settings.storage().configuredType();
-        if (configured.isPresent()) {
-            return StorageBackendSettings.managedBy(configured.get());
-        }
         if (!source.exists()) {
             return StorageBackendSettings.DEFAULTS;
         }
@@ -83,6 +82,10 @@ record CliContext(CliSettings settings, PrintStream out, Clock clock) {
 
     UploadsRestoreMarker uploadsRestoreMarker() {
         return new UploadsRestoreMarker(settings.dataDirectory().root());
+    }
+
+    RestoredDatabaseMarker restoredDatabaseMarker() {
+        return new RestoredDatabaseMarker(settings.dataDirectory().root());
     }
 
     StorageFolder localStorage() {
@@ -103,25 +106,29 @@ record CliContext(CliSettings settings, PrintStream out, Clock clock) {
         });
     }
 
-    void writeSafetyBackup(LockedDatabase database, String prefix) {
+    Optional<Path> writeSafetyBackup(LockedDatabase database, String prefix, Set<Path> protectedArchives) {
         try {
             if (database.target().holdsUnfinishedRestore()) {
                 out.println("The database holds an unfinished restore, so no new safety backup is written;"
                     + " the earlier safety backups are kept");
-                return;
+                return Optional.empty();
             }
             BackupSource source = database.source();
             if (!source.exists()) {
-                return;
+                return Optional.empty();
             }
             DatabaseBackup backup = backupOf(source);
             BackupSeries series = new BackupSeries(BackupFiles.inServerTime(settings.dataDirectory().backups(), clock), BackupDiskSpace.SYSTEM,
-                prefix, SAFETY_BACKUPS_KEPT);
+                prefix, SAFETY_BACKUPS_KEPT).protecting(protectedArchives);
             WrittenBackup written = backup.writeInto(series, backup.preferredKind());
             for (Path removed : written.removedToMakeRoom()) {
                 out.println("Removed the older safety backup " + removed + " to make room");
             }
             out.println("Saved the current data to " + written.archive() + " before changing it");
+            for (NotRemoved kept : written.notRemoved()) {
+                out.println(kept.description());
+            }
+            return Optional.of(written.archive());
         } catch (IOException | RuntimeException e) {
             throw new CliFailureException("The current database could not be saved first, so it was not changed ("
                 + FailureDescriptions.describe(e) + "). " + damagedDatabaseRemedy(), e);

@@ -9,9 +9,7 @@ import gg.modl.backend.settings.data.PunishmentDurationResolver;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.SeverityLevel;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
-import gg.modl.backend.settings.service.PunishmentTypeService;
 import java.util.List;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -19,48 +17,42 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class PunishmentDurationCalculator {
+    private static final String BAN = "ban";
+    private static final String MUTE = "mute";
+    private static final String KICK = "kick";
+    private static final String UNKNOWN = "unknown";
 
-    private final PunishmentTypeService punishmentTypeService;
     private final OffenderThresholdSettingsService thresholdSettingsService;
     private final PlayerStatusCalculator statusCalculator;
 
-    public record DurationResult(@Nullable Long duration, @Nullable OffenderLevel offenseLevel) {}
-
-    public DurationResult calculate(Server server, List<Punishment> existingPunishments, int typeOrdinal, @Nullable String severity,
-                                    @Nullable OffenderLevel selectedOffenseLevel) {
-        List<PunishmentType> types = punishmentTypeService.getPunishmentTypes(server);
-        PunishmentType punishmentType = types.stream()
-            .filter(t -> Objects.equals(t.getOrdinal(), typeOrdinal))
-            .findFirst()
-            .orElse(null);
-
-        if (punishmentType == null) {
-            return new DurationResult(null, null);
-        }
-
-        OffenderLevel offenseLevel = selectedOffenseLevel != null
-            ? selectedOffenseLevel
-            : offenseLevelFromHistory(server, punishmentType, existingPunishments);
-
-        String internalSeverity = SeverityLevel.normalize(severity);
-
-        DurationDetail durationDetail = PunishmentDurationResolver.resolveDetail(punishmentType, internalSeverity,
-            offenseLevel.storedName());
-
-        Long calculatedDuration = null;
-        if (durationDetail != null) {
-            long durationMs = durationDetail.toMilliseconds();
-            if (durationMs != 0) {
-                calculatedDuration = durationMs;
-            }
-        }
-
-        return new DurationResult(calculatedDuration, offenseLevel);
+    public record DerivedLength(@Nullable Long duration, boolean permanent, String kind, OffenderLevel offenseLevel) {
     }
 
-    private OffenderLevel offenseLevelFromHistory(Server server, PunishmentType type, List<Punishment> existingPunishments) {
+    public DerivedLength derive(PunishmentType type, @Nullable String severity, OffenderLevel level) {
+        if (type.restrictsIdentity()) {
+            return new DerivedLength(null, true, BAN, level);
+        }
+        if (type.isKick()) {
+            return new DerivedLength(null, false, KICK, level);
+        }
+        DurationDetail detail = PunishmentDurationResolver.resolveDetail(type, SeverityLevel.normalize(severity), level.storedName());
+        long millis = detail == null ? 0 : detail.toMilliseconds();
+        boolean permanent = millis < 0 || (millis == 0 && OffenseLevels.escalates(type));
+        return new DerivedLength(millis != 0 ? millis : null, permanent, kindOf(detail), level);
+    }
+
+    public OffenderLevel levelFromHistory(Server server, PunishmentType type, List<Punishment> existing) {
         OffenderThresholdSettings thresholds = thresholdSettingsService.getThresholdSettings(server);
-        PlayerStatusCalculator.PlayerStatus currentStatus = statusCalculator.calculateStatus(server, existingPunishments);
-        return OffenseLevels.fromHistory(thresholds, currentStatus, type);
+        return OffenseLevels.fromHistory(thresholds, statusCalculator.calculateStatus(server, existing), type);
+    }
+
+    private static String kindOf(@Nullable DurationDetail detail) {
+        if (detail == null) {
+            return UNKNOWN;
+        }
+        if (detail.isBan()) {
+            return BAN;
+        }
+        return detail.isMute() ? MUTE : KICK;
     }
 }

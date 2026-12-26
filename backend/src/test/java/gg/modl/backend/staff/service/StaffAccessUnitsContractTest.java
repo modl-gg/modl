@@ -1,24 +1,13 @@
 package gg.modl.backend.staff.service;
 
-import java.util.Locale;
-import java.util.stream.IntStream;
-import java.util.UUID;
-import java.util.ArrayList;
-import gg.modl.backend.auth.password.AccountPasswords;
-import gg.modl.backend.auth.repository.StaffCredentialRepository;
-import gg.modl.backend.auth.settings.SignInSettingsStub;
-import gg.modl.backend.staff.dto.request.AssignMinecraftPlayerRequest;
-import gg.modl.backend.role.data.Permission;
-import gg.modl.backend.player.repository.PlayerParts;
-import gg.modl.backend.player.data.UsernameEntry;
-import gg.modl.backend.player.data.Player;
-import gg.modl.backend.auth.link.PanelLoginToken;
-import static org.mockito.ArgumentMatchers.contains;
+import static gg.modl.backend.database.jooq.Tables.TICKET_ASSIGNEES;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -27,14 +16,24 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.auth.AccountOffboarding;
+import gg.modl.backend.auth.CredentialServices;
 import gg.modl.backend.auth.LoginLinkRevocation;
+import gg.modl.backend.auth.link.PanelLoginToken;
+import gg.modl.backend.auth.password.AccountPasswords;
+import gg.modl.backend.auth.password.PasswordHasher;
 import gg.modl.backend.auth.repository.AuthRepositories;
-import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.auth.repository.PanelSession;
+import gg.modl.backend.auth.repository.StaffCredentialRepository;
+import gg.modl.backend.auth.session.AuthMethod;
+import gg.modl.backend.auth.settings.SignInMethod;
+import gg.modl.backend.auth.settings.SignInSettings;
+import gg.modl.backend.auth.settings.SignInSettingsService;
+import gg.modl.backend.auth.settings.SignInSettingsStub;
 import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.email.EmailCapability;
 import gg.modl.backend.email.EmailService;
 import gg.modl.backend.email.ValidityPeriod;
+import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
@@ -42,30 +41,42 @@ import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeCodec;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.log.service.PanelActionAuditor;
-import gg.modl.backend.player.PlayerService;
+import gg.modl.backend.player.data.Player;
+import gg.modl.backend.player.data.UsernameEntry;
+import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.player.service.MuteRuleChangePublisher;
+import gg.modl.backend.player.service.PlayerService;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
+import gg.modl.backend.role.data.Permission;
 import gg.modl.backend.role.data.StaffRole;
 import gg.modl.backend.role.dto.request.ReorderRolesRequest;
 import gg.modl.backend.role.dto.request.RoleRequest;
 import gg.modl.backend.role.dto.response.RoleResponse;
 import gg.modl.backend.role.repository.JooqStaffRoleRepository;
 import gg.modl.backend.role.repository.StaffRoleRepository;
+import gg.modl.backend.role.service.EffectiveStaffRoles;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RankLocks;
-import gg.modl.backend.role.service.RoleErrors;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.role.service.RoleAuthorization.PerformerAuthority;
+import gg.modl.backend.role.service.RoleErrors;
 import gg.modl.backend.role.service.RoleService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.server.service.ServerTimestampService;
+import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.GeneralSettings;
 import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.backend.settings.repository.JooqSettingsRepository;
+import gg.modl.backend.settings.service.AIModerationSettingsService;
 import gg.modl.backend.settings.service.GeneralSettingsService;
+import gg.modl.backend.settings.service.PunishmentTypeCatalog;
+import gg.modl.backend.settings.service.PunishmentTypeEditor;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.data.Invitation;
 import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.staff.dto.request.AssignMinecraftPlayerRequest;
 import gg.modl.backend.staff.dto.request.InviteStaffRequest;
 import gg.modl.backend.staff.dto.response.InviteResultResponse;
 import gg.modl.backend.staff.repository.JooqInvitationRepository;
@@ -78,14 +89,24 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
+import gg.modl.backend.ticket.repository.JooqTicketRepository;
+import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.TicketPanelInvalidation;
+import gg.modl.proto.modl.v1.PanelResource;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 import org.jooq.DSLContext;
 import org.jooq.ExecuteListener;
 import org.jooq.impl.DSL;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.HttpStatus;
 
@@ -96,6 +117,7 @@ class StaffAccessUnitsContractTest {
     private static final String TOKEN = "invitation-token-0123456789";
     private static final String MINECRAFT_UUID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
     private static final String OTHER_MINECRAFT_UUID = "11111111-2222-3333-4444-555555555555";
+    private static final String MUST_BE_REISSUED = "This invitation role must be reissued by an administrator";
     private static final int CALLERS = 8;
     private static final PerformerAuthority OWNER = new PerformerAuthority(OWNER_EMAIL, null, true, true);
     private static final PerformerAuthority ADMIN = new PerformerAuthority("admin@example.com", "admin", false, true);
@@ -111,15 +133,16 @@ class StaffAccessUnitsContractTest {
             Fixture access = fixture(database);
             access.invite(EMAIL, "helper");
 
-            Staff joined = access.invitationService.acceptInvitation(server, TOKEN, null);
+            Staff joined = access.invitationService.acceptInvitation(server, TOKEN, null, " Nova ");
 
             assertThat(access.ports.staff().findByEmail(EMAIL)).contains(joined);
-            assertThat(joined.getUsername()).isEqualTo("helper");
+            assertThat(joined.getUsername()).isEqualTo("Nova");
             assertThat(joined.getRoleId()).isEqualTo("helper");
             assertThat(joined.getLanguage()).isEqualTo("de");
-            assertThat(access.ports.invitations().countActive(NOW)).isZero();
-            assertThat(access.ports.staff().countAll()).isEqualTo(1);
+            assertThat(access.ports.invitations().findActive(NOW)).isEmpty();
+            assertThat(access.ports.staff().findAll()).hasSize(1);
             verify(access.cache, times(1)).evict(server, EMAIL);
+            access.verifyStaffPanelsRefreshed(1);
             assertThat(access.audits.entries())
                 .containsExactly(new CommittedAudits.Entry(EMAIL, "Accepted a staff invitation and signed in"));
         }
@@ -133,7 +156,7 @@ class StaffAccessUnitsContractTest {
 
             List<Boolean> accepted = StaffPorts.simultaneously(CALLERS, caller -> {
                 try {
-                    access.invitationService.acceptInvitation(server, TOKEN, null);
+                    access.invitationService.acceptInvitation(server, TOKEN, null, null);
                     return true;
                 } catch (ValidationException alreadyUsed) {
                     return false;
@@ -141,7 +164,7 @@ class StaffAccessUnitsContractTest {
             });
 
             assertThat(accepted).containsOnlyOnce(true);
-            assertThat(access.ports.staff().countAll()).isEqualTo(1);
+            assertThat(access.ports.staff().findAll()).hasSize(1);
         }
     }
 
@@ -152,10 +175,10 @@ class StaffAccessUnitsContractTest {
             access.invite(EMAIL, "helper");
             when(access.generalSettings.getGeneralSettings(server)).thenThrow(new IllegalStateException("settings unavailable"));
 
-            assertThatThrownBy(() -> access.invitationService.acceptInvitation(server, TOKEN, null)).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> access.invitationService.acceptInvitation(server, TOKEN, null, null)).isInstanceOf(IllegalStateException.class);
 
-            assertThat(access.ports.invitations().countActive(NOW)).isEqualTo(1);
-            assertThat(access.ports.staff().countAll()).isZero();
+            assertThat(access.ports.invitations().findActive(NOW)).hasSize(1);
+            assertThat(access.ports.staff().findAll()).isEmpty();
             verify(access.cache, never()).evict(any(), anyString());
         }
     }
@@ -167,10 +190,10 @@ class StaffAccessUnitsContractTest {
             access.invite(EMAIL, "helper");
             access.ports.staff().insert(StaffPorts.member(EMAIL, "existing"));
 
-            assertThatThrownBy(() -> access.invitationService.acceptInvitation(server, TOKEN, null)).isInstanceOf(ConflictException.class);
+            assertThatThrownBy(() -> access.invitationService.acceptInvitation(server, TOKEN, null, null)).isInstanceOf(ConflictException.class);
 
-            assertThat(access.ports.invitations().countActive(NOW)).isZero();
-            assertThat(access.ports.staff().countAll()).isEqualTo(1);
+            assertThat(access.ports.invitations().findActive(NOW)).isEmpty();
+            assertThat(access.ports.staff().findAll()).hasSize(1);
         }
     }
 
@@ -180,10 +203,10 @@ class StaffAccessUnitsContractTest {
             Fixture access = fixture(database);
             access.invite(OWNER_EMAIL, "helper");
 
-            assertThatThrownBy(() -> access.invitationService.acceptInvitation(server, TOKEN, null)).isInstanceOf(ConflictException.class);
+            assertThatThrownBy(() -> access.invitationService.acceptInvitation(server, TOKEN, null, null)).isInstanceOf(ConflictException.class);
 
-            assertThat(access.ports.invitations().countActive(NOW)).isZero();
-            assertThat(access.ports.staff().countAll()).isZero();
+            assertThat(access.ports.invitations().findActive(NOW)).isEmpty();
+            assertThat(access.ports.staff().findAll()).isEmpty();
         }
     }
 
@@ -192,27 +215,163 @@ class StaffAccessUnitsContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Fixture access = fixture(database);
             access.invite(EMAIL, "deleted");
-            assertThatThrownBy(() -> access.invitationService.acceptInvitation(server, TOKEN, null)).isInstanceOf(ValidationException.class);
+            assertThatThrownBy(() -> access.invitationService.acceptInvitation(server, TOKEN, null, null)).isInstanceOf(ValidationException.class);
 
             access.invite(EMAIL, "super-admin");
-            assertThatThrownBy(() -> access.invitationService.acceptInvitation(server, TOKEN, null)).isInstanceOf(ForbiddenException.class);
+            assertThatThrownBy(() -> access.invitationService.acceptInvitation(server, TOKEN, null, null)).isInstanceOf(ForbiddenException.class);
 
-            assertThat(access.ports.invitations().countActive(NOW)).isZero();
-            assertThat(access.ports.staff().countAll()).isZero();
+            assertThat(access.ports.invitations().findActive(NOW)).isEmpty();
+            assertThat(access.ports.staff().findAll()).isEmpty();
         }
     }
 
     @SqlContractTest
-    void aGeneratedUsernameAvoidsCollisionsWithinTheColumnLimit(DialectTarget target) {
+    void anInviteeWithoutAChosenNameGetsANeutralOneThatSaysNothingAboutTheAddress(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Fixture access = fixture(database);
-            String localPart = "a".repeat(70);
+            access.invite("jane.doe@example.com", "helper");
+            assertThat(access.invitationService.acceptInvitation(server, TOKEN, null, null).getUsername()).isEqualTo("Staff");
+
+            access.invite(EMAIL, "helper");
+            assertThat(access.invitationService.acceptInvitation(server, TOKEN, null, null).getUsername()).isEqualTo("Staff_2");
+        }
+    }
+
+    @SqlContractTest
+    void aRefusedNameLeavesTheInvitationUsable(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            access.ports.staff().insert(StaffPorts.member("other@example.com", "Nova"));
+            access.invite(EMAIL, "helper");
+
+            assertThat(access.refusedName("nOVA")).isEqualTo(StaffUsernames.TAKEN_CODE);
+            assertThat(access.refusedName("Admin")).isEqualTo(ReservedStaffNames.RESERVED_CODE);
+            assertThat(access.refusedName("console")).isEqualTo(ReservedStaffNames.RESERVED_CODE);
+            assertThat(access.refusedName("bo\u200Bb")).isEqualTo(StaffUsernames.INVALID_CODE);
+            assertThat(access.refusedName("  ")).isEqualTo(StaffUsernames.INVALID_CODE);
+
+            assertThat(access.ports.staff().findByEmail(EMAIL)).isEmpty();
+            assertThat(access.invitationService.acceptInvitation(server, TOKEN, null, "Nova Two").getUsername()).isEqualTo("Nova Two");
+        }
+    }
+
+    @SqlContractTest
+    void aRestoredNameAvoidsCollisionsWithinTheColumnLimit(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
             access.ports.staff().insert(StaffPorts.member("other@example.com", "a".repeat(64)));
-            access.invite(localPart + "@example.com", "helper");
+            Staff sameName = StaffPorts.member(EMAIL, "a".repeat(64));
+            Staff unusableName = StaffPorts.member("jane.doe@example.com", " ");
 
-            Staff joined = access.invitationService.acceptInvitation(server, TOKEN, null);
+            access.importedAccounts.insertRestored(sameName);
+            access.importedAccounts.insertRestored(unusableName);
 
-            assertThat(joined.getUsername()).isEqualTo("a".repeat(62) + "_2");
+            assertThat(access.ports.staff().findByEmail(EMAIL)).get().extracting(Staff::getUsername).isEqualTo("a".repeat(62) + "_2");
+            assertThat(access.ports.staff().findByEmail("jane.doe@example.com")).get()
+                .extracting(Staff::getUsername).isEqualTo("Staff");
+        }
+    }
+
+    @SqlContractTest
+    void anInvitationIsGoodOnlyWhileItsSenderMayStillSendIt(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            Staff admin = access.admin();
+            Staff helper = StaffPorts.member("trainee@example.com", "trainee");
+            access.ports.staff().insert(helper);
+
+            access.inviteFrom(admin.getId(), "first@example.com", "moderator");
+            assertThat(access.invitationService.acceptInvitation(server, TOKEN, null, "First").getRoleId()).isEqualTo("moderator");
+
+            access.inviteFrom("removed-sender", EMAIL, "helper");
+            assertThat(access.refusedInvitation()).isEqualTo(MUST_BE_REISSUED);
+            access.inviteFrom(helper.getId(), EMAIL, "helper");
+            assertThat(access.refusedInvitation()).isEqualTo(MUST_BE_REISSUED);
+
+            access.setPermissions("admin", PermissionService.ADMIN_STAFF_MANAGE_MEMBERS);
+            access.inviteFrom(admin.getId(), EMAIL, "helper");
+            assertThat(access.refusedInvitation()).isEqualTo(MUST_BE_REISSUED);
+            access.setPermissions("helper");
+            access.setPermissions("admin", PermissionService.ADMIN_STAFF_MANAGE_ROLES);
+            access.inviteFrom(admin.getId(), EMAIL, "helper");
+            assertThat(access.refusedInvitation()).isEqualTo(MUST_BE_REISSUED);
+
+            assertThat(access.ports.staff().findByEmail(EMAIL)).isEmpty();
+            assertThat(access.ports.invitations().findActive(NOW)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void theOwnerCanInviteWithAndWithoutAStaffRecordAndTakeOverAnInvitation(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            access.invitationService.sendInvitations(server, new InviteStaffRequest("first@example.com", null, "Admin"), OWNER);
+            assertThat(access.ports.invitations().findActive(NOW)).singleElement().extracting(Invitation::getInvitedById).isNull();
+            assertThat(access.invitationService.acceptInvitation(server, TOKEN, null, "First").getRoleId()).isEqualTo("admin");
+
+            Staff owner = StaffPorts.member(OWNER_EMAIL, "TheOwner");
+            access.ports.staff().insert(owner);
+            Invitation orphaned = access.inviteFrom("removed-sender", EMAIL, "helper");
+            assertThat(access.invitationService.resendInvitation(server, orphaned.getId(), OWNER)).isPresent();
+            assertThat(access.ports.invitations().findById(orphaned.getId())).get()
+                .extracting(Invitation::getInvitedById).isEqualTo(owner.getId());
+            assertThat(access.invitationService.acceptInvitation(server, TOKEN, null, "Second").getRoleId()).isEqualTo("helper");
+        }
+    }
+
+    @SqlContractTest
+    void anInvitationNamesTheStaffMemberWhoSentIt(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            Staff admin = access.admin();
+
+            access.invitationService.sendInvitations(server, new InviteStaffRequest(EMAIL, null, "Helper"), ADMIN);
+
+            assertThat(access.ports.invitations().findActive(NOW)).singleElement()
+                .extracting(Invitation::getInvitedById).isEqualTo(admin.getId());
+        }
+    }
+
+    @SqlContractTest
+    void aPasswordInvitationStoresThePasswordTheMemberAndNothingTwice(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = passwordFixture(database);
+            access.invite(EMAIL, "helper");
+
+            Staff joined = access.invitationService.acceptInvitation(server, TOKEN, "correct horse battery", "Nova");
+
+            assertThat(access.ports.staff().findAll()).containsExactly(joined);
+            assertThat(access.passwords.findPasswordHash(EMAIL)).contains(CredentialServices.HASH_PREFIX + "correct horse battery");
+            assertThat(access.ports.invitations().findActive(NOW)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void anUnusablePasswordKeepsTheInvitationAndStoresNothing(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = passwordFixture(database);
+            access.invite(EMAIL, "helper");
+
+            for (String unusable : Arrays.asList(null, "", "too short")) {
+                assertThatThrownBy(() -> access.invitationService.acceptInvitation(server, TOKEN, unusable, "Nova"))
+                    .as("password %s", unusable).isInstanceOf(ValidationException.class);
+            }
+
+            assertThat(access.ports.invitations().findActive(NOW)).hasSize(1);
+            assertThat(access.ports.staff().findAll()).isEmpty();
+            assertThat(access.passwords.findEmails()).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void anUnknownInvitationIsRefusedBeforeThePasswordIsHashed(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture access = passwordFixture(database);
+
+            assertThatThrownBy(() -> access.invitationService.acceptInvitation(server, "another-token", "correct horse battery", "Nova"))
+                .isInstanceOf(ValidationException.class);
+
+            verify(access.passwordHasher, never()).hash(anyString());
         }
     }
 
@@ -225,8 +384,10 @@ class StaffAccessUnitsContractTest {
             InviteResultResponse first = access.invitationService.sendInvitations(server, request, OWNER);
 
             assertThat(first.success()).containsExactly(EMAIL);
+            access.verifyStaffPanelsRefreshed(1);
             assertThat(refusalOf(() -> access.invitationService.sendInvitations(server, request, OWNER)))
                 .isEqualTo(InvitationRefusal.ALREADY_PENDING);
+            access.verifyStaffPanelsRefreshed(1);
             assertThat(access.ports.invitations().findActive(NOW)).singleElement().satisfies(stored -> {
                 assertThat(stored.getTokenHash()).isEqualTo(access.codec.hash(TOKEN)).isNotEqualTo(TOKEN);
                 assertThat(stored.getExpiresAt()).isEqualTo(NOW.plusSeconds(86_400));
@@ -263,7 +424,7 @@ class StaffAccessUnitsContractTest {
                     assertThat(refused.getMachineCode()).isEqualTo("STAFF_INVITE_EMAIL_INVALID");
                     assertThat(refused.userMessage()).isEqualTo("A valid email address is required.");
                 });
-            assertThat(access.ports.invitations().countActive(NOW)).isZero();
+            assertThat(access.ports.invitations().findActive(NOW)).isEmpty();
             verify(access.emailService, never()).sendStaffInviteEmail(anyString(), any(), anyString(), any(), any(ValidityPeriod.class));
         }
     }
@@ -277,7 +438,7 @@ class StaffAccessUnitsContractTest {
             assertThatThrownBy(() -> access.invitationService.sendInvitations(server, new InviteStaffRequest(null, addresses, "Helper"), OWNER))
                 .isInstanceOf(ValidationException.class);
 
-            assertThat(access.ports.invitations().countActive(NOW)).isZero();
+            assertThat(access.ports.invitations().findActive(NOW)).isEmpty();
             verify(access.emailService, never()).sendStaffInviteEmail(anyString(), any(), anyString(), any(), any(ValidityPeriod.class));
         }
     }
@@ -295,7 +456,9 @@ class StaffAccessUnitsContractTest {
                 .isInstanceOf(ForbiddenException.class);
 
             assertThat(access.ports.invitations().findById(peer.getId())).contains(peer);
+            access.verifyStaffPanelsRefreshed(0);
             assertThat(access.staffService.deleteStaff(server, peer.getId(), OWNER)).isTrue();
+            access.verifyStaffPanelsRefreshed(1);
             assertThat(access.ports.invitations().findById(peer.getId())).isEmpty();
         }
     }
@@ -363,7 +526,7 @@ class StaffAccessUnitsContractTest {
             List<StaffRole> before = access.ports.roles().findAllOrdered();
 
             assertThat(access.roleService.deleteRole(server, "super-admin ", OWNER)).isFalse();
-            assertThat(access.roleService.updateRole(server, "super-admin ", new RoleRequest("Taken", "Taken", List.of()), OWNER))
+            assertThat(access.roleService.updateRole(server, "super-admin ", new RoleRequest("Taken", "Taken", List.of(), null), OWNER))
                 .isEmpty();
             assertThat(access.roleService.updateRolePermissions(server, "super-admin ", List.of(), OWNER)).isFalse();
             access.roleService.reorderRoles(server, new ReorderRolesRequest(
@@ -392,10 +555,10 @@ class StaffAccessUnitsContractTest {
     void seedingIsIdempotentAndKeepsEdits(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Fixture access = fixture(database);
-            access.roleService.updateRole(server, "helper", new RoleRequest("Trainee", "Edited", List.of("ticket.view.all")), OWNER);
+            access.roleService.updateRole(server, "helper", new RoleRequest("Trainee", "Edited", List.of("ticket.view.all"), null), OWNER);
             List<StaffRole> edited = access.ports.roles().findAllOrdered();
 
-            access.roleService.createDefaultRoles(server);
+            access.roleService.createDefaultRoles(server, DefaultPunishmentTypes.getAll());
 
             assertThat(access.ports.roles().findAllOrdered()).isEqualTo(edited);
         }
@@ -406,8 +569,8 @@ class StaffAccessUnitsContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Fixture access = fixture(database);
 
-            RoleResponse created = access.roleService.createRole(server, new RoleRequest("Builder", "", List.of("ticket.view.all")), OWNER);
-            access.roleService.updateRole(server, "helper", new RoleRequest("Helper", "", List.of("ticket.view.all")), OWNER);
+            RoleResponse created = access.roleService.createRole(server, new RoleRequest("Builder", "", List.of("ticket.view.all"), null), OWNER);
+            access.roleService.updateRole(server, "helper", new RoleRequest("Helper", "", List.of("ticket.view.all"), null), OWNER);
 
             assertThat(access.ports.roles().findById(created.id())).get().extracting(StaffRole::getDescription).isEqualTo("");
             assertThat(access.ports.roles().findById("helper")).get().extracting(StaffRole::getDescription).isEqualTo("");
@@ -421,8 +584,8 @@ class StaffAccessUnitsContractTest {
             assertThat(access.permissionService.hasPermission(server, "helper", "punishment.view")).isTrue();
 
             access.roleService.updateRole(server, "helper",
-                new RoleRequest("Helper", "No viewing", List.of("player.note", "player.warn")), OWNER);
-            access.roleService.createDefaultRoles(server);
+                new RoleRequest("Helper", "No viewing", List.of("player.note", "player.warn"), null), OWNER);
+            access.roleService.createDefaultRoles(server, DefaultPunishmentTypes.getAll());
 
             assertThat(access.ports.roles().findById("helper")).get().satisfies(helper ->
                 assertThat(helper.getPermissions()).containsExactlyInAnyOrder("player.note", "player.warn"));
@@ -430,10 +593,42 @@ class StaffAccessUnitsContractTest {
     }
 
     @SqlContractTest
+    void renamingARoleKeepsItsPermissions(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            List<String> permissions = access.ports.roles().findById("helper").orElseThrow().getPermissions();
+            assertThat(access.permissionService.hasPermission(server, "helper", "punishment.view")).isTrue();
+
+            access.roleService.updateRole(server, "helper", new RoleRequest("Trainee", "", permissions, null), OWNER);
+
+            assertThat(access.permissionService.resolveRoleName(server, "helper")).isEqualTo("Trainee");
+            assertThat(access.permissionService.hasPermission(server, "helper", "punishment.view")).isTrue();
+        }
+    }
+
+    @SqlContractTest
+    void theLastApplyPermissionOfARoleEndsWithItsPunishmentType(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            PunishmentTypeEditor types = access.storedPunishmentTypes(database);
+            int ordinal = types.createPunishmentType(server, OWNER_EMAIL,
+                PunishmentType.builder().name("Lag machines").category("Gameplay").build()).getOrdinal();
+            access.setPermissions("helper", PermissionService.punishmentApplyPermissionId(ordinal));
+            assertThat(access.permissionService.hasAnyPermissionWithPrefix(server, "helper", PermissionService.PUNISHMENT_APPLY_PREFIX))
+                .isTrue();
+
+            types.deletePunishmentType(server, OWNER_EMAIL, ordinal);
+
+            assertThat(access.permissionService.hasAnyPermissionWithPrefix(server, "helper", PermissionService.PUNISHMENT_APPLY_PREFIX))
+                .isFalse();
+        }
+    }
+
+    @SqlContractTest
     void applyPermissionsAreKeyedByOrdinalSoARenameChangesNoRole(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Fixture access = fixture(database);
-            access.grantToHelper("punishment.apply.20", "ticket.view.all");
+            access.setPermissions("helper", "punishment.apply.20", "ticket.view.all");
             List<StaffRole> before = access.ports.roles().findAllOrdered();
             when(access.punishmentTypes.getPunishmentTypes(server)).thenReturn(List.of(
                 PunishmentType.builder().name("Blacklist").ordinal(20).build(),
@@ -503,14 +698,101 @@ class StaffAccessUnitsContractTest {
     }
 
     @SqlContractTest
-    void invitedStaffNeverReceiveAReservedOrTheOwnersName(DialectTarget target) {
+    void aMinecraftAccountIsConfirmedOnlyByItsHolderOrTheOwner(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            access.admin();
+            access.moderator();
+            access.knownPlayer(MINECRAFT_UUID, "First");
+            access.knownPlayer(OTHER_MINECRAFT_UUID, "Second");
+            AssignMinecraftPlayerRequest first = new AssignMinecraftPlayerRequest(MINECRAFT_UUID, null);
+            AssignMinecraftPlayerRequest second = new AssignMinecraftPlayerRequest(OTHER_MINECRAFT_UUID, null);
+
+            access.minecraftStaffService.assignMinecraftPlayer(server, EMAIL, first, ADMIN);
+            assertThat(access.minecraftStaffService.isConfirmedAccountOf(server, EMAIL, MINECRAFT_UUID)).isFalse();
+
+            access.minecraftStaffService.linkOwnMinecraftAccount(server, EMAIL, MINECRAFT_UUID, "First");
+            assertThat(access.minecraftStaffService.isConfirmedAccountOf(server, EMAIL, MINECRAFT_UUID)).isTrue();
+            access.minecraftStaffService.assignMinecraftPlayer(server, EMAIL, first, ADMIN);
+            assertThat(access.minecraftStaffService.isConfirmedAccountOf(server, EMAIL, MINECRAFT_UUID)).isTrue();
+
+            access.minecraftStaffService.assignMinecraftPlayer(server, EMAIL, second, ADMIN);
+            assertThat(access.minecraftStaffService.isConfirmedAccountOf(server, EMAIL, MINECRAFT_UUID)).isFalse();
+            assertThat(access.minecraftStaffService.isConfirmedAccountOf(server, EMAIL, OTHER_MINECRAFT_UUID)).isFalse();
+
+            access.minecraftStaffService.assignMinecraftPlayer(server, EMAIL, second, OWNER);
+            assertThat(access.minecraftStaffService.isConfirmedAccountOf(server, EMAIL, OTHER_MINECRAFT_UUID)).isTrue();
+
+            access.minecraftStaffService.assignMinecraftPlayer(server, EMAIL, new AssignMinecraftPlayerRequest(null, null), OWNER);
+            assertThat(access.ports.staff().findByEmail(EMAIL)).get().extracting(Staff::isMinecraftLinkConfirmed).isEqualTo(false);
+        }
+    }
+
+    @SqlContractTest
+    void theOwnersOwnLinkIsConfirmedEvenWhenItCreatesTheirRecord(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Fixture access = fixture(database);
 
-            assertThat(access.staffService.createInvitedStaff(server, "admin@guild.example", "helper"))
-                .get().extracting(Staff::getUsername).isEqualTo("admin_2");
-            assertThat(access.staffService.createInvitedStaff(server, "console@guild.example", "helper"))
-                .get().extracting(Staff::getUsername).isEqualTo("console_2");
+            access.minecraftStaffService.linkOwnMinecraftAccount(server, OWNER_EMAIL, MINECRAFT_UUID, "OwnerMc");
+
+            assertThat(access.minecraftStaffService.isConfirmedAccountOf(server, OWNER_EMAIL, MINECRAFT_UUID)).isTrue();
+        }
+    }
+
+    @SqlContractTest
+    void aRenamedMemberKeepsTheirTicketsAndTheGameLearnsTheName(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            access.moderator();
+            StaffPorts.insertTicket(database, "T-1");
+            access.tickets.addAssignee("T-1", "original", NOW);
+
+            assertThat(access.profileService.updateProfile(server, EMAIL, null, "fr", null)).isPresent();
+            verify(access.timestamps, never()).updateStaffPermissionsTimestamp(any());
+            access.verifyStaffPanelsRefreshed(1);
+            assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, "Admin", null, null))
+                .isInstanceOf(ValidationException.class);
+            assertThat(access.assigneesOf("T-1")).containsExactly("original");
+
+            assertThat(access.profileService.updateProfile(server, EMAIL, "Nova", null, null)).isPresent();
+
+            assertThat(access.assigneesOf("T-1")).containsExactly("nova");
+            verify(access.timestamps, atLeastOnce()).updateStaffPermissionsTimestamp(server);
+            access.verifyStaffPanelsRefreshed(2);
+            verify(access.realtime, times(1)).invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS);
+        }
+    }
+
+    @SqlContractTest
+    void aRemovedMemberLeavesNoAssignedTickets(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            Staff moderator = access.moderator();
+            StaffPorts.insertTicket(database, "T-1");
+            access.tickets.addAssignee("T-1", "original", NOW);
+            access.tickets.addAssignee("T-1", "someone else", NOW);
+
+            assertThat(access.staffService.deleteStaff(server, moderator.getId(), OWNER)).isTrue();
+
+            assertThat(access.assigneesOf("T-1")).containsExactly("someone else");
+        }
+    }
+
+    @SqlContractTest
+    void aRoleChangeRefreshesOpenPanelsOnceFromThePanelAndFromTheGame(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            Staff moderator = access.moderator();
+            access.ports.staff().insert(StaffPorts.member("trainee@example.com", "trainee"));
+
+            assertThatThrownBy(() -> access.staffService.updateStaffRole(server, moderator.getId(), "Admin",
+                new PerformerAuthority("trainee@example.com", "helper", false, true))).isInstanceOf(ForbiddenException.class);
+            access.verifyStaffPanelsRefreshed(0);
+
+            access.staffService.updateStaffRole(server, moderator.getId(), "Admin", OWNER);
+            access.verifyStaffPanelsRefreshed(1);
+            assertThat(access.minecraftStaffService.updateMinecraftStaffRole(server, moderator.getId(), "Helper", OWNER)).isTrue();
+            access.verifyStaffPanelsRefreshed(2);
         }
     }
 
@@ -549,7 +831,7 @@ class StaffAccessUnitsContractTest {
             assertThatThrownBy(() -> access.profileService.updateProfile(server, OWNER_EMAIL, " system ", null, null))
                 .isInstanceOf(ValidationException.class);
             assertThat(access.profileService.updateProfile(server, "stranger@example.com", "Stranger", null, null)).isEmpty();
-            assertThat(access.ports.staff().countAll()).isEqualTo(1);
+            assertThat(access.ports.staff().findAll()).hasSize(1);
         }
     }
 
@@ -663,6 +945,24 @@ class StaffAccessUnitsContractTest {
     }
 
     @SqlContractTest
+    void aRemovalRacingARenameLeavesNoTicketOnEitherName(DialectTarget target) throws Exception {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture access = fixture(database);
+            Staff moderator = access.moderator();
+            StaffPorts.insertTicket(database, "T-1");
+            access.tickets.addAssignee("T-1", "original", NOW);
+
+            boolean removed = StaffPorts.whileUncommitted(database,
+                () -> access.profileService.updateProfile(server, EMAIL, "renamed", null, null),
+                () -> access.staffService.deleteStaff(server, moderator.getId(), OWNER));
+
+            assertThat(removed).isTrue();
+            assertThat(access.assigneesOf("T-1")).isEmpty();
+            assertThat(access.ports.staff().findById(moderator.getId())).isEmpty();
+        }
+    }
+
+    @SqlContractTest
     void aPerformerDemotedMidRequestCannotUseTheirOldRank(DialectTarget target) throws Exception {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             Fixture access = fixture(database);
@@ -737,7 +1037,7 @@ class StaffAccessUnitsContractTest {
                 () -> refusalOf(() -> access.invitationService.sendInvitations(server, request, ADMIN)));
 
             assertThat(refusal.status()).isEqualTo(HttpStatus.FORBIDDEN);
-            assertThat(access.ports.invitations().countActive(NOW)).isZero();
+            assertThat(access.ports.invitations().findActive(NOW)).isEmpty();
         }
     }
 
@@ -814,22 +1114,26 @@ class StaffAccessUnitsContractTest {
         StaffRoleRepository countedRoles =
             new JooqStaffRoleRepository(counted, database.unitOfWork(), database.insertIfAbsent(), database.dialect());
         StaffRepository countedStaff =
-            new JooqStaffRepository(counted, database.unitOfWork(), database.insertIfAbsent(), database.jsonColumns(),
-                database.dialect());
+            new JooqStaffRepository(counted, database.unitOfWork(), database.insertIfAbsent(), database.dialect());
+        PermissionService countedPermissions = new PermissionService(countedRoles, mock(PunishmentTypeService.class), countedStaff);
+        RoleAuthorization countedAuthorization = new RoleAuthorization(countedPermissions, countedStaff, access.cache);
         StaffService counting = new StaffService(
             new JooqInvitationRepository(counted, database.unitOfWork()),
             countedStaff,
-            new PermissionService(countedRoles, mock(PunishmentTypeService.class), countedStaff),
-            access.roleAuthorization,
+            countedPermissions,
+            countedAuthorization,
+            new EffectiveStaffRoles(countedPermissions, countedAuthorization),
             mock(RankLocks.class),
             mock(AccountOffboarding.class),
             access.generalSettings,
-            new StaffChanges(database.unitOfWork(), access.cache, mock(ServerTimestampService.class)),
+            access.tickets,
+            mock(TicketPanelInvalidation.class),
+            mock(StaffChanges.class),
             access.auditor,
             database.unitOfWork(),
             database.clock());
 
-        counting.getAllStaff(server);
+        counting.getStaffForPanel(server, OWNER);
         return statements.get();
     }
 
@@ -856,15 +1160,26 @@ class StaffAccessUnitsContractTest {
     }
 
     private Fixture fixture(SqlTestDatabase database) {
-        AuthRepositories auth = AuthRepositories.on(database);
-        return fixture(database, new AccountOffboarding(auth.sessions(), auth.credentials(), auth.challenges(), auth.authCodes(),
+        return fixture(database, offboarding(database, AuthRepositories.on(database)));
+    }
+
+    private Fixture passwordFixture(SqlTestDatabase database) {
+        return prepared(new Fixture(database, offboarding(database, AuthRepositories.on(database)),
+            SignInSettingsStub.with(new SignInSettings(SignInMethod.PASSWORD, false))));
+    }
+
+    private static AccountOffboarding offboarding(SqlTestDatabase database, AuthRepositories auth) {
+        return new AccountOffboarding(auth.sessions(), auth.credentials(), auth.challenges(), auth.authCodes(),
             auth.loginTokens(), auth.linkCodes(), auth.passwords(), auth.totp(), auth.resetTokens(), mock(MinecraftAccountAssignments.class),
-            database.unitOfWork(), database.clock()));
+            database.unitOfWork(), database.clock());
     }
 
     private Fixture fixture(SqlTestDatabase database, AccountOffboarding offboarding) {
-        Fixture fixture = new Fixture(database, offboarding);
-        fixture.roleService.createDefaultRoles(server);
+        return prepared(new Fixture(database, offboarding, SignInSettingsStub.emailCode()));
+    }
+
+    private Fixture prepared(Fixture fixture) {
+        fixture.roleService.createDefaultRoles(server, DefaultPunishmentTypes.getAll());
         when(fixture.punishmentTypes.getPunishmentTypes(server)).thenReturn(List.of(
             PunishmentType.builder().name("Old Name").ordinal(20).build(),
             PunishmentType.builder().name("New Name").ordinal(21).build()));
@@ -883,6 +1198,12 @@ class StaffAccessUnitsContractTest {
         private final EmailService emailService = mock(EmailService.class);
         private final PunishmentTypeService punishmentTypes = mock(PunishmentTypeService.class);
         private final PlayerRepository players = mock(PlayerRepository.class);
+        private final RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
+        private final ServerTimestampService timestamps = mock(ServerTimestampService.class);
+        private final PasswordHasher passwordHasher = mock(PasswordHasher.class);
+        private final DSLContext dsl;
+        private final StaffCredentialRepository passwords;
+        private final TicketRepository tickets;
         private final PermissionService permissionService;
         private final RoleAuthorization roleAuthorization;
         private final RoleService roleService;
@@ -890,33 +1211,42 @@ class StaffAccessUnitsContractTest {
         private final InvitationService invitationService;
         private final StaffProfileService profileService;
         private final MinecraftStaffService minecraftStaffService;
+        private final ImportedStaffAccounts importedAccounts;
 
-        private Fixture(SqlTestDatabase database, AccountOffboarding offboarding) {
+        private Fixture(SqlTestDatabase database, AccountOffboarding offboarding, SignInSettingsService signInSettings) {
+            dsl = database.dsl();
+            passwords = AuthRepositories.on(database).passwords();
+            tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(),
+                database.childRows(), database.jsonColumns());
+            when(passwordHasher.hash(anyString())).thenAnswer(call -> CredentialServices.HASH_PREFIX + call.getArgument(0));
             audits = CommittedAudits.in(database.unitOfWork());
             auditor = audits.auditor();
             ports = StaffPorts.on(database);
-            ServerTimestampService timestamps = mock(ServerTimestampService.class);
             permissionService = new PermissionService(ports.roles(), punishmentTypes, ports.staff());
             roleAuthorization = new RoleAuthorization(permissionService, ports.staff(), cache);
             RankLocks rankLocks = new RankLocks(ports.staff(), ports.roles());
             roleService = new RoleService(ports.roles(), ports.staff(), permissionService, roleAuthorization, rankLocks, timestamps,
                 mock(RealtimeEventPublisher.class), auditor, database.unitOfWork(), database.clock());
-            StaffChanges changes = new StaffChanges(database.unitOfWork(), cache, timestamps);
-            staffService = new StaffService(ports.invitations(), ports.staff(), permissionService, roleAuthorization, rankLocks, offboarding,
-                generalSettings, changes, auditor, database.unitOfWork(), database.clock());
+            StaffChanges changes = new StaffChanges(database.unitOfWork(), cache, timestamps, realtime);
+            EffectiveStaffRoles effectiveRoles = new EffectiveStaffRoles(permissionService, roleAuthorization);
+            TicketPanelInvalidation ticketPanels = new TicketPanelInvalidation(database.unitOfWork(), realtime);
+            staffService = new StaffService(ports.invitations(), ports.staff(), permissionService, roleAuthorization, effectiveRoles,
+                rankLocks, offboarding, generalSettings, tickets, ticketPanels, changes, auditor, database.unitOfWork(), database.clock());
             OwnerStaffRecords owners = new OwnerStaffRecords(ports.staff(), changes, database.clock());
-            profileService = new StaffProfileService(ports.staff(), owners, changes, database.unitOfWork(), database.clock());
+            profileService = new StaffProfileService(ports.staff(), owners, tickets, ticketPanels, changes, database.unitOfWork(),
+                database.clock());
+            importedAccounts = new ImportedStaffAccounts(ports.staff(), owners, database.clock());
             IdGenerator idGenerator = mock(IdGenerator.class);
             when(idGenerator.generateToken()).thenReturn(TOKEN);
             invitationService = new InvitationService(ports.staff(), ports.invitations(), staffService, emailService, idGenerator,
-                codec, mock(PublicUrls.class), mock(EmailCapability.class), permissionService, roleAuthorization, rankLocks, auditor,
-                mock(StaffCredentialRepository.class), mock(AccountPasswords.class), SignInSettingsStub.emailCode(),
+                codec, mock(PublicUrls.class), mock(EmailCapability.class), permissionService, roleAuthorization, rankLocks, changes, auditor,
+                passwords, new AccountPasswords(passwordHasher), signInSettings,
                 database.unitOfWork(), database.clock());
             MinecraftAccountAssignments assignments = new MinecraftAccountAssignments(ports.staff(), owners,
                 new LoginLinkRevocation(AuthRepositories.on(database).loginTokens(), database.unitOfWork()), changes,
                 auditor, database.clock());
             minecraftStaffService = new MinecraftStaffService(ports.staff(), players, mock(PunishmentRepository.class),
-                mock(PlayerService.class), permissionService, roleAuthorization, staffService, rankLocks, assignments,
+                mock(PlayerService.class), permissionService, roleAuthorization, effectiveRoles, staffService, rankLocks, assignments,
                 database.unitOfWork(), database.clock());
         }
 
@@ -942,16 +1272,61 @@ class StaffAccessUnitsContractTest {
             when(players.findByMinecraftUuid(minecraftUuid, PlayerParts.USERNAMES)).thenReturn(Optional.of(player));
         }
 
-        private void grantToHelper(String... permissions) {
-            StaffRole helper = ports.roles().findById("helper").orElseThrow();
-            helper.setPermissions(List.of(permissions));
-            ports.roles().save(helper);
+        private void setPermissions(String roleId, String... permissions) {
+            StaffRole role = ports.roles().findById(roleId).orElseThrow();
+            role.setPermissions(List.of(permissions));
+            ports.roles().save(role);
+            permissionService.evictPermissionCache();
+        }
+
+        private PunishmentTypeEditor storedPunishmentTypes(SqlTestDatabase database) {
+            PunishmentTypeCatalog catalog = new PunishmentTypeCatalog(
+                new JooqSettingsRepository(database.dsl(), database.insertIfAbsent(), database.upserts(), database.clock()),
+                database.unitOfWork(), database.jsonColumns(), database.clock());
+            when(punishmentTypes.getPunishmentTypes(any())).thenAnswer(call -> catalog.snapshot().types());
+            PunishmentTypeEditor editor = new PunishmentTypeEditor(catalog, timestamps, database.unitOfWork(),
+                mock(AIModerationSettingsService.class), mock(MuteRuleChangePublisher.class), permissionService, auditor);
+            editor.seedDefaultTypes(TestServers.server("Test", OWNER_EMAIL));
+            return editor;
+        }
+
+        private List<String> assigneesOf(String ticketId) {
+            return dsl.selectFrom(TICKET_ASSIGNEES)
+                .where(TICKET_ASSIGNEES.TICKET_ID.eq(ticketId))
+                .orderBy(TICKET_ASSIGNEES.ASSIGNEE)
+                .fetch(TICKET_ASSIGNEES.ASSIGNEE);
+        }
+
+        private void verifyStaffPanelsRefreshed(int times) {
+            verify(realtime, times(times)).invalidatePanel(any(), eq(PanelResource.PANEL_RESOURCE_STAFF));
+        }
+
+        private String refusedName(String username) {
+            return refused(username).getMachineCode();
+        }
+
+        private String refusedInvitation() {
+            return refused("Nova").getMessage();
+        }
+
+        private BaseApplicationException refused(String username) {
+            try {
+                invitationService.acceptInvitation(TestServers.server("Test", OWNER_EMAIL), TOKEN, null, username);
+            } catch (BaseApplicationException refused) {
+                return refused;
+            }
+            throw new AssertionError("The invitation was accepted");
         }
 
         private Invitation invite(String email, String roleId) {
+            return inviteFrom(null, email, roleId);
+        }
+
+        private Invitation inviteFrom(@Nullable String senderId, String email, String roleId) {
             Invitation invitation = Invitation.builder()
                 .email(email)
                 .roleId(roleId)
+                .invitedById(senderId)
                 .tokenHash(codec.hash(TOKEN))
                 .expiresAt(NOW.plusSeconds(3600))
                 .createdAt(NOW)

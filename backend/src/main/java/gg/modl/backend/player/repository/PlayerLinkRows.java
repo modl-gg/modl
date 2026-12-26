@@ -26,6 +26,7 @@ import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.impl.DSL;
+import org.jspecify.annotations.Nullable;
 
 final class PlayerLinkRows {
     private static final Comparator<PlayerLinksRecord> KEY_ORDER = Comparator
@@ -43,19 +44,28 @@ final class PlayerLinkRows {
         this.writer = writer;
     }
 
-    List<AddressShare> addressShares(String playerId) {
+    List<AddressShare> addressShares(String playerId, int sharedAccountLimit) {
         PlayerIps mine = PLAYER_IPS.as("m");
-        PlayerIps sharer = PLAYER_IPS.as("s");
-        Field<Integer> accounts = DSL.count(sharer.PLAYER_ID).as("accounts");
+        Field<String> beyondLimit = accountBeyond(mine.IP, null, sharedAccountLimit).as("beyond_limit");
         Field<String> vpn = AddressVpnStatus.of(mine.IS_PROXY).as("vpn");
-        return dsl.select(mine.IP, accounts, vpn)
+        return dsl.select(mine.IP, beyondLimit, vpn)
             .from(mine)
-            .join(sharer).on(sharer.IP.eq(mine.IP))
             .leftJoin(IP_LOOKUPS).on(AddressVpnStatus.lookupOf(mine.IP))
             .where(mine.PLAYER_ID.eq(playerId))
-            .groupBy(mine.IP, mine.IS_PROXY, IP_LOOKUPS.VPN)
             .orderBy(mine.IP)
-            .fetch(row -> new AddressShare(row.value1(), row.value2(), VpnStatus.fromStored(row.value3())));
+            .fetch(row -> new AddressShare(row.value1(), row.value2() != null, VpnStatus.fromStored(row.value3())));
+    }
+
+    static Field<String> accountBeyond(Field<String> ip, @Nullable String excludedPlayerId, int limit) {
+        PlayerIps sharer = PLAYER_IPS.as("sharer");
+        Condition counted = excludedPlayerId == null ? DSL.noCondition() : sharer.PLAYER_ID.ne(excludedPlayerId);
+        return DSL.field(DSL.select(sharer.PLAYER_ID)
+            .from(sharer)
+            .where(sharer.IP.eq(ip))
+            .and(counted)
+            .orderBy(sharer.PLAYER_ID)
+            .limit(1)
+            .offset(limit));
     }
 
     List<LinkCandidate> findLinkCandidates(String playerId, Collection<String> addresses, int limit) {

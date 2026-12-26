@@ -89,7 +89,7 @@ public class VoiceClipService {
             unitOfWork.write(() -> {
                 clips.insert(clip);
                 grant.flatMap(CaptureGrant::ticketToAttach)
-                    .ifPresent(ticketId -> ticketEvidence.linkRequestedCapture(ticketId, new MediaRef(MediaKind.VOICE, clip.id())));
+                    .ifPresent(ticketId -> ticketEvidence.linkRequestedCapture(server, ticketId, new MediaRef(MediaKind.VOICE, clip.id())));
             });
         } catch (RuntimeException e) {
             grant.ifPresent(captureGrants::restore);

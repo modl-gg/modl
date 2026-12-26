@@ -4,8 +4,8 @@ import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.status.StatusContributor;
 import gg.modl.backend.status.StatusFact;
 import gg.modl.backend.status.StatusItem;
-import gg.modl.backend.status.StatusSection;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -15,8 +15,8 @@ public class DatabaseStatusFacts implements StatusContributor {
     private final DatabaseDialect dialect;
 
     @Override
-    public StatusSection section() {
-        return StatusSection.DATABASE;
+    public Set<StatusItem> items() {
+        return Set.of(StatusItem.DATABASE_TYPE);
     }
 
     @Override

@@ -175,7 +175,7 @@ class InstanceLockTest {
                                                         AdvisoryInstanceLock.Timing timing) {
         ConnectionTracker tracker = new ConnectionTracker();
         return AdvisoryInstanceLock.acquire(database.dialect(), ExternalDatabaseConnections.lockConnections(database, tracker),
-            fence, notice, releaseFor(tracker), timing);
+            fence, notice, releaseFor(tracker), timing, LockSessionCheck.NONE);
     }
 
     private static LockRelease releaseFor(ConnectionTracker tracker) {

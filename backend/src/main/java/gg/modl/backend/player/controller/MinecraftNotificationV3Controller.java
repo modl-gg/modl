@@ -32,13 +32,7 @@ public class MinecraftNotificationV3Controller {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        minecraftPlayerService.acknowledgeNotifications(
-            server,
-            request.getPlayerUuid(),
-            request.getNotificationIdsList(),
-            request.getAcknowledgedAt().isEmpty() ? null : request.getAcknowledgedAt()
-        );
-
+        minecraftPlayerService.acknowledgeNotifications(server, request.getPlayerUuid(), request.getNotificationIdsList());
         return ResponseEntity.ok(MinecraftPlayerProtoMapper.toSimpleResponse(true));
     }
 }

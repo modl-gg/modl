@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.database.ExpiredRowSweeper;
 import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.service.EvidenceUploadTokenService;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
@@ -28,8 +29,8 @@ class EvidenceUploadTokenRepositoryContractTest {
     void aTokenRoundTripsAndStaysUntilItIsDeleted(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
             EvidenceUploadTokenRepository tokens = new JooqEvidenceUploadTokenRepository(database.dsl(), database.unitOfWork());
-            EvidenceUploadToken named = new EvidenceUploadToken(HASH, "PUN12345", PLAYER, "Mød", NOW, NOW.plusSeconds(1800));
-            EvidenceUploadToken unnamed = new EvidenceUploadToken("cd".repeat(32), "PUN12345", PLAYER, null, NOW, NOW);
+            EvidenceUploadToken named = new EvidenceUploadToken(HASH, "PUN12345", PLAYER, "Mød", null, NOW, NOW.plusSeconds(1800));
+            EvidenceUploadToken unnamed = new EvidenceUploadToken("cd".repeat(32), "PUN12345", PLAYER, null, "staff-1", NOW, NOW);
             tokens.insert(named);
             tokens.insert(unnamed);
 
@@ -51,7 +52,7 @@ class EvidenceUploadTokenRepositoryContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
             EvidenceUploadTokenRepository tokens = new JooqEvidenceUploadTokenRepository(database.dsl(), database.unitOfWork());
             String widest = "h".repeat(TextLimits.limit(EVIDENCE_UPLOAD_TOKENS.TOKEN_HASH));
-            EvidenceUploadToken token = new EvidenceUploadToken(widest, "PUN12345", PLAYER, null, NOW, NOW);
+            EvidenceUploadToken token = new EvidenceUploadToken(widest, "PUN12345", PLAYER, null, null, NOW, NOW);
             tokens.insert(token);
 
             assertThat(tokens.findByTokenHash(widest + "x")).isEmpty();
@@ -62,13 +63,29 @@ class EvidenceUploadTokenRepositoryContractTest {
     }
 
     @SqlContractTest
+    void aTokenWithoutAnyIssuerIsShownAsUnknownAndAStaffTokenKeepsOnlyTheId(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
+            EvidenceUploadTokenService service = new EvidenceUploadTokenService(
+                new JooqEvidenceUploadTokenRepository(database.dsl(), database.unitOfWork()), database.clock());
+            Server server = TestServers.server("server", "admin@example.com");
+
+            assertThat(service.validateToken(service.createToken(server, "PUN12345", PLAYER, null, null)))
+                .returns("Unknown", EvidenceUploadTokenService.UploadToken::issuerName)
+                .returns(null, EvidenceUploadTokenService.UploadToken::issuerId);
+            assertThat(service.validateToken(service.createToken(server, "PUN12345", PLAYER, null, "staff-1")))
+                .returns(null, EvidenceUploadTokenService.UploadToken::issuerName)
+                .returns("staff-1", EvidenceUploadTokenService.UploadToken::issuerId);
+        }
+    }
+
+    @SqlContractTest
     void theServiceStoresOnlyTheHashAndAnExpiredTokenIsInvalidAndSwept(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
             EvidenceUploadTokenService service = new EvidenceUploadTokenService(
                 new JooqEvidenceUploadTokenRepository(database.dsl(), database.unitOfWork()), database.clock());
 
             String token = service.createToken(
-                TestServers.server("server", "admin@example.com"), "PUN12345", PLAYER, "Moderator");
+                TestServers.server("server", "admin@example.com"), "PUN12345", PLAYER, "Moderator", null);
 
             assertThat(database.dsl().select(EVIDENCE_UPLOAD_TOKENS.TOKEN_HASH).from(EVIDENCE_UPLOAD_TOKENS)
                 .fetchSingle(EVIDENCE_UPLOAD_TOKENS.TOKEN_HASH)).isNotEqualTo(token).hasSize(64);

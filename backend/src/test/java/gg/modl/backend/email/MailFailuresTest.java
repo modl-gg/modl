@@ -50,6 +50,25 @@ class MailFailuresTest {
         assertThat(MailFailures.detail(new MailSendException("y".repeat(1000)))).hasSize(300);
     }
 
+    @Test
+    void theRecipientIsMaskedWhereverTheServerRepeatsIt() {
+        EmailMessage message = new EmailMessage("steve+a@example.com", "Login", "<p>123456</p>", "Login code");
+        SendFailedException refused = new SendFailedException("550 <Steve+A@example.com>: no mailbox steve+a@example.com here");
+
+        assertThat(MailFailures.detailFor(refused, message))
+            .isEqualTo("550 <s***@example.com>: no mailbox s***@example.com here");
+        assertThat(MailFailures.detail(refused)).contains("Steve+A@example.com");
+    }
+
+    @Test
+    void aRecipientAtTheCutIsMaskedBeforeTheDetailIsShortened() {
+        EmailMessage message = new EmailMessage("steve@example.com", "Login", "<p>123456</p>", "Login code");
+
+        String detail = MailFailures.detailFor(new MailSendException("y".repeat(290) + " steve@example.com"), message);
+
+        assertThat(detail).hasSize(300).doesNotContain("steve");
+    }
+
     private static MailDeliveryOutcome outcome(Exception failure) {
         return MailFailures.classify(failure, () -> MailDeliveryOutcome.REJECTED).outcome();
     }

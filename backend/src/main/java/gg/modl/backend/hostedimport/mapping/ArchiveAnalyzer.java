@@ -16,18 +16,17 @@ import gg.modl.backend.hostedimport.storage.ImportedKeyPlan;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.redaction.CredentialCommandRedactor;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
@@ -38,7 +37,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 public final class ArchiveAnalyzer {
     private static final JsonMapper PLAIN_JSON = JsonMapper.builder().build();
-    private static final Set<String> ENFORCING = Set.of("BAN", "MUTE");
+    private static final Set<ArchiveCollection> WITHOUT_AGES = Set.copyOf(EnumSet.complementOf(EnumSet.of(ArchiveCollection.CHAT_LOGS,
+        ArchiveCollection.COMMAND_LOGS, ArchiveCollection.LOGS, ArchiveCollection.REPLAYS)));
     private static final Comparator<ArchiveDocument> SETTINGS_PRECEDENCE = Comparator
         .comparing((ArchiveDocument document) -> Objects.requireNonNullElse(document.longValue("version"), Long.MIN_VALUE))
         .thenComparing(document -> Objects.requireNonNullElse(document.instant("updatedAt"), Instant.MIN))
@@ -59,7 +59,6 @@ public final class ArchiveAnalyzer {
     private final SourcePlayerIndex sourcePlayers = new SourcePlayerIndex();
     private final PunishmentKeepers keepers = new PunishmentKeepers();
     private final Set<Integer> referencedOrdinals = new TreeSet<>();
-    private final Map<Integer, Long> enforcedByOrdinal = new TreeMap<>();
     private final List<String> ticketIds = new ArrayList<>();
     private final Map<String, ArchiveIndex.StorageFileRecord> storageFiles = new HashMap<>();
     private final AgeHistogram chatAges;
@@ -107,12 +106,12 @@ public final class ArchiveAnalyzer {
         ImportedKeyPlan keyPlan = ImportedKeyPlan.of(manifest, issues);
         return new ArchiveIndex(manifest, server, Map.copyOf(settings), List.copyOf(roles), List.copyOf(staff),
             List.copyOf(categories), List.copyOf(cards), articleCount,
-            sourcePlayers, keepers, Set.copyOf(referencedOrdinals), Map.copyOf(enforcedByOrdinal),
+            sourcePlayers, keepers, Set.copyOf(referencedOrdinals),
             List.copyOf(ticketIds), Map.copyOf(storageFiles), keyPlan,
             new ArchiveIndex.RetentionFacts(chatAges, commandAges, auditAges, replayAges, ipEntriesBeyondCutoff,
                 bytesOf(ArchiveCollection.CHAT_LOGS), bytesOf(ArchiveCollection.COMMAND_LOGS), bytesOf(ArchiveCollection.LOGS),
-                bytesOf(ArchiveCollection.REPLAYS)),
-            issues.tally(), now);
+                bytesOf(ArchiveCollection.REPLAYS), bytesOf(WITHOUT_AGES)),
+            issues.tally());
     }
 
     private void verifyEntrySet() {
@@ -151,14 +150,12 @@ public final class ArchiveAnalyzer {
         try (VerifiedEntryStream stream = archive.open(record.path(), record.size(), record.sha256())) {
             try {
                 readDocuments(collection, record, new NdjsonLines(stream));
-            } catch (ImportFailure | UncheckedIOException expected) {
+            } catch (ImportFailure expected) {
                 throw expected;
             } catch (RuntimeException unexpected) {
                 throw stream.integrityFailureOr(unexpected);
             }
         } catch (IOException e) {
-            throw new ImportFailure(ImportReason.ARCHIVE_DAMAGED, e);
-        } catch (UncheckedIOException e) {
             throw new ImportFailure(ImportReason.ARCHIVE_DAMAGED, e);
         }
     }
@@ -176,10 +173,6 @@ public final class ArchiveAnalyzer {
         if (lines.lineNumber() != record.documents()) {
             throw new ImportFailure(ImportReason.ARCHIVE_CHECKSUM);
         }
-    }
-
-    private static boolean isEnforcing(@Nullable String category) {
-        return category != null && ENFORCING.contains(category);
     }
 
     private void readDocument(ArchiveCollection collection, String name, NdjsonLines lines) {
@@ -272,13 +265,8 @@ public final class ArchiveAnalyzer {
         ArchiveDocument data = punishment.document("data").orElse(null);
         if (data == null) {
             issues.report(IssueCode.PUNISHMENT_WITHOUT_DATA, Objects.requireNonNullElse(id, ""));
-        } else {
-            if (ordinal != null && isEnforcing(data.string("enforcementCategory"))) {
-                enforcedByOrdinal.merge(ordinal, 1L, Long::sum);
-            }
-            if (data.bool("wipeAfterExpiry") && !data.bool("statWipeCompleted")) {
-                issues.report(IssueCode.STAT_WIPE_PENDING, Objects.requireNonNullElse(id, ""));
-            }
+        } else if (data.bool("wipeAfterExpiry") && !data.bool("statWipeCompleted")) {
+            issues.report(IssueCode.STAT_WIPE_PENDING, Objects.requireNonNullElse(id, ""));
         }
         boolean rolledBack = punishment.documents("modifications").stream()
             .anyMatch(modification -> PunishmentModificationType.fromName(modification.string("type")) == PunishmentModificationType.ROLLBACK);
@@ -335,8 +323,12 @@ public final class ArchiveAnalyzer {
     }
 
     private long bytesOf(ArchiveCollection collection) {
+        return bytesOf(Set.of(collection));
+    }
+
+    private long bytesOf(Set<ArchiveCollection> collections) {
         return manifest.collections().stream()
-            .filter(record -> record.name().equals(collection.archiveName()))
+            .filter(record -> ArchiveCollection.fromArchiveName(record.name()).filter(collections::contains).isPresent())
             .mapToLong(ArchiveManifest.CollectionRecord::size)
             .sum();
     }

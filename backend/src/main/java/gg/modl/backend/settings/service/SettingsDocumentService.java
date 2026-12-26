@@ -4,6 +4,7 @@ import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.JsonColumns;
 import gg.modl.backend.database.StaleClientVersionException;
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.repository.SettingsRepository;
 import gg.modl.backend.settings.repository.SettingsRow;
 import java.time.Instant;
@@ -44,12 +45,13 @@ public class SettingsDocumentService {
     private RawSettingsState writeExpecting(String type, long clientVersion, UnaryOperator<Map<String, Object>> change,
                                             UnchangedDocument unchanged) {
         return unitOfWork.write(() -> {
-            RawSettingsState current = getRawState(type);
-            if (current.version() != clientVersion) {
-                throw stale(current.version());
-            }
+            RawSettingsState current = requireVersion(getRawState(type), clientVersion);
             return write(type, readable(type, current), change, unchanged).orElseThrow(() -> stale(getRawState(type).version()));
         });
+    }
+
+    public void requireVersion(SettingsType type, long clientVersion) {
+        requireVersion(getRawState(type.id()), clientVersion);
     }
 
     <T> T inOneUnit(Supplier<T> writes) {
@@ -94,6 +96,13 @@ public class SettingsDocumentService {
             throw new UnreadableSettingsException(type);
         }
         return state;
+    }
+
+    private static RawSettingsState requireVersion(RawSettingsState current, long clientVersion) {
+        if (current.version() != clientVersion) {
+            throw stale(current.version());
+        }
+        return current;
     }
 
     private static StaleClientVersionException stale(long currentVersion) {

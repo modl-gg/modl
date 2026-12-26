@@ -6,8 +6,8 @@ import com.google.protobuf.Descriptors.FieldDescriptor;
 import gg.modl.backend.voice.VoiceTestClips;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
+import gg.modl.backend.voice.service.VoiceArchives.ReducedArchive;
 import gg.modl.backend.voice.service.VoiceArchives.RewrittenArchive;
-import gg.modl.proto.modl.v1.MutedAttempt;
 import gg.modl.proto.modl.v1.VoiceAudience;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.proto.modl.v1.VoicePlugin;
@@ -17,6 +17,7 @@ import gg.modl.voice.format.ScannedVoiceClip;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -25,7 +26,7 @@ import org.junit.jupiter.api.Test;
 class VoiceArchivesTest {
     private static final Set<String> PUBLIC_MANIFEST_FIELDS = Set.of("format_version", "clip_started_at_ms", "duration_ms",
         "sample_rate", "target_uuid", "reason", "voice_plugin", "tracks");
-    private static final Set<String> WITHHELD_MANIFEST_FIELDS = Set.of("server_name", "mc_version", "audience", "muted_attempts");
+    private static final Set<String> WITHHELD_MANIFEST_FIELDS = Set.of("server_name", "mc_version", "audience");
     private static final Set<String> PUBLIC_TRACK_FIELDS = Set.of("index", "speaker_uuid", "speaker_name", "role", "channels",
         "packet_count", "speech_ms", "first_packet_ms", "last_packet_ms", "spans");
     private static final Set<String> PUBLIC_PLUGIN_FIELDS = Set.of("kind");
@@ -33,13 +34,12 @@ class VoiceArchivesTest {
 
     @Test
     void theTargetOnlyArchiveKeepsOnlyTheTargetTrack() throws IOException {
-        RewrittenArchive reduced = VoiceArchives.targetOnly(VoiceTestClips.threeSpeakers());
+        RewrittenArchive reduced = VoiceArchives.targetOnly(VoiceTestClips.threeSpeakers()).orElseThrow().archive();
 
         VoiceClipManifest manifest = VoiceArchives.scan(reduced.archive()).manifest();
         assertThat(manifest.getTracksList()).singleElement()
             .satisfies(track -> assertThat(track.getSpeakerUuid()).isEqualTo(VoiceTestClips.TARGET));
         assertThat(manifest.getAudienceCount()).isZero();
-        assertThat(manifest.getMutedAttemptsCount()).isZero();
         assertThat(reduced.sha256()).isEqualTo(VoiceArchives.sha256(reduced.archive()));
         assertThat(reduced.speakers()).extracting(VoiceClipSpeaker::role).containsExactly(VoiceSpeakerRole.TARGET);
     }
@@ -49,7 +49,7 @@ class VoiceArchivesTest {
         byte[] source = VoiceTestClips.threeSpeakers();
         ScannedVoiceClip original = VoiceArchives.scan(source);
 
-        RewrittenArchive rewritten = VoiceArchives.without(source, VoiceTestClips.REPORTER).orElseThrow();
+        RewrittenArchive rewritten = VoiceArchives.without(source, VoiceTestClips.REPORTER).orElseThrow().archive();
 
         ScannedVoiceClip scanned = VoiceArchives.scan(rewritten.archive());
         VoiceClipManifest manifest = scanned.manifest();
@@ -61,7 +61,6 @@ class VoiceArchivesTest {
             assertThat(sample.getListenerTracks()).isEqualTo(0b001);
             assertThat(sample.getOutsideListeners()).isEqualTo(2);
         });
-        assertThat(manifest.getMutedAttemptsList()).extracting(MutedAttempt::getSpeakerIndex).containsExactly(1);
         assertThat(trackBytes(source, original, 2)).isEqualTo(trackBytes(rewritten.archive(), scanned, 1));
         assertThat(rewritten.speakers()).extracting(VoiceClipSpeaker::speakerUuid)
             .containsExactly(VoiceTestClips.TARGET, VoiceTestClips.BYSTANDER);
@@ -78,11 +77,60 @@ class VoiceArchivesTest {
     @Test
     void severalSpeakersAreRemovedInOneRewriteAndTheTargetIsAlwaysKept() throws IOException {
         RewrittenArchive rewritten = VoiceArchives.withoutAny(VoiceTestClips.threeSpeakers(),
-            Set.of(VoiceTestClips.TARGET, VoiceTestClips.REPORTER, VoiceTestClips.BYSTANDER)).orElseThrow();
+            Set.of(VoiceTestClips.TARGET, VoiceTestClips.REPORTER, VoiceTestClips.BYSTANDER)).orElseThrow().archive();
 
         assertThat(VoiceArchives.scan(rewritten.archive()).manifest().getTracksList()).extracting(VoiceTrack::getSpeakerUuid)
             .containsExactly(VoiceTestClips.TARGET);
         assertThat(VoiceArchives.withoutAny(VoiceTestClips.threeSpeakers(), Set.of())).isEmpty();
+    }
+
+    @Test
+    void bothTracksOfATargetAreKeptAndNobodyElseIs() throws IOException {
+        byte[] source = VoiceTestClips.targetInMonoAndStereo();
+        ScannedVoiceClip original = VoiceArchives.scan(source);
+
+        ReducedArchive reduced = VoiceArchives.targetOnly(source).orElseThrow();
+        RewrittenArchive shared = VoiceArchives.publicShare(source);
+
+        assertThat(reduced.remap()).isEqualTo(new TrackRemap(Map.of(0, 0, 2, 1), Set.of(1)));
+        for (byte[] archive : List.of(reduced.archive().archive(), shared.archive())) {
+            ScannedVoiceClip scanned = VoiceArchives.scan(archive);
+            assertThat(scanned.manifest().getTracksList()).extracting(VoiceTrack::getSpeakerUuid)
+                .containsExactly(VoiceTestClips.TARGET, VoiceTestClips.TARGET);
+            assertThat(scanned.manifest().getTracksList()).extracting(VoiceTrack::getIndex).containsExactly(0, 1);
+            assertThat(scanned.manifest().getTracksList()).extracting(VoiceTrack::getChannels).containsExactly(1, 2);
+            assertThat(trackBytes(archive, scanned, 0)).isEqualTo(trackBytes(source, original, 0));
+            assertThat(trackBytes(archive, scanned, 1)).isEqualTo(trackBytes(source, original, 2));
+        }
+    }
+
+    @Test
+    void aPurgeOfTheTargetsUuidKeepsBothOfItsTracks() throws IOException {
+        assertThat(VoiceArchives.withoutAny(VoiceTestClips.targetInMonoAndStereo(), Set.of(VoiceTestClips.TARGET))).isEmpty();
+    }
+
+    @Test
+    void anArchiveThatHoldsOnlyTheTargetIsNotReduced() throws IOException {
+        byte[] targetOnly = VoiceArchives.targetOnly(VoiceTestClips.targetInMonoAndStereo()).orElseThrow().archive().archive();
+
+        assertThat(VoiceArchives.targetOnly(targetOnly)).isEmpty();
+        assertThat(VoiceArchives.targetOnly(VoiceTestClips.staffTargetOnly())).isEmpty();
+    }
+
+    @Test
+    void eachTrackOfASpeakerWithTwoIsMovedToItsOwnNewIndex() throws IOException {
+        assertThat(VoiceArchives.without(VoiceTestClips.bystanderInMonoAndStereo(), VoiceTestClips.REPORTER).orElseThrow().remap())
+            .isEqualTo(new TrackRemap(Map.of(0, 0, 2, 1, 3, 2), Set.of(1)));
+    }
+
+    @Test
+    void whatAnOlderPluginWroteBesideTheKnownFieldsDoesNotSurviveARewrite() throws IOException {
+        byte[] source = VoiceTestClips.withUnknownField(VoiceTestClips.threeSpeakers());
+
+        RewrittenArchive reduced = VoiceArchives.targetOnly(source).orElseThrow().archive();
+
+        assertThat(VoiceArchives.scan(source).manifest().getUnknownFields().asMap()).isNotEmpty();
+        assertThat(VoiceArchives.scan(reduced.archive()).manifest().getUnknownFields().asMap()).isEmpty();
     }
 
     @Test

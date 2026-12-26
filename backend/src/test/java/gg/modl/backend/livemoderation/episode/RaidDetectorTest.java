@@ -99,11 +99,57 @@ class RaidDetectorTest {
             detector.flagged("lobby", "p" + player, START, 40, POLICY);
         }
 
-        assertThat(detector.collapse("lobby", "p0", List.of(), false, START)).isEqualTo(RaidDetector.Collapse.FIRST);
+        assertThat(detector.collapse("lobby", "p0", List.of(), false, START)).isEqualTo(RaidDetector.Collapse.LEAD);
+        assertThat(detector.collapse("lobby", "p1", List.of(), false, START.plusSeconds(5))).isEqualTo(RaidDetector.Collapse.WAITING);
+        detector.settled("lobby", "p0", true);
         assertThat(detector.collapse("lobby", "p1", List.of(), false, START.plusSeconds(5))).isEqualTo(RaidDetector.Collapse.COLLAPSED);
         assertThat(detector.collapse("hub", "p1", List.of(), false, START)).isEqualTo(RaidDetector.Collapse.NONE);
         assertThat(detector.collapse("lobby", "p1", List.of(), false, START.plus(RaidDetector.RAID_HOLD)))
             .isEqualTo(RaidDetector.Collapse.NONE);
+    }
+
+    @Test
+    void aLeadWithoutATicketFreesTheRaidForTheNextPlayerUpToThreeTimes() {
+        startRaid();
+        for (int lead = 0; lead < RaidDetector.MAX_LEADS; lead++) {
+            assertThat(detector.collapse("lobby", "p" + lead, List.of(), false, START)).isEqualTo(RaidDetector.Collapse.LEAD);
+            detector.settled("lobby", "p" + lead, false);
+        }
+
+        assertThat(detector.collapse("lobby", "p3", List.of(), false, START)).isEqualTo(RaidDetector.Collapse.COLLAPSED);
+    }
+
+    @Test
+    void onlyTheLeadOfTheActiveRaidSettlesIt() {
+        startRaid();
+        assertThat(detector.collapse("lobby", "p0", List.of(), false, START)).isEqualTo(RaidDetector.Collapse.LEAD);
+        detector.settled("lobby", "p1", true);
+        assertThat(detector.collapse("lobby", "p1", List.of(), false, START)).isEqualTo(RaidDetector.Collapse.WAITING);
+
+        detector.clear();
+        startRaid();
+        detector.settled("lobby", "p0", true);
+        assertThat(detector.collapse("lobby", "p1", List.of(), false, START)).isEqualTo(RaidDetector.Collapse.LEAD);
+    }
+
+    @Test
+    void aPlayerWhoJoinsWhileTheShareIsMetBelongsToTheRaidWithoutExtendingIt() {
+        startRaid();
+
+        assertThat(detector.flagged("lobby", "late", START.plusSeconds(30), 40, POLICY)).isEmpty();
+
+        assertThat(detector.collapse("lobby", "late", List.of(), false, START.plusSeconds(31))).isEqualTo(RaidDetector.Collapse.LEAD);
+        assertThat(detector.inRaid("lobby", START.plus(RaidDetector.RAID_HOLD))).isFalse();
+    }
+
+    @Test
+    void aPlayerFlaggedAfterTheShareFellIsOutsideTheRaid() {
+        startRaid();
+        Instant quiet = START.plusSeconds(POLICY.flaggedWindowSeconds() + 1L);
+
+        assertThat(detector.flagged("lobby", "late", quiet, 40, POLICY)).isEmpty();
+
+        assertThat(detector.collapse("lobby", "late", List.of(), false, quiet)).isEqualTo(RaidDetector.Collapse.NONE);
     }
 
     @Test
@@ -112,7 +158,7 @@ class RaidDetectorTest {
             detector.flagged("lobby", "p" + player, START, 40, POLICY);
         }
 
-        assertThat(detector.collapse("lobby", "p0", List.of(), false, START)).isEqualTo(RaidDetector.Collapse.FIRST);
+        assertThat(detector.collapse("lobby", "p0", List.of(), false, START)).isEqualTo(RaidDetector.Collapse.LEAD);
         assertThat(detector.collapse("lobby", "bystander", List.of("you are all terrible"), false, START))
             .isEqualTo(RaidDetector.Collapse.NONE);
         assertThat(detector.collapse("lobby", "p2", List.of(), true, START)).isEqualTo(RaidDetector.Collapse.NONE);
@@ -126,7 +172,8 @@ class RaidDetectorTest {
         }
 
         assertThat(detector.collapse("lobby", "p0", List.of(RaidDetector.normalized(line)), false, START))
-            .isEqualTo(RaidDetector.Collapse.FIRST);
+            .isEqualTo(RaidDetector.Collapse.LEAD);
+        detector.settled("lobby", "p0", true);
         assertThat(detector.collapse("lobby", "newcomer", List.of(RaidDetector.normalized("Join  my server NOW at example")), false, START))
             .isEqualTo(RaidDetector.Collapse.COLLAPSED);
         assertThat(detector.collapse("lobby", "newcomer", List.of("something else"), false, START))
@@ -138,7 +185,8 @@ class RaidDetectorTest {
         for (int player = 0; player < 5; player++) {
             detector.flagged("lobby", "p" + player, START, 40, POLICY);
         }
-        assertThat(detector.collapse("lobby", "p0", List.of(), false, START)).isEqualTo(RaidDetector.Collapse.FIRST);
+        assertThat(detector.collapse("lobby", "p0", List.of(), false, START)).isEqualTo(RaidDetector.Collapse.LEAD);
+        detector.settled("lobby", "p0", true);
         String line = RaidDetector.normalized("join the raid server right now everyone");
 
         for (int raider = 0; raider < 3; raider++) {
@@ -181,6 +229,12 @@ class RaidDetectorTest {
     void cleanRepeatedLinesNeverStartARaid() {
         for (int player = 0; player < 20; player++) {
             assertThat(detector.line("lobby", "p" + player, "hello everyone how are you", false, START, POLICY)).isEmpty();
+        }
+    }
+
+    private void startRaid() {
+        for (int player = 0; player < 5; player++) {
+            detector.flagged("lobby", "p" + player, START, 40, POLICY);
         }
     }
 }

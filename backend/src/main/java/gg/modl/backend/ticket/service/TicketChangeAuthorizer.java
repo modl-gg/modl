@@ -23,11 +23,8 @@ public class TicketChangeAuthorizer {
             return;
         }
         RoleAuthorization.PerformerAuthority performer = roleAuthorization.panelPerformer(server, staffEmail);
-        if (!performer.identified()) {
-            throw new ForbiddenException(NOT_PERMITTED);
-        }
-        PanelPrincipalPermissions permissions =
-            new PanelPrincipalPermissions(server, performer.roleId(), performer.superAdmin(), permissionService);
+        PanelPrincipalPermissions permissions = PanelPrincipalPermissions.identified(server, performer, permissionService)
+            .orElseThrow(() -> new ForbiddenException(NOT_PERMITTED));
         if (!changes.stream().map(TicketChange::permission).allMatch(permissions::has)) {
             throw new ForbiddenException(NOT_PERMITTED);
         }

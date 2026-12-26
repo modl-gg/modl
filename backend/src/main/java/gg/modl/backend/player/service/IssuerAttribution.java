@@ -36,10 +36,6 @@ public record IssuerAttribution(PunishmentIssuerKind kind, String name) {
         return kind + ":" + StaffNameKey.of(name);
     }
 
-    public boolean isStaffNamed(String username) {
-        return kind == PunishmentIssuerKind.STAFF && StaffNameKey.of(name).equals(StaffNameKey.of(username));
-    }
-
     private static IssuerAttribution staff(String name) {
         return name.isEmpty() ? UNKNOWN : new IssuerAttribution(PunishmentIssuerKind.STAFF, name);
     }

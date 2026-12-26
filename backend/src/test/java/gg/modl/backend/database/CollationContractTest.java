@@ -104,8 +104,8 @@ class CollationContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             Instant expires = KernelRows.NOW.plus(Duration.ofHours(1));
             KernelRows.insert(database,
-                new AuthCodesRecord("lower@example.com", "a1b2c3d4", 0, KernelRows.NOW, expires, 0, null, expires),
-                new AuthCodesRecord("upper@example.com", "A1B2C3D4", 0, KernelRows.NOW, expires, 0, null, expires));
+                new AuthCodesRecord("lower@example.com", "SIGN_IN", "a1b2c3d4", 0, KernelRows.NOW, expires, 0, null, expires),
+                new AuthCodesRecord("upper@example.com", "SIGN_IN", "A1B2C3D4", 0, KernelRows.NOW, expires, 0, null, expires));
 
             assertEquals(List.of("lower@example.com"), emailsWithHash(database, "a1b2c3d4"));
             assertEquals(List.of("upper@example.com"), emailsWithHash(database, "A1B2C3D4"));

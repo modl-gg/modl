@@ -3,7 +3,6 @@ package gg.modl.backend.player.controller;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalString;
 
 import gg.modl.backend.player.dto.response.PunishmentPreviewView;
-import gg.modl.backend.player.dto.response.PunishmentSeverityPreviewView;
 import gg.modl.proto.modl.v1.PunishmentPreviewResponse;
 
 public final class PunishmentPreviewProtoMapper {
@@ -12,52 +11,52 @@ public final class PunishmentPreviewProtoMapper {
 
     public static PunishmentPreviewResponse toProto(PunishmentPreviewView preview) {
         PunishmentPreviewResponse.Builder builder = PunishmentPreviewResponse.newBuilder()
-            .setStatus(preview.getStatus())
-            .setSuccess(preview.isSuccess())
-            .setSingleSeverityPunishment(preview.isSingleSeverityPunishment())
-            .setPermanentUntilUsernameChange(preview.isPermanentUntilUsernameChange())
-            .setPermanentUntilSkinChange(preview.isPermanentUntilSkinChange())
-            .setCanBeAltBlocking(preview.isCanBeAltBlocking())
-            .setCanBeStatWiping(preview.isCanBeStatWiping())
-            .setSocialPoints(preview.getSocialPoints())
-            .setGameplayPoints(preview.getGameplayPoints());
+            .setStatus(preview.status())
+            .setSuccess(preview.success())
+            .setSingleSeverityPunishment(preview.singleSeverityPunishment())
+            .setPermanentUntilUsernameChange(preview.permanentUntilUsernameChange())
+            .setPermanentUntilSkinChange(preview.permanentUntilSkinChange())
+            .setCanBeAltBlocking(preview.canBeAltBlocking())
+            .setCanBeStatWiping(preview.canBeStatWiping())
+            .setSocialPoints(preview.socialPoints())
+            .setGameplayPoints(preview.gameplayPoints());
 
-        setOptionalString(builder::setMessage, preview.getMessage());
-        setOptionalString(builder::setSocialStatus, preview.getSocialStatus());
-        setOptionalString(builder::setGameplayStatus, preview.getGameplayStatus());
-        setOptionalString(builder::setOffenderStatus, preview.getOffenderStatus());
-        setOptionalString(builder::setCategory, preview.getCategory());
+        setOptionalString(builder::setMessage, preview.message());
+        setOptionalString(builder::setSocialStatus, preview.socialStatus());
+        setOptionalString(builder::setGameplayStatus, preview.gameplayStatus());
+        setOptionalString(builder::setOffenderStatus, preview.offenderStatus());
+        setOptionalString(builder::setCategory, preview.category());
 
-        if (preview.getLenient() != null) {
-            builder.setLenient(toProto(preview.getLenient()));
+        if (preview.lenient() != null) {
+            builder.setLenient(toProto(preview.lenient()));
         }
-        if (preview.getRegular() != null) {
-            builder.setRegular(toProto(preview.getRegular()));
+        if (preview.regular() != null) {
+            builder.setRegular(toProto(preview.regular()));
         }
-        if (preview.getAggravated() != null) {
-            builder.setAggravated(toProto(preview.getAggravated()));
+        if (preview.aggravated() != null) {
+            builder.setAggravated(toProto(preview.aggravated()));
         }
-        if (preview.getSingleSeverity() != null) {
-            builder.setSingleSeverity(toProto(preview.getSingleSeverity()));
+        if (preview.singleSeverity() != null) {
+            builder.setSingleSeverity(toProto(preview.singleSeverity()));
         }
 
         return builder.build();
     }
 
-    private static PunishmentPreviewResponse.SeverityPreview toProto(PunishmentSeverityPreviewView preview) {
+    private static PunishmentPreviewResponse.SeverityPreview toProto(PunishmentPreviewView.Severity preview) {
         PunishmentPreviewResponse.SeverityPreview.Builder builder =
             PunishmentPreviewResponse.SeverityPreview.newBuilder()
-                .setPermanent(preview.isPermanent())
-                .setPoints(preview.getPoints())
-                .setDurationMs(preview.getDurationMs())
-                .setNewSocialPoints(preview.getNewSocialPoints())
-                .setNewGameplayPoints(preview.getNewGameplayPoints());
+                .setPermanent(preview.permanent())
+                .setPoints(preview.points())
+                .setDurationMs(preview.durationMs())
+                .setNewSocialPoints(preview.newSocialPoints())
+                .setNewGameplayPoints(preview.newGameplayPoints());
 
-        setOptionalString(builder::setSeverity, preview.getSeverity());
-        setOptionalString(builder::setDurationFormatted, preview.getDurationFormatted());
-        setOptionalString(builder::setPunishmentType, preview.getPunishmentType());
-        setOptionalString(builder::setNewSocialStatus, preview.getNewSocialStatus());
-        setOptionalString(builder::setNewGameplayStatus, preview.getNewGameplayStatus());
+        setOptionalString(builder::setSeverity, preview.severity());
+        setOptionalString(builder::setDurationFormatted, preview.durationFormatted());
+        setOptionalString(builder::setPunishmentType, preview.punishmentType());
+        setOptionalString(builder::setNewSocialStatus, preview.newSocialStatus());
+        setOptionalString(builder::setNewGameplayStatus, preview.newGameplayStatus());
 
         return builder.build();
     }

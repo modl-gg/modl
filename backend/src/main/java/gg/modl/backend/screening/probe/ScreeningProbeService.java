@@ -9,6 +9,7 @@ import gg.modl.backend.ai.protocol.AiCallFailedException;
 import gg.modl.backend.screening.protocol.ScreeningCall;
 import gg.modl.backend.screening.settings.ScreeningConnection;
 import gg.modl.backend.screening.settings.ScreeningSettingsService;
+import gg.modl.backend.screening.usage.ScreeningUsage;
 import java.time.Duration;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -19,28 +20,33 @@ public class ScreeningProbeService {
 
     private final ScreeningSettingsService settings;
     private final ScreeningCall call;
+    private final ScreeningUsage usage;
     private final AiConnectScopes scopes;
     private final CapabilityProbeGate gate = new CapabilityProbeGate();
 
-    public ScreeningProbeService(ScreeningSettingsService settings, ScreeningCall call, AiConnectScopes scopes) {
+    public ScreeningProbeService(ScreeningSettingsService settings, ScreeningCall call, ScreeningUsage usage,
+                                 AiConnectScopes scopes) {
         this.settings = settings;
         this.call = call;
+        this.usage = usage;
         this.scopes = scopes;
     }
 
     public ScreeningProbeResult test(ScreeningConnection connection) {
         Optional<CapabilityProbeGate.Entry> entry = gate.tryEnter();
         if (entry.isEmpty()) {
-            return new ScreeningProbeResult(false, AiFailureKind.BUSY, Duration.ZERO, null, null);
+            return new ScreeningProbeResult(false, AiFailureKind.BUSY, Duration.ZERO, null);
         }
         long started = System.nanoTime();
         try (CapabilityProbeGate.Entry ignored = entry.get()) {
             call.probe(connection, AiDeadline.after(PROBE_DEADLINE));
             Optional<AiResolvedScope> scope = scopes.latest(connection.baseUrl());
-            settings.recordVerified(connection, scope);
-            return new ScreeningProbeResult(true, null, elapsed(started), null, scope.orElse(null));
+            if (settings.recordVerified(connection, scope)) {
+                usage.connectionVerified();
+            }
+            return new ScreeningProbeResult(true, null, elapsed(started), scope.orElse(null));
         } catch (AiCallFailedException failure) {
-            return new ScreeningProbeResult(false, failure.failure().kind(), elapsed(started), failure.failure().status(),
+            return new ScreeningProbeResult(false, failure.failure().kind(), elapsed(started),
                 scopes.latest(connection.baseUrl()).orElse(null));
         }
     }

@@ -1,5 +1,6 @@
 package gg.modl.backend.storage.controller;
 
+import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.storage.dto.response.PresignUploadResponse;
 import gg.modl.backend.storage.dto.response.UploadResponse;
 import gg.modl.backend.storage.service.EvidenceUploadService;
@@ -22,6 +23,7 @@ final class EvidenceUploadProtoMapper {
             .setPlayerName(info.playerName())
             .setIssuerName(info.issuerName())
             .setMaxUploadBytes(info.maxUploadBytes())
+            .setMaxFiles(RequestValidationLimits.EVIDENCE_MAX_ITEMS)
             .build();
     }
 

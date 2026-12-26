@@ -1,7 +1,10 @@
 package gg.modl.backend.ticket.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import gg.modl.backend.infrastructure.exception.ValidationException;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class TicketEnumCompatibilityTest {
@@ -12,6 +15,19 @@ class TicketEnumCompatibilityTest {
         assertEquals(TicketCategory.APPEAL, TicketCategory.fromRequest("ban_appeal"));
         assertEquals(TicketCategory.SUPPORT, TicketCategory.fromRequest("general_support"));
         assertEquals(TicketCategory.BUG, TicketCategory.fromRequest("bug-report"));
+        assertEquals(TicketCategory.PLAYER, TicketCategory.fromRequest("report"));
+        assertEquals(TicketCategory.PLAYER, TicketCategory.fromRequest("player_report"));
+        assertEquals(TicketCategory.CHAT, TicketCategory.fromRequest("chat_report"));
+        assertEquals(TicketCategory.APPLICATION, TicketCategory.fromRequest("staff_application"));
+        assertEquals(TicketCategory.APPLICATION, TicketCategory.fromRequest("apply"));
+        assertThrows(ValidationException.class, () -> TicketCategory.fromRequest("nonsense"));
+    }
+
+    @Test
+    void everyCategoryIsEitherAReportOrNot() {
+        assertEquals(List.of("player", "chat"), TicketCategory.reportCategoryIds());
+        assertEquals(List.of("bug", "appeal", "application", "support"), TicketCategory.nonReportCategoryIds());
+        assertEquals(TicketCategory.reportCategoryIds(), TicketCategory.categoryIdsForBucket("report"));
     }
 
     @Test

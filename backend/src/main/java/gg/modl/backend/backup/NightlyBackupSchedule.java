@@ -10,18 +10,13 @@ public final class NightlyBackupSchedule {
     private NightlyBackupSchedule() {
     }
 
-    public static boolean dueBetween(Instant after, Instant through, int hour, ZoneId zone) {
-        if (!through.isAfter(after)) {
-            return false;
-        }
-        LocalTime time = LocalTime.of(hour, 0);
-        LocalDate last = LocalDate.ofInstant(through, zone);
-        for (LocalDate date = LocalDate.ofInstant(after, zone); !date.isAfter(last); date = date.plusDays(1)) {
-            Instant scheduled = ZonedDateTime.of(date, time, zone).toInstant();
-            if (scheduled.isAfter(after) && !scheduled.isAfter(through)) {
-                return true;
-            }
-        }
-        return false;
+    public static Instant latestDue(Instant now, int hour, ZoneId zone) {
+        LocalDate today = LocalDate.ofInstant(now, zone);
+        Instant dueToday = dueOn(today, hour, zone);
+        return dueToday.isAfter(now) ? dueOn(today.minusDays(1), hour, zone) : dueToday;
+    }
+
+    private static Instant dueOn(LocalDate date, int hour, ZoneId zone) {
+        return ZonedDateTime.of(date, LocalTime.of(hour, 0), zone).toInstant();
     }
 }

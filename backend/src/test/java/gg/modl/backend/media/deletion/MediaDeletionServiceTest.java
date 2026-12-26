@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.database.DatabaseUnavailableException.Reason;
 import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.hold.MediaHold;
 import gg.modl.backend.media.share.MediaShareRepository;
 import gg.modl.backend.replay.data.ReplayDocument;
@@ -25,8 +26,8 @@ import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.replay.service.ReplayRecords;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.StorageNamespace;
-import gg.modl.backend.storage.service.StorageDeletion;
 import gg.modl.backend.storage.service.StorageDeletionService;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import gg.modl.backend.ticket.service.TicketMediaDetached;
@@ -50,7 +51,7 @@ class MediaDeletionServiceTest {
     private TicketMediaRepository ticketMedia;
     private MediaShareRepository shares;
     private StorageDeletionService storageDeletionService;
-    private CommittingUnitOfWork unitOfWork;
+    private ImmediateUnitOfWork unitOfWork;
     private ApplicationEventPublisher events;
     private MediaDeletionService service;
 
@@ -61,7 +62,7 @@ class MediaDeletionServiceTest {
         shares = mock(MediaShareRepository.class);
         when(shares.deleteFor(any(), anyList())).thenReturn(0L);
         storageDeletionService = mock(StorageDeletionService.class);
-        unitOfWork = new CommittingUnitOfWork();
+        unitOfWork = new ImmediateUnitOfWork();
         events = mock(ApplicationEventPublisher.class);
         MediaHold lateHold = (target, kind, ids) -> {
             assertTrue(unitOfWork.insideWrite());
@@ -73,13 +74,13 @@ class MediaDeletionServiceTest {
     }
 
     @Test
-    void releasedReplaysAreDeletedInOneUnitAndTheirObjectsOnlyAfterCommit() {
+    void releasedReplaysAndTheRecordsOfTheirFilesAreDeletedInOneUnit() {
         when(replayRepository.lockForDeletion(List.of("r1", "r2"))).thenReturn(List.of(replay("r1", R1_KEY), replay("r2", R2_KEY)));
         when(replayRepository.deleteByIds(List.of("r1", "r2"))).thenReturn(2L);
         doAnswer(invocation -> {
-            assertFalse(unitOfWork.insideWrite());
-            return StorageDeletion.NOTHING;
-        }).when(storageDeletionService).delete(any(), anyCollection());
+            assertTrue(unitOfWork.insideWrite());
+            return null;
+        }).when(storageDeletionService).deleteWithUnit(any(), anyCollection());
 
         long deleted = service.deleteUnheld(server, MediaKind.REPLAY, List.of("r1", "r2"));
 
@@ -89,7 +90,7 @@ class MediaDeletionServiceTest {
         order.verify(ticketMedia).clear(MediaKind.REPLAY, List.of("r1", "r2"));
         order.verify(shares).deleteFor(MediaKind.REPLAY, List.of("r1", "r2"));
         order.verify(replayRepository).deleteByIds(List.of("r1", "r2"));
-        order.verify(storageDeletionService).delete(server, List.of(R1_KEY, R2_KEY));
+        order.verify(storageDeletionService).deleteWithUnit(server, List.of(R1_KEY, R2_KEY));
     }
 
     @Test
@@ -104,7 +105,7 @@ class MediaDeletionServiceTest {
 
         verify(replayRepository).deleteByIds(List.of("r1"));
         verify(ticketMedia).clear(MediaKind.REPLAY, List.of("r1"));
-        verify(storageDeletionService).delete(server, List.of(R1_KEY));
+        verify(storageDeletionService).deleteWithUnit(server, List.of(R1_KEY));
     }
 
     @Test
@@ -177,7 +178,7 @@ class MediaDeletionServiceTest {
         ReplayDocument replay = new ReplayDocument();
         replay.setId(id);
         replay.setStorageKey(storageKey);
-        replay.setStatus(ReplayDocument.STATUS_COMPLETE);
+        replay.setStatus(MediaStatus.COMPLETE);
         return replay;
     }
 }

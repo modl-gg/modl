@@ -13,13 +13,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
+import gg.modl.backend.player.data.punishment.PunishmentOperationResult;
+import gg.modl.backend.player.data.punishment.PunishmentOperationStatus;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
-import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.role.service.RoleAuthorization.PerformerAuthority;
+import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
 import java.util.List;
@@ -122,7 +122,7 @@ class MinecraftPunishmentActionsTest {
     @ParameterizedTest
     @EnumSource(Action.class)
     void anUnknownStaffIdIsRefused(Action action) {
-        when(roles.minecraftPerformer(server, STAFF)).thenReturn(PerformerAuthority.unidentified());
+        when(roles.staffPerformer(server, STAFF)).thenReturn(PerformerAuthority.unidentified());
 
         assertThatThrownBy(() -> run(action, staff())).isInstanceOf(ForbiddenException.class);
 
@@ -137,7 +137,8 @@ class MinecraftPunishmentActionsTest {
         actions.changeDuration(server, PUNISHMENT, 60_000L, "Mod", staff());
 
         ArgumentCaptor<PunishmentShortening> shortening = ArgumentCaptor.forClass(PunishmentShortening.class);
-        verify(mutations).changeDuration(eq(server), eq(PUNISHMENT), eq(60_000L), eq("Mod"), eq(STAFF), shortening.capture());
+        verify(mutations).changeDuration(eq(server), eq(PUNISHMENT), eq(60_000L), eq("Mod"), eq(STAFF), shortening.capture(),
+            isNull());
         assertThatThrownBy(() -> shortening.getValue().require()).isInstanceOf(ForbiddenException.class);
     }
 
@@ -174,7 +175,8 @@ class MinecraftPunishmentActionsTest {
         actions.changeDuration(server, PUNISHMENT, 60_000L, "Mod", staff());
 
         ArgumentCaptor<PunishmentShortening> shortening = ArgumentCaptor.forClass(PunishmentShortening.class);
-        verify(mutations).changeDuration(eq(server), eq(PUNISHMENT), eq(60_000L), eq("Mod"), eq(STAFF), shortening.capture());
+        verify(mutations).changeDuration(eq(server), eq(PUNISHMENT), eq(60_000L), eq("Mod"), eq(STAFF), shortening.capture(),
+            isNull());
         assertThatCode(() -> shortening.getValue().require()).doesNotThrowAnyException();
     }
 
@@ -187,9 +189,9 @@ class MinecraftPunishmentActionsTest {
             case PARDON -> verify(lifecycle).pardonPunishment(server, PUNISHMENT, "Mod", staffId, "appeal", "ban");
             case NOTE -> verify(evidence).addPunishmentNote(server, PUNISHMENT, "note", "Mod", staffId);
             case EVIDENCE -> verify(evidence).addEvidence(server, PUNISHMENT, "https://example.com/clip", "Mod", staffId);
-            case UPLOAD_TOKEN -> verify(queries).createEvidenceUploadToken(server, PUNISHMENT, "Mod");
+            case UPLOAD_TOKEN -> verify(queries).createEvidenceUploadToken(server, PUNISHMENT, "Mod", staffId);
             case DURATION -> verify(mutations).changeDuration(eq(server), eq(PUNISHMENT), eq(60_000L), eq("Mod"),
-                staffId == null ? isNull() : eq(staffId), any());
+                staffId == null ? isNull() : eq(staffId), any(), isNull());
             case OPTIONS -> verify(mutations).toggleOption(eq(server), eq(PUNISHMENT), eq("ALT_BLOCKING"), eq(true), eq("Mod"),
                 staffId == null ? isNull() : eq(staffId), any());
             case TICKETS -> verify(mutations).modifyPunishmentTickets(eq(server), eq(PUNISHMENT), argThat(sent ->
@@ -207,15 +209,15 @@ class MinecraftPunishmentActionsTest {
         when(lifecycle.pardonPunishment(any(), any(), any(), any(), any(), any())).thenReturn(DONE);
         when(evidence.addPunishmentNote(any(), anyString(), any(), any(), any())).thenReturn(DONE);
         when(evidence.addEvidence(any(), anyString(), any(), any(), any())).thenReturn(DONE);
-        when(queries.createEvidenceUploadToken(any(), any(), any())).thenReturn(Optional.of("token"));
-        when(mutations.changeDuration(any(), any(), any(), any(), any(), any())).thenReturn(DONE);
+        when(queries.createEvidenceUploadToken(any(), any(), any(), any())).thenReturn(Optional.of("token"));
+        when(mutations.changeDuration(any(), any(), any(), any(), any(), any(), any())).thenReturn(DONE);
         when(mutations.toggleOption(any(), any(), any(), any(Boolean.class), any(), any(), any())).thenReturn(DONE);
         when(mutations.modifyPunishmentTickets(any(), anyString(), any())).thenReturn(DONE);
     }
 
     private void staffHolding(String... held) {
         List<String> granted = List.of(held);
-        when(roles.minecraftPerformer(server, STAFF)).thenReturn(new PerformerAuthority("mod@example.com", ROLE, false, true));
+        when(roles.staffPerformer(server, STAFF)).thenReturn(new PerformerAuthority("mod@example.com", ROLE, false, true));
         when(permissions.hasPermission(eq(server), eq(ROLE), anyString())).thenAnswer(call ->
             granted.stream().anyMatch(permission -> RoleAuthorization.permissionImplies(permission, call.getArgument(2))));
     }

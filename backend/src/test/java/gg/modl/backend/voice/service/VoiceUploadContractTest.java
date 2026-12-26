@@ -50,6 +50,7 @@ import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.StorageNamespace;
+import gg.modl.backend.storage.UnattachedUploadProperties;
 import gg.modl.backend.storage.UploadLimits;
 import gg.modl.backend.storage.local.LocalObjectStorage;
 import gg.modl.backend.storage.local.UploadSigner;
@@ -59,6 +60,7 @@ import gg.modl.backend.storage.repository.StorageReservationRepository;
 import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.storage.service.StorageMetadataService;
+import gg.modl.backend.storage.service.UploadAttachments;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
@@ -108,9 +110,9 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.util.unit.DataSize;
 
 class VoiceUploadContractTest {
-    private static final MinecraftCredential PROXY = new MinecraftCredential(ServerKeyScope.FULL, "key-proxy", "proxy");
-    private static final MinecraftCredential OTHER_PROXY = new MinecraftCredential(ServerKeyScope.FULL, "key-other", "other");
-    private static final MinecraftCredential MEMBER = new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "key-lobby", "lobby");
+    private static final MinecraftCredential PROXY = MinecraftCredential.serverKey(ServerKeyScope.FULL, "key-proxy", "proxy");
+    private static final MinecraftCredential OTHER_PROXY = MinecraftCredential.serverKey(ServerKeyScope.FULL, "key-other", "other");
+    private static final MinecraftCredential MEMBER = MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "key-lobby", "lobby");
 
     private static final Server SERVER = TestServers.server("server", "admin@example.com");
 
@@ -323,16 +325,17 @@ class VoiceUploadContractTest {
             MinecraftTicketService tickets = fixture.tickets.minecraftService(evidence);
             List<MediaRef> replay = List.of(new MediaRef(MediaKind.REPLAY, replayId));
 
-            Ticket filed = tickets.createMinecraftTicket(SERVER, report(null, MEMBER.keyName()));
-            Ticket byAnotherServer = tickets.createMinecraftTicket(SERVER, report(null, "survival"));
-            Ticket unnamed = tickets.createMinecraftTicket(SERVER, report(null, null));
-            Ticket byAPlayer = tickets.createMinecraftTicket(SERVER, report(VoiceTestClips.REPORTER, MEMBER.keyName()));
+            Ticket filed = tickets.createMinecraftTicket(SERVER, report(null, MEMBER.keyName()), List.of(), Optional.empty());
+            Ticket byAnotherServer = tickets.createMinecraftTicket(SERVER, report(null, "survival"), List.of(), Optional.empty());
+            Ticket unnamed = tickets.createMinecraftTicket(SERVER, report(null, null), List.of(), Optional.empty());
+            Ticket byAPlayer = tickets.createMinecraftTicket(SERVER, report(VoiceTestClips.REPORTER, MEMBER.keyName()), List.of(),
+                Optional.empty());
 
-            assertThat(evidence.attach(filed.getId(), replay, Optional.of(MEMBER))).isEqualTo(replay);
-            assertThat(evidence.attach(byAnotherServer.getId(), replay, Optional.of(MEMBER))).isEmpty();
-            assertThat(evidence.attach(unnamed.getId(), replay, Optional.of(MEMBER))).isEmpty();
-            assertThat(evidence.attach(byAPlayer.getId(), replay, Optional.of(MEMBER))).isEmpty();
-            assertThat(evidence.attach(byAnotherServer.getId(), replay, Optional.empty())).isEqualTo(replay);
+            assertThat(evidence.attach(SERVER, filed.getId(), replay, Optional.of(MEMBER))).isEqualTo(replay);
+            assertThat(evidence.attach(SERVER, byAnotherServer.getId(), replay, Optional.of(MEMBER))).isEmpty();
+            assertThat(evidence.attach(SERVER, unnamed.getId(), replay, Optional.of(MEMBER))).isEmpty();
+            assertThat(evidence.attach(SERVER, byAPlayer.getId(), replay, Optional.of(MEMBER))).isEmpty();
+            assertThat(evidence.attach(SERVER, byAnotherServer.getId(), replay, Optional.empty())).isEqualTo(replay);
         }
     }
 
@@ -343,15 +346,15 @@ class VoiceUploadContractTest {
             TicketEvidenceService evidence = fixture.evidence();
             MinecraftTicketService tickets = fixture.tickets.minecraftService(evidence);
             List<MediaRef> replay = List.of(new MediaRef(MediaKind.REPLAY, replayId));
-            Ticket closed = tickets.createMinecraftTicket(SERVER, report(null, MEMBER.keyName()));
-            Ticket locked = tickets.createMinecraftTicket(SERVER, report(null, MEMBER.keyName()));
+            Ticket closed = tickets.createMinecraftTicket(SERVER, report(null, MEMBER.keyName()), List.of(), Optional.empty());
+            Ticket locked = tickets.createMinecraftTicket(SERVER, report(null, MEMBER.keyName()), List.of(), Optional.empty());
             fixture.change(closed, TicketStatus.CLOSED, false);
             fixture.change(locked, TicketStatus.OPEN, true);
 
-            assertThat(evidence.attach(closed.getId(), replay, Optional.of(MEMBER))).isEmpty();
-            assertThat(evidence.attach(locked.getId(), replay, Optional.of(MEMBER))).isEmpty();
+            assertThat(evidence.attach(SERVER, closed.getId(), replay, Optional.of(MEMBER))).isEmpty();
+            assertThat(evidence.attach(SERVER, locked.getId(), replay, Optional.of(MEMBER))).isEmpty();
             assertThat(fixture.attached(closed)).isEmpty();
-            assertThat(evidence.attach(closed.getId(), replay, Optional.empty())).isEqualTo(replay);
+            assertThat(evidence.attach(SERVER, closed.getId(), replay, Optional.empty())).isEqualTo(replay);
             assertThat(fixture.attached(closed)).extracting(TicketMedia::mediaId).containsExactly(replayId);
         }
     }
@@ -363,12 +366,13 @@ class VoiceUploadContractTest {
             String otherTarget = fixture.uploaded(PROXY, VoiceTestClips.ofTarget(VoiceTestClips.BYSTANDER),
                 VoiceTestClips.BYSTANDER);
             TicketEvidenceService evidence = fixture.evidence();
-            Ticket report = fixture.tickets.minecraftService(evidence).createMinecraftTicket(SERVER, report(null, null));
+            Ticket report = fixture.tickets.minecraftService(evidence).createMinecraftTicket(SERVER, report(null, null), List.of(),
+                Optional.empty());
 
-            assertThat(evidence.attach(report.getId(), List.of(new MediaRef(MediaKind.VOICE, proxyClip),
+            assertThat(evidence.attach(SERVER, report.getId(), List.of(new MediaRef(MediaKind.VOICE, proxyClip),
                 new MediaRef(MediaKind.VOICE, otherTarget)), Optional.empty()))
                 .containsExactly(new MediaRef(MediaKind.VOICE, proxyClip));
-            assertThat(evidence.attach(report.getId(), List.of(new MediaRef(MediaKind.VOICE, proxyClip)), Optional.of(MEMBER)))
+            assertThat(evidence.attach(SERVER, report.getId(), List.of(new MediaRef(MediaKind.VOICE, proxyClip)), Optional.of(MEMBER)))
                 .isEmpty();
 
             Ticket created = fixture.tickets.minecraftService(evidence).createMinecraftTicket(SERVER, report(null, MEMBER.keyName()),
@@ -439,7 +443,7 @@ class VoiceUploadContractTest {
             StorageLimitPolicy limits = new StorageLimitPolicy(uploadLimits, total, files, reservations, storage, database.unitOfWork(),
                 database.clock(), new BucketPool(), DataSize.ofMegabytes(512), Duration.ofHours(6));
             StorageMetadataService metadata = new StorageMetadataService(files, reservations, total, database.unitOfWork(),
-                database.clock(), Duration.ofHours(24));
+                database.clock(), new UploadAttachments(files, new UnattachedUploadProperties(Duration.ofHours(24)), database.clock()));
             StorageDeletionService deletions = new StorageDeletionService(files, reservations, storage, total, database.unitOfWork(),
                 database.clock(), List.of());
             VoiceStoragePressure pressure = new VoiceStoragePressure(limits, uploadLimits, total, clips, mock(MediaDeletionService.class),
@@ -541,7 +545,7 @@ class VoiceUploadContractTest {
         String completedReplay(String targetUuid) {
             ReplayDocument replay = new ReplayDocument();
             replay.setId("replay-" + targetUuid.substring(30));
-            replay.setStatus(ReplayDocument.STATUS_COMPLETE);
+            replay.setStatus(MediaStatus.COMPLETE);
             replay.setTargetUuid(targetUuid);
             replay.setCreatedAt(SqlTestDatabase.START);
             replay.setStorageKey("modl_instance/replays/" + replay.getId() + ".modlreplay");

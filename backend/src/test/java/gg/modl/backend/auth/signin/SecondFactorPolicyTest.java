@@ -11,9 +11,9 @@ import gg.modl.backend.auth.settings.SignInSettings;
 import gg.modl.backend.auth.settings.SignInSettingsStub;
 import gg.modl.backend.infrastructure.rest.RouteGroups;
 import java.time.Instant;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.api.Test;
 
 class SecondFactorPolicyTest {
     private static final String EMAIL = "mod@example.com";
@@ -75,6 +75,6 @@ class SecondFactorPolicyTest {
     }
 
     private static AuthSessionData session(boolean verified) {
-        return new AuthSessionData("id", EMAIL, Instant.now(), Instant.now(), null, null, "digest", AuthMethod.PASSWORD, verified);
+        return new AuthSessionData("id", EMAIL, Instant.now(), Instant.now(), AuthMethod.PASSWORD, verified);
     }
 }

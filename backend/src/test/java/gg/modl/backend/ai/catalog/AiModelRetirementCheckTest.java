@@ -55,6 +55,15 @@ class AiModelRetirementCheckTest {
     }
 
     @Test
+    void aModelSetWithItsPrefixIsStillListed() {
+        AiConnection prefixed = new AiConnection(CONNECTION.provider(), CONNECTION.baseUrl(), CONNECTION.apiKey(), "models/m1", null);
+
+        assertThat(AiModelRetirementCheck.noticeFor(prefixed, catalog(true, model("m1", false, null)))).isNull();
+        assertThat(AiModelRetirementCheck.noticeFor(prefixed, catalog(true, model("m10", false, null))))
+            .extracting(AiModelNotice::warning).isEqualTo(AiModelNotice.Warning.NOT_LISTED);
+    }
+
+    @Test
     void aHealthyModelHasNoNotice() {
         assertThat(notice(catalog(true, model("m1", false, null)))).isNull();
     }

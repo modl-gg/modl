@@ -11,6 +11,7 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -39,7 +40,8 @@ class StorageMetadataServiceTest {
     @SqlContractTest
     void uploadsAwaitingASubmissionExpireAfterADay(DialectTarget target) {
         try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
-            for (String key : List.of(KEY, "modl_instance/ticket/a.png", "modl_instance/evidence/P/a.png", "modl_instance/appeal/new/a.png")) {
+            for (String key : List.of(KEY, "modl_instance/ticket/a.png", "modl_instance/evidence/P/a.png", "modl_instance/appeal/new/a.png",
+                "modl_instance/article/a.png")) {
                 confirm(storage, key);
 
                 assertThat(storage.unattachedExpiryOf(key))
@@ -49,10 +51,25 @@ class StorageMetadataServiceTest {
     }
 
     @SqlContractTest
+    void aFileThatIsNoLongerUsedExpiresLikeOneNeverSubmitted(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            confirm(storage, KEY);
+            assertThat(storage.attachments().attach(List.of(KEY))).isEqualTo(1);
+            assertThat(storage.unattachedExpiryOf(KEY)).isNull();
+            storage.database().clock().advance(Duration.ofDays(3));
+
+            storage.attachments().release(List.of(KEY));
+
+            assertThat(storage.unattachedExpiryOf(KEY))
+                .isEqualTo(StorageContractFixture.START.plus(Duration.ofDays(3)).plus(StorageContractFixture.UNATTACHED_TTL));
+        }
+    }
+
+    @SqlContractTest
     void filesWithoutASubmissionStepNeverExpire(DialectTarget target) {
         try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
             for (String key : List.of("modl_instance/replays/a.modlreplay", "modl_instance/icons_panel/a.png",
-                "modl_instance/article/a.png", "modl_instance/server-icon/a.png")) {
+                "modl_instance/server-icon/a.png")) {
                 confirm(storage, key);
 
                 assertThat(storage.unattachedExpiryOf(key)).isNull();

@@ -1,6 +1,7 @@
 package gg.modl.backend.hostedimport.mapping;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import gg.modl.backend.hostedimport.HostedArchiveFixture;
 import gg.modl.backend.hostedimport.ImportTestContexts;
@@ -12,6 +13,9 @@ import gg.modl.backend.hostedimport.storage.ImportedUrls;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.SettingsType;
+import gg.modl.backend.settings.data.TicketFormSettings;
+import gg.modl.backend.settings.service.SettingsCodec;
+import gg.modl.backend.settings.service.TicketFormRules;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import java.io.IOException;
@@ -137,5 +141,41 @@ class SettingsImportGuardTest {
         assertThat(issues.tally().issues().get(IssueCode.SETTING_UNREADABLE))
             .isEqualTo(new IssueEntry(2, List.of("ticketForms", "punishmentTypes")));
         assertThat(issues.tally().counts()).isEmpty();
+    }
+
+    @Test
+    void anImportedTicketFormIsRepairedToOneThePanelCanSaveAndEveryChangeIsReported() throws IOException {
+        IssueLog issues = new IssueLog();
+        SettingsImport.SettingsImportPlan plan = planOf(issues, "{\"bug\":{\"fields\":[{\"id\":\"kind\",\"type\":\"checkboxes\",\"label\":\"\","
+            + "\"options\":[\"Red, green\",\"\"]}],\"sections\":[]},\"chat\":{\"fields\":[],\"sections\":[{\"id\":\"more\",\"title\":\"\"}]}}");
+
+        TicketFormSettings forms = SettingsCodec.withoutDefaults(TicketFormSettings.class, TicketFormSettings::new)
+            .decodeStrict(plan.documents().get("ticketForms"));
+        assertThat(forms.getBug().getFields().getFirst().getOptions()).containsExactly("Red; green");
+        assertThat(forms.getBug().getFields().getFirst().getLabel()).isEqualTo("kind");
+        assertThat(forms.getChat().getSections().getFirst().getTitle()).isEqualTo("more");
+        assertThatCode(() -> TicketFormRules.require(List.of(forms.getBug(), forms.getChat()))).doesNotThrowAnyException();
+        assertThat(issues.tally().issues().get(IssueCode.VALUE_DEFAULTED))
+            .isEqualTo(new IssueEntry(4, List.of("ticketForms.bug", "ticketForms.chat")));
+        assertThat(plan.importedTypes()).containsExactly("ticketForms");
+    }
+
+    @Test
+    void ticketFormsThatCannotBeRepairedAreUnreadable() throws IOException {
+        IssueLog issues = new IssueLog();
+        SettingsImport.SettingsImportPlan plan = planOf(issues,
+            "{\"bug\":{\"fields\":[{\"type\":\"text\"},null],\"sections\":[]}}");
+
+        assertThat(plan.documents()).doesNotContainKey("ticketForms");
+        assertThat(plan.unreadableTypes()).containsExactly("ticketForms");
+        assertThat(issues.tally().issues()).containsOnlyKeys(IssueCode.SETTING_UNREADABLE);
+    }
+
+    private SettingsImport.SettingsImportPlan planOf(IssueLog issues, String ticketForms) throws IOException {
+        ArchiveIndex index = ImportTestContexts.index(new HostedArchiveFixture()
+            .line("settings", "{\"_id\":\"1\",\"type\":\"ticketForms\",\"data\":" + ticketForms + "}"), directory);
+        return new SettingsImport(index, VALIDATOR,
+            new ImportedUrls(index.manifest(), index.keyPlan(), ImportTestContexts.storage(), issues), new ImportFit(issues))
+            .plan(DefaultPunishmentTypes.getAll());
     }
 }

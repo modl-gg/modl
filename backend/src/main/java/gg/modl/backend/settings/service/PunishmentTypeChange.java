@@ -23,6 +23,10 @@ record PunishmentTypeChange(List<PunishmentType> before, List<PunishmentType> af
                 Optional.ofNullable(following.get(entry.getKey())).flatMap(PunishmentType::mutingVoiceScope)));
     }
 
+    boolean addsOrRemovesTypes() {
+        return !PunishmentTypeIndex.byOrdinal(before).keySet().equals(PunishmentTypeIndex.byOrdinal(after).keySet());
+    }
+
     Set<Integer> removedOrdinals() {
         Set<Integer> removed = new HashSet<>(PunishmentTypeIndex.byOrdinal(before).keySet());
         removed.removeAll(PunishmentTypeIndex.byOrdinal(after).keySet());

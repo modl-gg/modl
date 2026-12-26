@@ -1,193 +1,160 @@
 package gg.modl.backend.panel;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
 import gg.modl.backend.support.ApiClient;
 import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
-import gg.modl.backend.support.TestDatabase;
+import gg.modl.backend.support.JsonLists;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 @HttpIntegrationTest
 class PanelKnowledgebaseApiTest {
+    private static final String CATEGORIES = "/v1/panel/knowledgebase/categories";
 
     static ApiClient api;
+
+    private final List<String> created = new ArrayList<>();
 
     @BeforeAll
     static void setUp() {
         api = new ApiClient();
     }
 
-    // ── Categories ──
-
-    @Test
-    void listCategories() throws Exception {
-        var response = api.panelGet("/v1/panel/knowledgebase/categories");
-        JsonHelper.assertStatus(response, 200);
-    }
-
-    @Test
-    void createAndDeleteCategory() throws Exception {
-        var createResponse = api.panelPost("/v1/panel/knowledgebase/categories", Map.of(
-            "name", "API Test Category " + System.currentTimeMillis(),
-            "description", "Created by automated test"
-        ));
-        String categoryId = JsonHelper.createdId(createResponse);
-
-        if (TestDatabase.isAvailable()) {
-            var dbCategory = TestDatabase.getInstance().findKbCategoryById(categoryId);
-            assertNotNull(dbCategory, "KB category should exist in DB after creation");
-        }
-
-        var deleteResponse = api.panelDelete("/v1/panel/knowledgebase/categories/" + categoryId);
-        JsonHelper.assertStatus(deleteResponse, 200);
-
-        if (TestDatabase.isAvailable()) {
-            var dbCategory = TestDatabase.getInstance().findKbCategoryById(categoryId);
-            assertNull(dbCategory, "KB category should not exist in DB after deletion");
+    @AfterEach
+    void deleteCategories() throws Exception {
+        for (String id : created) {
+            JsonHelper.assertStatus(api.panelDelete(CATEGORIES + "/" + id), 200);
         }
     }
 
     @Test
-    void updateCategory() throws Exception {
-        var createResponse = api.panelPost("/v1/panel/knowledgebase/categories", Map.of(
-            "name", "API Test Update " + System.currentTimeMillis()
-        ));
-        String categoryId = JsonHelper.createdId(createResponse);
+    void theListShowsACategory() throws Exception {
+        String id = category("API Test Listed");
 
-        var updateResponse = api.panelPut("/v1/panel/knowledgebase/categories/" + categoryId, Map.of(
-            "name", "API Test Updated " + System.currentTimeMillis(),
-            "description", "Updated by test"
-        ));
-        JsonHelper.assertStatus(updateResponse, 200);
-
-        api.panelDelete("/v1/panel/knowledgebase/categories/" + categoryId);
+        assertThat(JsonLists.texts(categories(), "id")).contains(id);
     }
 
     @Test
-    void reorderCategories() throws Exception {
-        var listResponse = api.panelGet("/v1/panel/knowledgebase/categories");
-        var arr = JsonHelper.parseArrayField(listResponse.body(), "categories");
-        assertTrue(arr.size() >= 2, "The fixture must provide at least 2 entries");
+    void aDeletedCategoryIsGone() throws Exception {
+        String id = category("API Test Deleted");
 
-        List<String> ids = new ArrayList<>();
-        arr.forEach(c -> ids.add(c.getAsJsonObject().get("id").getAsString()));
+        JsonHelper.assertStatus(api.panelDelete(CATEGORIES + "/" + id), 200);
+        created.remove(id);
 
-        var response = api.panelPut("/v1/panel/knowledgebase/categories/reorder", Map.of("ids", ids));
-        JsonHelper.assertStatus(response, 200);
+        assertThat(JsonLists.texts(categories(), "id")).isNotEmpty().doesNotContain(id);
     }
 
-    // ── Articles ──
+    @Test
+    void aCategoryUpdateStoresTheNewNameAndDescription() throws Exception {
+        String id = category("API Test Before");
+
+        JsonHelper.assertStatus(api.panelPut(CATEGORIES + "/" + id,
+            Map.of("name", "API Test After", "description", "Updated by test")), 200);
+
+        JsonObject stored = JsonLists.named(categories(), "id", id);
+        assertEquals("API Test After", stored.get("name").getAsString());
+        assertEquals("Updated by test", stored.get("description").getAsString());
+    }
 
     @Test
-    void createAndDeleteArticle() throws Exception {
-        var catResponse = api.panelPost("/v1/panel/knowledgebase/categories", Map.of(
-            "name", "API Test Article Cat " + System.currentTimeMillis()
-        ));
-        String categoryId = JsonHelper.createdId(catResponse);
+    void categoriesKeepTheOrderTheyAreGiven() throws Exception {
+        List<String> original = JsonLists.texts(categories(), "id");
+        assertThat(original).hasSizeGreaterThan(1);
+        try {
+            JsonHelper.assertStatus(api.panelPut(CATEGORIES + "/reorder", Map.of("ids", original.reversed())), 200);
 
-        var articleResponse = api.panelPost("/v1/panel/knowledgebase/categories/" + categoryId + "/articles", Map.of(
-            "title", "API Test Article " + System.currentTimeMillis(),
-            "content", "This is test content.",
-            "isVisible", true
-        ));
-        String articleId = JsonHelper.createdId(articleResponse);
-
-        if (TestDatabase.isAvailable()) {
-            var dbArticle = TestDatabase.getInstance().findKbArticleById(articleId);
-            assertNotNull(dbArticle, "KB article should exist in DB after creation");
+            assertEquals(original.reversed(), JsonLists.texts(categories(), "id"));
+        } finally {
+            JsonHelper.assertStatus(api.panelPut(CATEGORIES + "/reorder", Map.of("ids", original)), 200);
         }
-
-        api.panelDelete("/v1/panel/knowledgebase/categories/" + categoryId + "/articles/" + articleId);
-
-        if (TestDatabase.isAvailable()) {
-            var dbArticle = TestDatabase.getInstance().findKbArticleById(articleId);
-            assertNull(dbArticle, "KB article should not exist in DB after deletion");
-        }
-        api.panelDelete("/v1/panel/knowledgebase/categories/" + categoryId);
+        assertEquals(original, JsonLists.texts(categories(), "id"));
     }
 
     @Test
-    void listArticles() throws Exception {
-        var listResponse = api.panelGet("/v1/panel/knowledgebase/categories");
-        var arr = JsonHelper.parseArrayField(listResponse.body(), "categories");
-        assertFalse(arr.isEmpty(), "The fixture must provide arr");
+    void theListOfACategoryShowsItsArticles() throws Exception {
+        String categoryId = category("API Test Articles");
+        String articleId = article(categoryId, "API Test Article");
 
-        String categoryId = arr.get(0).getAsJsonObject().get("id").getAsString();
-
-        var response = api.panelGet("/v1/panel/knowledgebase/categories/" + categoryId + "/articles");
-        JsonHelper.assertStatus(response, 200);
+        assertThat(JsonLists.texts(articles(categoryId), "id")).containsExactly(articleId);
     }
 
     @Test
-    void getArticleById() throws Exception {
-        var catResponse = api.panelPost("/v1/panel/knowledgebase/categories", Map.of(
-            "name", "API Test Get Article " + System.currentTimeMillis()
-        ));
-        String categoryId = JsonHelper.createdId(catResponse);
+    void anArticleIsReadWithItsContent() throws Exception {
+        String categoryId = category("API Test Get Article");
+        String articleId = article(categoryId, "API Test Get");
 
-        var articleResponse = api.panelPost("/v1/panel/knowledgebase/categories/" + categoryId + "/articles", Map.of(
-            "title", "API Test Get " + System.currentTimeMillis(),
-            "content", "Test content for get."
-        ));
-        String articleId = JsonHelper.createdId(articleResponse);
+        var response = api.panelGet(CATEGORIES + "/" + categoryId + "/articles/" + articleId);
 
-        var response = api.panelGet("/v1/panel/knowledgebase/categories/" + categoryId + "/articles/" + articleId);
         JsonHelper.assertStatus(response, 200);
-        assertEquals(articleId, JsonHelper.parseObject(response.body()).get("id").getAsString());
-
-        api.panelDelete("/v1/panel/knowledgebase/categories/" + categoryId + "/articles/" + articleId);
-        api.panelDelete("/v1/panel/knowledgebase/categories/" + categoryId);
+        JsonObject article = JsonHelper.parseObject(response.body());
+        assertEquals("API Test Get", article.get("title").getAsString());
+        assertEquals("Original content", article.get("content").getAsString());
+        assertTrue(article.get("isVisible").getAsBoolean());
     }
 
     @Test
-    void updateArticle() throws Exception {
-        var catResponse = api.panelPost("/v1/panel/knowledgebase/categories", Map.of(
-            "name", "API Test Update Article " + System.currentTimeMillis()
-        ));
-        String categoryId = JsonHelper.createdId(catResponse);
+    void anArticleUpdateStoresTheNewTitleAndContent() throws Exception {
+        String categoryId = category("API Test Update Article");
+        String articleId = article(categoryId, "API Test Article Before");
+        String path = CATEGORIES + "/" + categoryId + "/articles/" + articleId;
 
-        var articleResponse = api.panelPost("/v1/panel/knowledgebase/categories/" + categoryId + "/articles", Map.of(
-            "title", "API Test Article Update",
-            "content", "Original content"
-        ));
-        String articleId = JsonHelper.createdId(articleResponse);
+        JsonHelper.assertStatus(api.panelPut(path, Map.of("title", "API Test Article After", "content", "Updated content")), 200);
 
-        var response = api.panelPut("/v1/panel/knowledgebase/categories/" + categoryId + "/articles/" + articleId, Map.of(
-            "title", "API Test Article Updated",
-            "content", "Updated content"
-        ));
-        JsonHelper.assertStatus(response, 200);
-
-        api.panelDelete("/v1/panel/knowledgebase/categories/" + categoryId + "/articles/" + articleId);
-        api.panelDelete("/v1/panel/knowledgebase/categories/" + categoryId);
+        JsonObject stored = JsonHelper.parseObject(api.panelGet(path).body());
+        assertEquals("API Test Article After", stored.get("title").getAsString());
+        assertEquals("Updated content", stored.get("content").getAsString());
     }
 
     @Test
-    void reorderArticles() throws Exception {
-        var catResponse = api.panelPost("/v1/panel/knowledgebase/categories", Map.of(
-            "name", "API Test Reorder " + System.currentTimeMillis()
-        ));
-        String categoryId = JsonHelper.createdId(catResponse);
+    void aDeletedArticleIsGone() throws Exception {
+        String categoryId = category("API Test Delete Article");
+        String path = CATEGORIES + "/" + categoryId + "/articles/" + article(categoryId, "API Test Deleted Article");
 
-        String id1 = JsonHelper.createdId(api.panelPost("/v1/panel/knowledgebase/categories/" + categoryId + "/articles", Map.of("title", "Art 1", "content", "c1")));
-        String id2 = JsonHelper.createdId(api.panelPost("/v1/panel/knowledgebase/categories/" + categoryId + "/articles", Map.of("title", "Art 2", "content", "c2")));
+        JsonHelper.assertStatus(api.panelDelete(path), 200);
 
-        var response = api.panelPut("/v1/panel/knowledgebase/categories/" + categoryId + "/articles/reorder",
-            Map.of("ids", List.of(id2, id1)));
-        JsonHelper.assertStatus(response, 200);
+        JsonHelper.assertStatus(api.panelGet(path), 404);
+        assertThat(articles(categoryId)).isEmpty();
+    }
 
-        api.panelDelete("/v1/panel/knowledgebase/categories/" + categoryId + "/articles/" + id1);
-        api.panelDelete("/v1/panel/knowledgebase/categories/" + categoryId + "/articles/" + id2);
-        api.panelDelete("/v1/panel/knowledgebase/categories/" + categoryId);
+    @Test
+    void articlesKeepTheOrderTheyAreGiven() throws Exception {
+        String categoryId = category("API Test Reorder");
+        String first = article(categoryId, "First");
+        String second = article(categoryId, "Second");
+        assertEquals(List.of(first, second), JsonLists.texts(articles(categoryId), "id"));
+
+        JsonHelper.assertStatus(api.panelPut(CATEGORIES + "/" + categoryId + "/articles/reorder",
+            Map.of("ids", List.of(second, first))), 200);
+
+        assertEquals(List.of(second, first), JsonLists.texts(articles(categoryId), "id"));
+    }
+
+    private String category(String name) throws Exception {
+        String id = JsonHelper.createdId(api.panelPost(CATEGORIES,
+            Map.of("name", name, "description", "Created by automated test")));
+        created.add(id);
+        return id;
+    }
+
+    private static List<JsonObject> categories() throws Exception {
+        return JsonLists.listed(api.panelGet(CATEGORIES), "categories");
+    }
+
+    private static String article(String categoryId, String title) throws Exception {
+        return JsonHelper.createdId(api.panelPost(CATEGORIES + "/" + categoryId + "/articles",
+            Map.of("title", title, "content", "Original content", "isVisible", true)));
+    }
+
+    private static List<JsonObject> articles(String categoryId) throws Exception {
+        return JsonLists.listed(api.panelGet(CATEGORIES + "/" + categoryId + "/articles"), "articles");
     }
 }
-

@@ -22,7 +22,7 @@ public class LiveModerationNotices {
     static final String DEMOTED = "Live moderation demoted {} to flag: {}.";
     static final String VOICE_BEHIND = "Live voice moderation fell back to watched players: transcription is behind.";
     static final String LOW_AGREEMENT = "agreement fell below 90%";
-    static final String TOO_FEW_DECIDED = "fewer than 50 episodes were decided in the last 30 days";
+    static final String TOO_FEW_DECIDED = "fewer than 50 episodes were decided in the last 30 days with the current rules and models";
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT);
     private static final int MAX_REMEMBERED = 256;
 

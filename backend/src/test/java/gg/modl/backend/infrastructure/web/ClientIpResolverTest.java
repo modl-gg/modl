@@ -21,13 +21,22 @@ class ClientIpResolverTest {
     }
 
     @Test
-    void anUntrustedForwardedRequestIsUnidentifiedButStillKeyedByItsPeer() {
+    void anUntrustedForwardedRequestFromAPrivatePeerIsUnidentifiedButStillKeyedByItsPeer() {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setRemoteAddr("198.51.100.10");
+        request.setRemoteAddr("172.17.0.1");
         request.addHeader("X-Forwarded-Proto", "https");
 
-        assertEquals(ClientNetwork.unidentifiedBehind("198.51.100.10"), networks(UNTRUSTED).network(request));
-        assertEquals(ClientNetwork.identifiedBy("198.51.100.10"), networks(TRUSTED).network(request));
+        assertEquals(ClientNetwork.unidentifiedBehind("172.17.0.1"), networks(UNTRUSTED).network(request));
+        assertEquals(ClientNetwork.identifiedBy("172.17.0.1"), networks(TRUSTED).network(request));
+    }
+
+    @Test
+    void aPublicPeerIsItsOwnClientWhateverItForwards() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("198.51.100.10");
+        request.addHeader("X-Forwarded-For", "203.0.113.55");
+
+        assertEquals(ClientNetwork.identifiedBy("198.51.100.10"), networks(UNTRUSTED).network(request));
     }
 
     @Test

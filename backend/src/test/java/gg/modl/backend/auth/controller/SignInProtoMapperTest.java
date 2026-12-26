@@ -25,7 +25,6 @@ class SignInProtoMapperTest {
     }
 
     private static AccountSecurity security(EmailChangeProof proof) {
-        return new AccountSecurity(SignInMethod.EMAIL_CODE, false, false, null, 0, 0, false, true,
-            SecondFactorState.SATISFIED, proof);
+        return new AccountSecurity(SignInMethod.EMAIL_CODE, false, false, null, 0, 0, false, SecondFactorState.SATISFIED, proof);
     }
 }

@@ -2,8 +2,8 @@ package gg.modl.backend.server.connection;
 
 import gg.modl.backend.network.LiveNetworkSession;
 import gg.modl.backend.network.LiveNetworkView;
-import gg.modl.backend.update.compat.CompatibilityOverview;
 import gg.modl.backend.update.compat.PluginCompatibilityPolicy;
+import gg.modl.backend.update.compat.RefusedServers;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -21,7 +21,7 @@ public class ConnectedServersView {
 
     private final ConnectedServerRegistry registry;
     private final LiveNetworkView liveNetwork;
-    private final CompatibilityOverview compatibilityOverview;
+    private final RefusedServers refusedServers;
     private final PluginCompatibilityPolicy compatibility;
     private final Clock clock;
 
@@ -41,7 +41,7 @@ public class ConnectedServersView {
         }
         live.values().forEach(session -> byInstance.put(session.instanceId(), ConnectedServer.fromHub(session, now)));
         byInstance.replaceAll((instanceId, server) -> server.judgedBy(compatibility));
-        compatibilityOverview.refusedServers()
+        refusedServers.current()
             .forEach(refused -> byInstance.putIfAbsent(refused.bootId(), ConnectedServer.refused(refused)));
         return List.copyOf(byInstance.values());
     }

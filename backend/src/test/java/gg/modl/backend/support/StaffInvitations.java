@@ -25,8 +25,12 @@ public final class StaffInvitations {
         String url = links.get(0).getAsJsonObject().get("url").getAsString();
         String token = URLDecoder.decode(url.substring(url.indexOf(TOKEN_PARAMETER) + TOKEN_PARAMETER.length()),
             StandardCharsets.UTF_8);
-        JsonHelper.assertSuccess(api.publicPost("/v1/public/staff/invitations/accept", Map.of("token", token)));
+        JsonHelper.assertSuccess(api.publicPost("/v1/public/staff/invitations/accept", Map.of("token", token, "username", usernameOf(email))));
         return staffId(api, email);
+    }
+
+    private static String usernameOf(String email) {
+        return email.substring(0, email.indexOf('@')).replace('-', '_');
     }
 
     private static String staffId(ApiClient api, String email) throws IOException, InterruptedException {

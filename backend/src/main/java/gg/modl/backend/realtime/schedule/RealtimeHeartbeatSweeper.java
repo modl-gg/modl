@@ -20,6 +20,7 @@ import org.springframework.web.socket.WebSocketSession;
 @Component
 @RequiredArgsConstructor
 public class RealtimeHeartbeatSweeper {
+    static final long INTERVAL_MILLIS = 15_000;
     static final CloseStatus HEARTBEAT_TIMEOUT =
         RealtimeCloseStatuses.of(RealtimeCloseCode.REALTIME_CLOSE_CODE_HEARTBEAT_TIMEOUT, "Realtime heartbeat timed out");
     static final CloseStatus HANDSHAKE_TIMEOUT =
@@ -33,7 +34,7 @@ public class RealtimeHeartbeatSweeper {
     private final RealtimeSessionOperations sessionOperations;
     private final Clock clock;
 
-    @Scheduled(fixedDelayString = "${modl.realtime.ws.heartbeat-sweep-interval-ms:15000}")
+    @Scheduled(fixedDelay = INTERVAL_MILLIS)
     public void closeTimedOutSessions() {
         if (!properties.isEnabled()) {
             return;

@@ -10,7 +10,6 @@ import gg.modl.backend.hostedimport.archive.ArchiveDocument;
 import gg.modl.backend.hostedimport.mapping.ImportedIds.IdKind;
 import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.IssueCode;
-import gg.modl.backend.migration.service.LegacyModificationTypes;
 import gg.modl.backend.player.data.punishment.EnforcementCategoryResolver;
 import gg.modl.backend.player.data.punishment.IdentityRestriction;
 import gg.modl.backend.player.data.punishment.IssuedReason;

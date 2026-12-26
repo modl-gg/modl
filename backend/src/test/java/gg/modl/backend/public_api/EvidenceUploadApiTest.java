@@ -93,9 +93,7 @@ class EvidenceUploadApiTest {
         var response = api.publicPost("/v1/public/evidence-upload/invalid-token/submit", Map.of(
             "evidence", List.of(Map.of(
                 "url", "https://example.com/evidence.png",
-                "fileName", "evidence.png",
-                "fileType", "image/png",
-                "fileSize", 1024
+                "fileName", "evidence.png"
             ))
         ));
         assertEquals(404, response.statusCode());

@@ -133,13 +133,8 @@ public class MinecraftPlayerV3Controller {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        boolean success = minecraftPlayerService.updateServer(
-            server,
-            request.getMinecraftUuid(),
-            request.getServerName()
-        ).success();
-
-        return ResponseEntity.ok(MinecraftPlayerProtoMapper.toSimpleResponse(success));
+        minecraftPlayerService.updateServer(server, request.getMinecraftUuid(), request.getServerName());
+        return ResponseEntity.ok(MinecraftPlayerProtoMapper.toSimpleResponse(true));
     }
 
     @GetMapping(

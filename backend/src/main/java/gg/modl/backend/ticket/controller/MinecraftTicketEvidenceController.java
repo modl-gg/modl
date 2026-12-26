@@ -4,6 +4,7 @@ import gg.modl.backend.infrastructure.authorization.MemberAccessible;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
+import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.controller.MediaShareProtoMapper;
 import gg.modl.backend.serverkey.service.MemberRequestPolicy;
@@ -33,7 +34,8 @@ public class MinecraftTicketEvidenceController {
     public AttachTicketEvidenceResponse attach(@PathVariable String ticketId, @RequestBody AttachTicketEvidenceRequest request,
                                                HttpServletRequest httpRequest) {
         List<MediaRef> requested = request.getMediaList().stream().map(MinecraftTicketEvidenceController::refOf).toList();
-        List<MediaRef> attached = evidence.attach(ticketId, requested, memberRequestPolicy.member(httpRequest));
+        List<MediaRef> attached = evidence.attach(
+            RequestUtil.getRequestServer(httpRequest), ticketId, requested, memberRequestPolicy.member(httpRequest));
         AttachTicketEvidenceResponse.Builder response = AttachTicketEvidenceResponse.newBuilder();
         attached.forEach(ref -> response.addAttached(TicketMediaRef.newBuilder()
             .setKind(MediaShareProtoMapper.toProto(ref.kind()))

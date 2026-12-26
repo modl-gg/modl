@@ -70,16 +70,14 @@ class LiveVoicePipelineTest {
     private final EpisodeDispatcher dispatcher = mock(EpisodeDispatcher.class);
     private final LiveAlerts alerts = mock(LiveAlerts.class);
     private final LiveStats stats = new LiveStats(clock);
-    private final LiveVoicePipeline pipeline = new LiveVoicePipeline(store, speakers, exemptions, directory, transcriber,
-        new SpeechScreen(new LiveRuleCompiler(), screening, clock), promoter, new SpeechContext(), logs, new FlaggedSpeech(),
-        tracker, dispatcher, alerts, stats, clock);
+    private final LiveVoicePipeline pipeline = pipeline(tracker);
 
     @BeforeEach
     void setUp() {
         use(LiveVoiceMode.OBSERVE);
         when(speakers.mayBeHeard(SPEAKER)).thenReturn(true);
         when(directory.find(SPEAKER)).thenReturn(Optional.of(STEVE));
-        when(screening.screen(any())).thenReturn(ScreenOutcome.rulesOnly(false));
+        when(screening.screen(any())).thenReturn(ScreenOutcome.RULES_ONLY);
         when(promoter.promote(any(), any(), any())).thenReturn(Optional.of("clip-1"));
         pipeline.tick();
     }
@@ -101,6 +99,27 @@ class LiveVoicePipelineTest {
         assertThat(spoken.trust().supportsAutomatedAction()).isFalse();
         assertThat(stats.lastHour(LiveStats.Counter.VOICE_TRANSCRIBED_MS)).isEqualTo(500);
         assertThat(stats.lastHour(LiveStats.Counter.VOICE_BILLED_SECONDS)).isEqualTo(1);
+    }
+
+    @Test
+    void aTermAnywhereInALongLineOpensOneSignal() {
+        String padding = "word ";
+        List<String> lines = List.of(
+            padding.repeat(120) + "banana",
+            padding.repeat(102) + "banana" + " word".repeat(5),
+            padding.repeat(80) + "banana" + " word".repeat(60),
+            "a".repeat(600) + " banana",
+            "\uD83D\uDE00".repeat(400) + " banana");
+        for (String line : lines) {
+            EpisodeTracker fresh = new EpisodeTracker();
+            hears(line);
+
+            pipeline(fresh).process(LiveVoiceFixtures.segment());
+
+            List<EpisodeCandidate> due = fresh.due(LiveVoiceFixtures.NOW.plusSeconds(60), NO_COOLDOWN).opening();
+            assertThat(due).hasSize(1);
+            assertThat(due.getFirst().signals()).hasSize(1);
+        }
     }
 
     @Test
@@ -145,7 +164,7 @@ class LiveVoicePipelineTest {
         hears("you banana");
         pipeline.process(LiveVoiceFixtures.segment());
         LiveSignal first = dueSignal();
-        tracker.finished(STEVE.playerId(), LiveVoiceFixtures.NOW, first.severity());
+        tracker.finished(STEVE.playerId(), LiveVoiceFixtures.NOW, first.severity(), true);
 
         pipeline.process(LiveVoiceFixtures.segment());
 
@@ -159,10 +178,10 @@ class LiveVoicePipelineTest {
         hears("you banana");
         pipeline.process(LiveVoiceFixtures.segment());
         dueSignal();
-        tracker.finished(STEVE.playerId(), LiveVoiceFixtures.NOW, 3);
+        tracker.finished(STEVE.playerId(), LiveVoiceFixtures.NOW, 3, true);
         when(alerts.owed(any(), eq(STEVE.playerId()))).thenReturn(Set.of(LiveAlertKind.SELF_HARM));
         when(screening.screen(any())).thenReturn(new ScreenOutcome(ScreeningKind.MODERATION_API,
-            Map.of(STEVE.playerId(), new ScreenScores(Map.of("harassment", 0.9, "self-harm/intent", 0.85))), false));
+            Map.of(STEVE.playerId(), new ScreenScores(Map.of("harassment", 0.9, "self-harm/intent", 0.85)))));
         hears("I want to hurt myself");
 
         pipeline.process(LiveVoiceFixtures.segment());
@@ -216,6 +235,12 @@ class LiveVoicePipelineTest {
         verify(dispatcher, times(2)).abandon(tracker);
 
         verifyNoMoreInteractions(dispatcher);
+    }
+
+    private LiveVoicePipeline pipeline(EpisodeTracker episodes) {
+        return new LiveVoicePipeline(store, speakers, exemptions, directory, transcriber,
+            new SpeechScreen(new LiveRuleCompiler(), screening, clock), promoter, new SpeechContext(), logs, new FlaggedSpeech(),
+            episodes, dispatcher, alerts, stats, clock);
     }
 
     private void fillPendingEpisode() {

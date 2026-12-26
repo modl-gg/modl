@@ -23,7 +23,7 @@ class TimeBucketsContractTest {
     Path dataDirectory;
 
     @SqlContractTest
-    void dayAndHourBucketsFloorBeforeAndAfterTheEpoch(DialectTarget target) {
+    void dayBucketsFloorBeforeAndAfterTheEpoch(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             for (Instant moment : MOMENTS) {
                 database.unitOfWork().write(() -> {
@@ -38,8 +38,6 @@ class TimeBucketsContractTest {
 
                 assertEquals(moment.truncatedTo(ChronoUnit.DAYS).toEpochMilli(),
                     database.dsl().select(TimeBuckets.dayStart(SETTINGS.UPDATED_AT)).from(SETTINGS).fetchSingle().value1());
-                assertEquals(moment.truncatedTo(ChronoUnit.HOURS).toEpochMilli(),
-                    database.dsl().select(TimeBuckets.hourStart(SETTINGS.UPDATED_AT)).from(SETTINGS).fetchSingle().value1());
             }
         }
     }

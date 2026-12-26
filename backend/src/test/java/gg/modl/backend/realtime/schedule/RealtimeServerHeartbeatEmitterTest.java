@@ -1,267 +1,144 @@
 package gg.modl.backend.realtime.schedule;
 
-import gg.modl.backend.support.TestServers;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.config.RealtimeProperties;
-import gg.modl.backend.realtime.lifecycle.RealtimeConnectionCleanup;
-import gg.modl.backend.realtime.metrics.RealtimeMetrics;
-import gg.modl.backend.realtime.rate.PluginInboundBudget;
-import gg.modl.backend.realtime.rate.RealtimeMessageRateLimiter;
 import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
-import gg.modl.backend.realtime.state.RealtimeOutbox;
+import gg.modl.backend.realtime.support.RealtimeSockets;
+import gg.modl.backend.realtime.support.RealtimeTestGraph;
 import gg.modl.backend.realtime.transport.RealtimeCodec;
 import gg.modl.backend.realtime.transport.RealtimeOutboundExecutor;
-import gg.modl.backend.realtime.transport.RealtimeSessionOperations;
-import gg.modl.backend.server.data.Server;
+import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.io.IOException;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.web.socket.BinaryMessage;
 import org.springframework.web.socket.WebSocketSession;
 
 class RealtimeServerHeartbeatEmitterTest {
+    private static final long PLUGIN_INBOUND_LIVENESS_MILLIS = 75_000;
+    private static final int HEARTBEATS_PER_WINDOW = 3;
+
+    private final RealtimeProperties properties = new RealtimeProperties();
+    private final List<Runnable> writes = new ArrayList<>();
+    private final RealtimeTestGraph graph = RealtimeTestGraph.create(properties, Clock.systemUTC(),
+        new RealtimeOutboundExecutor(writes::add, Runnable::run));
+    private final RealtimeConnectionRegistry registry = graph.registry();
+    private final RealtimeServerHeartbeatEmitter emitter = new RealtimeServerHeartbeatEmitter(properties, registry,
+        new RealtimeCodec(properties, Clock.systemUTC()), graph.operations());
 
     @Test
-    void sendsHeartbeatToAuthenticatedSession() throws Exception {
-        Fixture fixture = new Fixture();
-        WebSocketSession session = fixture.openSession("authenticated");
-        RealtimeConnectionState state = fixture.registry.register(session);
-        state.authenticate(RealtimePrincipal.minecraft(server("server-id")));
-
-        fixture.emitter.emitHeartbeats();
-
-        ArgumentCaptor<BinaryMessage> captor = ArgumentCaptor.forClass(BinaryMessage.class);
-        verify(session).sendMessage(captor.capture());
-        RealtimeEnvelope envelope = RealtimeEnvelope.parseFrom(payload(captor.getValue()));
-        assertEquals(RealtimeEnvelope.PayloadCase.HEARTBEAT, envelope.getPayloadCase());
+    void threeHeartbeatsFitIntoThePluginWindowAndTheIdleTimeout() {
+        assertThat(RealtimeServerHeartbeatEmitter.INTERVAL_MILLIS * HEARTBEATS_PER_WINDOW)
+            .isLessThanOrEqualTo(PLUGIN_INBOUND_LIVENESS_MILLIS)
+            .isLessThanOrEqualTo(properties.getIdleTimeoutMs());
     }
 
     @Test
-    void heartbeatCarriesNoEventIdSoClientsDoNotAckIt() throws Exception {
-        Fixture fixture = new Fixture();
-        WebSocketSession session = fixture.openSession("no-ack");
-        RealtimeConnectionState state = fixture.registry.register(session);
-        state.authenticate(RealtimePrincipal.minecraft(server("server-id")));
+    void sendsAHeartbeatToAnAuthenticatedConnection() throws Exception {
+        WebSocketSession session = RealtimeSockets.open("authenticated");
+        connect(session);
 
-        fixture.emitter.emitHeartbeats();
+        emitter.emitHeartbeats();
 
-        ArgumentCaptor<BinaryMessage> captor = ArgumentCaptor.forClass(BinaryMessage.class);
-        verify(session).sendMessage(captor.capture());
-        RealtimeEnvelope envelope = RealtimeEnvelope.parseFrom(payload(captor.getValue()));
-        assertTrue(envelope.getEventId().isEmpty(), "heartbeat must not carry an event_id");
-        assertEquals(1, envelope.getProtocolVersion());
+        assertThat(sentTo(session)).extracting(RealtimeEnvelope::getPayloadCase)
+            .containsExactly(RealtimeEnvelope.PayloadCase.HEARTBEAT);
     }
 
     @Test
-    void heartbeatSequenceAdvancesPerConnection() throws Exception {
-        Fixture fixture = new Fixture();
-        WebSocketSession session = fixture.openSession("sequenced");
-        RealtimeConnectionState state = fixture.registry.register(session);
-        state.authenticate(RealtimePrincipal.minecraft(server("server-id")));
+    void aHeartbeatCarriesNoEventId() throws Exception {
+        WebSocketSession session = RealtimeSockets.open("no-event-id");
+        connect(session);
 
-        fixture.emitter.emitHeartbeats();
-        fixture.emitter.emitHeartbeats();
+        emitter.emitHeartbeats();
 
-        ArgumentCaptor<BinaryMessage> captor = ArgumentCaptor.forClass(BinaryMessage.class);
-        verify(session, times(2)).sendMessage(captor.capture());
-        long first = RealtimeEnvelope.parseFrom(payload(captor.getAllValues().get(0))).getHeartbeat().getSequence();
-        long second = RealtimeEnvelope.parseFrom(payload(captor.getAllValues().get(1))).getHeartbeat().getSequence();
-        assertEquals(1L, first);
-        assertEquals(2L, second);
+        assertThat(sentTo(session)).singleElement().satisfies(envelope -> {
+            assertThat(envelope.getEventId()).isEmpty();
+            assertThat(envelope.getProtocolVersion()).isEqualTo(1);
+        });
     }
 
     @Test
-    void doesNotHeartbeatUnauthenticatedSession() throws Exception {
-        Fixture fixture = new Fixture();
-        WebSocketSession session = fixture.openSession("unauthenticated");
-        fixture.registry.register(session);
+    void theSequenceAdvancesPerConnection() throws Exception {
+        WebSocketSession session = RealtimeSockets.open("sequenced");
+        connect(session);
 
-        fixture.emitter.emitHeartbeats();
+        emitter.emitHeartbeats();
+        emitter.emitHeartbeats();
 
-        verify(session, never()).sendMessage(any(BinaryMessage.class));
+        assertThat(sentTo(session)).extracting(envelope -> envelope.getHeartbeat().getSequence()).containsExactly(1L, 2L);
     }
 
     @Test
-    void doesNotHeartbeatTerminalSession() throws Exception {
-        Fixture fixture = new Fixture();
-        WebSocketSession session = fixture.openSession("terminal");
-        RealtimeConnectionState state = fixture.registry.register(session);
-        state.authenticate(RealtimePrincipal.minecraft(server("server-id")));
-        state.markClosing();
-        state.markTerminal();
+    void anUnauthenticatedATerminalAndADisabledConnectionGetNone() throws Exception {
+        WebSocketSession unauthenticated = RealtimeSockets.open("unauthenticated");
+        registry.register(unauthenticated);
+        WebSocketSession terminal = RealtimeSockets.open("terminal");
+        RealtimeConnectionState terminalState = connect(terminal);
+        terminalState.markClosing();
+        terminalState.markTerminal();
+        emitter.emitHeartbeats();
 
-        fixture.emitter.emitHeartbeats();
+        properties.setEnabled(false);
+        WebSocketSession disabled = RealtimeSockets.open("disabled");
+        connect(disabled);
+        emitter.emitHeartbeats();
 
-        verify(session, never()).sendMessage(any(BinaryMessage.class));
-    }
-
-    @Test
-    void doesNothingWhenRealtimeDisabled() throws Exception {
-        Fixture fixture = new Fixture();
-        fixture.properties.setEnabled(false);
-        WebSocketSession session = fixture.openSession("disabled");
-        RealtimeConnectionState state = fixture.registry.register(session);
-        state.authenticate(RealtimePrincipal.minecraft(server("server-id")));
-
-        fixture.emitter.emitHeartbeats();
-
-        verify(session, never()).sendMessage(any(BinaryMessage.class));
-    }
-
-    @Test
-    void doesNotWriteOnTheSweepThread() throws Exception {
-        Fixture fixture = new Fixture(false);
-        WebSocketSession session = fixture.openSession("deferred");
-        RealtimeConnectionState state = fixture.registry.register(session);
-        state.authenticate(RealtimePrincipal.minecraft(server("server-id")));
-
-        fixture.emitter.emitHeartbeats();
-
-        verify(session, never()).sendMessage(any(BinaryMessage.class));
-        assertEquals(1, fixture.deferred.size(), "heartbeat delivery must be handed to the executor");
-
-        fixture.deferred.forEach(Runnable::run);
-        verify(session).sendMessage(any(BinaryMessage.class));
-    }
-
-    @Test
-    void submitsOneTaskPerConnection() {
-        Fixture fixture = new Fixture(false);
-        WebSocketSession first = fixture.openSession("conn-a");
-        fixture.registry.register(first).authenticate(RealtimePrincipal.minecraft(server("server-a")));
-        WebSocketSession second = fixture.openSession("conn-b");
-        fixture.registry.register(second).authenticate(RealtimePrincipal.minecraft(server("server-a")));
-        WebSocketSession third = fixture.openSession("conn-c");
-        fixture.registry.register(third).authenticate(RealtimePrincipal.minecraft(server("server-b")));
-
-        fixture.emitter.emitHeartbeats();
-
-        assertEquals(3, fixture.deferred.size(), "each connection must be dispatched independently");
-    }
-
-    @Test
-    void wedgedConnectionDoesNotDelayHeartbeatForAnother() throws Exception {
-        RealtimeProperties properties = new RealtimeProperties();
-        properties.setEnabled(true);
-
-        CountDownLatch releaseWedged = new CountDownLatch(1);
-        CountDownLatch healthyReceived = new CountDownLatch(1);
-
-        WebSocketSession wedged = openMockSession("wedged");
-        doAnswer(invocation -> {
-            releaseWedged.await(10, TimeUnit.SECONDS);
-            return null;
-        }).when(wedged).sendMessage(any(BinaryMessage.class));
-        RealtimeConnectionState wedgedState = new RealtimeConnectionState(new RealtimeOutbox(16, 65_536), Clock.systemUTC());
-        wedgedState.authenticate(RealtimePrincipal.minecraft(server("shared-server")));
-
-        WebSocketSession healthy = openMockSession("healthy");
-        doAnswer(invocation -> {
-            healthyReceived.countDown();
-            return null;
-        }).when(healthy).sendMessage(any(BinaryMessage.class));
-        RealtimeConnectionState healthyState = new RealtimeConnectionState(new RealtimeOutbox(16, 65_536), Clock.systemUTC());
-        healthyState.authenticate(RealtimePrincipal.minecraft(server("shared-server")));
-
-        RealtimeConnectionRegistry registry = mock(RealtimeConnectionRegistry.class);
-        when(registry.snapshot()).thenReturn(List.of(
-            new RealtimeConnectionRegistry.RealtimeConnectionSnapshot("wedged", wedged, wedgedState),
-            new RealtimeConnectionRegistry.RealtimeConnectionSnapshot("healthy", healthy, healthyState)));
-        when(registry.getSession(any(WebSocketSession.class)))
-            .thenAnswer(invocation -> Optional.of(invocation.getArgument(0)));
-        when(registry.isTerminal(any(WebSocketSession.class))).thenReturn(false);
-
-        RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup =
-            new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties, Clock.systemUTC()), new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        ExecutorService deliveryExecutor = Executors.newVirtualThreadPerTaskExecutor();
-        RealtimeServerHeartbeatEmitter emitter = new RealtimeServerHeartbeatEmitter(
-            properties, registry, new RealtimeCodec(properties, Clock.systemUTC()),
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)), deliveryExecutor);
-
-        Thread sweep = new Thread(emitter::emitHeartbeats, "heartbeat-sweep");
-        sweep.setDaemon(true);
-        try {
-            sweep.start();
-
-            assertTrue(
-                healthyReceived.await(5, TimeUnit.SECONDS),
-                "healthy connection must receive its heartbeat while another write is wedged");
-        } finally {
-            releaseWedged.countDown();
-            sweep.join(TimeUnit.SECONDS.toMillis(15));
-            deliveryExecutor.shutdownNow();
+        runWrites();
+        for (WebSocketSession session : List.of(unauthenticated, terminal, disabled)) {
+            verify(session, never()).sendMessage(any());
         }
     }
 
-    private static final class Fixture {
-        private final RealtimeProperties properties = new RealtimeProperties();
-        private final RealtimeConnectionRegistry registry;
-        private final List<Runnable> deferred = new ArrayList<>();
-        private final RealtimeServerHeartbeatEmitter emitter;
+    @Test
+    void heartbeatsAreOnlyQueuedSoNoWriteCanHoldUpTheSweep() throws Exception {
+        List<WebSocketSession> sessions = List.of(RealtimeSockets.open("first"), RealtimeSockets.open("second"),
+            RealtimeSockets.open("third"));
+        List<RealtimeConnectionState> states = sessions.stream().map(this::connect).toList();
 
-        private Fixture() {
-            this(true);
+        emitter.emitHeartbeats();
+
+        assertThat(states).allSatisfy(state -> assertThat(state.outbox().queuedMessages()).isEqualTo(1));
+        for (WebSocketSession session : sessions) {
+            verify(session, never()).sendMessage(any());
         }
-
-        private Fixture(boolean runInline) {
-            properties.setEnabled(true);
-            registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
-            RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-            RealtimeConnectionCleanup cleanup =
-                new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties, Clock.systemUTC()), new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-            emitter = new RealtimeServerHeartbeatEmitter(
-                properties,
-                registry,
-                new RealtimeCodec(properties, Clock.systemUTC()),
-                new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
-                runInline ? Runnable::run : deferred::add
-            );
-        }
-
-        private WebSocketSession openSession(String id) {
-            return openMockSession(id);
+        runWrites();
+        for (WebSocketSession session : sessions) {
+            verify(session, times(1)).sendMessage(any(BinaryMessage.class));
         }
     }
 
-    private static WebSocketSession openMockSession(String id) {
-        WebSocketSession session = mock(WebSocketSession.class);
-        when(session.getId()).thenReturn(id);
-        when(session.isOpen()).thenReturn(true);
-        when(session.getAttributes()).thenReturn(new ConcurrentHashMap<>());
-        return session;
+    private RealtimeConnectionState connect(WebSocketSession session) {
+        RealtimeConnectionState state = registry.register(session);
+        state.authenticate(RealtimePrincipal.minecraft(TestServers.server("server", "admin@example.com")));
+        return state;
     }
 
-    private static byte[] payload(BinaryMessage message) {
-        byte[] payload = new byte[message.getPayloadLength()];
-        message.getPayload().get(payload);
-        return payload;
+    private void runWrites() {
+        List<Runnable> queued = List.copyOf(writes);
+        writes.clear();
+        queued.forEach(Runnable::run);
     }
 
-    private static Server server(String id) {
-        Server server = TestServers.server("server", "admin@example.com");
-        server.setId(id);
-        return server;
+    private List<RealtimeEnvelope> sentTo(WebSocketSession session) throws IOException {
+        runWrites();
+        ArgumentCaptor<BinaryMessage> sent = ArgumentCaptor.forClass(BinaryMessage.class);
+        verify(session, atLeastOnce()).sendMessage(sent.capture());
+        List<RealtimeEnvelope> envelopes = new ArrayList<>();
+        for (BinaryMessage message : sent.getAllValues()) {
+            envelopes.add(RealtimeEnvelope.parseFrom(message.getPayload().duplicate()));
+        }
+        return envelopes;
     }
 }

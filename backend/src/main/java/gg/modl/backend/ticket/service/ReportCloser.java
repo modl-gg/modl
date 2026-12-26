@@ -8,11 +8,9 @@ import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -39,7 +37,7 @@ public class ReportCloser {
         Instant now = clock.instant();
         ticketRepository.updateHeader(ticketId, loaded.getVersion(), TicketLifecycle
             .change(loaded.getType(), loaded.getAppealWorkflowStatus(), TicketStatus.CLOSED, now)
-            .data(dataChanges.isEmpty() ? null : merged(loaded.getData(), dataChanges))
+            .data(dataChanges.isEmpty() ? null : TicketData.merged(loaded.getData(), dataChanges))
             .build());
         TicketReply stored = replyAppender.appendToDecidedTicket(ticketId, reply, now);
         Ticket closed = ticketRepository.findById(ticketId).orElseThrow();
@@ -48,14 +46,5 @@ public class ReportCloser {
             notificationService.notifyTicketClosed(server, closed);
         });
         return Optional.of(closed);
-    }
-
-    private static Map<String, Object> merged(@Nullable Map<String, Object> existing, Map<String, Object> changes) {
-        Map<String, Object> merged = new LinkedHashMap<>();
-        if (existing != null) {
-            merged.putAll(existing);
-        }
-        merged.putAll(changes);
-        return merged;
     }
 }

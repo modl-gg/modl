@@ -10,6 +10,8 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 public final class UsageGuard<L extends Enum<L>> {
+    private static final UsageUnit NOTHING = new UsageUnit.Remainder(Map.of());
+
     private final Map<L, CapabilityLane> lanes;
     private final UsageLedger ledger;
     private final Clock clock;
@@ -72,7 +74,7 @@ public final class UsageGuard<L extends Enum<L>> {
         }
         Instant now = clock.instant();
         if (charge.isEmpty()) {
-            return new Admission(new Admitted(ledger, clock, lane.name(), pass.get(), null, now), null, false, null);
+            return new Admission(new Admitted(ledger, clock, lane.name(), pass.get(), NOTHING, now), null, false, null);
         }
         Optional<UsageRefusal> refusal;
         try {
@@ -118,75 +120,90 @@ public final class UsageGuard<L extends Enum<L>> {
         private final Clock clock;
         private final String pool;
         private final CapabilityLane.Pass pass;
-        @Nullable
-        private UsageUnit refundable;
         private final Instant chargedAt;
-        private boolean settled;
+        private UsageUnit charge;
+        private UsageUnit refundable;
+        private boolean finished;
 
-        private Admitted(UsageLedger ledger, Clock clock, String pool, CapabilityLane.Pass pass, @Nullable UsageUnit charge,
-                         Instant chargedAt) {
+        private Admitted(UsageLedger ledger, Clock clock, String pool, CapabilityLane.Pass pass, UsageUnit charge, Instant chargedAt) {
             this.ledger = ledger;
             this.clock = clock;
             this.pool = pool;
             this.pass = pass;
+            this.charge = charge;
             this.refundable = charge;
             this.chargedAt = chargedAt;
         }
 
         public synchronized void spent(UsageUnit part) {
-            if (refundable != null) {
-                refundable = refundable.less(part);
+            refundable = refundable.less(part);
+        }
+
+        public void settle(UsageUnit actual) {
+            UsageUnit charged = replaceCharge(actual);
+            refund(charged.less(actual));
+            UsageUnit missing = actual.less(charged);
+            if (!missing.none()) {
+                ledger.tryCharge(pool, missing, List.of(), chargedAt);
             }
         }
 
         public void succeeded() {
-            if (settle()) {
+            if (finish()) {
                 pass.succeeded(clock.instant());
             }
         }
 
         public void released() {
-            if (settle()) {
-                refund();
+            if (finish()) {
+                refund(remaining());
             }
         }
 
-        public boolean failed(AiFailureKind kind) {
-            if (!settle()) {
+        public boolean failed(AiFailureKind kind, UsageUnit attempted) {
+            if (!finish()) {
                 return false;
             }
-            refund();
+            if (kind.answered()) {
+                spent(attempted);
+            }
+            refund(remaining());
             return pass.failed(kind, clock.instant());
         }
 
         @Override
         public void close() {
             try {
-                if (settle()) {
-                    refund();
+                if (finish()) {
+                    refund(remaining());
                 }
             } finally {
                 pass.close();
             }
         }
 
-        private void refund() {
-            UsageUnit remaining = remaining();
-            if (remaining != null && !remaining.none()) {
-                ledger.refund(pool, remaining, chargedAt);
+        private void refund(UsageUnit unit) {
+            if (!unit.none()) {
+                ledger.refund(pool, unit, chargedAt);
             }
         }
 
-        @Nullable
+        private synchronized UsageUnit replaceCharge(UsageUnit actual) {
+            UsageUnit before = charge;
+            charge = actual;
+            refundable = NOTHING;
+            return before;
+        }
+
         private synchronized UsageUnit remaining() {
             return refundable;
         }
 
-        private synchronized boolean settle() {
-            if (settled) {
+        private synchronized boolean finish() {
+            if (finished) {
                 return false;
             }
-            settled = true;
+            finished = true;
             return true;
         }
     }

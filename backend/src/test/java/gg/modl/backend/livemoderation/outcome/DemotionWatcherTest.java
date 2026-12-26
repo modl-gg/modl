@@ -62,12 +62,13 @@ class DemotionWatcherTest {
     }
 
     @Test
-    void tooFewDecisionsAreNamedAsTheReason() {
-        when(readiness.of("4", "fingerprint")).thenReturn(Readiness.of("4", 10, 10));
+    void decisionsUnderEarlierRulesDoNotCountAndTheReasonSaysSo() {
+        when(readiness.of("4", "earlier-fingerprint")).thenReturn(Readiness.of("4", 60, 60));
+        when(readiness.of("4", "fingerprint")).thenReturn(Readiness.of("4", 1, 1));
 
         watcher.outcomeRecorded("4");
 
-        verify(notices).demoted("Chat Abuse", "fewer than 50 episodes were decided in the last 30 days");
+        verify(notices).demoted("Chat Abuse", "fewer than 50 episodes were decided in the last 30 days with the current rules and models");
     }
 
     @Test

@@ -17,7 +17,6 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.update.ReleaseBuild;
-import gg.modl.backend.update.compat.CompatibilityOverview;
 import gg.modl.backend.update.compat.PluginCompatibilityPolicy;
 import gg.modl.backend.update.compat.RefusedServers;
 import gg.modl.update.ReleaseVersion;
@@ -41,7 +40,7 @@ class ConnectedServersViewTest {
     };
     private final ConnectedServerRegistry registry = new ConnectedServerRegistry(clock, view);
     private final RefusedServers refusedServers = mock(RefusedServers.class);
-    private final ConnectedServersView servers = new ConnectedServersView(registry, view, new CompatibilityOverview(refusedServers),
+    private final ConnectedServersView servers = new ConnectedServersView(registry, view, refusedServers,
         new PluginCompatibilityPolicy(ReleaseBuild.of(ReleaseVersion.parse("3.0.1"), ReleaseVersion.parse("3.0.0")), refusedServers,
             mock(OperatorNotice.class)), clock);
 
@@ -72,6 +71,20 @@ class ConnectedServersViewTest {
         assertThat(servers.connected())
             .extracting(ConnectedServer::instanceId, ConnectedServer::platform, ConnectedServer::serverVersion, ConnectedServer::hubConnected)
             .containsExactly(tuple("proxy", "VELOCITY", "4.3.1", true), tuple("lobby", "SPIGOT", "1.21.11", true));
+    }
+
+    @Test
+    void aMemberThatRepeatsItsStartupAfterAPanelRestartShowsItsPlatformInOneRow() {
+        live.add(new LiveNetworkSession("lobby", "lobby", ServerRole.SERVER_ROLE_MEMBER, "lobby", "3.0.0", 3, START, List.of(), null));
+        assertThat(servers.connected()).singleElement().extracting(ConnectedServer::platform).isEqualTo("");
+
+        registry.recordStartup("lobby", ServerStartupReport.of("3.0.0", "SPIGOT", "1.21.11", ServerRole.SERVER_ROLE_MEMBER, "lobby"));
+
+        assertThat(servers.connected()).singleElement().satisfies(server -> {
+            assertThat(server.platform()).isEqualTo("SPIGOT");
+            assertThat(server.serverVersion()).isEqualTo("1.21.11");
+            assertThat(server.onlinePlayers()).isEqualTo(3);
+        });
     }
 
     @Test

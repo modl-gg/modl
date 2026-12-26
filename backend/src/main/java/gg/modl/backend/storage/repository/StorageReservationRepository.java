@@ -23,7 +23,7 @@ public interface StorageReservationRepository {
 
     long sumReservedBytes(UploadOrigin origin);
 
-    List<String> findSettleableKeys(Instant now, int limit);
+    List<String> findSettleableKeys(Instant now, Instant createdSince, int limit);
 
     Set<String> findReservedKeys(Collection<String> keys);
 

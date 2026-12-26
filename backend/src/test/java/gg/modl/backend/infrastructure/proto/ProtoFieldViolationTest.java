@@ -17,12 +17,14 @@ class ProtoFieldViolationTest {
                 .addElements(FieldPathElement.newBuilder().setFieldName("labels").setStringKey("a\"b"))
                 .addElements(FieldPathElement.newBuilder().setFieldName("content")))
             .setMessage("value length must be at most 256 characters")
+            .setRuleId("string.max_len")
             .build();
 
         ProtoFieldViolation rendered = ProtoFieldViolation.from(violation);
 
         assertEquals("chat_messages[2].labels[\"a\\\"b\"].content", rendered.fieldPath());
         assertEquals("value length must be at most 256 characters", rendered.message());
+        assertEquals("string.max_len", rendered.ruleId());
     }
 
     @Test

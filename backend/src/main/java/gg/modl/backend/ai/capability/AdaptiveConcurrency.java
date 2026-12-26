@@ -13,7 +13,6 @@ public final class AdaptiveConcurrency {
     private int active;
     private int waiting;
     private int ceiling = Integer.MAX_VALUE;
-    private int lastLimit = 1;
 
     public Optional<Permit> tryAcquire(int configured) {
         return acquire(configured, Duration.ZERO);
@@ -22,7 +21,6 @@ public final class AdaptiveConcurrency {
     public Optional<Permit> acquire(int configured, Duration maxWait) {
         lock.lock();
         try {
-            resize(configured);
             if (active < limit(configured)) {
                 active++;
                 return Optional.of(new Permit());
@@ -54,7 +52,7 @@ public final class AdaptiveConcurrency {
             if (ceiling >= configured) {
                 ceiling = Integer.MAX_VALUE;
             }
-            resize(configured);
+            released.signalAll();
         } finally {
             lock.unlock();
         }
@@ -117,19 +115,11 @@ public final class AdaptiveConcurrency {
         }
     }
 
-    private void resize(int configured) {
-        int next = limit(configured);
-        if (next > lastLimit) {
-            released.signalAll();
-        }
-        lastLimit = next;
-    }
-
     private void release() {
         lock.lock();
         try {
             active = Math.max(0, active - 1);
-            released.signal();
+            released.signalAll();
         } finally {
             lock.unlock();
         }

@@ -1,23 +1,20 @@
 package gg.modl.backend.panel;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import gg.modl.backend.support.ApiClient;
+import gg.modl.backend.support.ControllerRoutes;
 import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
+import gg.modl.backend.support.JsonLists;
 import gg.modl.backend.support.StaffInvitations;
-import gg.modl.backend.support.TestDatabase;
-import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +22,6 @@ import org.junit.jupiter.api.Test;
 class PanelStaffApiTest {
 
     private static final String FIXTURE_STAFF = "helper";
-    private static final Set<Integer> REMOVED_ROUTE_STATUSES = Set.of(403, 404, 405);
 
     static ApiClient api;
 
@@ -37,74 +33,63 @@ class PanelStaffApiTest {
     @Test
     void listStaff() throws Exception {
         var response = api.panelGet("/v1/panel/staff");
-        JsonHelper.assertStatus(response, 200);
-        var arr = JsonHelper.parseArrayField(response.body(), "staff");
-        assertNotNull(arr);
+
+        assertThat(JsonLists.texts(JsonLists.listed(response, "staff"), "username")).contains(FIXTURE_STAFF);
+        JsonObject body = JsonHelper.parseObject(response.body());
+        assertThat(JsonLists.texts(JsonLists.objects(body, "grantableRoles"), "id"))
+            .contains("admin", "moderator", "helper").doesNotContain("super-admin");
+    }
+
+    @Test
+    void theListNamesTheActionsTheOwnerMayTakeOnAMember() throws Exception {
+        JsonObject helper = JsonLists.named(staff(), "username", FIXTURE_STAFF);
+
+        assertThat(helper.getAsJsonArray("allowedActions"))
+            .contains(new JsonPrimitive("STAFF_MEMBER_ACTION_CHANGE_ROLE"), new JsonPrimitive("STAFF_MEMBER_ACTION_REMOVE"));
     }
 
     @Test
     void invitedStaffJoinAndCanBeRemoved() throws Exception {
         long suffix = System.currentTimeMillis();
         String testEmail = "api-test-" + suffix + "@example.com";
-        String testUsername = "api_test_" + suffix;
 
         String staffId = StaffInvitations.inviteAndAccept(api, testEmail, "Moderator");
 
-        if (TestDatabase.isAvailable()) {
-            assertNotNull(TestDatabase.getInstance().findStaffByUsername(testUsername), "Staff should exist in DB after joining");
-        }
+        assertEquals("api_test_" + suffix, member(staffId).get("username").getAsString());
 
         JsonHelper.assertStatus(api.panelDelete("/v1/panel/staff/" + staffId), 200);
 
-        if (TestDatabase.isAvailable()) {
-            assertNull(TestDatabase.getInstance().findStaffByUsername(testUsername), "Staff should not exist in DB after deletion");
-        }
+        assertThat(JsonLists.texts(staff(), "id")).isNotEmpty().doesNotContain(staffId);
     }
 
     @Test
-    void removedStaffRoutesAreGone() throws Exception {
-        String username = persistedStaffUsername();
-
-        assertRefused(api.panelPost("/v1/panel/staff", Map.of("email", "direct@example.com", "username", "direct")));
-        assertRefused(api.panelPatch("/v1/panel/staff/" + username, Map.of("username", username)));
-        assertRefused(api.panelGet("/v1/panel/staff/check-username/" + username));
-        assertRefused(api.panelGet("/v1/panel/staff/available-players"));
-    }
-
-    private static void assertRefused(HttpResponse<String> response) {
-        assertTrue(REMOVED_ROUTE_STATUSES.contains(response.statusCode()),
-            () -> response.uri() + " answered " + response.statusCode());
+    void removedStaffRoutesHaveNoHandler() throws Exception {
+        assertThat(ControllerRoutes.linesUnder("/v1/panel/staff"))
+            .contains("GET /v1/panel/staff")
+            .doesNotContain("POST /v1/panel/staff", "PATCH /v1/panel/staff/{username}",
+                "GET /v1/panel/staff/check-username/{username}", "GET /v1/panel/staff/available-players");
     }
 
     @Test
-    void updateStaffRole() throws Exception {
-        var listResponse = api.panelGet("/v1/panel/staff");
-        var arr = JsonHelper.parseArrayField(listResponse.body(), "staff");
-        assertTrue(arr.size() >= 2, "The fixture must provide at least 2 entries");
+    void aRoleChangeIsStored() throws Exception {
+        String staffId = StaffInvitations.inviteAndAccept(api, "role-change@example.com", "Helper");
 
-        var staff = StreamSupport.stream(arr.spliterator(), false)
-            .map(JsonElement::getAsJsonObject)
-            .filter(member -> FIXTURE_STAFF.equals(stringField(member, "username")))
-            .findFirst()
-            .orElseThrow(() -> new AssertionError("The fixture must provide " + FIXTURE_STAFF));
-        String staffId = staff.get("id").getAsString();
-        String currentRole = staff.has("role") ? staff.get("role").getAsString() : "Moderator";
+        JsonHelper.assertStatus(api.panelPatch("/v1/panel/staff/" + staffId + "/role", Map.of("role", "Moderator")), 200);
 
-        // Set same role (idempotent)
-        var response = api.panelPatch("/v1/panel/staff/" + staffId + "/role", Map.of(
-            "role", currentRole
-        ));
-        JsonHelper.assertStatus(response, 200);
+        assertEquals("Moderator", member(staffId).get("role").getAsString());
+        JsonHelper.assertStatus(api.panelDelete("/v1/panel/staff/" + staffId), 200);
     }
 
     @Test
-    void inviteStaff() throws Exception {
-        var response = api.panelPost("/v1/panel/staff/invite", Map.of(
-            "email", "invite-test-" + System.currentTimeMillis() + "@example.com",
-            "role", "Moderator"
-        ));
-        int inviteStatus = response.statusCode();
-        assertTrue(inviteStatus == 200 || inviteStatus == 201, "Expected 200 or 201 but got " + inviteStatus);
+    void anInvitationIsListedUntilItIsAccepted() throws Exception {
+        String email = "invite-test@example.com";
+
+        var response = api.panelPost("/v1/panel/staff/invite", Map.of("email", email, "role", "Moderator"));
+
+        JsonHelper.assertStatus(response, 201);
+        JsonObject invitation = JsonLists.named(staff(), "email", email);
+        assertEquals("STAFF_MEMBER_KIND_INVITATION", invitation.get("kind").getAsString());
+        assertEquals("Moderator", invitation.get("role").getAsString());
     }
 
     @Test
@@ -121,29 +106,20 @@ class PanelStaffApiTest {
     }
 
     @Test
-    void assignMinecraftPlayer() throws Exception {
-        var listResponse = api.panelGet("/v1/panel/staff");
-        var arr = JsonHelper.parseArrayField(listResponse.body(), "staff");
-        assertFalse(arr.isEmpty(), "The fixture must provide arr");
-        String email = arr.get(0).getAsJsonObject().get("email").getAsString();
+    void clearingTheMinecraftAccountOfAMemberWithoutOneChangesNothing() throws Exception {
+        String email = JsonLists.named(staff(), "username", FIXTURE_STAFF).get("email").getAsString();
 
-        var response = api.panelPatch("/v1/panel/staff/" + email + "/minecraft-player", Map.of());
-        JsonHelper.assertStatus(response, 200);
+        JsonHelper.assertStatus(api.panelPatch("/v1/panel/staff/" + email + "/minecraft-player", Map.of()), 200);
+
+        JsonObject helper = JsonLists.named(staff(), "username", FIXTURE_STAFF);
+        assertTrue(!helper.has("assignedMinecraftUuid") || helper.get("assignedMinecraftUuid").getAsString().isEmpty());
     }
 
-    private static String persistedStaffUsername() throws Exception {
-        var staff = JsonHelper.parseArrayField(api.panelGet("/v1/panel/staff").body(), "staff");
-        Optional<String> username = StreamSupport.stream(staff.spliterator(), false)
-            .map(JsonElement::getAsJsonObject)
-            .filter(member -> !stringField(member, "id").isEmpty())
-            .map(member -> stringField(member, "username"))
-            .filter(name -> !name.isEmpty())
-            .findFirst();
-        assertTrue(username.isPresent(), "The fixture must provide a persisted staff member with a username");
-        return username.get();
+    private static List<JsonObject> staff() throws Exception {
+        return JsonLists.listed(api.panelGet("/v1/panel/staff"), "staff");
     }
 
-    private static String stringField(JsonObject object, String field) {
-        return object.has(field) ? object.get(field).getAsString() : "";
+    private static JsonObject member(String staffId) throws Exception {
+        return JsonLists.named(staff(), "id", staffId);
     }
 }

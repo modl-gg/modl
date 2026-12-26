@@ -12,7 +12,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.auth.AccountAuthorization;
-import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.auth.repository.StaffCredentialRepository;
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.auth.session.AuthSessionData;
@@ -27,10 +26,12 @@ import gg.modl.backend.infrastructure.exception.UnauthorizedException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.util.IdGenerator;
+import gg.modl.backend.instance.repository.InstanceRepository;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import java.time.Instant;
 import java.util.Optional;
@@ -58,7 +59,7 @@ class SignInCompletionTest {
         when(staffRepository.findByEmail(EMAIL)).thenReturn(Optional.of(MEMBER));
         when(staffRepository.findByIdForUpdate("staff-1")).thenReturn(Optional.of(MEMBER));
         when(sessionService.createSession(any(), any(), any(), anyBoolean(), any(), any())).thenAnswer(call -> new IssuedSession(
-            new AuthSessionData("id", call.getArgument(1), Instant.now(), Instant.now(), null, null, "digest", call.getArgument(2),
+            new AuthSessionData("id", call.getArgument(1), Instant.now(), Instant.now(), call.getArgument(2),
                 call.getArgument(3)), "key"));
     }
 
@@ -207,7 +208,7 @@ class SignInCompletionTest {
     @Test
     void aSessionContinuedAfterAnIdentityMoveStaysVerifiedOnlyWithAnAuthenticatorOnTheNewIdentity() {
         String moved = "moved@example.com";
-        AuthSessionData verifiedPasskey = new AuthSessionData("old", EMAIL, Instant.now(), Instant.now(), null, null, "digest",
+        AuthSessionData verifiedPasskey = new AuthSessionData("old", EMAIL, Instant.now(), Instant.now(),
             AuthMethod.PASSKEY, true);
         when(factors.totpEnabled(moved)).thenReturn(false);
 
@@ -225,7 +226,7 @@ class SignInCompletionTest {
     @Test
     void anUnverifiedSessionStaysUnverifiedAfterAnIdentityMoveAndIsNotAuditedAsASignIn() {
         String moved = "moved@example.com";
-        AuthSessionData unverifiedLink = new AuthSessionData("old", EMAIL, Instant.now(), Instant.now(), null, null, "digest",
+        AuthSessionData unverifiedLink = new AuthSessionData("old", EMAIL, Instant.now(), Instant.now(),
             AuthMethod.LOGIN_LINK, false);
         when(factors.totpEnabled(moved)).thenReturn(true);
 
@@ -236,7 +237,7 @@ class SignInCompletionTest {
     }
 
     private SignInCompletion completion(boolean enforced) {
-        return new SignInCompletion(sessionService, new AccountAuthorization(staffRepository), credentialRepository, factors,
+        return new SignInCompletion(sessionService, new AccountAuthorization(staffRepository, mock(InstanceRepository.class)), credentialRepository, factors,
             SignInSettingsStub.with(new SignInSettings(SignInMethod.EMAIL_CODE, enforced)), challenges, verifier,
             new CredentialAttempts(new BucketPool()), auditor, new ImmediateUnitOfWork());
     }

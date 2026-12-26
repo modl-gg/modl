@@ -49,7 +49,7 @@ class MinecraftIssuerAuthorizerTest {
 
     @Test
     void eachActionNeedsItsOwnPermission() {
-        when(roles.minecraftPerformer(server, "helper")).thenReturn(new PerformerAuthority("h@example.com", "helper-role", false, true));
+        when(roles.staffPerformer(server, "helper")).thenReturn(new PerformerAuthority("h@example.com", "helper-role", false, true));
         when(permissions.hasPermission(server, "helper-role", PermissionService.PUNISHMENT_MODIFY_NOTE)).thenReturn(true);
         MinecraftIssuer helper = MinecraftIssuer.of(" helper ", false);
 
@@ -68,7 +68,7 @@ class MinecraftIssuerAuthorizerTest {
 
     @Test
     void permitsAnswersWithoutThrowingForKnownStaffAndTheConsole() {
-        when(roles.minecraftPerformer(server, "helper")).thenReturn(new PerformerAuthority("h@example.com", "helper-role", false, true));
+        when(roles.staffPerformer(server, "helper")).thenReturn(new PerformerAuthority("h@example.com", "helper-role", false, true));
         when(permissions.hasPermission(server, "helper-role", PermissionService.PUNISHMENT_MODIFY_DURATION)).thenReturn(true);
         MinecraftIssuer helper = MinecraftIssuer.of("helper", false);
 
@@ -79,8 +79,8 @@ class MinecraftIssuerAuthorizerTest {
 
     @Test
     void aPermissionOnTopOfThePlayerViewRuleNeedsBoth() {
-        when(roles.minecraftPerformer(server, "listener")).thenReturn(new PerformerAuthority("l@example.com", "listener-role", false, true));
-        when(roles.minecraftPerformer(server, "viewer")).thenReturn(new PerformerAuthority("v@example.com", "viewer-role", false, true));
+        when(roles.staffPerformer(server, "listener")).thenReturn(new PerformerAuthority("l@example.com", "listener-role", false, true));
+        when(roles.staffPerformer(server, "viewer")).thenReturn(new PerformerAuthority("v@example.com", "viewer-role", false, true));
         when(permissions.hasPermission(server, "listener-role", PermissionService.VOICE_CAPTURE)).thenReturn(true);
         when(permissions.hasPermission(server, "viewer-role", PermissionService.VOICE_CAPTURE)).thenReturn(true);
         when(permissions.hasPermission(server, "viewer-role", PermissionService.PUNISHMENT_VIEW)).thenReturn(true);
@@ -95,7 +95,7 @@ class MinecraftIssuerAuthorizerTest {
 
     @Test
     void anUnknownStaffIdFailsClosed() {
-        when(roles.minecraftPerformer(any(), any())).thenReturn(PerformerAuthority.unidentified());
+        when(roles.staffPerformer(any(), any())).thenReturn(PerformerAuthority.unidentified());
 
         assertThatThrownBy(() -> authorizer.requirePermission(server, MinecraftIssuer.of("deleted-staff", false),
             MinecraftModification.PARDON.permission())).isInstanceOf(ForbiddenException.class);
@@ -103,7 +103,7 @@ class MinecraftIssuerAuthorizerTest {
 
     @Test
     void theOwnerMayDoEverything() {
-        when(roles.minecraftPerformer(server, "owner")).thenReturn(new PerformerAuthority("owner@example.com", null, true, true));
+        when(roles.staffPerformer(server, "owner")).thenReturn(new PerformerAuthority("owner@example.com", null, true, true));
         MinecraftIssuer owner = MinecraftIssuer.of("owner", false);
 
         for (MinecraftModification action : MinecraftModification.values()) {

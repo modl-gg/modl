@@ -1,14 +1,12 @@
 package gg.modl.backend.minecraft;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import com.google.gson.JsonObject;
 import gg.modl.backend.support.ApiClient;
 import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.InProcessServer;
 import gg.modl.backend.support.JsonHelper;
-import gg.modl.backend.support.TestServerCredentials;
 import java.io.BufferedWriter;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.nio.file.Files;
@@ -45,7 +43,6 @@ class MinecraftMigrationApiTest {
 
     @BeforeEach
     void startImport() throws Exception {
-        assumeFalse(TestServerCredentials.usesExternalServer(), "An active import needs the in-process server");
         InProcessServer.get().forgetImportJobs();
         var response = api.minecraftPost(JOBS, startRequest());
         JsonHelper.assertStatus(response, 201);

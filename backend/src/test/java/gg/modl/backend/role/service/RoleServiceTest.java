@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.support.ImmediateUnitOfWork;
+import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.log.service.PanelActionAuditor;
@@ -46,6 +47,9 @@ class RoleServiceTest {
     private static final RoleAuthorization.PerformerAuthority RANKED_PERFORMER =
         new RoleAuthorization.PerformerAuthority("performer@example.com", "custom-performer", false, true);
 
+    private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
+    private static final Instant SAVED_AT = NOW.minusSeconds(60);
+
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
     private final ServerTimestampService timestamps = mock(ServerTimestampService.class);
@@ -56,14 +60,8 @@ class RoleServiceTest {
         PermissionService permissionService = mock(PermissionService.class);
         RoleService roleService = roleService(roleRepository, permissionService);
         Server server = TestServers.server("server", "admin@example.com");
-        when(permissionService.getPunishmentPermissions(server)).thenReturn(List.of());
-        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of(
-            "ticket.view.all",
-            "ticket.reply.all",
-            "appeal.modify"
-        ));
 
-        roleService.createDefaultRoles(server);
+        roleService.createDefaultRoles(server, DefaultPunishmentTypes.getAll());
 
         ArgumentCaptor<StaffRole> captor = ArgumentCaptor.forClass(StaffRole.class);
         verify(roleRepository, times(4)).insertIfAbsent(captor.capture());
@@ -81,10 +79,8 @@ class RoleServiceTest {
         PermissionService permissionService = mock(PermissionService.class);
         RoleService roleService = roleService(roleRepository, permissionService);
         Server server = TestServers.server("server", "admin@example.com");
-        when(permissionService.getPunishmentPermissions(server)).thenReturn(List.of());
-        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of());
 
-        roleService.createDefaultRoles(server);
+        roleService.createDefaultRoles(server, DefaultPunishmentTypes.getAll());
 
         ArgumentCaptor<StaffRole> captor = ArgumentCaptor.forClass(StaffRole.class);
         verify(roleRepository, times(4)).insertIfAbsent(captor.capture());
@@ -97,10 +93,8 @@ class RoleServiceTest {
         PermissionService permissionService = mock(PermissionService.class);
         RoleService roleService = roleService(roleRepository, permissionService);
         Server server = TestServers.server("server", "admin@example.com");
-        when(permissionService.getPunishmentPermissions(server)).thenReturn(List.of());
-        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of());
 
-        roleService.createDefaultRoles(server);
+        roleService.createDefaultRoles(server, DefaultPunishmentTypes.getAll());
 
         ArgumentCaptor<StaffRole> captor = ArgumentCaptor.forClass(StaffRole.class);
         verify(roleRepository, times(4)).insertIfAbsent(captor.capture());
@@ -117,10 +111,8 @@ class RoleServiceTest {
         PermissionService permissionService = mock(PermissionService.class);
         RoleService roleService = roleService(roleRepository, permissionService);
         Server server = TestServers.server("server", "admin@example.com");
-        when(permissionService.getPunishmentPermissions(server)).thenReturn(List.of());
-        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of());
 
-        roleService.createDefaultRoles(server);
+        roleService.createDefaultRoles(server, DefaultPunishmentTypes.getAll());
 
         ArgumentCaptor<StaffRole> captor = ArgumentCaptor.forClass(StaffRole.class);
         verify(roleRepository, times(4)).insertIfAbsent(captor.capture());
@@ -140,11 +132,8 @@ class RoleServiceTest {
         PermissionService permissionService = mock(PermissionService.class);
         RoleService roleService = roleService(roleRepository, permissionService);
         Server server = TestServers.server("server", "admin@example.com");
-        when(permissionService.getPunishmentPermissions(server)).thenReturn(List.of());
-        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of(
-            PermissionService.PUNISHMENT_VIEW, PermissionService.PLAYER_NOTE, PermissionService.PLAYER_WARN));
 
-        roleService.createDefaultRoles(server);
+        roleService.createDefaultRoles(server, DefaultPunishmentTypes.getAll());
 
         ArgumentCaptor<StaffRole> captor = ArgumentCaptor.forClass(StaffRole.class);
         verify(roleRepository, times(4)).insertIfAbsent(captor.capture());
@@ -251,7 +240,7 @@ class RoleServiceTest {
         when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of("ticket.reply.all", "admin.settings.modify"));
 
         assertThrows(ForbiddenException.class, () -> roleService.updateRole(server, "custom-target",
-            new RoleRequest("Target", "", List.of("ticket.reply.all", "admin.settings.modify")), RANKED_PERFORMER));
+            new RoleRequest("Target", "", List.of("ticket.reply.all", "admin.settings.modify"), null), RANKED_PERFORMER));
 
         verify(roleRepository, never()).save(any());
     }
@@ -288,7 +277,7 @@ class RoleServiceTest {
         when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of("ticket.reply.all", "admin.settings.modify"));
 
         ForbiddenException error = assertThrows(ForbiddenException.class, () -> roleService.createRole(server,
-            new RoleRequest("AdminTry", "", List.of("admin.settings.modify")), RANKED_PERFORMER));
+            new RoleRequest("AdminTry", "", List.of("admin.settings.modify"), null), RANKED_PERFORMER));
 
         assertEquals("PERMISSION_DENIED", error.getMachineCode());
         verify(roleRepository, never()).save(any());
@@ -304,7 +293,7 @@ class RoleServiceTest {
         when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of("ticket.reply.all"));
 
         ForbiddenException error = assertThrows(ForbiddenException.class, () -> roleService.createRole(server,
-            new RoleRequest("RollbackTry", "", List.of(PermissionService.ADMIN_AUDIT_ROLLBACK)), SUPER_ADMIN));
+            new RoleRequest("RollbackTry", "", List.of(PermissionService.ADMIN_AUDIT_ROLLBACK), null), SUPER_ADMIN));
 
         assertEquals("PERMISSION_DENIED", error.getMachineCode());
         verify(roleRepository, never()).save(any());
@@ -319,7 +308,7 @@ class RoleServiceTest {
         when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of("ticket.reply.all"));
 
         assertThrows(ValidationException.class, () -> roleService.createRole(server,
-            new RoleRequest("Typo", "", List.of("ticket.reply.al")), SUPER_ADMIN));
+            new RoleRequest("Typo", "", List.of("ticket.reply.al"), null), SUPER_ADMIN));
 
         verify(roleRepository, never()).save(any());
     }
@@ -348,6 +337,70 @@ class RoleServiceTest {
     }
 
     @Test
+    void theReplaceableDefaultRolesAreEverySeededRoleExceptSuperAdmin() {
+        StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
+
+        roleService(roleRepository, mock(PermissionService.class)).createDefaultRoles(server(), DefaultPunishmentTypes.getAll());
+
+        ArgumentCaptor<StaffRole> captor = ArgumentCaptor.forClass(StaffRole.class);
+        verify(roleRepository, times(4)).insertIfAbsent(captor.capture());
+        assertEquals(RoleService.REPLACEABLE_DEFAULT_ROLE_IDS, captor.getAllValues().stream()
+            .map(StaffRole::getId)
+            .filter(id -> !RoleAuthorization.isSuperAdminRoleId(id))
+            .toList());
+    }
+
+    @Test
+    void ensuringTheSuperAdminRoleBringsBackNoOtherDefaultRole() {
+        StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
+        PermissionService permissionService = mock(PermissionService.class);
+        Server server = server();
+        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of("ticket.reply.all"));
+
+        roleService(roleRepository, permissionService).ensureSuperAdminRole(server);
+
+        ArgumentCaptor<StaffRole> captor = ArgumentCaptor.forClass(StaffRole.class);
+        verify(roleRepository).insertIfAbsent(captor.capture());
+        assertEquals(RoleAuthorization.SUPER_ADMIN_ROLE_ID, captor.getValue().getId());
+        assertEquals(List.of("ticket.reply.all"), captor.getValue().getPermissions());
+    }
+
+    @Test
+    void anEditBasedOnAnOlderVersionOfTheRoleIsRefused() {
+        StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
+        PermissionService permissionService = mock(PermissionService.class);
+        RoleService roleService = roleService(roleRepository, permissionService);
+        Server server = server();
+        when(roleRepository.findByIdForUpdate("custom-1")).thenReturn(Optional.of(customRole("custom-1", "Mods")));
+
+        ConflictException error = assertThrows(ConflictException.class, () -> roleService.updateRole(server, "custom-1",
+            new RoleRequest("Moderators", "", List.of(), SAVED_AT.toEpochMilli() - 1), SUPER_ADMIN));
+
+        assertEquals("ROLE_CHANGED", error.getMachineCode());
+        verify(roleRepository, never()).save(any());
+        verify(auditor, never()).recordStaffAction(any(), any(), any());
+    }
+
+    @Test
+    void anEditOfTheCurrentVersionIsSavedAndMakesANewVersionEvenWithinTheSameMillisecond() {
+        StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
+        PermissionService permissionService = mock(PermissionService.class);
+        RoleService roleService = roleService(roleRepository, permissionService);
+        Server server = server();
+        StaffRole role = customRole("custom-1", "Mods");
+        when(roleRepository.findByIdForUpdate("custom-1")).thenReturn(Optional.of(role));
+
+        assertTrue(roleService.updateRole(server, "custom-1",
+            new RoleRequest("First", "", List.of(), SAVED_AT.toEpochMilli()), SUPER_ADMIN).isPresent());
+        assertEquals(NOW, role.getUpdatedAt());
+        assertTrue(roleService.updateRole(server, "custom-1",
+            new RoleRequest("Second", "", List.of(), NOW.toEpochMilli()), SUPER_ADMIN).isPresent());
+        assertEquals(NOW.plusMillis(1), role.getUpdatedAt());
+        assertThrows(ConflictException.class, () -> roleService.updateRole(server, "custom-1",
+            new RoleRequest("Third", "", List.of(), NOW.toEpochMilli()), SUPER_ADMIN));
+    }
+
+    @Test
     void creatingARoleIsAuditedAndRefreshesOpenPanels() {
         StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
         PermissionService permissionService = mock(PermissionService.class);
@@ -355,7 +408,7 @@ class RoleServiceTest {
         Server server = server();
         when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of("ticket.reply.all"));
 
-        RoleResponse created = roleService.createRole(server, new RoleRequest("Trial", "", List.of("ticket.reply.all")), SUPER_ADMIN);
+        RoleResponse created = roleService.createRole(server, new RoleRequest("Trial", "", List.of("ticket.reply.all"), null), SUPER_ADMIN);
 
         verify(auditor).recordStaffAction(server, SUPER_ADMIN.email(), "Created staff role: Trial");
         verify(realtime).invalidatePanel(server, PanelResource.PANEL_RESOURCE_ROLES, created.id());
@@ -374,7 +427,7 @@ class RoleServiceTest {
             "ticket.reply.all", "ticket.close.all", "ticket.view.all", "appeal.modify", "punishment.view"));
 
         assertTrue(roleService.updateRole(server, "custom-1", new RoleRequest("Moderators", "",
-            List.of("ticket.reply.all", "ticket.view.all", "appeal.modify", "punishment.view")), SUPER_ADMIN).isPresent());
+            List.of("ticket.reply.all", "ticket.view.all", "appeal.modify", "punishment.view"), null), SUPER_ADMIN).isPresent());
 
         verify(auditor).recordStaffAction(server, SUPER_ADMIN.email(), "Updated staff role: Moderators (renamed from Mods; "
             + "added ticket.view.all, appeal.modify, and punishment.view; removed ticket.close.all)");
@@ -528,7 +581,7 @@ class RoleServiceTest {
 
         assertFalse(roleService.updateRolePermissions(server, "missing", List.of("ticket.reply.all"), SUPER_ADMIN));
         assertFalse(roleService.deleteRole(server, "missing", SUPER_ADMIN));
-        assertTrue(roleService.updateRole(server, "missing", new RoleRequest("Missing", "", List.of()), SUPER_ADMIN).isEmpty());
+        assertTrue(roleService.updateRole(server, "missing", new RoleRequest("Missing", "", List.of(), null), SUPER_ADMIN).isEmpty());
         assertThrows(ForbiddenException.class,
             () -> roleService.updateRolePermissions(server, "super-admin", List.of(), RoleAuthorization.PerformerAuthority.unidentified()));
 
@@ -568,6 +621,7 @@ class RoleServiceTest {
         return StaffRole.builder()
             .id(id).name(name).order(5)
             .permissions(new ArrayList<>(List.of(permissions)))
+            .updatedAt(SAVED_AT)
             .build();
     }
 
@@ -583,7 +637,7 @@ class RoleServiceTest {
             realtime,
             auditor,
             new ImmediateUnitOfWork(),
-            Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC));
+            Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private Server server() {

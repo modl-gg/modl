@@ -1,6 +1,8 @@
 package gg.modl.backend.migration.service;
 
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.infrastructure.retry.UntilStored;
+import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.migration.data.ImportEnding;
 import gg.modl.backend.migration.data.ImportedCounts;
 import gg.modl.backend.migration.validation.MigrationValidator;
@@ -26,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -52,6 +55,7 @@ public class MigrationProcessor {
     private final Clock clock;
     private final UnitOfWork unitOfWork;
     private final ImportedPunishmentEnforcement importedEnforcement;
+    private final UntilStored untilStored;
 
     private static final int BATCH_SIZE = 500;
     private static final long BATCH_BYTES = RecordBoundedInputStream.MAX_RECORD_BYTES;
@@ -81,49 +85,40 @@ public class MigrationProcessor {
     }
 
     public void processFile(Server server, String jobId, Path filePath) {
-        ImportRun run = new ImportRun(server, jobId, processingJobs.addressRetention(jobId), new ProgressCounters(clock.instant()));
-
-        try {
-            if (mustStop(run)) {
-                return;
-            }
-            announceProcessingProgress(run);
-
-            if (streamMigrationFile(run, filePath) || mustStop(run)) {
-                return;
-            }
-
-            try {
-                processingJobs.complete(server, jobId, run.counters().snapshot());
-            } catch (Exception e) {
-                log.error("Failed to persist terminal migration state (completed)", e);
-            }
-
-        } catch (MigrationDataException e) {
-            failMigration(run, ImportEnding.INVALID_FILE, e.reason());
-        } catch (JacksonIOException e) {
-            log.error("Error reading migration file", e);
-            failMigration(run, ImportEnding.IMPORT_FAILED, failureMessage("Migration failed: ", e.getMessage()));
-        } catch (JacksonException e) {
-            log.warn("The migration file is not valid JSON", e);
-            failMigration(run, ImportEnding.INVALID_FILE, failureMessage("Invalid import file: ", e.getOriginalMessage()));
-        } catch (Exception e) {
-            log.error("Error processing migration file", e);
-            failMigration(run, ImportEnding.IMPORT_FAILED, failureMessage("Migration failed: ", e.getMessage()));
-        } finally {
+        ProgressCounters counters = new ProgressCounters(clock.instant());
+        Optional<Runnable> result = importFile(server, jobId, filePath, counters);
+        if (untilStored.run(processingJobs::isShuttingDown, () -> result.ifPresent(Runnable::run))) {
             deleteWhenEnded(jobId, filePath);
         }
     }
 
-    private void failMigration(ImportRun run, ImportEnding ending, String message) {
+    private Optional<Runnable> importFile(Server server, String jobId, Path filePath, ProgressCounters counters) {
         try {
+            ImportRun run = new ImportRun(server, jobId, processingJobs.addressRetention(jobId), counters);
             if (mustStop(run)) {
-                return;
+                return Optional.empty();
             }
-            processingJobs.fail(run.jobId(), ending, message, run.counters().snapshot());
-        } catch (Exception e) {
-            log.error("Failed to persist terminal migration state (failed)", e);
+            announceProcessingProgress(run);
+            if (streamMigrationFile(run, filePath) || mustStop(run)) {
+                return Optional.empty();
+            }
+            return Optional.of(() -> processingJobs.complete(server, jobId, counters.snapshot()));
+        } catch (MigrationDataException e) {
+            return failure(jobId, ImportEnding.INVALID_FILE, e.reason(), counters);
+        } catch (JacksonIOException e) {
+            log.error("Error reading migration file", e);
+            return failure(jobId, ImportEnding.IMPORT_FAILED, failureMessage("Migration failed: ", e.getMessage()), counters);
+        } catch (JacksonException e) {
+            log.warn("The migration file is not valid JSON", e);
+            return failure(jobId, ImportEnding.INVALID_FILE, failureMessage("Invalid import file: ", e.getOriginalMessage()), counters);
+        } catch (RuntimeException e) {
+            log.error("Error processing migration file", e);
+            return failure(jobId, ImportEnding.IMPORT_FAILED, failureMessage("Migration failed: ", e.getMessage()), counters);
         }
+    }
+
+    private Optional<Runnable> failure(String jobId, ImportEnding ending, String message, ProgressCounters counters) {
+        return Optional.of(() -> processingJobs.fail(jobId, ending, message, counters.snapshot()));
     }
 
     private void deleteWhenEnded(String jobId, Path filePath) {
@@ -312,12 +307,8 @@ public class MigrationProcessor {
 
         List<Player> players = new ArrayList<>(batch.size());
         for (Map<?, ?> playerMap : batch) {
-            if (!(playerMap.get("minecraftUuid") instanceof String rawUuid)) {
-                counters.skipOne();
-                continue;
-            }
-            String uuid = validator.normalizeUuid(rawUuid);
-            if (!validator.isValidUuid(uuid)) {
+            UUID uuid = playerMap.get("minecraftUuid") instanceof String text ? UuidUtils.parse(text).orElse(null) : null;
+            if (uuid == null) {
                 counters.skipOne();
                 continue;
             }

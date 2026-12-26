@@ -54,6 +54,44 @@ class PlayerLogRepositoryContractTest {
     }
 
     @SqlContractTest
+    void storedLinesOfTheNamedPlayersAreFoundBetweenBothBoundsInclusive(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
+            ChatLogRepository chat = new JooqChatLogRepository(database.dsl(), database.unitOfWork());
+            CommandLogRepository commands = new JooqCommandLogRepository(database.dsl(), database.unitOfWork());
+            Instant from = NOW.minusSeconds(60);
+            String other = "player0000000002";
+            ChatLogRow atStart = new ChatLogRow(1, PLAYER, "Steve", "at start", "lobby", from);
+            ChatLogRow atEnd = new ChatLogRow(2, PLAYER, "Steve", "at end", "lobby", NOW);
+            ChatLogRow ofOther = new ChatLogRow(3, other, "Alex", "inside", "lobby", NOW.minusSeconds(30));
+            chat.insertAll(List.of(atStart, atEnd, ofOther,
+                new ChatLogRow(4, PLAYER, "Steve", "too early", "lobby", from.minusMillis(1)),
+                new ChatLogRow(5, PLAYER, "Steve", "too late", "lobby", NOW.plusMillis(1)),
+                new ChatLogRow(6, "player0000000003", "Sam", "not asked for", "lobby", NOW)));
+            CommandLogRow command = new CommandLogRow(7, PLAYER, "Steve", "/spawn", "lobby", NOW);
+            commands.insertAll(List.of(command, new CommandLogRow(8, other, "Alex", "/spawn", "lobby", NOW)));
+
+            assertThat(chat.findStoredBetween(List.of(PLAYER, other), from, NOW))
+                .containsExactlyInAnyOrder(atStart, atEnd, ofOther);
+            assertThat(chat.findStoredBetween(List.of(), from, NOW)).isEmpty();
+            assertThat(commands.findStoredBetween(List.of(PLAYER), from, NOW)).containsExactly(command);
+        }
+    }
+
+    @SqlContractTest
+    void storedLinesAreFoundForMorePlayersThanFitInOneStatement(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
+            ChatLogRepository chat = new JooqChatLogRepository(database.dsl(), database.unitOfWork());
+            List<ChatLogRow> rows = IntStream.rangeClosed(1, 1_001)
+                .mapToObj(index -> new ChatLogRow(index, "player%010d".formatted(index), "Steve", "hi", "lobby", NOW))
+                .toList();
+            chat.insertAll(rows);
+
+            assertThat(chat.findStoredBetween(rows.stream().map(ChatLogRow::playerId).toList(), NOW, NOW))
+                .containsExactlyInAnyOrderElementsOf(rows);
+        }
+    }
+
+    @SqlContractTest
     void aPlayerIdTooLongToStoreFindsNothingInsteadOfFailing(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
             ChatLogRepository chat = new JooqChatLogRepository(database.dsl(), database.unitOfWork());

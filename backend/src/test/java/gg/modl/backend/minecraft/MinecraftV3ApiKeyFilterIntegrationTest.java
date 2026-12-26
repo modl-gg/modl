@@ -14,9 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import gg.modl.backend.dashboard.controller.MinecraftDashboardV3Controller;
-import gg.modl.backend.dashboard.dto.response.MinecraftDashboardStatsResponse;
-import gg.modl.backend.dashboard.service.DashboardService;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.filter.ApiKeyFilter;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
@@ -37,8 +34,11 @@ import gg.modl.backend.instance.MinecraftCredentialVerifier;
 import gg.modl.backend.serverkey.service.ServerKeyCache;
 import gg.modl.backend.serverkey.service.ServerKeyLastSeen;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.controller.MinecraftPunishmentTypeV3Controller;
+import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.proto.modl.v1.ApiError;
-import gg.modl.proto.modl.v1.MinecraftDashboardResponse;
+import gg.modl.proto.modl.v1.PunishmentTypesResponse;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -48,12 +48,13 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class MinecraftV3ApiKeyFilterIntegrationTest {
+    private static final String TYPES_ROUTE = RESTMappingV3.PREFIX_MINECRAFT + "/punishments/types";
     private static final String VALID_API_KEY = "valid-api-key";
     private static final String INVALID_API_KEY = "invalid-api-key";
     private static final String GUESSED_SERVER_KEY = "msk_" + "a".repeat(43);
 
     private InstanceContext instanceContext;
-    private DashboardService dashboardService;
+    private PunishmentTypeService punishmentTypes;
     private MockMvc mockMvc;
     private Server server;
     private ServerKeyCache serverKeys;
@@ -61,7 +62,7 @@ class MinecraftV3ApiKeyFilterIntegrationTest {
     @BeforeEach
     void setUp() {
         instanceContext = mock(InstanceContext.class);
-        dashboardService = mock(DashboardService.class);
+        punishmentTypes = mock(PunishmentTypeService.class);
         server = TestServers.server("Demo", "admin@example.com");
         server.setApiKey(VALID_API_KEY);
         when(instanceContext.instance()).thenReturn(server);
@@ -73,7 +74,7 @@ class MinecraftV3ApiKeyFilterIntegrationTest {
         RateLimitGate gate = new RateLimitGate(new RateLimitConfig(FrozenTimeBuckets.pool()), new ClientIpResolver(),
             new ProtobufErrorResponseWriter());
         ApiKeyFilter apiKeyFilter = new ApiKeyFilter(verifier, instanceContext, new ProtobufErrorResponseWriter(), gate);
-        mockMvc = MockMvcBuilders.standaloneSetup(new MinecraftDashboardV3Controller(dashboardService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new MinecraftPunishmentTypeV3Controller(punishmentTypes))
             .addFilters(apiKeyFilter)
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()), new ProtoValidationAdvice())
             .setMessageConverters(new ProtoBinaryHttpMessageConverter(), new ProtoJsonHttpMessageConverter())
@@ -82,7 +83,7 @@ class MinecraftV3ApiKeyFilterIntegrationTest {
 
     @Test
     void v3MinecraftRouteWithoutApiKeyReturnsBinaryUnauthorized() throws Exception {
-        MvcResult result = mockMvc.perform(get(RESTMappingV3.PREFIX_MINECRAFT + "/dashboard/stats")
+        MvcResult result = mockMvc.perform(get(TYPES_ROUTE)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andExpect(status().isUnauthorized())
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
@@ -91,12 +92,12 @@ class MinecraftV3ApiKeyFilterIntegrationTest {
         ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
         assertEquals(401, error.getStatusCode());
         assertEquals("UNAUTHENTICATED", error.getCode());
-        verifyNoInteractions(dashboardService);
+        verifyNoInteractions(punishmentTypes);
     }
 
     @Test
     void v3MinecraftRouteWithInvalidApiKeyReturnsBinaryUnauthorized() throws Exception {
-        MvcResult result = mockMvc.perform(get(RESTMappingV3.PREFIX_MINECRAFT + "/dashboard/stats")
+        MvcResult result = mockMvc.perform(get(TYPES_ROUTE)
                 .header(RequestHeader.API_KEY, INVALID_API_KEY)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andExpect(status().isUnauthorized())
@@ -106,63 +107,52 @@ class MinecraftV3ApiKeyFilterIntegrationTest {
         ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
         assertEquals(401, error.getStatusCode());
         assertEquals("UNAUTHENTICATED", error.getCode());
-        verifyNoInteractions(dashboardService);
+        verifyNoInteractions(punishmentTypes);
     }
 
     @Test
     void anAddressThatKeepsFailingIsRefusedBeforeAnyKeyLookup() throws Exception {
         int allowedFailures = RateLimitTier.MINECRAFT_FAILED_CREDENTIAL.getCapacity();
         for (int attempt = 0; attempt < allowedFailures; attempt++) {
-            mockMvc.perform(statsWithKey(GUESSED_SERVER_KEY)).andExpect(status().isUnauthorized());
+            mockMvc.perform(typesWithKey(GUESSED_SERVER_KEY)).andExpect(status().isUnauthorized());
         }
 
-        mockMvc.perform(statsWithKey(GUESSED_SERVER_KEY))
+        mockMvc.perform(typesWithKey(GUESSED_SERVER_KEY))
             .andExpect(status().isTooManyRequests())
             .andExpect(header().exists(HttpHeaders.RETRY_AFTER));
 
         verify(serverKeys, times(allowedFailures)).findByHash(anyString());
-        verifyNoInteractions(dashboardService);
+        verifyNoInteractions(punishmentTypes);
     }
 
     @Test
     void validKeysAreNeverChargedAgainstTheFailureBudget() throws Exception {
-        when(dashboardService.getMinecraftStats(server)).thenReturn(new MinecraftDashboardStatsResponse(0, 0, 0, 0, 0, 0, 0, 0));
+        when(punishmentTypes.getPunishmentTypes(server)).thenReturn(List.of());
         for (int attempt = 0; attempt <= RateLimitTier.MINECRAFT_FAILED_CREDENTIAL.getCapacity(); attempt++) {
-            mockMvc.perform(statsWithKey(VALID_API_KEY)).andExpect(status().isOk());
+            mockMvc.perform(typesWithKey(VALID_API_KEY)).andExpect(status().isOk());
         }
 
-        mockMvc.perform(statsWithKey(INVALID_API_KEY)).andExpect(status().isUnauthorized());
+        mockMvc.perform(typesWithKey(INVALID_API_KEY)).andExpect(status().isUnauthorized());
     }
 
     @Test
     void v3MinecraftRouteWithValidApiKeyUsesAuthenticatedServer() throws Exception {
-        MinecraftDashboardStatsResponse stats = new MinecraftDashboardStatsResponse(
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            31,
-            99
-        );
-        when(dashboardService.getMinecraftStats(server)).thenReturn(stats);
+        when(punishmentTypes.getPunishmentTypes(server)).thenReturn(List.of());
 
-        MvcResult result = mockMvc.perform(get(RESTMappingV3.PREFIX_MINECRAFT + "/dashboard/stats")
+        MvcResult result = mockMvc.perform(get(TYPES_ROUTE)
                 .header(RequestHeader.API_KEY, VALID_API_KEY)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andExpect(status().isOk())
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        MinecraftDashboardResponse response = MinecraftDashboardResponse.parseFrom(result.getResponse().getContentAsByteArray());
+        PunishmentTypesResponse response = PunishmentTypesResponse.parseFrom(result.getResponse().getContentAsByteArray());
         assertEquals(200, response.getStatus());
-        assertEquals(99, response.getStats().getTotalPlayers());
-        verify(dashboardService).getMinecraftStats(same(server));
+        verify(punishmentTypes).getPunishmentTypes(same(server));
     }
 
-    private static MockHttpServletRequestBuilder statsWithKey(String apiKey) {
-        return get(RESTMappingV3.PREFIX_MINECRAFT + "/dashboard/stats")
+    private static MockHttpServletRequestBuilder typesWithKey(String apiKey) {
+        return get(TYPES_ROUTE)
             .header(RequestHeader.API_KEY, apiKey)
             .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF);
     }

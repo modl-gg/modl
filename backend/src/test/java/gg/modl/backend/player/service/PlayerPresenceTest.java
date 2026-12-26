@@ -19,6 +19,7 @@ import gg.modl.backend.player.repository.Presence;
 import gg.modl.backend.player.repository.SessionReport;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.PanelResource;
 import java.time.Instant;
@@ -38,7 +39,7 @@ class PlayerPresenceTest {
     private static final String UUID_TEXT = "11111111-2222-3333-4444-555555555555";
 
     private final Server server = TestServers.server("server", "admin@example.com");
-    private final DirectUnitOfWork unitOfWork = new DirectUnitOfWork();
+    private final ImmediateUnitOfWork unitOfWork = new ImmediateUnitOfWork();
     private final PlayerRepository players = mock(PlayerRepository.class);
     private final RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
     private final PlayerPresence presence = new PlayerPresence(unitOfWork, players, realtime);
@@ -48,7 +49,7 @@ class PlayerPresenceTest {
         when(players.recordLogin(any())).thenReturn(new LoginRecord(PLAYER_ID, false));
         List<Boolean> publishedInsideTheUnit = new ArrayList<>();
         doAnswer(invocation -> {
-            publishedInsideTheUnit.add(unitOfWork.inWrite());
+            publishedInsideTheUnit.add(unitOfWork.insideWrite());
             return null;
         }).when(realtime).invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, UUID_TEXT);
 
@@ -150,7 +151,7 @@ class PlayerPresenceTest {
 
         presence.reconcile(server, Set.of(stays), "lobby", NOW);
 
-        assertThat(unitOfWork.committedWrites()).isZero();
+        assertThat(unitOfWork.writes()).isZero();
         verify(players, never()).reconcileSessions(any());
         verifyNoInteractions(realtime);
     }

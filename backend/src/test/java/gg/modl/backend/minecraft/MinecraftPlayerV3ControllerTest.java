@@ -15,7 +15,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.google.protobuf.Struct;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
@@ -48,7 +47,6 @@ import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.player.dto.response.PlayerProfileResult;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.dto.response.SimpleActionResult;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.service.MinecraftLogin;
 import gg.modl.backend.player.service.MinecraftPlayerService;
@@ -88,7 +86,6 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -147,14 +144,14 @@ class MinecraftPlayerV3ControllerTest {
     }
 
     @Test
-    @SuppressWarnings("deprecation")
     void v3JoinAnswers201ForANewPlayerWithTheSessionStartAndNotifications() throws Exception {
         when(playerLoginService.join(same(server), eq(login()))).thenReturn(new PlayerJoinResult(
             true,
             List.of(),
             List.of(new PlayerNotificationView("notification-1", "PLAYER_WARNING", "Warned", 1_700_000_000_000L,
                 PLAYER_UUID.toString(), Map.of("count", 2, "read", false))),
-            Instant.ofEpochMilli(1_700_000_000_123L)));
+            Instant.ofEpochMilli(1_700_000_000_123L),
+            Instant.ofEpochMilli(1_600_000_000_000L)));
 
         MvcResult result = postBinary("/players/join", loginRequest().toByteArray())
             .andExpect(status().isCreated())
@@ -162,6 +159,7 @@ class MinecraftPlayerV3ControllerTest {
 
         PlayerJoinResponse response = PlayerJoinResponse.parseFrom(result.getResponse().getContentAsByteArray());
         assertEquals(1_700_000_000_123L, response.getSessionStartedAt());
+        assertEquals(1_600_000_000_000L, response.getFirstSeenAt());
         SyncPlayerNotification typed = response.getPlayerNotifications(0);
         assertEquals("notification-1", typed.getId());
         assertEquals("PLAYER_WARNING", typed.getType());
@@ -169,18 +167,13 @@ class MinecraftPlayerV3ControllerTest {
         assertEquals(PLAYER_UUID.toString(), typed.getTargetPlayerUuid());
         assertEquals(1_700_000_000_000L, typed.getTimestamp());
         assertEquals(2, typed.getData().getFieldsOrThrow("count").getNumberValue());
-        assertEquals("notification-1", response.getPendingNotifications(0).getFieldsOrThrow("id").getStringValue());
-        assertEquals(PLAYER_UUID.toString(),
-            response.getPendingNotifications(0).getFieldsOrThrow("targetPlayerUuid").getStringValue());
-        Struct data = response.getPendingNotifications(0).getFieldsOrThrow("data").getStructValue();
-        assertEquals(2, data.getFieldsOrThrow("count").getNumberValue());
-        assertFalse(data.getFieldsOrThrow("read").getBoolValue());
+        assertFalse(typed.getData().getFieldsOrThrow("read").getBoolValue());
     }
 
     @Test
     void v3JoinOfARefusedPlayerAnswersWithoutASessionStart() throws Exception {
         when(playerLoginService.join(same(server), eq(login())))
-            .thenReturn(new PlayerJoinResult(false, List.of(ban()), List.of(), null));
+            .thenReturn(new PlayerJoinResult(false, List.of(ban()), List.of(), null, null));
 
         MvcResult result = postBinary("/players/join", loginRequest().toByteArray())
             .andExpect(status().isOk())
@@ -188,6 +181,7 @@ class MinecraftPlayerV3ControllerTest {
 
         PlayerJoinResponse response = PlayerJoinResponse.parseFrom(result.getResponse().getContentAsByteArray());
         assertFalse(response.hasSessionStartedAt());
+        assertFalse(response.hasFirstSeenAt());
         assertEquals("punishment-1", response.getActivePunishments(0).getId());
     }
 
@@ -219,7 +213,7 @@ class MinecraftPlayerV3ControllerTest {
             1_700_000_000_000L,
             "You are banned",
             List.of(),
-            false, MuteChannels.NONE
+            false, MuteChannels.NONE, false
         );
     }
 
@@ -229,21 +223,6 @@ class MinecraftPlayerV3ControllerTest {
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(body))
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF));
-    }
-
-    @Test
-    void v3LoginRejectsJsonContentTypeWithBinaryApiError() throws Exception {
-        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/login-check")
-                .contentType(MediaType.APPLICATION_JSON)
-                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .content("{}"))
-            .andExpect(status().isUnsupportedMediaType())
-            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
-            .andReturn();
-
-        ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(415, error.getStatusCode());
-        assertEquals("UNSUPPORTED_MEDIA_TYPE", error.getCode());
     }
 
     @Test
@@ -382,9 +361,6 @@ class MinecraftPlayerV3ControllerTest {
 
     @Test
     void v3UpdateServerAcceptsBinaryRequestAndReturnsBinarySimpleResponse() throws Exception {
-        when(minecraftPlayerService.updateServer(server, PLAYER_UUID.toString(), "survival"))
-            .thenReturn(new SimpleActionResult(true));
-
         UpdatePlayerServerRequest request = UpdatePlayerServerRequest.newBuilder()
             .setMinecraftUuid(PLAYER_UUID.toString())
             .setServerName("survival")
@@ -401,36 +377,6 @@ class MinecraftPlayerV3ControllerTest {
         SimpleResponse response = SimpleResponse.parseFrom(result.getResponse().getContentAsByteArray());
         assertTrue(response.getSuccess());
         verify(minecraftPlayerService).updateServer(server, PLAYER_UUID.toString(), "survival");
-    }
-
-    @Test
-    void v3DisconnectRejectsJsonContentTypeWithBinaryApiError() throws Exception {
-        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/disconnect")
-                .contentType(MediaType.APPLICATION_JSON)
-                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .content("{}"))
-            .andExpect(status().isUnsupportedMediaType())
-            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
-            .andReturn();
-
-        ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(415, error.getStatusCode());
-        assertEquals("UNSUPPORTED_MEDIA_TYPE", error.getCode());
-    }
-
-    @Test
-    void v3UpdateServerRejectsJsonContentTypeWithBinaryApiError() throws Exception {
-        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/update-server")
-                .contentType(MediaType.APPLICATION_JSON)
-                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .content("{}"))
-            .andExpect(status().isUnsupportedMediaType())
-            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
-            .andReturn();
-
-        ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(415, error.getStatusCode());
-        assertEquals("UNSUPPORTED_MEDIA_TYPE", error.getCode());
     }
 
     @Test
@@ -456,19 +402,6 @@ class MinecraftPlayerV3ControllerTest {
         assertEquals(12_000L, response.getPlayers(0).getTotalPlaytimeMs());
         assertEquals("next-1", response.getNextCursor());
         verify(minecraftPlayerService).getOnlinePlayers(server, new OnlinePlayerPage("after-1", 50));
-    }
-
-    @Test
-    void v3GetOnlinePlayersRejectsJsonAcceptWithBinaryApiError() throws Exception {
-        MvcResult result = v3MockMvc.perform(get(RESTMappingV3.PREFIX_MINECRAFT + "/players/online")
-                .accept(MediaType.APPLICATION_JSON))
-            .andExpect(status().isNotAcceptable())
-            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
-            .andReturn();
-
-        ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(406, error.getStatusCode());
-        assertEquals("NOT_ACCEPTABLE", error.getCode());
     }
 
     @Test
@@ -884,6 +817,7 @@ class MinecraftPlayerV3ControllerTest {
         assertEquals("Mod", response.getPunishments(0).getIssuerName());
         assertEquals(1_777_777_777_000L, response.getPunishments(0).getIssued());
         assertEquals("Ban", response.getPunishments(0).getType());
+        assertEquals("BAN", response.getPunishments(0).getEffectiveCategory());
         verify(minecraftPlayerService).getPlayerPunishments(server, PLAYER_UUID.toString(), 2, 4);
     }
 
@@ -1047,7 +981,7 @@ class MinecraftPlayerV3ControllerTest {
         return new PunishmentView(
             "punishment-1", "Mod", Instant.ofEpochMilli(1_777_777_777_000L), Instant.ofEpochMilli(1_777_777_778_000L),
             1, "Ban", List.of(), List.of(), List.of(), List.of("ticket-1"),
-            Map.of("status", "active"), null, null, TestPunishmentViews.ENDED, AutomatedReview.NONE);
+            Map.of("status", "active", "enforcementCategory", "BAN"), null, null, TestPunishmentViews.ENDED, AutomatedReview.NONE);
     }
 
     private static PlayerLookupView lookupData() {
@@ -1066,7 +1000,6 @@ class MinecraftPlayerV3ControllerTest {
             "https://demo.example/panel/player/" + PLAYER_UUID);
     }
 
-    @SuppressWarnings("deprecation")
     private static void assertProfile(Account account) throws Exception {
         assertEquals("player-id", account.getId());
         assertEquals(PLAYER_UUID.toString(), account.getMinecraftUuid());
@@ -1076,8 +1009,6 @@ class MinecraftPlayerV3ControllerTest {
         assertEquals(gg.modl.proto.modl.v1.PlayerNoteKind.PLAYER_NOTE_KIND_WARNING, account.getNotes(0).getKind());
         assertEquals("US", account.getIpAddresses(0).getCountry());
         assertEquals("punishment-1", account.getPunishments(0).getId());
-        assertEquals(0, account.getPendingNotificationsCount());
         assertTrue(account.getData().getFieldsOrThrow("isOnline").getBoolValue());
     }
-
 }

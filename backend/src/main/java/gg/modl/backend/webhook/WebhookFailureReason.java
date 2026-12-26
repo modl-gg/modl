@@ -1,9 +1,19 @@
 package gg.modl.backend.webhook;
 
 public enum WebhookFailureReason {
-    REJECTED,
-    RATE_LIMITED,
-    DISCORD_ERROR,
-    UNREACHABLE,
-    INVALID_URL
+    REJECTED(false),
+    RATE_LIMITED(true),
+    DISCORD_ERROR(true),
+    UNREACHABLE(true),
+    INVALID_URL(false);
+
+    private final boolean temporary;
+
+    WebhookFailureReason(boolean temporary) {
+        this.temporary = temporary;
+    }
+
+    boolean temporary() {
+        return temporary;
+    }
 }

@@ -1,6 +1,7 @@
 package gg.modl.backend.livemoderation.settings;
 
-import gg.modl.backend.database.DatabaseUnavailableException;
+import gg.modl.backend.ai.connection.AiConnectionChanged;
+import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.livemoderation.LiveModerationFailures;
 import gg.modl.backend.livemoderation.escalate.LiveModelConnection;
 import gg.modl.backend.livemoderation.outcome.LiveCalibration;
@@ -28,14 +29,12 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 @Service
-@Slf4j
 public class LiveModerationSettingsService implements FeatureSettingsContributor {
     public static final int SEGMENT_MIN_SECONDS = 10;
     public static final int SEGMENT_MAX_SECONDS = 30;
@@ -49,11 +48,13 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
     private final LiveVoiceReadiness liveVoice;
     private final PanelActionAuditor auditor;
     private final ApplicationEventPublisher events;
+    private final ScheduledDatabaseJobs jobs;
     private final Clock clock;
 
     public LiveModerationSettingsService(LiveModerationSettingsStore store, LiveRuleCompiler compiler, LiveCalibration calibration,
                                          ReadinessCalculator readiness, LiveScreening screening, LiveModelConnection liveModel,
-                                         LiveVoiceReadiness liveVoice, PanelActionAuditor auditor, ApplicationEventPublisher events, Clock clock) {
+                                         LiveVoiceReadiness liveVoice, PanelActionAuditor auditor, ApplicationEventPublisher events,
+                                         ScheduledDatabaseJobs jobs, Clock clock) {
         this.store = store;
         this.compiler = compiler;
         this.calibration = calibration;
@@ -63,6 +64,7 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
         this.liveVoice = liveVoice;
         this.auditor = auditor;
         this.events = events;
+        this.jobs = jobs;
         this.clock = clock;
     }
 
@@ -72,10 +74,6 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
 
     public String rulesRevision(LiveModerationSettings settings) {
         return compiler.compiled(settings.rules()).revision();
-    }
-
-    public String fingerprint(LiveModerationSettings settings) {
-        return calibration.fingerprint(settings);
     }
 
     public ScreeningKind screeningKind() {
@@ -118,12 +116,12 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
         VersionedSettings<LiveModerationSettings> saved = store.updateExpecting(expectedVersion,
             current -> {
                 LiveModerationSettings next = requireSameActTargets(change.appliedTo(current, now), current, checked);
-                LiveVoiceSettingsRule.requireReady(current, next, liveVoice, everyoneAllowed, acknowledgements);
+                LiveVoiceSettingsRule.requireReady(current, next, group, liveVoice, everyoneAllowed, acknowledgements);
                 return next;
             },
             write -> {
                 recordChange(server, actorEmail, write);
-                if (actorEmail != null && LiveVoiceSettingsRule.turnsOn(write.before(), write.after().data())) {
+                if (actorEmail != null && !acknowledgements.isEmpty()) {
                     liveVoice.acknowledge(actorEmail, acknowledgements);
                 }
             });
@@ -141,15 +139,11 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
 
     @EventListener(InstanceCommittedEvent.class)
     public void loadOnCommit() {
-        try {
-            store.versioned();
-        } catch (DatabaseUnavailableException e) {
-            log.debug("Skipped loading the live moderation settings while the database is unavailable", e);
-        }
+        jobs.run("Loading the live moderation settings", store::versioned);
     }
 
-    @EventListener(LiveScreeningChanged.class)
-    public void screeningChanged() {
+    @EventListener({LiveScreeningChanged.class, AiConnectionChanged.class})
+    public void chatDestinationChanged() {
         events.publishEvent(new FeatureSettingsChanged(featureSettings(store.versioned())));
     }
 
@@ -157,7 +151,8 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
         if (!settings.chatMode().ingests()) {
             return false;
         }
-        return screening.sendsToPublicProvider() || (settings.escalation().enabled() && liveModel.ready().isPresent());
+        return screening.sendsToPublicProvider()
+            || (settings.chatMode().opensEpisodes() && settings.escalation().enabled() && liveModel.sendsToPublicProvider());
     }
 
     private LiveSettingsSummary summary(VersionedSettings<LiveModerationSettings> versioned) {

@@ -3,12 +3,12 @@ package gg.modl.backend.update.deployment;
 import gg.modl.backend.update.check.DockerCommands;
 import gg.modl.backend.update.deployment.LauncherProtocol.Capability;
 import gg.modl.backend.update.deployment.LauncherProtocol.Descriptor;
-import gg.modl.backend.update.install.InstanceRestart.Mode;
 import gg.modl.update.ArtifactKind;
 import gg.modl.update.EmbeddedHostContract;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.TransactionKind;
 import gg.modl.update.UpdateEligibility.Host;
+import gg.modl.update.UpdateTransaction;
 import java.util.Optional;
 import java.util.function.LongConsumer;
 
@@ -21,9 +21,11 @@ public sealed interface DeploymentProfile {
 
     Optional<TransactionKind> updateKind();
 
-    Mode restartMode();
-
     boolean supervisesStarts();
+
+    default boolean returnsByItself(UpdateTransaction transaction) {
+        return transaction.kind().supervised() && supervisesStarts();
+    }
 
     default boolean sharesPluginConsole() {
         return false;
@@ -61,11 +63,6 @@ public sealed interface DeploymentProfile {
         @Override
         public Optional<TransactionKind> updateKind() {
             return inputs.managesUpdates() ? Optional.of(TransactionKind.EMBEDDED) : Optional.empty();
-        }
-
-        @Override
-        public Mode restartMode() {
-            return inputs.panelRestart() != null ? Mode.IN_PLACE : Mode.MANUAL;
         }
 
         @Override
@@ -116,11 +113,6 @@ public sealed interface DeploymentProfile {
         }
 
         @Override
-        public Mode restartMode() {
-            return launcher.can(Capability.RESTART) ? Mode.IN_PLACE : Mode.MANUAL;
-        }
-
-        @Override
         public boolean supervisesStarts() {
             return true;
         }
@@ -158,11 +150,6 @@ public sealed interface DeploymentProfile {
         }
 
         @Override
-        public Mode restartMode() {
-            return Mode.EXIT;
-        }
-
-        @Override
         public boolean supervisesStarts() {
             return false;
         }
@@ -197,11 +184,6 @@ public sealed interface DeploymentProfile {
         @Override
         public Optional<TransactionKind> updateKind() {
             return Optional.empty();
-        }
-
-        @Override
-        public Mode restartMode() {
-            return Mode.MANUAL;
         }
 
         @Override

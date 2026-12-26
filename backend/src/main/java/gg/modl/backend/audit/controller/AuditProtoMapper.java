@@ -3,20 +3,20 @@ package gg.modl.backend.audit.controller;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
 
+import com.google.protobuf.Timestamp;
 import gg.modl.backend.audit.dto.response.AuditPunishmentResponse;
 import gg.modl.backend.audit.dto.response.AuditPunishmentTypeResponse;
 import gg.modl.backend.audit.dto.response.PunishmentAuditPage;
 import gg.modl.backend.audit.dto.response.StaffDetailsResponse;
 import gg.modl.backend.audit.dto.response.StaffPerformanceResponse;
-import gg.modl.backend.infrastructure.exception.ValidationException;
-import gg.modl.proto.modl.v1.AuditBulkOperationResponse;
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
+import gg.modl.proto.modl.v1.AuditBulkOperationResponse;
 import gg.modl.proto.modl.v1.AuditPunishment;
 import gg.modl.proto.modl.v1.AuditPunishmentPhase;
+import gg.modl.proto.modl.v1.AuditPunishmentStaffResponse;
 import gg.modl.proto.modl.v1.AuditPunishmentTypesResponse;
 import gg.modl.proto.modl.v1.AuditPunishmentsResponse;
 import gg.modl.proto.modl.v1.AuditRollbackResponse;
-import com.google.protobuf.Timestamp;
 import gg.modl.proto.modl.v1.StaffPerformanceListResponse;
 import java.time.Instant;
 import java.util.List;
@@ -25,21 +25,7 @@ import org.jspecify.annotations.Nullable;
 
 final class AuditProtoMapper {
 
-    private static final long MIN_TIMESTAMP_SECONDS = -62_135_596_800L;
-    private static final long MAX_TIMESTAMP_SECONDS = 253_402_300_799L;
-
     private AuditProtoMapper() {
-    }
-
-    @Nullable
-    static Instant toDate(Timestamp timestamp) {
-        if (timestamp == null || (timestamp.getSeconds() == 0 && timestamp.getNanos() == 0)) {
-            return null;
-        }
-        if (timestamp.getSeconds() < MIN_TIMESTAMP_SECONDS || timestamp.getSeconds() > MAX_TIMESTAMP_SECONDS) {
-            throw new ValidationException("The date is out of range");
-        }
-        return Instant.ofEpochMilli(timestamp.getSeconds() * 1000L + timestamp.getNanos() / 1_000_000L);
     }
 
     private static void setTimestamp(Consumer<Timestamp> setter, @Nullable Instant date) {
@@ -67,10 +53,12 @@ final class AuditProtoMapper {
                     .setPlayerName(stringValue(punishment.playerName()))
                     .setType(stringValue(punishment.type()))
                     .setReason(stringValue(punishment.reason()))
-                    .setDuration(stringValue(punishment.duration()))
                     .setPhase(toProto(punishment.phase()))
                     .setRolledBack(punishment.rolledBack());
             setTimestamp(detail::setIssued, punishment.issued());
+            if (punishment.durationMs() != null) {
+                detail.setDurationMs(punishment.durationMs());
+            }
             if (punishment.effectiveCategory() != null) {
                 detail.setEffectiveCategory(punishment.effectiveCategory());
             }
@@ -129,6 +117,10 @@ final class AuditProtoMapper {
         return builder.build();
     }
 
+    static AuditPunishmentStaffResponse toPunishmentStaff(List<String> names) {
+        return AuditPunishmentStaffResponse.newBuilder().addAllNames(names).build();
+    }
+
     static AuditRollbackResponse toRollbackResponse(boolean success, String message) {
         return AuditRollbackResponse.newBuilder()
             .setSuccess(success)
@@ -145,17 +137,14 @@ final class AuditProtoMapper {
     }
 
     private static gg.modl.proto.modl.v1.StaffPerformanceResponse toStaffPerformance(StaffPerformanceResponse item) {
-        gg.modl.proto.modl.v1.StaffPerformanceResponse.Builder builder =
-            gg.modl.proto.modl.v1.StaffPerformanceResponse.newBuilder()
-                .setId(stringValue(item.id()))
-                .setUsername(stringValue(item.username()))
-                .setRole(stringValue(item.role()))
-                .setTotalActions(item.totalActions())
-                .setTicketResponses(item.ticketResponses())
-                .setPunishmentsIssued(item.punishmentsIssued())
-                .setAvgResponseTime(item.avgResponseTime());
-        setTimestamp(builder::setLastActive, item.lastActive());
-        return builder.build();
+        return gg.modl.proto.modl.v1.StaffPerformanceResponse.newBuilder()
+            .setId(stringValue(item.id()))
+            .setUsername(stringValue(item.username()))
+            .setRole(stringValue(item.role()))
+            .setTotalActions(item.totalActions())
+            .setTicketResponses(item.ticketResponses())
+            .setPunishmentsIssued(item.punishmentsIssued())
+            .build();
     }
 
     private static AuditPunishmentPhase toProto(PunishmentPhase phase) {
@@ -177,8 +166,7 @@ final class AuditProtoMapper {
                 .setStaffName(stringValue(punishment.staffName()))
                 .setReason(stringValue(punishment.reason()))
                 .setPhase(toProto(punishment.phase()))
-                .setHasEvidence(punishment.hasEvidence())
-                .setEvidenceCount15(punishment.evidenceCount());
+                .setHasEvidence(punishment.hasEvidence());
         setTimestamp(builder::setIssued, punishment.issued());
         setTimestamp(builder::setStarted, punishment.started());
         setTimestamp(builder::setExpires, punishment.expires());
@@ -186,7 +174,7 @@ final class AuditProtoMapper {
             builder.setDuration(punishment.duration());
         }
         if (punishment.evidence() != null) {
-            punishment.evidence().forEach(evidence -> builder.addEvidence16(
+            punishment.evidence().forEach(evidence -> builder.addEvidence(
                 AuditPunishment.EvidenceItem.newBuilder()
                     .setText(stringValue(evidence.text()))
                     .setUrl(stringValue(evidence.url()))

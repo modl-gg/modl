@@ -37,6 +37,7 @@ public final class AuthFailures {
     public static final String PASSKEY_ADDRESS_UNSUPPORTED = "PASSKEY_ADDRESS_UNSUPPORTED";
     public static final String PASSKEY_VERIFICATION_FAILED = "PASSKEY_VERIFICATION_FAILED";
     public static final String PASSKEY_REGISTRATION_FAILED = "PASSKEY_REGISTRATION_FAILED";
+    public static final String PASSKEY_CEREMONY_EXPIRED = "PASSKEY_CEREMONY_EXPIRED";
     public static final String PASSKEY_NOT_RECOGNIZED = "PASSKEY_NOT_RECOGNIZED";
     public static final String PASSKEY_ACCOUNT_NOT_AUTHORIZED = "PASSKEY_ACCOUNT_NOT_AUTHORIZED";
     public static final String LOGIN_LINK_INVALID = "LOGIN_LINK_INVALID";
@@ -162,6 +163,10 @@ public final class AuthFailures {
 
     public static ValidationException passkeyRegistrationFailed() {
         return new ValidationException("The passkey could not be registered", PASSKEY_REGISTRATION_FAILED);
+    }
+
+    public static ResourceNotFoundException passkeyCeremonyExpired() {
+        return new ResourceNotFoundException("The passkey request expired; start again", PASSKEY_CEREMONY_EXPIRED);
     }
 
     public static UnauthorizedException passkeyNotRecognized() {

@@ -59,7 +59,6 @@ class RealtimeTopicAuthorizerTest {
 
         RealtimePrincipal principal = RealtimePrincipal.panel(server, "staff@example.com", "session-id");
         assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_NOTIFICATIONS));
-        assertFalse(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_DASHBOARD));
         assertFalse(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_AUDIT));
     }
 
@@ -201,7 +200,6 @@ class RealtimeTopicAuthorizerTest {
         assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_MINECRAFT_PUNISHMENTS));
         assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_MINECRAFT_PLAYER_NOTIFICATIONS));
         assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_MINECRAFT_STAFF_2FA));
-        assertFalse(authorizer.canSubscribe(principal, Topic.TOPIC_MINECRAFT_STAT_WIPES));
         assertFalse(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_TICKETS));
         assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_NETWORK_MEMBER_ACTIONS));
         assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_NETWORK_REPLAY_CAPTURE));
@@ -214,7 +212,7 @@ class RealtimeTopicAuthorizerTest {
         RealtimeTopicAuthorizer authorizer = new RealtimeTopicAuthorizer(mock(PermissionService.class), mock(RoleAuthorization.class));
         RealtimePrincipal core = RealtimePrincipal.minecraft(server(), "instance-1");
         RealtimePrincipal member = RealtimePrincipal.minecraft(server(), "instance-2",
-            new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "k1", "lobby"), ServerRole.SERVER_ROLE_MEMBER, "lobby", "3.0.0");
+            MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "k1", "lobby"), ServerRole.SERVER_ROLE_MEMBER, "lobby", "3.0.0");
 
         for (Topic topic : Topic.values()) {
             if (topic == Topic.UNRECOGNIZED) {
@@ -231,12 +229,12 @@ class RealtimeTopicAuthorizerTest {
     void aMemberSeesOnlyTheModerationStateAndCaptureRequests() {
         RealtimeTopicAuthorizer authorizer = new RealtimeTopicAuthorizer(mock(PermissionService.class), mock(RoleAuthorization.class));
         RealtimePrincipal member = RealtimePrincipal.minecraft(server(), "instance-2",
-            new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "k1", "lobby"), ServerRole.SERVER_ROLE_MEMBER, "lobby", "3.0.0");
+            MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "k1", "lobby"), ServerRole.SERVER_ROLE_MEMBER, "lobby", "3.0.0");
 
         assertTrue(authorizer.canSubscribe(member, Topic.TOPIC_NETWORK_MODERATION));
         assertTrue(authorizer.canSubscribe(member, Topic.TOPIC_NETWORK_REPLAY_CAPTURE));
         for (Topic topic : new Topic[] {Topic.TOPIC_MINECRAFT_PUNISHMENTS, Topic.TOPIC_MINECRAFT_PERMISSIONS,
-            Topic.TOPIC_MINECRAFT_STAT_WIPES, Topic.TOPIC_NETWORK_MEMBER_ACTIONS, Topic.TOPIC_NETWORK_ROSTER}) {
+            Topic.TOPIC_NETWORK_MEMBER_ACTIONS, Topic.TOPIC_NETWORK_ROSTER}) {
             assertFalse(authorizer.canSubscribe(member, topic), topic.name());
         }
     }

@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.ValueTooLongException;
 import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.JooqReplayRepository;
 import gg.modl.backend.support.sql.DialectTarget;
@@ -186,7 +187,7 @@ class JooqMediaShareRepositoryContractTest {
     private static void insertReplay(SqlTestDatabase database, String id) {
         ReplayDocument replay = new ReplayDocument();
         replay.setId(id);
-        replay.setStatus(ReplayDocument.STATUS_COMPLETE);
+        replay.setStatus(MediaStatus.COMPLETE);
         replay.setCreatedAt(NOW);
         replay.setStorageKey("modl_instance/replays/" + id + ".modlreplay");
         JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows());

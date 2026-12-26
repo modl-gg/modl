@@ -31,7 +31,6 @@ public class RealtimeTopicPayloadValidator {
         allowedPayloads.put(Topic.TOPIC_PANEL_AUDIT, EnumSet.of(RealtimeEnvelope.PayloadCase.PANEL_INVALIDATED));
         allowedPayloads.put(Topic.TOPIC_PANEL_HOMEPAGE, EnumSet.of(RealtimeEnvelope.PayloadCase.PANEL_INVALIDATED));
         allowedPayloads.put(Topic.TOPIC_PANEL_APPEALS, EnumSet.of(RealtimeEnvelope.PayloadCase.PANEL_INVALIDATED));
-        allowedPayloads.put(Topic.TOPIC_PANEL_DASHBOARD, EnumSet.of(RealtimeEnvelope.PayloadCase.PANEL_INVALIDATED));
         allowedPayloads.put(Topic.TOPIC_PANEL_NOTIFICATIONS, EnumSet.of(RealtimeEnvelope.PayloadCase.PANEL_INVALIDATED));
 
         allowedPayloads.put(Topic.TOPIC_MINECRAFT_PERMISSIONS,

@@ -1,5 +1,6 @@
 package gg.modl.backend.settings.service;
 
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.QuickResponseSettings;
 import gg.modl.backend.settings.data.SettingsType;
@@ -10,17 +11,19 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class QuickResponseSettingsService {
+    private static final FieldChanges<QuickResponseSettings> CHANGES =
+        FieldChanges.<QuickResponseSettings>summarizedAs("Changed the quick responses: ")
+            .compare("categories", QuickResponseSettings::getCategories)
+            .build();
 
     private final VersionedSettingsSupport<QuickResponseSettings> support;
+    private final PanelActionAuditor auditor;
 
-    public QuickResponseSettingsService(SettingsDocumentService settingsDocumentService) {
+    public QuickResponseSettingsService(SettingsDocumentService settingsDocumentService, PanelActionAuditor auditor) {
+        this.auditor = auditor;
         this.support = VersionedSettingsSupport.of(
             settingsDocumentService, SettingsType.QUICK_RESPONSES, this::mapToQuickResponseSettings,
             data -> codec().decodeForWrite(data));
-    }
-
-    public QuickResponseSettings getQuickResponseSettings(Server server) {
-        return support.get(server);
     }
 
     public VersionedSettings<QuickResponseSettings> getQuickResponseSettingsState(Server server) {
@@ -29,16 +32,18 @@ public class QuickResponseSettingsService {
 
     public VersionedSettings<QuickResponseSettings> patchQuickResponseSettings(
         Server server,
+        String actorEmail,
         long expectedVersion,
         UpdateQuickResponsesRequest quickResponses
     ) {
-        return support.update(server, expectedVersion, data -> {
+        return support.change(server, expectedVersion, data -> {
             QuickResponseSettings settings = withCategories(codec().decodeForWrite(data));
             if (quickResponses != null && quickResponses.categories() != null) {
                 settings.setCategories(quickResponses.categories());
             }
             return codec().encode(settings);
-        });
+        }, write -> CHANGES.summary(write.before(), write.after().data())
+            .ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary))).after();
     }
 
     private QuickResponseSettings mapToQuickResponseSettings(Map<String, Object> data) {
@@ -53,7 +58,7 @@ public class QuickResponseSettingsService {
     }
 
     private SettingsCodec<QuickResponseSettings> codec() {
-        return SettingsCodec.of(QuickResponseSettings.class, this::defaultQuickResponseSettings);
+        return SettingsCodec.withoutDefaults(QuickResponseSettings.class, this::defaultQuickResponseSettings);
     }
 
     private QuickResponseSettings defaultQuickResponseSettings() {

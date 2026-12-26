@@ -5,7 +5,6 @@ import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.infrastructure.util.PaginationHelper;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
-import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNoteKind;
@@ -23,7 +22,6 @@ import gg.modl.backend.player.dto.response.PardonResult;
 import gg.modl.backend.player.dto.response.PlayerNoteView;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.dto.response.SimpleActionResult;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.role.service.MinecraftIssuer;
@@ -57,6 +55,7 @@ public class MinecraftPlayerService {
     private final MinecraftIssuerAuthorizer issuerAuthorizer;
     private final Clock clock;
     private final MinecraftPunishmentViews punishmentViews;
+    private final PlayerNotes playerNotes;
     private final PlayerWarnings playerWarnings;
     private final PlayerPresence playerPresence;
 
@@ -64,9 +63,8 @@ public class MinecraftPlayerService {
         return playerRepository.findByMinecraftUuid(UuidUtils.normalize(uuid), parts);
     }
 
-    public SimpleActionResult updateServer(Server server, String minecraftUuid, String serverName) {
+    public void updateServer(Server server, String minecraftUuid, String serverName) {
         playerPresence.moveToServer(server, UuidUtils.normalize(minecraftUuid), serverName);
-        return new SimpleActionResult(true);
     }
 
     public OnlinePlayersResult getOnlinePlayers(Server server, OnlinePlayerPage page) {
@@ -103,7 +101,7 @@ public class MinecraftPlayerService {
             .issuerId(issuer.staffId())
             .build();
         switch (kind) {
-            case NOTE -> playerRepository.addNote(player.getId(), note);
+            case NOTE -> playerNotes.add(server, player, note);
             case WARNING -> playerWarnings.issue(server, player, note);
         }
 
@@ -111,15 +109,10 @@ public class MinecraftPlayerService {
     }
 
     public AcknowledgeResult acknowledgeNotifications(Server server, AcknowledgeNotificationsRequest request) {
-        return acknowledgeNotifications(server, request.playerUuid(), request.notificationIds(), request.acknowledgedAt());
+        return acknowledgeNotifications(server, request.playerUuid(), request.notificationIds());
     }
 
-    public AcknowledgeResult acknowledgeNotifications(
-        Server server,
-        String playerUuid,
-        List<String> notificationIds,
-        @Nullable String acknowledgedAt
-    ) {
+    public AcknowledgeResult acknowledgeNotifications(Server server, String playerUuid, List<String> notificationIds) {
         Player player = findPlayerByUuid(playerUuid).orElse(null);
         if (player == null) {
             return new AcknowledgeResult("No player found, nothing to acknowledge");
@@ -175,7 +168,7 @@ public class MinecraftPlayerService {
     public PardonResult pardonPlayer(Server server, String playerName, @Nullable String punishmentType,
                                      @Nullable String issuerName, MinecraftIssuer issuer, @Nullable String reason) {
         issuerAuthorizer.requirePermission(server, issuer, MinecraftModification.PARDON.permission());
-        Player player = playerService.findBestByUsername(server, playerName, PlayerParts.PUNISHMENTS).orElse(null);
+        Player player = playerService.findBestByUsername(playerName, PlayerParts.PUNISHMENTS).orElse(null);
         if (player == null) {
             return new PardonResult.PlayerNotFound("Player not found");
         }

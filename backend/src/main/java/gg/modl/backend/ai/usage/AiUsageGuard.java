@@ -17,13 +17,13 @@ public class AiUsageGuard {
     private final AiReporterLimiter reporterLimiter;
     private final Clock clock;
 
-    public Admission admit(@Nullable String reporterUuid, AiUsageLimits limits) {
+    public Admission admit(@Nullable String reporterUuid, String ticketId, AiUsageLimits limits) {
         UsageGuard.Admission admission = runtime.admit(limits);
         Optional<UsageGuard.Admitted> admitted = admission.granted();
         if (admitted.isEmpty()) {
             return admission.paused() ? Admission.paused() : Admission.refused(AiFailureKind.BUSY);
         }
-        if (!reporterLimiter.tryAcquire(reporterUuid, limits.reportsPerReporterPerHour(), clock.instant())) {
+        if (!reporterLimiter.tryAcquire(reporterUuid, ticketId, limits.reportsPerReporterPerHour(), clock.instant())) {
             admitted.get().close();
             return Admission.refused(AiFailureKind.REPORTER_LIMIT);
         }

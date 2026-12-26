@@ -2,6 +2,7 @@ package gg.modl.backend.cli;
 
 import gg.modl.backend.backup.BackupDiskSpace;
 import gg.modl.backend.backup.InstalledStorage;
+import gg.modl.backend.backup.RestoredDatabaseMarker;
 import gg.modl.backend.backup.StagedStorage;
 import gg.modl.backend.backup.StorageArchive;
 import gg.modl.backend.backup.StorageFolder;
@@ -17,6 +18,7 @@ import gg.modl.update.UpdateTransaction;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 
@@ -57,34 +59,52 @@ final class RestoreCommand implements CliCommand {
         try (LockedDatabase database = context.lockConfiguredDatabase()) {
             context.uploadsRestoreMarker().warning().ifPresent(context.out()::println);
             DatabaseRestore restore = context.restoreInto(database.target());
-            String contents;
+            Restored restored;
             try (RestorableArchive archive = restore.open(input)) {
-                contents = arguments.flag(DATABASE_ONLY)
-                    ? restoreDatabase(archive, database, context).describe()
+                restored = arguments.flag(DATABASE_ONLY)
+                    ? restoreDatabase(input, archive, database, context)
                     : restoreEverything(input, archive, database, context);
             }
             upgrade(restore, context);
-            cancelUnfinishedUpdate(context);
-            context.out().println("Restored " + input + " (" + contents + ")");
+            context.out().println("Restored " + input + " (" + restored.contents() + ")");
+            context.out().println("Access removed after this backup was made is back: check the staff accounts, server keys, and share"
+                + " links.");
+            if (!restored.uploadsReplaced()) {
+                context.out().println("Uploads made after this backup are kept for " + RestoredDatabaseMarker.PROTECTION.toDays()
+                    + " days; restoring the " + SAFETY_BACKUP_PREFIX + " backup within that time brings them back.");
+            }
         }
     }
 
-    private static String restoreEverything(Path input, RestorableArchive archive, LockedDatabase database, CliContext context)
+    private static Restored restoreEverything(Path input, RestorableArchive archive, LockedDatabase database, CliContext context)
         throws IOException {
         try (StorageArchive storage = StorageArchive.open(input)) {
             return storage.summary().isPresent()
                 ? restoreWithStorage(input, archive, storage, database, context)
-                : restoreDatabase(archive, database, context).describe();
+                : restoreDatabase(input, archive, database, context);
         }
     }
 
-    private static TransferReport restoreDatabase(RestorableArchive archive, LockedDatabase database, CliContext context)
+    private static Restored restoreDatabase(Path input, RestorableArchive archive, LockedDatabase database, CliContext context)
         throws IOException {
-        context.writeSafetyBackup(database, SAFETY_BACKUP_PREFIX);
-        return archive.restore();
+        saveCurrentData(input, database, context);
+        return new Restored(replaceDatabase(archive, context).describe(), false);
     }
 
-    private static String restoreWithStorage(Path input, RestorableArchive archive, StorageArchive storage, LockedDatabase database,
+    private static Optional<Path> saveCurrentData(Path input, LockedDatabase database, CliContext context) throws IOException {
+        Set<Path> stillNeeded = new HashSet<>(Set.of(input));
+        context.uploadsRestoreMarker().safetyBackup().ifPresent(stillNeeded::add);
+        return context.writeSafetyBackup(database, SAFETY_BACKUP_PREFIX, stillNeeded);
+    }
+
+    private static TransferReport replaceDatabase(RestorableArchive archive, CliContext context) throws IOException {
+        context.restoredDatabaseMarker().begin(context.clock().instant());
+        TransferReport report = archive.restore();
+        cancelUnfinishedUpdate(context);
+        return report;
+    }
+
+    private static Restored restoreWithStorage(Path input, RestorableArchive archive, StorageArchive storage, LockedDatabase database,
                                              CliContext context) throws IOException {
         if (context.storageIsManagedAsS3()) {
             throw new IllegalStateException("This backup contains uploaded files, but uploads are stored in S3 (MODL_STORAGE=s3);"
@@ -92,17 +112,18 @@ final class RestoreCommand implements CliCommand {
         }
         StorageFolder folder = context.localStorage();
         try (StagedStorage staged = folder.stage(storage, BackupDiskSpace.SYSTEM)) {
-            context.writeSafetyBackup(database, SAFETY_BACKUP_PREFIX);
+            Optional<Path> safetyBackup = saveCurrentData(input, database, context);
             context.out().println("The safety backup holds the database only; the uploaded files in " + folder.root()
                 + " are replaced with the ones in the backup");
             UploadsRestoreMarker marker = context.uploadsRestoreMarker();
-            marker.begin(input);
-            TransferReport report = archive.restore();
+            marker.begin(input, safetyBackup);
+            TransferReport report = replaceDatabase(archive, context);
             InstalledStorage installed = installUploads(staged);
             installed.commit().forEach(leftover -> context.out().println("Could not remove the temporary folder " + leftover
                 + "; delete it by hand"));
             marker.clear();
-            return report.describe() + ", " + staged.summary().describe();
+            context.restoredDatabaseMarker().clear();
+            return new Restored(report.describe() + ", " + staged.summary().describe(), true);
         }
     }
 
@@ -138,5 +159,8 @@ final class RestoreCommand implements CliCommand {
             throw new CliFailureException("The backup was restored, but the database could not be upgraded to this version of modl ("
                 + FailureDescriptions.describe(e) + ")", e);
         }
+    }
+
+    private record Restored(String contents, boolean uploadsReplaced) {
     }
 }

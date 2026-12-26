@@ -65,8 +65,8 @@ public class VoiceExemptionService {
             if (!exemptions.setExempt(uuid, exempt, actor, clock.instant())) {
                 throw new ResourceNotFoundException("Player not found", PLAYER_NOT_FOUND);
             }
-            unitOfWork.afterCommit(() -> auditor.recordModerationAction(server, actorEmail,
-                (exempt ? "Exempted " : "Removed the voice exemption of ") + uuid + " from voice capture: " + reason));
+            auditor.recordModerationAction(server, actorEmail,
+                (exempt ? "Exempted " : "Removed the voice exemption of ") + uuid + " from voice capture: " + reason);
         });
         return exempt;
     }

@@ -23,6 +23,7 @@ public final class NetworkLimits {
     public static final Duration RESEND_REQUEST_INTERVAL = Duration.ofSeconds(5);
     public static final int PROXY_SERVER_REPORTS_PER_SECOND = 2;
     public static final int STAT_WIPE_PUSHES_PER_SECOND = 5;
+    public static final int STAT_WIPE_PUSH_BURST = 100;
     public static final int TRACKED_STAT_WIPE_DELIVERIES = 4096;
     public static final Duration STAT_WIPE_DELIVERY_RETAINED = Duration.ofMinutes(15);
     public static final int PENDING_ACTIONS_PER_MEMBER = 64;
@@ -41,6 +42,8 @@ public final class NetworkLimits {
     public static final int HOSTED_PLAYER_EVENT_BURST = eventsFor(HOSTED_PLAYERS_PER_CONNECTION, HOSTED_UUIDS_PER_EVENT)
         + eventsFor(HOSTED_PLAYERS_PER_CONNECTION, PLACEMENTS_PER_EVENT);
     public static final Duration FIRST_PLACEMENT_SNAPSHOT_WAIT = Duration.ofSeconds(15);
+    public static final Duration PLACEMENT_MEMORY = Duration.ofMinutes(2);
+    public static final int REMEMBERED_PLACEMENTS = 10_000;
     public static final int VOICE_ROSTER_PAGES_PER_SECOND = 32;
     public static final int VOICE_ROSTER_PAGE_SIZE = 512;
     public static final int VOICE_ROSTER_MAX_PAGES = 16;

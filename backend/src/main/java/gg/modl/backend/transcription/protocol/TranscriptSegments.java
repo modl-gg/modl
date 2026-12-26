@@ -4,13 +4,17 @@ import java.util.List;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-public record TranscriptSegments(List<Segment> segments, @Nullable String language) {
+public record TranscriptSegments(List<Segment> segments, @Nullable String language, boolean segmented) {
     public static final int MAX_SEGMENTS = 4_096;
     public static final int MAX_SEGMENT_CHARS = 2_000;
     public static final int MAX_LANGUAGE_CHARS = 32;
 
     public TranscriptSegments {
         segments = List.copyOf(segments);
+    }
+
+    public boolean scored() {
+        return segments.stream().anyMatch(segment -> segment.noSpeechProb() != null);
     }
 
     public String text() {

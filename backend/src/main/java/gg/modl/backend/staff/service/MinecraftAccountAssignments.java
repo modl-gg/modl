@@ -4,6 +4,7 @@ import gg.modl.backend.auth.LoginLinkRevocation;
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.data.MinecraftAssignment;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
 import java.time.Clock;
@@ -26,23 +27,28 @@ public class MinecraftAccountAssignments {
     public void clear(Server server, String email, @Nullable String actorEmail) {
         staffRepository.findByEmail(email)
             .flatMap(found -> staffRepository.findByIdForUpdate(found.requireId()))
-            .ifPresent(staff -> store(server, staff, null, null, actorEmail));
+            .ifPresent(staff -> store(server, staff, MinecraftAssignment.none(), actorEmail));
     }
 
-    Optional<Staff> store(Server server, Staff staff, @Nullable String minecraftUuid, @Nullable String minecraftUsername,
-                          @Nullable String actorEmail) {
-        boolean accountChanged = !Objects.equals(staff.getAssignedMinecraftUuid(), minecraftUuid);
+    Optional<Staff> store(Server server, Staff staff, MinecraftAssignment requested, @Nullable String actorEmail) {
+        boolean accountChanged = !Objects.equals(staff.getAssignedMinecraftUuid(), requested.uuid());
+        MinecraftAssignment assignment = accountChanged ? requested : keepingConfirmation(requested, staff);
         Optional<Staff> saved = staff.getId() == null
-            ? Optional.of(storeOwner(staff, minecraftUuid, minecraftUsername))
-            : update(staff.getId(), minecraftUuid, minecraftUsername);
+            ? Optional.of(storeOwner(staff, assignment))
+            : update(staff.getId(), assignment);
         saved.ifPresent(stored -> {
             if (accountChanged) {
                 endAccessThroughPreviousAccount(stored);
-                audit(server, actorEmail, describe(stored, minecraftUuid));
+                audit(server, actorEmail, describe(stored, assignment.uuid()));
             }
             staffChanges.accessChanged(server, stored.getEmail());
         });
         return saved;
+    }
+
+    private static MinecraftAssignment keepingConfirmation(MinecraftAssignment requested, Staff staff) {
+        return new MinecraftAssignment(requested.uuid(), requested.username(),
+            requested.confirmed() || staff.isMinecraftLinkConfirmed());
     }
 
     private void endAccessThroughPreviousAccount(Staff staff) {
@@ -61,15 +67,16 @@ public class MinecraftAccountAssignments {
             : "Assigned Minecraft account " + minecraftUuid + " to " + name;
     }
 
-    private Optional<Staff> update(String staffId, @Nullable String minecraftUuid, @Nullable String minecraftUsername) {
-        return staffRepository.updateMinecraftAssignment(staffId, minecraftUuid, minecraftUsername, clock.instant())
+    private Optional<Staff> update(String staffId, MinecraftAssignment assignment) {
+        return staffRepository.updateMinecraftAssignment(staffId, assignment, clock.instant())
             ? staffRepository.findById(staffId)
             : Optional.empty();
     }
 
-    private Staff storeOwner(Staff owner, @Nullable String minecraftUuid, @Nullable String minecraftUsername) {
-        owner.setAssignedMinecraftUuid(minecraftUuid);
-        owner.setAssignedMinecraftUsername(minecraftUsername);
+    private Staff storeOwner(Staff owner, MinecraftAssignment assignment) {
+        owner.setAssignedMinecraftUuid(assignment.uuid());
+        owner.setAssignedMinecraftUsername(assignment.username());
+        owner.setMinecraftLinkConfirmed(assignment.confirmed());
         return ownerStaffRecords.store(owner);
     }
 }

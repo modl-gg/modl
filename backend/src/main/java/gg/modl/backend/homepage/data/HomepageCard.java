@@ -1,6 +1,5 @@
 package gg.modl.backend.homepage.data;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -12,7 +11,6 @@ import org.jspecify.annotations.Nullable;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@JsonIgnoreProperties(ignoreUnknown = true)
 public class HomepageCard {
     private String id;
 
@@ -20,15 +18,11 @@ public class HomepageCard {
     private @Nullable String description;
     private @Nullable String icon;
 
-    private @Nullable String iconColor;
-
     private @Nullable String actionType;
 
     private @Nullable String actionUrl;
 
     private @Nullable String categoryId;
-
-    private @Nullable String backgroundColor;
 
     private int ordinal;
 

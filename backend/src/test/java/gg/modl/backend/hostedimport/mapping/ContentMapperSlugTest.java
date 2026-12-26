@@ -44,6 +44,19 @@ class ContentMapperSlugTest {
         assertThat(c).startsWith("rules-").isNotEqualTo(firstSuffix);
     }
 
+    @Test
+    void aTitleWithoutLatinLettersFallsBackToTheIdAndAnUmlautKeepsItsLetter() throws IOException {
+        ContentMapper mapper = mapper();
+
+        KnowledgebaseArticle first = mapper.article(article("article-d", "\u4f60\u597d", null)).orElseThrow();
+        KnowledgebaseArticle second = mapper.article(article("article-e", "\u4f60\u597d", null)).orElseThrow();
+        KnowledgebaseArticle umlaut = mapper.article(article("article-f", "Regeln f\u00fcr alle", null)).orElseThrow();
+
+        assertThat(slugOf(first)).isEqualTo(first.getId());
+        assertThat(slugOf(second)).isEqualTo(second.getId());
+        assertThat(slugOf(umlaut)).matches("regeln-fue?r-alle");
+    }
+
     private ContentMapper mapper() throws IOException {
         return new ContentMapper(ImportTestContexts.context(ImportTestContexts.index(new HostedArchiveFixture(), directory)));
     }

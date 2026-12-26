@@ -56,7 +56,7 @@ class CaptureRequestsTest {
         assertThat(captures.expire()).isEmpty();
         clock.advance(Duration.ofSeconds(1));
 
-        assertThat(captures.expire()).extracting(CaptureRequests.Pending::requestId).containsExactly("request-1");
+        assertThat(captures.expire()).extracting(CaptureRequests.Request::requestId).containsExactly("request-1");
         assertThat(captures.claim(MediaKind.VOICE, "request-1", "lobby", TARGET)).isEmpty();
     }
 
@@ -113,6 +113,29 @@ class CaptureRequestsTest {
     @Test
     void theVoiceDeadlineLeavesTimeForAResultAfterTheLastClaim() {
         assertThat(NetworkLimits.VOICE_CAPTURE_DEADLINE).isGreaterThan(NetworkLimits.VOICE_CAPTURE_CLAIM_WINDOW);
+    }
+
+    @Test
+    void theCapturesOfTheBackendAndOfTheOtherKindDoNotCountAgainstACore() {
+        for (int index = 0; index < NetworkLimits.PENDING_CAPTURES_PER_CORE; index++) {
+            captures.track(core(MediaKind.VOICE, "request-" + index));
+        }
+
+        assertThat(captures.track(core(MediaKind.REPLAY, "replay-1"))).isTrue();
+        assertThat(captures.track(new CaptureRequests.Request(MediaKind.VOICE, "flag-1", null, "member-1", "lobby", TARGET,
+            CaptureRequesterKind.BACKEND, null, null))).isTrue();
+    }
+
+    @Test
+    void aClosedServerEndsTheCapturesOfBothKindsAndAClosedCoreDropsItsOwn() {
+        captures.track(core(MediaKind.REPLAY, "replay-1"));
+        captures.track(core(MediaKind.VOICE, "voice-1"));
+        assertThat(captures.hostClosed("member-1")).extracting(CaptureRequests.Request::requestId)
+            .containsExactly("replay-1", "voice-1");
+
+        captures.track(core(MediaKind.REPLAY, "replay-2"));
+        captures.coreClosed("core-1");
+        assertThat(captures.hostClosed("member-1")).isEmpty();
     }
 
     private static CaptureRequests.Request core(MediaKind kind, String requestId) {

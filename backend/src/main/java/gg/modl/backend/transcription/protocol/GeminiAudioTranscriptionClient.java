@@ -48,7 +48,7 @@ public class GeminiAudioTranscriptionClient implements TranscriptionClient {
         String body = AiJson.write(body(connection, request, nonce));
         AiHttpRequest http = AiHttpRequest.post(AiProviderCall.resolve(connection.baseUrl(), "/models/" + model + ":generateContent"),
             connection.key().map(key -> Map.of("x-goog-api-key", key)).orElse(Map.of()), new AiRequestBody.JsonBody(body),
-            AiHttpRequest.COMPLETION_LIMIT, TranscriptionTimeouts.RESPONSE);
+            AiHttpRequest.COMPLETION_LIMIT);
         return parse(call.completion(http, deadline), nonce, request.audio().durationMs());
     }
 

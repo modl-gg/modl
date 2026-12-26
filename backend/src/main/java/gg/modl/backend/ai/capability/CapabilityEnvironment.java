@@ -1,5 +1,6 @@
 package gg.modl.backend.ai.capability;
 
+import gg.modl.backend.infrastructure.util.TextValues;
 import org.jspecify.annotations.Nullable;
 
 public record CapabilityEnvironment(@Nullable String provider, @Nullable String apiKey, @Nullable String model,
@@ -7,10 +8,10 @@ public record CapabilityEnvironment(@Nullable String provider, @Nullable String 
     public static final CapabilityEnvironment NONE = new CapabilityEnvironment(null, null, null, null);
 
     public CapabilityEnvironment {
-        provider = trimToNull(provider);
-        apiKey = trimToNull(apiKey);
-        model = trimToNull(model);
-        baseUrl = trimToNull(baseUrl);
+        provider = TextValues.trimmedOrNull(provider);
+        apiKey = TextValues.trimmedOrNull(apiKey);
+        model = TextValues.trimmedOrNull(model);
+        baseUrl = TextValues.trimmedOrNull(baseUrl);
     }
 
     public boolean anySet() {
@@ -25,15 +26,6 @@ public record CapabilityEnvironment(@Nullable String provider, @Nullable String 
     public String toString() {
         return "CapabilityEnvironment[provider=" + provider + ", apiKey=" + (apiKey == null ? "none" : "set") + ", model=" + model
             + ", baseUrl=" + baseUrl + "]";
-    }
-
-    @Nullable
-    private static String trimToNull(@Nullable String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 
     public record Managed(boolean provider, boolean apiKey, boolean model, boolean baseUrl) {

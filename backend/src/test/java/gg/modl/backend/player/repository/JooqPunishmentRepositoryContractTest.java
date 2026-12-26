@@ -18,8 +18,8 @@ import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.ValueTooLongException;
 import gg.modl.backend.database.jooq.tables.records.PunishmentsRecord;
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
-import gg.modl.backend.iplookup.settings.PlayerAddressSettings;
 import gg.modl.backend.iplookup.model.VpnStatus;
+import gg.modl.backend.iplookup.settings.PlayerAddressSettings;
 import gg.modl.backend.player.PunishmentStore;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
@@ -627,12 +627,12 @@ class JooqPunishmentRepositoryContractTest {
 
             Instant returns = NOW.plusMillis(2 * DAY);
             assertEnforced(store, player, returns, true);
-            assertThat(store.punishments().count(PunishmentPhase.UNSTARTED, returns)).isEqualTo(1);
-            assertThat(store.punishments().count(PunishmentPhase.ACTIVE, returns)).isZero();
+            assertThat(counted(store, PunishmentPhase.UNSTARTED, returns)).isEqualTo(1);
+            assertThat(counted(store, PunishmentPhase.ACTIVE, returns)).isZero();
 
             assertThat(store.punishments().markStarted("X1BANBAN", returns)).isTrue();
-            assertThat(store.punishments().count(PunishmentPhase.UNSTARTED, returns)).isZero();
-            assertThat(store.punishments().count(PunishmentPhase.ACTIVE, returns)).isEqualTo(1);
+            assertThat(counted(store, PunishmentPhase.UNSTARTED, returns)).isZero();
+            assertThat(counted(store, PunishmentPhase.ACTIVE, returns)).isEqualTo(1);
             Instant expires = NOW.plusMillis(3 * DAY);
             assertThat(store.activeUntil("X1BANBAN")).isEqualTo(expires);
             assertEnforced(store, player, returns, true);
@@ -928,9 +928,6 @@ class JooqPunishmentRepositoryContractTest {
             assertThat(recordIds(store.punishments().findRecentByIssuer(alice, NOW.minusSeconds(1), 10))).containsExactly("B", "A", "D");
             assertThat(recordIds(store.punishments().findRecentByIssuer(alice, NOW, 10))).containsExactly("B", "A");
             assertThat(recordIds(store.punishments().findRecentByIssuer(new IssuerMatch(null, "staff-a"), NOW, 10))).containsExactly("B");
-            assertThat(store.punishments().pageIdsByIssuer(alice, null, null, null, 2)).containsExactly("A", "B");
-            assertThat(store.punishments().pageIdsByIssuer(alice, null, null, "B", 2)).containsExactly("D");
-            assertThat(store.punishments().pageIdsByIssuer(alice, NOW, NOW, null, 10)).containsExactly("A", "B");
         }
     }
 
@@ -943,10 +940,8 @@ class JooqPunishmentRepositoryContractTest {
             store.issue(player, issued(draft("OTHER", BAN, null, NOW, null), NOW, "bob", "staff-other"), ResolvedCategory.BAN);
             store.issue(player, issued(draft("UNATTRIBUTED", BAN, null, NOW, null), NOW, "BOB", null), ResolvedCategory.BAN);
 
-            assertThat(store.punishments().pageIdsByIssuer(new IssuerMatch("Bob", "staff-bob"), null, null, null, 10))
-                .containsExactly("OWN", "UNATTRIBUTED");
-            assertThat(store.punishments().pageIdsByIssuer(new IssuerMatch("Bob", null), null, null, null, 10))
-                .containsExactly("OTHER", "OWN", "UNATTRIBUTED");
+            assertThat(recordIds(store.punishments().findRecentByIssuer(new IssuerMatch("Bob", null), NOW, 10)))
+                .containsExactlyInAnyOrder("OTHER", "OWN", "UNATTRIBUTED");
             assertThat(recordIds(store.punishments().findRecentByIssuer(new IssuerMatch("Bob", "staff-bob"), NOW, 10)))
                 .containsExactlyInAnyOrder("OWN", "UNATTRIBUTED");
             assertThat(listed(store, filtered(new IssuerMatch("Bob", "staff-bob"), null, PunishmentListQuery.Evidence.ANY)))
@@ -970,7 +965,6 @@ class JooqPunishmentRepositoryContractTest {
             assertThat(recordIds(store.punishments().findRecentByIssuer(staffNamedConsole, NOW, 10))).containsExactly("S1");
             assertThat(recordIds(store.punishments().findRecentByIssuer(new IssuerMatch("Console", null), NOW, 10)))
                 .containsExactly("S1");
-            assertThat(store.punishments().pageIdsByIssuer(staffNamedConsole, null, null, null, 10)).containsExactly("S1");
             assertThat(listed(store, filtered(staffNamedConsole, null, PunishmentListQuery.Evidence.ANY))).containsExactly("S1");
         }
     }
@@ -1018,9 +1012,62 @@ class JooqPunishmentRepositoryContractTest {
                 .isEqualTo(Map.of(ResolvedCategory.BAN, 2L, ResolvedCategory.MUTE, 1L, ResolvedCategory.NONE, 1L));
             assertThat(store.punishments().countByCategory(PunishmentPhase.UNSTARTED, NOW))
                 .isEqualTo(Map.of(ResolvedCategory.BAN, 1L, ResolvedCategory.MUTE, 0L, ResolvedCategory.NONE, 0L));
-            assertThat(store.punishments().count(PunishmentPhase.ACTIVE, NOW)).isEqualTo(4);
-            assertThat(store.punishments().count(PunishmentPhase.ACTIVE, NOW.plusMillis(2 * HOUR))).isEqualTo(3);
-            assertThat(store.punishments().count(PunishmentPhase.ENDED, NOW.plusMillis(2 * HOUR))).isEqualTo(1);
+            assertThat(counted(store, PunishmentPhase.ACTIVE, NOW)).isEqualTo(4);
+            assertThat(counted(store, PunishmentPhase.ACTIVE, NOW.plusMillis(2 * HOUR))).isEqualTo(3);
+            assertThat(counted(store, PunishmentPhase.ENDED, NOW.plusMillis(2 * HOUR))).isEqualTo(1);
+        }
+    }
+
+    @SqlContractTest
+    void theDashboardCountsRunOnTheReportLane(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentStore store = PunishmentStore.on(database);
+
+            assertThatThrownBy(() -> database.unitOfWork().read(() -> store.punishments().countByCategory(PunishmentPhase.ACTIVE, NOW)))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("A report cannot run inside");
+        }
+    }
+
+    @SqlContractTest
+    void enforcementReadsLeaveTheNotesOut(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentStore store = PunishmentStore.on(database);
+            String player = store.addPlayer("p1");
+            Punishment noted = draft("NOTED", BAN, DAY, NOW, null);
+            noted.getNotes().add(new PunishmentNote("N1", "Seen on video", NOW, "Mod", null));
+            noted.getModifications().add(change("C1", MANUAL_CHANGE, NOW, 2 * DAY));
+            store.issue(player, noted, ResolvedCategory.BAN);
+
+            Punishment enforced = store.punishments().findEnforcementRelevant(player, NOW).getFirst();
+            Punishment synced = store.punishments().findSyncRelevant(List.of(player), NOW, NOW).get(player).getFirst();
+            for (Punishment light : List.of(enforced, synced)) {
+                assertThat(light.getNotes()).isEmpty();
+                assertThat(light.getModifications()).extracting(PunishmentModification::id).containsExactly("C1");
+            }
+            assertThat(store.punishment("NOTED").getNotes()).extracting(PunishmentNote::id).containsExactly("N1");
+            assertThat(store.punishment("NOTED").getModifications()).hasSize(1);
+        }
+    }
+
+    @SqlContractTest
+    void everyListedRowIsWalkedOnceAmongTiesAndRowsThatNeverStarted(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentStore store = PunishmentStore.on(database);
+            String player = store.addPlayer("p1");
+            List<String> stored = List.of("A1", "A2", "E1", "U1", "U2", "U3");
+            store.issue(player, draft("A1", BAN, DAY, NOW, null), ResolvedCategory.BAN);
+            store.issue(player, draft("A2", MUTE, DAY, NOW, null), ResolvedCategory.MUTE);
+            store.issue(player, draft("E1", BAN, 1L, NOW, null), ResolvedCategory.BAN);
+            store.issue(player, draft("U1", BAN, DAY, null, null), ResolvedCategory.BAN);
+            store.issue(player, draft("U2", MUTE, null, null, null), ResolvedCategory.MUTE);
+            store.issue(player, draft("U3", BAN, null, null, PunishmentStatus.UNSTARTED), ResolvedCategory.BAN);
+
+            for (PunishmentListQuery.SortKey sortKey : PunishmentListQuery.SortKey.values()) {
+                List<String> ascending = walk(store, everyPhaseSorted(sortKey, true), NOW.plusSeconds(1));
+                assertThat(ascending).as(sortKey + " ascending").containsExactlyInAnyOrderElementsOf(stored);
+                assertThat(walk(store, everyPhaseSorted(sortKey, false), NOW.plusSeconds(1))).as(sortKey + " descending")
+                    .containsExactlyElementsOf(ascending.reversed());
+            }
         }
     }
 
@@ -1074,9 +1121,9 @@ class JooqPunishmentRepositoryContractTest {
             assertThat(walk(store, unstartedSorted(PunishmentListQuery.SortKey.STARTED, true), now)).containsExactly("U1", "U2", "U3");
             assertThat(walk(store, unstartedSorted(PunishmentListQuery.SortKey.STARTED, false), now)).containsExactly("U3", "U2", "U1");
             assertThat(PunishmentPhase.of(store.punishment("K3"), now)).isEqualTo(PunishmentPhase.ENDED);
-            assertThat(store.punishments().count(PunishmentPhase.ACTIVE, now)).isEqualTo(3);
-            assertThat(store.punishments().count(PunishmentPhase.UNSTARTED, now)).isEqualTo(3);
-            assertThat(store.punishments().count(PunishmentPhase.ENDED, now)).isEqualTo(8);
+            assertThat(counted(store, PunishmentPhase.ACTIVE, now)).isEqualTo(3);
+            assertThat(counted(store, PunishmentPhase.UNSTARTED, now)).isEqualTo(3);
+            assertThat(counted(store, PunishmentPhase.ENDED, now)).isEqualTo(8);
             assertThat(store.punishments().countByType(PunishmentPhase.UNSTARTED, now))
                 .containsExactly(Map.entry(MUTE, 1L), Map.entry(BAN, 2L));
 
@@ -1317,6 +1364,14 @@ class JooqPunishmentRepositoryContractTest {
 
     private static PunishmentListQuery newestFirst(@Nullable PunishmentPhase phase) {
         return new PunishmentListQuery(phase, PunishmentListQuery.SortKey.ISSUED, false, null, null, PunishmentListQuery.Evidence.ANY);
+    }
+
+    private static PunishmentListQuery everyPhaseSorted(PunishmentListQuery.SortKey sortKey, boolean ascending) {
+        return new PunishmentListQuery(null, sortKey, ascending, null, null, PunishmentListQuery.Evidence.ANY);
+    }
+
+    private static long counted(PunishmentStore store, PunishmentPhase phase, Instant at) {
+        return store.punishments().countByCategory(phase, at).values().stream().mapToLong(Long::longValue).sum();
     }
 
     private static PunishmentListQuery sorted(PunishmentListQuery.SortKey sortKey, boolean ascending) {

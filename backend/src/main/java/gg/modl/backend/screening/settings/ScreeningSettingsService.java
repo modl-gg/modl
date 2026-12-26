@@ -154,13 +154,14 @@ public class ScreeningSettingsService {
             requireModel));
     }
 
-    public void recordVerified(ScreeningConnection used, Optional<AiResolvedScope> scope) {
+    public boolean recordVerified(ScreeningConnection used, Optional<AiResolvedScope> scope) {
         long now = clock.millis();
-        store.update(current -> resolve(current).ready()
+        ScreeningSettings stored = store.update(current -> resolve(current).ready()
             .filter(effective -> effective.fingerprint().equals(used.fingerprint()))
             .map(effective -> CapabilityScopes.withConnectScope(current.withVerification(effective.provider().id(),
                 new EndpointVerification(used.fingerprint(), now)), effective.provider().id(), effective.baseUrl(), scope))
             .orElse(current));
+        return resolve(stored).fingerprint().filter(used.fingerprint()::equals).isPresent();
     }
 
     private ScreeningSettings connected(ScreeningSettings settings, ScreeningProvider provider, EndpointInput endpoint) {

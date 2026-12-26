@@ -230,7 +230,7 @@ class PlayerRepositoryContractTest {
             player.data().setFirstJoin(NOW.minusSeconds(60));
             player.data().setTotalPlaytimeSeconds(90);
 
-            assertThat(players.insertIfAbsent(player)).isTrue();
+            PlayerFixtures.seed(repositories, player);
             Punishment punishment = PlayerFixtures.insert(repositories.punishments(), player.getId(),
                 PlayerFixtures.punishment(2, ResolvedCategory.BAN, NOW, NOW, null));
 
@@ -257,20 +257,6 @@ class PlayerRepositoryContractTest {
 
             assertThat(player.getUsernames()).extracting(UsernameEntry::username).containsExactly("Steve");
             assertThat(player.getIpAddresses()).isEmpty();
-        }
-    }
-
-    @SqlContractTest
-    void insertIfAbsentLeavesAnExistingPlayerUntouched(DialectTarget target) {
-        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
-            PlayerRepository players = PlayerRepositories.on(database).players();
-            String id = login(players, "Steve", null, NOW);
-            Player other = Player.builder().minecraftUuid(uuid("Steve"))
-                .usernames(List.of(new UsernameEntry("Impostor", NOW))).build();
-
-            assertThat(players.insertIfAbsent(other)).isFalse();
-            assertThat(header(database, id).getUsername()).isEqualTo("Steve");
-            assertThat(database.dsl().fetchCount(PLAYER_USERNAMES)).isEqualTo(1);
         }
     }
 
@@ -391,6 +377,7 @@ class PlayerRepositoryContractTest {
             String second = login(players, "Alex", IP, NOW);
 
             assertThat(players.updateIpGeoForAddress(IP, new IpGeo("CA", "Ontario", "AS456", true, true))).isEqualTo(2);
+            assertThat(players.updateIpGeoForAddress(IP, new IpGeo("CA", "Ontario", "AS456", true, true))).isZero();
             assertThat(players.updateIpGeoForAddress("198.51.100.9", new IpGeo("CA", null, null, false, false))).isZero();
 
             for (String id : List.of(first, second)) {
@@ -401,6 +388,22 @@ class PlayerRepositoryContractTest {
                 assertThat(stored.getIsProxy()).isTrue();
                 assertThat(stored.getIsHosting()).isTrue();
             }
+
+            assertThat(players.updateIpGeoForAddress(IP, new IpGeo("CA", null, "AS456", true, true))).isEqualTo(2);
+            assertThat(address(database, first, IP).getRegion()).isNull();
+        }
+    }
+
+    @SqlContractTest
+    void updateIpGeoForAddressReachesEveryPlayerOfACrowdedAddress(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            PlayerRepository players = PlayerRepositories.on(database).players();
+            int accounts = AddressGeoRows.ADDRESS_ROWS_PER_UNIT + 1;
+            IntStream.range(0, accounts).forEach(index -> login(players, "player" + index, IP, NOW));
+
+            assertThat(players.updateIpGeoForAddress(IP, new IpGeo("CA", null, null, false, false))).isEqualTo(accounts);
+
+            assertThat(database.dsl().fetchCount(PLAYER_IPS, PLAYER_IPS.COUNTRY.eq("CA"))).isEqualTo(accounts);
         }
     }
 

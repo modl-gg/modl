@@ -4,8 +4,6 @@ import static gg.modl.backend.ticket.TicketHarness.NOW;
 import static gg.modl.backend.ticket.TicketHarness.reply;
 import static gg.modl.backend.ticket.TicketHarness.ticket;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.atLeastOnce;
@@ -41,7 +39,7 @@ class TicketSubscriptionServiceTest {
     @SqlContractTest
     void readingAMissingTicketNeverSubscribes(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory, new RetryInjection())) {
-            assertFalse(harness.subscriptions().markAsRead(server, EMAIL, "A-404::reply"));
+            harness.subscriptions().markTicketAsRead(server, "A-404", EMAIL);
 
             verify(harness.staff(), never()).subscribe(any(), any(), any());
         }
@@ -52,11 +50,11 @@ class TicketSubscriptionServiceTest {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory, new RetryInjection())) {
             harness.insert(ticket("A-1"));
             when(harness.staff().findByEmail(EMAIL)).thenReturn(Optional.of(amy()));
-            when(harness.staff().markSubscriptionRead(EMAIL, "A-1", NOW)).thenReturn(true);
 
-            assertTrue(harness.subscriptions().markAsRead(server, EMAIL, "A-1::reply"));
+            harness.subscriptions().markTicketAsRead(server, "A-1", EMAIL);
 
             verify(harness.staff(), atLeastOnce()).subscribe(EMAIL, "A-1", NOW);
+            verify(harness.staff(), atLeastOnce()).markSubscriptionRead(EMAIL, "A-1", NOW);
             verify(harness.staff(), never()).insert(any());
         }
     }
@@ -66,9 +64,8 @@ class TicketSubscriptionServiceTest {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory, new RetryInjection())) {
             harness.insert(ticket("A-1"));
             when(harness.staff().insert(any())).thenReturn(StaffInsertOutcome.INSERTED);
-            when(harness.staff().markSubscriptionRead(OWNER_EMAIL, "A-1", NOW)).thenReturn(true);
 
-            assertTrue(harness.subscriptions().markAsRead(server, OWNER_EMAIL, "A-1::reply"));
+            harness.subscriptions().markTicketAsRead(server, "A-1", OWNER_EMAIL);
             harness.subscriptions().ensureSubscription(server, "A-1", OWNER_EMAIL);
 
             verify(harness.staff(), atLeastOnce()).insert(argThat(staff -> OWNER_EMAIL.equals(staff.getEmail())
@@ -82,7 +79,7 @@ class TicketSubscriptionServiceTest {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory, new RetryInjection())) {
             harness.insert(ticket("A-1"));
 
-            assertFalse(harness.subscriptions().markAsRead(server, EMAIL, "A-1::reply"));
+            harness.subscriptions().markTicketAsRead(server, "A-1", EMAIL);
             harness.subscriptions().ensureSubscription(server, "A-1", EMAIL);
 
             verify(harness.staff(), never()).insert(any());
@@ -93,14 +90,15 @@ class TicketSubscriptionServiceTest {
     @SqlContractTest
     void updatesCountOnlyRepliesAfterTheReadCursor(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory, new RetryInjection())) {
-            harness.insert(ticket("A-1").replies(List.of(
+            harness.insert(ticket("A-1").assignedTo(List.of("amy")).replies(List.of(
                 reply("read").created(NOW.plusSeconds(1)).build(),
                 reply("older").created(NOW.plusSeconds(3)).build(),
                 reply("newest").created(NOW.plusSeconds(4)).build())));
+            when(harness.staff().findByEmail(EMAIL)).thenReturn(Optional.of(amy()));
             when(harness.staff().findSubscriptions(EMAIL))
                 .thenReturn(List.of(new TicketSubscription("A-1", NOW, NOW.plusSeconds(2))));
 
-            List<SubscriptionUpdateResponse> updates = harness.subscriptions().getUpdates(server, EMAIL, 10);
+            List<SubscriptionUpdateResponse> updates = harness.subscriptions().getAssignedTicketUpdates(server, EMAIL, 10);
 
             assertEquals(1, updates.size());
             assertEquals("A-1::newest", updates.getFirst().id());

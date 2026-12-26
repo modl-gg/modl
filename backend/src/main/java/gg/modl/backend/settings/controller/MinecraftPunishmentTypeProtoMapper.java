@@ -34,7 +34,7 @@ final class MinecraftPunishmentTypeProtoMapper {
             .setCategory(stringValue(type.getCategory()))
             .setStaffDescription(stringValue(type.getStaffDescription()))
             .setPlayerDescription(stringValue(type.getPlayerDescription()))
-            .setDurations(toDurations(type.getDurations()))
+            .setDurations(toDurations(durationsInEffect(type)))
             .setPoints(toPoints(type.getPoints()))
             .setId(intValue(type.getId()))
             .setOrdinal(intValue(type.getOrdinal()))
@@ -63,22 +63,31 @@ final class MinecraftPunishmentTypeProtoMapper {
         return builder.build();
     }
 
+    private static @Nullable PunishmentDurations durationsInEffect(PunishmentType type) {
+        return type.isSingleSeverityPunishment() && !type.restrictsIdentity() && type.getSingleSeverityDurations() != null
+            ? new PunishmentDurations(null, type.getSingleSeverityDurations(), null)
+            : type.getDurations();
+    }
+
     private static Struct toDurations(@Nullable PunishmentDurations durations) {
         Struct.Builder builder = Struct.newBuilder();
         if (durations == null) {
             return builder.build();
         }
-        putStruct(builder, "low", toOffenseLevelDurations(durations.low()));
-        putStruct(builder, "regular", toOffenseLevelDurations(durations.regular()));
-        putStruct(builder, "severe", toOffenseLevelDurations(durations.severe()));
+        putLevels(builder, "low", durations.low());
+        putLevels(builder, "regular", durations.regular());
+        putLevels(builder, "severe", durations.severe());
         return builder.build();
     }
 
-    private static Struct toOffenseLevelDurations(@Nullable OffenseLevelDurations durations) {
-        Struct.Builder builder = Struct.newBuilder();
-        if (durations == null) {
-            return builder.build();
+    private static void putLevels(Struct.Builder builder, String severity, @Nullable OffenseLevelDurations durations) {
+        if (durations != null) {
+            putStruct(builder, severity, toOffenseLevelDurations(durations));
         }
+    }
+
+    private static Struct toOffenseLevelDurations(OffenseLevelDurations durations) {
+        Struct.Builder builder = Struct.newBuilder();
         putStruct(builder, "first", toDurationDetail(durations.first()));
         putStruct(builder, "medium", toDurationDetail(durations.medium()));
         putStruct(builder, "habitual", toDurationDetail(durations.habitual()));

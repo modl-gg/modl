@@ -14,12 +14,15 @@ import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.database.DiskFullNotice;
 import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
+import gg.modl.backend.hostedimport.mapping.ArchiveIndex;
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportJob;
 import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.hostedimport.model.ImportSource;
 import gg.modl.backend.hostedimport.model.ImportStatus;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.retry.RetryPause;
+import gg.modl.backend.infrastructure.retry.UntilStored;
 import gg.modl.backend.support.MutableClock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -36,10 +39,12 @@ class ImportOutcomesTest {
     private final ImportStates states = mock(ImportStates.class);
     private final ImportArchiveFiles files = mock(ImportArchiveFiles.class);
     private final ImportNotices notices = mock(ImportNotices.class);
+    private final ArchiveSession session = new ArchiveSession();
     private final MutableClock clock = new MutableClock(NOW);
+    private final RetryPause pause = (delay, stop) -> clock.advance(delay);
     private final ImportOutcomes outcomes = new ImportOutcomes(states,
-        new ConstraintViolations(DatabaseDialect.SQLITE, new DiskFullNotice(mock(OperatorNotice.class))), files, new ArchiveSession(),
-        notices, (delay, stop) -> clock.advance(delay), clock);
+        new ConstraintViolations(DatabaseDialect.SQLITE, new DiskFullNotice(mock(OperatorNotice.class), clock)), files, session,
+        notices, pause, new UntilStored(pause), clock);
 
     @Test
     void aFullDiskIsAnnouncedOnceRecordedOnTheJobAndGivenUpAfterTheLimit() {
@@ -70,7 +75,8 @@ class ImportOutcomesTest {
     }
 
     @Test
-    void aPauseAnnouncesTheStoredPausedJob() {
+    void aPauseForAnUnreadableArchiveCanBeResumedAndReadsTheFileAgain() {
+        session.remember(ID, mock(ArchiveIndex.class));
         ImportJob applying = ImportJob.started(ID, ImportSource.UPLOAD, "export.zip", 10, null, NOW).withStatus(ImportStatus.APPLYING);
         List<ImportJob> recorded = new ArrayList<>();
         when(states.transition(eq(ID), eq(ImportStatus.APPLYING), any())).thenAnswer(invocation -> {
@@ -85,9 +91,44 @@ class ImportOutcomesTest {
         assertThat(recorded).hasSize(1);
         ImportJob paused = recorded.getFirst();
         assertThat(paused.status()).isEqualTo(ImportStatus.PAUSED);
-        assertThat(paused.reason()).isEqualTo(ImportReason.ARCHIVE_MISSING);
-        assertThat(paused.canResume()).isFalse();
+        assertThat(paused.reason()).isEqualTo(ImportReason.UNEXPECTED);
+        assertThat(paused.canResume()).isTrue();
+        assertThat(session.indexFor(ID)).isEmpty();
         verify(notices).paused(paused);
+    }
+
+    @Test
+    void aMissingArchiveStaysAMissingArchiveAndAFullDiskKeepsTheIndex() {
+        assertThat(outcomes.pauseReason(new ImportFailure(ImportReason.ARCHIVE_MISSING))).isEqualTo(ImportReason.ARCHIVE_MISSING);
+        assertThat(outcomes.pauseReason(new ImportFailure(ImportReason.ARCHIVE_DAMAGED))).isEqualTo(ImportReason.UNEXPECTED);
+        assertThat(outcomes.pauseReason(new OutOfMemoryError())).isEqualTo(ImportReason.UNEXPECTED);
+
+        session.remember(ID, mock(ArchiveIndex.class));
+        outcomes.paused(ID, new ImportFailure(ImportReason.DISK_SPACE), () -> false);
+
+        assertThat(session.indexFor(ID)).isPresent();
+    }
+
+    @Test
+    void anAttemptThatRunsOutOfMemoryFailsTheImport() {
+        ImportJob verifying = ImportJob.started(ID, ImportSource.UPLOAD, "export.zip", 10, null, NOW).withStatus(ImportStatus.VERIFYING);
+        List<ImportJob> recorded = new ArrayList<>();
+        when(states.transition(eq(ID), eq(ImportStatus.VERIFYING), any())).thenAnswer(invocation -> {
+            UnaryOperator<ImportJob> change = invocation.getArgument(2);
+            ImportJob next = change.apply(verifying);
+            recorded.add(next);
+            return Optional.of(next);
+        });
+
+        outcomes.retryWhileTransient(ID, ImportStatus.VERIFYING, () -> false, () -> {
+            throw new OutOfMemoryError();
+        });
+
+        assertThat(recorded).singleElement().satisfies(job -> {
+            assertThat(job.status()).isEqualTo(ImportStatus.FAILED);
+            assertThat(job.reason()).isEqualTo(ImportReason.UNEXPECTED);
+        });
+        verify(files).delete(ID);
     }
 
     @Test

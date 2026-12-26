@@ -27,4 +27,10 @@ final class TestProfiles {
             .panelRestart(restart)
             .build());
     }
+
+    static DeploymentProfile embeddedWithoutPanelRestart(String pluginVersion) {
+        return new DeploymentProfile.Embedded(EmbeddedHostContract.Inputs.builder(Map.of(), (level, message) -> {
+        }, budget -> {
+        }, ReleaseVersion.parse(pluginVersion), new ArrayList<>()).build());
+    }
 }

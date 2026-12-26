@@ -33,7 +33,7 @@ public record ArchiveManifest(
         return objects.stream().mapToLong(StoredObjectRecord::size).sum();
     }
 
-    public record Source(String backendVersion, @Nullable String serverName, @Nullable String subdomain,
+    public record Source(@Nullable String serverName, @Nullable String subdomain,
                          @Nullable String panelDomain, @Nullable String defaultPanelDomain) {
     }
 

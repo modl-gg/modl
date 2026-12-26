@@ -6,6 +6,7 @@ import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.attach.MediaAttachRule;
 import gg.modl.backend.media.attach.MemberScope;
+import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketMedia;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
@@ -30,8 +31,9 @@ public class TicketEvidenceService {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final TicketPanelInvalidation panelInvalidation;
 
-    public List<MediaRef> attach(String ticketId, List<MediaRef> media, Optional<MinecraftCredential> member) {
+    public List<MediaRef> attach(Server server, String ticketId, List<MediaRef> media, Optional<MinecraftCredential> member) {
         return unitOfWork.write(() -> {
             Ticket ticket = tickets.findById(ticketId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket not found", TICKET_NOT_FOUND));
@@ -40,10 +42,10 @@ public class TicketEvidenceService {
             }
             List<MediaRef> admitted = admitted(ticket.getReportedPlayerUuid(), media,
                 member.map(credential -> new MemberScope(credential, filedBy(ticket, credential))));
-            link(ticket.getId(), admitted);
-            if (!admitted.isEmpty() && ticket.getType() != null && ticket.getType().isReport()) {
+            linkAndInvalidate(server, ticket, admitted);
+            if (!admitted.isEmpty() && ticket.getType().isReport()) {
                 List<MediaKind> kinds = admitted.stream().map(MediaRef::kind).distinct().toList();
-                unitOfWork.afterCommit(() -> events.publishEvent(new TicketMediaAttached(ticketId, kinds)));
+                unitOfWork.afterCommit(() -> events.publishEvent(new TicketMediaAttached(ticket.getId(), kinds)));
             }
             return admitted;
         });
@@ -55,9 +57,16 @@ public class TicketEvidenceService {
         return playerUuid.equalsIgnoreCase(ticket.getReportedPlayerUuid());
     }
 
-    public void linkRequestedCapture(String ticketId, MediaRef media) {
-        tickets.findById(ticketId).ifPresent(ticket -> link(ticket.getId(),
-            admitted(ticket.getReportedPlayerUuid(), List.of(media), Optional.empty())));
+    public void linkRequestedCapture(Server server, String ticketId, MediaRef media) {
+        unitOfWork.write(() -> tickets.findById(ticketId).ifPresent(ticket -> linkAndInvalidate(server, ticket,
+            admitted(ticket.getReportedPlayerUuid(), List.of(media), Optional.empty()))));
+    }
+
+    private void linkAndInvalidate(Server server, Ticket ticket, List<MediaRef> admitted) {
+        link(ticket.getId(), admitted);
+        if (!admitted.isEmpty()) {
+            panelInvalidation.afterCommit(server, ticket.getId());
+        }
     }
 
     private static boolean filedBy(Ticket ticket, MinecraftCredential member) {

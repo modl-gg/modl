@@ -7,7 +7,6 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.PublicUrls;
-import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
@@ -28,10 +27,10 @@ import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.support.TestServers;
-import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.repository.TicketSummary;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -57,19 +56,20 @@ public final class PlayerLookupFixture {
     public final PlayerService playerService = mock(PlayerService.class);
     public final MojangApiService mojang = mock(MojangApiService.class);
     public final PunishmentTypeService punishmentTypeService = mock(PunishmentTypeService.class);
+    final AccountLinkingService accountLinkingService = mock(AccountLinkingService.class);
+    final IssuerNameResolver issuerNameResolver = mock(IssuerNameResolver.class);
     public final Server server = TestServers.server("Demo", "admin@example.com");
     public final PlayerStatusCalculator statusCalculator;
     public final PlayerLookupService service;
 
     public PlayerLookupFixture() {
-        IssuerNameResolver issuerNameResolver = mock(IssuerNameResolver.class);
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         statusCalculator = new PlayerStatusCalculator(
             punishmentTypeService, mock(OffenderThresholdSettingsService.class), clock);
         PublicUrls urls = new PublicUrls(new InstanceProperties(PANEL, null, null, null, null, null),
             mock(InstanceContext.class), 8080);
         service = new PlayerLookupService(playerRepository, ticketRepository, punishmentTypeService, mojang,
-            statusCalculator, issuerNameResolver, playerService, mock(AccountLinkingService.class), urls,
+            statusCalculator, issuerNameResolver, playerService, accountLinkingService, urls,
             new MinecraftPunishmentViews(statusCalculator,
                 new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), urls), TestMuteChannelRules.enforcing(statusCalculator)),
             clock);
@@ -85,16 +85,24 @@ public final class PlayerLookupFixture {
     public void stores(Player player) {
         when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString(), PlayerLookupFixture.PROFILE_PARTS))
             .thenReturn(Optional.of(player));
-        when(playerService.findBestByUsername(any(), any(), any(PlayerParts[].class))).thenReturn(Optional.of(player));
+        findsByName(player);
         when(playerRepository.firstSeenAt(player.getId())).thenReturn(Optional.of(FIRST_SEEN));
-        when(ticketRepository.findByPlayer(PLAYER_UUID.toString())).thenReturn(List.of(Ticket.builder()
+        when(ticketRepository.findByPlayer(PLAYER_UUID.toString())).thenReturn(List.of(chatReport()));
+    }
+
+    void findsByName(Player player) {
+        when(playerService.findBestByUsername(any(), any(PlayerParts[].class))).thenReturn(Optional.of(player));
+    }
+
+    static TicketSummary chatReport() {
+        return TicketSummary.builder()
             .id("CHAT-1")
             .type(TicketCategory.CHAT)
             .subject("Chat report")
             .status(TicketStatus.OPEN)
-            .created(Instant.ofEpochMilli(3_000L))
+            .createdAt(Instant.ofEpochMilli(3_000L))
             .updatedAt(Instant.ofEpochMilli(4_000L))
-            .build()));
+            .build();
     }
 
     public static Player storedPlayer(Punishment... punishments) {

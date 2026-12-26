@@ -10,7 +10,7 @@ import gg.modl.backend.voice.service.VoiceShareService;
 import gg.modl.proto.modl.v1.SharedVoiceClipResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.Resource;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,12 +28,12 @@ public class PublicSharedVoiceController {
     @GetMapping
     public SharedVoiceClipResponse shared(@PathVariable String token, HttpServletRequest request) {
         return shares.open(token, clientIpResolver.resolveNetwork(request))
-            .map(shared -> VoiceClipProtoMapper.toShared(shared, transcripts.sharedTargetTranscript(shared.clip().id())))
+            .map(shared -> VoiceClipProtoMapper.toShared(shared, transcripts.sharedTargetTranscripts(shared.clip().id())))
             .orElseThrow(VoiceFailures::shareNotFound);
     }
 
     @GetMapping("/file")
-    public ResponseEntity<Resource> file(@PathVariable String token) {
+    public ResponseEntity<InputStreamResource> file(@PathVariable String token) {
         return shares.openFile(token)
             .map(file -> MediaFileResponses.serve(file, VoiceClipService.FILE_NAME))
             .orElseThrow(VoiceFailures::shareNotFound);

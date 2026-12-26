@@ -1,8 +1,10 @@
 package gg.modl.backend.settings.service;
 
 import com.google.protobuf.Descriptors.Descriptor;
+import gg.modl.backend.content.CappedText;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.proto.ProtoFieldRules;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.Label;
 import gg.modl.backend.settings.data.SettingsType;
@@ -46,9 +48,11 @@ public class TicketLabelSettingsService {
     private final VersionedSettingsSupport<TicketLabelSettings> support;
     private final TicketRepository ticketRepository;
     private final TicketPanelInvalidation ticketPanelInvalidation;
+    private final PanelActionAuditor auditor;
 
     public TicketLabelSettingsService(SettingsDocumentService settingsDocumentService, TicketRepository ticketRepository,
-                                      TicketPanelInvalidation ticketPanelInvalidation) {
+                                      TicketPanelInvalidation ticketPanelInvalidation, PanelActionAuditor auditor) {
+        this.auditor = auditor;
         this.ticketRepository = ticketRepository;
         this.ticketPanelInvalidation = ticketPanelInvalidation;
         this.support = VersionedSettingsSupport.of(
@@ -66,6 +70,7 @@ public class TicketLabelSettingsService {
 
     public VersionedSettings<TicketLabelSettings> patchTicketLabelSettings(
         Server server,
+        String actorEmail,
         long expectedVersion,
         @Nullable List<Label> labels
     ) {
@@ -75,7 +80,12 @@ public class TicketLabelSettingsService {
                 data.put(LABELS, documentsOf(requestedLabels));
             }
             return data;
-        }, write -> retireChangedTags(server, write)).after();
+        }, write -> {
+            retireChangedTags(server, write);
+            if (!write.before().equals(write.after().data())) {
+                auditor.recordStaffAction(server, actorEmail, "Changed the ticket labels");
+            }
+        }).after();
     }
 
     private void retireChangedTags(Server server, SettingsWrite<TicketLabelSettings> write) {
@@ -148,16 +158,16 @@ public class TicketLabelSettingsService {
         if (map == null) {
             return Optional.empty();
         }
-        String name = cut(trimmed(textOf(map, "name")), MAX_LABEL_NAME_LENGTH);
+        String name = CappedText.of(trimmed(textOf(map, "name")), MAX_LABEL_NAME_LENGTH);
         if (name.isEmpty()) {
             return Optional.empty();
         }
         String color = trimmed(textOf(map, "color"));
         return Optional.of(label(
-            cut(trimmed(textOf(map, "id")), MAX_LABEL_ID_LENGTH),
+            CappedText.of(trimmed(textOf(map, "id")), MAX_LABEL_ID_LENGTH),
             name,
             HEX_COLOR_PATTERN.matcher(color).matches() ? color.toLowerCase(Locale.ROOT) : DEFAULT_LABEL_COLOR,
-            cut(trimmed(textOf(map, "description")), MAX_LABEL_DESCRIPTION_LENGTH)));
+            CappedText.of(trimmed(textOf(map, "description")), MAX_LABEL_DESCRIPTION_LENGTH)));
     }
 
     private static List<Label> withResolvedIds(List<Label> labels) {
@@ -222,16 +232,5 @@ public class TicketLabelSettingsService {
 
     private static String trimmed(@Nullable String value) {
         return value == null ? "" : value.trim();
-    }
-
-    private static int codePoints(String value) {
-        return value.codePointCount(0, value.length());
-    }
-
-    private static String cut(String value, int maxCodePoints) {
-        if (codePoints(value) <= maxCodePoints) {
-            return value;
-        }
-        return value.substring(0, value.offsetByCodePoints(0, maxCodePoints));
     }
 }

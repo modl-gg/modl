@@ -1,6 +1,7 @@
 package gg.modl.backend.update.api;
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
+import gg.modl.backend.infrastructure.proto.ServerCompatibilityProto;
 import gg.modl.backend.update.api.UpdateStatus.OfferedUpdate;
 import gg.modl.backend.update.check.CheckOutcome;
 import gg.modl.backend.update.deployment.DeploymentProfile;
@@ -14,14 +15,12 @@ import gg.modl.proto.modl.v1.InstallAvailability;
 import gg.modl.proto.modl.v1.InstallFailure;
 import gg.modl.proto.modl.v1.InstallPhase;
 import gg.modl.proto.modl.v1.RefusedPluginServer;
-import gg.modl.proto.modl.v1.ServerCompatibility;
 import gg.modl.proto.modl.v1.UpdateCheckOutcome;
 import gg.modl.proto.modl.v1.UpdateInstallState;
 import gg.modl.proto.modl.v1.UpdateSettings;
 import gg.modl.proto.modl.v1.UpdateStatusResponse;
 import gg.modl.update.ReleaseManifest;
 import gg.modl.update.ReleaseVersion;
-import gg.modl.update.VersionCompatibility;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
@@ -61,18 +60,9 @@ final class UpdateProtoMapper {
         status.refusedServers().forEach(refused -> response.addRefusedServers(RefusedPluginServer.newBuilder()
             .setPlatform(refused.platform())
             .setPluginVersion(refused.pluginVersion())
-            .setCompatibility(compatibility(refused.compatibility()))
+            .setCompatibility(ServerCompatibilityProto.of(refused.compatibility()))
             .setRefusedAt(ProtoMapperSupport.toTimestamp(refused.refusedAt().toEpochMilli()))));
         return response.build();
-    }
-
-    private static ServerCompatibility compatibility(VersionCompatibility compatibility) {
-        return switch (compatibility) {
-            case COMPATIBLE -> ServerCompatibility.SERVER_COMPATIBILITY_COMPATIBLE;
-            case PLUGIN_OLDER -> ServerCompatibility.SERVER_COMPATIBILITY_PLUGIN_OLDER;
-            case SERVER_OLDER -> ServerCompatibility.SERVER_COMPATIBILITY_SERVER_OLDER;
-            case UNKNOWN -> ServerCompatibility.SERVER_COMPATIBILITY_UNKNOWN;
-        };
     }
 
     private static AvailableRelease release(OfferedUpdate offered) {

@@ -46,6 +46,23 @@ class DatabaseChoiceFileTest {
     }
 
     @Test
+    void theLeftoversOfAnUnfinishedWriteAreRemoved() throws IOException {
+        DatabaseChoiceFile file = new DatabaseChoiceFile(directory);
+        file.write(PanelDatabaseChoice.initial().movedTo(POSTGRES));
+        Path unfinished = Files.writeString(directory.resolve(DatabaseChoiceFile.FILE_NAME + ".tmp"), "secret");
+        Path former = Files.writeString(directory.resolve(".database-connection-123.tmp"), "secret");
+        Path unrelated = Files.writeString(directory.resolve("setup-code.txt.tmp"), "kept");
+
+        file.discardUnfinishedWrite();
+
+        assertThat(unfinished).doesNotExist();
+        assertThat(former).doesNotExist();
+        assertThat(unrelated).exists();
+        assertThat(file.read()).isPresent();
+        new DatabaseChoiceFile(directory.resolve("missing")).discardUnfinishedWrite();
+    }
+
+    @Test
     void anAbsentFileIsNoChoiceAndADamagedOneIsAnError() throws IOException {
         DatabaseChoiceFile file = new DatabaseChoiceFile(directory);
         assertThat(file.read()).isEmpty();

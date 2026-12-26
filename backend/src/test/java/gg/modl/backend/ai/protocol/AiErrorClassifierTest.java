@@ -90,6 +90,13 @@ class AiErrorClassifierTest {
     }
 
     @Test
+    void onlyConnectFailuresAndTimeoutsAreRetried() {
+        assertThat(AiErrorClassifier.transport(AiFailureKind.CONNECT).retryable()).isTrue();
+        assertThat(AiErrorClassifier.transport(AiFailureKind.TIMEOUT).retryable()).isTrue();
+        assertThat(AiErrorClassifier.transport(AiFailureKind.BUSY)).isEqualTo(AiCallFailure.of(AiFailureKind.BUSY));
+    }
+
+    @Test
     void embeddedErrorsUseTheirCodeAsAStatus() {
         assertThat(AiErrorClassifier.embeddedError(AiJson.parse("{\"code\":402,\"message\":\"credits\"}").orElseThrow()).kind())
             .isEqualTo(AiFailureKind.QUOTA);

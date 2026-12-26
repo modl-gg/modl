@@ -5,13 +5,13 @@ import gg.modl.backend.instance.setup.SetupPhase;
 import gg.modl.backend.status.StatusContributor;
 import gg.modl.backend.status.StatusFact;
 import gg.modl.backend.status.StatusItem;
-import gg.modl.backend.status.StatusSection;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.deployment.DeploymentProfile;
 import java.lang.management.ManagementFactory;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -22,8 +22,9 @@ public class InstanceStatusFacts implements StatusContributor {
     private final InstanceContext instanceContext;
 
     @Override
-    public StatusSection section() {
-        return StatusSection.INSTANCE;
+    public Set<StatusItem> items() {
+        return Set.of(StatusItem.VERSION, StatusItem.DEPLOYMENT, StatusItem.JAVA,
+            StatusItem.OPERATING_SYSTEM, StatusItem.UPTIME, StatusItem.SETUP);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package gg.modl.backend.storage;
 
+import gg.modl.backend.infrastructure.util.TextValues;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -32,12 +33,12 @@ public record StorageProperties(
         public static final S3 EMPTY = new S3(null, DEFAULT_REGION, null, null, null, null);
 
         public S3 {
-            endpoint = withoutTrailingSlash(blankToNull(endpoint));
-            region = Optional.ofNullable(blankToNull(region)).orElse(DEFAULT_REGION);
-            bucket = blankToNull(bucket);
-            accessKey = blankToNull(accessKey);
-            secretKey = blankToNull(secretKey);
-            publicUrl = withoutTrailingSlash(blankToNull(publicUrl));
+            endpoint = withoutTrailingSlash(TextValues.trimmedOrNull(endpoint));
+            region = Optional.ofNullable(TextValues.trimmedOrNull(region)).orElse(DEFAULT_REGION);
+            bucket = TextValues.trimmedOrNull(bucket);
+            accessKey = TextValues.trimmedOrNull(accessKey);
+            secretKey = TextValues.trimmedOrNull(secretKey);
+            publicUrl = withoutTrailingSlash(TextValues.trimmedOrNull(publicUrl));
         }
 
         public Optional<String> endpointOverride() {
@@ -71,13 +72,11 @@ public record StorageProperties(
         }
 
         public boolean sameBucket(S3 other) {
-            return Objects.equals(endpoint, other.endpoint) && Objects.equals(region, other.region)
-                && Objects.equals(bucket, other.bucket);
+            return Objects.equals(endpoint, other.endpoint) && Objects.equals(bucket, other.bucket);
         }
 
         public boolean sameAccountAt(S3 other) {
-            return accessKey != null && accessKey.equals(other.accessKey) && Objects.equals(endpoint, other.endpoint)
-                && Objects.equals(bucket, other.bucket);
+            return accessKey != null && accessKey.equals(other.accessKey) && sameBucket(other);
         }
 
         public S3 withSecretKey(@Nullable String replacement) {
@@ -102,14 +101,5 @@ public record StorageProperties(
             }
             return trimmed;
         }
-    }
-
-    @Nullable
-    private static String blankToNull(@Nullable String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 }

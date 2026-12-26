@@ -42,11 +42,8 @@ public class DeferredReportTranscription {
     }
 
     private boolean mayListen(Server server, @Nullable String staffEmail) {
-        RoleAuthorization.PerformerAuthority performer = roleAuthorization.panelPerformer(server, staffEmail);
-        if (!performer.identified()) {
-            return false;
-        }
-        return LISTENING.permits(
-            new PanelPrincipalPermissions(server, performer.roleId(), performer.superAdmin(), permissionService));
+        return PanelPrincipalPermissions.identified(server, roleAuthorization.panelPerformer(server, staffEmail), permissionService)
+            .map(LISTENING::permits)
+            .orElse(false);
     }
 }

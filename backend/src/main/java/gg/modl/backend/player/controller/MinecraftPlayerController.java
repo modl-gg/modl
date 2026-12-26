@@ -58,8 +58,8 @@ public class MinecraftPlayerController {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        boolean success = minecraftPlayerService.updateServer(server, request.minecraftUuid(), request.serverName()).success();
-        return ResponseEntity.ok(successBody(success));
+        minecraftPlayerService.updateServer(server, request.minecraftUuid(), request.serverName());
+        return ResponseEntity.ok(successBody(true));
     }
 
     @GetMapping("/online")

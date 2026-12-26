@@ -5,6 +5,7 @@ import gg.modl.backend.infrastructure.util.CountedUnits;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.ReplayRetentionSettings;
+import gg.modl.backend.settings.data.RetentionPeriod;
 import gg.modl.backend.settings.data.SettingsType;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -13,8 +14,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class ReplayRetentionSettingsService {
     public static final String DAYS_INVALID = "REPLAY_RETENTION_DAYS_INVALID";
-    private static final int MIN_DAYS = 1;
-    private static final int MAX_DAYS = 365;
     private static final SettingsCodec<ReplayRetentionSettings> CODEC =
         SettingsCodec.withDefaults(ReplayRetentionSettings.class, ReplayRetentionSettings::defaults);
 
@@ -76,13 +75,15 @@ public class ReplayRetentionSettingsService {
     }
 
     private static ReplayRetentionSettings clamped(ReplayRetentionSettings settings) {
-        settings.setDays(Math.clamp(settings.getDays(), MIN_DAYS, MAX_DAYS));
+        settings.setDays(ReplayRetentionSettings.PERIOD.clamp(settings.getDays()));
         return settings;
     }
 
     private static void requireDaysInRange(int days) {
-        if (days < MIN_DAYS || days > MAX_DAYS) {
-            throw new ValidationException("Replay retention days must be between 1 and 365", DAYS_INVALID);
+        RetentionPeriod period = ReplayRetentionSettings.PERIOD;
+        if (!period.admits(days)) {
+            throw new ValidationException("Replay retention days must be between " + period.minDays() + " and " + period.maxDays(),
+                DAYS_INVALID);
         }
     }
 }

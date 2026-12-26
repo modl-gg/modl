@@ -10,6 +10,8 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.util.ByteFormatUtil;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
+import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.StoredMediaFile;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
@@ -25,23 +27,23 @@ import gg.modl.backend.storage.UploadTarget;
 import gg.modl.backend.storage.service.StorageKeyUtils;
 import java.time.Clock;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class ReplayService {
     public static final String REPLAY_FILE_NAME = "replay.modlreplay";
-    private static final String REPLAY_CONTENT_TYPE = "application/octet-stream";
+    public static final String CONTENT_TYPE = "application/octet-stream";
 
     private final ReplayRepository replayRepository;
     private final ObjectStorage objectStorage;
     private final StorageLimitPolicy storageLimitPolicy;
+    private final PanelActionAuditor auditor;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -63,9 +65,6 @@ public class ReplayService {
 
         String replayId = UUID.randomUUID().toString();
         String storageKey = StorageKeyUtils.buildKey(MediaCategory.REPLAY, REPLAY_FILE_NAME, null);
-        storageLimitPolicy.reserve(storageKey, fileSize, storageLimitPolicy.uploadDeadline());
-        UploadTarget target = presignReserved(storageKey, fileSize);
-
         ReplayDocument doc = new ReplayDocument();
         doc.setId(replayId);
         doc.setMcVersion(storableMcVersion);
@@ -73,44 +72,42 @@ public class ReplayService {
         doc.setTargetName(normalizedTargetName);
         doc.setFileSize(fileSize);
         doc.setStorageKey(storageKey);
-        doc.setStatus(ReplayDocument.STATUS_PENDING);
+        doc.setStatus(MediaStatus.PENDING);
         doc.setCreatedAt(clock.instant());
-        unitOfWork.write(() -> replayRepository.insert(doc));
 
-        return new InitReplayUploadResponse(replayId, target.url(), target.method(), target.headers());
-    }
-
-    private UploadTarget presignReserved(String storageKey, long fileSize) {
+        storageLimitPolicy.reserve(storageKey, fileSize, storageLimitPolicy.uploadDeadline());
         try {
-            return objectStorage.presignUpload(storageKey, REPLAY_CONTENT_TYPE, fileSize);
+            UploadTarget target = objectStorage.presignUpload(storageKey, CONTENT_TYPE, fileSize);
+            unitOfWork.write(() -> replayRepository.insert(doc));
+            return new InitReplayUploadResponse(replayId, target.url(), target.method(), target.headers());
         } catch (RuntimeException e) {
             storageLimitPolicy.cancel(storageKey);
             throw e;
         }
     }
 
-    public enum SubmitLabelsResult { OK, NOT_FOUND, ALREADY_LABELED }
-
-    public SubmitLabelsResult submitLabels(String replayId, List<ReplayLabel> labels) {
+    public boolean submitLabels(Server server, @Nullable String actorEmail, String replayId, List<ReplayLabel> labels) {
         if (!TextLimits.canMatch(REPLAYS.ID, replayId)) {
-            return SubmitLabelsResult.NOT_FOUND;
+            return false;
         }
-
-        SubmitLabelsResult result = unitOfWork.write(() -> saveLabels(replayId, labels));
-        if (result == SubmitLabelsResult.OK) {
-            log.debug("Saved {} labels for replay {}", labels.size(), replayId);
-        }
-        return result;
+        return unitOfWork.write(() -> {
+            Optional<ReplayDocument> replay = replayRepository.findById(replayId)
+                .filter(stored -> stored.getStatus() == MediaStatus.COMPLETE);
+            if (replay.isEmpty() || !replayRepository.saveLabels(replayId, labels)) {
+                return false;
+            }
+            auditor.recordModerationAction(server, actorEmail, "Labelled the replay of " + targetOf(replay.get()));
+            return true;
+        });
     }
 
-    private SubmitLabelsResult saveLabels(String replayId, List<ReplayLabel> labels) {
-        boolean complete = replayRepository.findById(replayId)
-            .filter(replay -> ReplayDocument.STATUS_COMPLETE.equals(replay.getStatus()))
-            .isPresent();
-        if (!complete) {
-            return SubmitLabelsResult.NOT_FOUND;
+    private static String targetOf(ReplayDocument replay) {
+        String name = replay.getTargetName();
+        if (name != null && !name.isBlank()) {
+            return name;
         }
-        return replayRepository.labelIfUnlabeled(replayId, labels) ? SubmitLabelsResult.OK : SubmitLabelsResult.ALREADY_LABELED;
+        String uuid = replay.getTargetUuid();
+        return uuid == null || uuid.isBlank() ? replay.getId() : uuid;
     }
 
     public Optional<PanelReplayView> getPanelReplay(String replayId) {
@@ -125,7 +122,7 @@ public class ReplayService {
                 doc.getCreatedAt().toEpochMilli(),
                 doc.getTargetUuid(),
                 doc.getTargetName(),
-                doc.hasLabels(),
+                Objects.requireNonNullElse(doc.getLabels(), List.of()),
                 doc.completedStorageKey().map(key -> panelFileUrl(doc.getId())).orElse(null),
                 doc.getFormatVersion()
             ));

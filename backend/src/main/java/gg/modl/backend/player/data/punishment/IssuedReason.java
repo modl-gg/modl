@@ -4,7 +4,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
@@ -20,7 +19,7 @@ public final class IssuedReason {
         }
         PunishmentNote first = notes.getFirst();
         boolean writtenWhenIssued = Duration.between(issued, first.date()).abs().compareTo(ISSUANCE_WINDOW) <= 0;
-        if (!writtenWhenIssued || first.text().isBlank() || isGenerated(first.text())) {
+        if (!writtenWhenIssued || first.text().isBlank() || GeneratedNotes.isGenerated(first.text())) {
             return Optional.empty();
         }
         return Optional.of(first.text());
@@ -31,16 +30,5 @@ public final class IssuedReason {
             return notes;
         }
         return new ArrayList<>(notes.subList(1, notes.size()));
-    }
-
-    private static boolean isGenerated(String note) {
-        String text = note.toLowerCase(Locale.ROOT);
-        return text.startsWith("issued ")
-            || text.equals("pardoned punishment")
-            || text.equals("added evidence")
-            || text.startsWith("changed duration to ")
-            || text.startsWith("opened appeal (#")
-            || text.startsWith("enabled ")
-            || text.startsWith("disabled ");
     }
 }

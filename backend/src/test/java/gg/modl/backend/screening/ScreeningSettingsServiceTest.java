@@ -40,6 +40,7 @@ import gg.modl.backend.screening.settings.ScreeningSettingsListener;
 import gg.modl.backend.screening.settings.ScreenUsageLimits;
 import gg.modl.backend.screening.settings.ScreeningSettingsService;
 import gg.modl.backend.screening.settings.ScreeningSettingsStore;
+import gg.modl.backend.screening.usage.ScreeningUsage;
 import gg.modl.backend.settings.SettingsFailures;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
@@ -51,6 +52,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -266,7 +268,8 @@ class ScreeningSettingsServiceTest {
         ScreeningSettingsService settings = mock(ScreeningSettingsService.class);
         try (LocalAiServer server = LocalAiServer.start()) {
             server.json("/v1/chat/completions", 200, "{\"choices\":[{\"message\":{\"content\":\"safe\"}}]}");
-            ScreeningProbeService probe = new ScreeningProbeService(settings, new ScreeningCall(AiProviderCallFactory.local(scopes)), scopes);
+            ScreeningProbeService probe = new ScreeningProbeService(settings, new ScreeningCall(AiProviderCallFactory.local(scopes)),
+                mock(ScreeningUsage.class), scopes);
 
             ScreeningProbeResult result = probe.test(new ScreeningConnection(ScreeningKind.GUARD_MODEL,
                 URI.create(server.baseUrl() + "/v1"), null, "guard"));
@@ -285,7 +288,7 @@ class ScreeningSettingsServiceTest {
                 service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, server.baseUrl() + "/v1", null,
                     "guard"), List.of());
                 ScreeningProbeService probe = new ScreeningProbeService(service, new ScreeningCall(AiProviderCallFactory.local(scopes)),
-                    scopes);
+                    mock(ScreeningUsage.class), scopes);
 
                 ScreeningProbeResult result = probe.test(service.state().ready().orElseThrow());
 
@@ -299,6 +302,25 @@ class ScreeningSettingsServiceTest {
         });
     }
 
+    @SqlContractTest
+    void onlyATestOfTheActiveConnectionCountsAsVerified(DialectTarget target) {
+        run(target, new MockEnvironment(), service -> {
+            service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.MODERATION_API, "sk-moderation-key", null, null, null), List.of());
+            ScreeningConnection active = service.state().ready().orElseThrow();
+            ScreeningConnection draft = service.draft(new ScreeningConnectionInput(ScreeningKind.MODERATION_API, "sk-another-key", null, null,
+                null), true);
+            ScreeningConnection inactive = service.draft(new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null,
+                "http://10.0.0.5:11434/v1", null, "guard"), true);
+
+            assertThat(service.recordVerified(draft, Optional.empty())).isFalse();
+            assertThat(service.recordVerified(inactive, Optional.empty())).isFalse();
+            assertThat(service.view().verifiedAt()).isNull();
+            assertThat(service.recordVerified(active, Optional.empty())).isTrue();
+            assertThat(service.recordVerified(active, Optional.empty())).isTrue();
+            assertThat(service.view().verifiedAt()).isNotNull();
+        });
+    }
+
     @Test
     void theModerationProbeNeedsCategoryScores() throws Exception {
         try (LocalAiServer server = LocalAiServer.start()) {
@@ -306,7 +328,7 @@ class ScreeningSettingsServiceTest {
             ScreeningConnection connection = new ScreeningConnection(ScreeningKind.MODERATION_API,
                 URI.create(server.baseUrl() + "/v1"), "sk", ScreeningCatalog.MODERATION_MODEL);
             ScreeningProbeService probe = new ScreeningProbeService(mock(ScreeningSettingsService.class),
-                new ScreeningCall(AiProviderCallFactory.local(scopes)), scopes);
+                new ScreeningCall(AiProviderCallFactory.local(scopes)), mock(ScreeningUsage.class), scopes);
 
             ScreeningProbeResult result = probe.test(connection);
 

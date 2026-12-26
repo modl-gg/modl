@@ -7,17 +7,9 @@ import org.junit.jupiter.api.Test;
 
 class ImportEndingTest {
     @Test
-    void aPluginCanOnlyEndAnAcceptedImportByCancellingIt() {
-        assertThat(Arrays.stream(ImportEnding.values())
-            .filter(ImportEnding::mayBeReportedByPlugin)
-            .filter(ImportEnding::endsAcceptedImport))
-            .containsExactly(ImportEnding.CANCELLED);
-    }
-
-    @Test
-    void theServerCanEndAnAcceptedImportForItsOwnReasons() {
-        assertThat(ImportEnding.TIMED_OUT.endsAcceptedImport()).isTrue();
-        assertThat(ImportEnding.INVALID_FILE.endsAcceptedImport()).isTrue();
-        assertThat(ImportEnding.IMPORT_FAILED.endsAcceptedImport()).isTrue();
+    void aPluginReportsOnlyWhatHappenedOnItsOwnSide() {
+        assertThat(Arrays.stream(ImportEnding.values()).filter(ImportEnding::mayBeReportedByPlugin))
+            .containsExactly(ImportEnding.CANCELLED, ImportEnding.INTERRUPTED, ImportEnding.EXPORT_FAILED,
+                ImportEnding.UPLOAD_FAILED, ImportEnding.FILE_TOO_LARGE);
     }
 }

@@ -21,7 +21,7 @@ public record LiveModerationSettingsChange(
             voiceMode != null ? voiceMode : current.voiceMode(),
             choosesMode ? Long.valueOf(nowMillis) : current.choiceMadeAt(),
             rules != null ? rules : current.rules(),
-            screen != null ? screen : current.screen(),
+            screen != null ? current.screen().changedBy(screen) : current.screen(),
             escalation != null ? escalation : current.escalation(),
             outcomes != null ? outcomes : current.outcomes(),
             raid != null ? raid : current.raid(),

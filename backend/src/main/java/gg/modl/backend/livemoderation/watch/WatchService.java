@@ -3,6 +3,7 @@ package gg.modl.backend.livemoderation.watch;
 import static gg.modl.backend.database.jooq.Tables.LIVE_WATCH;
 import static gg.modl.backend.database.jooq.Tables.LIVE_WATCH_ADDS;
 
+import gg.modl.backend.ai.capability.UsageWindow;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
@@ -26,7 +27,6 @@ import gg.modl.backend.server.data.Server;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -89,13 +89,12 @@ public class WatchService {
     }
 
     public void remove(Server server, String staffName, String minecraftUuid) {
-        Player removed = unitOfWork.write(() -> players.findByMinecraftUuid(minecraftUuid, PlayerParts.USERNAMES)
-            .filter(player -> watches.remove(player.getId()))
-            .orElse(null));
-        if (removed == null) {
-            throw new ResourceNotFoundException("This player is not watched");
-        }
-        auditLog.recordStaffAction(server, AuditActor.named(staffName), "Stopped watching player " + usernameOf(removed));
+        unitOfWork.write(() -> {
+            Player removed = players.findByMinecraftUuid(minecraftUuid, PlayerParts.USERNAMES)
+                .filter(player -> watches.remove(player.getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("This player is not watched"));
+            auditLog.recordStaffAction(server, AuditActor.named(staffName), "Stopped watching player " + usernameOf(removed));
+        });
     }
 
     private WatchEntry add(Server server, String limitKey, String addedBy, String minecraftUuid, WatchRequest request) {
@@ -108,7 +107,7 @@ public class WatchService {
         }
         Instant now = clock.instant();
         Instant expiresAt = now.plus(Duration.ofHours(request.hours()));
-        Instant dayStart = LocalDate.ofInstant(now, clock.getZone()).atStartOfDay(clock.getZone()).toInstant();
+        Instant dayStart = UsageWindow.DAY.startOf(now);
         String by = TextLimits.require(LIVE_WATCH.ADDED_BY, addedBy);
         Player player = unitOfWork.write(() -> {
             instance.lockForUpdate();
@@ -122,10 +121,10 @@ public class WatchService {
             }
             watches.recordAdd(limitKey, now, now.plus(QUOTA_RETENTION));
             watches.put(new LiveWatchRow(found.getId(), found.getMinecraftUuid().toString(), reason, by, now, expiresAt));
+            auditLog.recordStaffAction(server, AuditActor.named(addedBy), "Watched player " + usernameOf(found) + " for "
+                + request.hours() + (request.hours() == 1 ? " hour" : " hours") + ": " + reason);
             return found;
         });
-        auditLog.recordStaffAction(server, AuditActor.named(addedBy), "Watched player " + usernameOf(player) + " for "
-            + request.hours() + (request.hours() == 1 ? " hour" : " hours") + ": " + reason);
         return new WatchEntry(player.getMinecraftUuid().toString(), usernameOf(player), reason, by, expiresAt);
     }
 

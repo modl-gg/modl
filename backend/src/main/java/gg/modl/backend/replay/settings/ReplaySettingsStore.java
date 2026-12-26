@@ -18,7 +18,7 @@ public class ReplaySettingsStore {
 
     public ReplaySettingsStore(SettingsDocumentService documents, UnitOfWork unitOfWork) {
         this.settings = new CachedSettingsDocument<>(SettingsType.REPLAYS,
-            SettingsCodec.of(ReplaySettings.class, () -> ReplaySettings.DEFAULTS), documents, unitOfWork);
+            SettingsCodec.withDefaults(ReplaySettings.class, () -> ReplaySettings.DEFAULTS), documents, unitOfWork);
         this.unitOfWork = unitOfWork;
     }
 

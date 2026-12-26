@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.PunishmentState;
@@ -61,7 +61,7 @@ class PunishmentShorteningTest {
     }
 
     @Test
-    void anExpiredPunishmentCanOnlyBeLengthened() {
+    void lengtheningAnExpiredPunishmentIsNoShortening() {
         assertThat(PunishmentState.endsEarlierWith(started(HOUR, NOW.minus(Duration.ofDays(3))), 1L, NOW)).isFalse();
     }
 

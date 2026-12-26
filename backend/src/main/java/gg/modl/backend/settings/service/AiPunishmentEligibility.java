@@ -5,9 +5,11 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
 import gg.modl.backend.settings.data.PunishmentType;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ public class AiPunishmentEligibility {
         List<String> refused = enabled(requested).stream()
             .filter(config -> !alreadyEnabled.contains(config.getId()))
             .filter(config -> !eligible(server, config))
+            .map(config -> named(server, config))
             .map(config -> config.getName() != null ? config.getName() : config.getId())
             .toList();
         if (!refused.isEmpty()) {
@@ -37,7 +40,22 @@ public class AiPunishmentEligibility {
     }
 
     public List<AIPunishmentConfig> offered(Server server, AIModerationSettings settings) {
-        return enabled(settings.getAiPunishmentConfigs()).stream().filter(config -> eligible(server, config)).toList();
+        return enabled(settings.getAiPunishmentConfigs()).stream()
+            .filter(config -> eligible(server, config))
+            .map(config -> named(server, config))
+            .toList();
+    }
+
+    public Map<String, AIPunishmentConfig> named(Server server, @Nullable Map<String, AIPunishmentConfig> configs) {
+        Map<String, AIPunishmentConfig> named = new LinkedHashMap<>();
+        if (configs != null) {
+            configs.forEach((key, config) -> {
+                if (config != null) {
+                    named.put(key, named(server, config));
+                }
+            });
+        }
+        return named;
     }
 
     public boolean accepts(Server server, AIModerationSettings settings, int typeOrdinal, String severity) {
@@ -49,10 +67,19 @@ public class AiPunishmentEligibility {
     }
 
     private boolean eligible(Server server, AIPunishmentConfig config) {
+        return typeOf(server, config).filter(PunishmentType::acceptsAiSuggestions).isPresent();
+    }
+
+    private AIPunishmentConfig named(Server server, AIPunishmentConfig config) {
+        return typeOf(server, config)
+            .map(PunishmentType::getName)
+            .map(name -> config.toBuilder().name(name).build())
+            .orElse(config);
+    }
+
+    private Optional<PunishmentType> typeOf(Server server, AIPunishmentConfig config) {
         return AiPunishmentConfigKeys.ordinal(config.getId())
-            .flatMap(ordinal -> punishmentTypeService.getPunishmentTypeByOrdinal(server, ordinal))
-            .filter(PunishmentType::acceptsAiSuggestions)
-            .isPresent();
+            .flatMap(ordinal -> punishmentTypeService.getPunishmentTypeByOrdinal(server, ordinal));
     }
 
     private static List<AIPunishmentConfig> enabled(@Nullable Map<String, AIPunishmentConfig> configs) {

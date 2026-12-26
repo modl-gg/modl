@@ -51,8 +51,8 @@ public class ScreeningCall {
     public void probe(ScreeningConnection connection, AiDeadline deadline) throws AiCallFailedException {
         switch (connection.kind()) {
             case MODERATION_API -> moderate(connection, List.of(PROBE_TEXT), deadline);
-            case GUARD_MODEL -> requireProbeScores(guard(connection, Map.of(PROBE_ITEM, List.of(PROBE_TEXT)),
-                ScreeningCatalog.categories(connection.kind()), deadline));
+            case GUARD_MODEL -> guard(connection, Map.of(PROBE_ITEM, List.of(PROBE_TEXT)),
+                ScreeningCatalog.categories(connection.kind()), deadline);
             case NONE -> throw new AiCallFailedException(AiFailureKind.INVALID_REQUEST);
         }
     }
@@ -76,6 +76,9 @@ public class ScreeningCall {
         List<Map<String, Double>> scores = new ArrayList<>(inputs.size());
         for (JsonNode result : results) {
             scores.add(scores(result.path("category_scores")));
+        }
+        if (!scores.isEmpty() && scores.stream().allMatch(Map::isEmpty)) {
+            throw new AiCallFailedException(AiFailureKind.INVALID_RESPONSE);
         }
         return List.copyOf(scores);
     }
@@ -118,8 +121,13 @@ public class ScreeningCall {
                         known.put(category, score);
                     }
                 });
-                scored.put(id, Map.copyOf(known));
+                if (!known.isEmpty()) {
+                    scored.put(id, Map.copyOf(known));
+                }
             }
+        }
+        if (!items.isEmpty() && scored.isEmpty()) {
+            throw new AiCallFailedException(AiFailureKind.INVALID_RESPONSE);
         }
         return Map.copyOf(scored);
     }
@@ -157,12 +165,6 @@ public class ScreeningCall {
     private static void requireGuardAnswer(JsonNode response) throws AiCallFailedException {
         String content = AiJson.text(response.path("choices").path(0).path("message"), "content");
         if (content == null || content.isBlank()) {
-            throw new AiCallFailedException(AiFailureKind.INVALID_RESPONSE);
-        }
-    }
-
-    private static void requireProbeScores(Map<String, Map<String, Double>> scored) throws AiCallFailedException {
-        if (scored.getOrDefault(PROBE_ITEM, Map.of()).isEmpty()) {
             throw new AiCallFailedException(AiFailureKind.INVALID_RESPONSE);
         }
     }

@@ -36,7 +36,7 @@ public class JooqInstanceSecretsRepository implements InstanceSecretsRepository 
         row.setSetupCodeFailedAttempts(0);
         row.setCreatedAt(now);
         insertIfAbsent.onPrimaryKey(INSTANCE_SECRETS).insert(row);
-        return findSetupCode().orElseThrow(() -> new IllegalStateException("Instance secrets could not be created"));
+        return find().orElseThrow(() -> new IllegalStateException("Instance secrets could not be created"));
     }
 
     @Override
@@ -58,11 +58,11 @@ public class JooqInstanceSecretsRepository implements InstanceSecretsRepository 
             .set(INSTANCE_SECRETS.SETUP_CODE_FAILED_ATTEMPTS, OneTimeCodeConditions.incrementedFailedAttempts(SETUP_CODE))
             .where(OneTimeCodeConditions.active(IS_INSTANCE, SETUP_CODE, now))
             .execute() == 1;
-        return recorded ? findSetupCode().map(InstanceSecrets::getSetupCodeFailedAttempts) : Optional.empty();
+        return recorded ? find().map(InstanceSecrets::getSetupCodeFailedAttempts) : Optional.empty();
     }
 
     @Override
-    public Optional<InstanceSecrets> findSetupCode() {
+    public Optional<InstanceSecrets> find() {
         return dsl.selectFrom(INSTANCE_SECRETS)
             .where(IS_INSTANCE)
             .fetchOptional()
@@ -91,14 +91,11 @@ public class JooqInstanceSecretsRepository implements InstanceSecretsRepository 
 
     private static InstanceSecrets toSecrets(InstanceSecretsRecord row) {
         return InstanceSecrets.builder()
-            .id(InstanceSecrets.SINGLETON_ID)
             .authCodeHashSecret(row.getAuthCodeHashSecret())
             .storageSigningKey(row.getStorageSigningKey())
             .setupCodeHash(row.getSetupCodeHash())
             .setupCodeExpiresAt(row.getSetupCodeExpiresAt())
-            .setupCodeIssuedAt(row.getSetupCodeIssuedAt())
             .setupCodeFailedAttempts(row.getSetupCodeFailedAttempts())
-            .createdAt(row.getCreatedAt())
             .build();
     }
 }

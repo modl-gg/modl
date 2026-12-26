@@ -10,6 +10,7 @@ import gg.modl.backend.auth.data.WebAuthnCredential;
 import gg.modl.backend.auth.link.MinecraftLinkCode;
 import gg.modl.backend.auth.link.PanelLoginToken;
 import gg.modl.backend.auth.password.AccountPasswords;
+import gg.modl.backend.auth.password.PasswordChangeService;
 import gg.modl.backend.auth.password.PasswordHasher;
 import gg.modl.backend.auth.password.PasswordResetService;
 import gg.modl.backend.auth.password.PasswordVerification;
@@ -24,6 +25,7 @@ import gg.modl.backend.auth.settings.SignInSettingsService;
 import gg.modl.backend.auth.signin.AccountFactors;
 import gg.modl.backend.auth.signin.CredentialAttempts;
 import gg.modl.backend.auth.signin.Reauthentication;
+import gg.modl.backend.auth.signin.SecondFactorChallenges;
 import gg.modl.backend.auth.staffsecurity.StaffSecurityService;
 import gg.modl.backend.auth.totp.RecoveryCodes;
 import gg.modl.backend.auth.totp.SecondFactorVerifier;
@@ -36,12 +38,15 @@ import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.instance.repository.InstanceRepository;
+import gg.modl.backend.instance.repository.JooqInstanceRepository;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.repository.JooqSettingsRepository;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.settings.service.SettingsDocumentService;
+import gg.modl.backend.staff.data.MinecraftAssignment;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffPorts;
 import gg.modl.backend.staff.service.MinecraftAccountAssignments;
@@ -72,12 +77,15 @@ public final class CredentialServices implements AutoCloseable {
     private final Server server = TestServers.server("Server", OWNER);
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final PasswordHasher hasher = mock(PasswordHasher.class);
+    private final AuthService codes = mock(AuthService.class);
     private final SignInSettingsService settings;
     private final AccountFactors factors;
     private final PasswordResetService resets;
     private final StaffSecurityService staffSecurity;
     private final SignInSettingsAdministration administration;
     private final TotpEnrollmentService enrollment;
+    private final WebAuthnService passkeys;
+    private final PasswordChangeService passwordChange;
     private final SecondFactorVerifier verifier;
 
     private CredentialServices(SqlTestDatabase database) {
@@ -99,11 +107,11 @@ public final class CredentialServices implements AutoCloseable {
             repositories.challenges(), repositories.authCodes(), repositories.loginTokens(), repositories.linkCodes(),
             repositories.passwords(), repositories.totp(), repositories.resetTokens(), assignments, database.unitOfWork(),
             database.clock());
+        PublicUrls publicUrls = new PublicUrls(new InstanceProperties(PANEL, null, null, null, null, null), mock(InstanceContext.class), 8080);
+        AccountPasswords accountPasswords = new AccountPasswords(hasher);
         resets = new PasswordResetService(repositories.resetTokens(), repositories.passwords(), offboarding, settings,
             new PermissionService(staff.roles(), mock(PunishmentTypeService.class), staff.staff()),
-            new AccountPasswords(hasher), codec, new IdGenerator(),
-            new PublicUrls(new InstanceProperties(PANEL, null, null, null, null, null), mock(InstanceContext.class), 8080),
-            auditor, database.unitOfWork(), database.clock());
+            accountPasswords, codec, new IdGenerator(), publicUrls, auditor, database.unitOfWork(), database.clock());
         staffSecurity = new StaffSecurityService(staff.staff(), repositories.passwords(), repositories.totp(), repositories.credentials(),
             offboarding, resets, auditor, database.unitOfWork());
         administration = new SignInSettingsAdministration(settings, staffSecurity, factors, repositories.sessions(), auditor,
@@ -111,10 +119,19 @@ public final class CredentialServices implements AutoCloseable {
         RecoveryCodes recoveryCodes = new RecoveryCodes(codec);
         CredentialAttempts attempts = new CredentialAttempts(new BucketPool());
         verifier = new SecondFactorVerifier(repositories.totp(), recoveryCodes, database.clock());
-        enrollment = new TotpEnrollmentService(repositories.totp(), repositories.sessions(), offboarding, factors,
-            new Reauthentication(new PasswordVerification(attempts, repositories.passwords(), hasher), factors, verifier, attempts,
-                mock(AuthService.class), database.unitOfWork(), database.clock()),
-            new AccountAuthorization(staff.staff()), attempts, recoveryCodes, auditor, database.unitOfWork(), database.clock());
+        Reauthentication reauthentication = new Reauthentication(
+            new PasswordVerification(attempts, repositories.passwords(), hasher), factors, verifier, attempts, codes,
+            database.unitOfWork(), database.clock());
+        InstanceRepository instance = new JooqInstanceRepository(database.dsl(), database.insertIfAbsent(), database.upserts(),
+            database.dialect());
+        database.unitOfWork().write(() -> instance.ensure(server.getServerName(), database.clock().instant()));
+        AccountAuthorization authorization = new AccountAuthorization(staff.staff(), instance);
+        passwordChange = new PasswordChangeService(repositories.passwords(), offboarding, accountPasswords, reauthentication, authorization,
+            auditor, database.unitOfWork(), database.clock());
+        passkeys = new WebAuthnService(repositories.challenges(), repositories.credentials(), publicUrls, factors, authorization,
+            reauthentication, new SecondFactorChallenges(new IdGenerator()), auditor, database.unitOfWork(), database.clock());
+        enrollment = new TotpEnrollmentService(repositories.totp(), offboarding, factors,
+            reauthentication, authorization, attempts, recoveryCodes, auditor, database.unitOfWork(), database.clock());
     }
 
     public static CredentialServices start(DialectTarget target, Path dataDirectory) {
@@ -140,7 +157,7 @@ public final class CredentialServices implements AutoCloseable {
     public AuthSessionData addSession(String email, String id, AuthMethod method, boolean verified) {
         Instant now = clock().instant();
         Instant expiresAt = now.plus(TOKEN_LIFETIME);
-        AuthSessionData session = new AuthSessionData(id, email, now, expiresAt, null, null, "digest", method, verified);
+        AuthSessionData session = new AuthSessionData(id, email, now, expiresAt, method, verified);
         repositories.sessions().insert(
             new PanelSession(session.publicId(), email, "digest", null, null, now, expiresAt, method, verified));
         return session;
@@ -211,9 +228,14 @@ public final class CredentialServices implements AutoCloseable {
         return hasher;
     }
 
+    public AuthService codes() {
+        return codes;
+    }
+
     public void assignMinecraftAccount(Staff member, String minecraftUuid) {
         database.unitOfWork().write(() -> {
-            staff.staff().updateMinecraftAssignment(member.getId(), minecraftUuid, member.getUsername(), clock().instant());
+            staff.staff().updateMinecraftAssignment(member.getId(),
+                new MinecraftAssignment(minecraftUuid, member.getUsername(), true), clock().instant());
         });
     }
 
@@ -262,6 +284,14 @@ public final class CredentialServices implements AutoCloseable {
 
     public TotpEnrollmentService enrollment() {
         return enrollment;
+    }
+
+    public WebAuthnService passkeys() {
+        return passkeys;
+    }
+
+    public PasswordChangeService passwordChange() {
+        return passwordChange;
     }
 
     @Override

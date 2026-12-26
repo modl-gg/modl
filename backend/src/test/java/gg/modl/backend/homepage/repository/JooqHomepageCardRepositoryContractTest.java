@@ -38,11 +38,9 @@ class JooqHomepageCardRepositoryContractTest {
                 .title("Règles 📘")
                 .description("description")
                 .icon("BookOpen")
-                .iconColor("#8b5cf6")
                 .actionType("category_dropdown")
                 .actionUrl("/knowledgebase")
                 .categoryId("category")
-                .backgroundColor("#ffffff")
                 .ordinal(4)
                 .isEnabled(false)
                 .createdAt(NOW)
@@ -62,7 +60,6 @@ class JooqHomepageCardRepositoryContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqHomepageCardRepository repository = new JooqHomepageCardRepository(database.dsl());
             assertThat(repository.hasAny()).isFalse();
-            assertThat(repository.findMaxOrdinal()).isEqualTo(-1);
             database.unitOfWork().write(() -> {
                 repository.insert(card("late", 1, LATER, true, null));
                 repository.insert(card("b", 1, NOW, false, null));
@@ -72,7 +69,6 @@ class JooqHomepageCardRepositoryContractTest {
 
             assertThat(repository.findAllOrdered()).extracting(HomepageCard::getId).containsExactly("first", "a", "b", "late");
             assertThat(repository.findVisibleOrdered()).extracting(HomepageCard::getId).containsExactly("first", "a", "late");
-            assertThat(repository.findMaxOrdinal()).isEqualTo(1);
         }
     }
 

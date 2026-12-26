@@ -13,8 +13,8 @@ final class UnreadableSettingsNotice {
     private UnreadableSettingsNotice() {
     }
 
-    static boolean announceOnce(String key, String settingsName) {
-        if (!ANNOUNCED.add(key)) {
+    static boolean announceOnce(String settingsName) {
+        if (!ANNOUNCED.add(settingsName)) {
             return false;
         }
         NOTICE.info("The stored {} settings cannot be read by this version of modl, so they show their defaults and "

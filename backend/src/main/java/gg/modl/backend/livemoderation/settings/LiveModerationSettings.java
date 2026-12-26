@@ -2,6 +2,7 @@ package gg.modl.backend.livemoderation.settings;
 
 import gg.modl.backend.livemoderation.repository.EpisodeSource;
 import java.util.Objects;
+import java.util.OptionalInt;
 import org.jspecify.annotations.Nullable;
 
 public record LiveModerationSettings(
@@ -35,6 +36,17 @@ public record LiveModerationSettings(
             case CHAT -> chatMode.opensEpisodes();
             case VOICE -> voiceMode.opensEpisodes();
         };
+    }
+
+    public OptionalInt actMinutes(String outcomeTarget) {
+        if (!chatMode.mayAct()) {
+            return OptionalInt.empty();
+        }
+        return outcomes.ruleFor(outcomeTarget)
+            .filter(rule -> rule.mode() == LiveOutcomeMode.ACT)
+            .map(LiveOutcomePolicy.OutcomeRule::maxMinutes)
+            .map(OptionalInt::of)
+            .orElseGet(OptionalInt::empty);
     }
 
     public LiveModerationSettings withOutcomes(LiveOutcomePolicy changed) {

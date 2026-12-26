@@ -51,6 +51,10 @@ record CliSettings(
         return DatabaseSelection.forTools(configuredDatabase, dataDirectory);
     }
 
+    boolean databaseChosenInPanel() {
+        return configuredDatabase.externalUrl().isEmpty() && database().dialect().isExternal();
+    }
+
     <T> Optional<T> bind(String prefix, Class<T> type) {
         return binder.bind(prefix, type).map(Optional::of).orElseGet(Optional::empty);
     }

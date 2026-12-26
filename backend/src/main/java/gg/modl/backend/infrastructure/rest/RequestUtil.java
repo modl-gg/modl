@@ -40,9 +40,10 @@ public final class RequestUtil {
         return requireSession(request).getEmail();
     }
 
-    public static MinecraftCredential getMinecraftCredential(HttpServletRequest request) {
-        return request.getAttribute(RequestAttribute.MINECRAFT_CREDENTIAL) instanceof MinecraftCredential presented
-            ? presented
-            : MinecraftCredential.instanceKey();
+    public static MinecraftCredential requireMinecraftCredential(HttpServletRequest request) {
+        if (request.getAttribute(RequestAttribute.MINECRAFT_CREDENTIAL) instanceof MinecraftCredential presented) {
+            return presented;
+        }
+        throw new IllegalStateException("No Minecraft credential was authenticated for " + request.getRequestURI());
     }
 }

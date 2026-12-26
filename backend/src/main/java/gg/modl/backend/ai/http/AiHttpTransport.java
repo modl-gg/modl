@@ -2,9 +2,13 @@ package gg.modl.backend.ai.http;
 
 import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.model.AiFailureKind;
-import java.io.ByteArrayOutputStream;
+import gg.modl.backend.infrastructure.net.BoundedBody;
+import gg.modl.backend.infrastructure.net.CheckedAddressResolver;
+import gg.modl.backend.infrastructure.net.CheckedAddressResolver.HostLookup;
+import gg.modl.backend.infrastructure.net.GuardedHttpClients;
+import gg.modl.backend.infrastructure.net.GuardedHttpClients.Limits;
+import gg.modl.backend.infrastructure.net.RequestDeadline;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.net.InetSocketAddress;
 import java.net.SocketTimeoutException;
@@ -12,19 +16,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.SSLException;
 import org.apache.hc.client5.http.ConnectTimeoutException;
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
-import org.apache.hc.client5.http.config.ConnectionConfig;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.entity.mime.HttpMultipartMode;
 import org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
-import org.apache.hc.client5.http.impl.classic.HttpClients;
-import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
 import org.apache.hc.client5.http.protocol.HttpClientContext;
 import org.apache.hc.core5.http.ClassicHttpResponse;
+import org.apache.hc.core5.http.ConnectionRequestTimeoutException;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.EndpointDetails;
 import org.apache.hc.core5.http.Header;
@@ -40,14 +41,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class AiHttpTransport implements DisposableBean {
     public static final int ERROR_BODY_LIMIT = 64 * 1024;
+    static final int MAX_CONNECTIONS = 64;
 
     private static final Timeout CONNECT_TIMEOUT = Timeout.ofSeconds(5);
     private static final Timeout POOL_WAIT = Timeout.ofSeconds(5);
-    private static final Timeout RESPONSE_TIMEOUT = Timeout.ofSeconds(60);
     private static final TimeValue CONNECTION_LIFETIME = TimeValue.ofMinutes(5);
-    private static final int MAX_CONNECTIONS = 20;
-    private static final int MAX_CONNECTIONS_PER_ROUTE = 10;
-    private static final int READ_CHUNK = 8192;
+    private static final Limits LIMITS = new Limits(CONNECT_TIMEOUT, Timeout.DISABLED, POOL_WAIT, CONNECTION_LIFETIME,
+        MAX_CONNECTIONS, MAX_CONNECTIONS, true);
 
     private final CloseableHttpClient httpsClient;
     private final CloseableHttpClient plainHttpClient;
@@ -55,16 +55,16 @@ public class AiHttpTransport implements DisposableBean {
 
     @Autowired
     public AiHttpTransport(AiAddressPolicy addressPolicy, AiConnectScopes scopes) {
-        this(addressPolicy, AiDnsResolver.HostLookup.SYSTEM, scopes);
+        this(addressPolicy, HostLookup.SYSTEM, scopes);
     }
 
-    AiHttpTransport(AiAddressPolicy addressPolicy, AiDnsResolver.HostLookup lookup) {
+    AiHttpTransport(AiAddressPolicy addressPolicy, HostLookup lookup) {
         this(addressPolicy, lookup, new AiConnectScopes());
     }
 
-    AiHttpTransport(AiAddressPolicy addressPolicy, AiDnsResolver.HostLookup lookup, AiConnectScopes scopes) {
-        this.httpsClient = client(new AiDnsResolver(addressPolicy, lookup, false));
-        this.plainHttpClient = client(new AiDnsResolver(addressPolicy, lookup, true));
+    AiHttpTransport(AiAddressPolicy addressPolicy, HostLookup lookup, AiConnectScopes scopes) {
+        this.httpsClient = client(addressPolicy, lookup, false);
+        this.plainHttpClient = client(addressPolicy, lookup, true);
         this.scopes = scopes;
     }
 
@@ -74,15 +74,14 @@ public class AiHttpTransport implements DisposableBean {
         }
         HttpUriRequestBase message = new HttpUriRequestBase(request.method(), request.uri());
         request.headers().forEach(message::setHeader);
-        if (request.responseTimeout() != null) {
-            message.setConfig(RequestConfig.custom()
-                .setConnectionRequestTimeout(POOL_WAIT)
-                .setResponseTimeout(Timeout.of(request.responseTimeout()))
-                .setRedirectsEnabled(false)
-                .build());
+        message.setConfig(within(deadline));
+        try (RequestDeadline limit = RequestDeadline.start(message, deadline.remaining())) {
+            return exchange(request, message, limit);
         }
-        AtomicBoolean timedOut = new AtomicBoolean();
-        Thread watchdog = Thread.ofVirtual().name("modl-ai-deadline").start(() -> abortAtDeadline(message, deadline, timedOut));
+    }
+
+    private AiHttpResponse exchange(AiHttpRequest request, HttpUriRequestBase message, RequestDeadline limit)
+        throws AiTransportException {
         HttpClientContext context = HttpClientContext.create();
         try {
             if (request.body() != null) {
@@ -90,7 +89,7 @@ public class AiHttpTransport implements DisposableBean {
             }
             CloseableHttpClient client = "http".equalsIgnoreCase(request.uri().getScheme()) ? plainHttpClient : httpsClient;
             AiHttpResponse exchanged = client.execute(message, context, response -> read(message, request, response, scopeOf(context)));
-            if (timedOut.get()) {
+            if (limit.passed()) {
                 throw new AiTransportException(AiFailureKind.TIMEOUT);
             }
             remember(request, exchanged.resolvedScope());
@@ -99,12 +98,10 @@ public class AiHttpTransport implements DisposableBean {
             AiResolvedScope scope = scopeOf(context);
             remember(request, scope);
             return new AiHttpResponse(redirect.status, Map.of(), "", scope);
-        } catch (ResponseTooLarge tooLarge) {
+        } catch (BoundedBody.TooLargeException tooLarge) {
             throw new AiTransportException(AiFailureKind.RESPONSE_TOO_LARGE);
         } catch (IOException failure) {
-            throw new AiTransportException(timedOut.get() ? AiFailureKind.TIMEOUT : classify(failure));
-        } finally {
-            watchdog.interrupt();
+            throw new AiTransportException(limit.passed() ? AiFailureKind.TIMEOUT : classify(failure));
         }
     }
 
@@ -119,6 +116,14 @@ public class AiHttpTransport implements DisposableBean {
         if (scope != null) {
             scopes.record(request.uri(), scope);
         }
+    }
+
+    static RequestConfig within(AiDeadline deadline) {
+        return RequestConfig.custom()
+            .setConnectionRequestTimeout(POOL_WAIT)
+            .setResponseTimeout(Timeout.ofMilliseconds(Math.max(1, deadline.remaining().toMillis())))
+            .setRedirectsEnabled(false)
+            .build();
     }
 
     private static HttpEntity entity(AiRequestBody body) {
@@ -164,40 +169,15 @@ public class AiHttpTransport implements DisposableBean {
             throw new RedirectReceived(status);
         }
         int limit = status >= 200 && status < 300 ? request.responseLimit() : ERROR_BODY_LIMIT;
-        return new AiHttpResponse(status, headers, bounded(message, response.getEntity(), limit), scope);
+        byte[] body = BoundedBody.read(message, response.getEntity(), limit);
+        return new AiHttpResponse(status, headers, new String(body, StandardCharsets.UTF_8), scope);
     }
 
-    private static String bounded(HttpUriRequestBase message, HttpEntity entity, int limit) throws IOException {
-        if (entity == null) {
-            return "";
-        }
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        try (InputStream content = entity.getContent()) {
-            byte[] chunk = new byte[READ_CHUNK];
-            int read;
-            while ((read = content.read(chunk)) != -1) {
-                if (buffer.size() + read > limit) {
-                    message.abort();
-                    throw new ResponseTooLarge();
-                }
-                buffer.write(chunk, 0, read);
-            }
-        }
-        return buffer.toString(StandardCharsets.UTF_8);
-    }
-
-    private static void abortAtDeadline(HttpUriRequestBase message, AiDeadline deadline, AtomicBoolean timedOut) {
-        try {
-            Thread.sleep(deadline.remaining());
-            timedOut.set(true);
-            message.abort();
-        } catch (InterruptedException finished) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
-    private static AiFailureKind classify(IOException failure) {
+    static AiFailureKind classify(IOException failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConnectionRequestTimeoutException) {
+                return AiFailureKind.BUSY;
+            }
             if (cause instanceof AiBlockedAddressException) {
                 return AiFailureKind.BLOCKED_ADDRESS;
             }
@@ -211,28 +191,8 @@ public class AiHttpTransport implements DisposableBean {
         return failure instanceof InterruptedIOException ? AiFailureKind.TIMEOUT : AiFailureKind.CONNECT;
     }
 
-    private static CloseableHttpClient client(AiDnsResolver resolver) {
-        return HttpClients.custom()
-            .setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create()
-                .setDnsResolver(resolver)
-                .setMaxConnTotal(MAX_CONNECTIONS)
-                .setMaxConnPerRoute(MAX_CONNECTIONS_PER_ROUTE)
-                .setDefaultConnectionConfig(ConnectionConfig.custom()
-                    .setConnectTimeout(CONNECT_TIMEOUT)
-                    .setSocketTimeout(RESPONSE_TIMEOUT)
-                    .setTimeToLive(CONNECTION_LIFETIME)
-                    .build())
-                .build())
-            .setDefaultRequestConfig(RequestConfig.custom()
-                .setConnectionRequestTimeout(POOL_WAIT)
-                .setResponseTimeout(RESPONSE_TIMEOUT)
-                .setRedirectsEnabled(false)
-                .build())
-            .disableRedirectHandling()
-            .disableAutomaticRetries()
-            .disableCookieManagement()
-            .disableAuthCaching()
-            .build();
+    private static CloseableHttpClient client(AiAddressPolicy addressPolicy, HostLookup lookup, boolean plainHttp) {
+        return GuardedHttpClients.create(new CheckedAddressResolver(lookup, new AiAddressCheck(addressPolicy, plainHttp)), LIMITS);
     }
 
     private static final class RedirectReceived extends IOException {
@@ -241,12 +201,6 @@ public class AiHttpTransport implements DisposableBean {
         RedirectReceived(int status) {
             super("redirect " + status, null);
             this.status = status;
-        }
-    }
-
-    private static final class ResponseTooLarge extends IOException {
-        ResponseTooLarge() {
-            super("response too large", null);
         }
     }
 }

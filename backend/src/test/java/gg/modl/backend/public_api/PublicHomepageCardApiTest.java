@@ -1,5 +1,7 @@
 package gg.modl.backend.public_api;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gg.modl.backend.support.ApiClient;
 import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
@@ -20,6 +22,6 @@ class PublicHomepageCardApiTest {
     void getVisibleCards() throws Exception {
         var response = api.publicGet("/v1/public/homepage-cards");
         JsonHelper.assertStatus(response, 200);
+        assertTrue(JsonHelper.parseObject(response.body()).get("cards").isJsonArray());
     }
 }
-

@@ -20,6 +20,7 @@ import gg.modl.proto.modl.v1.LiveRuleHit;
 import gg.modl.proto.modl.v1.LiveRuleHitKind;
 import gg.modl.proto.modl.v1.LiveRuleTestResponse;
 import java.time.Instant;
+import java.util.List;
 
 final class LiveModerationReportMapper {
     private LiveModerationReportMapper() {
@@ -47,10 +48,9 @@ final class LiveModerationReportMapper {
         return response.build();
     }
 
-    static LiveModerationStatsResponse toProto(LiveModerationReports.OutcomeReport report) {
-        LiveModerationStatsResponse.Builder response = LiveModerationStatsResponse.newBuilder()
-            .setCalibrationFingerprint(report.fingerprint());
-        for (LiveModerationReports.OutcomeLine line : report.outcomes()) {
+    static LiveModerationStatsResponse toProto(List<LiveModerationReports.OutcomeLine> outcomes) {
+        LiveModerationStatsResponse.Builder response = LiveModerationStatsResponse.newBuilder();
+        for (LiveModerationReports.OutcomeLine line : outcomes) {
             response.addOutcomes(LiveOutcomeStats.newBuilder()
                 .setOutcomeTarget(line.readiness().outcomeTarget())
                 .setDecided(line.readiness().decided())

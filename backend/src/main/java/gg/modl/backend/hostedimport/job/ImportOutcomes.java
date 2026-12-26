@@ -2,10 +2,12 @@ package gg.modl.backend.hostedimport.job;
 
 import gg.modl.backend.database.ConstraintViolations;
 import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
-import gg.modl.backend.hostedimport.intake.RetryPause;
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.hostedimport.model.ImportStatus;
+import gg.modl.backend.infrastructure.retry.RetryPause;
+import gg.modl.backend.infrastructure.retry.UntilStored;
+import gg.modl.backend.infrastructure.util.FailureTraces;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -27,6 +29,7 @@ public class ImportOutcomes {
     private final ArchiveSession session;
     private final ImportNotices notices;
     private final RetryPause retryPause;
+    private final UntilStored untilStored;
     private final Clock clock;
 
     public void retryWhileTransient(String importId, ImportStatus during, BooleanSupplier stopRequested, Runnable attempt) {
@@ -36,7 +39,7 @@ public class ImportOutcomes {
             try {
                 attempt.run();
                 return;
-            } catch (RuntimeException failure) {
+            } catch (RuntimeException | VirtualMachineError failure) {
                 ImportReason reason = classify(failure);
                 if (failure instanceof ImportFailure || !isTransient(reason)) {
                     failed(importId, during, failure, stopRequested);
@@ -54,7 +57,7 @@ public class ImportOutcomes {
                     waitingFor = reason;
                     recordWaiting(importId, during, reason, now);
                 }
-                if (!waitBeforeRetry(stopRequested)) {
+                if (!retryPause.waited(RETRY_DELAY, stopRequested)) {
                     return;
                 }
             }
@@ -87,9 +90,9 @@ public class ImportOutcomes {
         if (reason == ImportReason.UNEXPECTED) {
             logWithoutContent(failure);
         }
-        recordUntilStored(stopRequested, () -> {
+        session.forget();
+        untilStored.run(stopRequested, () -> {
             if (states.transition(importId, during, job -> job.failed(reason, clock.instant())).isPresent()) {
-                session.forget();
                 files.delete(importId);
             }
         });
@@ -103,20 +106,17 @@ public class ImportOutcomes {
         if (reason == ImportReason.UNEXPECTED) {
             logWithoutContent(failure);
         }
-        if (reason == ImportReason.ARCHIVE_MISSING) {
+        if (reason == ImportReason.UNEXPECTED || reason == ImportReason.ARCHIVE_MISSING) {
             session.forget();
         }
-        recordUntilStored(stopRequested, () -> {
+        untilStored.run(stopRequested, () -> {
             states.transition(importId, ImportStatus.APPLYING, job -> job.paused(reason, clock.instant())).ifPresent(notices::paused);
         });
     }
 
     ImportReason pauseReason(Throwable failure) {
         if (failure instanceof ImportFailure known) {
-            if (known.reason().pausesTheImport()) {
-                return known.reason();
-            }
-            return known.reason().name().startsWith("ARCHIVE_") ? ImportReason.ARCHIVE_MISSING : ImportReason.UNEXPECTED;
+            return known.reason().pausesTheImport() ? known.reason() : ImportReason.UNEXPECTED;
         }
         return classify(failure);
     }
@@ -133,43 +133,13 @@ public class ImportOutcomes {
         return ImportReason.UNEXPECTED;
     }
 
-    private void recordUntilStored(BooleanSupplier stopRequested, Runnable record) {
-        while (!stopRequested.getAsBoolean()) {
-            try {
-                record.run();
-                return;
-            } catch (RuntimeException failure) {
-                logWithoutContent(failure);
-                if (!waitBeforeRetry(stopRequested)) {
-                    return;
-                }
-            }
-        }
-    }
-
-    private boolean waitBeforeRetry(BooleanSupplier stopRequested) {
-        try {
-            retryPause.pause(RETRY_DELAY, stopRequested);
-            return !stopRequested.getAsBoolean();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return false;
-        }
-    }
-
     private static void logWithoutContent(Throwable failure) {
-        RuntimeException trace = new RuntimeException(causes(failure));
-        trace.setStackTrace(failure.getStackTrace());
-        log.error("The import from modl.gg met an unexpected error", trace);
+        log.error("The import from modl.gg met an unexpected error",
+            FailureTraces.withoutMessages(failure, ImportOutcomes::nameWithReason));
     }
 
-    private static String causes(Throwable failure) {
-        StringBuilder names = new StringBuilder(failure.getClass().getName());
-        Throwable cause = failure.getCause();
-        for (int depth = 0; cause != null && depth < 8; depth++) {
-            names.append(" caused by ").append(cause.getClass().getName());
-            cause = cause.getCause();
-        }
-        return names.toString();
+    private static String nameWithReason(Throwable failure) {
+        String name = failure.getClass().getName();
+        return failure instanceof ImportFailure known ? name + " (" + known.reason() + ")" : name;
     }
 }

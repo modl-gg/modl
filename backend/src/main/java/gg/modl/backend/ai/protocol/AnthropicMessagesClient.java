@@ -1,6 +1,7 @@
 package gg.modl.backend.ai.protocol;
 
 import gg.modl.backend.ai.http.AiHttpRequest;
+import gg.modl.backend.ai.model.AiCallFailure;
 import gg.modl.backend.ai.model.AiCompletionRequest;
 import gg.modl.backend.ai.model.AiConnection;
 import gg.modl.backend.ai.model.AiDeadline;
@@ -27,6 +28,7 @@ import tools.jackson.databind.node.ObjectNode;
 @RequiredArgsConstructor
 public class AnthropicMessagesClient implements AiProtocolClient {
     static final String API_VERSION = "2026-10-21";
+    private static final String SCHEMA_NOT_MET = "schema_enforcement_failed";
     private static final String LOW_EFFORT = "low";
     private static final String RETIRED = "retired";
     private static final String DEPRECATED = "deprecated";
@@ -106,6 +108,9 @@ public class AnthropicMessagesClient implements AiProtocolClient {
         }
         if ("refusal".equals(stopReason)) {
             throw new AiCallFailedException(AiFailureKind.REFUSED);
+        }
+        if (SCHEMA_NOT_MET.equals(stopReason)) {
+            throw new AiCallFailedException(AiCallFailure.retryable(AiFailureKind.INVALID_RESPONSE));
         }
         if (!"end_turn".equals(stopReason)) {
             throw new AiCallFailedException(AiFailureKind.INVALID_RESPONSE);

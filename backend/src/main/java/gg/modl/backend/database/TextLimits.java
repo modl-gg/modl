@@ -23,9 +23,9 @@ public final class TextLimits {
 
     public static String require(TableField<?, String> field, String value) {
         StorableText.require(value);
-        String bound = isIndexed(field) ? stripTrailingSpaces(value) : value;
-        int limit = field.getDataType().length();
-        if (exceeds(limit, bound)) {
+        String bound = bound(field, value);
+        int limit = limit(field);
+        if (exceeds(field, bound)) {
             throw new ValueTooLongException(limit);
         }
         return bound;
@@ -36,11 +36,20 @@ public final class TextLimits {
     }
 
     public static boolean canMatch(TableField<?, String> field, @Nullable String value) {
-        return value != null && StorableText.isStorable(value) && !exceeds(limit(field), value);
+        return value != null && StorableText.isStorable(value) && !exceeds(field, bound(field, value));
     }
 
-    private static boolean exceeds(int limit, String value) {
-        return limit > 0 && value.codePointCount(0, value.length()) > limit;
+    public static boolean exceeds(@Nullable CharSequence value, int maxCodePoints) {
+        return value != null && Character.codePointCount(value, 0, value.length()) > maxCodePoints;
+    }
+
+    private static boolean exceeds(TableField<?, String> field, String bound) {
+        int limit = limit(field);
+        return limit > 0 && exceeds(bound, limit);
+    }
+
+    private static String bound(TableField<?, String> field, String value) {
+        return isIndexed(field) ? stripTrailingSpaces(value) : value;
     }
 
     public static boolean isIndexed(TableField<?, String> field) {

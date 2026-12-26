@@ -14,7 +14,7 @@ public class StorageBackendSettingsStore {
 
     public StorageBackendSettingsStore(SettingsDocumentService documents, UnitOfWork unitOfWork) {
         this.document = new CachedSettingsDocument<>(SettingsType.STORAGE_BACKEND,
-            SettingsCodec.of(StorageBackendSettings.class, () -> StorageBackendSettings.DEFAULTS), documents, unitOfWork);
+            SettingsCodec.withoutDefaults(StorageBackendSettings.class, () -> StorageBackendSettings.DEFAULTS), documents, unitOfWork);
     }
 
     public StorageBackendSettings current() {

@@ -161,7 +161,7 @@ class ImportFileAcceptanceContractTest {
                 public int read(byte[] buffer, int offset, int length) throws IOException {
                     if (!cancelled) {
                         cancelled = true;
-                        kit.service().end(kit.readyServer(), jobId, ImportEnding.CANCELLED, null, null);
+                        kit.service().end(kit.readyServer(), jobId, ImportEnding.CANCELLED, null);
                     }
                     return super.read(buffer, offset, length);
                 }
@@ -177,14 +177,29 @@ class ImportFileAcceptanceContractTest {
     }
 
     @SqlContractTest
+    void aRunningUploadGoesOnOnlyWhileItsJobStillReceives(DialectTarget target) {
+        try (ImportTestKit kit = ImportTestKit.start(target, directory, new RetryInjection())) {
+            String jobId = kit.startJobIn(ImportState.RECEIVING);
+            kit.clock().advance(Duration.ofMinutes(1));
+
+            assertThat(kit.intake().keepReceiving(jobId)).isTrue();
+            assertThat(kit.job(jobId).getLastProgressAt()).isEqualTo(kit.clock().instant());
+
+            kit.service().end(kit.readyServer(), jobId, ImportEnding.CANCELLED, null);
+
+            assertThat(kit.intake().keepReceiving(jobId)).isFalse();
+        }
+    }
+
+    @SqlContractTest
     void recoveryNeverLetsAnAcceptedJobTakeAnotherFile(DialectTarget target) {
         try (ImportTestKit kit = ImportTestKit.start(target, directory, new RetryInjection())) {
             String jobId = kit.startJobIn(ImportState.UPLOADING);
             kit.receiver(kit.intake()).receive(jobId, FIRST.length, body(FIRST));
 
-            kit.recovery().prepareResume();
+            kit.recovery().recover();
             assertRefused(kit, jobId, SECOND);
-            kit.recovery().prepareResume();
+            kit.recovery().recover();
             assertRefused(kit, jobId, SECOND);
 
             assertThat(openedBodies).hasValue(1);
@@ -245,13 +260,13 @@ class ImportFileAcceptanceContractTest {
         }
 
         @Override
-        public boolean reopen(String jobId) {
-            return intake.reopen(jobId);
+        public void reopen(String jobId) {
+            intake.reopen(jobId);
         }
 
         @Override
-        public boolean refuse(String jobId, ImportEnding ending) {
-            return intake.refuse(jobId, ending);
+        public void refuse(String jobId, ImportEnding ending) {
+            intake.refuse(jobId, ending);
         }
     }
 }

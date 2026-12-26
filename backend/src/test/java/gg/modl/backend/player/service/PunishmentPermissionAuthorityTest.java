@@ -1,202 +1,178 @@
 package gg.modl.backend.player.service;
 
-import gg.modl.backend.support.TestServers;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static gg.modl.backend.player.PunishmentStore.BAN;
+import static gg.modl.backend.player.service.LifecycleHarness.PLAYER_UUID;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.player.dto.request.ReportReplyRequest;
-import gg.modl.backend.player.repository.PlayerPunishmentLock;
-import gg.modl.backend.player.repository.PlayerRepository;
-import gg.modl.backend.player.repository.PunishmentRepository;
-import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
-import gg.modl.backend.log.service.LogService;
-import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
+import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
+import gg.modl.backend.player.dto.request.ReportReplyRequest;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.PunishmentType;
-import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.service.StaffLookupCache;
+import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.dto.request.AddReplyRequest;
 import gg.modl.backend.ticket.service.TicketChange;
-import gg.modl.backend.ticket.service.TicketService;
-import gg.modl.backend.webhook.WebhookPublisher;
-import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class PunishmentPermissionAuthorityTest {
-
+    private static final PunishmentIssuer MOD = PunishmentIssuer.staff("Mod", "staff-1");
     private static final String ADMIN_EMAIL = "admin@example.com";
     private static final String STALE_SUPER_ADMIN_EMAIL = "old-owner@example.com";
     private static final String MODERATOR_EMAIL = "mod@example.com";
     private static final String MODERATOR_ROLE_ID = "moderator";
-    private static final int BAN_ORDINAL = 2;
     private static final String BAN_APPLY_PERMISSION = "punishment.apply.2";
+    private static final List<String> REPORT = List.of("PLAYER-123456");
+    private static final List<String> NO_TICKETS = List.of();
 
-    private Server server;
-    private PermissionService permissionService;
-    private StaffRepository staffRepository;
-    private StaffLookupCache staffLookupCache;
-    private PunishmentLifecycleService lifecycleService;
-
-    @BeforeEach
-    void setUp() {
-        server = TestServers.server("server", ADMIN_EMAIL);
-        server.setId("server-id");
-
-        permissionService = mock(PermissionService.class);
-        staffRepository = mock(StaffRepository.class);
-        staffLookupCache = mock(StaffLookupCache.class);
-
-        PunishmentTypeService punishmentTypeService = mock(PunishmentTypeService.class);
-        PunishmentType banType = new PunishmentType();
-        banType.setName("Manual Ban");
-        when(punishmentTypeService.getPunishmentTypeByOrdinal(server, BAN_ORDINAL)).thenReturn(Optional.of(banType));
-
-        lifecycleService = new PunishmentLifecycleService(
-            new DirectUnitOfWork(),
-            Clock.systemUTC(),
-            mock(PlayerRepository.class),
-            mock(PunishmentRepository.class),
-            mock(PlayerPunishmentLock.class),
-            mock(EvidenceFileAttachments.class),
-            mock(TicketService.class),
-            mock(PlayerStatusCalculator.class),
-            punishmentTypeService,
-            mock(PunishmentDurationCalculator.class),
-            mock(IssuerNameResolver.class),
-            permissionService,
-            new RoleAuthorization(permissionService, staffRepository, staffLookupCache),
-            mock(WebhookPublisher.class),
-            mock(PunishmentRealtimePublisher.class),
-            mock(LogService.class),
-            mock(PunishmentPromotion.class),
-            mock(MinecraftIssuerAuthorizer.class),
-            mock(AltBlockingParents.class),
-            mock(PunishmentAmendments.class)
-        );
-    }
-
-    private void givenStaff(String email, String roleId) {
-        Staff staff = Staff.builder().email(email).roleId(roleId).build();
-        when(staffLookupCache.findByEmail(server, email)).thenReturn(Optional.of(staff));
-    }
+    private final Server server = TestServers.server("server", ADMIN_EMAIL);
+    private final StaffLookupCache staffLookupCache = mock(StaffLookupCache.class);
+    private final LifecycleHarness harness = new LifecycleHarness(
+        permissions -> new RoleAuthorization(permissions, mock(StaffRepository.class), staffLookupCache));
 
     @Test
     void staleSuperAdminRoleOnANonAdminEmailGrantsNothing() {
-        givenStaff(STALE_SUPER_ADMIN_EMAIL, RoleAuthorization.SUPER_ADMIN_ROLE_ID);
-        when(permissionService.hasPermission(server, RoleAuthorization.SUPER_ADMIN_ROLE_ID, BAN_APPLY_PERMISSION))
-            .thenReturn(true);
+        givenStaff(STALE_SUPER_ADMIN_EMAIL, RoleAuthorization.SUPER_ADMIN_ROLE_ID, BAN_APPLY_PERMISSION);
 
-        assertThrows(ForbiddenException.class,
-            () -> lifecycleService.validatePunishmentPermission(server, STALE_SUPER_ADMIN_EMAIL, BAN_ORDINAL));
+        assertRefused(STALE_SUPER_ADMIN_EMAIL, NO_TICKETS, null);
     }
 
     @Test
     void serverAdministratorBypassesTypePermissions() {
-        assertDoesNotThrow(() -> lifecycleService.validatePunishmentPermission(server, ADMIN_EMAIL, BAN_ORDINAL));
+        assertIssued(ADMIN_EMAIL, NO_TICKETS, null);
     }
 
     @Test
     void staffWithTheApplyPermissionIsAllowed() {
-        givenStaff(MODERATOR_EMAIL, MODERATOR_ROLE_ID);
-        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, BAN_APPLY_PERMISSION)).thenReturn(true);
+        givenModerator(BAN_APPLY_PERMISSION);
 
-        assertDoesNotThrow(() -> lifecycleService.validatePunishmentPermission(server, MODERATOR_EMAIL, BAN_ORDINAL));
+        assertIssued(MODERATOR_EMAIL, NO_TICKETS, null);
     }
 
     @Test
     void linkingTicketsWhenIssuingNeedsTheTicketLinkPermission() {
-        givenStaff(MODERATOR_EMAIL, MODERATOR_ROLE_ID);
-        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, BAN_APPLY_PERMISSION)).thenReturn(true);
+        givenModerator(BAN_APPLY_PERMISSION, PermissionService.TICKET_CLOSE_ALL);
+        assertRefused(MODERATOR_EMAIL, REPORT, null);
 
-        assertThrows(ForbiddenException.class, () -> lifecycleService.validatePunishmentPermission(
-            server, MODERATOR_EMAIL, BAN_ORDINAL, List.of("PLAYER-123456")));
-        assertDoesNotThrow(() -> lifecycleService.validatePunishmentPermission(
-            server, MODERATOR_EMAIL, BAN_ORDINAL, List.of()));
-
-        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, PermissionService.PUNISHMENT_MODIFY_TICKETS))
-            .thenReturn(true);
-        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, PermissionService.TICKET_CLOSE_ALL)).thenReturn(true);
-
-        assertDoesNotThrow(() -> lifecycleService.validatePunishmentPermission(
-            server, MODERATOR_EMAIL, BAN_ORDINAL, List.of("PLAYER-123456")));
+        givenModerator(BAN_APPLY_PERMISSION, PermissionService.TICKET_CLOSE_ALL, PermissionService.PUNISHMENT_MODIFY_TICKETS);
+        assertIssued(MODERATOR_EMAIL, REPORT, null);
     }
 
     @Test
     void attachingAReportWhenIssuingNeedsThePermissionToCloseTickets() {
-        givenStaff(MODERATOR_EMAIL, MODERATOR_ROLE_ID);
-        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, BAN_APPLY_PERMISSION)).thenReturn(true);
-        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, PermissionService.PUNISHMENT_MODIFY_TICKETS))
-            .thenReturn(true);
+        givenModerator(BAN_APPLY_PERMISSION, PermissionService.PUNISHMENT_MODIFY_TICKETS);
 
-        assertThrows(ForbiddenException.class, () -> lifecycleService.validatePunishmentPermission(
-            server, MODERATOR_EMAIL, BAN_ORDINAL, List.of("PLAYER-123456")));
+        assertRefused(MODERATOR_EMAIL, REPORT, null);
     }
 
     @Test
     void replyingToTheReportWhenIssuingNeedsThePermissionToReply() {
-        givenStaff(MODERATOR_EMAIL, MODERATOR_ROLE_ID);
-        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, BAN_APPLY_PERMISSION)).thenReturn(true);
-        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, PermissionService.PUNISHMENT_MODIFY_TICKETS))
-            .thenReturn(true);
-        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, PermissionService.TICKET_CLOSE_ALL)).thenReturn(true);
-        ReportReplyRequest reply = new ReportReplyRequest("PLAYER-123456",
+        ReportReplyRequest reply = new ReportReplyRequest(REPORT.getFirst(),
             new AddReplyRequest("Mod", "We accepted your report.", null, "Accept"));
+        givenModerator(BAN_APPLY_PERMISSION, PermissionService.PUNISHMENT_MODIFY_TICKETS, PermissionService.TICKET_CLOSE_ALL);
+        assertRefused(MODERATOR_EMAIL, REPORT, reply);
 
-        assertThrows(ForbiddenException.class, () -> lifecycleService.validatePunishmentPermission(
-            server, MODERATOR_EMAIL, BAN_ORDINAL, List.of("PLAYER-123456"), reply));
-
-        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, TicketChange.REPLY.permission())).thenReturn(true);
-
-        assertDoesNotThrow(() -> lifecycleService.validatePunishmentPermission(
-            server, MODERATOR_EMAIL, BAN_ORDINAL, List.of("PLAYER-123456"), reply));
+        givenModerator(BAN_APPLY_PERMISSION, PermissionService.PUNISHMENT_MODIFY_TICKETS, PermissionService.TICKET_CLOSE_ALL,
+            TicketChange.REPLY.permission());
+        assertIssued(MODERATOR_EMAIL, REPORT, reply);
     }
 
     @Test
     void theServerAdministratorLinksTicketsWithoutTheTicketLinkPermission() {
-        assertDoesNotThrow(() -> lifecycleService.validatePunishmentPermission(
-            server, ADMIN_EMAIL, BAN_ORDINAL, List.of("PLAYER-123456")));
+        assertIssued(ADMIN_EMAIL, REPORT, null);
     }
 
     @Test
     void staffWithoutTheApplyPermissionIsRejected() {
-        givenStaff(MODERATOR_EMAIL, MODERATOR_ROLE_ID);
-        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, BAN_APPLY_PERMISSION)).thenReturn(false);
+        givenModerator();
 
-        assertThrows(ForbiddenException.class,
-            () -> lifecycleService.validatePunishmentPermission(server, MODERATOR_EMAIL, BAN_ORDINAL));
+        assertRefused(MODERATOR_EMAIL, NO_TICKETS, null);
     }
 
     @Test
     void anEmailWithNoStaffRecordIsRejected() {
         when(staffLookupCache.findByEmail(server, "ghost@example.com")).thenReturn(Optional.empty());
 
-        assertThrows(ForbiddenException.class,
-            () -> lifecycleService.validatePunishmentPermission(server, "ghost@example.com", BAN_ORDINAL));
+        assertRefused("ghost@example.com", NO_TICKETS, null);
     }
 
     @Test
     void anUnauthenticatedCallerIsRejected() {
-        assertThrows(ForbiddenException.class,
-            () -> lifecycleService.validatePunishmentPermission(server, null, BAN_ORDINAL));
-        assertThrows(ForbiddenException.class,
-            () -> lifecycleService.validatePunishmentPermission(server, "  ", BAN_ORDINAL));
+        assertRefused(null, NO_TICKETS, null);
+        assertRefused("  ", NO_TICKETS, null);
     }
 
     @Test
     void theApplyPermissionFollowsTheTypeOrdinalNotItsName() {
-        givenStaff(MODERATOR_EMAIL, MODERATOR_ROLE_ID);
-        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, "punishment.apply.manual-ban")).thenReturn(true);
+        givenModerator("punishment.apply.manual-ban");
 
-        assertThrows(ForbiddenException.class,
-            () -> lifecycleService.validatePunishmentPermission(server, MODERATOR_EMAIL, BAN_ORDINAL));
+        assertRefused(MODERATOR_EMAIL, NO_TICKETS, null);
+    }
+
+    @Test
+    void anUnknownTypeIsInvalidRatherThanForbidden() {
+        givenModerator(BAN_APPLY_PERMISSION);
+
+        assertThatThrownBy(() -> harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MODERATOR_EMAIL, MOD,
+            request(999, NO_TICKETS), null)).isInstanceOf(ValidationException.class);
+        verifyNoInteractions(harness.players);
+    }
+
+    @Test
+    void anAppliedSuggestionNeedsOnlyThePermissionOfItsType() {
+        givenModerator();
+        assertThatThrownBy(() -> harness.lifecycle.createSuggestedPunishment(server, PLAYER_UUID, MODERATOR_EMAIL,
+            request(BAN, REPORT))).isInstanceOf(ForbiddenException.class);
+        verifyNoInteractions(harness.players, harness.webhooks, harness.logs);
+
+        givenModerator(BAN_APPLY_PERMISSION);
+        harness.lifecycle.createSuggestedPunishment(server, PLAYER_UUID, MODERATOR_EMAIL, request(BAN, REPORT));
+
+        assertThat(harness.inserted().getAttachedTicketIds()).isEqualTo(REPORT);
+    }
+
+    private void assertRefused(@Nullable String email, List<String> ticketIds, @Nullable ReportReplyRequest reply) {
+        assertThatThrownBy(() -> issue(email, ticketIds, reply)).isInstanceOf(ForbiddenException.class);
+        verifyNoInteractions(harness.players, harness.tickets, harness.webhooks, harness.logs);
+    }
+
+    private void assertIssued(String email, List<String> ticketIds, @Nullable ReportReplyRequest reply) {
+        assertThat(issue(email, ticketIds, reply)).isEqualTo(harness.inserted().getId());
+    }
+
+    private String issue(@Nullable String email, List<String> ticketIds, @Nullable ReportReplyRequest reply) {
+        return harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, email, MOD, request(BAN, ticketIds), reply);
+    }
+
+    private void givenModerator(String... permissions) {
+        givenStaff(MODERATOR_EMAIL, MODERATOR_ROLE_ID, permissions);
+    }
+
+    private void givenStaff(String email, String roleId, String... permissions) {
+        Staff staff = Staff.builder().email(email).roleId(roleId).build();
+        when(staffLookupCache.findByEmail(server, email)).thenReturn(Optional.of(staff));
+        Set<String> held = Set.of(permissions);
+        when(harness.permissions.hasPermission(eq(server), eq(roleId), anyString()))
+            .thenAnswer(call -> held.contains(call.<String>getArgument(2)));
+    }
+
+    private static CreatePunishmentRequest request(int ordinal, List<String> ticketIds) {
+        return new CreatePunishmentRequest(null, null, PunishmentIssuerKind.UNKNOWN, ordinal, null, null, ticketIds, null, null,
+            null, "Cheating", null);
     }
 }

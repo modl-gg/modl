@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 
 import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.List;
 import javax.sql.DataSource;
@@ -58,7 +59,8 @@ class JooqConfigurationTest {
             .withBean(DataSource.class, () -> mock(DataSource.class))
             .withBean(DatabaseDialect.class, () -> dialect)
             .withBean(RunningStatements.class, RunningStatements::new)
-            .withBean(OperatorNotice.class, OperatorNotice::new);
+            .withBean(OperatorNotice.class, OperatorNotice::new)
+            .withBean(Clock.class, Clock::systemUTC);
     }
 
     private static List<Class<? extends ExecuteListener>> listenerTypes(DSLContext dsl) {

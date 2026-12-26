@@ -15,6 +15,12 @@ public record LiveScreenPolicy(Map<String, Double> thresholds, int windowSeconds
         windowSeconds = Math.max(MIN_WINDOW_SECONDS, Math.min(MAX_WINDOW_SECONDS, windowSeconds));
     }
 
+    LiveScreenPolicy changedBy(LiveScreenPolicy change) {
+        Map<String, Double> merged = new TreeMap<>(thresholds);
+        merged.putAll(change.thresholds());
+        return new LiveScreenPolicy(merged, change.windowSeconds());
+    }
+
     public double thresholdFor(String category) {
         Double configured = thresholds.get(category);
         return configured == null ? DEFAULT_THRESHOLD : configured;

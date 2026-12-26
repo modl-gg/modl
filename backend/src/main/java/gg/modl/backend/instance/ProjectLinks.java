@@ -8,4 +8,8 @@ public final class ProjectLinks {
 
     private ProjectLinks() {
     }
+
+    public static String releasePage(String version) {
+        return RELEASES + "/tag/v" + version;
+    }
 }

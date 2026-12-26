@@ -19,6 +19,7 @@ import gg.modl.backend.storage.repository.StorageReservationRepository;
 import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.storage.service.StorageMetadataService;
 import gg.modl.backend.storage.service.StoredObjectDeletionListener;
+import gg.modl.backend.storage.service.UploadAttachments;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlTestDatabase;
@@ -40,6 +41,7 @@ public final class StorageContractFixture implements AutoCloseable {
     private final ObjectStorage objectStorage = mock(ObjectStorage.class);
     private final StoredObjectDeletionListener listener = mock(StoredObjectDeletionListener.class);
     private final Server server = TestServers.server("server", "admin@example.com");
+    private final UploadAttachments attachments;
     private final StorageMetadataService metadata;
     private final StorageDeletionService deletion;
 
@@ -49,7 +51,9 @@ public final class StorageContractFixture implements AutoCloseable {
             database.insertIfAbsent());
         this.reservations = new JooqStorageReservationRepository(database.dsl(), database.unitOfWork());
         this.total = new ConfirmedStorageTotal(files);
-        this.metadata = new StorageMetadataService(files, reservations, total, database.unitOfWork(), database.clock(), UNATTACHED_TTL);
+        this.attachments = new UploadAttachments(files, new UnattachedUploadProperties(UNATTACHED_TTL), database.clock());
+        this.metadata = new StorageMetadataService(files, reservations, total, database.unitOfWork(), database.clock(),
+            attachments);
         this.deletion = new StorageDeletionService(files, reservations, objectStorage, total, database.unitOfWork(), database.clock(),
             List.of(listener));
         when(objectStorage.deleteAll(anyCollection())).thenReturn(Set.of());
@@ -91,6 +95,10 @@ public final class StorageContractFixture implements AutoCloseable {
 
     public Server server() {
         return server;
+    }
+
+    public UploadAttachments attachments() {
+        return attachments;
     }
 
     public StorageMetadataService metadata() {

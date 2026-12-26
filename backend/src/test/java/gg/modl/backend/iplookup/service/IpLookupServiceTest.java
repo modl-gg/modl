@@ -85,11 +85,12 @@ class IpLookupServiceTest {
     }
 
     @Test
-    void privateAddressesNeverLeaveTheServer() throws IOException {
+    void privateAddressesNeverLeaveTheServer() throws IOException, InterruptedException {
         when(settings.current()).thenReturn(VPNAPI_ACTIVE);
 
         service.refreshWhenStale("192.168.1.4", Optional.empty());
         service.refreshWhenStale("127.0.0.1", Optional.empty());
+        service.destroy();
 
         verify(transport, never()).exchange(any());
         assertThat(service.known("10.0.0.1")).isEmpty();
@@ -261,6 +262,25 @@ class IpLookupServiceTest {
         service.lookUp("198.51.100.20", KEYLESS_ACCESS);
 
         verify(transport, times(1)).exchange(any());
+        verify(operatorNotice, times(1)).publish(anyString(), any(Object[].class));
+    }
+
+    @Test
+    void aLateAnswerKeepsThePauseAnotherLookupStarted() throws IOException {
+        when(settings.current()).thenReturn(KEYLESS_ACTIVE);
+        when(transport.exchange(any()))
+            .thenAnswer(slow -> {
+                service.lookUp("198.51.100.20", KEYLESS_ACCESS);
+                return new IpLookupResponse(200, KEYLESS_CLEAN_BODY);
+            })
+            .thenReturn(new IpLookupResponse(200, KEYLESS_EXHAUSTED_BODY));
+
+        service.lookUp(ADDRESS, KEYLESS_ACCESS);
+        service.lookUp("198.51.100.21", KEYLESS_ACCESS);
+
+        assertThat(backoff.allows(KEYLESS_ACCESS)).isFalse();
+        verify(repository).save(any());
+        verify(transport, times(2)).exchange(any());
         verify(operatorNotice, times(1)).publish(anyString(), any(Object[].class));
     }
 

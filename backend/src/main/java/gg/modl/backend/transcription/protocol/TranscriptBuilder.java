@@ -2,6 +2,7 @@ package gg.modl.backend.transcription.protocol;
 
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.protocol.AiCallFailedException;
+import gg.modl.backend.content.CappedText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -11,6 +12,7 @@ import tools.jackson.databind.JsonNode;
 final class TranscriptBuilder {
     private final long durationMs;
     private final List<TranscriptSegments.Segment> segments = new ArrayList<>();
+    private boolean segmented = true;
 
     TranscriptBuilder(long durationMs) {
         this.durationMs = durationMs;
@@ -31,13 +33,12 @@ final class TranscriptBuilder {
         long limit = durationMs + 1_000;
         long start = clamp(Math.round(startSeconds * 1000), limit);
         long end = Math.max(start, clamp(Math.round(endSeconds * 1000), limit));
-        String bounded = cleaned.length() > TranscriptSegments.MAX_SEGMENT_CHARS
-            ? cleaned.substring(0, TranscriptSegments.MAX_SEGMENT_CHARS) : cleaned;
-        segments.add(new TranscriptSegments.Segment(start, end, bounded, scores));
+        segments.add(new TranscriptSegments.Segment(start, end, CappedText.of(cleaned, TranscriptSegments.MAX_SEGMENT_CHARS), scores));
         return this;
     }
 
     TranscriptBuilder whole(@Nullable String text) throws AiCallFailedException {
+        segmented = false;
         return add(0, durationMs / 1000.0, text, TranscriptSegments.Scores.NONE);
     }
 
@@ -46,7 +47,7 @@ final class TranscriptBuilder {
     }
 
     TranscriptSegments build(@Nullable String language) {
-        return new TranscriptSegments(segments, language(language));
+        return new TranscriptSegments(segments, language(language), segmented);
     }
 
     static double seconds(JsonNode node) {

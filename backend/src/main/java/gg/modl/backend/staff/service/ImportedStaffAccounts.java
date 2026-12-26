@@ -37,7 +37,6 @@ public class ImportedStaffAccounts {
             }
             owner.setLanguage(archived.getLanguage());
             owner.setDateFormat(archived.getDateFormat());
-            owner.setTicketSubscriptionSettings(archived.getTicketSubscriptionSettings());
             owner.setCreatedAt(archived.getCreatedAt());
             owner.setLastSeen(archived.getLastSeen());
         }
@@ -46,7 +45,7 @@ public class ImportedStaffAccounts {
 
     public StaffInsertOutcome insertRestored(Staff staff) {
         String archived = Objects.requireNonNullElse(staff.getUsername(), "").strip();
-        String base = StaffUsernames.isAcceptable(archived) ? archived : StaffUsernames.fromEmail(staff.getEmail());
+        String base = StaffUsernames.isAcceptable(archived) ? archived : StaffUsernames.NEUTRAL;
         return StaffUsernames.insertWithFreeUsername(staffRepository, staff, base, UsernameHolder.STAFF);
     }
 }

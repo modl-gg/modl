@@ -19,7 +19,7 @@ public final class UpdateWayBack {
         }
         boolean restores = action instanceof RollBack rollBack && rollBack.restore();
         ReleaseVersion previous = pending.from();
-        if (pending.kind().supervised() && profile.supervisesStarts()) {
+        if (profile.returnsByItself(pending)) {
             return restores
                 ? "modl returns to " + previous + " on its own and restores the database from the pre-update backup."
                 : "modl returns to " + previous + " on its own; the database was not changed.";

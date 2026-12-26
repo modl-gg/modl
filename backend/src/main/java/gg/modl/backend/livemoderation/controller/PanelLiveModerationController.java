@@ -11,6 +11,7 @@ import gg.modl.backend.livemoderation.settings.LiveModerationSettingsService;
 import gg.modl.backend.livemoderation.settings.LiveRulesProtos;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.settings.controller.AcknowledgementProtoMapper;
+import gg.modl.backend.settings.controller.ChangesNoSettings;
 import gg.modl.backend.settings.data.SettingsFieldGroup;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.proto.modl.v1.LiveModerationHealthResponse;
@@ -58,6 +59,7 @@ public class PanelLiveModerationController {
     }
 
     @PostMapping("/test")
+    @ChangesNoSettings
     @RequiresPanelPermission(PermissionService.ADMIN_SETTINGS_MODIFY)
     public LiveRuleTestResponse test(@RequestBody LiveRuleTestRequest body) {
         return LiveModerationReportMapper.toProto(tester.test(body.getText(),
@@ -88,7 +90,6 @@ public class PanelLiveModerationController {
 
     private LiveModerationSettingsEnvelope envelope(VersionedSettings<LiveModerationSettings> versioned) {
         return LiveModerationProtoMapper.toEnvelope(versioned, settingsService.rulesRevision(versioned.data()),
-            settingsService.fingerprint(versioned.data()),
             new LiveModerationProtoMapper.ModelReadiness(settingsService.screeningKind(),
                 settingsService.screeningAcknowledgementMissing(), settingsService.escalationReady()),
             new LiveModerationProtoMapper.VoiceReadiness(settingsService.voiceTranscriptionReady(), settingsService.voiceEveryoneAllowed(),

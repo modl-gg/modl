@@ -44,42 +44,19 @@ class NightlyBackupScheduleTest {
     }
 
     @Test
-    void aTickDelayedPastTheNextHourStillCountsTheHourItCrossed() {
-        Instant previous = local("2026-06-15T03:00", BERLIN);
-        Instant late = local("2026-06-15T05:10", BERLIN);
-
-        assertThat(NightlyBackupSchedule.dueBetween(previous, late, 4, BERLIN)).isTrue();
-    }
-
-    @Test
-    void aWindowThatEndsBeforeTheHourIsNotDue() {
-        Instant previous = local("2026-06-15T02:00", BERLIN);
-        Instant before = local("2026-06-15T03:59", BERLIN);
-
-        assertThat(NightlyBackupSchedule.dueBetween(previous, before, 4, BERLIN)).isFalse();
-    }
-
-    @Test
-    void theHourAtTheStartOfTheWindowBelongsToTheWindowBefore() {
-        Instant atTheHour = local("2026-06-15T04:00", BERLIN);
-
-        assertThat(NightlyBackupSchedule.dueBetween(atTheHour, atTheHour.plus(TICK), 4, BERLIN)).isFalse();
-        assertThat(NightlyBackupSchedule.dueBetween(atTheHour.minus(TICK), atTheHour, 4, BERLIN)).isTrue();
-    }
-
-    @Test
-    void anEmptyOrBackwardWindowIsNeverDue() {
-        Instant atTheHour = local("2026-06-15T04:00", BERLIN);
-
-        assertThat(NightlyBackupSchedule.dueBetween(atTheHour, atTheHour, 4, BERLIN)).isFalse();
-        assertThat(NightlyBackupSchedule.dueBetween(atTheHour, atTheHour.minus(TICK), 4, BERLIN)).isFalse();
+    void theLatestDueTimeIsTodaysFromTheHourOnAndYesterdaysBeforeIt() {
+        assertThat(NightlyBackupSchedule.latestDue(local("2026-06-15T03:59", BERLIN), 4, BERLIN)).isEqualTo(local("2026-06-14T04:00", BERLIN));
+        assertThat(NightlyBackupSchedule.latestDue(local("2026-06-15T04:00", BERLIN), 4, BERLIN)).isEqualTo(local("2026-06-15T04:00", BERLIN));
+        assertThat(NightlyBackupSchedule.latestDue(local("2026-06-15T23:10", BERLIN), 4, BERLIN)).isEqualTo(local("2026-06-15T04:00", BERLIN));
     }
 
     private static List<Instant> dueTicks(Instant from, Instant to, int hour, ZoneId zone) {
         List<Instant> due = new ArrayList<>();
+        Instant lastBackup = from;
         for (Instant tick = from.plus(TICK); !tick.isAfter(to); tick = tick.plus(TICK)) {
-            if (NightlyBackupSchedule.dueBetween(tick.minus(TICK), tick, hour, zone)) {
+            if (NightlyBackupSchedule.latestDue(tick, hour, zone).isAfter(lastBackup)) {
                 due.add(tick);
+                lastBackup = tick;
             }
         }
         return due;

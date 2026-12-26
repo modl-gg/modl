@@ -31,16 +31,16 @@ public class TicketPublicLinks {
 
     private static boolean hasPublicLink(Ticket ticket) {
         String accessKey = ticket.getPublicAccessKey();
-        return ticket.getId() != null && accessKey != null && !accessKey.isEmpty() && !ticket.filedWithoutPlayer();
+        return ticket.getId() != null && accessKey != null && !accessKey.isEmpty() && PlayerTicketVisibility.linkable(ticket);
     }
 
     @Nullable
-    public String replay(Ticket ticket, List<TicketMediaView> attached) {
+    public String replay(List<TicketMediaView> attached) {
         return attached.stream()
             .filter(media -> media.kind() == MediaKind.REPLAY && media.status().attachable())
             .findFirst()
             .map(media -> publicUrls.replay(media.id()))
-            .orElse(ticket.getReplayUrl());
+            .orElse(null);
     }
 
     public Map<String, String> replays(Collection<Ticket> tickets) {
@@ -48,7 +48,7 @@ public class TicketPublicLinks {
             EnumSet.of(MediaKind.REPLAY));
         Map<String, String> links = new HashMap<>();
         for (Ticket ticket : tickets) {
-            String link = replay(ticket, attached.getOrDefault(ticket.getId(), List.of()));
+            String link = replay(attached.getOrDefault(ticket.getId(), List.of()));
             if (link != null) {
                 links.put(ticket.getId(), link);
             }

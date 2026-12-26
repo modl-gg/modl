@@ -1,6 +1,7 @@
 package gg.modl.backend.player.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -10,6 +11,7 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.UsernameEntry;
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentData;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
@@ -31,6 +33,7 @@ import gg.modl.backend.settings.data.VoiceScope;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.repository.StaffRepository;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.SimplePunishment;
 import gg.modl.proto.modl.v1.SyncMuteChannels;
@@ -124,20 +127,22 @@ class VoiceMuteDeliveryTest {
 
         SyncInForceView inForce = sync(List.of(voice, chat));
 
-        assertThat(inForce.mute()).isNotNull().extracting(SimplePunishmentView::id).isEqualTo("CHAT0001");
-        assertThat(inForce.voiceMute()).isNotNull().extracting(SimplePunishmentView::id).isEqualTo("VOICE001");
+        assertThat(inForce.mutes())
+            .extracting(SimplePunishmentView::id, SimplePunishmentView::channels)
+            .containsExactly(tuple("CHAT0001", new MuteChannels(true, false)), tuple("VOICE001", new MuteChannels(false, true)));
     }
 
     @Test
-    void syncFallsBackToTheVoiceMuteForOlderPlugins() {
+    void syncReportsAVoiceOnlyMuteWithoutTheChatChannel() {
         givenTypes();
         Punishment voice = mute("VOICE001", VOICE_TYPE, 60);
 
         SyncInForceView inForce = sync(List.of(voice));
 
-        assertThat(inForce.mute()).isNotNull().extracting(SimplePunishmentView::id).isEqualTo("VOICE001");
-        assertThat(SimplePunishmentProto.of(inForce.mute()).getMutesChat()).isFalse();
-        assertThat(inForce.voiceMute()).isNotNull().extracting(SimplePunishmentView::id).isEqualTo("VOICE001");
+        assertThat(inForce.mutes())
+            .extracting(SimplePunishmentView::id, SimplePunishmentView::channels)
+            .containsExactly(tuple("VOICE001", new MuteChannels(false, true)));
+        assertThat(SimplePunishmentProto.of(inForce.mutes().getFirst()).getMutesChat()).isFalse();
     }
 
     @Test
@@ -216,11 +221,11 @@ class VoiceMuteDeliveryTest {
             .usernames(new ArrayList<>(List.of(new UsernameEntry("Steve", NOW)))).build();
         when(players.findByMinecraftUuids(any())).thenReturn(List.of(player));
         when(punishments.findSyncRelevant(any(), any(), any())).thenReturn(Map.of(PLAYER_ID, enforced));
-        MinecraftSyncService service = new MinecraftSyncService(new DirectUnitOfWork(), clock, players, punishments,
-            mock(StaffRepository.class), calculator, types, mock(PunishmentLifecycleService.class),
+        MinecraftSyncService service = new MinecraftSyncService(new ImmediateUnitOfWork(), clock, players, punishments,
+            mock(StaffRepository.class), calculator, types, mock(PunishmentPromotion.class),
             mock(IssuerNameResolver.class), mock(SyncStaffEventService.class), mock(SyncActiveStaffService.class),
             mock(PublicUrls.class), new PlayerNotificationLinks(mock(PublicUrls.class)),
-            new PlayerPresence(new DirectUnitOfWork(), players, mock(RealtimeEventPublisher.class)),
+            new PlayerPresence(new ImmediateUnitOfWork(), players, mock(RealtimeEventPublisher.class)),
             TestMuteChannelRules.enforcing(calculator));
         SyncResult result = service.sync(server, NOW.minusSeconds(5).toString(),
             List.of(new OnlinePlayerInput(PLAYER.toString(), "Steve", null)), "lobby");

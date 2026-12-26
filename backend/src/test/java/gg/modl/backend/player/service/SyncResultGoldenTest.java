@@ -12,23 +12,25 @@ import gg.modl.backend.player.dto.response.SyncInForceView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.dto.response.SyncResult;
 import gg.modl.backend.support.ApplicationJson;
+import gg.modl.proto.modl.v1.SyncPunishmentOutcome;
+import gg.modl.proto.modl.v1.SyncPunishmentWithModifications;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class SyncResultGoldenTest {
-
-
     @Test
-    void syncResultWithOptionalSectionsIsTreeIdenticalToLegacyMap() throws Exception {
+    void aFullSyncAnswerHasTheReleasedJson() throws Exception {
         SimplePunishmentView punishment = new SimplePunishmentView(
             "punishment-1", "Ban", "BAN", 2, 2, true, 1_800_000_000_000L,
             "Rule violation", "Mod", 1_600_000_000_000L, "You are banned",
-            List.of(new SimplePunishmentView.Modification("MANUAL_PARDON", 1_650_000_000_000L, 3_600_000L, "Admin")), false, MuteChannels.NONE);
+            List.of(new SimplePunishmentView.Modification("MANUAL_PARDON", 1_650_000_000_000L, 3_600_000L, "Admin")), false, MuteChannels.NONE, false);
 
         Map<String, Object> staffNotification = new LinkedHashMap<>();
         staffNotification.put("id", "ticket_1");
@@ -65,51 +67,51 @@ class SyncResultGoldenTest {
             1_700_000_000_000L,
             1_700_000_001_000L,
             List.of(new Staff2faVerificationView("staff-uuid", "203.0.113.7")),
-            "https://panel.example.com", List.of(new SyncInForceView("uuid-1", "Byteful", punishment, null, null, List.of()))));
+            "https://panel.example.com", List.of(new SyncInForceView("uuid-1", "Byteful", punishment, List.of()))));
 
-        Map<String, Object> legacyData = new LinkedHashMap<>();
-        legacyData.put("pendingPunishments", List.of(Map.of("minecraftUuid", "uuid-1", "username", "Byteful", "punishment", punishment)));
-        legacyData.put("recentlyModifiedPunishments", List.of());
-        legacyData.put("playerNotifications", List.of(playerNotification));
-        legacyData.put("staffNotifications", List.of(staffNotification));
-        legacyData.put("activeStaffMembers", List.of(activeStaff));
-        legacyData.put("staffPermissionsUpdatedAt", 1_700_000_000_000L);
-        legacyData.put("punishmentTypesUpdatedAt", 1_700_000_001_000L);
-        legacyData.put("staff2faVerifications", List.of(Map.of("minecraftUuid", "staff-uuid", "ip", "203.0.113.7")));
-        legacyData.put("panelUrl", "https://panel.example.com");
-        legacyData.put("inForce", List.of(Map.of("minecraftUuid", "uuid-1", "username", "Byteful", "ban", punishment)));
-        Map<String, Object> legacy = Map.of("timestamp", "2026-01-01T00:00:00Z", "data", legacyData);
+        Map<String, Object> expectedData = new LinkedHashMap<>();
+        expectedData.put("pendingPunishments", List.of(Map.of("minecraftUuid", "uuid-1", "username", "Byteful", "punishment", punishment)));
+        expectedData.put("recentlyModifiedPunishments", List.of());
+        expectedData.put("playerNotifications", List.of(playerNotification));
+        expectedData.put("staffNotifications", List.of(staffNotification));
+        expectedData.put("activeStaffMembers", List.of(activeStaff));
+        expectedData.put("staffPermissionsUpdatedAt", 1_700_000_000_000L);
+        expectedData.put("punishmentTypesUpdatedAt", 1_700_000_001_000L);
+        expectedData.put("staff2faVerifications", List.of(Map.of("minecraftUuid", "staff-uuid", "ip", "203.0.113.7")));
+        expectedData.put("panelUrl", "https://panel.example.com");
+        expectedData.put("inForce", List.of(Map.of("minecraftUuid", "uuid-1", "username", "Byteful", "ban", punishment, "mutes", List.of())));
+        Map<String, Object> expected = Map.of("timestamp", "2026-01-01T00:00:00Z", "data", expectedData);
 
-        assertEquals(ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(legacy)), ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(view)));
+        assertEquals(ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(expected)), ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(view)));
     }
 
     @Test
-    void syncResultWithAbsentOptionalSectionsOmitsThoseKeys() throws Exception {
+    void anAnswerWithoutTheOptionalSectionsLeavesTheirKeysOut() throws Exception {
         SyncResult view = new SyncResult("2026-01-01T00:00:00Z", new SyncDataView(
             List.of(), List.of(), List.of(), List.of(), List.of(),
             null, null, null, "https://panel.example.com", List.of()));
 
-        Map<String, Object> legacyData = new LinkedHashMap<>();
-        legacyData.put("pendingPunishments", List.of());
-        legacyData.put("recentlyModifiedPunishments", List.of());
-        legacyData.put("playerNotifications", List.of());
-        legacyData.put("staffNotifications", List.of());
-        legacyData.put("activeStaffMembers", List.of());
-        legacyData.put("panelUrl", "https://panel.example.com");
-        legacyData.put("inForce", List.of());
-        Map<String, Object> legacy = Map.of("timestamp", "2026-01-01T00:00:00Z", "data", legacyData);
+        Map<String, Object> expectedData = new LinkedHashMap<>();
+        expectedData.put("pendingPunishments", List.of());
+        expectedData.put("recentlyModifiedPunishments", List.of());
+        expectedData.put("playerNotifications", List.of());
+        expectedData.put("staffNotifications", List.of());
+        expectedData.put("activeStaffMembers", List.of());
+        expectedData.put("panelUrl", "https://panel.example.com");
+        expectedData.put("inForce", List.of());
+        Map<String, Object> expected = Map.of("timestamp", "2026-01-01T00:00:00Z", "data", expectedData);
 
-        assertEquals(ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(legacy)), ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(view)));
+        assertEquals(ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(expected)), ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(view)));
     }
 
     @Test
-    void theInForceSnapshotCarriesEachMuteSlotAndEveryMuteWithExplicitChannels() {
+    void theInForceEntryCarriesEveryMuteOnceWithExplicitChannels() {
         SimplePunishmentView chat = mute("CHAT0001", new MuteChannels(true, false));
         SimplePunishmentView voice = mute("VOICE001", new MuteChannels(false, true));
         SyncDataView data = new SyncDataView(List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null,
             "https://panel.example.com", List.of(
-                new SyncInForceView("uuid-1", "Byteful", null, chat, voice, List.of(chat, voice)),
-                new SyncInForceView("uuid-2", "Steve", null, voice, voice, List.of(voice))));
+                new SyncInForceView("uuid-1", "Byteful", null, List.of(chat, voice)),
+                new SyncInForceView("uuid-2", "Steve", null, List.of(voice))));
 
         String wire = TextFormat.printer().printToString(new SyncProtoFactory().toSyncData(data).toBuilder()
             .clearPanelUrl().build());
@@ -118,12 +120,6 @@ class SyncResultGoldenTest {
             in_force {
               minecraft_uuid: "uuid-1"
               username: "Byteful"
-              mute {
-            %s
-              }
-              voice_mute {
-            %s
-              }
               mutes {
             %s
               }
@@ -134,25 +130,52 @@ class SyncResultGoldenTest {
             in_force {
               minecraft_uuid: "uuid-2"
               username: "Steve"
-              mute {
-            %s
-              }
-              voice_mute {
-            %s
-              }
               mutes {
             %s
               }
             }
             """.formatted(muteFields("CHAT0001", true, false), muteFields("VOICE001", false, true),
-            muteFields("CHAT0001", true, false), muteFields("VOICE001", false, true),
-            muteFields("VOICE001", false, true), muteFields("VOICE001", false, true),
             muteFields("VOICE001", false, true)), wire);
+    }
+
+    @Test
+    void aChangedPunishmentCarriesItsOutcome() {
+        assertEquals("""
+            minecraft_uuid: "uuid-1"
+            username: "Byteful"
+            punishment {
+              id: "SHORTER1"
+              modifications {
+                type: "MANUAL_DURATION_CHANGE"
+                timestamp: 1650000000000
+                effective_duration: 3600000
+              }
+              outcome {
+                expiration: 1800000000000
+              }
+            }
+            """, TextFormat.printer().printToString(
+                new SyncProtoFactory().toModifiedPunishment(changed("SHORTER1", 1_800_000_000_000L, false))));
+        assertEquals(SyncPunishmentOutcome.getDefaultInstance(), outcomeOf(changed("PERMANENT", null, false)));
+        assertEquals(SyncPunishmentOutcome.newBuilder().setEnded(true).build(), outcomeOf(changed("PARDONED", null, true)));
+    }
+
+    private static SyncPunishmentOutcome outcomeOf(SyncPunishmentEntry entry) {
+        SyncPunishmentWithModifications punishment = new SyncProtoFactory().toModifiedPunishment(entry).getPunishment();
+        assertTrue(punishment.hasOutcome());
+        return punishment.getOutcome();
+    }
+
+    private static SyncPunishmentEntry changed(String id, @Nullable Long expiration, boolean ended) {
+        return new SyncPunishmentEntry("uuid-1", "Byteful", new SimplePunishmentView(id, "Ban", "BAN", 2, 2, true, expiration,
+            "Rule violation", "Mod", 1_600_000_000_000L, null,
+            List.of(new SimplePunishmentView.Modification("MANUAL_DURATION_CHANGE", 1_650_000_000_000L, 3_600_000L, "Admin")),
+            false, MuteChannels.NONE, ended));
     }
 
     private static SimplePunishmentView mute(String id, MuteChannels channels) {
         return new SimplePunishmentView(id, "Manual Mute", "MUTE", 1, 1, true, 1_800_000_000_000L, "Spam", "Mod",
-            1_600_000_000_000L, null, List.of(), false, channels);
+            1_600_000_000_000L, null, List.of(), false, channels, false);
     }
 
     private static String muteFields(String id, boolean chat, boolean voice) {

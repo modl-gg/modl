@@ -29,7 +29,6 @@ import gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest;
 import gg.modl.proto.modl.v1.UpdateWebhookSettingsRequest;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -70,8 +69,7 @@ class PanelSettingsProtoMapperTest {
     }
 
     @Test
-    @SuppressWarnings("deprecation")
-    void thePublicSettingsCarryTheTicketFormsTypedAndInTheLegacyStruct() {
+    void thePublicSettingsCarryTheTicketForms() {
         TicketFormSettings forms = TicketFormSettings.builder()
             .bug(TicketFormSettings.TicketForm.builder().requireEmail(true)
                 .fields(List.of(TicketFormSettings.FormField.builder().id("steps").type("textarea").label("Steps").build()))
@@ -80,14 +78,11 @@ class PanelSettingsProtoMapperTest {
         GeneralSettings general = GeneralSettings.builder().serverDisplayName("Block Party").defaultLanguage("de").build();
 
         gg.modl.proto.modl.v1.PublicSettingsResponse response = PanelSettingsProtoMapper.toPublicSettingsResponse(
-            general, forms, Map.of("bug", Map.of("requireEmail", true)), true).build();
+            general, forms, true).build();
 
         assertThat(response.getTicketFormSettings()).isEqualTo(PanelSettingsProtoMapper.toTicketFormSettings(forms));
         assertThat(response.getTicketFormSettings().getBug().getFields(0).getId()).isEqualTo("steps");
         assertThat(response.getTicketFormSettings().hasSupport()).isFalse();
-        assertThat(response.getTicketForms().getFieldsOrThrow("bug").getStructValue().getFieldsOrThrow("requireEmail")
-            .getBoolValue()).isTrue();
-        assertThat(response.getServerExists()).isTrue();
         assertThat(response.getServerDisplayName()).isEqualTo("Block Party");
         assertThat(response.getEmailDelivery()).isTrue();
     }
@@ -177,7 +172,6 @@ class PanelSettingsProtoMapperTest {
     }
 
     @Test
-    @SuppressWarnings("deprecation")
     void anAiModerationUpdateReplacesTheConfigsOnlyWhenTheyAreSent() {
         AIPunishmentConfigRequest config = AIPunishmentConfigRequest.newBuilder().setId("6").setName("Chat Abuse")
             .setAiDescription("insults").setEnabled(true).build();
@@ -190,8 +184,5 @@ class PanelSettingsProtoMapperTest {
         assertThat(PanelSettingsProtoMapper.fromUpdateAIModerationSettingsRequest(
             UpdateAIModerationSettingsRequest.newBuilder().setAiPunishmentConfigsUpdate(
                 AIPunishmentConfigsUpdate.newBuilder().putConfigs("6", config)).build()).aiPunishmentConfigs()).containsOnlyKeys("6");
-        assertThat(PanelSettingsProtoMapper.fromUpdateAIModerationSettingsRequest(
-            UpdateAIModerationSettingsRequest.newBuilder().putAiPunishmentConfigs("6", config).build()).aiPunishmentConfigs())
-            .containsOnlyKeys("6");
     }
 }

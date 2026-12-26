@@ -28,7 +28,7 @@ class AutomatedActionRuleTest {
         AIAnalysisResult unverified = result(0.99).toBuilder().unverified(true).build();
         assertThat(AutomatedActionRule.permits(new ModerationVerdict(unverified, List.of(), evidence(SUBJECT_CHAT)), settings(true)))
             .isFalse();
-        AIAnalysisResult none = AIAnalysisResult.builder().analysis("fine").createdAt(Instant.EPOCH).rawResponse("{}").confidence(0.99)
+        AIAnalysisResult none = AIAnalysisResult.builder().analysis("fine").createdAt(Instant.EPOCH).confidence(0.99)
             .build();
         assertThat(AutomatedActionRule.permits(new ModerationVerdict(none, List.of(), evidence(SUBJECT_CHAT)), settings(true)))
             .isFalse();
@@ -105,7 +105,6 @@ class AutomatedActionRuleTest {
             .analysis("violation")
             .suggestedAction(new AIAnalysisResult.SuggestedAction(6, "regular"))
             .createdAt(Instant.EPOCH)
-            .rawResponse("{}")
             .confidence(confidence)
             .build();
     }

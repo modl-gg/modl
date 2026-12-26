@@ -5,7 +5,6 @@ import gg.modl.backend.email.EmailCapability;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -20,7 +19,7 @@ public class PublicRecordAccessService {
     private final TicketAccessKeys ticketAccessKeys;
     private final TicketEmailVerificationService verificationService;
     private final EmailCapability emailCapability;
-    private final AutomodTicketIndex automodTickets;
+    private final PlayerTicketVisibility visibility;
 
     public enum Access {
         GRANTED,
@@ -67,7 +66,7 @@ public class PublicRecordAccessService {
     }
 
     public AccessResult authorize(Server server, @Nullable Ticket record, @Nullable String presentedToken) {
-        if (record == null || record.isHidden() || record.filedWithoutPlayer() || isAutomod(record)) {
+        if (record == null || !visibility.visibleToPlayer(record)) {
             return AccessResult.notFound();
         }
         if (!requiresEmailVerification(record) && ticketAccessKeys.matches(record, presentedToken)) {
@@ -79,14 +78,10 @@ public class PublicRecordAccessService {
         return AccessResult.tokenRequired(emailHint(record));
     }
 
-    private boolean isAutomod(Ticket record) {
-        return !automodTickets.automodAmong(List.of(record)).isEmpty();
-    }
-
     private boolean requiresEmailVerification(Ticket record) {
         return record.isEmailAuthEnabled()
             && emailCapability.isDeliveryEnabled()
-            && TicketEmailVerificationService.resolveDeliverableEmail(record) != null;
+            && TicketContactEmail.deliverable(record) != null;
     }
 
     private boolean isEmailVerificationToken(Server server, Ticket record, @Nullable String presentedToken) {
@@ -96,10 +91,6 @@ public class PublicRecordAccessService {
 
     @Nullable
     private String emailHint(Ticket record) {
-        if (!emailCapability.isDeliveryEnabled()) {
-            return null;
-        }
-        String contactEmail = TicketEmailVerificationService.resolveContactEmail(record);
-        return contactEmail == null ? null : EmailAddressUtil.mask(contactEmail);
+        return emailCapability.isDeliveryEnabled() ? EmailAddressUtil.publicHint(TicketContactEmail.stored(record)) : null;
     }
 }

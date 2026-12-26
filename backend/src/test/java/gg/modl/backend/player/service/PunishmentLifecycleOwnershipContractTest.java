@@ -1,5 +1,6 @@
 package gg.modl.backend.player.service;
 
+import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 import static gg.modl.backend.player.PunishmentStore.BAN;
 import static gg.modl.backend.player.PunishmentStore.KICK;
 import static gg.modl.backend.player.PunishmentStore.MUTE;
@@ -16,33 +17,25 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceContext;
-import gg.modl.backend.instance.PublicUrls;
-import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
-import gg.modl.backend.iplookup.service.IpLookupService;
-import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.PunishmentStore;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentData;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
-import gg.modl.backend.player.data.punishment.PunishmentNote;
+import gg.modl.backend.player.data.punishment.PunishmentOperationStatus;
 import gg.modl.backend.player.data.punishment.PunishmentState;
 import gg.modl.backend.player.data.punishment.PunishmentStatus;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.request.CreateEvidenceRequest;
 import gg.modl.backend.player.dto.request.CreateNoteRequest;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
-import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.repository.PunishmentRecord;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
-import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
-import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.VoiceScope;
 import gg.modl.backend.support.TestServers;
@@ -50,7 +43,6 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
-import gg.modl.backend.ticket.repository.TicketRepository;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -73,6 +65,7 @@ class PunishmentLifecycleOwnershipContractTest {
 
     private final Server server = TestServers.server("Demo", "owner@example.com");
     private final PunishmentTypesFixture types = new PunishmentTypesFixture();
+    private final PunishmentFlows flows = new PunishmentFlows(server, types);
 
     @TempDir
     Path dataDirectory;
@@ -80,14 +73,14 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void aStaffPardonedLinkedBanIsNotIssuedAgainAtTheNextLogin(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             PunishmentStore store = services.store();
             String alt = givenAltBlockedParent(store, "main", "alt", "PARENTID");
-            String linkedId = login(services, alt).getFirst().id();
+            String linkedId = flows.login(services, alt).getFirst().id();
 
             services.lifecycle().pardonPunishment(server, linkedId, "Moderator", null, "shared house", null);
 
-            assertThat(login(services, alt)).isEmpty();
+            assertThat(flows.login(services, alt)).isEmpty();
             assertThat(store.punishments().findLinkedBans("PARENTID")).singleElement()
                 .satisfies(linked -> assertThat(linked.punishment().isPardoned()).isTrue());
         }
@@ -97,14 +90,14 @@ class PunishmentLifecycleOwnershipContractTest {
     void theLoginOfAnAltWhoseLinkedBanStaffPardonedTakesNoWriteUnit(DialectTarget target) {
         AtomicInteger commits = new AtomicInteger();
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, attempt -> commits.incrementAndGet())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             String alt = givenAltBlockedParent(services.store(), "main", "alt", "PARENTID");
-            String linkedId = login(services, alt).getFirst().id();
+            String linkedId = flows.login(services, alt).getFirst().id();
             services.lifecycle().pardonPunishment(server, linkedId, "Moderator", null, "shared house", null);
             Player snapshot = Player.builder().id(alt).minecraftUuid(PunishmentStore.uuidOf(alt)).build();
             int before = commits.get();
 
-            assertThat(services.lifecycle().enforceAltBlockingBans(server, snapshot)).isEmpty();
+            assertThat(services.linkedBans().enforceAltBlockingBans(server, snapshot)).isEmpty();
 
             assertThat(commits.get()).isEqualTo(before);
         }
@@ -113,7 +106,7 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void aLoginRacingAParentPardonNeverLeavesTheAltBanned(DialectTarget target) throws Exception {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             PunishmentStore store = services.store();
             for (int round = 0; round < 8; round++) {
                 String parentId = "PARENT0" + round;
@@ -123,7 +116,7 @@ class PunishmentLifecycleOwnershipContractTest {
                 try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
                     Future<?> login = executor.submit(() -> {
                         start.await();
-                        return services.lifecycle().enforceAltBlockingBans(server, snapshot);
+                        return services.linkedBans().enforceAltBlockingBans(server, snapshot);
                     });
                     Future<?> pardon = executor.submit(() -> {
                         start.await();
@@ -136,7 +129,7 @@ class PunishmentLifecycleOwnershipContractTest {
 
                 assertThat(store.punishments().findLinkedBans(parentId))
                     .allSatisfy(linked -> assertThat(services.statusCalculator().isPunishmentActive(linked.punishment())).isFalse());
-                assertThat(login(services, alt)).isEmpty();
+                assertThat(flows.login(services, alt)).isEmpty();
             }
         }
     }
@@ -144,11 +137,11 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void aParentPardonAlsoPardonsTheLinkedBanQueuedBehindTheAltsOwnBan(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             PunishmentStore store = services.store();
             String alt = givenAltBlockedParent(store, "main", "alt", "PARENTID");
             store.issue(alt, draft("ALTSBANS", BAN, DAY, NOW, null), ResolvedCategory.BAN);
-            String linkedId = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(alt), MOD, linkedBanTo("PARENTID"));
+            String linkedId = services.issueFromPanel(server, PunishmentStore.uuidOf(alt), MOD, linkedBanTo("PARENTID"));
             assertThat(store.punishment(linkedId).isUnstarted()).isTrue();
 
             services.lifecycle().pardonPunishment(server, "PARENTID", "Moderator", null, "appeal", null);
@@ -162,20 +155,20 @@ class PunishmentLifecycleOwnershipContractTest {
 
             assertThat(store.punishment(linkedId).isPardoned()).isTrue();
             assertThat(store.punishment(linkedId).getStarted()).isNull();
-            assertThat(login(services, alt)).isEmpty();
+            assertThat(flows.login(services, alt)).isEmpty();
         }
     }
 
     @SqlContractTest
     void aParentDurationChangeReachesTheLinkedBanQueuedBehindTheAltsOwnBan(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             PunishmentStore store = services.store();
             String alt = givenAltBlockedParent(store, "main", "alt", "PARENTID");
             store.issue(alt, draft("ALTSBANS", BAN, DAY, NOW, null), ResolvedCategory.BAN);
-            String linkedId = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(alt), MOD, linkedBanTo("PARENTID"));
+            String linkedId = services.issueFromPanel(server, PunishmentStore.uuidOf(alt), MOD, linkedBanTo("PARENTID"));
 
-            services.mutations().changeDuration(server, "PARENTID", 3 * DAY, "Moderator", null, Shortenings.PERMITTED);
+            services.mutations().changeDuration(server, "PARENTID", 3 * DAY, "Moderator", null, Shortenings.PERMITTED, null);
 
             Punishment linked = store.punishment(linkedId);
             assertThat(linked.getModifications()).singleElement().satisfies(change -> {
@@ -190,7 +183,7 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void aPardonStartsTheQueuedMuteOfAnOnlinePlayer(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             PunishmentStore store = services.store();
             store.addPlayers(List.of("muted"), true);
             store.issue("muted", draft("ACTIVEMU", MUTE, null, NOW, null), ResolvedCategory.MUTE);
@@ -206,12 +199,12 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void anExpiredMuteHandsOverToTheQueuedOneWhileThePlayerIsOnline(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             PunishmentStore store = services.store();
             store.addPlayers(List.of("muted"), true);
             store.issue("muted", draft("ACTIVEMU", MUTE, DAY, NOW, null), ResolvedCategory.MUTE);
             store.issue("muted", draft("WAITINGM", MUTE, DAY, null, PunishmentStatus.UNSTARTED), ResolvedCategory.MUTE);
-            QueuedPunishmentPromotionJob job = new QueuedPunishmentPromotionJob(store.punishments(), promotion(database, services),
+            QueuedPunishmentPromotionJob job = new QueuedPunishmentPromotionJob(store.punishments(), services.promotion(),
                 mock(InstanceContext.class), mock(ScheduledDatabaseJobs.class), database.clock());
 
             assertThat(job.promoteDue(server)).isZero();
@@ -226,13 +219,13 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void aScopeChangeStartsTheQueuedMuteItFrees(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             PunishmentStore store = services.store();
             store.addPlayers(List.of("muted"), true);
             store.issue("muted", draft("ACTIVEMU", CHAT_MUTE, 7 * DAY, NOW, null), ResolvedCategory.MUTE);
             store.issue("muted", draft("WAITINGM", VOICE_MUTE, DAY, null, PunishmentStatus.UNSTARTED), ResolvedCategory.MUTE);
             types.scope(CHAT_MUTE, VoiceScope.CHAT_AND_VOICE);
-            QueuedPunishmentPromotionJob job = new QueuedPunishmentPromotionJob(store.punishments(), promotion(database, services),
+            QueuedPunishmentPromotionJob job = new QueuedPunishmentPromotionJob(store.punishments(), services.promotion(),
                 mock(InstanceContext.class), mock(ScheduledDatabaseJobs.class), database.clock());
             assertThat(job.promoteDue(server)).isZero();
             types.scope(CHAT_MUTE, VoiceScope.CHAT);
@@ -250,13 +243,13 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void aQueuedMuteIsNeitherPushedNorStartedByAnAcknowledgement(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             String player = services.store().addPlayer("muted");
             UUID uuid = PunishmentStore.uuidOf(player);
-            String current = services.lifecycle().createPanelPunishment(server, uuid, MOD, request(MUTE, DAY));
+            String current = services.issueFromPanel(server, uuid, MOD, request(MUTE, DAY));
             services.lifecycle().acknowledgePunishment(server, uuid, current, true);
 
-            String queued = services.lifecycle().createPanelPunishment(server, uuid, MOD, request(MUTE, DAY));
+            String queued = services.issueFromPanel(server, uuid, MOD, request(MUTE, DAY));
 
             verify(services.realtime(), never()).punishmentIssued(eq(server), argThat(issued -> issued.punishment().getId().equals(queued)));
             verify(services.realtime()).punishmentQueued(eq(server), argThat(issued -> issued.punishment().getId().equals(queued)));
@@ -271,13 +264,13 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void aQueuedMuteWithAChangedDurationRunsOnlyFromItsPromotion(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             PunishmentStore store = services.store();
             store.addPlayers(List.of("muted"), true);
             store.issue("muted", draft("ACTIVEMU", MUTE, null, NOW, null), ResolvedCategory.MUTE);
             store.issue("muted", draft("WAITINGM", MUTE, 3 * DAY, null, PunishmentStatus.UNSTARTED), ResolvedCategory.MUTE);
 
-            services.mutations().changeDuration(server, "WAITINGM", DAY, "Moderator", null, Shortenings.PERMITTED);
+            services.mutations().changeDuration(server, "WAITINGM", DAY, "Moderator", null, Shortenings.PERMITTED, null);
 
             Punishment waiting = store.punishment("WAITINGM");
             assertThat(waiting.getStarted()).isNull();
@@ -304,12 +297,12 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void aDurationChangeOnABanThatHasNotStartedLeavesItsClockStoppedUntilItIsEnforced(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             PunishmentStore store = services.store();
             store.addPlayers(List.of("offline"), false);
             store.issue("offline", draft("OFFLINEB", BAN, 7 * DAY, null, null), ResolvedCategory.BAN);
 
-            services.mutations().changeDuration(server, "OFFLINEB", 3 * DAY, "Moderator", null, Shortenings.PERMITTED);
+            services.mutations().changeDuration(server, "OFFLINEB", 3 * DAY, "Moderator", null, Shortenings.PERMITTED, null);
 
             assertThat(store.punishment("OFFLINEB").getStarted()).isNull();
             assertThat(store.activeUntil("OFFLINEB")).isEqualTo(PunishmentState.MAX);
@@ -324,7 +317,7 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void anAcknowledgementCannotOvertakeAnOlderMuteThatHasNotStarted(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             String player = services.store().addPlayer("muted");
             UUID uuid = PunishmentStore.uuidOf(player);
             services.store().issue(player, draft("AAAAAAAA", MUTE, DAY, null, PunishmentStatus.UNSTARTED), ResolvedCategory.MUTE);
@@ -341,41 +334,51 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void aKickOfAPlayerWhoIsNotOnlineIsRefusedAndLeavesNoRecord(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             String player = services.store().addPlayer("offline");
             UUID uuid = PunishmentStore.uuidOf(player);
 
-            assertThatThrownBy(() -> services.lifecycle().createPanelPunishment(server, uuid, MOD, request(KICK, null)))
+            assertThatThrownBy(() -> services.issueFromPanel(server, uuid, MOD, request(KICK, null)))
                 .isInstanceOfSatisfying(ConflictException.class,
                     refused -> assertThat(refused.getMachineCode()).isEqualTo(PunishmentLifecycleService.TARGET_OFFLINE));
-            assertThat(login(services, player)).isEmpty();
+            assertThat(flows.login(services, player)).isEmpty();
         }
     }
 
     @SqlContractTest
-    void aFailedExecutionLeavesThePunishmentToBeDeliveredAgain(DialectTarget target) {
+    void aFailedKickIsDeliveredAgainOnlyWithinTheSessionItWasIssuedIn(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             String player = "kicked";
             services.store().addPlayers(List.of(player), true);
+            startSession(database, player);
             UUID uuid = PunishmentStore.uuidOf(player);
-            String kick = services.lifecycle().createPanelPunishment(server, uuid, MOD, request(KICK, null));
+            String kick = services.issueFromPanel(server, uuid, MOD, request(KICK, null));
 
             assertThat(services.lifecycle().acknowledgePunishment(server, uuid, kick, false).status())
                 .isEqualTo(PunishmentOperationStatus.NO_OP);
 
             assertThat(services.store().punishment(kick).getStarted()).isNull();
-            assertThat(login(services, player)).extracting(SimplePunishmentView::id).contains(kick);
+            assertThat(pendingOf(database, services, player)).containsExactly(kick);
             assertThat(services.lifecycle().acknowledgePunishment(server, uuid, kick, true).status())
                 .isEqualTo(PunishmentOperationStatus.SUCCESS);
             assertThat(services.store().punishment(kick).getStarted()).isNotNull();
+
+            String missed = services.issueFromPanel(server, uuid, MOD, request(KICK, null));
+            assertThat(pendingOf(database, services, player)).containsExactly(missed);
+            database.clock().advance(Duration.ofSeconds(20));
+            startSession(database, player);
+
+            assertThat(flows.login(services, player)).isEmpty();
+            assertThat(pendingOf(database, services, player)).isEmpty();
+            assertThat(services.store().punishment(missed).getStarted()).isNull();
         }
     }
 
     @SqlContractTest
     void aBanPardonLeavesAMuteAlone(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             String player = services.store().addPlayer("muted");
             services.store().issue(player, draft("MUTEMUTE", MUTE, null, NOW, null), ResolvedCategory.MUTE);
 
@@ -391,7 +394,7 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void aCreationOverItsBoundsWritesNothing(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             String player = services.store().addPlayer("target");
             UUID uuid = PunishmentStore.uuidOf(player);
             List<CreateEvidenceRequest> evidence = Collections.nCopies(51,
@@ -404,7 +407,7 @@ class PunishmentLifecycleOwnershipContractTest {
                 new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, 999, null, null, null, null, null, null, "x", null));
 
             for (CreatePunishmentRequest request : oversized) {
-                assertThatThrownBy(() -> services.lifecycle().createPanelPunishment(server, uuid, MOD, request))
+                assertThatThrownBy(() -> services.issueFromPanel(server, uuid, MOD, request))
                     .isInstanceOf(ValidationException.class);
             }
             assertThat(services.store().punishments().findByPlayer(player)).isEmpty();
@@ -414,7 +417,7 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void thePluginToggleRefusesAnOptionTheTypeDoesNotOffer(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             String player = services.store().addPlayer("cheater");
             services.store().issue(player, draft("CHEATING", CONFIGURED, DAY, NOW, null), ResolvedCategory.BAN);
 
@@ -427,7 +430,7 @@ class PunishmentLifecycleOwnershipContractTest {
     @SqlContractTest
     void aRolledBackQueuedPunishmentLeavesTheQueue(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             String player = services.store().addPlayer("queued");
             services.store().issue(player, draft("QUEUEDBA", BAN, DAY, null, PunishmentStatus.UNSTARTED), ResolvedCategory.BAN);
 
@@ -439,16 +442,19 @@ class PunishmentLifecycleOwnershipContractTest {
     }
 
     @SqlContractTest
-    void aDurationOfZeroIsNotedAsPermanent(DialectTarget target) {
+    void aDurationOfZeroIsStoredAsPermanentWithoutANote(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
-            PunishmentServices services = services(database);
+            PunishmentServices services = flows.services(database);
             String player = services.store().addPlayer("muted");
             services.store().issue(player, draft("MUTEMUTE", MUTE, DAY, NOW, null), ResolvedCategory.MUTE);
 
-            services.mutations().changeDuration(server, "MUTEMUTE", 0L, "Mod", null, Shortenings.PERMITTED);
+            services.mutations().changeDuration(server, "MUTEMUTE", 0L, "Mod", null, Shortenings.PERMITTED, null);
 
-            assertThat(services.store().punishment("MUTEMUTE").getNotes()).extracting(PunishmentNote::text)
-                .contains("changed duration to permanent");
+            Punishment changed = services.store().punishment("MUTEMUTE");
+            assertThat(changed.getNotes()).isEmpty();
+            assertThat(changed.getModifications()).singleElement()
+                .satisfies(change -> assertThat(change.effectiveDuration()).isZero());
+            assertThat(services.store().activeUntil("MUTEMUTE")).isEqualTo(PunishmentState.MAX);
         }
     }
 
@@ -462,19 +468,15 @@ class PunishmentLifecycleOwnershipContractTest {
         return alt;
     }
 
-    private PunishmentServices services(SqlTestDatabase database) {
-        return PunishmentServices.on(database, PunishmentStore.on(database), types.types(), types.thresholds());
+    private static void startSession(SqlTestDatabase database, String player) {
+        database.unitOfWork().write(() -> database.dsl().update(PLAYERS)
+            .set(PLAYERS.LAST_LOGIN_AT, database.clock().instant())
+            .where(PLAYERS.ID.eq(player))
+            .execute());
     }
 
-    private PunishmentPromotion promotion(SqlTestDatabase database, PunishmentServices services) {
-        return new PunishmentPromotion(database.unitOfWork(), database.clock(), services.store().punishments(),
-            services.store().lock(), services.statusCalculator(), services.realtime(), types.types(),
-            TestMuteChannelRules.enforcing(services.statusCalculator()));
-    }
-
-    private List<SimplePunishmentView> login(PunishmentServices services, String player) {
-        return services.logins().check(server,
-            MinecraftLogin.of(PunishmentStore.uuidOf(player), "Player_" + player, null, null, null)).activePunishments();
+    private List<String> pendingOf(SqlTestDatabase database, PunishmentServices services, String player) {
+        return PunishmentFlows.idsOf(flows.sync(database, services, List.of(player)).data().pendingPunishments());
     }
 
     private static CreatePunishmentRequest request(int ordinal, Long duration) {

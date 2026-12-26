@@ -2,7 +2,7 @@ package gg.modl.backend.migration.service;
 
 import gg.modl.backend.migration.validation.MigrationValidator;
 import org.jspecify.annotations.Nullable;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -25,12 +25,6 @@ final class ImportedValues {
     }
 
     @Nullable
-    String identifier(@Nullable Object value, int maxCodePoints) {
-        String identifier = label(value, Integer.MAX_VALUE);
-        return identifier != null && identifier.codePointCount(0, identifier.length()) <= maxCodePoints ? identifier : null;
-    }
-
-    @Nullable
     static Long wholeNumber(@Nullable Object value) {
         if (value instanceof Long || value instanceof Integer) {
             return ((Number) value).longValue();
@@ -42,23 +36,13 @@ final class ImportedValues {
         return value instanceof List<?> items ? items : List.of();
     }
 
-    static Map<String, Object> entries(@Nullable Object value) {
-        Map<String, Object> entries = new HashMap<>();
-        if (value instanceof Map<?, ?> map) {
-            map.forEach((key, entry) -> {
-                if (key instanceof String name) {
-                    entries.put(name, entry);
-                }
-            });
+    static List<Map<?, ?>> objects(@Nullable Object value) {
+        List<Map<?, ?>> objects = new ArrayList<>();
+        for (Object item : items(value)) {
+            if (item instanceof Map<?, ?> object) {
+                objects.add(object);
+            }
         }
-        return entries;
-    }
-
-    static void putOrRemove(Map<String, Object> data, String key, @Nullable Object value) {
-        if (value == null) {
-            data.remove(key);
-        } else {
-            data.put(key, value);
-        }
+        return objects;
     }
 }

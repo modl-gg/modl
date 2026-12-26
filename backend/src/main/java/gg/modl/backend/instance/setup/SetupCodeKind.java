@@ -1,7 +1,7 @@
 package gg.modl.backend.instance.setup;
 
 public enum SetupCodeKind {
-    SETUP("Setup code", "setup code", "when setup is finished", true),
+    SETUP("Setup code", "setup code", "when the code is used", true),
     OWNER_SIGN_IN("Owner sign-in code", "owner sign-in code", "when the owner signs in", false);
 
     private final String consoleLabel;

@@ -184,15 +184,14 @@ class AiAnalysisResponseParserTest {
 
         String stored = JsonMapper.shared().writeValueAsString(StoredAnalysis.of(result));
 
-        assertThat(result.getRawResponse()).isNull();
         assertThat(stored).contains("line-4", "useless trash").doesNotContain("go away loser", "loser");
     }
 
     @Test
     void anAnalysisStoredWithTheModelAnswerIsStillReadable() {
-        AIAnalysisResult old = parse(answer("\"Spam.\"", "0.9", "\"6\"", "\"severe\"")).orElseThrow().toBuilder()
-            .rawResponse("{\"analysis\":\"Spam.\"}").build();
-        String stored = JsonMapper.shared().writeValueAsString(StoredAnalysis.of(old));
+        AIAnalysisResult old = parse(answer("\"Spam.\"", "0.9", "\"6\"", "\"severe\"")).orElseThrow();
+        String stored = JsonMapper.shared().writeValueAsString(StoredAnalysis.of(old))
+            .replaceFirst("\\{", "{\"rawResponse\":\"{}\",");
 
         assertThat(JsonMapper.shared().readValue(stored, StoredAnalysis.class).toResult()).isEqualTo(old);
     }

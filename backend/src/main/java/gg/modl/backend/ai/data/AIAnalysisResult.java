@@ -13,8 +13,6 @@ public class AIAnalysisResult {
     SuggestedAction suggestedAction;
     Instant createdAt;
     @Nullable
-    String rawResponse;
-    @Nullable
     Double confidence;
     boolean wasAppliedAutomatically;
     @Nullable
@@ -29,13 +27,12 @@ public class AIAnalysisResult {
 
     @Builder(toBuilder = true)
     private AIAnalysisResult(String analysis, @Nullable SuggestedAction suggestedAction, Instant createdAt,
-                             @Nullable String rawResponse, @Nullable Double confidence, boolean wasAppliedAutomatically,
+                             @Nullable Double confidence, boolean wasAppliedAutomatically,
                              @Nullable String appliedBy, boolean dismissed, @Nullable List<AnalysisQuote> quotes, boolean unverified,
                              @Nullable String punishmentId, @Nullable List<String> transcribedTracks, boolean revised) {
         this.analysis = analysis;
         this.suggestedAction = suggestedAction;
         this.createdAt = createdAt;
-        this.rawResponse = rawResponse;
         this.confidence = confidence;
         this.wasAppliedAutomatically = wasAppliedAutomatically;
         this.appliedBy = appliedBy;

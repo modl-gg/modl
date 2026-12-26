@@ -8,12 +8,13 @@ public record TranscriptionUsageLimits(
     int autoPerReporterPerHour,
     int manualPerStaffPerHour
 ) {
+    public static final int MAX_CONCURRENT_CALLS = 8;
     public static final TranscriptionUsageLimits DEFAULTS = new TranscriptionUsageLimits(60, 600, 1, 10, 5, 10);
 
     public boolean withinBounds() {
         return within(minutesPerHour, 1, 6_000)
             && within(minutesPerDay, 1, 100_000)
-            && within(concurrentJobs, 1, 8)
+            && within(concurrentJobs, 1, MAX_CONCURRENT_CALLS)
             && within(maxMinutesPerClip, 1, 60)
             && within(autoPerReporterPerHour, 1, 1_000)
             && within(manualPerStaffPerHour, 1, 1_000);

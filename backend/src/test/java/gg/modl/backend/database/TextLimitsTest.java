@@ -67,6 +67,20 @@ class TextLimitsTest {
     }
 
     @Test
+    void aLookupMeasuresWhatAWriteWouldStore() {
+        assertTrue(TextLimits.canMatch(PLAYERS.MINECRAFT_UUID, "a".repeat(36) + "    "));
+        assertFalse(TextLimits.canMatch(PLAYERS.MINECRAFT_UUID, "a".repeat(37)));
+        assertFalse(TextLimits.canMatch(PLAYERS.USERNAME, "a".repeat(100) + " "));
+    }
+
+    @Test
+    void aLengthIsComparedInCodePoints() {
+        assertFalse(TextLimits.exceeds(null, 0));
+        assertFalse(TextLimits.exceeds(SUPPLEMENTARY.repeat(3), 3));
+        assertTrue(TextLimits.exceeds(SUPPLEMENTARY.repeat(4), 3));
+    }
+
+    @Test
     void keptSpacesCountTowardTheLimit() {
         assertThrows(ValueTooLongException.class, () -> TextLimits.require(PLAYERS.USERNAME, "a".repeat(100) + " "));
     }

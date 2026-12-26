@@ -72,7 +72,7 @@ class LiveModerationRepositoriesContractTest {
     }
 
     @SqlContractTest
-    void episodesAreAdmittedUpToTheCapAndTheRestAreCountedAsDropped(DialectTarget target) {
+    void episodesAreAdmittedUpToTheCapAndADroppedOneIsCountedAndKeepsTheTicketActive(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqAutomodEpisodeRepository repository = new JooqAutomodEpisodeRepository(database.dsl());
             openTicket(database, repository, "t1", "p1", "1");
@@ -84,7 +84,7 @@ class LiveModerationRepositoriesContractTest {
             AutomodTicketRow ticket = repository.findTicket("t1").orElseThrow();
             assertThat(ticket.episodeCount()).isEqualTo(2);
             assertThat(ticket.droppedEpisodes()).isEqualTo(1);
-            assertThat(ticket.lastEpisodeAt()).isEqualTo(NOW.plusSeconds(2));
+            assertThat(ticket.lastEpisodeAt()).isEqualTo(NOW.plusSeconds(3));
         }
     }
 
@@ -101,12 +101,15 @@ class LiveModerationRepositoriesContractTest {
 
             assertThat(repository.findEpisode("e1")).contains(episode);
             assertThat(repository.findByTicket("t1")).containsExactly(episode);
+            assertThat(repository.hasPending("t1")).isTrue();
+            assertThat(repository.hasPending("t2")).isFalse();
 
             assertThat(database.unitOfWork().write(() -> repository.decide("e1", EpisodeDecision.AGREED, "staff-1", NOW.plusSeconds(5), "P1")))
                 .isTrue();
             assertThat(database.unitOfWork().write(() -> repository.decide("e1", EpisodeDecision.DISAGREED, "staff-2", NOW.plusSeconds(6), null)))
                 .isFalse();
 
+            assertThat(repository.hasPending("t1")).isFalse();
             AutomodEpisodeRow decided = repository.findEpisode("e1").orElseThrow();
             assertThat(decided.decision()).isEqualTo(EpisodeDecision.AGREED);
             assertThat(decided.decidedBy()).isEqualTo("staff-1");

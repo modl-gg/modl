@@ -7,12 +7,15 @@ import org.jspecify.annotations.Nullable;
 @Builder
 public record KnowledgebaseArticlePatch(
     @Nullable String title,
-    @Nullable String slug,
     @Nullable String content,
     @Nullable Boolean visible,
     Instant updatedAt
 ) {
     public boolean changesText() {
-        return title != null || slug != null || content != null;
+        return title != null || content != null;
+    }
+
+    public boolean isEmpty() {
+        return !changesText() && visible == null;
     }
 }

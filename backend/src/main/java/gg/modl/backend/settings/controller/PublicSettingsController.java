@@ -9,7 +9,6 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.GeneralSettings;
-import gg.modl.backend.settings.data.TicketFormSettings;
 import gg.modl.backend.settings.service.GeneralSettingsService;
 import gg.modl.backend.settings.service.TicketFormSettingsService;
 import gg.modl.backend.theme.controller.PublicThemeProtoMapper;
@@ -39,9 +38,8 @@ public class PublicSettingsController {
     public PublicSettingsResponse getPublicSettings(HttpServletRequest request) {
         Server server = RequestUtil.getRequestServer(request);
         GeneralSettings generalSettings = generalSettingsService.getGeneralSettings(server);
-        TicketFormSettings ticketForms = ticketFormSettingsService.getTicketFormSettings(server);
-        return PanelSettingsProtoMapper.toPublicSettingsResponse(generalSettings, ticketForms,
-                ticketFormSettingsService.buildTicketFormsResponse(ticketForms), emailCapability.isDeliveryEnabled())
+        return PanelSettingsProtoMapper.toPublicSettingsResponse(generalSettings,
+                ticketFormSettingsService.getTicketFormSettings(server), emailCapability.isDeliveryEnabled())
             .setSignInMethod(SignInProtoMapper.toProto(signInSettings.current().method()))
             .setTheme(PublicThemeProtoMapper.toProto(themes.current()))
             .setCustomCssRevision(stylesheets.published().revision())

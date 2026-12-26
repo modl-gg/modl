@@ -8,6 +8,18 @@ import java.util.Optional;
 final class InMemoryStorageTransfers implements StorageTransferRepository {
     private final List<StorageTransfer> rows = new ArrayList<>();
     private int saves;
+    private boolean failingOnce;
+
+    synchronized void failOnce() {
+        failingOnce = true;
+    }
+
+    private void failIfAsked() {
+        if (failingOnce) {
+            failingOnce = false;
+            throw new IllegalStateException("database busy");
+        }
+    }
 
     @Override
     public synchronized void insert(StorageTransfer transfer) {
@@ -22,6 +34,7 @@ final class InMemoryStorageTransfers implements StorageTransferRepository {
 
     @Override
     public synchronized boolean saveWhileRunning(StorageTransfer transfer) {
+        failIfAsked();
         boolean running = rows.stream().anyMatch(row -> row.id().equals(transfer.id()) && row.isRunning());
         if (running) {
             save(transfer);
@@ -31,6 +44,7 @@ final class InMemoryStorageTransfers implements StorageTransferRepository {
 
     @Override
     public synchronized Optional<StorageTransfer> latest() {
+        failIfAsked();
         return rows.stream().max(Comparator.comparing(StorageTransfer::startedAt).thenComparing(StorageTransfer::id));
     }
 

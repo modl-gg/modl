@@ -1,13 +1,10 @@
 package gg.modl.backend.dashboard.service;
 
-import gg.modl.backend.analytics.service.PercentChange;
 import gg.modl.backend.analytics.service.ReportPeriod;
-import gg.modl.backend.dashboard.dto.response.DashboardMetricsResponse;
 import gg.modl.backend.dashboard.dto.response.MinecraftDashboardStatsResponse;
 import gg.modl.backend.dashboard.dto.response.RecentPunishmentResponse;
 import gg.modl.backend.dashboard.dto.response.RecentTicketResponse;
 import gg.modl.backend.dashboard.repository.DashboardRepository;
-import gg.modl.backend.infrastructure.util.DateRangeUtil;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
@@ -18,9 +15,7 @@ import gg.modl.backend.player.service.PunishmentMapper;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.repository.StaffRepository;
-import gg.modl.backend.staff.service.StaffService;
 import gg.modl.backend.ticket.data.TicketReply;
-import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.repository.TicketSummary;
 import java.time.Clock;
@@ -45,7 +40,6 @@ public class DashboardService {
     private final TicketRepository ticketRepository;
     private final PunishmentRepository punishmentRepository;
     private final StaffRepository staffRepository;
-    private final StaffService staffService;
     private final PunishmentTypeService punishmentTypeService;
     private final IssuerNameResolver issuerNameResolver;
     private final DashboardFeedAccess feedAccess;
@@ -67,26 +61,6 @@ public class DashboardService {
     private long countOnlineStaff() {
         List<String> assignedUuids = staffRepository.findAssignedMinecraftUuids();
         return assignedUuids.isEmpty() ? 0 : dashboardRepository.countOnlineAmong(assignedUuids);
-    }
-
-    public DashboardMetricsResponse getMetrics(Server server, String period) {
-        Instant now = clock.instant();
-        int days = DateRangeUtil.resolveRangeDays(period);
-        Instant windowStart = new ReportPeriod(days).startingBefore(now);
-        Instant previousStart = new ReportPeriod(days * 2).startingBefore(now);
-        return new DashboardMetricsResponse(
-            dashboardRepository.countTickets(),
-            dashboardRepository.countTicketsByStatus(TicketStatus.OPEN),
-            dashboardRepository.countPlayers(),
-            dashboardRepository.countPunishments(),
-            punishmentRepository.count(PunishmentPhase.ACTIVE, now),
-            staffService.countStaffIncludingSuperAdmin(server),
-            PercentChange.between(
-                dashboardRepository.countTicketsCreatedBetween(previousStart, windowStart),
-                dashboardRepository.countTicketsCreatedAfter(windowStart)),
-            PercentChange.between(
-                dashboardRepository.countPlayersFirstJoinedBetween(previousStart, windowStart),
-                dashboardRepository.countPlayersFirstJoinedAfter(windowStart)));
     }
 
     public List<RecentTicketResponse> getRecentTickets(Server server, @Nullable String staffEmail, int limit) {

@@ -72,14 +72,6 @@ public final class ProtoMapperSupport {
         return 0;
     }
 
-    public static int intValueOrZero(@Nullable Object value) {
-        try {
-            return intValue(value);
-        } catch (NumberFormatException ignored) {
-            return 0;
-        }
-    }
-
     public static long longValue(@Nullable Object value) {
         if (value instanceof Instant instant) {
             return instant.toEpochMilli();
@@ -186,15 +178,6 @@ public final class ProtoMapperSupport {
             .toList();
     }
 
-    public static @Nullable List<Map<String, Object>> structListToMaps(List<Struct> structs) {
-        if (structs.isEmpty()) {
-            return null;
-        }
-        return structs.stream()
-            .map(ProtoMapperSupport::structToMap)
-            .toList();
-    }
-
     public static Timestamp toTimestamp(@Nullable Object value) {
         long millis = value instanceof Instant instant ? clampedMillis(instant) : clampedMillis(longValue(value));
         return Timestamp.newBuilder()
@@ -222,20 +205,6 @@ public final class ProtoMapperSupport {
             return values;
         }
         return List.of();
-    }
-
-    public static List<Map<String, Object>> listOfMaps(@Nullable Object object) {
-        return list(object).stream()
-            .filter(Map.class::isInstance)
-            .map(value -> stringObjectMap((Map<?, ?>) value))
-            .toList();
-    }
-
-    public static <T> List<T> listOf(@Nullable Object object, Class<T> elementType) {
-        return list(object).stream()
-            .filter(elementType::isInstance)
-            .map(elementType::cast)
-            .toList();
     }
 
     public static Map<String, Object> map(@Nullable Object object) {

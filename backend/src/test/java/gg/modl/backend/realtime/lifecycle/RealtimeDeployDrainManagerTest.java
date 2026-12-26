@@ -1,132 +1,85 @@
 package gg.modl.backend.realtime.lifecycle;
 
 import static gg.modl.backend.realtime.support.RealtimeEventCounters.realtimeEventCount;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.realtime.config.RealtimeProperties;
-import gg.modl.backend.realtime.metrics.RealtimeMetrics;
-import gg.modl.backend.realtime.rate.PluginInboundBudget;
-import gg.modl.backend.realtime.rate.RealtimeMessageRateLimiter;
-import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
+import gg.modl.backend.realtime.support.RealtimeSockets;
+import gg.modl.backend.realtime.support.RealtimeTestGraph;
 import gg.modl.backend.realtime.transport.RealtimeCodec;
-import gg.modl.backend.realtime.transport.RealtimeOutboundExecutor;
-import gg.modl.backend.realtime.transport.RealtimeSessionOperations;
-import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.RealtimeCloseCode;
+import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ReconnectAction;
 import gg.modl.proto.modl.v1.ReconnectReason;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.io.IOException;
 import java.time.Clock;
-import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.web.socket.BinaryMessage;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
 
 class RealtimeDeployDrainManagerTest {
+    private static final CloseStatus DEPLOY_DRAIN =
+        new CloseStatus(RealtimeCloseCode.REALTIME_CLOSE_CODE_DEPLOY_DRAIN.getNumber(), "Realtime deploy drain");
+
+    private final RealtimeProperties properties = new RealtimeProperties();
+    private final RealtimeTestGraph graph = RealtimeTestGraph.create(properties, Clock.systemUTC());
+    private final RealtimeDeployDrainManager manager = new RealtimeDeployDrainManager(graph.registry(), graph.cleanup(),
+        new RealtimeCodec(properties, Clock.systemUTC()), graph.operations());
 
     @Test
     void deployDrainSendsReconnectAdviceAndClosesWithTheDeployDrainCode() throws Exception {
-        RealtimeProperties properties = new RealtimeProperties();
         properties.setDeployDrainRetryAfterMs(7000);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
-        SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
-        RealtimeMetrics metrics = new RealtimeMetrics(meterRegistry);
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        RealtimeDeployDrainManager manager = new RealtimeDeployDrainManager(
-            registry,
-            cleanup,
-            new RealtimeCodec(properties, Clock.systemUTC()),
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run))
-        );
-        WebSocketSession session = session("deploy-drain", true);
+        WebSocketSession session = RealtimeSockets.open("deploy-drain");
         when(session.isOpen()).thenReturn(true, true, true, false);
-        RealtimeConnectionState state = registry.register(session);
-        rateLimiter.tryAcquire(state);
+        graph.registry().register(session);
 
         manager.drainForDeploy();
 
-        verify(session).sendMessage(argThat(message -> {
-            try {
-                RealtimeEnvelope envelope = RealtimeEnvelope.parseFrom(((BinaryMessage) message).getPayload());
-                return envelope.hasReconnectAdvice()
-                    && envelope.getReconnectAdvice().getReason() == ReconnectReason.RECONNECT_REASON_DEPLOYMENT
-                    && envelope.getReconnectAdvice().getAction() == ReconnectAction.RECONNECT_ACTION_RECONNECT
-                    && envelope.getReconnectAdvice().getRetryAfterMs() == 7000;
-            } catch (Exception exception) {
-                return false;
-            }
-        }));
-        verify(session).close(new CloseStatus(RealtimeCloseCode.REALTIME_CLOSE_CODE_DEPLOY_DRAIN.getNumber(), "Realtime deploy drain"));
-        assertTrue(registry.get(session).isEmpty());
-        assertEquals(1.0, realtimeEventCount(meterRegistry, "reconnect_close", "reason", "deploy_drain"));
+        ArgumentCaptor<BinaryMessage> sent = ArgumentCaptor.forClass(BinaryMessage.class);
+        verify(session).sendMessage(sent.capture());
+        RealtimeEnvelope envelope = RealtimeEnvelope.parseFrom(sent.getValue().getPayload().duplicate());
+        assertThat(envelope.getReconnectAdvice().getReason()).isEqualTo(ReconnectReason.RECONNECT_REASON_DEPLOYMENT);
+        assertThat(envelope.getReconnectAdvice().getAction()).isEqualTo(ReconnectAction.RECONNECT_ACTION_RECONNECT);
+        assertThat(envelope.getReconnectAdvice().getRetryAfterMs()).isEqualTo(7000);
+        verify(session).close(DEPLOY_DRAIN);
+        assertThat(graph.registry().get(session)).isEmpty();
+        assertThat(realtimeEventCount(graph.meters(), "reconnect_close", "reason", "deploy_drain")).isEqualTo(1);
     }
 
     @Test
     void deployDrainCleansUpWhenCloseThrowsAfterSessionCloses() throws Exception {
-        RealtimeProperties properties = new RealtimeProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
-        RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        RealtimeDeployDrainManager manager = new RealtimeDeployDrainManager(
-            registry,
-            cleanup,
-            new RealtimeCodec(properties, Clock.systemUTC()),
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run))
-        );
-        WebSocketSession session = session("deploy-drain-close-throws", true);
+        properties.setInboundRateLimitMessages(1);
+        WebSocketSession session = RealtimeSockets.open("deploy-drain-close-throws");
         when(session.isOpen()).thenReturn(true, true, true, false);
-        CloseStatus closeStatus = new CloseStatus(RealtimeCloseCode.REALTIME_CLOSE_CODE_DEPLOY_DRAIN.getNumber(), "Realtime deploy drain");
-        doThrow(new java.io.IOException("stalled close")).when(session).close(closeStatus);
-        RealtimeConnectionState state = registry.register(session);
-        rateLimiter.tryAcquire(state);
+        doThrow(new IOException("stalled close")).when(session).close(DEPLOY_DRAIN);
+        RealtimeConnectionState state = graph.registry().register(session);
+        graph.rateLimiter().tryAcquire(state);
 
         manager.drainForDeploy();
 
-        assertTrue(registry.get(session).isEmpty());
-        assertTrue(rateLimiter.tryAcquire(state));
+        assertThat(graph.registry().get(session)).isEmpty();
+        assertThat(graph.rateLimiter().tryAcquire(state)).isTrue();
     }
 
     @Test
     void deployDrainCleansUpClosedSessionsWithoutSendingAdvice() throws Exception {
-        RealtimeProperties properties = new RealtimeProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
-        SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
-        RealtimeMetrics metrics = new RealtimeMetrics(meterRegistry);
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        RealtimeDeployDrainManager manager = new RealtimeDeployDrainManager(
-            registry,
-            cleanup,
-            new RealtimeCodec(properties, Clock.systemUTC()),
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run))
-        );
-        WebSocketSession session = session("closed", false);
-        RealtimeConnectionState state = registry.register(session);
-        rateLimiter.tryAcquire(state);
+        properties.setInboundRateLimitMessages(1);
+        WebSocketSession session = RealtimeSockets.socket("closed", false);
+        RealtimeConnectionState state = graph.registry().register(session);
+        graph.rateLimiter().tryAcquire(state);
 
         manager.drainForDeploy();
 
         verify(session).isOpen();
-        verify(session, org.mockito.Mockito.never()).sendMessage(any());
-        assertTrue(rateLimiter.tryAcquire(state));
-    }
-
-    private WebSocketSession session(String id, boolean open) {
-        WebSocketSession session = mock(WebSocketSession.class);
-        when(session.getId()).thenReturn(id);
-        when(session.isOpen()).thenReturn(open);
-        when(session.getAttributes()).thenReturn(new ConcurrentHashMap<>());
-        return session;
+        verify(session, never()).sendMessage(any());
+        assertThat(graph.rateLimiter().tryAcquire(state)).isTrue();
     }
 }

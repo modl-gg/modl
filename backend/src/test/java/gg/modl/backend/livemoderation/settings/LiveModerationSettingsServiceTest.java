@@ -2,6 +2,7 @@ package gg.modl.backend.livemoderation.settings;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
+import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.livemoderation.LiveModerationFailures;
 import gg.modl.backend.livemoderation.escalate.LiveModelConnection;
 import gg.modl.backend.livemoderation.outcome.LiveCalibration;
@@ -36,11 +38,13 @@ import gg.modl.backend.transcription.TranscriptionFailures;
 import gg.modl.backend.voice.settings.LiveVoiceActivityChanged;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 
 class LiveModerationSettingsServiceTest {
@@ -58,6 +62,7 @@ class LiveModerationSettingsServiceTest {
     private final LiveVoiceReadiness liveVoice = mock(LiveVoiceReadiness.class);
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    private final ScheduledDatabaseJobs jobs = mock(ScheduledDatabaseJobs.class);
     private final Server server = TestServers.server("server", "owner@example.com");
     private LiveModerationSettings stored = LiveModerationSettings.DEFAULTS;
     private LiveModerationSettingsService service;
@@ -65,7 +70,7 @@ class LiveModerationSettingsServiceTest {
     @BeforeEach
     void setUp() {
         service = new LiveModerationSettingsService(store, new LiveRuleCompiler(), calibration, readiness, screening, liveModel, liveVoice,
-            auditor, events, new MutableClock(Instant.parse("2026-12-01T12:00:00Z")));
+            auditor, events, jobs, new MutableClock(Instant.parse("2026-12-01T12:00:00Z")));
         when(calibration.fingerprint(any())).thenReturn(FINGERPRINT);
         when(liveModel.ready()).thenReturn(Optional.empty());
         when(liveVoice.acknowledgements()).thenReturn(ProcessingAcknowledgements.NONE);
@@ -167,8 +172,7 @@ class LiveModerationSettingsServiceTest {
     @Test
     void anAcknowledgementAlreadyGivenIsNotAskedForAgain() {
         when(liveVoice.transcriptionReady()).thenReturn(true);
-        when(liveVoice.acknowledgements()).thenReturn(new ProcessingAcknowledgements(List.of(
-            new ProcessingAcknowledgement(AcknowledgementKind.LIVE_TRANSCRIPTION, 1, "Owner", 1L, null))));
+        acknowledged();
 
         service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, voiceMode(LiveVoiceMode.OBSERVE), List.of());
 
@@ -187,6 +191,7 @@ class LiveModerationSettingsServiceTest {
 
     @Test
     void everyoneMayBeHeardOnlyByALocalTranscriptionProvider() {
+        acknowledged();
         stored = voiceMode(LiveVoiceMode.OBSERVE).appliedTo(stored, 1L);
         assertRefused(EVERYONE, List.of(), LiveModerationFailures.LIVE_VOICE_NOT_LOCAL);
         assertThat(stored.voice().scope()).isEqualTo(LiveVoiceScope.WATCHED);
@@ -208,6 +213,7 @@ class LiveModerationSettingsServiceTest {
 
     @Test
     void aStoredEveryoneWithoutALocalProviderBlocksNeitherTurningVoiceOffNorAChatModeChange() {
+        acknowledged();
         stored = dataFlow(LiveChatMode.OFF, LiveVoiceMode.OBSERVE).appliedTo(stored, 1L);
 
         service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, dataFlow(LiveChatMode.MEASURE, LiveVoiceMode.OBSERVE),
@@ -217,6 +223,82 @@ class LiveModerationSettingsServiceTest {
         service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, dataFlow(LiveChatMode.MEASURE, LiveVoiceMode.OFF),
             List.of());
         assertThat(stored.voiceMode()).isEqualTo(LiveVoiceMode.OFF);
+    }
+
+    @Test
+    void anOwnerWhoAlreadyHearsVoiceIsAskedForANewTextOnTheNextDataFlowSaveOnly() {
+        stored = voiceMode(LiveVoiceMode.OBSERVE).appliedTo(stored, 1L);
+        LiveModerationSettingsChange chat = LiveModerationSettingsChange.builder().chatMode(LiveChatMode.MEASURE).build();
+        LiveRaidPolicy raid = new LiveRaidPolicy(50, 10, 60, 12, 6, 30);
+
+        assertRefused(chat, List.of(), SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
+        assertThat(stored.voiceMode()).isEqualTo(LiveVoiceMode.OBSERVE);
+
+        service.update(server, "staff@example.com", SettingsFieldGroup.POLICY, 1,
+            LiveModerationSettingsChange.builder().raid(raid).build(), List.of());
+        assertThat(stored.raid()).isEqualTo(raid);
+        verify(liveVoice, never()).acknowledge(any(), any());
+
+        service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, chat, List.of(ACCEPTED));
+        assertThat(stored.chatMode()).isEqualTo(LiveChatMode.MEASURE);
+        verify(liveVoice).acknowledge("owner@example.com", List.of(ACCEPTED));
+    }
+
+    @Test
+    void theSettingsAreLoadedThroughTheScheduledJobsAfterTheCommit() {
+        ArgumentCaptor<Runnable> job = ArgumentCaptor.forClass(Runnable.class);
+
+        service.loadOnCommit();
+
+        verify(jobs).run(anyString(), job.capture());
+        verify(store, never()).versioned();
+        job.getValue().run();
+        verify(store).versioned();
+    }
+
+    @Test
+    void savedThresholdsAreMergedIntoTheStoredOnes() {
+        saveScreen(Map.of("harassment", 0.7, "hate", 0.6), 10);
+
+        saveScreen(Map.of(), 20);
+        assertThat(stored.screen().thresholds()).containsOnly(entry("harassment", 0.7), entry("hate", 0.6));
+        assertThat(stored.screen().windowSeconds()).isEqualTo(20);
+
+        saveScreen(Map.of("hate", 0.9, "violence", 0.5), 20);
+        assertThat(stored.screen().thresholds()).containsOnly(entry("harassment", 0.7), entry("hate", 0.9), entry("violence", 0.5));
+    }
+
+    @Test
+    void theScreeningNoticeFollowsWhereTheLiveModelRunsAndOnlyWhileFlagsReachIt() {
+        LiveEscalationPolicy escalates = new LiveEscalationPolicy(true, LiveUsageLimits.DEFAULTS,
+            LiveEscalationPolicy.DEFAULTS.contextLines(), LiveEscalationPolicy.DEFAULTS.contextSeconds());
+        LiveModerationSettings observing = LiveModerationSettingsChange.builder().chatMode(LiveChatMode.OBSERVE).escalation(escalates).build()
+            .appliedTo(stored, 1L);
+        LiveModerationSettings measuring = LiveModerationSettingsChange.builder().chatMode(LiveChatMode.MEASURE).build()
+            .appliedTo(observing, 1L);
+
+        assertThat(service.screeningNotice(observing)).isFalse();
+
+        when(liveModel.sendsToPublicProvider()).thenReturn(true);
+        assertThat(service.screeningNotice(observing)).isTrue();
+        assertThat(service.screeningNotice(measuring)).isFalse();
+    }
+
+    @Test
+    void aChangedAiConnectionSendsTheSettingsToTheServersAgain() {
+        service.chatDestinationChanged();
+
+        verify(events).publishEvent(any(FeatureSettingsChanged.class));
+    }
+
+    private void saveScreen(Map<String, Double> thresholds, int windowSeconds) {
+        service.update(server, "owner@example.com", SettingsFieldGroup.POLICY, 1,
+            LiveModerationSettingsChange.builder().screen(new LiveScreenPolicy(thresholds, windowSeconds)).build(), List.of());
+    }
+
+    private void acknowledged() {
+        when(liveVoice.acknowledgements()).thenReturn(new ProcessingAcknowledgements(List.of(
+            new ProcessingAcknowledgement(AcknowledgementKind.LIVE_TRANSCRIPTION, 1, "Owner", 1L, null))));
     }
 
     private void assertRefused(LiveModerationSettingsChange change, List<AcknowledgementInput> acknowledgements, String code) {

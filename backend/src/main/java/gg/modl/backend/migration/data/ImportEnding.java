@@ -19,8 +19,4 @@ public enum ImportEnding {
     public boolean mayBeReportedByPlugin() {
         return reportedByPlugin;
     }
-
-    public boolean endsAcceptedImport() {
-        return this == CANCELLED || !reportedByPlugin;
-    }
 }

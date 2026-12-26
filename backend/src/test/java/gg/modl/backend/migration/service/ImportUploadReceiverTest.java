@@ -17,26 +17,17 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.core.io.InputStreamSource;
 
 class ImportUploadReceiverTest {
     private static final String JOB = "0123456789abcdef";
     private static final byte[] EXPORT = "{\"players\":[{}]}".getBytes(StandardCharsets.UTF_8);
     private static final long MAX_BYTES = 1024;
-    private static final long WAIT_SECONDS = 10;
 
     @TempDir
     Path directory;
@@ -52,55 +43,6 @@ class ImportUploadReceiverTest {
         assertThat(intake.state.get()).isEqualTo(State.PROCESSING);
         assertThat(Files.readAllBytes(files().accepted(JOB))).isEqualTo(EXPORT);
         assertThat(filesInDirectory()).containsExactly(files().accepted(JOB));
-    }
-
-    @Test
-    void ofTwoSimultaneousUploadsOnlyOneIsReadAndAccepted() throws Exception {
-        intake.pauseAfterStateCheck = new CyclicBarrier(2);
-        ImportUploadReceiver receiver = receiver();
-        List<Throwable> refusals = new CopyOnWriteArrayList<>();
-        Runnable upload = () -> {
-            try {
-                receiver.receive(JOB, EXPORT.length, body(EXPORT));
-            } catch (ImportUploadException refused) {
-                refusals.add(refused);
-            }
-        };
-
-        try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
-            Future<?> first = threads.submit(upload);
-            Future<?> second = threads.submit(upload);
-            first.get(WAIT_SECONDS, TimeUnit.SECONDS);
-            second.get(WAIT_SECONDS, TimeUnit.SECONDS);
-        }
-
-        assertThat(openedBodies).hasValue(1);
-        assertThat(intake.accepted).hasValue(1);
-        assertThat(refusals).singleElement().isInstanceOfSatisfying(ImportUploadException.class,
-            refused -> assertThat(refused.getMachineCode()).isEqualTo(ImportUploadException.NOT_ACCEPTED));
-    }
-
-    @Test
-    void aSecondUploadAfterAcceptanceIsRefusedWithoutReadingIt() throws IOException {
-        receiver().receive(JOB, EXPORT.length, body(EXPORT));
-        byte[] other = "{\"players\":[]}".getBytes(StandardCharsets.UTF_8);
-
-        assertRefused(() -> receiver().receive(JOB, other.length, body(other)), ImportUploadException.NOT_ACCEPTED);
-
-        assertThat(openedBodies).hasValue(1);
-        assertThat(intake.accepted).hasValue(1);
-        assertThat(Files.readAllBytes(files().accepted(JOB))).isEqualTo(EXPORT);
-    }
-
-    @ParameterizedTest
-    @EnumSource(value = State.class, names = "UPLOADING", mode = EnumSource.Mode.EXCLUDE)
-    void everyOtherStatusRefusesTheFileWithoutReadingOrChangingIt(State state) {
-        intake.state.set(state);
-
-        assertRefused(() -> receiver().receive(JOB, EXPORT.length, body(EXPORT)), ImportUploadException.NOT_ACCEPTED);
-
-        assertThat(openedBodies).hasValue(0);
-        assertThat(intake.state.get()).isEqualTo(state);
     }
 
     @Test
@@ -256,7 +198,6 @@ class ImportUploadReceiverTest {
     }
 
     enum State {
-        BUILDING,
         UPLOADING,
         RECEIVING,
         PROCESSING,
@@ -267,20 +208,10 @@ class ImportUploadReceiverTest {
         private final AtomicReference<State> state = new AtomicReference<>(State.UPLOADING);
         private final AtomicReference<ImportEnding> ending = new AtomicReference<>();
         private final AtomicInteger accepted = new AtomicInteger();
-        private volatile CyclicBarrier pauseAfterStateCheck;
 
         @Override
         public boolean awaitsFile(String jobId) {
-            boolean awaited = state.get() == State.UPLOADING;
-            CyclicBarrier pause = pauseAfterStateCheck;
-            if (pause != null) {
-                try {
-                    pause.await(WAIT_SECONDS, TimeUnit.SECONDS);
-                } catch (Exception e) {
-                    throw new AssertionError("The second upload never checked the job", e);
-                }
-            }
-            return awaited;
+            return state.get() == State.UPLOADING;
         }
 
         @Override
@@ -308,17 +239,15 @@ class ImportUploadReceiverTest {
         }
 
         @Override
-        public boolean reopen(String jobId) {
-            return state.compareAndSet(State.RECEIVING, State.UPLOADING);
+        public void reopen(String jobId) {
+            state.compareAndSet(State.RECEIVING, State.UPLOADING);
         }
 
         @Override
-        public boolean refuse(String jobId, ImportEnding reason) {
-            if (!state.compareAndSet(State.UPLOADING, State.ENDED)) {
-                return false;
+        public void refuse(String jobId, ImportEnding reason) {
+            if (state.compareAndSet(State.UPLOADING, State.ENDED)) {
+                ending.set(reason);
             }
-            ending.set(reason);
-            return true;
         }
     }
 }

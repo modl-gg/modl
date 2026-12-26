@@ -1,5 +1,7 @@
 package gg.modl.backend.voice.service;
 
+import gg.modl.backend.database.DatabaseBusyException;
+import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
@@ -9,11 +11,10 @@ import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.storage.service.StorageMetadataService;
 import gg.modl.backend.voice.data.VoiceClip;
-import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.repository.VoiceArchiveSwap;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
+import gg.modl.backend.voice.service.VoiceArchives.ReducedArchive;
 import gg.modl.backend.voice.service.VoiceArchives.RewrittenArchive;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
@@ -43,7 +44,7 @@ public class VoiceClipRewriter {
         if (sourceKey.isEmpty()) {
             return Outcome.UNCHANGED;
         }
-        Optional<RewrittenArchive> rewritten;
+        Optional<ReducedArchive> rewritten;
         try {
             rewritten = read(sourceKey.get(), clip).flatMap(data -> apply(rewrite, data));
         } catch (IOException | RuntimeException e) {
@@ -66,7 +67,7 @@ public class VoiceClipRewriter {
         }
     }
 
-    private static Optional<RewrittenArchive> apply(Rewrite rewrite, byte[] data) {
+    private static Optional<ReducedArchive> apply(Rewrite rewrite, byte[] data) {
         try {
             return rewrite.apply(data);
         } catch (IOException e) {
@@ -74,59 +75,76 @@ public class VoiceClipRewriter {
         }
     }
 
-    private Outcome swap(Server server, VoiceClip clip, String sourceKey, RewrittenArchive rewritten, Marks marks) {
-        byte[] archive = rewritten.archive();
+    private Outcome swap(Server server, VoiceClip clip, String sourceKey, ReducedArchive reduced, Marks marks) {
+        RewrittenArchive rewritten = reduced.archive();
         String rewrittenKey = StorageKeyUtils.buildKey(MediaCategory.VOICE, REWRITTEN_FILE_NAME, null);
-        if (!store(clip, rewrittenKey, archive)) {
+        if (!store(clip, rewrittenKey, rewritten)) {
             return Outcome.FAILED;
         }
-        VoiceArchiveSwap change = new VoiceArchiveSwap(clip.id(), sourceKey, rewrittenKey, archive.length, rewritten.sha256(),
+        VoiceArchiveSwap change = new VoiceArchiveSwap(clip.id(), sourceKey, rewrittenKey, rewritten.size(), rewritten.sha256(),
             rewritten.durationMs(), rewritten.speakers(), marks.minimizedAt(), marks.forgottenRequester());
-        boolean recorded;
+        Outcome outcome;
         try {
-            recorded = storageMetadataService.confirmUpload(server, rewrittenKey, archive.length, VoiceClipService.CONTENT_TYPE).recorded();
-        } catch (RuntimeException e) {
-            storageDeletionService.discard(server, rewrittenKey);
+            outcome = unitOfWork.write(() -> record(server, change, reduced.remap()));
+        } catch (DatabaseUnavailableException | DatabaseBusyException e) {
+            discardAfter(e, server, rewrittenKey);
             throw e;
-        }
-        if (!recorded) {
-            storageDeletionService.discard(server, rewrittenKey);
+        } catch (RuntimeException e) {
+            discardAfter(e, server, rewrittenKey);
+            log.warn("The rewritten voice clip {} could not be recorded", clip.id(), e);
             return Outcome.FAILED;
         }
-        boolean swapped;
-        try {
-            swapped = unitOfWork.write(() -> {
-                List<VoiceClipSpeaker> before = clips.speakers(clip.id());
-                boolean done = clips.swapArchive(change);
-                if (done) {
-                    TrackRemap remap = TrackRemap.between(before, change.speakers());
-                    if (!remap.identity()) {
-                        trackListeners.forEach(listener -> listener.tracksRewritten(clip.id(), remap));
-                    }
-                    unitOfWork.afterCommit(() -> storageDeletionService.delete(server, List.of(sourceKey)));
-                }
-                return done;
-            });
-        } catch (RuntimeException e) {
-            storageDeletionService.delete(server, List.of(rewrittenKey));
-            throw e;
+        if (outcome != Outcome.REWRITTEN) {
+            storageDeletionService.discard(server, rewrittenKey);
         }
-        if (!swapped) {
-            storageDeletionService.delete(server, List.of(rewrittenKey));
+        return outcome;
+    }
+
+    private Outcome record(Server server, VoiceArchiveSwap change, TrackRemap remap) {
+        Optional<VoiceClip> locked = clips.lockById(change.clipId())
+            .filter(current -> current.completedStorageKey().filter(change.expectedStorageKey()::equals).isPresent());
+        if (locked.isEmpty()) {
             return Outcome.FAILED;
         }
+        VoiceClip current = locked.get();
+        if (current.preserved()) {
+            return Outcome.PRESERVED;
+        }
+        if (change.minimizedAt() != null && current.minimized()) {
+            return Outcome.UNCHANGED;
+        }
+        if (!storageMetadataService.confirmUpload(server, change.storageKey(), change.fileSize(), VoiceClipService.CONTENT_TYPE).recorded()) {
+            return Outcome.FAILED;
+        }
+        if (!clips.swapArchive(change)) {
+            throw new IllegalStateException("The locked voice clip did not take its rewritten file");
+        }
+        if (!remap.identity()) {
+            trackListeners.forEach(listener -> listener.tracksRewritten(change.clipId(), remap));
+        }
+        storageDeletionService.deleteWithUnit(server, List.of(change.expectedStorageKey()));
         return Outcome.REWRITTEN;
     }
 
-    private boolean store(VoiceClip clip, String rewrittenKey, byte[] archive) {
+    private void discardAfter(RuntimeException failure, Server server, String rewrittenKey) {
         try {
-            storageLimitPolicy.reserveRewrite(rewrittenKey, archive.length, clip.fileSize(), storageLimitPolicy.uploadDeadline());
+            storageDeletionService.discard(server, rewrittenKey);
+        } catch (RuntimeException e) {
+            failure.addSuppressed(e);
+        }
+    }
+
+    private boolean store(VoiceClip clip, String rewrittenKey, RewrittenArchive rewritten) {
+        try {
+            storageLimitPolicy.reserveRewrite(rewrittenKey, rewritten.size(), clip.fileSize(), storageLimitPolicy.uploadDeadline());
+        } catch (DatabaseUnavailableException | DatabaseBusyException e) {
+            throw e;
         } catch (RuntimeException e) {
             log.warn("Voice clip {} could not be rewritten: {}", clip.id(), e.toString());
             return false;
         }
         try {
-            objectStorage.write(rewrittenKey, new ByteArrayInputStream(archive), archive.length, VoiceClipService.CONTENT_TYPE);
+            objectStorage.write(rewrittenKey, rewritten.open(), rewritten.size(), VoiceClipService.CONTENT_TYPE);
             return true;
         } catch (RuntimeException e) {
             storageLimitPolicy.cancel(rewrittenKey);
@@ -137,7 +155,7 @@ public class VoiceClipRewriter {
 
     @FunctionalInterface
     public interface Rewrite {
-        Optional<RewrittenArchive> apply(byte[] archive) throws IOException;
+        Optional<ReducedArchive> apply(byte[] archive) throws IOException;
     }
 
     public record Marks(@Nullable Instant minimizedAt, @Nullable String forgottenRequester) {
@@ -157,6 +175,7 @@ public class VoiceClipRewriter {
     public enum Outcome {
         REWRITTEN,
         UNCHANGED,
+        PRESERVED,
         FAILED
     }
 }

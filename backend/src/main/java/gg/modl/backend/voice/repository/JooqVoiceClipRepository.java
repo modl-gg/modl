@@ -9,12 +9,14 @@ import static java.util.stream.Collectors.toList;
 import gg.modl.backend.database.ChildRows;
 import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.InClauseChunks;
+import gg.modl.backend.database.Keyset;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.jooq.tables.records.VoiceClipSpeakersRecord;
 import gg.modl.backend.database.jooq.tables.records.VoiceClipsRecord;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.capture.CaptureRequesterKind;
+import gg.modl.backend.media.retention.MediaCursor;
 import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.serverkey.ServerKeyScope;
@@ -213,28 +215,26 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
     }
 
     @Override
-    public List<VoiceClip> findSettledBefore(Instant cutoff, @Nullable VoiceClipCursor after, int limit) {
-        return page(VOICE_CLIPS.STATUS.in(MediaStatus.COMPLETE.id(), MediaStatus.FAILED.id())
-            .and(VOICE_CLIPS.CREATED_AT.lt(cutoff)), after, limit);
-    }
-
-    @Override
-    public List<VoiceClip> findAbandonedUploads(Instant cutoff, @Nullable VoiceClipCursor after, int limit) {
-        return page(VOICE_CLIPS.STATUS.eq(MediaStatus.PENDING.id())
+    public List<VoiceClip> findUnusable(Instant cutoff, @Nullable MediaCursor after, int limit) {
+        return page(VOICE_CLIPS.STATUS.in(MediaStatus.PENDING.id(), MediaStatus.FAILED.id())
             .and(VOICE_CLIPS.CREATED_AT.lt(cutoff))
             .and(VOICE_CLIPS.VALIDATION_LEASE_EXPIRES_AT.isNull().or(VOICE_CLIPS.VALIDATION_LEASE_EXPIRES_AT.le(cutoff))), after, limit);
     }
 
     @Override
-    public List<VoiceClip> findOldestComplete(@Nullable VoiceClipCursor after, int limit) {
+    public List<VoiceClip> findCompletedBefore(Instant cutoff, @Nullable MediaCursor after, int limit) {
+        return page(VOICE_CLIPS.STATUS.eq(MediaStatus.COMPLETE.id()).and(VOICE_CLIPS.CREATED_AT.lt(cutoff)), after, limit);
+    }
+
+    @Override
+    public List<VoiceClip> findOldestComplete(@Nullable MediaCursor after, int limit) {
         return page(VOICE_CLIPS.STATUS.eq(MediaStatus.COMPLETE.id()), after, limit);
     }
 
-    private List<VoiceClip> page(Condition condition, @Nullable VoiceClipCursor after, int limit) {
-        Condition paged = after == null ? condition : condition.and(DSL.row(VOICE_CLIPS.CREATED_AT, VOICE_CLIPS.ID)
-            .gt(after.createdAt(), after.id()));
+    private List<VoiceClip> page(Condition condition, @Nullable MediaCursor after, int limit) {
         return dsl.selectFrom(VOICE_CLIPS)
-            .where(paged)
+            .where(after == null ? condition
+                : condition.and(Keyset.after(VOICE_CLIPS.CREATED_AT, after.createdAt(), VOICE_CLIPS.ID, after.id())))
             .orderBy(VOICE_CLIPS.CREATED_AT, VOICE_CLIPS.ID)
             .limit(Math.clamp(limit, 1, MAX_PAGE))
             .fetch(JooqVoiceClipRepository::toClip);

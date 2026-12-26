@@ -3,6 +3,7 @@ package gg.modl.backend.cli;
 import gg.modl.backend.backup.BackupDiskSpace;
 import gg.modl.backend.database.backup.DatabaseCopy;
 import gg.modl.backend.database.backup.TransferReport;
+import gg.modl.backend.database.selection.DatabaseChoiceFile;
 import gg.modl.backend.database.sql.BackupSource;
 import gg.modl.backend.database.sql.LockedDatabase;
 import gg.modl.backend.database.sql.OfflineDatabase;
@@ -41,7 +42,7 @@ final class CopyDatabaseCommand implements CliCommand {
             throw new CliUsageException("modl already uses the built-in database; give the JDBC URL of the database to copy it to");
         }
         try (OfflineDatabase source = context.openConfiguredDatabase();
-             LockedDatabase locked = LockedDatabase.lock(target, context.settings().dataDirectory())) {
+             LockedDatabase locked = LockedDatabase.lockCopyTarget(target, context.settings().dataDirectory())) {
             BackupSource copiedFrom = source.source();
             context.requireExistingDatabase(copiedFrom);
             RestoreTarget copiedTo = locked.target();
@@ -55,7 +56,7 @@ final class CopyDatabaseCommand implements CliCommand {
             TransferReport report = copy(copiedFrom, copiedTo, context);
             context.out().println("Copied the database (" + report.describe() + ")");
         }
-        context.out().println(nextStep(target));
+        context.out().println(nextStep(target, context.settings()));
     }
 
     private static TransferReport copy(BackupSource source, RestoreTarget target, CliContext context) throws IOException {
@@ -83,9 +84,13 @@ final class CopyDatabaseCommand implements CliCommand {
         }
     }
 
-    private static String nextStep(SqlDatabaseProperties target) {
-        return target.dialect().isExternal()
-            ? "Done. Set MODL_DATABASE_URL, MODL_DATABASE_USERNAME, and MODL_DATABASE_PASSWORD to the copy's values to run modl on it."
+    static String nextStep(SqlDatabaseProperties target, CliSettings settings) {
+        if (target.dialect().isExternal()) {
+            return "Done. Set MODL_DATABASE_URL, MODL_DATABASE_USERNAME, and MODL_DATABASE_PASSWORD to the copy's values to run modl on it.";
+        }
+        return settings.databaseChosenInPanel()
+            ? "Done. This database was chosen in the panel: remove " + new DatabaseChoiceFile(settings.dataDirectory().root()).path()
+                + " to run modl on the built-in database."
             : "Done. Remove MODL_DATABASE_URL to run modl on the built-in database.";
     }
 }

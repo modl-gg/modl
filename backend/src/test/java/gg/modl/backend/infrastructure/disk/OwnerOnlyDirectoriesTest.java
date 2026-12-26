@@ -27,4 +27,14 @@ class OwnerOnlyDirectoriesTest {
         assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(existing))).isEqualTo("rwx------");
         assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(created))).isEqualTo("rwx------");
     }
+
+    @Test
+    void aFileIsBornReadableByItsOwnerAlone() throws IOException {
+        assumeTrue(Files.getFileStore(directory).supportsFileAttributeView("posix"));
+        Path file = directory.resolve("archive.zip");
+
+        DurableFiles.createOwnerOnlyFile(file);
+
+        assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(file))).isEqualTo("rw-------");
+    }
 }

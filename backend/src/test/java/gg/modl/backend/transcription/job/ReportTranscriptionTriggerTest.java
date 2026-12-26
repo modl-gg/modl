@@ -165,8 +165,7 @@ class ReportTranscriptionTriggerTest {
     }
 
     private static Ticket ticket(TicketStatus status) {
-        Ticket ticket = Ticket.builder().id("ticket").type(TicketCategory.PLAYER).creatorUuid(REPORTER).build();
-        ticket.applyLifecycleStatus(status);
-        return ticket;
+        return Ticket.builder().id("ticket").type(TicketCategory.PLAYER).creatorUuid(REPORTER).status(status)
+            .locked(status == TicketStatus.CLOSED).build();
     }
 }

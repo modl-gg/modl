@@ -2,7 +2,6 @@ package gg.modl.backend.settings.controller;
 
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
-import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
@@ -26,6 +25,7 @@ import gg.modl.backend.settings.service.AiModerationSettingsChange;
 import gg.modl.backend.settings.service.DataRetentionChange;
 import gg.modl.backend.settings.service.DataRetentionSettingsService;
 import gg.modl.backend.settings.service.GeneralSettingsService;
+import gg.modl.backend.settings.service.GeneralSettingsUpdater;
 import gg.modl.backend.settings.service.IconUploadService;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.QuickResponseSettingsService;
@@ -47,7 +47,6 @@ import gg.modl.proto.modl.v1.PatchTicketFormSettingsRequest;
 import gg.modl.proto.modl.v1.PatchTicketLabelSettingsRequest;
 import gg.modl.proto.modl.v1.QuickResponseSettingsEnvelope;
 import gg.modl.proto.modl.v1.ReplayRetentionSettingsEnvelope;
-import gg.modl.proto.modl.v1.TicketForm;
 import gg.modl.proto.modl.v1.TicketFormSettingsEnvelope;
 import gg.modl.proto.modl.v1.TicketLabelSettingsEnvelope;
 import gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest;
@@ -56,10 +55,8 @@ import gg.modl.proto.modl.v1.UploadIconResponse;
 import gg.modl.proto.modl.v1.WebhookTestResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -73,6 +70,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class PanelSettingsController {
     private final GeneralSettingsService generalSettingsService;
+    private final GeneralSettingsUpdater generalSettingsUpdater;
     private final TicketLabelSettingsService ticketLabelSettingsService;
     private final AIModerationSettingsService aiModerationSettingsService;
     private final WebhookSettingsService webhookSettingsService;
@@ -98,8 +96,9 @@ public class PanelSettingsController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        VersionedSettings<GeneralSettings> updated = generalSettingsService.patchGeneralSettings(
+        VersionedSettings<GeneralSettings> updated = generalSettingsUpdater.patchGeneralSettings(
             server,
+            RequestUtil.requireSessionEmail(request),
             body.getExpectedVersion(),
             PanelSettingsProtoMapper.fromPatchGeneralSettingsRequest(body)
         );
@@ -123,6 +122,7 @@ public class PanelSettingsController {
         Server server = RequestUtil.getRequestServer(request);
         VersionedSettings<TicketLabelSettings> updated = ticketLabelSettingsService.patchTicketLabelSettings(
             server,
+            RequestUtil.requireSessionEmail(request),
             body.getExpectedVersion(),
             PanelSettingsProtoMapper.fromPatchTicketLabelSettingsRequest(body)
         );
@@ -146,6 +146,7 @@ public class PanelSettingsController {
         Server server = RequestUtil.getRequestServer(request);
         VersionedSettings<OffenderThresholdSettings> updated = offenderThresholdSettingsService.replaceThresholdSettings(
             server,
+            RequestUtil.requireSessionEmail(request),
             body.getExpectedVersion(),
             PanelSettingsProtoMapper.fromOffenderThresholdSettings(body.getSettings())
         );
@@ -283,25 +284,11 @@ public class PanelSettingsController {
         Server server = RequestUtil.getRequestServer(request);
         VersionedSettings<TicketFormSettings> updated = ticketFormSettingsService.patchTicketFormSettings(
             server,
+            RequestUtil.requireSessionEmail(request),
             body.getExpectedVersion(),
             PanelSettingsProtoMapper.fromTicketFormSettings(body.getSettings())
         );
         return PanelSettingsProtoMapper.toTicketFormSettingsEnvelope(updated);
-    }
-
-    @GetMapping("/ticket-forms/{type}")
-    public ResponseEntity<TicketForm> getTicketForm(
-        @PathVariable String type,
-        HttpServletRequest request
-    ) {
-        Server server = RequestUtil.getRequestServer(request);
-        TicketFormSettings.TicketForm form = ticketFormSettingsService.getFormByType(server, type);
-
-        if (form == null) {
-            throw new ResourceNotFoundException("Ticket form not found");
-        }
-
-        return ResponseEntity.ok(PanelSettingsProtoMapper.toTicketForm(form));
     }
 
     @GetMapping("/quick-responses")
@@ -324,6 +311,7 @@ public class PanelSettingsController {
         validationRunner.validate(quickResponses);
         VersionedSettings<QuickResponseSettings> updated = quickResponseSettingsService.patchQuickResponseSettings(
             server,
+            RequestUtil.requireSessionEmail(request),
             body.getExpectedVersion(),
             quickResponses
         );

@@ -1,6 +1,7 @@
 package gg.modl.backend.ticket.controller;
 
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
+import gg.modl.backend.infrastructure.rest.RequestHeader;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
@@ -20,7 +21,6 @@ import gg.modl.proto.modl.v1.CreateTicketRequest;
 import gg.modl.proto.modl.v1.CreateTicketResponse;
 import gg.modl.proto.modl.v1.PanelResource;
 import gg.modl.proto.modl.v1.PublicTicketResponse;
-import gg.modl.proto.modl.v1.PublicTicketStatusResponse;
 import gg.modl.proto.modl.v1.PublicTicketVerificationRequestResponse;
 import gg.modl.proto.modl.v1.PublicTicketVerificationResponse;
 import gg.modl.proto.modl.v1.SubmitPublicTicketResponse;
@@ -30,7 +30,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,7 +37,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -64,26 +62,13 @@ public class PublicTicketController {
             .body(PublicTicketProtoMapper.toCreateTicketResponse(ticket, "Ticket created successfully"));
     }
 
-    @PostMapping("/unfinished")
-    public ResponseEntity<CreateTicketResponse> createUnfinishedTicket(
-        @RequestBody CreateTicketRequest createRequest,
-        HttpServletRequest request
-    ) {
-        Server server = RequestUtil.getRequestServer(request);
-
-        TicketResponse ticket = ticketService.createUnfinishedTicket(server, PublicTicketProtoMapper.fromPublicCreateTicketRequest(createRequest));
-        return ResponseEntity.status(HttpStatus.CREATED)
-            .body(PublicTicketProtoMapper.toCreateTicketResponse(ticket, "Ticket created successfully (Unfinished)"));
-    }
-
     @GetMapping("/{id}")
     public ResponseEntity<PublicTicketResponse> getTicket(
         @PathVariable String id,
-        @RequestParam(value = "token", required = false) @Nullable String ticketToken,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        AccessGrant grant = requireAccess(server, id, ticketToken);
+        AccessGrant grant = requireAccess(server, id, request);
         Ticket ticket = grant.record();
 
         TicketResponse ticketResponse = ticketService.toResponse(server, ticket);
@@ -92,36 +77,23 @@ public class PublicTicketController {
             ticketResponse, ticket, formFieldAllowlist, grant.emailVerified()));
     }
 
-    @GetMapping("/{id}/status")
-    public ResponseEntity<PublicTicketStatusResponse> getTicketStatus(
-        @PathVariable String id,
-        @RequestParam(value = "token", required = false) @Nullable String ticketToken,
-        HttpServletRequest request
-    ) {
-        Server server = RequestUtil.getRequestServer(request);
-        Ticket ticket = requireAccess(server, id, ticketToken).record();
-
-        return ResponseEntity.ok(PublicTicketProtoMapper.toStatusResponse(ticketService.toResponse(server, ticket)));
-    }
-
     @PostMapping("/{id}/replies")
     public ResponseEntity<AddTicketReplyResponse> addReply(
         @PathVariable String id,
         @RequestBody AddReplyRequest replyRequest,
-        @RequestParam(value = "token", required = false) @Nullable String ticketToken,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        requireAccess(server, id, ticketToken);
+        String ticketId = requireAccess(server, id, request).record().getId();
 
         List<Object> attachments = PublicTicketProtoMapper.attachmentsFromReply(replyRequest);
-        TicketReply reply = ticketReplyService.addPublicReply(server, id, replyRequest.getContent(), attachments);
-        realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
+        TicketReply reply = ticketReplyService.addPublicReply(server, ticketId, replyRequest.getContent(), attachments);
+        realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, ticketId);
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(AddTicketReplyResponse.newBuilder()
                 .setSuccess(true)
                 .setMessage("Reply added successfully")
-                .setReply(PanelTicketProtoMapper.toAnonymousPublicTicketReply(reply))
+                .setReply(PublicTicketProtoMapper.toPublicReply(reply))
                 .build());
     }
 
@@ -129,13 +101,12 @@ public class PublicTicketController {
     public ResponseEntity<SubmitPublicTicketResponse> submitTicketForm(
         @PathVariable String id,
         @RequestBody SubmitTicketFormRequest submitRequest,
-        @RequestParam(value = "token", required = false) @Nullable String ticketToken,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        AccessGrant grant = requireAccess(server, id, ticketToken);
+        AccessGrant grant = requireAccess(server, id, request);
         TicketResponse ticketResp = ticketService.submitTicketForm(
-            server, id, PublicTicketProtoMapper.fromSubmitTicketFormRequest(submitRequest), grant.emailVerified());
+            server, grant.record().getId(), PublicTicketProtoMapper.fromSubmitTicketFormRequest(submitRequest), grant.emailVerified());
         return ResponseEntity.ok(PublicTicketProtoMapper.toSubmitResponse(ticketResp));
     }
 
@@ -145,9 +116,10 @@ public class PublicTicketController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        Ticket ticket = recordVerificationService.requireVerifiableRecord(ticketService.getTicketRaw(server, id).orElse(null));
+        Ticket ticket = requireVerifiableTicket(server, id);
 
-        VerificationCodeSent sent = recordVerificationService.sendVerificationCode(server, ticket);
+        VerificationCodeSent sent = recordVerificationService.sendVerificationCode(
+            server, ticket, request.getHeader(RequestHeader.RECORD_TOKEN), clientIpResolver.resolveNetwork(request));
         return ResponseEntity.ok(PublicVerificationProtoMapper.toRequestVerificationResponse(sent));
     }
 
@@ -158,14 +130,17 @@ public class PublicTicketController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        recordVerificationService.requireVerifiableRecord(ticketService.getTicketRaw(server, id).orElse(null));
-
         String token = recordVerificationService.verifyCode(
-            server, id, body.getCode(), clientIpResolver.resolveNetwork(request));
+            server, requireVerifiableTicket(server, id), body.getCode(), clientIpResolver.resolveNetwork(request));
         return ResponseEntity.ok(PublicVerificationProtoMapper.toVerifyResponse(token));
     }
 
-    private AccessGrant requireAccess(Server server, String id, @Nullable String token) {
-        return recordAccessService.requireAccess(server, ticketService.getTicketRaw(server, id).orElse(null), token);
+    private Ticket requireVerifiableTicket(Server server, String id) {
+        return recordVerificationService.requireVerifiableRecord(ticketService.getTicketRaw(server, id).orElse(null));
+    }
+
+    private AccessGrant requireAccess(Server server, String id, HttpServletRequest request) {
+        return recordAccessService.requireAccess(server, ticketService.getTicketRaw(server, id).orElse(null),
+            request.getHeader(RequestHeader.RECORD_TOKEN));
     }
 }

@@ -1,13 +1,16 @@
 package gg.modl.backend.staff.service;
 
 import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.SupportedLanguages;
 import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.staff.data.StaffNameKey;
 import gg.modl.backend.staff.repository.StaffRepository;
+import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.time.Clock;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -21,6 +24,8 @@ public class StaffProfileService {
 
     private final StaffRepository staffRepository;
     private final OwnerStaffRecords ownerStaffRecords;
+    private final TicketRepository ticketRepository;
+    private final TicketPanelInvalidation ticketPanelInvalidation;
     private final StaffChanges staffChanges;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
@@ -52,12 +57,30 @@ public class StaffProfileService {
             return Optional.of(staff);
         }
         String staffId = staff.requireId();
+        if (username != null) {
+            keepAssignedTickets(server, staff.getUsername(), username);
+        }
         if (!staffRepository.updateProfile(staffId, username, language, dateFormat, clock.instant())) {
             return Optional.empty();
         }
         Optional<Staff> stored = staffRepository.findById(staffId);
-        stored.ifPresent(changed -> staffChanges.profileChanged(server, changed.getEmail()));
+        stored.ifPresent(changed -> {
+            if (username != null) {
+                staffChanges.accessChanged(server, changed.getEmail());
+            } else {
+                staffChanges.profileChanged(server, changed.getEmail());
+            }
+        });
         return stored;
+    }
+
+    private void keepAssignedTickets(Server server, String previousUsername, String newUsername) {
+        String previousKey = StaffNameKey.of(previousUsername);
+        String newKey = StaffNameKey.of(newUsername);
+        if (!previousKey.equals(newKey)) {
+            ticketRepository.renameAssignees(Map.of(previousKey, newKey));
+            ticketPanelInvalidation.afterCommit(server);
+        }
     }
 
     @Nullable
@@ -65,11 +88,9 @@ public class StaffProfileService {
         if (newUsername == null || newUsername.equals(staff.getUsername())) {
             return null;
         }
-        if (ReservedStaffNames.isReservedFor(newUsername, UsernameHolder.of(server, staff.getEmail()))) {
-            throw new ValidationException(ReservedStaffNames.RESERVED_MESSAGE, ReservedStaffNames.RESERVED_CODE);
-        }
+        StaffUsernames.requireUnreserved(newUsername, UsernameHolder.of(server, staff.getEmail()));
         if (staffRepository.existsByUsernameExcludingId(newUsername, staff.requireId())) {
-            throw new ConflictException("Username already in use", StaffUsernames.TAKEN_CODE);
+            throw StaffUsernames.taken();
         }
         return newUsername;
     }

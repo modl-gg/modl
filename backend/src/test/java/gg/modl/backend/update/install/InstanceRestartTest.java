@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.deployment.LauncherProtocol;
 import gg.modl.backend.update.install.InstanceRestart.Mode;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -31,12 +32,13 @@ class InstanceRestartTest {
     }
 
     @Test
-    void unmanagedStartsAndLaunchersWithoutRestartAreRestartedByTheOperator() {
+    void unmanagedStartsAndHostsWithoutRestartAreRestartedByTheOperator() {
         DeploymentProfile oldLauncher = new DeploymentProfile.SupervisedJar(LauncherProtocol.parse("version=3.0.0"));
-        for (DeploymentProfile profile : new DeploymentProfile[] {new DeploymentProfile.Unmanaged(), oldLauncher}) {
+        DeploymentProfile oldPlugin = TestProfiles.embeddedWithoutPanelRestart("3.0.0");
+        for (DeploymentProfile profile : List.of(new DeploymentProfile.Unmanaged(), oldLauncher, oldPlugin)) {
             InstanceRestart restart = restartFor(profile);
 
-            assertThat(restart.mode()).as(profile.label()).isEqualTo(Mode.MANUAL).isEqualTo(profile.restartMode());
+            assertThat(restart.mode()).as(profile.label()).isEqualTo(Mode.MANUAL);
             assertThatThrownBy(restart::restart).isInstanceOf(IllegalStateException.class);
         }
     }

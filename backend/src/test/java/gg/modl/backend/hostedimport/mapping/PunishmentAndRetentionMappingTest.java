@@ -127,6 +127,22 @@ class PunishmentAndRetentionMappingTest {
         assertThat(punishment(player, "legacy").data().reason()).isEqualTo("Spamming the chat");
     }
 
+    @Test
+    void anUploadNoteIsNoReasonButAReasonMayStartLikeOne() throws IOException {
+        String legacy = "{\"id\":\"%s\",\"typeOrdinal\":2,\"issued\":{\"$date\":\"2026-01-01T00:00:00Z\"},"
+            + "\"data\":{\"enforcementCategory\":\"BAN\"},"
+            + "\"notes\":[{\"text\":\"%s\",\"date\":{\"$date\":\"2026-01-01T00:00:00Z\"}}]}";
+        MappedPlayer player = map(DefaultPunishmentTypes.getAll(),
+            legacy.formatted("generated", "uploaded 2 evidence file(s)"),
+            legacy.formatted("typed", "uploaded a hacked client to the forum"));
+
+        assertThat(punishment(player, "generated").data().reason()).isNull();
+        assertThat(punishment(player, "generated").getNotes()).extracting(PunishmentNote::text)
+            .containsExactly("uploaded 2 evidence file(s)");
+        assertThat(punishment(player, "typed").data().reason()).isEqualTo("uploaded a hacked client to the forum");
+        assertThat(punishment(player, "typed").getNotes()).isEmpty();
+    }
+
     private static String endedBy(String id, String modificationType) {
         return "{\"id\":\"" + id + "\",\"typeOrdinal\":2,\"issued\":{\"$date\":\"2026-01-01T00:00:00Z\"},"
             + "\"data\":{\"enforcementCategory\":\"BAN\"},\"modifications\":[{\"id\":\"m\",\"type\":\"" + modificationType

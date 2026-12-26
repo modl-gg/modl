@@ -2,7 +2,10 @@ package gg.modl.backend.backup;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -30,6 +33,19 @@ class BackupFilesTest {
     void namesInADifferentZoneShowThatZonesWallClock() {
         assertThat(new BackupFiles(directory, UTC_CLOCK, NEW_YORK).next("pre-update-").getFileName())
             .hasToString("pre-update-20261204-080000.zip");
+    }
+
+    @Test
+    void theNewestTimeComesFromTheNameAndNotFromTheTimeOfTheFile() throws IOException {
+        BackupFiles files = new BackupFiles(directory, UTC_CLOCK, BERLIN);
+        Path newest = Files.writeString(directory.resolve("modl-backup-20261203-040000.zip"), "newest");
+        Path copiedLater = Files.writeString(directory.resolve("modl-backup-20261201-040000.zip"), "older");
+        Files.setLastModifiedTime(newest, FileTime.from(Instant.parse("2026-12-03T03:00:05Z")));
+        Files.setLastModifiedTime(copiedLater, FileTime.from(Instant.parse("2026-12-04T10:00:00Z")));
+        Files.writeString(directory.resolve("modl-backup-99999999-999999.zip"), "not a time");
+
+        assertThat(files.newestTime("modl-backup-")).contains(Instant.parse("2026-12-03T03:00:00Z"));
+        assertThat(files.newestTime("pre-update-")).isEmpty();
     }
 
     @Test

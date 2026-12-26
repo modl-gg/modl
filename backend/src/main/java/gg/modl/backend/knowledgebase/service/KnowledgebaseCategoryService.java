@@ -5,7 +5,9 @@ import static gg.modl.backend.database.jooq.Tables.KNOWLEDGEBASE_CATEGORIES;
 import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.validation.RequiredText;
+import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
+import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticleRepository;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseCategoryPatch;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseCategoryRepository;
 import gg.modl.backend.server.data.Server;
@@ -16,13 +18,14 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
 public class KnowledgebaseCategoryService {
     private final KnowledgebaseCategoryRepository categoryRepository;
+    private final KnowledgebaseArticleRepository articleRepository;
+    private final ArticleMedia articleMedia;
     private final List<KnowledgebaseCategoryDeletionListener> deletionListeners;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
@@ -45,7 +48,7 @@ public class KnowledgebaseCategoryService {
         categoryRepository.insert(KnowledgebaseCategory.builder()
             .id(id)
             .name(request.getName())
-            .slug(unusedSlug(request.getName(), id, null))
+            .slug(KnowledgebaseSlugs.unused(request.getName(), id, KNOWLEDGEBASE_CATEGORIES.SLUG, categoryRepository::existsBySlug))
             .description(request.hasDescription() ? request.getDescription() : null)
             .ordinal(categoryRepository.findMaxOrdinal() + 1)
             .isVisible(true)
@@ -59,22 +62,19 @@ public class KnowledgebaseCategoryService {
         String name = RequiredText.notBlankIfPresent(request.hasName() ? request.getName() : null, "The category name");
         return unitOfWork.write(() -> categoryRepository.update(id, KnowledgebaseCategoryPatch.builder()
             .name(name)
-            .slug(name != null ? unusedSlug(name, id, id) : null)
             .description(request.hasDescription() ? request.getDescription() : null)
             .visible(request.hasIsVisible() ? request.getIsVisible() : null)
             .updatedAt(clock.instant())
             .build()));
     }
 
-    private String unusedSlug(String name, String categoryId, @Nullable String excludedId) {
-        return KnowledgebaseSlugs.unused(name, categoryId, KNOWLEDGEBASE_CATEGORIES.SLUG,
-            slug -> categoryRepository.existsBySlug(slug, excludedId));
-    }
-
     public boolean deleteCategory(Server server, String id) {
         return unitOfWork.write(() -> {
+            List<KnowledgebaseArticle> articles = articleRepository.findByCategoryOrdered(id);
             deletionListeners.forEach(listener -> listener.beforeCategoryDeleted(id));
-            return categoryRepository.deleteById(id);
+            boolean deleted = categoryRepository.deleteById(id);
+            articleMedia.removed(articles);
+            return deleted;
         });
     }
 

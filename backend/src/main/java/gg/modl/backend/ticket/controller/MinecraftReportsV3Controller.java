@@ -1,9 +1,6 @@
 package gg.modl.backend.ticket.controller;
 
-import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.error;
-import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.fieldViolation;
 import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.optionalString;
-import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.validationError;
 
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
@@ -14,17 +11,16 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.dto.response.MinecraftReportView;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
 import gg.modl.proto.modl.v1.DismissReportRequest;
-import gg.modl.proto.modl.v1.FieldViolation;
+import gg.modl.proto.modl.v1.MinecraftReportOperationResponse;
 import gg.modl.proto.modl.v1.ReportsResponse;
 import gg.modl.proto.modl.v1.ResolveReportRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,6 +41,7 @@ public class MinecraftReportsV3Controller {
     @GetMapping(produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE)
     public ResponseEntity<ReportsResponse> getAllReports(
         @RequestParam(defaultValue = "open") String status,
+        @RequestParam(required = false) @Nullable String type,
         @RequestParam(defaultValue = "50")
         @Min(RequestValidationLimits.PAGINATION_LIMIT_MIN)
         @Max(RequestValidationLimits.PAGINATION_LIMIT_MAX)
@@ -52,7 +49,7 @@ public class MinecraftReportsV3Controller {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        List<MinecraftReportView> reports = minecraftTicketService.getMinecraftReports(server, status, limit);
+        List<MinecraftReportView> reports = minecraftTicketService.getMinecraftReports(server, status, type, limit);
         return ResponseEntity.ok(MinecraftTicketProtoMapper.toReportsResponse(200, reports));
     }
 
@@ -60,6 +57,7 @@ public class MinecraftReportsV3Controller {
     public ResponseEntity<ReportsResponse> getPlayerReports(
         @PathVariable String uuid,
         @RequestParam(defaultValue = "all") String status,
+        @RequestParam(required = false) @Nullable String type,
         @RequestParam(defaultValue = "50")
         @Min(RequestValidationLimits.PAGINATION_LIMIT_MIN)
         @Max(RequestValidationLimits.PAGINATION_LIMIT_MAX)
@@ -67,7 +65,7 @@ public class MinecraftReportsV3Controller {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        List<MinecraftReportView> reports = minecraftTicketService.getMinecraftReportsForPlayer(server, uuid, status, limit);
+        List<MinecraftReportView> reports = minecraftTicketService.getMinecraftReportsForPlayer(server, uuid, status, type, limit);
         return ResponseEntity.ok(MinecraftTicketProtoMapper.toReportsResponse(200, reports));
     }
 
@@ -76,18 +74,11 @@ public class MinecraftReportsV3Controller {
         consumes = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE,
         produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
     )
-    public ResponseEntity<?> dismissReport(
+    public ResponseEntity<MinecraftReportOperationResponse> dismissReport(
         @PathVariable String id,
         @RequestBody @Valid DismissReportRequest request,
         HttpServletRequest httpRequest
     ) {
-        List<FieldViolation> violations = new ArrayList<>();
-        validateRequiredString(violations, "dismissed_by", request.getDismissedBy(), RequestValidationLimits.REPORT_STAFF_NAME_MAX_LENGTH);
-        validateOptionalString(violations, "reason", request.hasReason(), request.getReason(), RequestValidationLimits.REPORT_REASON_MAX_LENGTH);
-        if (!violations.isEmpty()) {
-            return validationError(violations);
-        }
-
         Server server = RequestUtil.getRequestServer(httpRequest);
         MinecraftTicketService.ReportOperationResult result = minecraftTicketService.dismissMinecraftReport(
             server,
@@ -104,19 +95,11 @@ public class MinecraftReportsV3Controller {
         consumes = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE,
         produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
     )
-    public ResponseEntity<?> resolveReport(
+    public ResponseEntity<MinecraftReportOperationResponse> resolveReport(
         @PathVariable String id,
         @RequestBody @Valid ResolveReportRequest request,
         HttpServletRequest httpRequest
     ) {
-        List<FieldViolation> violations = new ArrayList<>();
-        validateRequiredString(violations, "resolved_by", request.getResolvedBy(), RequestValidationLimits.REPORT_STAFF_NAME_MAX_LENGTH);
-        validateOptionalString(violations, "resolution", true, request.getResolution(), RequestValidationLimits.REPORT_REASON_MAX_LENGTH);
-        validateRequiredString(violations, "punishment_id", request.getPunishmentId(), RequestValidationLimits.PUNISHMENT_ID_MAX_LENGTH);
-        if (!violations.isEmpty()) {
-            return validationError(violations);
-        }
-
         Server server = RequestUtil.getRequestServer(httpRequest);
         MinecraftTicketService.ReportOperationResult result = minecraftTicketService.resolveMinecraftReport(
             server,
@@ -129,37 +112,14 @@ public class MinecraftReportsV3Controller {
         return reportOperationResponse(result, "Report resolved");
     }
 
-    private static ResponseEntity<?> reportOperationResponse(
+    private static ResponseEntity<MinecraftReportOperationResponse> reportOperationResponse(
         MinecraftTicketService.ReportOperationResult result,
         String successMessage
     ) {
         if (result.status() == MinecraftTicketService.ReportOperationStatus.NOT_FOUND) {
-            return error(HttpStatus.NOT_FOUND, "NOT_FOUND", MinecraftTicketRefusals.REPORT_NOT_FOUND);
+            throw MinecraftTicketRefusals.reportNotFound();
         }
 
         return ResponseEntity.ok(MinecraftTicketProtoMapper.toReportOperationResponse(200, true, successMessage));
     }
-
-    private static void validateRequiredString(List<FieldViolation> violations, String field, String value, int maxLength) {
-        if (value == null || value.isBlank()) {
-            violations.add(fieldViolation(field, field + " is required"));
-            return;
-        }
-        if (value.length() > maxLength) {
-            violations.add(fieldViolation(field, field + " is too long"));
-        }
-    }
-
-    private static void validateOptionalString(
-        List<FieldViolation> violations,
-        String field,
-        boolean present,
-        String value,
-        int maxLength
-    ) {
-        if (present && value != null && value.length() > maxLength) {
-            violations.add(fieldViolation(field, field + " is too long"));
-        }
-    }
-
 }

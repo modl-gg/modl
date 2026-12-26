@@ -5,11 +5,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.MediaStatus;
+import gg.modl.backend.media.access.MediaAccessKind;
 import gg.modl.backend.media.access.MediaAccessLog;
 import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PunishmentIssuer;
@@ -24,6 +28,7 @@ import gg.modl.backend.voice.VoiceTestClips;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +45,8 @@ class VoiceTranscriptServiceTest {
     private final PermissionService permissions = mock(PermissionService.class);
     private final IssuerNameResolver issuerNames = mock(IssuerNameResolver.class);
     private final TranscriptionSettingsService settings = mock(TranscriptionSettingsService.class);
-    private final VoiceTranscriptService service = new VoiceTranscriptService(transcripts, jobs, clips, mock(MediaAccessLog.class), roles,
+    private final MediaAccessLog accessLog = mock(MediaAccessLog.class);
+    private final VoiceTranscriptService service = new VoiceTranscriptService(transcripts, jobs, clips, accessLog, roles,
         permissions, issuerNames, settings, new ImmediateUnitOfWork());
 
     @BeforeEach
@@ -69,5 +75,32 @@ class VoiceTranscriptServiceTest {
         assertThatThrownBy(() -> service.transcribe(server, STAFF, "clip", false)).isInstanceOf(ForbiddenException.class);
 
         verify(jobs, never()).requestManual(any(), any(), anyBoolean());
+    }
+
+    @Test
+    void readingAndRequestingATranscriptAreBothRecordedAsAccess() {
+        when(permissions.hasPermission(server, ROLE, PermissionService.TICKET_REPLY_ALL)).thenReturn(true);
+        when(transcripts.of("clip")).thenReturn(transcribed());
+
+        service.read(server, STAFF, "clip");
+        verify(accessLog).record(server, STAFF, MediaKind.VOICE, "clip", MediaAccessKind.TRANSCRIPT);
+
+        service.transcribe(server, STAFF, "clip", false);
+        verify(accessLog, times(2)).record(server, STAFF, MediaKind.VOICE, "clip", MediaAccessKind.TRANSCRIPT);
+    }
+
+    @Test
+    void aClipWithoutATranscriptRecordsNoAccess() {
+        when(permissions.hasPermission(server, ROLE, PermissionService.TICKET_REPLY_ALL)).thenReturn(true);
+
+        service.read(server, STAFF, "clip");
+        service.transcribe(server, STAFF, "clip", false);
+
+        verifyNoInteractions(accessLog);
+    }
+
+    private static ClipTranscription transcribed() {
+        return new ClipTranscription("clip", List.of(new VoiceTranscript("clip", 0, "speaches", "whisper", "en", true, true, false, true,
+            List.of(new TranscriptLine(0, 0, 500, "words", 0.1, false, false)), Instant.EPOCH)), List.of());
     }
 }

@@ -6,8 +6,4 @@ public record ImportChoices(Set<String> staffIds, boolean mergeArchivedOwner, Re
     public ImportChoices {
         staffIds = Set.copyOf(staffIds);
     }
-
-    public boolean selects(String sourceStaffId) {
-        return staffIds.contains(sourceStaffId);
-    }
 }

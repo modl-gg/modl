@@ -27,7 +27,10 @@ public class TranscriptionVoiceReportReadiness implements VoiceReportReadiness {
 
     @Override
     public boolean voiceActionsSupported() {
-        return transcription.usable().map(connection -> supportsActions(connection.provider().capabilities())).orElse(false);
+        return transcription.usable()
+            .filter(connection -> !transcription.settings().unscored(connection))
+            .map(connection -> supportsActions(connection.provider().capabilities()))
+            .orElse(false);
     }
 
     @Override

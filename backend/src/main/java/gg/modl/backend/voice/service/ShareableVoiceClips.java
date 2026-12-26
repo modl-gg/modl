@@ -6,6 +6,7 @@ import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.share.MediaShareExpiry;
+import gg.modl.backend.media.share.PublicMediaFiles;
 import gg.modl.backend.media.share.ShareableMedia.PublicFile;
 import gg.modl.backend.media.share.ShareableMedia.PublicFileState;
 import gg.modl.backend.media.share.ShareableMedia.ShareSubject;
@@ -13,14 +14,9 @@ import gg.modl.backend.media.share.ShareableMedia;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
-import gg.modl.backend.storage.StorageLimitPolicy;
-import gg.modl.backend.storage.service.StorageKeyUtils;
-import gg.modl.backend.storage.service.StorageMetadataService;
-import gg.modl.backend.storage.service.UploadConfirmation;
 import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -41,8 +37,7 @@ public class ShareableVoiceClips implements ShareableMedia {
     private final VoiceClipRepository clips;
     private final VoicePlayerNames names;
     private final ObjectStorage objectStorage;
-    private final StorageLimitPolicy storageLimitPolicy;
-    private final StorageMetadataService storageMetadataService;
+    private final PublicMediaFiles publicFiles;
     private final PublicUrls publicUrls;
 
     @Override
@@ -71,39 +66,30 @@ public class ShareableVoiceClips implements ShareableMedia {
     }
 
     @Override
-    public Optional<PublicFile> preparePublicFile(Server server, ShareSubject subject) {
+    public PublicFile preparePublicFile(Server server, ShareSubject subject) {
         VoiceClip clip = completed(subject.mediaId()).orElseThrow(VoiceFailures::clipNotFound);
         String existing = clip.shareStorageKey();
         if (existing != null && objectStorage.stat(existing).isPresent()) {
-            return Optional.of(PublicFile.existing(existing));
+            return PublicFile.existing(existing);
         }
         String sourceKey = clip.completedStorageKey().orElseThrow(VoiceFailures::clipNotFound);
         byte[] archive = publicArchive(sourceKey, clip.fileSize());
-        String publicKey = StorageKeyUtils.buildKey(MediaCategory.VOICE, SHARE_FILE_NAME, null);
-        storageLimitPolicy.reserve(publicKey, archive.length, storageLimitPolicy.uploadDeadline());
-        try {
-            objectStorage.write(publicKey, new ByteArrayInputStream(archive), archive.length, VoiceClipService.CONTENT_TYPE);
-        } catch (RuntimeException e) {
-            storageLimitPolicy.cancel(publicKey);
-            throw e;
-        }
-        UploadConfirmation confirmation =
-            storageMetadataService.confirmUpload(server, publicKey, archive.length, VoiceClipService.CONTENT_TYPE);
-        if (!confirmation.recorded()) {
-            objectStorage.delete(publicKey);
-            throw VoiceFailures.uploadExpired();
-        }
-        return Optional.of(PublicFile.written(publicKey, existing));
+        return publicFiles.write(MediaCategory.VOICE, SHARE_FILE_NAME, VoiceClipService.CONTENT_TYPE, archive, existing);
     }
 
     @Override
-    public PublicFileState adoptPublicFile(String mediaId, PublicFile file) {
-        if (file.written()) {
-            return clips.setShareStorageKey(mediaId, file.replacedKey(), file.storageKey())
-                ? PublicFileState.IN_PLACE : PublicFileState.SUPERSEDED;
+    public PublicFileState adoptPublicFile(Server server, String mediaId, PublicFile file) {
+        if (!file.written()) {
+            String current = clips.findById(mediaId).map(VoiceClip::shareStorageKey).orElse(null);
+            return current == null ? PublicFileState.MISSING : PublicFileState.IN_PLACE;
         }
-        String current = clips.findById(mediaId).map(VoiceClip::shareStorageKey).orElse(null);
-        return current == null ? PublicFileState.MISSING : PublicFileState.IN_PLACE;
+        if (!clips.setShareStorageKey(mediaId, file.replacedKey(), file.storageKey())) {
+            return PublicFileState.SUPERSEDED;
+        }
+        if (!publicFiles.record(server, file, VoiceClipService.CONTENT_TYPE)) {
+            throw VoiceFailures.uploadExpired();
+        }
+        return PublicFileState.IN_PLACE;
     }
 
     @Override

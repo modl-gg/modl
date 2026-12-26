@@ -141,6 +141,26 @@ class CloudflaredSupervisorTest {
     }
 
     @Test
+    void anUnexpectedErrorIsAnnouncedAndRetried() throws Exception {
+        Path stub = stub("""
+            echo "INF Registered tunnel connection connIndex=0"
+            exec sleep 30
+            """);
+        AtomicInteger attempts = new AtomicInteger();
+        supervisor = new CloudflaredSupervisor(cancelled -> {
+            if (attempts.incrementAndGet() == 1) {
+                throw new IllegalStateException("broken");
+            }
+            return stub;
+        }, launcher(), recorder(), FAST, Clock.systemUTC(), TOKEN, output::add);
+        supervisor.start();
+
+        eventually(Duration.ofSeconds(10), () -> events.contains("connected"));
+        assertThat(events).containsExactly("unavailable: an unexpected error, see the panel log", "connected");
+        assertThat(attempts).hasValue(2);
+    }
+
+    @Test
     void aSlowDownloadDoesNotCountAgainstTheMinuteToConnect() throws Exception {
         Path stub = stub("exec sleep 30\n");
         long launchedAt = System.nanoTime() + Duration.ofMillis(900).toNanos();

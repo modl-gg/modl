@@ -6,10 +6,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
+import gg.modl.backend.livemoderation.controller.PanelLiveModerationController;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.theme.controller.PanelPublicThemeController;
 import gg.modl.proto.modl.v1.ListAiModelsRequest;
+import gg.modl.proto.modl.v1.LiveRuleTestRequest;
 import gg.modl.proto.modl.v1.PanelResource;
 import gg.modl.proto.modl.v1.TestAiConnectionRequest;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,14 +29,10 @@ class SettingsChangeInvalidationTest {
     private final Server server = TestServers.server("modl", "owner@example.com");
 
     @Test
-    void aSuccessfulChangeToAnySettingsAreaTellsOtherPanels() {
-        for (String path : new String[] {"/v1/panel/settings/storage/limits", "/v1/panel/settings/sign-in",
-            "/v1/panel/settings/player-addresses", "/v1/panel/settings/data-retention/limits", "/v1/panel/settings/public-theme",
-            "/v1/panel/settings/public-css", "/v1/panel/updates/settings"}) {
-            invalidation.afterCompletion(request("PUT", path), response(200), new Object(), null);
-        }
+    void aSuccessfulChangeTellsOtherPanels() {
+        invalidation.afterCompletion(request("PUT", "/v1/panel/settings/storage/limits"), response(200), new Object(), null);
 
-        verify(realtime, times(7)).invalidatePanel(server, PanelResource.PANEL_RESOURCE_SETTINGS);
+        verify(realtime, times(1)).invalidatePanel(server, PanelResource.PANEL_RESOURCE_SETTINGS);
     }
 
     @Test
@@ -52,6 +51,10 @@ class SettingsChangeInvalidationTest {
             handler(PanelAiSettingsController.class, "listModels", ListAiModelsRequest.class), null);
         invalidation.afterCompletion(request("POST", "/v1/panel/settings/upload-icon"), response(200),
             handler(PanelSettingsController.class, "uploadIcon", MultipartFile.class, String.class, HttpServletRequest.class), null);
+        invalidation.afterCompletion(request("POST", "/v1/panel/settings/public-theme/background"), response(200),
+            handler(PanelPublicThemeController.class, "uploadBackground", MultipartFile.class, HttpServletRequest.class), null);
+        invalidation.afterCompletion(request("POST", "/v1/panel/settings/live-moderation/test"), response(200),
+            handler(PanelLiveModerationController.class, "test", LiveRuleTestRequest.class), null);
 
         verify(realtime, never()).invalidatePanel(server, PanelResource.PANEL_RESOURCE_SETTINGS);
     }

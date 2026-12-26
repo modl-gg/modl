@@ -60,8 +60,8 @@ public class VoiceClipStaffService {
                 throw VoiceFailures.notPreservable();
             }
             if (!found.preserved() && clips.setPreserved(found.id(), actor, reason, now)) {
-                unitOfWork.afterCommit(() -> auditor.recordModerationAction(server, actorEmail,
-                    "Preserved the voice clip of " + found.targetUuid() + ": " + reason));
+                auditor.recordModerationAction(server, actorEmail,
+                    "Preserved the voice clip of " + found.targetUuid() + ": " + reason);
             }
             return found;
         });
@@ -75,8 +75,8 @@ public class VoiceClipStaffService {
                 throw VoiceFailures.notPreserved();
             }
             if (clips.setPreserved(found.id(), null, null, null)) {
-                unitOfWork.afterCommit(() -> auditor.recordModerationAction(server, actorEmail,
-                    "Released the preserved voice clip of " + found.targetUuid() + ": " + reason));
+                auditor.recordModerationAction(server, actorEmail,
+                    "Released the preserved voice clip of " + found.targetUuid() + ": " + reason);
             }
             return found;
         });
@@ -90,8 +90,8 @@ public class VoiceClipStaffService {
                 throw VoiceFailures.clipPreserved();
             }
             if (deletions.delete(server, MediaKind.VOICE, List.of(clip.id())) > 0) {
-                unitOfWork.afterCommit(() -> auditor.recordModerationAction(server, actorEmail,
-                    "Deleted the voice clip of " + clip.targetUuid() + ": " + reason));
+                auditor.recordModerationAction(server, actorEmail,
+                    "Deleted the voice clip of " + clip.targetUuid() + ": " + reason);
             }
         });
     }

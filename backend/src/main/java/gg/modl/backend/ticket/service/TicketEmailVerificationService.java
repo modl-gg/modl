@@ -7,6 +7,7 @@ import gg.modl.backend.email.EmailHTMLTemplate;
 import gg.modl.backend.email.EmailService;
 import gg.modl.backend.email.ValidityPeriod;
 import gg.modl.backend.infrastructure.exception.ExternalServiceException;
+import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.TooManyRequestsException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeCodec;
@@ -17,6 +18,7 @@ import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.repository.TicketVerificationRecord;
 import gg.modl.backend.ticket.repository.TicketVerificationRepository;
 import gg.modl.backend.ticket.repository.VerificationFailures;
+import gg.modl.backend.ticket.service.VerificationClientBudgets.CodeRequest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,7 +26,6 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -33,6 +34,7 @@ import org.springframework.stereotype.Service;
 public class TicketEmailVerificationService {
     static final String RESEND_COOLDOWN_CODE = "VERIFICATION_COOLDOWN";
     static final String FAILURE_BUDGET_CODE = "VERIFICATION_LOCKED";
+    static final String INVALID_CODE = "VERIFICATION_CODE_INVALID";
     private static final int CODE_LENGTH = 6;
 
     private final TicketVerificationRepository ticketVerificationRepository;
@@ -43,17 +45,17 @@ public class TicketEmailVerificationService {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public VerificationCodeSent sendVerificationCode(Server server, Ticket ticket) {
-        String email = resolveDeliverableEmail(ticket);
+    public VerificationCodeSent sendVerificationCode(Server server, Ticket ticket, boolean holdsAccessKey, String clientNetwork) {
+        String email = TicketContactEmail.deliverable(ticket);
         if (email == null) {
             log.warn("Skipping ticket verification email for {} due to a missing or invalid contact email", ticket.getId());
             throw new ValidationException("No valid email associated with this ticket");
         }
 
-        if (!clientBudgets.maySend(ticket.getId())) {
-            throw new TooManyRequestsException("Too many codes were sent for this record today; try again tomorrow",
-                RESEND_COOLDOWN_CODE, VerificationClientBudgets.SENDS_PER_RECORD.refillDuration());
-        }
+        CodeRequest request = new CodeRequest(ticket.getId(), email, clientNetwork, holdsAccessKey);
+        clientBudgets.sendBlockedFor(request).ifPresent(wait -> {
+            throw new TooManyRequestsException("Too many codes were sent today; try again later", RESEND_COOLDOWN_CODE, wait);
+        });
         String code = oneTimeCodeCodec.generateNumericCode(CODE_LENGTH);
         String codeHash = oneTimeCodeCodec.hash(code);
         long validSeconds = verificationConfig.getCodeExpirySeconds();
@@ -65,7 +67,7 @@ public class TicketEmailVerificationService {
             ticketVerificationRepository.replaceCode(new TicketVerificationRecord(
                 EntityIds.next(), ticket.getId(), null, codeHash, email, 0, now.plusSeconds(validSeconds)));
         });
-        clientBudgets.chargeSend(ticket.getId());
+        clientBudgets.chargeSend(request);
 
         try {
             String serverName = server.getServerName() != null ? server.getServerName() : "Server";
@@ -77,7 +79,7 @@ public class TicketEmailVerificationService {
             throw new ExternalServiceException("Failed to send verification email", e);
         }
 
-        return new VerificationCodeSent(EmailAddressUtil.mask(email), CODE_LENGTH);
+        return new VerificationCodeSent(EmailAddressUtil.publicHint(email), CODE_LENGTH);
     }
 
     private Optional<VerificationFailures> spentFailureBudget(String ticketId, Instant now) {
@@ -102,30 +104,8 @@ public class TicketEmailVerificationService {
             });
     }
 
-    @Nullable
-    static String resolveDeliverableEmail(Ticket ticket) {
-        String email = resolveContactEmail(ticket);
-        return email == null ? null : EmailAddressUtil.normalizeIfValid(email);
-    }
-
-    @Nullable
-    public static String resolveContactEmail(Ticket ticket) {
-        if (ticket.getData() == null) {
-            return null;
-        }
-        Object email = ticket.getData().get(TicketDataKeys.CREATOR_EMAIL);
-        if (email == null) {
-            email = ticket.getData().get(TicketDataKeys.CONTACT_EMAIL);
-        }
-        if (email == null) {
-            return null;
-        }
-        String value = email.toString();
-        return value.isBlank() ? null : value;
-    }
-
-    @Nullable
-    public String verifyCode(Server server, String ticketId, String code, String clientNetwork) {
+    public String verifyCode(Server server, Ticket ticket, String code, String clientNetwork) {
+        String ticketId = ticket.getId();
         if (!clientBudgets.mayTryAnotherCode(ticketId, clientNetwork)) {
             throw new TooManyRequestsException("Too many wrong verification codes; try again later",
                 FAILURE_BUDGET_CODE, VerificationClientBudgets.FAILURES_PER_NETWORK.refillDuration());
@@ -153,8 +133,9 @@ public class TicketEmailVerificationService {
         });
         if (!verified) {
             clientBudgets.chargeWrongCode(ticketId, clientNetwork);
+            throw new ForbiddenException("Invalid or expired code", INVALID_CODE);
         }
-        return verified ? token : null;
+        return token;
     }
 
     public boolean validateToken(Server server, String ticketId, String token) {

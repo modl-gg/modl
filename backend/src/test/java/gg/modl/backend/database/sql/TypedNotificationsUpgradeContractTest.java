@@ -32,7 +32,7 @@ class TypedNotificationsUpgradeContractTest {
     void storedPayloadsBecomeTypedNotificationsAndUndeliverableOnesAreDropped(DialectTarget target) throws Exception {
         steps = MigrationSteps.on(target, TestDialects.freshDatabase(target), new DataDirectoryProperties(directory.toString()));
         steps.migrateTo(BEFORE);
-        execute("INSERT INTO modl_players (id, minecraft_uuid, username, username_lower, created_at) "
+        steps.execute("INSERT INTO modl_players (id, minecraft_uuid, username, username_lower, created_at) "
             + "VALUES ('player-1', 'uuid-1', 'Player', 'player', " + CREATED + ")");
         insertNotifications(
             notification("full", "{\"id\":\"full\",\"type\":\"TICKET_REPLY\",\"message\":\"Staff replied\","
@@ -75,17 +75,6 @@ class TypedNotificationsUpgradeContractTest {
                 insert.setString(2, notification[1]);
                 insert.setLong(3, CREATED);
                 insert.executeUpdate();
-            }
-            if (!connection.getAutoCommit()) {
-                connection.commit();
-            }
-        }
-    }
-
-    private void execute(String... statements) throws SQLException {
-        try (Connection connection = steps.connections().getConnection(); Statement statement = connection.createStatement()) {
-            for (String sql : statements) {
-                statement.execute(sql);
             }
             if (!connection.getAutoCommit()) {
                 connection.commit();

@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -35,6 +33,8 @@ import gg.modl.backend.voice.repository.VoiceClipRepository;
 import java.io.ByteArrayInputStream;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -42,6 +42,8 @@ import org.mockito.ArgumentCaptor;
 class HeldClipMinimizerTest {
     private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
     private static final String SOURCE_KEY = "modl_instance/voice/clip.modlvoice";
+
+    private static final VoiceClipSpeaker TARGET_TRACK = new VoiceClipSpeaker(0, VoiceTestClips.TARGET, VoiceSpeakerRole.TARGET, 500);
 
     private final Server server = TestServers.server("server", "owner@example.com");
     private final byte[] archive = VoiceTestClips.twoSpeakers();
@@ -59,47 +61,53 @@ class HeldClipMinimizerTest {
         when(metadata.confirmUpload(any(), anyString(), anyLong(), anyString())).thenReturn(UploadConfirmation.RECORDED);
         deletions = mock(StorageDeletionService.class);
         when(clips.swapArchive(any())).thenReturn(true);
+        when(clips.lockById("clip")).thenReturn(Optional.of(clip().build()));
+        when(clips.speakersOf(List.of("clip"))).thenReturn(Map.of("clip", List.of(TARGET_TRACK,
+            new VoiceClipSpeaker(1, VoiceTestClips.REPORTER, VoiceSpeakerRole.REPORTER, 500))));
         VoiceClipRewriter rewriter = new VoiceClipRewriter(clips, storage, mock(StorageLimitPolicy.class), metadata, deletions,
             new ImmediateUnitOfWork(), List.of());
-        minimizer = new HeldClipMinimizer(rewriter, new MutableClock(NOW));
+        minimizer = new HeldClipMinimizer(clips, rewriter, new MutableClock(NOW));
     }
 
     @Test
     void aHeldClipIsRewrittenToTheTargetTrackAndTheOldFileIsDeleted() {
-        assertThat(minimizer.minimize(server, clip().build())).isTrue();
+        minimizer.minimize(server, List.of(clip().build()));
 
         ArgumentCaptor<VoiceArchiveSwap> swap = ArgumentCaptor.forClass(VoiceArchiveSwap.class);
         verify(clips).swapArchive(swap.capture());
         assertThat(swap.getValue().expectedStorageKey()).isEqualTo(SOURCE_KEY);
         assertThat(swap.getValue().minimizedAt()).isEqualTo(NOW);
-        assertThat(swap.getValue().speakers()).containsExactly(new VoiceClipSpeaker(0, VoiceTestClips.TARGET, VoiceSpeakerRole.TARGET, 500));
-        verify(deletions).delete(server, List.of(SOURCE_KEY));
+        assertThat(swap.getValue().speakers()).containsExactly(TARGET_TRACK);
+        verify(deletions).deleteWithUnit(server, List.of(SOURCE_KEY));
     }
 
     @Test
-    void aPreservedClipIsNeverMinimized() {
-        assertThat(minimizer.minimize(server, clip().preservedAt(NOW).preservedBy("Owner").preservedReason("appeal").build()))
-            .isFalse();
+    void preservedAndMinimizedClipsAreNeverRead() {
+        minimizer.minimize(server, List.of(clip().preservedAt(NOW).preservedBy("Owner").preservedReason("appeal").build(),
+            clip().minimizedAt(NOW).build()));
 
         verifyNoInteractions(storage, deletions);
         verify(clips, never()).swapArchive(any());
     }
 
     @Test
-    void anAlreadyMinimizedClipIsLeftAlone() {
-        assertThat(minimizer.minimize(server, clip().minimizedAt(NOW).build())).isFalse();
+    void aClipThatHoldsOnlyTracksOfItsTargetIsNeverRead() {
+        when(clips.speakersOf(List.of("clip"))).thenReturn(Map.of("clip", List.of(TARGET_TRACK,
+            new VoiceClipSpeaker(1, VoiceTestClips.TARGET, VoiceSpeakerRole.TARGET, 500))));
 
-        verifyNoInteractions(storage);
+        minimizer.minimize(server, List.of(clip().build()));
+
+        verifyNoInteractions(storage, deletions);
     }
 
     @Test
-    void aClipThatChangedMeanwhileKeepsItsFileAndTheNewOneIsDiscarded() {
-        when(clips.swapArchive(any())).thenReturn(false);
+    void theSpeakersOfAPageAreLoadedOnce() {
+        List<VoiceClip> page = List.of(clip().id("first").build(), clip().id("second").build());
 
-        assertThat(minimizer.minimize(server, clip().build())).isFalse();
+        minimizer.minimize(server, page);
 
-        verify(deletions, never()).delete(server, List.of(SOURCE_KEY));
-        verify(deletions).delete(eq(server), argThat(keys -> !keys.contains(SOURCE_KEY)));
+        verify(clips).speakersOf(List.of("first", "second"));
+        verify(clips, never()).speakers(any());
     }
 
     private VoiceClip.VoiceClipBuilder clip() {

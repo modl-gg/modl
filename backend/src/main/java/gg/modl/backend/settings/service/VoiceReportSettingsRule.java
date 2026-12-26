@@ -6,6 +6,7 @@ import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.ReportTranscriptionMode;
+import gg.modl.backend.settings.data.SettingsFieldGroup;
 import gg.modl.backend.transcription.TranscriptionFailures;
 import java.util.List;
 
@@ -16,19 +17,17 @@ final class VoiceReportSettingsRule {
     private VoiceReportSettingsRule() {
     }
 
-    static boolean turnsTranscriptionOn(AIModerationSettings current, AIModerationSettings next) {
+    private static boolean turnsTranscriptionOn(AIModerationSettings current, AIModerationSettings next) {
         return next.getReportTranscription() != ReportTranscriptionMode.OFF && next.getReportTranscription() != current.getReportTranscription();
     }
 
-    static void requireReady(AIModerationSettings current, AIModerationSettings next, VoiceReportReadiness readiness,
-                             List<AcknowledgementInput> offered) {
-        if (turnsTranscriptionOn(current, next)) {
-            if (!readiness.transcriptionReady()) {
-                throw TranscriptionFailures.notConfigured();
-            }
-            if (!readiness.acknowledgements().holds(AcknowledgementKind.REPORT_TRANSCRIPTION) && !offers(offered)) {
-                throw SettingsFailures.acknowledgementRequired(AcknowledgementKind.REPORT_TRANSCRIPTION.description());
-            }
+    static void requireReady(AIModerationSettings current, AIModerationSettings next, SettingsFieldGroup group,
+                             VoiceReportReadiness readiness, List<AcknowledgementInput> offered) {
+        if (turnsTranscriptionOn(current, next) && !readiness.transcriptionReady()) {
+            throw TranscriptionFailures.notConfigured();
+        }
+        if (group == SettingsFieldGroup.DATA_FLOW && next.getReportTranscription() != ReportTranscriptionMode.OFF) {
+            requireAcknowledgement(readiness, offered);
         }
         if (next.isAnalyzeVoiceReports() && !current.isAnalyzeVoiceReports() && !readiness.analysisReady()) {
             throw new ConflictException("AI analysis and transcription must both be ready", VOICE_ANALYSIS_NOT_READY);
@@ -38,7 +37,10 @@ final class VoiceReportSettingsRule {
         }
     }
 
-    private static boolean offers(List<AcknowledgementInput> offered) {
-        return offered.stream().anyMatch(input -> input.kind() == AcknowledgementKind.REPORT_TRANSCRIPTION);
+    private static void requireAcknowledgement(VoiceReportReadiness readiness, List<AcknowledgementInput> offered) {
+        boolean offers = offered.stream().anyMatch(input -> input.kind() == AcknowledgementKind.REPORT_TRANSCRIPTION);
+        if (!offers && !readiness.acknowledgements().holds(AcknowledgementKind.REPORT_TRANSCRIPTION)) {
+            throw SettingsFailures.acknowledgementRequired(AcknowledgementKind.REPORT_TRANSCRIPTION.description());
+        }
     }
 }

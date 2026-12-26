@@ -17,6 +17,7 @@ import gg.modl.backend.homepage.data.HomepageCardEdit;
 import gg.modl.backend.homepage.data.HomepageLayout;
 import gg.modl.backend.homepage.data.HomepageLayoutEdit;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.server.connection.OnlinePlayerCount;
 import gg.modl.backend.settings.service.VersionedSettings;
@@ -26,6 +27,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -200,6 +202,18 @@ class HomepageSettingsServiceTest {
     }
 
     @Test
+    void aStaleEditorIsToldSoBeforeAnyCardIsChecked() {
+        when(cards.replaceWith(anyList())).thenThrow(new ValidationException("A category card needs a knowledgebase category"));
+        change(0, new HomepageLayoutEdit(null, "First", "", false, List.of()), null);
+        List<HomepageCardEdit> onADeletedCategory =
+            List.of(new HomepageCardEdit("card-1", "Guides", "", "", HomepageCardAction.CATEGORY, "", "deleted", true));
+
+        assertThatThrownBy(() -> change(0, EMPTY, onADeletedCategory)).isInstanceOf(StaleClientVersionException.class);
+
+        verifyNoInteractions(cards);
+    }
+
+    @Test
     void aSaveWithoutCardsKeepsThemAndAnEmptyListReplacesThem() {
         when(cards.replaceWith(List.of())).thenReturn(true);
         HomepageLayoutEdit edited = new HomepageLayoutEdit(null, "Since 2012", "", false, List.of());
@@ -268,6 +282,11 @@ class HomepageSettingsServiceTest {
     }
 
     private VersionedSettings<HomepageLayout> change(long expectedVersion, HomepageLayoutEdit layout) {
-        return service.change(kit.server(), OWNER, expectedVersion, layout, List.of());
+        return change(expectedVersion, layout, List.of());
+    }
+
+    private VersionedSettings<HomepageLayout> change(long expectedVersion, HomepageLayoutEdit layout,
+                                                       @Nullable List<HomepageCardEdit> edited) {
+        return service.change(kit.server(), OWNER, expectedVersion, layout, edited);
     }
 }

@@ -63,9 +63,6 @@ public record ConnectedServer(
     }
 
     ConnectedServer judgedBy(PluginCompatibilityPolicy policy) {
-        if (!compatibility.isCompatible() && compatibility != VersionCompatibility.UNKNOWN) {
-            return this;
-        }
         return new ConnectedServer(instanceId, name, platform, pluginVersion, serverVersion, onlinePlayers, lastSeen, role, keyName,
             hubConnected, pluginVersion.isEmpty() ? VersionCompatibility.UNKNOWN : policy.compatibilityOf(pluginVersion), features);
     }

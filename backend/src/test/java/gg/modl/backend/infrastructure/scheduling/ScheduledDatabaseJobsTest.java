@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import gg.modl.backend.database.sql.DatabaseWorkExecutor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 class ScheduledDatabaseJobsTest {
@@ -51,5 +52,19 @@ class ScheduledDatabaseJobsTest {
             assertThat(jobs.runBulk("A bulk job", runs::incrementAndGet)).isTrue();
             assertThat(runs).hasValue(2);
         }
+    }
+
+    @Test
+    void bulkJobsLeaveTheThreadsOfTheOtherJobsFree() {
+        AtomicReference<String> bulkThread = new AtomicReference<>();
+        AtomicReference<String> jobThread = new AtomicReference<>();
+        try (DatabaseWorkExecutor work = new DatabaseWorkExecutor(1, DatabaseWorkExecutor.JOB_THREADS)) {
+            ScheduledDatabaseJobs jobs = new ScheduledDatabaseJobs(work, () -> true, BulkWorkPause.NEVER);
+
+            jobs.runBulk("A bulk job", () -> bulkThread.set(Thread.currentThread().getName()));
+            jobs.run("A small job", () -> jobThread.set(Thread.currentThread().getName()));
+        }
+        assertThat(bulkThread.get()).startsWith("modl-db-bulk-");
+        assertThat(jobThread.get()).startsWith("modl-db-job-");
     }
 }

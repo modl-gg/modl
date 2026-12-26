@@ -11,8 +11,10 @@ import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.homepage.data.HomepageCard;
 import gg.modl.backend.homepage.data.HomepageCardAction;
+import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
+import gg.modl.backend.knowledgebase.service.KnowledgebaseSlugs;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -113,41 +115,62 @@ public final class ContentMapper {
     public List<HomepageCard> cards() {
         List<HomepageCard> cards = new ArrayList<>();
         for (ArchiveDocument source : context.index().cards()) {
-            String sourceId = source.id();
-            String title = fit.columnIfPresent(HOMEPAGE_CARDS.TITLE, source.text("title"));
-            if (sourceId == null || title == null) {
-                context.issues().skipped(ImportSubject.CARDS);
-                continue;
+            if (cards.size() == RequestValidationLimits.HOMEPAGE_CARDS_MAX_ENTRIES) {
+                rejectCard(source);
+            } else {
+                card(source).ifPresent(cards::add);
             }
-            String categorySource = source.idOf("categoryId");
-            String categoryId = categorySource == null ? null : categoryIds.get(categorySource);
-            if (categorySource != null && categoryId == null) {
-                context.issues().report(IssueCode.REFERENCE_DANGLING, sourceId);
-            }
-            String actionType = fit.columnIfPresent(HOMEPAGE_CARDS.ACTION_TYPE, source.text("actionType"));
-            if (categoryId == null && HomepageCardAction.ofStored(actionType) == HomepageCardAction.CATEGORY) {
-                context.issues().skipped(ImportSubject.CARDS);
-                continue;
-            }
-            Instant created = Objects.requireNonNullElse(source.instant("createdAt"), context.exportTime());
-            cards.add(HomepageCard.builder()
-                .id(context.ids().adopt(IdKind.CARD, "", sourceId, ID_LIMIT))
-                .title(title)
-                .description(fit.text(context.urls().rewriteText(Objects.requireNonNullElse(source.string("description"), ""))))
-                .icon(fit.columnIfPresent(HOMEPAGE_CARDS.ICON, source.text("icon")))
-                .iconColor(fit.columnIfPresent(HOMEPAGE_CARDS.ICON_COLOR, source.text("iconColor")))
-                .actionType(actionType)
-                .actionUrl(context.urls().safeUrl(source.string("actionUrl")))
-                .categoryId(categoryId)
-                .backgroundColor(fit.columnIfPresent(HOMEPAGE_CARDS.BACKGROUND_COLOR, source.text("backgroundColor")))
-                .ordinal(Objects.requireNonNullElse(source.intValue("ordinal"), 0))
-                .isEnabled(!Boolean.FALSE.equals(source.boolOrNull("isEnabled")))
-                .createdAt(created)
-                .updatedAt(Objects.requireNonNullElse(source.instant("updatedAt"), created))
-                .build());
-            context.issues().imported(ImportSubject.CARDS);
         }
         return cards;
+    }
+
+    private Optional<HomepageCard> card(ArchiveDocument source) {
+        String sourceId = source.id();
+        String title = Objects.requireNonNullElse(source.text("title"), "").strip();
+        if (sourceId == null || title.isEmpty()) {
+            return rejectCard(source);
+        }
+        String categorySource = source.idOf("categoryId");
+        String categoryId = categorySource == null ? null : categoryIds.get(categorySource);
+        if (categorySource != null && categoryId == null) {
+            context.issues().report(IssueCode.REFERENCE_DANGLING, sourceId);
+        }
+        HomepageCardAction action = HomepageCardAction.ofStored(source.text("actionType"));
+        if (action == HomepageCardAction.CATEGORY && categoryId == null) {
+            context.issues().skipped(ImportSubject.CARDS);
+            return Optional.empty();
+        }
+        String actionUrl = action == HomepageCardAction.LINK ? context.urls().safeUrl(source.string("actionUrl")) : "";
+        if (action == HomepageCardAction.LINK && !isUsableCardUrl(actionUrl)) {
+            return rejectCard(source);
+        }
+        String description = context.urls().rewriteText(Objects.requireNonNullElse(source.string("description"), ""));
+        Instant created = Objects.requireNonNullElse(source.instant("createdAt"), context.exportTime());
+        context.issues().imported(ImportSubject.CARDS);
+        return Optional.of(HomepageCard.builder()
+            .id(context.ids().adopt(IdKind.CARD, "", sourceId, ID_LIMIT))
+            .title(fit.cut(title, RequestValidationLimits.HOMEPAGE_CARD_TITLE_MAX_LENGTH))
+            .description(fit.cut(description, RequestValidationLimits.HOMEPAGE_CARD_DESCRIPTION_MAX_LENGTH))
+            .icon(fit.columnIfPresent(HOMEPAGE_CARDS.ICON, source.text("icon")))
+            .actionType(action.storedType())
+            .actionUrl(actionUrl)
+            .categoryId(categoryId)
+            .ordinal(Objects.requireNonNullElse(source.intValue("ordinal"), 0))
+            .isEnabled(!Boolean.FALSE.equals(source.boolOrNull("isEnabled")))
+            .createdAt(created)
+            .updatedAt(Objects.requireNonNullElse(source.instant("updatedAt"), created))
+            .build());
+    }
+
+    private static boolean isUsableCardUrl(@Nullable String url) {
+        return url != null && !url.isBlank()
+            && url.codePointCount(0, url.length()) <= RequestValidationLimits.HOMEPAGE_CARD_URL_MAX_LENGTH;
+    }
+
+    private Optional<HomepageCard> rejectCard(ArchiveDocument source) {
+        context.issues().report(IssueCode.RECORD_REJECTED, Objects.requireNonNullElse(source.id(), "card"));
+        context.issues().skipped(ImportSubject.CARDS);
+        return Optional.empty();
     }
 
     private String createOrphanCategory() {
@@ -164,10 +187,9 @@ public final class ContentMapper {
         return id;
     }
 
-    private String uniqueSlug(@Nullable String slug, String fallback, String id, TableField<?, String> column, Set<String> taken) {
+    private String uniqueSlug(@Nullable String slug, String title, String id, TableField<?, String> column, Set<String> taken) {
         int limit = TextLimits.limit(column);
-        String derived = slug == null || slug.isBlank() ? fallback.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-") : slug;
-        String base = derived.isBlank() ? "item" : fit.cut(derived, limit);
+        String base = slug == null || slug.isBlank() ? KnowledgebaseSlugs.base(title, id, column) : slug;
         String candidate = base;
         for (int attempt = 0; !taken.add(candidate.toLowerCase(Locale.ROOT)); attempt++) {
             String suffix = "-" + Long.toHexString(ImportedIds.hash64(attempt == 0 ? id : id + "#" + attempt) & 0xffffffL);

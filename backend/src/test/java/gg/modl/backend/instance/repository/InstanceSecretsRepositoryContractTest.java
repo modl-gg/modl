@@ -1,5 +1,6 @@
 package gg.modl.backend.instance.repository;
 
+import static gg.modl.backend.database.jooq.Tables.INSTANCE_SECRETS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -17,6 +18,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.jooq.Field;
 import org.junit.jupiter.api.io.TempDir;
 
 class InstanceSecretsRepositoryContractTest {
@@ -35,7 +37,7 @@ class InstanceSecretsRepositoryContractTest {
 
             assertThat(again.getAuthCodeHashSecret()).isEqualTo("auth-secret");
             assertThat(again.getStorageSigningKey()).isEqualTo("signing-key");
-            assertThat(again.getCreatedAt()).isEqualTo(NOW);
+            assertThat(storedTime(kit, INSTANCE_SECRETS.CREATED_AT)).isEqualTo(NOW);
             assertThat(again.getSetupCodeFailedAttempts()).isZero();
             assertThat(again.getSetupCodeHash()).isNull();
         }
@@ -51,7 +53,7 @@ class InstanceSecretsRepositoryContractTest {
 
             InstanceSecrets stored = stored(kit);
             assertThat(stored.getSetupCodeHash()).isEqualTo(HASH);
-            assertThat(stored.getSetupCodeIssuedAt()).isEqualTo(NOW.plusSeconds(1));
+            assertThat(storedTime(kit, INSTANCE_SECRETS.SETUP_CODE_ISSUED_AT)).isEqualTo(NOW.plusSeconds(1));
             assertThat(stored.getSetupCodeExpiresAt()).isEqualTo(EXPIRY.plusSeconds(1));
             assertThat(stored.getSetupCodeFailedAttempts()).isZero();
         }
@@ -73,7 +75,7 @@ class InstanceSecretsRepositoryContractTest {
             assertThat(consumed.getSetupCodeHash()).isNull();
             assertThat(consumed.getSetupCodeExpiresAt()).isNull();
             assertThat(consumed.getSetupCodeFailedAttempts()).isZero();
-            assertThat(consumed.getSetupCodeIssuedAt()).isEqualTo(NOW);
+            assertThat(storedTime(kit, INSTANCE_SECRETS.SETUP_CODE_ISSUED_AT)).isEqualTo(NOW);
         }
     }
 
@@ -124,7 +126,7 @@ class InstanceSecretsRepositoryContractTest {
 
             assertThat(stored(kit).getSetupCodeHash()).isNull();
             assertThat(stored(kit).getSetupCodeExpiresAt()).isNull();
-            assertThat(stored(kit).getSetupCodeIssuedAt()).isEqualTo(NOW);
+            assertThat(storedTime(kit, INSTANCE_SECRETS.SETUP_CODE_ISSUED_AT)).isEqualTo(NOW);
             assertThat(stored(kit).getAuthCodeHashSecret()).isEqualTo("auth-secret");
         }
     }
@@ -148,6 +150,10 @@ class InstanceSecretsRepositoryContractTest {
     }
 
     private static InstanceSecrets stored(InstanceTestKit kit) {
-        return kit.secretsRepository().findSetupCode().orElseThrow();
+        return kit.secretsRepository().find().orElseThrow();
+    }
+
+    private static Instant storedTime(InstanceTestKit kit, Field<Instant> column) {
+        return kit.database().dsl().select(column).from(INSTANCE_SECRETS).fetchSingle(column);
     }
 }

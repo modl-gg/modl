@@ -3,6 +3,7 @@ package gg.modl.backend.livemoderation.outcome;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.livemoderation.settings.LiveAlertKind;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
+import gg.modl.backend.webhook.DiscordMarkdown;
 import gg.modl.backend.webhook.DiscordWebhookDelivery;
 import gg.modl.backend.webhook.WebhookEvent;
 import gg.modl.backend.webhook.WebhookPublisher;
@@ -42,14 +43,14 @@ public class AutomodDigest {
 
     public void priorityAlert(LiveAlertKind kind, String player, String server, @Nullable String ticketId) {
         if (enabled()) {
-            String line = names.nameOf(kind.outcomeTarget()) + ": " + player + " on " + server;
+            String line = names.nameOf(kind.outcomeTarget()) + ": " + DiscordMarkdown.escape(player) + " on " + DiscordMarkdown.escape(server);
             send(PRIORITY_TITLE, ticketId == null ? line : line + "\n" + urls.staffTicket(ticketId));
         }
     }
 
     public void raid(String server, int players) {
         if (enabled()) {
-            send(RAID_TITLE, players + " players on " + server);
+            send(RAID_TITLE, players + " players on " + DiscordMarkdown.escape(server));
         }
     }
 

@@ -7,10 +7,12 @@ import gg.modl.backend.storage.StorageKeySegments;
 import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.StorageNamespace;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -29,7 +31,8 @@ public class MediaValidationService {
 
     private final StorageLimitPolicy storageLimitPolicy;
 
-    public Optional<String> rejectionOf(String fileName, String contentType, long fileSize, String uploadType) {
+    public Optional<String> rejectionOf(String fileName, String contentType, long fileSize, String uploadType,
+                                        boolean anonymous) {
         if (fileName == null || fileName.isBlank()) {
             return Optional.of("File name is required");
         }
@@ -48,7 +51,9 @@ public class MediaValidationService {
         if (!category.get().allows(contentType)) {
             return Optional.of("File type not allowed for " + uploadType + ". Allowed: " + category.get().contentTypes());
         }
-        long maxSize = storageLimitPolicy.maxUploadBytes(category.get());
+        long maxSize = anonymous
+            ? storageLimitPolicy.maxPublicUploadBytes(category.get())
+            : storageLimitPolicy.maxUploadBytes(category.get());
         if (fileSize > maxSize) {
             return Optional.of("File exceeds maximum size of " + ByteFormatUtil.formatCompact(maxSize));
         }
@@ -63,24 +68,28 @@ public class MediaValidationService {
         return DANGEROUS_EXTENSIONS.stream().filter(lowerName::endsWith).findFirst();
     }
 
-    public Map<String, Object> getAllSupportedTypes() {
-        Map<String, Object> supportedTypes = new LinkedHashMap<>();
-        for (MediaCategory category : MediaCategory.values()) {
-            supportedTypes.put(category.configKey(), category.contentTypes());
-        }
-        return supportedTypes;
+    public Map<String, List<String>> supportedTypes() {
+        return perCategory(MediaCategory::contentTypes);
     }
 
     public long maxUploadBytes(MediaCategory category) {
         return storageLimitPolicy.maxUploadBytes(category);
     }
 
-    public Map<String, Object> getAllSizeLimits() {
-        Map<String, Object> sizeLimits = new LinkedHashMap<>();
+    public Map<String, Long> sizeLimits() {
+        return perCategory(storageLimitPolicy::maxUploadBytes);
+    }
+
+    public Map<String, Long> publicSizeLimits() {
+        return perCategory(storageLimitPolicy::maxPublicUploadBytes);
+    }
+
+    private static <T> Map<String, T> perCategory(Function<MediaCategory, T> value) {
+        Map<String, T> values = new LinkedHashMap<>();
         for (MediaCategory category : MediaCategory.values()) {
-            sizeLimits.put(category.configKey(), storageLimitPolicy.maxUploadBytes(category));
+            values.put(category.configKey(), value.apply(category));
         }
-        return sizeLimits;
+        return values;
     }
 
     public boolean isKeyInNamespace(String key) {
@@ -100,5 +109,4 @@ public class MediaValidationService {
         String[] parts = key.split("/");
         return parts.length >= 4 ? parts[2] : null;
     }
-
 }

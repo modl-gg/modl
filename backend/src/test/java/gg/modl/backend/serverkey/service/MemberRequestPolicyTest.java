@@ -85,7 +85,7 @@ class MemberRequestPolicyTest {
     private static MockHttpServletRequest member() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute(RequestAttribute.MINECRAFT_CREDENTIAL,
-            new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "k1", "lobby"));
+            MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "k1", "lobby"));
         return request;
     }
 

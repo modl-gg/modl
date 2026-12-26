@@ -86,9 +86,9 @@ class AnthropicMessagesClientTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"max_tokens, TRUNCATED", "model_context_window_exceeded, TRUNCATED", "refusal, REFUSED", "pause_turn, INVALID_RESPONSE",
-        "tool_use, INVALID_RESPONSE"})
-    void stopReasonsAreReadBeforeContent(String stopReason, AiFailureKind kind) throws Exception {
+    @CsvSource({"max_tokens, TRUNCATED, false", "model_context_window_exceeded, TRUNCATED, false", "refusal, REFUSED, false",
+        "pause_turn, INVALID_RESPONSE, false", "tool_use, INVALID_RESPONSE, false", "schema_enforcement_failed, INVALID_RESPONSE, true"})
+    void stopReasonsAreReadBeforeContent(String stopReason, AiFailureKind kind, boolean retryable) throws Exception {
         try (LocalAiServer server = LocalAiServer.start()) {
             server.json(MESSAGES, 200, answer(stopReason));
 
@@ -96,6 +96,7 @@ class AnthropicMessagesClientTest {
                 new AiRequestShape(OutputMode.SCHEMA, TokenField.MAX_TOKENS, false), deadline());
 
             assertThat(((AiOutcome.Failed) outcome).failure().kind()).isEqualTo(kind);
+            assertThat(((AiOutcome.Failed) outcome).failure().retryable()).isEqualTo(retryable);
         }
     }
 

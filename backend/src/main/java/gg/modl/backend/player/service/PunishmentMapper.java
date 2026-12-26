@@ -166,7 +166,8 @@ public final class PunishmentMapper {
             playerDescription,
             modifications,
             data.silent(),
-            effectiveCategory == ResolvedCategory.MUTE ? channels : null
+            effectiveCategory == ResolvedCategory.MUTE ? channels : null,
+            punishment.hasEndedEnforcement()
         );
     }
 

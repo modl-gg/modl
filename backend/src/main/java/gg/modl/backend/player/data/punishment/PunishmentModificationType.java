@@ -32,12 +32,6 @@ public enum PunishmentModificationType {
         };
     }
 
-    @Nullable
-    public static PunishmentOptionChange optionChange(String type) {
-        PunishmentModificationType value = fromName(type);
-        return value != null ? value.optionChange() : null;
-    }
-
     public boolean isPardon() {
         return this == MANUAL_PARDON || this == APPEAL_ACCEPT || this == SYSTEM_PARDON;
     }

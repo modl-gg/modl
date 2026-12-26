@@ -66,46 +66,78 @@ public class MediaShareService {
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         MediaShare share = new MediaShare(EntityIds.next(), kind, subject.mediaId(), MediaShareTokens.hash(token),
             auditActors.account(server, actorEmail).displayName(), now, expiry.expiresAt(now).orElse(null), null, 0L, null);
-        for (int attempt = 0; attempt < PUBLIC_FILE_ATTEMPTS; attempt++) {
-            if (insertWithPublicFile(server, actorEmail, media, subject, share, notFound)) {
-                return new CreatedMediaShare(share, token, media.publicUrl(token));
-            }
+        boolean created = adoptPublicFile(server, media, subject, notFound, () -> insert(server, actorEmail, subject, share));
+        if (!created) {
+            throw new ConflictException("The share link could not be created, try again", MediaShareFailures.SHARE_BUSY);
         }
-        throw new ConflictException("The share link could not be created, try again", MediaShareFailures.SHARE_BUSY);
+        return new CreatedMediaShare(share, token, media.publicUrl(token));
     }
 
-    private boolean insertWithPublicFile(Server server, @Nullable String actorEmail, ShareableMedia media, ShareSubject subject,
-                                         MediaShare share, Supplier<RuntimeException> notFound) {
-        Optional<PublicFile> prepared = media.preparePublicFile(server, subject);
-        Optional<PublicFile> written = prepared.filter(PublicFile::written);
+    public void ensurePublicFile(Server server, MediaKind kind, String mediaId) {
+        ShareableMedia media = media(kind);
+        ShareSubject subject = media.shareable(mediaId).orElseThrow(MediaShareService::shareNotFound);
+        boolean ensured = adoptPublicFile(server, media, subject, MediaShareService::shareNotFound, () -> requireOpenShare(kind, mediaId));
+        if (!ensured) {
+            throw shareNotFound();
+        }
+    }
+
+    private void insert(Server server, @Nullable String actorEmail, ShareSubject subject, MediaShare share) {
+        if (!shares.insertWithinLimit(share, MAX_OPEN_SHARES, CLOSED_SHARES_KEPT, clock.instant())) {
+            throw new ConflictException("This media has the maximum of " + MAX_OPEN_SHARES + " open share links",
+                MediaShareFailures.SHARE_LIMIT);
+        }
+        auditor.recordStaffAction(server, actorEmail, "Shared " + subject.description() + ", " + expiryText(share));
+    }
+
+    private void requireOpenShare(MediaKind kind, String mediaId) {
+        if (shares.findMediaIdsWithOpenShare(kind, List.of(mediaId), clock.instant()).isEmpty()) {
+            throw shareNotFound();
+        }
+    }
+
+    private boolean adoptPublicFile(Server server, ShareableMedia media, ShareSubject subject, Supplier<RuntimeException> notFound,
+                                    Runnable whileLocked) {
+        for (int attempt = 0; attempt < PUBLIC_FILE_ATTEMPTS; attempt++) {
+            if (tryAdoptPublicFile(server, media, subject, notFound, whileLocked)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean tryAdoptPublicFile(Server server, ShareableMedia media, ShareSubject subject, Supplier<RuntimeException> notFound,
+                                       Runnable whileLocked) {
+        PublicFile file = media.preparePublicFile(server, subject);
         try {
-            boolean inserted = unitOfWork.write(() -> {
+            return unitOfWork.write(() -> {
                 media.lockForShare(subject.mediaId());
                 if (media.shareable(subject.mediaId()).isEmpty()) {
                     throw notFound.get();
                 }
-                PublicFileState state = prepared.map(file -> media.adoptPublicFile(subject.mediaId(), file))
-                    .orElse(PublicFileState.IN_PLACE);
+                PublicFileState state = media.adoptPublicFile(server, subject.mediaId(), file);
                 if (state == PublicFileState.MISSING) {
                     return false;
                 }
-                if (!shares.insertWithinLimit(share, MAX_OPEN_SHARES, CLOSED_SHARES_KEPT, clock.instant())) {
-                    throw new ConflictException("This media has the maximum of " + MAX_OPEN_SHARES + " open share links",
-                        MediaShareFailures.SHARE_LIMIT);
-                }
+                whileLocked.run();
                 if (state == PublicFileState.SUPERSEDED) {
-                    written.ifPresent(file -> unitOfWork.afterCommit(() -> storageDeletionService.discard(server, file.storageKey())));
+                    unitOfWork.afterCommit(() -> storageDeletionService.discard(server, file.storageKey()));
                 }
-                auditor.recordStaffAction(server, actorEmail, "Shared " + subject.description() + ", " + expiryText(share));
                 return true;
             });
-            if (!inserted) {
-                written.ifPresent(file -> storageDeletionService.discard(server, file.storageKey()));
-            }
-            return inserted;
         } catch (RuntimeException e) {
-            written.ifPresent(file -> storageDeletionService.discard(server, file.storageKey()));
+            if (file.written()) {
+                discardAfter(e, server, file);
+            }
             throw e;
+        }
+    }
+
+    private void discardAfter(RuntimeException failure, Server server, PublicFile file) {
+        try {
+            storageDeletionService.discard(server, file.storageKey());
+        } catch (RuntimeException e) {
+            failure.addSuppressed(e);
         }
     }
 
@@ -124,8 +156,7 @@ public class MediaShareService {
         ShareableMedia media = media(kind);
         unitOfWork.write(() -> {
             media.lockForShare(subject.mediaId());
-            MediaShare share = shares.findFor(kind, subject.mediaId(), shareId)
-                .orElseThrow(() -> new ResourceNotFoundException("Share link not found", MediaShareFailures.SHARE_NOT_FOUND));
+            MediaShare share = shares.findFor(kind, subject.mediaId(), shareId).orElseThrow(MediaShareService::shareNotFound);
             Instant now = clock.instant();
             if (shares.revoke(share.id(), now)) {
                 releaseUnsharedFile(server, media, subject.mediaId(), now);
@@ -182,7 +213,7 @@ public class MediaShareService {
             return false;
         }
         Optional<String> released = media.releasePublicFile(mediaId);
-        released.ifPresent(key -> unitOfWork.afterCommit(() -> storageDeletionService.delete(server, List.of(key))));
+        released.ifPresent(key -> storageDeletionService.deleteWithUnit(server, List.of(key)));
         return released.isPresent();
     }
 
@@ -192,6 +223,10 @@ public class MediaShareService {
             throw new IllegalStateException("No shareable media for " + kind);
         }
         return media;
+    }
+
+    private static ResourceNotFoundException shareNotFound() {
+        return new ResourceNotFoundException("Share link not found", MediaShareFailures.SHARE_NOT_FOUND);
     }
 
     private static String expiryText(MediaShare share) {

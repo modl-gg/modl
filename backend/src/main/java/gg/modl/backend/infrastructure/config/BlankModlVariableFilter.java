@@ -3,6 +3,7 @@ package gg.modl.backend.infrastructure.config;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
 import org.springframework.core.Ordered;
@@ -32,6 +33,10 @@ public class BlankModlVariableFilter implements EnvironmentPostProcessor, Ordere
         return Ordered.LOWEST_PRECEDENCE - 2;
     }
 
+    public static boolean isBlankModlVariable(String name, @Nullable Object value) {
+        return name.startsWith(VARIABLE_PREFIX) && value instanceof CharSequence text && text.toString().isBlank();
+    }
+
     private static boolean containsBlankModlVariable(Map<String, Object> values) {
         return values.entrySet().stream().anyMatch(entry -> isBlankModlVariable(entry.getKey(), entry.getValue()));
     }
@@ -52,9 +57,5 @@ public class BlankModlVariableFilter implements EnvironmentPostProcessor, Ordere
     private static boolean isSystemEnvironment(PropertySource<?> source) {
         return source instanceof SystemEnvironmentPropertySource
             || StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME.equals(source.getName());
-    }
-
-    private static boolean isBlankModlVariable(String key, Object value) {
-        return key.startsWith(VARIABLE_PREFIX) && value instanceof CharSequence text && text.toString().isBlank();
     }
 }

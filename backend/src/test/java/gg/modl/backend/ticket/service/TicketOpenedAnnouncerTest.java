@@ -29,6 +29,7 @@ import gg.modl.proto.modl.v1.SyncStaffNotification;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 
@@ -44,7 +45,7 @@ class TicketOpenedAnnouncerTest {
     @SqlContractTest
     void anInGameReportAlertsStaffAndTheWebhookOnceAfterCommit(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
-            Ticket created = harness.minecraftService().createMinecraftTicket(server, gameplayReport());
+            Ticket created = harness.minecraftService().createMinecraftTicket(server, gameplayReport(), List.of(), Optional.empty());
 
             verify(harness.webhooks(), times(1)).publish(eq(WebhookEvent.NEW_TICKETS), any());
             SyncStaffNotification notice = pushedNotice(harness);
@@ -66,7 +67,7 @@ class TicketOpenedAnnouncerTest {
             MinecraftTicketService service = harness.minecraftService();
 
             assertThrows(IllegalStateException.class, () -> harness.database().unitOfWork().write(() -> {
-                service.createMinecraftTicket(server, gameplayReport());
+                service.createMinecraftTicket(server, gameplayReport(), List.of(), Optional.empty());
                 verifyNoInteractions(harness.webhooks(), harness.realtime());
                 throw new IllegalStateException("rolled back");
             }));
@@ -96,7 +97,6 @@ class TicketOpenedAnnouncerTest {
     void aPanelTicketIsAnnouncedOnlyOnceItIsOpen(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             harness.ticketService().createTicket(server, panelTicket(""));
-            harness.ticketService().createUnfinishedTicket(server, panelTicket("Help"));
             verifyNoInteractions(harness.webhooks(), harness.realtime());
 
             String opened = harness.ticketService().createTicket(server, panelTicket("Help")).id();
@@ -124,7 +124,7 @@ class TicketOpenedAnnouncerTest {
     @SqlContractTest
     void everyOpeningRefreshesThePanelTicketViewsOnce(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
-            String inGame = harness.minecraftService().createMinecraftTicket(server, gameplayReport()).getId();
+            String inGame = harness.minecraftService().createMinecraftTicket(server, gameplayReport(), List.of(), Optional.empty()).getId();
             String fromPanel = harness.ticketService().createTicket(server, panelTicket("Help")).id();
             String unfinished = harness.minecraftService().createUnfinishedMinecraftTicket(server, new MinecraftCreateTicketRequest(
                 REPORTER, "Alex", "support", null, null, null, null, null, null, null, "survival", null, null)).getId();
@@ -154,7 +154,7 @@ class TicketOpenedAnnouncerTest {
 
     private static CreateTicketRequest panelTicket(String subject) {
         return new CreateTicketRequest("support", subject, "body", null, "Player", null, null, null, null, null,
-            null, null, null, null, null, null);
+            null, null, null, null, null);
     }
 
     private TicketHarness start(DialectTarget target) {

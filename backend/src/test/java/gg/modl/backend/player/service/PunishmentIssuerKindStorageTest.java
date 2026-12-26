@@ -41,7 +41,7 @@ class PunishmentIssuerKindStorageTest {
         CreatePunishmentRequest unattributed = new CreatePunishmentRequest(null, null, PunishmentIssuerKind.UNKNOWN, MANUAL_BAN, null,
             null, null, null, null, null, "Cheating", null);
 
-        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, PunishmentIssuer.staff("Alice", "staff-2"), unattributed);
+        harness.issueFromPanel(server, PunishmentIssuer.staff("Alice", "staff-2"), unattributed);
 
         Punishment issued = harness.inserted();
         assertThat(issued.getIssuerKind()).isEqualTo(PunishmentIssuerKind.STAFF);

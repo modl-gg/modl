@@ -4,6 +4,7 @@ import gg.modl.backend.hostedimport.archive.HostedArchive;
 import gg.modl.backend.hostedimport.archive.VerifiedEntryStream;
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;
+import gg.modl.backend.infrastructure.util.DigestUtils;
 import gg.modl.backend.storage.ConfirmedStorageTotal;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageLimitExceededException;
@@ -17,7 +18,6 @@ import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -50,7 +50,7 @@ public class ImportedFileWriter {
         } catch (StoredObjectExistsException e) {
             return Outcome.CONFLICT;
         } catch (IOException e) {
-            throw new ImportFailure(ImportReason.ARCHIVE_MISSING, e);
+            throw new ImportFailure(ImportReason.ARCHIVE_DAMAGED, e);
         }
     }
 
@@ -66,7 +66,7 @@ public class ImportedFileWriter {
         if (existing.size() != planned.source().size()) {
             return Optional.empty();
         }
-        MessageDigest digest = sha256();
+        MessageDigest digest = DigestUtils.sha256();
         T result;
         try (InputStream stored = objectStorage.read(planned.localKey())) {
             DigestInputStream digesting = new DigestInputStream(stored, digest);
@@ -110,14 +110,6 @@ public class ImportedFileWriter {
             return objectStorage.stat(key);
         } catch (RuntimeException e) {
             throw new ImportFailure(ImportReason.STORAGE_UNAVAILABLE, e);
-        }
-    }
-
-    private static MessageDigest sha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is unavailable", e);
         }
     }
 

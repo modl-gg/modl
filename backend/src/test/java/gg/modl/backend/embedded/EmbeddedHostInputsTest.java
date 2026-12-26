@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.update.deployment.DeploymentDetector;
 import gg.modl.backend.update.deployment.DeploymentProfile;
-import gg.modl.backend.update.install.InstanceRestart.Mode;
 import gg.modl.update.EmbeddedHostContract;
 import gg.modl.update.SurfaceFixtures;
 import gg.modl.update.TransactionKind;
@@ -36,7 +35,7 @@ class EmbeddedHostInputsTest {
 
         assertThat(profile.eligibilityHost().kind()).isEqualTo(HostKind.EMBEDDED_PLUGIN);
         assertThat(profile.updateKind()).contains(TransactionKind.EMBEDDED);
-        assertThat(profile.restartMode()).isEqualTo(Mode.IN_PLACE);
+        assertThat(inputs.panelRestart()).isNotNull();
         assertThat(EmbeddedServer.logDirectory(inputs)).isEqualTo("plugins/modl/server/logs");
     }
 
@@ -50,11 +49,11 @@ class EmbeddedHostInputsTest {
             }
         }
 
-        DeploymentProfile profile = DeploymentDetector.resolve(DeploymentDetector.EMBEDDED, null,
-            EmbeddedHostContract.Inputs.read(input));
+        EmbeddedHostContract.Inputs inputs = EmbeddedHostContract.Inputs.read(input);
+        DeploymentProfile profile = DeploymentDetector.resolve(DeploymentDetector.EMBEDDED, null, inputs);
 
         assertThat(profile.eligibilityHost().kind()).isEqualTo(HostKind.UNMANAGED);
-        assertThat(profile.restartMode()).isEqualTo(Mode.MANUAL);
+        assertThat(inputs.panelRestart()).isNull();
     }
 
     private static Object sample(String type) {

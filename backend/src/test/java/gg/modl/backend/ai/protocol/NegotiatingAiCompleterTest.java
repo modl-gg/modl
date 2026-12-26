@@ -26,6 +26,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
@@ -118,6 +119,28 @@ class NegotiatingAiCompleterTest {
     }
 
     @Test
+    void nothingIsSentAgainOnceTheDeadlineIsUsed() {
+        AtomicLong nanoTime = new AtomicLong();
+        openAi.reply(shape -> {
+            nanoTime.addAndGet(Duration.ofSeconds(120).toNanos());
+            return failed(AiFailureKind.TIMEOUT, true);
+        }, shape -> completed(shape));
+
+        completer.complete(connection("openai"), REQUEST, AiDeadline.after(Duration.ofSeconds(120), nanoTime::get), () -> Optional.empty());
+
+        assertThat(openAi.shapes()).hasSize(1);
+        assertThat(sleeps).isEmpty();
+    }
+
+    @Test
+    void aGoodSecondAnswerReplacesOneThatMissedTheSchema() {
+        openAi.reply(shape -> failed(AiFailureKind.INVALID_RESPONSE, true), shape -> completed(shape));
+
+        assertThat(complete(connection("openai"))).isInstanceOf(AiOutcome.Completed.class);
+        assertThat(openAi.shapes()).hasSize(2);
+    }
+
+    @Test
     void nonRetryableFailuresStopImmediately() {
         openAi.reply(shape -> failed(AiFailureKind.AUTH, false));
 
@@ -140,14 +163,16 @@ class NegotiatingAiCompleterTest {
     }
 
     @Test
-    void sendsAreCapped() {
+    void everyLoweringAndRetryIsSpentOnce() {
         openAi.always(shape -> failed(AiFailureKind.RATE_LIMITED, true));
         openAi.reply(shape -> rejected(AiShapeRejection.EFFORT), shape -> rejected(AiShapeRejection.TOKEN_FIELD),
             shape -> rejected(AiShapeRejection.OUTPUT_FORMAT), shape -> rejected(AiShapeRejection.OUTPUT_FORMAT));
 
         complete(connection("openai"));
 
-        assertThat(openAi.shapes().size()).isLessThanOrEqualTo(NegotiatingAiCompleter.MAX_SENDS);
+        assertThat(openAi.shapes()).hasSize(7);
+        assertThat(openAi.shapes().getLast()).isEqualTo(new AiRequestShape(OutputMode.PROMPT_ONLY, TokenField.MAX_TOKENS, false));
+        assertThat(sleeps).hasSize(2);
     }
 
     @Test

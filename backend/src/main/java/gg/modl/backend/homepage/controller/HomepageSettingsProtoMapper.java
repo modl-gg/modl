@@ -30,20 +30,15 @@ final class HomepageSettingsProtoMapper {
     }
 
     static HomepageSettingsEnvelope toEnvelope(VersionedSettings<HomepageLayout> settings, List<EnrichedCard> cards) {
-        HomepageSettings.Builder data = toProto(settings.data()).toBuilder();
-        cards.forEach(card -> data.addCards(toProto(card)));
-        return HomepageSettingsEnvelope.newBuilder()
-            .setData(data)
-            .setMeta(toSettingsMeta(settings))
-            .build();
+        HomepageSettingsEnvelope.Builder envelope = HomepageSettingsEnvelope.newBuilder()
+            .setData(toProto(settings.data()))
+            .setMeta(toSettingsMeta(settings));
+        cards.forEach(card -> envelope.addCards(toProto(card)));
+        return envelope.build();
     }
 
     static @Nullable List<HomepageCardEdit> cardsOf(UpdateHomepageSettingsRequest request) {
-        if (request.hasCardsUpdate()) {
-            return editsOf(request.getCardsUpdate().getCardsList());
-        }
-        List<HomepageCardDraft> sentWithSettings = request.getSettings().getCardsList();
-        return sentWithSettings.isEmpty() ? null : editsOf(sentWithSettings);
+        return request.hasCardsUpdate() ? editsOf(request.getCardsUpdate().getCardsList()) : null;
     }
 
     private static List<HomepageCardEdit> editsOf(List<HomepageCardDraft> drafts) {

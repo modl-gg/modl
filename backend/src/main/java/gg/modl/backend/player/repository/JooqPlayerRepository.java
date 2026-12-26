@@ -11,6 +11,7 @@ import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.InsertIfAbsent;
 import gg.modl.backend.database.JsonColumns;
+import gg.modl.backend.database.Keyset;
 import gg.modl.backend.database.PrefixRange;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitOfWork;
@@ -57,9 +58,11 @@ public class JooqPlayerRepository implements PlayerRepository {
     private final InsertIfAbsent insertIfAbsent;
     private final JsonColumns json;
     private final Clock clock;
+    private final PlayerHeaders headers;
     private final PlayerReader reader;
     private final PlayerWriter writer;
     private final PlayerSightings sightings;
+    private final AddressGeoRows addressGeo;
     private final PlayerLinkRows links;
     private final PlayerSessionRows sessions;
 
@@ -70,16 +73,18 @@ public class JooqPlayerRepository implements PlayerRepository {
         this.insertIfAbsent = insertIfAbsent;
         this.json = json;
         this.clock = clock;
+        this.headers = new PlayerHeaders(dsl);
         this.reader = new PlayerReader(dsl, json, PlayerNotificationRows.expiring(notificationExpiry), clock);
         this.writer = new PlayerWriter(insertIfAbsent, upserts, childRows);
         this.sightings = new PlayerSightings(dsl, upserts, writer);
+        this.addressGeo = new AddressGeoRows(dsl, unitOfWork);
         this.links = new PlayerLinkRows(dsl, insertIfAbsent, writer);
         this.sessions = new PlayerSessionRows(dsl);
     }
 
     @Override
     public Optional<Player> findByMinecraftUuid(String uuid, PlayerParts... parts) {
-        return snapshot(parts, () -> headerByUuid(uuid).flatMap(header -> assemble(List.of(header), parts).stream().findFirst()));
+        return snapshot(parts, () -> headers.byUuid(uuid).flatMap(header -> assemble(List.of(header), parts).stream().findFirst()));
     }
 
     @Override
@@ -168,7 +173,7 @@ public class JooqPlayerRepository implements PlayerRepository {
                 usernames.put(uuid, username == null ? "" : username);
             }
         });
-        Map<String, String> found = idsByUuid(usernames.keySet());
+        Map<String, String> found = headers.idsByUuid(usernames.keySet());
         Map<String, String> ids = found.size() == usernames.size()
             ? found
             : unitOfWork.write(() -> createMissing(usernames, now));
@@ -196,23 +201,6 @@ public class JooqPlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public boolean insertIfAbsent(Player player) {
-        Instant now = clock.instant();
-        return unitOfWork.write(() -> {
-            String id = player.getId() != null ? player.getId() : EntityIds.next();
-            if (!writer.insertHeader(PlayerRows.header(id, player, json, now))) {
-                return false;
-            }
-            PlayerRows.usernames(id, player.getUsernames(), now).forEach(row -> dsl.insertInto(PLAYER_USERNAMES).set(row).execute());
-            PlayerRows.addresses(id, player.getIpAddresses(), now).forEach(row -> dsl.insertInto(PLAYER_IPS).set(row).execute());
-            if (player.getNotes() != null) {
-                player.getNotes().forEach(note -> writer.appendNote(PlayerRows.note(id, note, now)));
-            }
-            return true;
-        });
-    }
-
-    @Override
     public LoginRecord recordLogin(LoginUpdate update) {
         return unitOfWork.write(() -> sightings.recordLogin(update));
     }
@@ -220,17 +208,7 @@ public class JooqPlayerRepository implements PlayerRepository {
     @Override
     public int updateIpGeoForAddress(String ip, IpGeo geo) {
         String address = PlayerColumns.storableAddress(ip);
-        if (address == null) {
-            return 0;
-        }
-        return unitOfWork.write(() -> dsl.update(PLAYER_IPS)
-            .set(PLAYER_IPS.COUNTRY, PlayerColumns.fitOrNull(PLAYER_IPS.COUNTRY, geo.country()))
-            .set(PLAYER_IPS.REGION, PlayerColumns.fitOrNull(PLAYER_IPS.REGION, geo.region()))
-            .set(PLAYER_IPS.ASN, PlayerColumns.fitOrNull(PLAYER_IPS.ASN, geo.asn()))
-            .set(PLAYER_IPS.IS_PROXY, geo.proxy())
-            .set(PLAYER_IPS.IS_HOSTING, geo.hosting())
-            .where(PLAYER_IPS.IP.eq(address))
-            .execute());
+        return address == null ? 0 : addressGeo.update(address, geo);
     }
 
     @Override
@@ -248,8 +226,8 @@ public class JooqPlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public List<AddressShare> addressShares(String playerId) {
-        return unitOfWork.read(() -> links.addressShares(playerId));
+    public List<AddressShare> addressShares(String playerId, int sharedAccountLimit) {
+        return unitOfWork.read(() -> links.addressShares(playerId, sharedAccountLimit));
     }
 
     @Override
@@ -403,7 +381,7 @@ public class JooqPlayerRepository implements PlayerRepository {
         Condition prunable = prunable(cutoff, now);
         Condition resumed = after == null
             ? DSL.noCondition()
-            : DSL.row(PLAYER_IPS.PLAYER_ID, PLAYER_IPS.IP).gt(after.playerId(), after.ip());
+            : Keyset.after(PLAYER_IPS.PLAYER_ID, after.playerId(), PLAYER_IPS.IP, after.ip());
         List<IpHistoryKey> scanned = unitOfWork.read(() -> dsl.select(PLAYER_IPS.PLAYER_ID, PLAYER_IPS.IP)
             .from(PLAYER_IPS)
             .where(resumed)
@@ -428,7 +406,7 @@ public class JooqPlayerRepository implements PlayerRepository {
     }
 
     private Map<String, String> createMissing(Map<String, String> usernames, Instant now) {
-        Map<String, String> ids = idsByUuid(usernames.keySet());
+        Map<String, String> ids = headers.idsByUuid(usernames.keySet());
         usernames.forEach((uuid, username) -> {
             if (ids.containsKey(uuid)) {
                 return;
@@ -439,23 +417,7 @@ public class JooqPlayerRepository implements PlayerRepository {
                 writer.adoptUsername(id, username, now);
             }
         });
-        return idsByUuid(usernames.keySet());
-    }
-
-    private Map<String, String> idsByUuid(Collection<String> uuids) {
-        Map<String, String> ids = new HashMap<>();
-        for (List<String> chunk : InClauseChunks.<String>of(uuids)) {
-            dsl.select(PLAYERS.MINECRAFT_UUID, PLAYERS.ID)
-                .from(PLAYERS)
-                .where(PLAYERS.MINECRAFT_UUID.in(chunk))
-                .fetch()
-                .forEach(row -> ids.put(row.value1(), row.value2()));
-        }
-        return ids;
-    }
-
-    private Optional<PlayersRecord> headerByUuid(String uuid) {
-        return dsl.selectFrom(PLAYERS).where(PLAYERS.MINECRAFT_UUID.eq(PlayerColumns.uuid(uuid))).fetchOptional();
+        return headers.idsByUuid(usernames.keySet());
     }
 
     private <T> T snapshot(PlayerParts[] parts, Supplier<T> query) {

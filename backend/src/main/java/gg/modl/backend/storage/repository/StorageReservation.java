@@ -9,6 +9,6 @@ public record StorageReservation(String key, long bytes, boolean landed, Instant
     }
 
     public StorageReservation retryAt(Instant nextSettleAfter) {
-        return new StorageReservation(key, bytes, landed, nextSettleAfter, createdAt, origin);
+        return new StorageReservation(key, bytes, true, nextSettleAfter, createdAt, origin);
     }
 }

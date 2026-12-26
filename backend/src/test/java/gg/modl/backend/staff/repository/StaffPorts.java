@@ -26,8 +26,7 @@ public record StaffPorts(StaffRepository staff, StaffRoleRepository roles, Invit
 
     public static StaffPorts on(SqlTestDatabase database) {
         return new StaffPorts(
-            new JooqStaffRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.jsonColumns(),
-                database.dialect()),
+            new JooqStaffRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.dialect()),
             new JooqStaffRoleRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.dialect()),
             new JooqInvitationRepository(database.dsl(), database.unitOfWork()));
     }

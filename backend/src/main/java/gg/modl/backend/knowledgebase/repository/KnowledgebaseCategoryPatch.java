@@ -7,7 +7,6 @@ import org.jspecify.annotations.Nullable;
 @Builder
 public record KnowledgebaseCategoryPatch(
     @Nullable String name,
-    @Nullable String slug,
     @Nullable String description,
     @Nullable Boolean visible,
     Instant updatedAt

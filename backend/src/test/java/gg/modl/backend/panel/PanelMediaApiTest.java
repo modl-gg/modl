@@ -25,7 +25,8 @@ class PanelMediaApiTest {
         var response = api.panelGet("/v1/panel/media/config");
         JsonHelper.assertStatus(response, 200);
         var json = JsonHelper.parseObject(response.body());
-        assertTrue(json.has("storageConfigured"));
+        assertTrue(json.getAsJsonObject("supportedTypes").has("ticket"));
+        assertTrue(json.getAsJsonObject("fileSizeLimits").get("ticket").getAsLong() > 0);
     }
 
     @Test
@@ -47,12 +48,4 @@ class PanelMediaApiTest {
         ));
         assertEquals(403, response.statusCode());
     }
-
-    @Test
-    void deleteMedia() throws Exception {
-        // Test with nonexistent key
-        var response = api.panelDelete("/v1/panel/media/nonexistent-test-key");
-        assertEquals(403, response.statusCode());
-    }
 }
-

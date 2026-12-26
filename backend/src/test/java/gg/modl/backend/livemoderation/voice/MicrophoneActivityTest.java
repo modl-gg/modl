@@ -32,7 +32,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class MicrophoneActivityTest {
-    private static final MinecraftCredential MEMBER = new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "key-lobby", "lobby");
+    private static final MinecraftCredential MEMBER = MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "key-lobby", "lobby");
     private static final String ELSEWHERE = "00000000-0000-4000-8000-000000000002";
     private static final String EXEMPT = "00000000-0000-4000-8000-000000000003";
     private static final String UNKNOWN = "00000000-0000-4000-8000-000000000004";
@@ -75,6 +75,6 @@ class MicrophoneActivityTest {
 
     private static VoiceLogEntry entry(String uuid) {
         return VoiceLogEntry.newBuilder().setUuid(uuid).setServer("forged").setKind(VoiceLogKind.VOICE_LOG_KIND_DISRUPTIVE)
-            .setStartedAt(LiveVoiceFixtures.NOW.minusSeconds(70).toEpochMilli()).setContinuousMs(60_000).setBytesPerSecond(4_000).build();
+            .setStartedAt(LiveVoiceFixtures.NOW.minusSeconds(70).toEpochMilli()).setContinuousMs(60_000).build();
     }
 }

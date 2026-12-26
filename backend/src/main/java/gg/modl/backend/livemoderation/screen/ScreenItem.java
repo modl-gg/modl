@@ -2,7 +2,7 @@ package gg.modl.backend.livemoderation.screen;
 
 import java.util.List;
 
-public record ScreenItem(String subjectPlayerId, List<String> lines) {
+public record ScreenItem(String key, List<String> lines) {
     public ScreenItem {
         lines = List.copyOf(lines);
     }

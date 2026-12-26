@@ -1,5 +1,6 @@
 package gg.modl.backend.staff.repository;
 
+import gg.modl.backend.staff.data.MinecraftAssignment;
 import gg.modl.backend.staff.data.Staff;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
@@ -18,15 +19,11 @@ public interface StaffRepository {
 
     boolean updateEmail(String staffId, String email, Instant updatedAt);
 
-    boolean updateMinecraftAssignment(String staffId, @Nullable String uuid, @Nullable String username, Instant updatedAt);
-
-    boolean updateTicketSubscriptionSettings(String staffId, Staff.TicketSubscriptionSettings settings, Instant updatedAt);
+    boolean updateMinecraftAssignment(String staffId, MinecraftAssignment assignment, Instant updatedAt);
 
     void clearTwoFactor(String staffId);
 
     boolean deleteById(String staffId);
-
-    long countAll();
 
     List<Staff> findAll();
 
@@ -77,8 +74,6 @@ public interface StaffRepository {
     int clearPendingTwoFactorDelivery(Collection<PendingTwoFactorDelivery> delivered);
 
     void subscribe(String staffEmail, String ticketId, Instant now);
-
-    boolean unsubscribe(String staffEmail, String ticketId);
 
     boolean markSubscriptionRead(String staffEmail, String ticketId, Instant readAt);
 

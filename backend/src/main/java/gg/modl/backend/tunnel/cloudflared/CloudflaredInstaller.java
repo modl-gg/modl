@@ -1,11 +1,10 @@
 package gg.modl.backend.tunnel.cloudflared;
 
+import gg.modl.backend.infrastructure.disk.DurableFiles;
 import gg.modl.update.ArtifactFiles;
 import java.io.IOException;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.EnumSet;
 import java.util.Set;
@@ -82,7 +81,7 @@ public class CloudflaredInstaller implements CloudflaredSupervisor.BinarySource 
                 + " does not match the SHA-256 modl pins for cloudflared " + build.version());
         }
         makeExecutable(partial);
-        moveAtomically(partial, binary);
+        DurableFiles.replace(partial, binary);
         log.info("Installed cloudflared {} at {}", build.version(), binary);
     }
 
@@ -101,14 +100,6 @@ public class CloudflaredInstaller implements CloudflaredSupervisor.BinarySource 
                 throw new TunnelUnavailableException(file + " can be changed by other users or cannot be run, and modl cannot"
                     + " restrict it (" + notOwner.getMessage() + ")", notOwner);
             }
-        }
-    }
-
-    private static void moveAtomically(Path source, Path target) throws IOException {
-        try {
-            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 }

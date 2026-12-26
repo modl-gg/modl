@@ -9,20 +9,27 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.network.FeatureSettingsChanged;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.data.SettingsType;
+import gg.modl.backend.settings.service.SettingsDocumentService.RawSettingsState;
+import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import gg.modl.minecraft.replay.settings.ReplayAnticheatName;
 import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
 import java.time.Instant;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
@@ -37,7 +44,8 @@ class ReplaySettingsServiceTest {
     private final ReplaySettingsStore store = mock(ReplaySettingsStore.class);
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
-    private final ReplaySettingsService service = new ReplaySettingsService(store, auditor, events, new MutableClock(NOW));
+    private final ScheduledDatabaseJobs jobs = mock(ScheduledDatabaseJobs.class);
+    private final ReplaySettingsService service = new ReplaySettingsService(store, auditor, events, new MutableClock(NOW), jobs);
 
     @Test
     void aSaveRecordsTheChoiceAuditsTheChangeAndReachesTheServers() {
@@ -78,7 +86,7 @@ class ReplaySettingsServiceTest {
     }
 
     @Test
-    void storedValuesOutsideTheirRangesReadAsDefaults() {
+    void storedNumbersOutsideTheirRangesAreClampedAndUnsetValuesReadAsDefaults() {
         ReplaySettings stored = new ReplaySettings(true, false, false, false, 0, 4096, 1, "", 5L).normalized();
 
         assertThat(stored.windowSeconds()).isEqualTo(ReplayNumberSetting.WINDOW_SECONDS.defaultValue());
@@ -86,6 +94,29 @@ class ReplaySettingsServiceTest {
         assertThat(stored.memoryBudgetMb()).isEqualTo(ReplayNumberSetting.MEMORY_BUDGET_MB.min());
         assertThat(stored.anticheatName()).isEqualTo(ReplayAnticheatName.DEFAULT);
         assertThat(stored.choiceMadeAt()).isEqualTo(5L);
+    }
+
+    @Test
+    void theSettingsAreLoadedOnceTheStartHasCommittedOnTheDatabaseLane() {
+        service.loadOnCommit();
+
+        verifyNoInteractions(store);
+        ArgumentCaptor<Runnable> load = ArgumentCaptor.forClass(Runnable.class);
+        verify(jobs).run(anyString(), load.capture());
+        load.getValue().run();
+        verify(store).versioned();
+    }
+
+    @Test
+    void aSettingAnOlderDocumentDoesNotNameReadsAsItsDefault() {
+        SettingsDocumentService documents = mock(SettingsDocumentService.class);
+        when(documents.getRawState(SettingsType.REPLAYS.id())).thenReturn(new RawSettingsState(Map.of("enabled", true), 1, NOW, true));
+
+        ReplaySettings read = new ReplaySettingsStore(documents, new ImmediateUnitOfWork()).versioned().data();
+
+        assertThat(read.enabled()).isTrue();
+        assertThat(read.recordEveryPlayer()).isTrue();
+        assertThat(read.recordOnAnticheatFlag()).isTrue();
     }
 
     @Test

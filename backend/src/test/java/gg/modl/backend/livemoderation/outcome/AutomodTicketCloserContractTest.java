@@ -2,6 +2,7 @@ package gg.modl.backend.livemoderation.outcome;
 
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -32,6 +33,7 @@ import gg.modl.backend.ticket.service.ReportCloser;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -49,8 +51,7 @@ class AutomodTicketCloserContractTest {
             JooqLiveOutcomeRepository outcomes = new JooqLiveOutcomeRepository(database.dsl(), database.unitOfWork());
             IssuerNameResolver issuerNames = mock(IssuerNameResolver.class);
             when(issuerNames.resolve(eq("staff-alice"), isNull(), any())).thenReturn("Alice");
-            AgreementRecorder agreements = new AgreementRecorder(episodes, outcomes, mock(DemotionWatcher.class), issuerNames,
-                mock(InstanceContext.class), database.unitOfWork(), database.sequencer());
+            AgreementRecorder agreements = agreements(database, episodes, outcomes, issuerNames);
             AutomodClosureDecider decider = new AutomodClosureDecider(episodes, agreements, mock(AiDecisions.class), database.clock());
             AutomodTicketCloser closer = new AutomodTicketCloser(episodes, mock(ReportCloser.class), mock(InstanceContext.class),
                 mock(ScheduledDatabaseJobs.class), database.unitOfWork(), database.clock());
@@ -78,6 +79,33 @@ class AutomodTicketCloserContractTest {
     }
 
     @SqlContractTest
+    void aRolledBackCloseLeavesItsEpisodesUndecided(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqAutomodEpisodeRepository episodes = new JooqAutomodEpisodeRepository(database.dsl());
+            JooqLiveOutcomeRepository outcomes = new JooqLiveOutcomeRepository(database.dsl(), database.unitOfWork());
+            List<Object> published = new ArrayList<>();
+            AutomodClosureDecider decider = new AutomodClosureDecider(episodes,
+                agreements(database, episodes, outcomes, mock(IssuerNameResolver.class)),
+                new AiDecisions(database.unitOfWork(), published::add, database.clock()), database.clock());
+            insertTicket(database, episodes);
+            ClosedTicket closed = new ClosedTicket("CHAT-1", TicketCategory.CHAT, AutomodTickets.CREATOR);
+            Runnable failingClose = () -> {
+                decider.closedWithoutAction(closed, ALICE);
+                throw new IllegalStateException("the close failed");
+            };
+
+            assertThatThrownBy(() -> database.unitOfWork().write(failingClose)).isInstanceOf(IllegalStateException.class);
+            assertThat(episodes.findEpisode("E-PLAIN").orElseThrow().decision()).isEqualTo(EpisodeDecision.PENDING);
+            assertThat(outcomes.countsByTarget("f1", NOW.minusSeconds(1))).isEmpty();
+            assertThat(published).isEmpty();
+
+            database.unitOfWork().write(() -> decider.closedWithoutAction(closed, ALICE));
+            assertThat(episodes.findEpisode("E-PLAIN").orElseThrow().decision()).isEqualTo(EpisodeDecision.DISAGREED);
+            assertThat(published).hasSize(1);
+        }
+    }
+
+    @SqlContractTest
     void theIdleCloseLeavesAnAutomatedMuteForItsJudgement(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqAutomodEpisodeRepository episodes = new JooqAutomodEpisodeRepository(database.dsl());
@@ -91,6 +119,12 @@ class AutomodTicketCloserContractTest {
             assertThat(episodes.findEpisode("E-MUTED").orElseThrow().decision()).isEqualTo(EpisodeDecision.PENDING);
             assertThat(episodes.findEpisode("E-PLAIN").orElseThrow().decision()).isEqualTo(EpisodeDecision.UNREVIEWED);
         }
+    }
+
+    private static AgreementRecorder agreements(SqlTestDatabase database, JooqAutomodEpisodeRepository episodes,
+                                                JooqLiveOutcomeRepository outcomes, IssuerNameResolver issuerNames) {
+        return new AgreementRecorder(episodes, outcomes, mock(DemotionWatcher.class), issuerNames, mock(InstanceContext.class),
+            database.unitOfWork(), database.sequencer());
     }
 
     private static void insertTicket(SqlTestDatabase database, JooqAutomodEpisodeRepository episodes) {

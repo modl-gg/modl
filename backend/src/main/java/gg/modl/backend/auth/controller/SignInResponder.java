@@ -1,7 +1,5 @@
 package gg.modl.backend.auth.controller;
 
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
-
 import gg.modl.backend.auth.session.IssuedSession;
 import gg.modl.backend.auth.session.PanelSessionIssuer;
 import gg.modl.backend.auth.signin.SignInAttempt;
@@ -45,10 +43,6 @@ public class SignInResponder {
     public PanelAuthResponse issue(Server server, IssuedSession session, String message, HttpServletRequest request,
                                    HttpServletResponse response) {
         panelSessionIssuer.publish(server, session, request, response);
-        return PanelAuthResponse.newBuilder()
-            .setSuccess(true)
-            .setMessage(stringValue(message))
-            .setSessionKey(session.sessionKey())
-            .build();
+        return PanelAuthProtoMapper.toIssuedSessionResponse(message, session);
     }
 }

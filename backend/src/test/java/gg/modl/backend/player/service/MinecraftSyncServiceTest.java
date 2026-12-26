@@ -25,6 +25,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.PendingTwoFactorDelivery;
 import gg.modl.backend.staff.repository.StaffRepository;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.PanelResource;
 import java.time.Clock;
@@ -46,7 +47,7 @@ class MinecraftSyncServiceTest {
     private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
 
     private final Server server = TestServers.server("server", "admin@example.com");
-    private final DirectUnitOfWork unitOfWork = new DirectUnitOfWork();
+    private final ImmediateUnitOfWork unitOfWork = new ImmediateUnitOfWork();
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final PlayerRepository players = mock(PlayerRepository.class);
     private final PunishmentRepository punishments = mock(PunishmentRepository.class);
@@ -66,7 +67,7 @@ class MinecraftSyncServiceTest {
             staff,
             new PlayerStatusCalculator(types.types(), types.thresholds(), clock),
             types.types(),
-            mock(PunishmentLifecycleService.class),
+            mock(PunishmentPromotion.class),
             mock(IssuerNameResolver.class),
             mock(SyncStaffEventService.class),
             mock(SyncActiveStaffService.class),
@@ -86,7 +87,7 @@ class MinecraftSyncServiceTest {
         assertThat(response.data().pendingPunishments()).isEmpty();
         assertThat(response.data().staffNotifications()).isNotNull();
         assertThat(response.data().panelUrl()).isEqualTo("https://panel.example.com");
-        assertThat(unitOfWork.committedWrites()).isZero();
+        assertThat(unitOfWork.writes()).isZero();
     }
 
     @SuppressWarnings("unchecked")
@@ -110,7 +111,7 @@ class MinecraftSyncServiceTest {
         service.sync(server, null, List.of(new OnlinePlayerInput(stays, "Stays", null)), "lobby");
 
         verify(players).reconcileSessions(report);
-        assertThat(unitOfWork.committedWrites()).isEqualTo(1);
+        assertThat(unitOfWork.writes()).isEqualTo(1);
     }
 
     @Test
@@ -135,7 +136,7 @@ class MinecraftSyncServiceTest {
 
         verify(players).hasSessionChanges(new SessionReport(Set.of(stays), null, NOW.minus(PlayerPresence.SETTLING), NOW));
         verify(players, never()).reconcileSessions(any());
-        assertThat(unitOfWork.committedWrites()).isZero();
+        assertThat(unitOfWork.writes()).isZero();
     }
 
     @Test
@@ -175,19 +176,25 @@ class MinecraftSyncServiceTest {
     }
 
     @Test
-    void anUndeliveredKickThatWasRolledBackIsNotPushed() {
-        UUID uuid = UUID.randomUUID();
-        Player player = Player.builder().id("player0000000001").minecraftUuid(uuid).build();
+    void aKickIsDeliveredOnlyInTheSessionItWasIssuedIn() {
         Punishment kick = PunishmentStore.draft("KICKKKKK", PunishmentStore.KICK, null, null, null);
-        kick.getModifications().add(PunishmentStore.change("M1", "ROLLBACK", NOW.minusSeconds(1), null));
-        when(players.findByMinecraftUuids(any())).thenReturn(List.of(player));
-        when(punishments.findSyncRelevant(any(), any(), any())).thenReturn(Map.of(player.getId(), List.of(kick)));
 
-        SyncResult response = service.sync(server, null,
-            List.of(new OnlinePlayerInput(uuid.toString(), "Steve", null)), null);
+        assertThat(syncOfPlayerOnlineSince(kick.getIssued().minusSeconds(60), kick).data().pendingPunishments())
+            .extracting(entry -> entry.punishment().id()).containsExactly("KICKKKKK");
+        assertThat(syncOfPlayerOnlineSince(kick.getIssued().plusSeconds(20), kick).data().pendingPunishments()).isEmpty();
+    }
 
-        assertThat(response.data().pendingPunishments()).isEmpty();
-        assertThat(response.data().recentlyModifiedPunishments()).hasSize(1);
+    @Test
+    void aRolledBackKickIsNotDeliveredWhileAnUndeliveredOneStillIs() {
+        Punishment waiting = PunishmentStore.draft("KICKKKKK", PunishmentStore.KICK, null, null, null);
+        Punishment rolledBack = PunishmentStore.draft("KICKROLL", PunishmentStore.KICK, null, null, null);
+        rolledBack.getModifications().add(PunishmentStore.change("M1", "ROLLBACK", NOW.minusSeconds(1), null));
+
+        SyncResult response = syncOfPlayerOnlineSince(waiting.getIssued().minusSeconds(60), waiting, rolledBack);
+
+        assertThat(response.data().pendingPunishments()).extracting(entry -> entry.punishment().id()).containsExactly("KICKKKKK");
+        assertThat(response.data().recentlyModifiedPunishments()).extracting(entry -> entry.punishment().id())
+            .containsExactly("KICKROLL");
     }
 
     @Test
@@ -212,5 +219,14 @@ class MinecraftSyncServiceTest {
         Instant clamped = NOW.minus(MinecraftSyncService.COMMIT_OVERLAP);
         verify(punishments).findSyncRelevant(List.of("player0000000001"), clamped, NOW);
         assertThat(response.timestamp()).isEqualTo(clamped.toString());
+    }
+
+    private SyncResult syncOfPlayerOnlineSince(Instant login, Punishment... stored) {
+        UUID uuid = UUID.randomUUID();
+        Player player = Player.builder().id("player0000000001").minecraftUuid(uuid).build();
+        player.data().setLastLogin(login);
+        when(players.findByMinecraftUuids(any())).thenReturn(List.of(player));
+        when(punishments.findSyncRelevant(any(), any(), any())).thenReturn(Map.of(player.getId(), List.of(stored)));
+        return service.sync(server, null, List.of(new OnlinePlayerInput(uuid.toString(), "Steve", null)), null);
     }
 }

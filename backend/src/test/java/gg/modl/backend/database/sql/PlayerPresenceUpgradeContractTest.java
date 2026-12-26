@@ -8,12 +8,6 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
-import java.util.ArrayList;
-import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,16 +28,17 @@ class PlayerPresenceUpgradeContractTest {
     void playersOnlineWithoutASessionOwnerAreMarkedOfflineAndOwnedSessionsStay(DialectTarget target) throws Exception {
         steps = MigrationSteps.on(target, TestDialects.freshDatabase(target), new DataDirectoryProperties(directory.toString()));
         steps.migrateTo(BEFORE_SESSION_OWNER);
-        execute(
+        steps.execute(
             player("player-unowned", "00000000-0000-0000-0000-000000000001", true, null),
             player("player-offline", "00000000-0000-0000-0000-000000000002", false, LOGGED_OUT));
         steps.migrateTo(SESSION_OWNER);
-        execute(player("player-owned", "00000000-0000-0000-0000-000000000003", true, null),
+        steps.execute(player("player-owned", "00000000-0000-0000-0000-000000000003", true, null),
             "UPDATE modl_players SET session_server_name = 'proxy' WHERE id = 'player-owned'");
 
         assertThat(steps.migrateTo(AFTER)).isEqualTo(AFTER);
 
-        assertThat(rows("SELECT id, is_online, last_logout_at FROM modl_players ORDER BY id")).containsExactly(
+        assertThat(steps.rows("SELECT id, CASE WHEN is_online THEN 'true' ELSE 'false' END, last_logout_at FROM modl_players"
+            + " ORDER BY id")).containsExactly(
             "player-offline|false|" + LOGGED_OUT,
             "player-owned|true|null",
             "player-unowned|false|" + LOGGED_IN);
@@ -53,27 +48,5 @@ class PlayerPresenceUpgradeContractTest {
         return "INSERT INTO modl_players (id, minecraft_uuid, username, username_lower, is_online, last_login_at, last_logout_at,"
             + " created_at) VALUES ('" + id + "', '" + uuid + "', '" + id + "', '" + id + "', " + (online ? "TRUE" : "FALSE")
             + ", " + LOGGED_IN + ", " + loggedOut + ", " + CREATED + ")";
-    }
-
-    private void execute(String... statements) throws SQLException {
-        try (Connection connection = steps.connections().getConnection(); Statement statement = connection.createStatement()) {
-            for (String sql : statements) {
-                statement.execute(sql);
-            }
-            if (!connection.getAutoCommit()) {
-                connection.commit();
-            }
-        }
-    }
-
-    private List<String> rows(String sql) throws SQLException {
-        List<String> rows = new ArrayList<>();
-        try (Connection connection = steps.connections().getConnection(); Statement statement = connection.createStatement();
-             ResultSet result = statement.executeQuery(sql)) {
-            while (result.next()) {
-                rows.add(result.getString(1) + "|" + result.getBoolean(2) + "|" + result.getString(3));
-            }
-        }
-        return rows;
     }
 }

@@ -1,17 +1,14 @@
 package gg.modl.backend.database;
 
-import static gg.modl.backend.database.jooq.Tables.AUDIT_LOGS;
-import static gg.modl.backend.database.jooq.Tables.CHAT_LOGS;
-import static gg.modl.backend.database.jooq.Tables.COMMAND_LOGS;
-import static gg.modl.backend.database.jooq.Tables.LIVE_OUTCOMES;
-import static gg.modl.backend.database.jooq.Tables.VOICE_LOGS;
-
+import gg.modl.backend.database.jooq.DefaultSchema;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import org.jooq.DSLContext;
+import org.jooq.Field;
+import org.jooq.Table;
 import org.jooq.impl.DSL;
 
 public final class Sequencer {
@@ -26,13 +23,28 @@ public final class Sequencer {
     }
 
     public static Sequencer seed(DSLContext dsl, Clock clock) {
-        long highestId = List.of(CHAT_LOGS.ID, COMMAND_LOGS.ID, AUDIT_LOGS.ID, VOICE_LOGS.ID, LIVE_OUTCOMES.ID).stream()
-            .map(id -> dsl.select(DSL.max(id)).from(id.getTable()).fetchOne(0, Long.class))
-            .filter(Objects::nonNull)
+        long highestId = sequencedTables().stream()
+            .flatMap(table -> highestId(dsl, table).stream())
             .mapToLong(Long::longValue)
             .max()
             .orElse(0L);
         return new Sequencer(clock, Math.max(floorAt(clock.instant()), highestId + 1));
+    }
+
+    static List<Table<?>> sequencedTables() {
+        return DefaultSchema.DEFAULT_SCHEMA.getTables().stream()
+            .filter(Sequencer::hasSequencedId)
+            .toList();
+    }
+
+    private static boolean hasSequencedId(Table<?> table) {
+        List<Field<?>> primaryKey = PrimaryKeys.fieldsOf(table);
+        return primaryKey.size() == 1 && primaryKey.getFirst().getType() == Long.class;
+    }
+
+    private static Optional<Long> highestId(DSLContext dsl, Table<?> table) {
+        return dsl.select(DSL.max(PrimaryKeys.fieldsOf(table).getFirst().coerce(Long.class))).from(table)
+            .fetchOptional(0, Long.class);
     }
 
     public long next() {

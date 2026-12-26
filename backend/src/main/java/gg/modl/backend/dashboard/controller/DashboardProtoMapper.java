@@ -3,7 +3,6 @@ package gg.modl.backend.dashboard.controller;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.longValue;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
-import gg.modl.backend.dashboard.dto.response.DashboardMetricsResponse;
 import gg.modl.backend.dashboard.dto.response.RecentPunishmentResponse;
 import gg.modl.backend.dashboard.dto.response.RecentTicketResponse;
 import gg.modl.proto.modl.v1.DashboardRecentPunishmentsResponse;
@@ -13,19 +12,6 @@ import java.util.List;
 final class DashboardProtoMapper {
 
     private DashboardProtoMapper() {
-    }
-
-    static gg.modl.proto.modl.v1.DashboardMetricsResponse toMetrics(DashboardMetricsResponse metrics) {
-        return gg.modl.proto.modl.v1.DashboardMetricsResponse.newBuilder()
-            .setTotalTickets(metrics.totalTickets())
-            .setOpenTickets(metrics.openTickets())
-            .setTotalPlayers(metrics.totalPlayers())
-            .setTotalPunishments(metrics.totalPunishments())
-            .setActivePunishments(metrics.activePunishments())
-            .setTotalStaff(metrics.totalStaff())
-            .setTicketsTrend(metrics.ticketsTrend())
-            .setPlayersTrend(metrics.playersTrend())
-            .build();
     }
 
     static DashboardRecentTicketsResponse toRecentTickets(List<RecentTicketResponse> tickets) {

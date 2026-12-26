@@ -42,7 +42,7 @@ class EpisodeTrackerTest {
         tracker.offer(List.of(signal("p1", 1)), START.plusSeconds(30));
         assertThat(tracker.due(START.plusSeconds(60), NOTHING_OWED).opening()).isEmpty();
 
-        tracker.finished("p1", START.plusSeconds(60), 1);
+        tracker.finished("p1", START.plusSeconds(60), 1, true);
         tracker.offer(List.of(signal("p1", 1)), START.plusSeconds(61));
         assertThat(tracker.due(START.plusSeconds(90), NOTHING_OWED).opening()).isEmpty();
     }
@@ -51,7 +51,7 @@ class EpisodeTrackerTest {
     void aMoreSevereEpisodeBreaksThroughTheCooldown() {
         tracker.offer(List.of(signal("p1", 1)), START);
         tracker.due(START.plus(EpisodeTracker.DEBOUNCE), NOTHING_OWED);
-        tracker.finished("p1", START.plusSeconds(20), 1);
+        tracker.finished("p1", START.plusSeconds(20), 1, true);
 
         tracker.offer(List.of(signal("p1", 3)), START.plusSeconds(30));
 
@@ -59,11 +59,49 @@ class EpisodeTrackerTest {
     }
 
     @Test
+    void anEpisodeNobodyJudgedHoldsBackForAMinuteOnly() {
+        tracker.offer(List.of(signal("p1", 1)), START);
+        tracker.due(START.plus(EpisodeTracker.DEBOUNCE), NOTHING_OWED);
+        Instant finished = START.plusSeconds(30);
+        tracker.finished("p1", finished, 1, false);
+        tracker.offer(List.of(signal("p1", 1)), START.plusSeconds(31));
+
+        assertThat(tracker.recentlyFlaggedUuids(START, 10)).containsExactly("uuid-p1");
+        assertThat(tracker.mayOpenEpisode("p1", 1, Set.of(), finished.plusSeconds(60), NOTHING_OWED)).isTrue();
+        assertThat(tracker.due(finished.plus(EpisodeTracker.RETRY_AFTER_NO_ANSWER), NOTHING_OWED).opening()).hasSize(1);
+    }
+
+    @Test
+    void aCooldownShorterThanAMinuteStaysAsItIs() {
+        EpisodePacing brief = new EpisodePacing(Duration.ofSeconds(25), playerId -> Set.of());
+        tracker.offer(List.of(signal("p1", 1)), START);
+        tracker.due(START.plus(EpisodeTracker.DEBOUNCE), brief);
+        tracker.finished("p1", START.plusSeconds(20), 1, false);
+        tracker.offer(List.of(signal("p1", 1)), START.plusSeconds(21));
+
+        assertThat(tracker.due(START.plusSeconds(45), brief).opening()).hasSize(1);
+    }
+
+    @Test
+    void aDeferredEpisodeComesBackInFrontOfNewerSignalsWithoutACooldown() {
+        tracker.offer(List.of(signal("p1", 2)), START);
+        EpisodeCandidate deferred = tracker.due(START.plus(EpisodeTracker.DEBOUNCE), NOTHING_OWED).opening().getFirst();
+        tracker.offer(List.of(signal("p1", 1)), START.plusSeconds(21));
+
+        tracker.defer(deferred, START.plusSeconds(25));
+
+        assertThat(tracker.recentlyFlaggedUuids(START, 10)).isEmpty();
+        assertThat(tracker.due(START.plusSeconds(25).plus(EpisodeTracker.DEBOUNCE).minusMillis(1), NOTHING_OWED).opening()).isEmpty();
+        assertThat(tracker.due(START.plusSeconds(25).plus(EpisodeTracker.DEBOUNCE), NOTHING_OWED).opening()).singleElement()
+            .satisfies(candidate -> assertThat(candidate.signals()).extracting(LiveSignal::severity).containsExactly(2, 1));
+    }
+
+    @Test
     void anEpisodeMayOpenUnlessTheCooldownOutlastsTheDebounce() {
         assertThat(tracker.mayOpenEpisode("p1", 1, Set.of(), START, NOTHING_OWED)).isTrue();
         tracker.offer(List.of(signal("p1", 2)), START);
         tracker.due(START.plus(EpisodeTracker.DEBOUNCE), NOTHING_OWED);
-        tracker.finished("p1", START, 2);
+        tracker.finished("p1", START, 2, true);
 
         assertThat(tracker.mayOpenEpisode("p1", 2, Set.of(), START.plusSeconds(60), NOTHING_OWED)).isFalse();
         assertThat(tracker.mayOpenEpisode("p1", 3, Set.of(), START.plusSeconds(60), NOTHING_OWED)).isTrue();
@@ -124,8 +162,8 @@ class EpisodeTrackerTest {
         tracker.offer(List.of(signal("p1", 1)), START);
         tracker.offer(List.of(signal("p2", 1)), START);
         tracker.due(START.plus(EpisodeTracker.DEBOUNCE), NOTHING_OWED);
-        tracker.finished("p1", START.plusSeconds(20), 1);
-        tracker.finished("p2", START.plusSeconds(200), 1);
+        tracker.finished("p1", START.plusSeconds(20), 1, true);
+        tracker.finished("p2", START.plusSeconds(200), 1, true);
 
         assertThat(tracker.recentlyFlaggedUuids(START.plusSeconds(100), 10)).containsExactly("uuid-p2");
     }
@@ -133,7 +171,7 @@ class EpisodeTrackerTest {
     private void finishEpisode(int severity) {
         tracker.offer(List.of(signal("p1", severity)), START);
         tracker.due(START.plus(EpisodeTracker.DEBOUNCE), NOTHING_OWED);
-        tracker.finished("p1", START.plus(EpisodeTracker.DEBOUNCE), severity);
+        tracker.finished("p1", START.plus(EpisodeTracker.DEBOUNCE), severity, true);
     }
 
     private static LiveSignal selfHarm() {

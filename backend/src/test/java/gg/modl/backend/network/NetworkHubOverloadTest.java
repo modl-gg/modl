@@ -9,16 +9,11 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.config.RealtimeProperties;
-import gg.modl.backend.realtime.lifecycle.RealtimeConnectionCleanup;
 import gg.modl.backend.realtime.lifecycle.RealtimeConnectionClosedEvent;
-import gg.modl.backend.realtime.metrics.RealtimeMetrics;
-import gg.modl.backend.realtime.rate.PluginInboundBudget;
-import gg.modl.backend.realtime.rate.RealtimeMessageRateLimiter;
-import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
+import gg.modl.backend.realtime.support.RealtimeTestGraph;
 import gg.modl.backend.realtime.transport.RealtimeCodec;
 import gg.modl.backend.realtime.transport.RealtimeOutboundExecutor;
-import gg.modl.backend.realtime.transport.RealtimeSessionOperations;
 import gg.modl.backend.serverkey.ServerKey;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.serverkey.service.ServerKeyCache;
@@ -32,14 +27,12 @@ import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.Topic;
 import gg.modl.proto.modl.v1.VoiceMuteEntry;
 import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -54,8 +47,8 @@ class NetworkHubOverloadTest {
 
     private final MutableClock clock = new MutableClock(Instant.parse("2026-11-22T12:00:00Z"));
     private final RealtimeProperties properties = new RealtimeProperties();
-    private final RealtimeConnectionRegistry connections = new RealtimeConnectionRegistry(properties, clock);
-    private final RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
+    private final RealtimeTestGraph graph = RealtimeTestGraph.create(properties, clock,
+        new RealtimeOutboundExecutor(this::runUnlessRejecting, close -> daemon(close).start()), this::closed);
     private final AtomicBoolean rejecting = new AtomicBoolean();
     private final CountDownLatch listenerStarted = new CountDownLatch(1);
     private final CountDownLatch listenerReleased = new CountDownLatch(1);
@@ -67,21 +60,11 @@ class NetworkHubOverloadTest {
     private final NetworkHub hub;
 
     NetworkHubOverloadTest() {
-        Executor workers = task -> {
-            if (rejecting.get()) {
-                throw new RejectedExecutionException("outbound queue is full");
-            }
-            task.run();
-        };
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(connections,
-            new RealtimeMessageRateLimiter(properties, clock), new PluginInboundBudget(clock), metrics, this::closed);
-        RealtimeSessionOperations operations = new RealtimeSessionOperations(connections, cleanup, metrics,
-            new RealtimeOutboundExecutor(workers, close -> daemon(close).start()));
-        NetworkOutbound outbound = new NetworkOutbound(new RealtimeCodec(properties, clock), operations);
+        NetworkOutbound outbound = new NetworkOutbound(new RealtimeCodec(properties, clock), graph.operations());
         HostedPlayerIndex hostedPlayers = new HostedPlayerIndex();
         NetworkVoiceRoster voiceRoster = new NetworkVoiceRoster(registry, outbound, clock);
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), hostedPlayers,
-            new PendingMemberActions(clock), new CaptureRequests(clock), new StatWipeDeliveries(clock), serverKeys,
+            new CaptureRequests(clock), new StatWipeDeliveries(clock), serverKeys,
             FeatureSettingsEvent::getDefaultInstance, voiceRoster,
             new NetworkWatchLists(registry, outbound, voiceRoster, hostedPlayers), clock);
     }
@@ -93,7 +76,7 @@ class NetworkHubOverloadTest {
         when(serverKeys.findById("lobby-key")).thenReturn(Optional.of(new ServerKey("lobby-key", "lobby",
             ServerKeyScope.BEHIND_PROXY, false, "l".repeat(64), "abcdefgh", null, Instant.EPOCH, null)));
         RealtimeConnectionState lobby = join(ServerRole.SERVER_ROLE_MEMBER,
-            new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"), "lobby-instance", "lobby");
+            MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"), "lobby-instance", "lobby");
         hub.accept(core, placements());
         hub.accept(core, RealtimeEnvelope.newBuilder().setVoiceMuteRoster(VoiceMuteRosterEvent.newBuilder()
             .setEpoch("e1").setRevision(1).setPage(0).setPageCount(1)
@@ -122,10 +105,14 @@ class NetworkHubOverloadTest {
         assertThat(registry.get(lobby.getConnectionId())).isEmpty();
     }
 
-    private void closed(Object event) {
-        if (!(event instanceof RealtimeConnectionClosedEvent closed)) {
-            return;
+    private void runUnlessRejecting(Runnable task) {
+        if (rejecting.get()) {
+            throw new RejectedExecutionException("outbound queue is full");
         }
+        task.run();
+    }
+
+    private void closed(RealtimeConnectionClosedEvent closed) {
         listenerThread.set(Thread.currentThread());
         if (pauseNextClose.getAndSet(false)) {
             listenerStarted.countDown();
@@ -138,7 +125,7 @@ class NetworkHubOverloadTest {
     private RealtimeConnectionState join(ServerRole role, MinecraftCredential credential, String instanceId, String name)
         throws IOException {
         WebSocketSession socket = socket();
-        RealtimeConnectionState state = connections.register(socket);
+        RealtimeConnectionState state = graph.registry().register(socket);
         RealtimePrincipal principal = RealtimePrincipal.minecraft(TestServers.server("Server", "owner@example.com"),
             instanceId, credential, role, name, "3.0.0");
         assertThat(hub.admit(socket, state, principal)).isEqualTo(NetworkHub.Admission.ADMITTED);

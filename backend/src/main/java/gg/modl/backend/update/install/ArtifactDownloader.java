@@ -1,5 +1,6 @@
 package gg.modl.backend.update.install;
 
+import gg.modl.backend.infrastructure.disk.DurableFiles;
 import gg.modl.backend.update.UpdateProperties;
 import gg.modl.backend.update.check.ReleaseHttpClient;
 import gg.modl.update.ArtifactMismatchException;
@@ -8,10 +9,8 @@ import gg.modl.update.SignedRelease;
 import gg.modl.update.UpdateFiles;
 import java.io.IOException;
 import java.net.URI;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.function.IntConsumer;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +29,7 @@ public class ArtifactDownloader {
         Path target = files.artifactPath(release.version(), artifact.kind());
         Files.createDirectories(files.versionDirectory(release.version()));
         Path partial = target.resolveSibling(target.getFileName() + PARTIAL_SUFFIX);
-        URI source = URI.create(properties.baseUrl() + "/download/v" + release.version() + "/" + artifact.file());
+        URI source = URI.create(properties.releases().file(release.version(), artifact.file()));
         String sha256;
         try {
             sha256 = http.download(source, partial, artifact.size(), BUDGET,
@@ -43,16 +42,8 @@ public class ArtifactDownloader {
             Files.deleteIfExists(partial);
             throw new ArtifactMismatchException("The download of " + artifact.file() + " does not match the SHA-256 the release lists");
         }
-        moveAtomically(partial, target);
+        DurableFiles.replace(partial, target);
         files.writeAtomically(files.envelope(release.version()), release.envelope());
         return target;
-    }
-
-    private static void moveAtomically(Path source, Path target) throws IOException {
-        try {
-            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
-        }
     }
 }

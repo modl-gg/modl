@@ -32,10 +32,6 @@ public class SecondFactorVerifier {
         return Optional.empty();
     }
 
-    public static boolean isTotpShaped(String code) {
-        return TOTP_CODE.matcher(Totp.compact(code)).matches();
-    }
-
     private boolean verifyTotp(String email, String code) {
         Optional<String> secret = totpRepository.find(email).filter(StaffTotp::enabled).map(StaffTotp::secret);
         if (secret.isEmpty()) {

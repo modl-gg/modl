@@ -52,6 +52,15 @@ public class AiRuntimeState implements AiRuntime {
         return guard.admitMetered(AiLane.CHAT, new UsageBudget(limits.concurrentCalls(), queueWait, ceilings(limits)));
     }
 
+    public boolean acceptsWork(AiUsageLimits limits) {
+        if (guard.view(AiLane.CHAT, limits.concurrentCalls()).pausedUntil() != null) {
+            return false;
+        }
+        UsageGuard.Usage usage = guard.usage();
+        return ceilings(limits).stream()
+            .allMatch(ceiling -> usage.used(AiLane.CHAT, ceiling.metric(), ceiling.window()) < ceiling.limit());
+    }
+
     public Optional<AiFailureKind> meter(AiUsageLimits limits) {
         return guard.meter(AiLane.CHAT, ceilings(limits), ONE_CALL).map(UsageGuard::budgetFailure);
     }

@@ -10,12 +10,14 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
+import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
+import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.support.TestServers;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -84,6 +86,18 @@ class AiPunishmentEligibilityTest {
         assertThat(eligibility.offered(server, settings)).extracting(AIPunishmentConfig::getId).containsExactly("6");
         assertThat(eligibility.offered(server, settings)).allSatisfy(offered ->
             assertThat(eligibility.accepts(server, settings, Integer.parseInt(offered.getId()), "severe")).isTrue());
+    }
+
+    @Test
+    void aRenamedTypeIsOfferedAndShownUnderItsNewNameAndAMissingOneKeepsTheStoredName() {
+        PunishmentType renamed = types.getPunishmentTypeByOrdinal(server, 6).orElseThrow().toBuilder().name("Rude Chat").build();
+        when(types.getPunishmentTypeByOrdinal(server, 6)).thenReturn(Optional.of(renamed));
+        Map<String, AIPunishmentConfig> configs = Map.of("6", config("6", true), "99", config("99", true));
+        AIModerationSettings settings = AIModerationSettings.builder().enableAIReview(true).aiPunishmentConfigs(configs).build();
+
+        assertThat(eligibility.offered(server, settings)).extracting(AIPunishmentConfig::getName).containsExactly("Rude Chat");
+        assertThat(eligibility.named(server, configs)).hasEntrySatisfying("6", config -> assertThat(config.getName()).isEqualTo("Rude Chat"))
+            .hasEntrySatisfying("99", config -> assertThat(config.getName()).isEqualTo("Type 99"));
     }
 
     private static AIPunishmentConfig config(String id, boolean enabled) {

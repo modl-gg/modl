@@ -14,4 +14,7 @@ public record VoiceLogRow(
     @Nullable String text,
     @Nullable String segmentClipId
 ) {
+    public VoiceLogRow withoutClip() {
+        return new VoiceLogRow(id, playerId, username, serverName, kind, startedAt, endedAt, text, null);
+    }
 }

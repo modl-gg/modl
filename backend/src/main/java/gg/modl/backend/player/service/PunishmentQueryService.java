@@ -1,7 +1,6 @@
 package gg.modl.backend.player.service;
 
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
-import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
@@ -9,7 +8,6 @@ import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.PunishmentStatus;
-import gg.modl.backend.player.dto.response.PunishmentPreviewResponse;
 import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.AutomatedReview;
 import gg.modl.backend.player.dto.response.PunishmentResponse;
@@ -23,22 +21,17 @@ import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.repository.PunishmentSearchRow;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.DefaultPunishmentTypes;
-import gg.modl.backend.settings.data.DurationDetail;
 import gg.modl.backend.settings.data.OffenderLevel;
 import gg.modl.backend.settings.data.OffenderThresholdSettings;
-import gg.modl.backend.settings.data.PunishmentDurationResolver;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.SettingsCodec;
-import gg.modl.backend.settings.service.PunishmentTypeIndex;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.storage.service.EvidenceUploadTokenService;
 import gg.modl.backend.storage.service.StoredMediaLinks;
-import gg.modl.backend.ticket.data.Ticket;
-import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.repository.TicketSummary;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -49,10 +42,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -64,7 +57,7 @@ public class PunishmentQueryService {
     private static final int RECENT_VIEW_LIMIT = 100;
     private static final int SEARCH_SCAN_LIMIT = 500;
     private static final int SEARCH_RESULT_LIMIT = 20;
-    private static final DurationDetail UNTIL_IDENTITY_CHANGE = new DurationDetail(0, null, "permanent ban");
+    private static final long PERMANENT_DURATION = -1L;
     private static final String NOT_STARTED_MESSAGE =
         "This punishment has not been started yet and cannot be appealed at this time.";
 
@@ -74,23 +67,13 @@ public class PunishmentQueryService {
     private final PlayerStatusCalculator statusCalculator;
     private final PunishmentTypeService punishmentTypeService;
     private final OffenderThresholdSettingsService thresholdSettingsService;
+    private final PunishmentDurationCalculator durationCalculator;
     private final EvidenceUploadTokenService evidenceUploadTokenService;
     private final IssuerNameResolver issuerNameResolver;
     private final TicketRepository ticketRepository;
     private final StoredMediaLinks mediaLinks;
     private final MinecraftPunishmentViews punishmentViews;
     private final MuteChannelRules muteChannelRules;
-
-    public List<PunishmentResponse> getActivePunishments(Server server, UUID playerUuid) {
-        Player player = playerRepository.findByMinecraftUuid(playerUuid.toString()).orElse(null);
-        if (player == null) {
-            return List.of();
-        }
-        List<Punishment> active = punishmentRepository.findByPlayer(player.getId()).stream()
-            .filter(statusCalculator::isPunishmentActive)
-            .toList();
-        return toPunishmentResponses(server, active);
-    }
 
     public List<PunishmentResponse> getPlayerPunishmentResponses(Server server, Player player) {
         return toPunishmentResponses(server, player.getPunishments());
@@ -322,25 +305,23 @@ public class PunishmentQueryService {
                                                    @Nullable String selectedOffenseLevel) {
         Player player = playerRepository.findByMinecraftUuid(UuidUtils.normalize(playerUuid)).orElse(null);
         if (player == null) {
-            return PunishmentPreviewResponse.error("Player not found");
+            return PunishmentPreviewView.error("Player not found");
         }
 
-        List<PunishmentType> types = punishmentTypeService.getPunishmentTypes(server);
-        PunishmentType punishmentType = PunishmentTypeIndex.byOrdinal(types).get(typeOrdinal);
+        PunishmentType punishmentType = punishmentTypeService.getPunishmentTypeByOrdinal(server, typeOrdinal).orElse(null);
         if (punishmentType == null) {
-            return PunishmentPreviewResponse.error("Punishment type not found");
+            return PunishmentPreviewView.error("Punishment type not found");
         }
 
         OffenderThresholdSettings thresholds = thresholdSettingsService.getThresholdSettings(server);
         PlayerStatusCalculator.PlayerStatus currentStatus = statusCalculator.calculateStatus(server,
             punishmentRepository.findByPlayer(player.getId()));
 
-        boolean isSocial = punishmentType.isSocial();
         OffenderLevel historyLevel = OffenseLevels.fromHistory(thresholds, currentStatus, punishmentType);
         OffenderLevel selectedLevel = OffenseLevels.levelOf(selectedOffenseLevel);
         OffenderLevel offenseLevel = selectedLevel != null ? selectedLevel : historyLevel;
 
-        PunishmentPreviewResponse.PunishmentPreviewResponseBuilder builder = PunishmentPreviewResponse.builder()
+        PunishmentPreviewView.PunishmentPreviewViewBuilder builder = PunishmentPreviewView.builder()
             .status(200)
             .success(true)
             .offenderStatus(historyLevel.statusName())
@@ -358,68 +339,41 @@ public class PunishmentQueryService {
         if (punishmentType.isSingleSeverityPunishment()
             || punishmentType.isPermanentUntilUsernameChange()
             || punishmentType.isPermanentUntilSkinChange()) {
-            builder.singleSeverity(buildSeverityPreview(punishmentType, "regular", offenseLevel, currentStatus, isSocial, thresholds));
+            builder.singleSeverity(buildSeverityPreview(punishmentType, "regular", offenseLevel, currentStatus, thresholds));
         } else {
-            builder.lenient(buildSeverityPreview(punishmentType, "low", offenseLevel, currentStatus, isSocial, thresholds));
-            builder.regular(buildSeverityPreview(punishmentType, "regular", offenseLevel, currentStatus, isSocial, thresholds));
-            builder.aggravated(buildSeverityPreview(punishmentType, "severe", offenseLevel, currentStatus, isSocial, thresholds));
+            builder.lenient(buildSeverityPreview(punishmentType, "low", offenseLevel, currentStatus, thresholds));
+            builder.regular(buildSeverityPreview(punishmentType, "regular", offenseLevel, currentStatus, thresholds));
+            builder.aggravated(buildSeverityPreview(punishmentType, "severe", offenseLevel, currentStatus, thresholds));
         }
 
         return builder.build();
     }
 
-    private PunishmentPreviewResponse.SeverityPreview buildSeverityPreview(
-        PunishmentType type,
-        String severity,
-        OffenderLevel offenseLevel,
-        PlayerStatusCalculator.PlayerStatus currentStatus,
-        boolean isSocial,
-        OffenderThresholdSettings thresholds
-    ) {
-        int points = type.getPointsForSeverity(severity);
-        DurationDetail durationDetail = type.restrictsIdentity()
-            ? UNTIL_IDENTITY_CHANGE
-            : PunishmentDurationResolver.resolveDetail(type, severity, offenseLevel.storedName());
-
-        if (points == 0) {
-            PunishmentType defaultType = PunishmentTypeIndex.byOrdinal(DefaultPunishmentTypes.getAll()).get(type.getOrdinal());
-            if (defaultType != null) {
-                points = defaultType.getPointsForSeverity(severity);
-            }
-        }
-
-        long durationMs = durationDetail != null ? durationDetail.toMilliseconds() : 0L;
-        boolean permanent = (durationDetail != null && durationDetail.isPermanent())
-            || (durationMs <= 0 && OffenseLevels.escalates(type) && !type.isKick());
-        String punishmentType = durationDetail != null
-                                ? (durationDetail.isBan() ? "ban" : (durationDetail.isMute() ? "mute" : "kick"))
-                                : "unknown";
-
-        int newSocialPoints = currentStatus.socialPoints() + (isSocial ? points : 0);
-        int newGameplayPoints = currentStatus.gameplayPoints() + (isSocial ? 0 : points);
-
-        return PunishmentPreviewResponse.SeverityPreview.builder()
+    private PunishmentPreviewView.Severity buildSeverityPreview(PunishmentType type, String severity, OffenderLevel offenseLevel,
+                                                                PlayerStatusCalculator.PlayerStatus currentStatus,
+                                                                OffenderThresholdSettings thresholds) {
+        PunishmentDurationCalculator.DerivedLength length = durationCalculator.derive(type, severity, offenseLevel);
+        long durationMs = Objects.requireNonNullElse(length.duration(), length.permanent() ? PERMANENT_DURATION : 0L);
+        PlayerStatusCalculator.PlayerStatus newStatus = statusCalculator.withPointsOf(currentStatus, type, severity, thresholds);
+        return PunishmentPreviewView.Severity.builder()
             .severity(severity)
-            .points(points)
+            .points(type.getPointsForSeverity(severity))
             .durationMs(durationMs)
-            .durationFormatted(PunishmentMapper.formatDuration(durationMs, permanent))
-            .punishmentType(punishmentType)
-            .permanent(permanent)
-            .newSocialStatus(thresholds.socialLevel(newSocialPoints).displayName())
-            .newGameplayStatus(thresholds.gameplayLevel(newGameplayPoints).displayName())
-            .newSocialPoints(newSocialPoints)
-            .newGameplayPoints(newGameplayPoints)
+            .durationFormatted(PunishmentMapper.formatDuration(durationMs, length.permanent()))
+            .punishmentType(length.kind())
+            .permanent(length.permanent())
+            .newSocialStatus(newStatus.social().displayName())
+            .newGameplayStatus(newStatus.gameplay().displayName())
+            .newSocialPoints(newStatus.socialPoints())
+            .newGameplayPoints(newStatus.gameplayPoints())
             .build();
     }
 
-    public Optional<String> createEvidenceUploadToken(Server server, String punishmentId, @Nullable String issuerName) {
+    public Optional<String> createEvidenceUploadToken(Server server, String punishmentId, @Nullable String issuerName,
+                                                      @Nullable String issuerId) {
         return punishmentRepository.findById(punishmentId)
-            .map(found -> evidenceUploadTokenService.createToken(
-                server,
-                punishmentId,
-                found.playerMinecraftUuid(),
-                issuerName
-            ));
+            .map(found -> evidenceUploadTokenService.createToken(server, punishmentId, found.playerMinecraftUuid(),
+                PunishmentMapper.storedName(issuerId, issuerName), issuerId));
     }
 
     public Optional<AppealEligibility> getPublicPunishmentWithAppealEligibility(Server server, String punishmentId) {
@@ -432,8 +386,8 @@ public class PunishmentQueryService {
         }
 
         PunishmentResponse punishment = toPunishmentResponseWithPlayer(server, found);
-        Map<String, Object> existingAppeal = ticketRepository.findAppealsByPunishmentId(punishmentId).stream()
-            .max(Comparator.comparing(Ticket::getCreated, Comparator.nullsFirst(Comparator.<Instant>naturalOrder())))
+        Map<String, Object> existingAppeal = ticketRepository.findAppealSummariesByPunishmentId(punishmentId).stream()
+            .max(Comparator.comparing(TicketSummary::getCreatedAt))
             .map(PunishmentQueryService::describeAppeal)
             .orElse(null);
 
@@ -456,11 +410,11 @@ public class PunishmentQueryService {
         )));
     }
 
-    private static Map<String, Object> describeAppeal(Ticket appeal) {
+    private static Map<String, Object> describeAppeal(TicketSummary appeal) {
         Map<String, Object> description = new HashMap<>();
         description.put("id", appeal.getId());
-        description.put("submittedDate", appeal.getCreated());
-        description.put("status", appeal.getStatus() != null ? appeal.getStatus().getId() : TicketStatus.OPEN.getId());
+        description.put("submittedDate", appeal.getCreatedAt());
+        description.put("status", appeal.getStatus().getId());
         if (appeal.getAppealWorkflowStatus() != null) {
             description.put("appealWorkflowStatus", appeal.getAppealWorkflowStatus().getId());
         }
@@ -474,37 +428,6 @@ public class PunishmentQueryService {
         return toPunishmentResponseWithPlayer(server, found);
     }
 
-    public enum PunishmentOperationStatus {
-        SUCCESS,
-        NOT_FOUND,
-        INVALID_REQUEST,
-        NO_OP
-    }
-
     private record SearchCandidate(PunishmentSearchRow row, boolean ownerMatched) {
-    }
-
-    public record UploadedEvidenceItem(String url, String fileName, @Nullable String fileType, Long fileSize) {
-    }
-
-    public record PunishmentOperationResult(
-        PunishmentOperationStatus status,
-        String message,
-        boolean success,
-        int affectedCount
-    ) {
-        public PunishmentOperationResult requireFound() {
-            if (status == PunishmentOperationStatus.NOT_FOUND) {
-                throw new ResourceNotFoundException(message);
-            }
-            return this;
-        }
-
-        public PunishmentOperationResult requireApplicable() {
-            if (requireFound().status == PunishmentOperationStatus.INVALID_REQUEST) {
-                throw new ValidationException(message);
-            }
-            return this;
-        }
     }
 }

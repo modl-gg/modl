@@ -1,5 +1,6 @@
 package gg.modl.backend.server.connection;
 
+import gg.modl.backend.content.CappedText;
 import org.jspecify.annotations.Nullable;
 
 final class ReportedText {
@@ -9,10 +10,6 @@ final class ReportedText {
     }
 
     static String clean(@Nullable String value) {
-        if (value == null) {
-            return "";
-        }
-        String trimmed = value.strip();
-        return trimmed.length() <= MAX_LENGTH ? trimmed : trimmed.substring(0, MAX_LENGTH);
+        return value == null ? "" : CappedText.of(value.strip(), MAX_LENGTH);
     }
 }

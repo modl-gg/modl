@@ -2,7 +2,7 @@ package gg.modl.backend.transcription.job;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -53,7 +53,7 @@ class LiveSpeechTranscriberTest {
         connection = TranscriptionFixtures.connection("speaches", server, null, "whisper", List.of("en"));
         when(settings.usable()).thenReturn(Optional.of(connection));
         when(hints.hints(any(), any(), anyString())).thenReturn(List.of("Steve", "lobby"));
-        when(usage.admit(any(), any(), anyList())).thenReturn(new UsageGuard.Admission(admitted, null, false, null));
+        when(usage.admit(any(), any(), anyLong())).thenReturn(new UsageGuard.Admission(admitted, null, false, null));
         transcriber = new LiveSpeechTranscriber(settings, usage, TranscriptionFixtures.clients(new AiConnectScopes()),
             new TranscriptionAudioPreparer(decoder), hints);
     }
@@ -70,7 +70,7 @@ class LiveSpeechTranscriberTest {
 
         LiveTranscription heard = transcriber.transcribe(speech()).orElseThrow();
 
-        verify(usage).admit(TranscriptionLane.LIVE, connection.provider(), List.of(SPEECH_MS));
+        verify(usage).admit(TranscriptionLane.LIVE, connection.provider(), SPEECH_MS);
         verify(admitted).succeeded();
         assertThat(heard.billedSeconds()).isEqualTo(TranscriptionUsage.requestCharge(connection.provider(), SPEECH_MS).seconds());
         assertThat(heard.transcript().lines()).singleElement().satisfies(line -> {
@@ -81,7 +81,7 @@ class LiveSpeechTranscriberTest {
 
     @Test
     void anExhaustedBudgetSendsNothing() {
-        when(usage.admit(any(), any(), anyList())).thenReturn(new UsageGuard.Admission(null, AiFailureKind.DAILY_BUDGET, false, null));
+        when(usage.admit(any(), any(), anyLong())).thenReturn(new UsageGuard.Admission(null, AiFailureKind.DAILY_BUDGET, false, null));
 
         assertThat(transcriber.transcribe(speech())).isEmpty();
         assertThat(server.requests()).isEmpty();
@@ -92,7 +92,7 @@ class LiveSpeechTranscriberTest {
         server.json("/v1/audio/transcriptions", 500, "{}");
 
         assertThat(transcriber.transcribe(speech())).isEmpty();
-        verify(admitted).failed(any());
+        verify(admitted).failed(AiFailureKind.PROVIDER_ERROR, TranscriptionUsage.requestCharge(connection.provider(), SPEECH_MS));
         verify(admitted, never()).succeeded();
     }
 
@@ -101,7 +101,7 @@ class LiveSpeechTranscriberTest {
         when(settings.usable()).thenReturn(Optional.empty());
 
         assertThat(transcriber.transcribe(speech())).isEmpty();
-        verify(usage, never()).admit(any(), any(), anyList());
+        verify(usage, never()).admit(any(), any(), anyLong());
     }
 
     private static LiveSpeech speech() {

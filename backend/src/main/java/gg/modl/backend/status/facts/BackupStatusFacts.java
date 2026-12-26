@@ -6,7 +6,6 @@ import gg.modl.backend.database.backup.NightlyBackups;
 import gg.modl.backend.status.StatusContributor;
 import gg.modl.backend.status.StatusFact;
 import gg.modl.backend.status.StatusItem;
-import gg.modl.backend.status.StatusSection;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,6 +14,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -29,8 +29,8 @@ public class BackupStatusFacts implements StatusContributor {
     private final Clock clock;
 
     @Override
-    public StatusSection section() {
-        return StatusSection.BACKUPS;
+    public Set<StatusItem> items() {
+        return Set.of(StatusItem.BACKUP_LATEST, StatusItem.BACKUP_COUNT, StatusItem.BACKUP_SCHEDULE);
     }
 
     @Override

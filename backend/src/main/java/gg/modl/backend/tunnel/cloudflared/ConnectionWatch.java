@@ -12,7 +12,7 @@ final class ConnectionWatch {
     private @Nullable String problem;
     private @Nullable Instant notConnectedSince;
     private boolean connectedAnnounced;
-    private boolean failureAnnounced;
+    private boolean notConnectedAnnounced;
     private boolean unavailableAnnounced;
     private boolean connectedThisRun;
 
@@ -28,7 +28,7 @@ final class ConnectionWatch {
         connectedThisRun = false;
         if (phase == TunnelPhase.UNAVAILABLE) {
             phase = TunnelPhase.CONNECTING;
-            failureAnnounced = false;
+            notConnectedAnnounced = false;
             notConnectedSince = now;
         }
         if (notConnectedSince == null) {
@@ -43,10 +43,10 @@ final class ConnectionWatch {
         }
         phase = TunnelPhase.CONNECTED;
         notConnectedSince = null;
-        unavailableAnnounced = false;
-        boolean announce = !connectedAnnounced || failureAnnounced;
+        boolean announce = !connectedAnnounced || notConnectedAnnounced || unavailableAnnounced;
         connectedAnnounced = true;
-        failureAnnounced = false;
+        notConnectedAnnounced = false;
+        unavailableAnnounced = false;
         return announce ? Announcement.CONNECTED : Announcement.NONE;
     }
 
@@ -65,7 +65,6 @@ final class ConnectionWatch {
     synchronized Announcement unavailable(String reason) {
         phase = TunnelPhase.UNAVAILABLE;
         problem = reason;
-        failureAnnounced = true;
         if (unavailableAnnounced) {
             return Announcement.NONE;
         }
@@ -75,11 +74,11 @@ final class ConnectionWatch {
 
     synchronized Announcement check(Instant now) {
         Instant since = notConnectedSince;
-        if (phase != TunnelPhase.CONNECTING || failureAnnounced || since == null
+        if (phase != TunnelPhase.CONNECTING || notConnectedAnnounced || since == null
             || Duration.between(since, now).compareTo(notConnectedAfter) < 0) {
             return Announcement.NONE;
         }
-        failureAnnounced = true;
+        notConnectedAnnounced = true;
         phase = TunnelPhase.NOT_CONNECTED;
         return Announcement.NOT_CONNECTED;
     }

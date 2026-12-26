@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.role.data.StaffRole;
 import gg.modl.backend.role.repository.StaffRoleRepository;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.TestServers;
@@ -95,14 +96,33 @@ class PermissionServiceTest {
     }
 
     @Test
-    void hasPermissionSurvivesRoleRename() {
+    void anApplyPermissionOfADeletedTypeNoLongerCounts() {
+        StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
+        PunishmentTypeService types = mock(PunishmentTypeService.class);
+        PermissionService service = new PermissionService(roleRepository, types, mock(StaffRepository.class));
+        Server server = server();
+        when(roleRepository.findById("custom-1")).thenReturn(Optional.of(role("custom-1", "Griefing", 5, List.of("punishment.apply.20"))));
+        when(types.getPunishmentTypes(server)).thenReturn(List.of(PunishmentType.builder().name("Griefing").ordinal(20).build()));
+        assertTrue(service.hasAnyPermissionWithPrefix(server, "custom-1", PermissionService.PUNISHMENT_APPLY_PREFIX));
+
+        when(types.getPunishmentTypes(server)).thenReturn(List.of());
+        service.evictPermissionCache();
+
+        assertFalse(service.hasAnyPermissionWithPrefix(server, "custom-1", PermissionService.PUNISHMENT_APPLY_PREFIX));
+    }
+
+    @Test
+    void settingsAndTicketPrefixesMatchHeldAndImpliedPermissions() {
         StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
         PermissionService service = newService(roleRepository);
         Server server = server();
-        StaffRole renamed = role("custom-1", "Helpers", 5, List.of("ticket.view.all"));
-        when(roleRepository.findById("custom-1")).thenReturn(Optional.of(renamed));
+        when(roleRepository.findById("custom-1")).thenReturn(Optional.of(role("custom-1", "Support", 5, List.of("ticket.view.all"))));
+        when(roleRepository.findById("custom-2")).thenReturn(Optional.of(role("custom-2", "Settings", 6, List.of("admin.settings.view"))));
 
-        assertTrue(service.hasPermission(server, "custom-1", "ticket.view.all"));
+        assertTrue(service.hasAnyPermissionWithPrefix(server, "custom-1", "ticket.view."));
+        assertFalse(service.hasAnyPermissionWithPrefix(server, "custom-1", "admin.settings.view."));
+        assertTrue(service.hasAnyPermissionWithPrefix(server, "custom-2", "admin.settings.view."));
+        assertFalse(service.hasAnyPermissionWithPrefix(server, "custom-2", "ticket.view."));
     }
 
     @Test

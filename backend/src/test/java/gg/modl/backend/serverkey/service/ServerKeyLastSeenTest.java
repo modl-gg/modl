@@ -15,6 +15,7 @@ import gg.modl.backend.serverkey.ServerKey;
 import gg.modl.backend.serverkey.ServerKeyRevokedEvent;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.serverkey.repository.ServerKeyRepository;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.MutableClock;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ import org.junit.jupiter.api.Test;
 class ServerKeyLastSeenTest {
     private final ServerKeyRepository repository = mock(ServerKeyRepository.class);
     private final MutableClock clock = new MutableClock(Instant.parse("2026-11-22T12:00:00Z"));
-    private final ServerKeyLastSeen lastSeen = new ServerKeyLastSeen(repository, new DeferredUnitOfWork(),
+    private final ServerKeyLastSeen lastSeen = new ServerKeyLastSeen(repository, new ImmediateUnitOfWork(),
         mock(ScheduledDatabaseJobs.class), clock);
 
     @Test

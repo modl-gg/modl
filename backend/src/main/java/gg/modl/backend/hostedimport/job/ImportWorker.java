@@ -37,10 +37,6 @@ public class ImportWorker {
         cancelled.add(importId);
     }
 
-    public boolean isStopping() {
-        return stopping.get();
-    }
-
     public BooleanSupplier stopSignal(String importId) {
         return () -> stopping.get() || cancelled.contains(importId);
     }

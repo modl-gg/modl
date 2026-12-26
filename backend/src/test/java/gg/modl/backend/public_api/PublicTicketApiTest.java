@@ -46,18 +46,17 @@ class PublicTicketApiTest {
         String ticketId = json.get("ticketId").getAsString();
         String accessKey = accessKey(json);
 
-        if (TestDatabase.isAvailable()) {
-            var dbTicket = TestDatabase.getInstance().findTicketById(ticketId);
-            assertNotNull(dbTicket, "Ticket should exist in DB after public creation");
-            assertEquals("bug", dbTicket.getType());
-        }
+        var dbTicket = TestDatabase.getInstance().findTicketById(ticketId);
+        assertNotNull(dbTicket, "Ticket should exist in DB after public creation");
+        assertEquals("bug", dbTicket.getType());
 
         var bareIdResponse = api.publicGet("/v1/public/tickets/" + ticketId);
         JsonHelper.assertStatus(bareIdResponse, 403);
+        JsonHelper.assertStatus(api.publicGet("/v1/public/tickets/" + ticketId + "?token=" + accessKey), 403);
 
         JsonHelper.assertStatus(api.panelPost("/v1/panel/tickets/" + ticketId + "/tags", Map.of("tag", "staff-only")), 200);
 
-        var getResponse = api.publicGet("/v1/public/tickets/" + ticketId + "?token=" + accessKey);
+        var getResponse = api.recordGet("/v1/public/tickets/" + ticketId, accessKey);
         JsonHelper.assertStatus(getResponse, 200);
         JsonObject publicTicket = JsonHelper.parseObject(getResponse.body());
         for (String staffField : List.of("tags", "notes", "creatorUuid", "reportedPlayerUuid")) {
@@ -68,8 +67,8 @@ class PublicTicketApiTest {
     }
 
     @Test
-    void createUnfinishedTicket() throws Exception {
-        var response = api.publicPost("/v1/public/tickets/unfinished", Map.of(
+    void aTicketWithoutASubjectWaitsForItsForm() throws Exception {
+        var response = api.publicPost("/v1/public/tickets", Map.of(
             "type", "bug_report",
             "creatorName", "PublicUser",
             "creatorUuid", testUuid
@@ -77,25 +76,8 @@ class PublicTicketApiTest {
         JsonHelper.assertStatus(response, 201);
         var json = JsonHelper.parseObject(response.body());
         assertTrue(json.has("ticketId"), "The response must carry the created id");
-
-        close(json.get("ticketId").getAsString());
-    }
-
-    @Test
-    void getTicketStatus() throws Exception {
-        var createResponse = api.publicPost("/v1/public/tickets", Map.of(
-            "type", "bug_report",
-            "subject", "Public API Test - status",
-            "creatorUuid", testUuid
-        ));
-        JsonHelper.assertSuccess(createResponse);
-        var created = JsonHelper.parseObject(createResponse.body());
-        String ticketId = created.get("ticketId").getAsString();
-
-        var response = api.publicGet("/v1/public/tickets/" + ticketId + "/status?token=" + accessKey(created));
-        JsonHelper.assertStatus(response, 200);
-        var json = JsonHelper.parseObject(response.body());
-        assertTrue(json.has("status"));
+        String ticketId = json.get("ticketId").getAsString();
+        assertEquals("unfinished", TestDatabase.getInstance().findTicketById(ticketId).getStatus());
 
         close(ticketId);
     }
@@ -111,7 +93,7 @@ class PublicTicketApiTest {
         var created = JsonHelper.parseObject(createResponse.body());
         String ticketId = created.get("ticketId").getAsString();
 
-        var response = api.publicPost("/v1/public/tickets/" + ticketId + "/replies?token=" + accessKey(created), Map.of(
+        var response = api.recordPost("/v1/public/tickets/" + ticketId + "/replies", accessKey(created), Map.of(
             "name", "PublicUser",
             "content", "Public test reply"
         ));
@@ -122,7 +104,7 @@ class PublicTicketApiTest {
 
     @Test
     void submitTicketForm() throws Exception {
-        var createResponse = api.publicPost("/v1/public/tickets/unfinished", Map.of(
+        var createResponse = api.publicPost("/v1/public/tickets", Map.of(
             "type", "bug_report",
             "creatorUuid", testUuid
         ));
@@ -130,7 +112,7 @@ class PublicTicketApiTest {
         var created = JsonHelper.parseObject(createResponse.body());
         String ticketId = created.get("ticketId").getAsString();
 
-        var response = api.publicPost("/v1/public/tickets/" + ticketId + "/submit?token=" + accessKey(created), Map.of(
+        var response = api.recordPost("/v1/public/tickets/" + ticketId + "/submit", accessKey(created), Map.of(
             "subject", "Submitted form test",
             "description", "Test submission"
         ));
@@ -152,9 +134,8 @@ class PublicTicketApiTest {
         String ticketId = JsonHelper.parseObject(createResponse.body()).get("ticketId").getAsString();
 
         var response = api.publicPost("/v1/public/tickets/" + ticketId + "/request-verification", Map.of());
-        int verifyStatus = response.statusCode();
-        assertTrue(verifyStatus == 200 || verifyStatus == 400,
-            "Expected 200 or 400 (email delivery off) but got " + verifyStatus);
+        JsonHelper.assertStatus(response, 400);
+        assertEquals("INVALID_ARGUMENT", JsonHelper.parseObject(response.body()).get("code").getAsString());
 
         close(ticketId);
     }
@@ -181,7 +162,7 @@ class PublicTicketApiTest {
 
     @Test
     void submitTicketFormRejectsInvalidEmail() throws Exception {
-        var createResponse = api.publicPost("/v1/public/tickets/unfinished", Map.of(
+        var createResponse = api.publicPost("/v1/public/tickets", Map.of(
             "type", "bug_report",
             "creatorUuid", testUuid
         ));
@@ -189,7 +170,7 @@ class PublicTicketApiTest {
         var created = JsonHelper.parseObject(createResponse.body());
         String ticketId = created.get("ticketId").getAsString();
 
-        var response = api.publicPost("/v1/public/tickets/" + ticketId + "/submit?token=" + accessKey(created), Map.of(
+        var response = api.recordPost("/v1/public/tickets/" + ticketId + "/submit", accessKey(created), Map.of(
             "subject", "Invalid email submit test",
             "creatorEmail", "asfas",
             "formData", Map.of("description", "Test submission")

@@ -133,7 +133,7 @@ class CopyTargetContractTest {
         assertThatThrownBy(() -> CopyTarget.open(closed, dataDirectory("checked")))
             .isInstanceOfSatisfying(DatabaseTargetException.class,
                 refused -> assertThat(refused.problem()).isEqualTo(Problem.UNREACHABLE));
-        assertThat(ConnectionCheck.failureToConnect(closed)).isPresent();
+        assertThatThrownBy(() -> ConnectionCheck.connect(closed)).isInstanceOf(ConnectFailedException.class);
     }
 
     private Map<String, List<String>> seedBuiltIn() {

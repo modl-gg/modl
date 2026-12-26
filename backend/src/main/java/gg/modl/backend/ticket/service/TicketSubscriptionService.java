@@ -2,14 +2,11 @@ package gg.modl.backend.ticket.service;
 
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.repository.TicketSubscription;
 import gg.modl.backend.staff.service.OwnerStaffRecords;
-import gg.modl.backend.staff.service.SuperAdminStaffSynthesizer;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.response.SubscriptionUpdateResponse;
-import gg.modl.backend.ticket.dto.response.TicketSubscriptionResponse;
 import gg.modl.backend.ticket.repository.ReplyStamp;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.repository.TicketSummary;
@@ -24,7 +21,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -44,60 +40,9 @@ public class TicketSubscriptionService {
     private final StaffRepository staffRepository;
     private final OwnerStaffRecords ownerStaffRecords;
     private final TicketRepository ticketRepository;
+    private final AssigneeNames assigneeNames;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
-
-    public List<TicketSubscriptionResponse> getSubscriptions(Server server, String staffEmail) {
-        List<TicketSubscription> subscriptions = staffRepository.findSubscriptions(staffEmail);
-        if (subscriptions.isEmpty()) {
-            return List.of();
-        }
-        Map<String, TicketSummary> ticketsById = ticketRepository
-            .findSummaries(subscriptions.stream().map(TicketSubscription::ticketId).toList())
-            .stream()
-            .collect(Collectors.toMap(TicketSummary::getId, Function.identity()));
-
-        List<TicketSubscriptionResponse> responses = new ArrayList<>();
-        for (TicketSubscription subscription : subscriptions) {
-            TicketSummary ticket = ticketsById.get(subscription.ticketId());
-            if (ticket != null) {
-                responses.add(new TicketSubscriptionResponse(
-                    subscription.ticketId(),
-                    buildTicketTitle(ticket.getId(), ticket.getSubject()),
-                    subscription.subscribedAt()
-                ));
-            }
-        }
-        return responses;
-    }
-
-    public boolean unsubscribe(Server server, String staffEmail, String ticketId) {
-        return unitOfWork.write(() -> staffRepository.unsubscribe(staffEmail, ticketId));
-    }
-
-    public List<SubscriptionUpdateResponse> getUpdates(Server server, String staffEmail, int limit) {
-        int safeLimit = clampLimit(limit);
-        Map<String, TicketSubscription> subscriptions = staffRepository.findSubscriptions(staffEmail).stream()
-            .collect(Collectors.toMap(TicketSubscription::ticketId, Function.identity()));
-        if (subscriptions.isEmpty()) {
-            return List.of();
-        }
-
-        List<TicketSummary> tickets = ticketRepository.findRecentActiveWithRepliesByIds(subscriptions.keySet(), ticketScanLimit(safeLimit));
-        Map<String, Instant> unreadAfter = new LinkedHashMap<>();
-        for (TicketSummary ticket : tickets) {
-            TicketSubscription subscription = subscriptions.get(ticket.getId());
-            if (subscription != null) {
-                unreadAfter.put(ticket.getId(), unreadFloor(subscription));
-            }
-        }
-        return unreadUpdates(tickets, unreadAfter, reply -> true, safeLimit);
-    }
-
-    private static Instant unreadFloor(TicketSubscription subscription) {
-        Instant lastRead = subscription.lastReadAt();
-        return lastRead != null && lastRead.isAfter(subscription.subscribedAt()) ? lastRead : subscription.subscribedAt();
-    }
 
     private List<SubscriptionUpdateResponse> unreadUpdates(List<TicketSummary> tickets, Map<String, Instant> unreadAfter,
                                                            Predicate<ReplyStamp> counted, int limit) {
@@ -152,12 +97,14 @@ public class TicketSubscriptionService {
         return Math.min(MAX_TICKETS_TO_SCAN, Math.max(50, limit * 10));
     }
 
-    public boolean markAsRead(Server server, String staffEmail, String updateId) {
-        return subscribeAndMarkRead(server, updateId.split(UPDATE_ID_SEPARATOR)[0], staffEmail);
-    }
-
     public void markTicketAsRead(Server server, String ticketId, String staffEmail) {
-        subscribeAndMarkRead(server, ticketId, staffEmail);
+        unitOfWork.write(() -> {
+            findTicketId(ticketId).ifPresent(id -> ownerStaffRecords.findOrCreate(server, staffEmail).ifPresent(subscriber -> {
+                Instant now = clock.instant();
+                staffRepository.subscribe(subscriber.getEmail(), id, now);
+                staffRepository.markSubscriptionRead(subscriber.getEmail(), id, now);
+            }));
+        });
     }
 
     public void ensureSubscription(Server server, String ticketId, String staffEmail) {
@@ -167,23 +114,13 @@ public class TicketSubscriptionService {
         });
     }
 
-    private boolean subscribeAndMarkRead(Server server, String ticketId, String staffEmail) {
-        return unitOfWork.write(() -> findTicketId(ticketId)
-            .flatMap(id -> ownerStaffRecords.findOrCreate(server, staffEmail).map(subscriber -> {
-                Instant now = clock.instant();
-                staffRepository.subscribe(subscriber.getEmail(), id, now);
-                return staffRepository.markSubscriptionRead(subscriber.getEmail(), id, now);
-            }))
-            .orElse(false));
-    }
-
     private Optional<String> findTicketId(String ticketId) {
         return ticketRepository.findSummaries(List.of(ticketId)).stream().findFirst().map(TicketSummary::getId);
     }
 
     public List<SubscriptionUpdateResponse> getAssignedTicketUpdates(Server server, String staffEmail, int limit) {
         int safeLimit = clampLimit(limit);
-        String staffIdentifier = panelName(server, staffEmail).map(TicketAssigneeUtil::normalizeSingle).orElse(null);
+        String staffIdentifier = assigneeNames.of(server, staffEmail).orElse(null);
         if (staffIdentifier == null) {
             return List.of();
         }
@@ -200,12 +137,6 @@ public class TicketSubscriptionService {
         return unreadUpdates(tickets, unreadAfter, notOwnReply, safeLimit);
     }
 
-    private Optional<String> panelName(Server server, String staffEmail) {
-        return staffRepository.findByEmail(staffEmail)
-            .or(() -> Optional.ofNullable(SuperAdminStaffSynthesizer.synthesizeIfAdminEmail(server, staffEmail, clock.instant())))
-            .map(Staff::getUsername);
-    }
-
     private SubscriptionUpdateResponse toSubscriptionUpdate(TicketSummary ticket, TicketReply latestReply, int unreadReplies) {
         return new SubscriptionUpdateResponse(
             ticket.getId() + UPDATE_ID_SEPARATOR + latestReply.getId(),
@@ -214,7 +145,6 @@ public class TicketSubscriptionService {
             latestReply.getContent(),
             latestReply.getName(),
             latestReply.getCreated(),
-            latestReply.isStaff(),
             false,
             unreadReplies > 1 ? unreadReplies - 1 : null
         );

@@ -24,9 +24,10 @@ public class PunishmentTypeCatalog {
     static final String DELETED_TYPES_SETTINGS_TYPE = SettingsType.DELETED_PUNISHMENT_TYPES.id();
 
     private static final SettingsCodec<List<PunishmentType>> TYPES =
-        SettingsCodec.of(new TypeReference<List<PunishmentType>>() {}, DefaultPunishmentTypes::getAll);
+        SettingsCodec.of(SettingsType.PUNISHMENT_TYPES, new TypeReference<List<PunishmentType>>() {},
+            DefaultPunishmentTypes::getAll);
     private static final SettingsCodec<List<DeletedPunishmentType>> DELETED_TYPES =
-        SettingsCodec.of(new TypeReference<List<DeletedPunishmentType>>() {}, List::of);
+        SettingsCodec.of(SettingsType.DELETED_PUNISHMENT_TYPES, new TypeReference<List<DeletedPunishmentType>>() {}, List::of);
     private static final TypeReference<List<Object>> STORED_LIST = new TypeReference<>() {
     };
 
@@ -126,7 +127,7 @@ public class PunishmentTypeCatalog {
     }
 
     private <T> T readForWrite(SettingsRow row, SettingsCodec<T> codec) {
-        return codec.decodeStrict(StoredSettingsJson.read(jsonColumns, row, STORED_LIST)
+        return codec.decodeForWrite(StoredSettingsJson.read(jsonColumns, row, STORED_LIST)
             .orElseThrow(() -> new UnreadableSettingsException(row.type())));
     }
 }

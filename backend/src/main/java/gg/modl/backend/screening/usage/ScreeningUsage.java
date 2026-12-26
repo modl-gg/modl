@@ -1,6 +1,5 @@
 package gg.modl.backend.screening.usage;
 
-import gg.modl.backend.ai.capability.CapabilityLane;
 import gg.modl.backend.ai.capability.UsageBudget;
 import gg.modl.backend.ai.capability.UsageBudgetDocument;
 import gg.modl.backend.ai.capability.UsageCeiling;
@@ -37,8 +36,7 @@ public class ScreeningUsage implements ScreeningSettingsListener {
         UsageGuard.Usage usage = guard.usage();
         return new ScreeningHealthView(guard.view(ScreeningLane.SCREENING, budget().concurrency()),
             usage.used(ScreeningLane.SCREENING, UsageMetric.LINES, UsageWindow.DAY),
-            usage.used(ScreeningLane.SCREENING, UsageMetric.TOKENS, UsageWindow.DAY),
-            usage.used(ScreeningLane.SCREENING, UsageMetric.REQUESTS, UsageWindow.DAY));
+            usage.used(ScreeningLane.SCREENING, UsageMetric.TOKENS, UsageWindow.DAY));
     }
 
     public UsageBudget budget() {
@@ -46,6 +44,10 @@ public class ScreeningUsage implements ScreeningSettingsListener {
         return new UsageBudget(limits.concurrentCalls(), List.of(
             UsageCeiling.perDay(UsageMetric.LINES, limits.linesPerDay()),
             UsageCeiling.perDay(UsageMetric.TOKENS, limits.tokensPerDay())));
+    }
+
+    public void connectionVerified() {
+        guard.reset();
     }
 
     @Override

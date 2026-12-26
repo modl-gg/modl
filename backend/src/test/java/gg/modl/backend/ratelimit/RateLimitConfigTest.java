@@ -134,11 +134,46 @@ class RateLimitConfigTest {
     }
 
     @Test
-    void publicTicketUnfinishedUsesCreateTier() {
-        assertEquals(
-            RateLimitConfig.RateLimitTier.PUBLIC_TICKET_CREATE,
-            tierFor("/v1/public/tickets/unfinished", "POST")
-        );
+    void theFeedsOfAnOpenPanelHaveTheirOwnBudget() {
+        for (String feed : List.of("/dashboard/recent-tickets", "/dashboard/recent-punishments", "/ticket-subscriptions/assigned-updates")) {
+            assertEquals(RateLimitConfig.RateLimitTier.PANEL_FEED, tierFor("/v1/panel" + feed, "GET"), feed);
+        }
+        assertEquals(200, RateLimitConfig.RateLimitTier.PANEL_FEED.getCapacity());
+        assertTrue(RateLimitConfig.RateLimitTier.PANEL_FEED.isAccountScoped());
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_STANDARD,
+            tierFor("/v1/panel/ticket-subscriptions/tickets/ticket-1/read", "POST"));
+    }
+
+    @Test
+    void costlyPanelWritesAreHeavy() {
+        for (String path : List.of("/settings/general", "/settings/server-keys", "/updates/settings", "/staff/invite",
+            "/staff-security/staff-1/password-reset", "/players/p1/find-linked", "/players/p1/punishments/x1/tickets",
+            "/tickets/bulk", "/tickets/ticket-1/notes", "/tickets/ticket-1/tags", "/tickets/ticket-1/ai-suggestion/apply",
+            "/tickets/ticket-1/ai-suggestion/dismiss", "/tickets/ticket-1/automod-episodes/e1/apply",
+            "/tickets/ticket-1/automod-episodes/e1/dismiss")) {
+            assertEquals(RateLimitConfig.RateLimitTier.PANEL_HEAVY, tierFor("/v1/panel" + path, "POST"), path);
+        }
+    }
+
+    @Test
+    void aWordInsideAnotherRouteDoesNotMakeItHeavyOrAudited() {
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_STANDARD, tierFor("/v1/panel/players/p1/notes", "POST"));
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_STANDARD, tierFor("/v1/panel/tickets/ticket-1/assignees/self", "PUT"));
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_STANDARD, tierFor("/v1/panel/tickets/ticket-1/assignees/self", "DELETE"));
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_STANDARD, tierFor("/v1/panel/knowledgebase/audit/settings", "PUT"));
+    }
+
+    @Test
+    void auditAndAnalyticsKeepTheirTier() {
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_AUDIT, tierFor("/v1/panel/audit/punishments/staff", "GET"));
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_AUDIT, tierFor("/v1/panel/audit/punishments/p1/rollback", "POST"));
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_AUDIT, tierFor("/v1/panel/analytics/overview", "GET"));
+    }
+
+    @Test
+    void publicAppealsStayHeavy() {
+        assertEquals(RateLimitConfig.RateLimitTier.PUBLIC_HEAVY, tierFor("/v1/public/appeals", "POST"));
+        assertEquals(RateLimitConfig.RateLimitTier.PUBLIC_STANDARD, tierFor("/v1/public/appeals/a1", "GET"));
     }
 
     @Test

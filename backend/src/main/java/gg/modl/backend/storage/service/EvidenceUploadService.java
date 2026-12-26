@@ -7,13 +7,12 @@ import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.instance.InstanceContext;
+import gg.modl.backend.player.data.punishment.UploadedEvidenceItem;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PlayerDataUtils;
 import gg.modl.backend.player.service.PunishmentEvidenceService;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
-import gg.modl.backend.player.service.PunishmentQueryService.UploadedEvidenceItem;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
@@ -28,7 +27,6 @@ import gg.modl.backend.storage.repository.StorageFile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -39,11 +37,11 @@ public class EvidenceUploadService {
     public static final String KEY_MISMATCH_CODE = "UPLOAD_KEY_MISMATCH";
     public static final String URL_INVALID_CODE = "EVIDENCE_URL_INVALID";
     private static final String UNKNOWN_PLAYER = "Unknown";
-    private static final String PUNISHMENT_NOT_FOUND_MESSAGE = "Punishment not found";
 
     private final EvidenceUploadTokenService tokenService;
     private final EvidenceUploadAllowance uploadAllowance;
     private final PlayerRepository playerRepository;
+    private final IssuerNameResolver issuerNames;
     private final InstanceContext instanceContext;
     private final MediaValidationService validationService;
     private final PunishmentEvidenceService punishmentEvidenceService;
@@ -54,11 +52,13 @@ public class EvidenceUploadService {
     private final UnitOfWork unitOfWork;
 
     public TokenInfo validateToken(String token) {
-        EvidenceUploadTokenService.UploadToken uploadToken = authorize(token).token();
+        AuthorizedUpload upload = authorize(token);
+        EvidenceUploadTokenService.UploadToken uploadToken = upload.token();
         String playerName = playerRepository.findByMinecraftUuid(UuidUtils.normalize(uploadToken.playerUuid()), PlayerParts.USERNAMES)
             .map(player -> PlayerDataUtils.extractLatestUsername(player.getUsernames()))
             .orElse(UNKNOWN_PLAYER);
-        return new TokenInfo(uploadToken.punishmentId(), playerName, uploadToken.issuerName(),
+        return new TokenInfo(uploadToken.punishmentId(), playerName,
+            issuerNames.resolve(uploadToken.issuerId(), uploadToken.issuerName(), upload.server()),
             validationService.maxUploadBytes(MediaCategory.EVIDENCE));
     }
 
@@ -111,16 +111,13 @@ public class EvidenceUploadService {
                 file.contentType(), file.size()));
         }
 
-        PunishmentOperationResult result = punishmentEvidenceService.addUploadedEvidence(
+        punishmentEvidenceService.addUploadedEvidence(
             upload.server(),
             token.punishmentId(),
             token.issuerName(),
-            null,
+            token.issuerId(),
             evidenceItems
-        );
-        if (result.status() == PunishmentOperationStatus.NOT_FOUND) {
-            throw new ResourceNotFoundException(Objects.requireNonNullElse(result.message(), PUNISHMENT_NOT_FOUND_MESSAGE));
-        }
+        ).requireFound();
         if (!tokenService.invalidateToken(token.token())) {
             throw new ConcurrentUpdateException("Another submission used the evidence upload token");
         }

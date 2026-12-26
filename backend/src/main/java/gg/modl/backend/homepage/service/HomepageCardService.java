@@ -8,11 +8,10 @@ import gg.modl.backend.homepage.data.HomepageCardEdit;
 import gg.modl.backend.homepage.repository.HomepageCardPatch;
 import gg.modl.backend.homepage.repository.HomepageCardRepository;
 import gg.modl.backend.infrastructure.exception.ValidationException;
-import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
+import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticleSummary;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseCategoryRepository;
 import gg.modl.backend.knowledgebase.service.KnowledgebaseArticleService;
-import gg.modl.backend.server.data.Server;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -35,23 +34,19 @@ public class HomepageCardService {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public List<HomepageCard> getVisibleCards(Server server) {
-        return homepageCardRepository.findVisibleOrdered();
+    public List<EnrichedCardWithArticles> getVisibleCardsEnrichedWithArticles() {
+        return unitOfWork.read(this::enrichWithArticles);
     }
 
-    public List<EnrichedCardWithArticles> getVisibleCardsEnrichedWithArticles(Server server) {
-        return unitOfWork.read(() -> enrichWithArticles(server));
-    }
-
-    private List<EnrichedCardWithArticles> enrichWithArticles(Server server) {
-        List<HomepageCard> cards = getVisibleCards(server);
+    private List<EnrichedCardWithArticles> enrichWithArticles() {
+        List<HomepageCard> cards = homepageCardRepository.findVisibleOrdered();
 
         List<String> categoryIds = distinctCategoryIds(cards, HomepageCardService::isCategoryCard);
 
         Map<String, KnowledgebaseCategory> categoriesById = visibleCategoriesByIds(categoryIds);
 
-        Map<String, List<KnowledgebaseArticle>> articlesByCategoryId =
-            articleService.getPublicArticlesGroupedByCategoryIds(server, categoryIds);
+        Map<String, List<KnowledgebaseArticleSummary>> articlesByCategoryId =
+            articleService.getPublicArticlesGroupedByCategoryIds(categoryIds);
 
         return cards.stream()
             .map(card -> {
@@ -60,7 +55,7 @@ public class HomepageCardService {
                     && card.getCategoryId() != null && !card.getCategoryId().isEmpty()) {
                     category = categoriesById.get(card.getCategoryId());
                 }
-                List<KnowledgebaseArticle> articles = category != null
+                List<KnowledgebaseArticleSummary> articles = category != null
                     ? articlesByCategoryId.getOrDefault(category.getId(), List.of())
                     : List.of();
                 return new EnrichedCardWithArticles(card, category, articles);
@@ -155,12 +150,12 @@ public class HomepageCardService {
             .toList();
     }
 
-    public List<EnrichedCard> getAllCardsEnriched(Server server) {
-        return unitOfWork.read(() -> enrichWithCategories(server));
+    public List<EnrichedCard> getAllCardsEnriched() {
+        return unitOfWork.read(this::enrichWithCategories);
     }
 
-    private List<EnrichedCard> enrichWithCategories(Server server) {
-        List<HomepageCard> cards = getAllCards(server);
+    private List<EnrichedCard> enrichWithCategories() {
+        List<HomepageCard> cards = homepageCardRepository.findAllOrdered();
 
         List<String> categoryIds = distinctCategoryIds(cards, card -> true);
 
@@ -178,10 +173,6 @@ public class HomepageCardService {
                 return new EnrichedCard(card, embedded);
             })
             .toList();
-    }
-
-    public List<HomepageCard> getAllCards(Server server) {
-        return homepageCardRepository.findAllOrdered();
     }
 
     private List<String> distinctCategoryIds(List<HomepageCard> cards, Predicate<HomepageCard> filter) {
@@ -203,6 +194,6 @@ public class HomepageCardService {
     public record EnrichedCardWithArticles(
         HomepageCard card,
         @Nullable KnowledgebaseCategory category,
-        List<KnowledgebaseArticle> articles
+        List<KnowledgebaseArticleSummary> articles
     ) {}
 }

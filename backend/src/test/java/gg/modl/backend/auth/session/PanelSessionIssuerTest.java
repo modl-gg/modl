@@ -114,7 +114,7 @@ class PanelSessionIssuerTest {
     }
 
     private static IssuedSession sessionFor(String normalizedEmail) {
-        AuthSessionData session = new AuthSessionData("session-id", normalizedEmail, Instant.now(), Instant.now(), null, null, "digest",
+        AuthSessionData session = new AuthSessionData("session-id", normalizedEmail, Instant.now(), Instant.now(),
             AuthMethod.EMAIL_CODE, false);
         return new IssuedSession(session, "session-key");
     }

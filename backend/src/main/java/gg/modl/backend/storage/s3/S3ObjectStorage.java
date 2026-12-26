@@ -6,6 +6,7 @@ import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.OwnershipMarker;
 import gg.modl.backend.storage.ServedObject;
+import gg.modl.backend.storage.StorageUnreachableException;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.StoredObjectExistsException;
 import gg.modl.backend.storage.UploadTarget;
@@ -13,7 +14,6 @@ import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
@@ -30,7 +30,6 @@ import java.util.stream.StreamSupport;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.awscore.retry.AwsRetryStrategy;
 import software.amazon.awssdk.core.SdkPlugin;
-import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -44,7 +43,6 @@ import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.ListObjectVersionsRequest;
 import software.amazon.awssdk.services.s3.model.ListObjectVersionsResponse;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 import software.amazon.awssdk.services.s3.model.ObjectVersion;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
@@ -57,11 +55,9 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 
 @Slf4j
 public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
-    private static final int NOT_FOUND_STATUS = 404;
     private static final int PRECONDITION_FAILED_STATUS = 412;
     private static final int DELETE_BATCH_SIZE = 1000;
     private static final String MARKER_CONTENT_TYPE = "text/plain";
-    static final Duration STAT_TIMEOUT = Duration.ofSeconds(5);
     static final SdkPlugin SINGLE_ATTEMPT = configuration -> configuration.overrideConfiguration(
         override -> override.retryStrategy(AwsRetryStrategy.doNotRetry()));
 
@@ -146,18 +142,14 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
             HeadObjectResponse head = client.headObject(HeadObjectRequest.builder()
                 .bucket(bucket)
                 .key(key)
-                .overrideConfiguration(config -> config.apiCallTimeout(STAT_TIMEOUT))
+                .overrideConfiguration(S3Requests.STAT)
                 .build());
             return Optional.of(new StoredObject(key, head.contentLength(), head.contentType(), head.lastModified()));
-        } catch (NoSuchKeyException e) {
-            return Optional.empty();
-        } catch (S3Exception e) {
-            if (e.statusCode() == NOT_FOUND_STATUS) {
+        } catch (SdkException e) {
+            if (S3Errors.isMissingObject(e)) {
                 return Optional.empty();
             }
-            throw e;
-        } catch (SdkClientException e) {
-            throw S3Errors.unreachable(e);
+            throw S3Errors.translated(e);
         }
     }
 
@@ -165,10 +157,11 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
     public InputStream read(String key) {
         try {
             return client.getObject(GetObjectRequest.builder().bucket(bucket).key(key).build());
-        } catch (NoSuchKeyException e) {
-            throw new ResourceNotFoundException("Object not found", e);
-        } catch (SdkClientException e) {
-            throw S3Errors.unreachable(e);
+        } catch (SdkException e) {
+            if (S3Errors.isMissingObject(e)) {
+                throw new ResourceNotFoundException("Object not found", e);
+            }
+            throw S3Errors.translated(e);
         }
     }
 
@@ -179,13 +172,11 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
             .build();
         try {
             client.putObject(request, RequestBody.fromInputStream(data, contentLength));
-        } catch (S3Exception e) {
-            if (e.statusCode() == PRECONDITION_FAILED_STATUS) {
+        } catch (SdkException e) {
+            if (isAlreadyPresent(e)) {
                 throw new StoredObjectExistsException();
             }
-            throw e;
-        } catch (SdkClientException e) {
-            throw S3Errors.unreachable(e);
+            throw S3Errors.translated(e);
         }
     }
 
@@ -205,6 +196,9 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
             notice.publish("modl cannot read the versioning state of the S3 bucket {}; deleted files may remain as old versions."
                 + " Allow s3:GetBucketVersioning for the modl keys.", bucket);
         }
+        if (versions == S3BucketVersioning.State.UNAVAILABLE) {
+            return new LinkedHashSet<>(distinctKeys);
+        }
         if (versions == S3BucketVersioning.State.VERSIONED) {
             failed.addAll(purgeVersions(distinctKeys.stream().filter(key -> !failed.contains(key)).toList()));
         }
@@ -213,7 +207,11 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
 
     @Override
     public Stream<ListedObject> list(String prefix) {
-        ListObjectsV2Request request = ListObjectsV2Request.builder().bucket(bucket).prefix(prefix).build();
+        ListObjectsV2Request request = ListObjectsV2Request.builder()
+            .bucket(bucket)
+            .prefix(prefix)
+            .overrideConfiguration(S3Requests.METADATA)
+            .build();
         Optional<Iterator<S3Object>> listed = startedListing(request);
         if (listed.isEmpty()) {
             return Stream.empty();
@@ -232,34 +230,34 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
     @Override
     public Optional<String> readOwnershipMarker(String namespace) {
         try {
-            return Optional.of(client.getObjectAsBytes(GetObjectRequest.builder().bucket(bucket).key(OwnershipMarker.key(namespace)).build())
-                .asString(StandardCharsets.UTF_8).trim());
-        } catch (NoSuchKeyException e) {
-            return Optional.empty();
-        } catch (S3Exception e) {
-            if (e.statusCode() == NOT_FOUND_STATUS) {
+            return Optional.of(client.getObjectAsBytes(GetObjectRequest.builder()
+                .bucket(bucket)
+                .key(OwnershipMarker.key(namespace))
+                .overrideConfiguration(S3Requests.METADATA)
+                .build()).asString(StandardCharsets.UTF_8).trim());
+        } catch (SdkException e) {
+            if (S3Errors.isMissingObject(e)) {
                 return Optional.empty();
             }
-            throw e;
-        } catch (SdkClientException e) {
-            throw S3Errors.unreachable(e);
+            throw S3Errors.translated(e);
         }
     }
 
     @Override
     public boolean createOwnershipMarker(String namespace, String owner) {
         byte[] content = owner.getBytes(StandardCharsets.UTF_8);
+        PutObjectRequest request = S3Requests.createOnly(bucket, OwnershipMarker.key(namespace), MARKER_CONTENT_TYPE, content.length)
+            .toBuilder()
+            .overrideConfiguration(S3Requests.METADATA)
+            .build();
         try {
-            client.putObject(S3Requests.createOnly(bucket, OwnershipMarker.key(namespace), MARKER_CONTENT_TYPE, content.length),
-                RequestBody.fromBytes(content));
+            client.putObject(request, RequestBody.fromBytes(content));
             return true;
-        } catch (S3Exception e) {
-            if (e.statusCode() == PRECONDITION_FAILED_STATUS) {
+        } catch (SdkException e) {
+            if (isAlreadyPresent(e)) {
                 return false;
             }
-            throw e;
-        } catch (SdkClientException e) {
-            throw S3Errors.unreachable(e);
+            throw S3Errors.translated(e);
         }
     }
 
@@ -273,13 +271,11 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
         try {
             Iterator<S3Object> objects = client.listObjectsV2Paginator(request).contents().iterator();
             return objects.hasNext() ? Optional.of(objects) : Optional.empty();
-        } catch (S3Exception e) {
-            if (S3Errors.isMissingBucket(e)) {
+        } catch (SdkException e) {
+            if (isMissingBucket(e)) {
                 return Optional.empty();
             }
-            throw e;
-        } catch (SdkClientException e) {
-            throw S3Errors.unreachable(e);
+            throw S3Errors.translated(e);
         }
     }
 
@@ -292,15 +288,17 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
             DeleteObjectsResponse response = client.deleteObjects(DeleteObjectsRequest.builder()
                 .bucket(bucket)
                 .delete(Delete.builder().objects(identifiers).quiet(true).build())
+                .overrideConfiguration(S3Requests.BATCH)
                 .build());
             if (response.hasErrors()) {
                 log.warn("Failed to delete one or more stored objects: {}", describe(response.errors()));
                 response.errors().forEach(error -> failed.add(error.key()));
             }
         } catch (SdkException e) {
-            if (e instanceof S3Exception refused && S3Errors.isMissingBucket(refused)) {
+            if (isMissingBucket(e)) {
                 return failed;
             }
+            requireAnswered(e);
             log.warn("Failed to delete a batch of {} stored object(s)", identifiers.size(), e);
             identifiers.forEach(identifier -> failed.add(identifier.key()));
         }
@@ -314,6 +312,7 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
             try {
                 versions.addAll(allVersions(key));
             } catch (SdkException e) {
+                requireAnswered(e);
                 log.warn("Failed to list the stored versions of {}", key, e);
                 failed.add(key);
             }
@@ -335,6 +334,7 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
                 .prefix(key)
                 .keyMarker(keyMarker)
                 .versionIdMarker(versionIdMarker)
+                .overrideConfiguration(S3Requests.BATCH)
                 .build());
             for (ObjectVersion version : response.versions()) {
                 if (version.key().equals(key)) {
@@ -352,6 +352,20 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
         return identifiers;
     }
 
+    private static boolean isAlreadyPresent(SdkException failure) {
+        return failure instanceof S3Exception refused && refused.statusCode() == PRECONDITION_FAILED_STATUS;
+    }
+
+    private static boolean isMissingBucket(SdkException failure) {
+        return failure instanceof S3Exception refused && S3Errors.isMissingBucket(refused);
+    }
+
+    private static void requireAnswered(SdkException failure) {
+        if (S3Errors.translated(failure) instanceof StorageUnreachableException unreachable) {
+            throw unreachable;
+        }
+    }
+
     private static String describe(List<S3Error> errors) {
         return errors.stream().map(error -> error.key() + ":" + error.code()).collect(Collectors.joining(", "));
     }
@@ -361,8 +375,8 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
         public boolean hasNext() {
             try {
                 return listed.hasNext();
-            } catch (SdkClientException e) {
-                throw S3Errors.unreachable(e);
+            } catch (SdkException e) {
+                throw S3Errors.translated(e);
             }
         }
 
@@ -370,8 +384,8 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
         public T next() {
             try {
                 return listed.next();
-            } catch (SdkClientException e) {
-                throw S3Errors.unreachable(e);
+            } catch (SdkException e) {
+                throw S3Errors.translated(e);
             }
         }
     }

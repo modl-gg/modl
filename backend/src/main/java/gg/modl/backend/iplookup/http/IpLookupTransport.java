@@ -1,23 +1,21 @@
 package gg.modl.backend.iplookup.http;
 
+import gg.modl.backend.infrastructure.net.BoundedBody;
+import gg.modl.backend.infrastructure.net.CheckedAddressResolver;
+import gg.modl.backend.infrastructure.net.GuardedHttpClients;
 import gg.modl.backend.infrastructure.net.PublicAddressResolver;
+import gg.modl.backend.infrastructure.net.RequestDeadline;
 import gg.modl.backend.iplookup.provider.IpLookupCall;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Set;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
-import org.apache.hc.client5.http.config.ConnectionConfig;
-import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
-import org.apache.hc.client5.http.impl.classic.HttpClients;
-import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.http.ContentType;
-import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.util.TimeValue;
 import org.apache.hc.core5.util.Timeout;
@@ -28,45 +26,24 @@ import org.springframework.stereotype.Component;
 @Component
 public class IpLookupTransport implements DisposableBean {
     static final Set<String> ALLOWED_HOSTS = Set.of("proxycheck.io", "vpnapi.io", "v2.api.iphub.info", "api.ipapi.is");
-    static final int RESPONSE_LIMIT = 32 * 1024;
-
+    private static final int RESPONSE_LIMIT = 32 * 1024;
     private static final String HTTPS = "https";
-    private static final Timeout CONNECT_TIMEOUT = Timeout.ofSeconds(5);
-    private static final Timeout RESPONSE_TIMEOUT = Timeout.ofSeconds(5);
-    private static final Timeout POOL_WAIT = Timeout.ofSeconds(5);
+    private static final Duration TOTAL_TIMEOUT = Duration.ofSeconds(10);
+    private static final Timeout STEP_TIMEOUT = Timeout.ofSeconds(5);
     private static final TimeValue CONNECTION_LIFETIME = TimeValue.ofMinutes(5);
     private static final int MAX_CONNECTIONS = 4;
-    private static final int READ_CHUNK = 4096;
+    private static final GuardedHttpClients.Limits LIMITS = new GuardedHttpClients.Limits(STEP_TIMEOUT, STEP_TIMEOUT, STEP_TIMEOUT,
+        CONNECTION_LIFETIME, MAX_CONNECTIONS, MAX_CONNECTIONS, true);
 
     private final CloseableHttpClient client;
 
     @Autowired
     public IpLookupTransport() {
-        this(PublicAddressResolver.HostLookup.SYSTEM);
+        this(CheckedAddressResolver.HostLookup.SYSTEM);
     }
 
-    IpLookupTransport(PublicAddressResolver.HostLookup lookup) {
-        this.client = HttpClients.custom()
-            .setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create()
-                .setDnsResolver(new PublicAddressResolver(lookup))
-                .setMaxConnTotal(MAX_CONNECTIONS)
-                .setMaxConnPerRoute(MAX_CONNECTIONS)
-                .setDefaultConnectionConfig(ConnectionConfig.custom()
-                    .setConnectTimeout(CONNECT_TIMEOUT)
-                    .setSocketTimeout(RESPONSE_TIMEOUT)
-                    .setTimeToLive(CONNECTION_LIFETIME)
-                    .build())
-                .build())
-            .setDefaultRequestConfig(RequestConfig.custom()
-                .setConnectionRequestTimeout(POOL_WAIT)
-                .setResponseTimeout(RESPONSE_TIMEOUT)
-                .setRedirectsEnabled(false)
-                .build())
-            .disableRedirectHandling()
-            .disableAutomaticRetries()
-            .disableCookieManagement()
-            .disableAuthCaching()
-            .build();
+    IpLookupTransport(CheckedAddressResolver.HostLookup lookup) {
+        this.client = GuardedHttpClients.create(new PublicAddressResolver(lookup), LIMITS);
     }
 
     public IpLookupResponse exchange(IpLookupCall call) throws IOException {
@@ -77,7 +54,20 @@ public class IpLookupTransport implements DisposableBean {
         if (call.jsonBody() != null) {
             request.setEntity(new StringEntity(call.jsonBody(), ContentType.APPLICATION_JSON));
         }
-        return client.execute(request, response -> read(request, response));
+        try (RequestDeadline deadline = RequestDeadline.start(request, TOTAL_TIMEOUT)) {
+            return exchange(call, request, deadline);
+        }
+    }
+
+    private IpLookupResponse exchange(IpLookupCall call, HttpUriRequestBase request, RequestDeadline deadline) throws IOException {
+        try {
+            return client.execute(request, response -> read(request, response));
+        } catch (IOException failure) {
+            if (deadline.passed()) {
+                throw new IOException(call.uri().getHost() + " did not answer within " + TOTAL_TIMEOUT.toSeconds() + " seconds", failure);
+            }
+            throw failure;
+        }
     }
 
     @Override
@@ -94,25 +84,7 @@ public class IpLookupTransport implements DisposableBean {
     }
 
     private static IpLookupResponse read(HttpUriRequestBase request, ClassicHttpResponse response) throws IOException {
-        return new IpLookupResponse(response.getCode(), bounded(request, response.getEntity()));
-    }
-
-    private static String bounded(HttpUriRequestBase request, HttpEntity entity) throws IOException {
-        if (entity == null) {
-            return "";
-        }
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        try (InputStream content = entity.getContent()) {
-            byte[] chunk = new byte[READ_CHUNK];
-            int read;
-            while ((read = content.read(chunk)) != -1) {
-                if (buffer.size() + read > RESPONSE_LIMIT) {
-                    request.abort();
-                    throw new IOException("IP lookup response is larger than " + RESPONSE_LIMIT + " bytes");
-                }
-                buffer.write(chunk, 0, read);
-            }
-        }
-        return buffer.toString(StandardCharsets.UTF_8);
+        byte[] body = BoundedBody.read(request, response.getEntity(), RESPONSE_LIMIT);
+        return new IpLookupResponse(response.getCode(), new String(body, StandardCharsets.UTF_8));
     }
 }

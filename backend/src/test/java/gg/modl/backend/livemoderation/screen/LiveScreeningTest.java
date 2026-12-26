@@ -3,6 +3,10 @@ package gg.modl.backend.livemoderation.screen;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -11,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.ai.capability.CapabilityEnvironment;
 import gg.modl.backend.ai.capability.UsageGuard;
+import gg.modl.backend.ai.capability.UsageUnit;
 import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.model.AiConnectionState;
 import gg.modl.backend.ai.model.AiFailureKind;
@@ -37,6 +42,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class LiveScreeningTest {
     private static final ScreeningConnection MODERATION = new ScreeningConnection(ScreeningKind.MODERATION_API,
@@ -74,6 +80,17 @@ class LiveScreeningTest {
     }
 
     @Test
+    void twoPartsOfOnePlayerAreScoredApart() throws AiCallFailedException {
+        doAnswer(invocation -> invocation.<List<String>>getArgument(1).stream()
+            .map(input -> Map.of("harassment", input.equals("fine") ? 0.1 : 0.9)).toList()).when(call).moderate(any(), anyList(), any());
+
+        ScreenOutcome outcome = screening.screen(List.of(new ScreenItem("p1#1", List.of("fine")), new ScreenItem("p1#2", List.of("awful"))));
+
+        assertThat(outcome.of("p1#1")).isEqualTo(new ScreenScores(Map.of("harassment", 0.1)));
+        assertThat(outcome.of("p1#2")).isEqualTo(new ScreenScores(Map.of("harassment", 0.9)));
+    }
+
+    @Test
     void cachedPlayersAreNotScreenedAgain() throws AiCallFailedException {
         screening.screen(items(10));
 
@@ -107,26 +124,64 @@ class LiveScreeningTest {
     }
 
     @Test
-    void aDailyRefusalStopsTheWindowAndMarksItLimited() throws AiCallFailedException {
+    void aDailyRefusalStopsTheWindowAndIsAnnounced() throws AiCallFailedException {
         when(usage.admit(any())).thenReturn(granted(), refused(AiFailureKind.DAILY_BUDGET));
 
         ScreenOutcome outcome = screening.screen(items(100));
 
-        assertThat(outcome.limited()).isTrue();
         assertThat(outcome.scores()).hasSize(ScreeningCall.maxItemsPerCall(ScreeningKind.MODERATION_API));
         verify(call, times(1)).moderate(any(), anyList(), any());
         verify(notices).screeningLimited(any());
     }
 
     @Test
-    void aRateRefusalStopsTheWindowWithoutMarkingItLimited() throws AiCallFailedException {
+    void aRateRefusalStopsTheWindowWithoutANotice() throws AiCallFailedException {
         when(usage.admit(any())).thenReturn(refused(AiFailureKind.RATE_LIMITED));
 
         ScreenOutcome outcome = screening.screen(items(5));
 
-        assertThat(outcome.limited()).isFalse();
         assertThat(outcome.scores()).isEmpty();
         verify(call, never()).moderate(any(), anyList(), any());
+        verify(notices, never()).screeningLimited(any());
+    }
+
+    @Test
+    void anUnscoredPlayerIsAskedAgain() throws AiCallFailedException {
+        doReturn(List.of(Map.of(), Map.of("harassment", 0.0))).doReturn(List.of(Map.of("harassment", 0.9)))
+            .when(call).moderate(any(), anyList(), any());
+
+        assertThat(screening.screen(items(2)).scores()).containsOnlyKeys("player-1");
+        assertThat(screening.screen(items(2)).scores()).containsOnlyKeys("player-0", "player-1");
+        verify(call).moderate(any(), eq(List.of("line 0")), any());
+    }
+
+    @Test
+    void aFailedCallReportsWhatItSent() throws AiCallFailedException {
+        UsageGuard.Admitted admitted = mock(UsageGuard.Admitted.class);
+        when(usage.admit(any())).thenReturn(new UsageGuard.Admission(admitted, null, false, null));
+        doThrow(new AiCallFailedException(AiFailureKind.INVALID_RESPONSE)).when(call).moderate(any(), anyList(), any());
+
+        assertThat(screening.screen(items(5)).scores()).isEmpty();
+
+        ArgumentCaptor<UsageUnit.ScreenedLines> charge = ArgumentCaptor.forClass(UsageUnit.ScreenedLines.class);
+        verify(usage).admit(charge.capture());
+        assertThat(charge.getValue().lines()).isEqualTo(5);
+        verify(admitted).failed(AiFailureKind.INVALID_RESPONSE, charge.getValue());
+    }
+
+    @Test
+    void aFailedChunkLeavesTheOthersTheirScoresAndIsAskedAgain() throws AiCallFailedException {
+        doThrow(new AiCallFailedException(AiFailureKind.TIMEOUT)).doAnswer(invocation -> {
+            List<String> inputs = invocation.getArgument(1);
+            return inputs.stream().map(input -> Map.of("harassment", 0.5)).toList();
+        }).when(call).moderate(any(), anyList(), any());
+        int chunk = ScreeningCall.maxItemsPerCall(ScreeningKind.MODERATION_API);
+
+        ScreenOutcome outcome = screening.screen(items(2 * chunk));
+
+        assertThat(outcome.scores()).hasSize(chunk).doesNotContainKey("player-0").containsKey("player-" + chunk);
+        assertThat(screening.screen(items(2 * chunk)).scores()).hasSize(2 * chunk);
+        verify(call, times(3)).moderate(any(), anyList(), any());
     }
 
     @Test

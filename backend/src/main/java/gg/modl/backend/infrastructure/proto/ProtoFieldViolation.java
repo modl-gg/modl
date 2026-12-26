@@ -4,10 +4,10 @@ import build.buf.validate.FieldPath;
 import build.buf.validate.FieldPathElement;
 import build.buf.validate.Violation;
 
-public record ProtoFieldViolation(String fieldPath, String message) {
+public record ProtoFieldViolation(String fieldPath, String message, String ruleId) {
 
     static ProtoFieldViolation from(Violation violation) {
-        return new ProtoFieldViolation(render(violation.getField()), violation.getMessage());
+        return new ProtoFieldViolation(render(violation.getField()), violation.getMessage(), violation.getRuleId());
     }
 
     private static String render(FieldPath path) {

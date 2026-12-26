@@ -4,8 +4,6 @@ import static gg.modl.backend.realtime.support.RealtimeEventCounters.realtimeEve
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -14,6 +12,7 @@ import ch.qos.logback.core.read.ListAppender;
 import gg.modl.backend.realtime.config.RealtimeProperties;
 import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
+import gg.modl.backend.realtime.support.RealtimeSockets;
 import gg.modl.proto.modl.v1.Topic;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.EOFException;
@@ -21,12 +20,10 @@ import java.io.IOException;
 import java.nio.channels.ClosedChannelException;
 import java.time.Clock;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
-import org.springframework.web.socket.WebSocketSession;
 
 class RealtimeMetricsTest {
     private final Logger logger = (Logger) LoggerFactory.getLogger(RealtimeMetrics.class);
@@ -61,11 +58,12 @@ class RealtimeMetricsTest {
     }
 
     @Test
-    void anInvalidTopicIsCountedAndWarned() {
-        metrics.recordInvalidTopic(state(), Topic.TOPIC_UNSPECIFIED, "subscribe");
+    void theInvalidTopicsOfOneMessageAreCountedOnceWithoutAWarning() {
+        metrics.recordInvalidTopics(state(), 60_000, "subscribe");
 
         assertEquals(1.0, realtimeEventCount(meterRegistry, "topic_auth_failure", "phase", "subscribe"));
-        assertTrue(hasWarning());
+        assertEquals(1, appender.list.size());
+        assertFalse(hasWarning());
     }
 
     @Test
@@ -100,12 +98,12 @@ class RealtimeMetricsTest {
 
     @Test
     void aDispatchOverflowEpisodeWarnsOnceUntilATaskIsAcceptedAgain() {
-        metrics.recordDispatchOverflow("instance");
-        metrics.recordDispatchOverflow("instance");
+        metrics.recordDispatchOverflow();
+        metrics.recordDispatchOverflow();
         assertEquals(1, warnings().size());
 
         metrics.recordDispatchAccepted();
-        metrics.recordDispatchOverflow("instance");
+        metrics.recordDispatchOverflow();
 
         assertEquals(2, warnings().size());
         assertEquals(3.0, realtimeEventCount(meterRegistry, "dispatch_overflow"));
@@ -150,10 +148,6 @@ class RealtimeMetricsTest {
     }
 
     private static RealtimeConnectionState state() {
-        WebSocketSession session = mock(WebSocketSession.class);
-        when(session.getId()).thenReturn("metrics");
-        when(session.isOpen()).thenReturn(true);
-        when(session.getAttributes()).thenReturn(new ConcurrentHashMap<>());
-        return new RealtimeConnectionRegistry(new RealtimeProperties(), Clock.systemUTC()).register(session);
+        return new RealtimeConnectionRegistry(new RealtimeProperties(), Clock.systemUTC()).register(RealtimeSockets.open("metrics"));
     }
 }

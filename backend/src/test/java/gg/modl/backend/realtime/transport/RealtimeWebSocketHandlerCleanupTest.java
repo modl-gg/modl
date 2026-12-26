@@ -1,292 +1,215 @@
 package gg.modl.backend.realtime.transport;
 
-import gg.modl.backend.support.TestServers;
 import static gg.modl.backend.realtime.support.RealtimeEventCounters.realtimeEventCount;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.network.NetworkHub;
 import gg.modl.backend.realtime.auth.RealtimeAuthenticator;
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.auth.RealtimeTopicAuthorizer;
 import gg.modl.backend.realtime.config.RealtimeProperties;
-import gg.modl.backend.realtime.lifecycle.RealtimeConnectionCleanup;
-import gg.modl.backend.realtime.metrics.RealtimeMetrics;
+import gg.modl.backend.realtime.lifecycle.RealtimeConnectionClosedEvent;
 import gg.modl.backend.realtime.rate.PluginInboundBudget;
-import gg.modl.backend.realtime.rate.RealtimeMessageRateLimiter;
-import gg.modl.backend.realtime.rate.RealtimeUnauthenticatedConnectionLimiter;
 import gg.modl.backend.realtime.rate.RealtimeUnauthenticatedConnectionLimiter.Admission;
-import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
-import gg.modl.backend.server.data.Server;
+import gg.modl.backend.realtime.support.RealtimeSockets;
+import gg.modl.backend.realtime.support.RealtimeTestGraph;
+import gg.modl.backend.serverkey.ServerKeyScope;
+import gg.modl.backend.support.MutableClock;
+import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.Heartbeat;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import java.time.Clock;
-import java.util.concurrent.ConcurrentHashMap;
+import gg.modl.proto.modl.v1.ServerRole;
+import jakarta.websocket.Session;
+import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.apache.tomcat.websocket.Constants;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.socket.BinaryMessage;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.adapter.standard.StandardWebSocketSession;
 
 class RealtimeWebSocketHandlerCleanupTest {
+    private static final int MORE_FRAMES_THAN_A_MEMBER_MAY_SEND_AT_ONCE = 1_000;
+    private static final long DEFAULT_SEND_TIME_LIMIT_MILLIS = 10_000;
+
+    private final MutableClock clock = new MutableClock(Instant.parse("2026-11-22T12:00:00Z"));
+    private final RealtimeProperties properties = new RealtimeProperties();
+    private final List<RealtimeConnectionClosedEvent> closed = new ArrayList<>();
+    private final RealtimeTestGraph graph = RealtimeTestGraph.create(properties, clock,
+        new RealtimeOutboundExecutor(Runnable::run, Runnable::run), closed::add);
+    private final NetworkHub hub = mock(NetworkHub.class);
+    private final RealtimeWebSocketHandler handler = graph.handler(new RealtimeCodec(properties, clock),
+        mock(RealtimeAuthenticator.class), mock(RealtimeTopicAuthorizer.class), hub);
 
     @Test
     void transportErrorRecordsFailureAndNormalCleanupOnce() throws Exception {
-        RealtimeProperties properties = new RealtimeProperties();
-        properties.setInboundRateLimitMessages(1);
-        properties.setInboundRateLimitWindowSeconds(60);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
-        SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
-        RealtimeMetrics metrics = new RealtimeMetrics(meterRegistry);
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        RealtimeWebSocketHandler handler = new RealtimeWebSocketHandler(
-            properties,
-            mock(RealtimeCodec.class),
-            mock(RealtimeAuthenticator.class),
-            mock(RealtimeTopicAuthorizer.class),
-            registry,
-            rateLimiter,
-            cleanup,
-            metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
-            new RealtimeUnauthenticatedConnectionLimiter(properties),
-            new PluginInboundBudget(Clock.systemUTC()),
-            mock(NetworkHub.class)
-        );
-        WebSocketSession session = session("transport-error");
+        allowOneMessagePerMinute();
+        WebSocketSession session = RealtimeSockets.open("transport-error");
         when(session.isOpen()).thenReturn(true, true, false);
-        RealtimeConnectionState state = registry.register(session);
-        rateLimiter.tryAcquire(state);
+        RealtimeConnectionState state = graph.registry().register(session);
+        graph.rateLimiter().tryAcquire(state);
 
         handler.handleTransportError(session, new IllegalStateException("broken transport"));
-        assertTrue(registry.get(session).isEmpty());
+        assertThat(graph.registry().get(session)).isEmpty();
         handler.afterConnectionClosed(session, CloseStatus.SERVER_ERROR);
 
         verify(session).close(RealtimeWebSocketHandler.TRANSPORT_FAILURE);
-        assertTrue(rateLimiter.tryAcquire(state));
-        assertEquals(1.0, realtimeEventCount(meterRegistry, "transport_error"));
-        assertEquals(1.0, realtimeEventCount(meterRegistry, "disconnect"));
+        assertThat(graph.rateLimiter().tryAcquire(state)).isTrue();
+        assertThat(realtimeEventCount(graph.meters(), "transport_error")).isEqualTo(1);
+        assertThat(realtimeEventCount(graph.meters(), "disconnect")).isEqualTo(1);
+        assertThat(closed).singleElement().satisfies(event -> assertThat(event.state()).isSameAs(state));
     }
 
     @Test
     void transportErrorCleansUpWhenCloseThrowsAfterSessionCloses() throws Exception {
-        RealtimeProperties properties = new RealtimeProperties();
-        properties.setInboundRateLimitMessages(1);
-        properties.setInboundRateLimitWindowSeconds(60);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
-        SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
-        RealtimeMetrics metrics = new RealtimeMetrics(meterRegistry);
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        RealtimeWebSocketHandler handler = new RealtimeWebSocketHandler(
-            properties,
-            mock(RealtimeCodec.class),
-            mock(RealtimeAuthenticator.class),
-            mock(RealtimeTopicAuthorizer.class),
-            registry,
-            rateLimiter,
-            cleanup,
-            metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
-            new RealtimeUnauthenticatedConnectionLimiter(properties),
-            new PluginInboundBudget(Clock.systemUTC()),
-            mock(NetworkHub.class)
-        );
-        WebSocketSession session = session("transport-error-close-throws");
+        allowOneMessagePerMinute();
+        WebSocketSession session = RealtimeSockets.open("transport-error-close-throws");
         when(session.isOpen()).thenReturn(true, true, false);
-        doThrow(new java.io.IOException("stalled close")).when(session).close(RealtimeWebSocketHandler.TRANSPORT_FAILURE);
-        RealtimeConnectionState state = registry.register(session);
-        rateLimiter.tryAcquire(state);
+        doThrow(new IOException("stalled close")).when(session).close(RealtimeWebSocketHandler.TRANSPORT_FAILURE);
+        RealtimeConnectionState state = graph.registry().register(session);
+        graph.rateLimiter().tryAcquire(state);
 
         handler.handleTransportError(session, new IllegalStateException("broken transport"));
 
-        assertTrue(registry.get(session).isEmpty());
-        assertTrue(rateLimiter.tryAcquire(state));
-        assertEquals(1.0, realtimeEventCount(meterRegistry, "transport_error"));
-        assertEquals(1.0, realtimeEventCount(meterRegistry, "disconnect"));
+        assertThat(graph.registry().get(session)).isEmpty();
+        assertThat(graph.rateLimiter().tryAcquire(state)).isTrue();
+        assertThat(realtimeEventCount(graph.meters(), "transport_error")).isEqualTo(1);
+        assertThat(realtimeEventCount(graph.meters(), "disconnect")).isEqualTo(1);
     }
 
     @Test
     void frameAfterFatalCloseDoesNotReregisterSameSession() throws Exception {
-        RealtimeProperties properties = new RealtimeProperties();
-        properties.setEnabled(true);
-        properties.setInboundRateLimitMessages(1);
-        properties.setInboundRateLimitWindowSeconds(60);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
-        RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        RealtimeWebSocketHandler handler = new RealtimeWebSocketHandler(
-            properties,
-            new RealtimeCodec(properties, Clock.systemUTC()),
-            mock(RealtimeAuthenticator.class),
-            mock(RealtimeTopicAuthorizer.class),
-            registry,
-            rateLimiter,
-            cleanup,
-            metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
-            new RealtimeUnauthenticatedConnectionLimiter(properties),
-            new PluginInboundBudget(Clock.systemUTC()),
-            mock(NetworkHub.class)
-        );
-        WebSocketSession session = session("terminal-frame");
-        doThrow(new java.io.IOException("stalled close")).when(session).close(RealtimeWebSocketHandler.TRANSPORT_FAILURE);
-        RealtimeConnectionState state = registry.register(session);
-        state.authenticate(RealtimePrincipal.minecraft(server()));
+        WebSocketSession session = RealtimeSockets.open("terminal-frame");
+        doThrow(new IOException("stalled close")).when(session).close(RealtimeWebSocketHandler.TRANSPORT_FAILURE);
+        RealtimeConnectionState state = connectMember(session);
 
         handler.handleTransportError(session, new IllegalStateException("broken transport"));
-        handler.handleBinaryMessage(session, new BinaryMessage(RealtimeEnvelope.newBuilder()
-            .setProtocolVersion(1)
-            .setHeartbeat(Heartbeat.newBuilder().setSequence(13))
-            .build()
-            .toByteArray()));
+        handler.handleBinaryMessage(session, heartbeat());
 
-        assertSame(state, registry.get(session).orElseThrow());
-        assertTrue(state.isClosing());
-        assertTrue(registry.isTerminal(session));
+        assertThat(graph.registry().get(session)).containsSame(state);
+        assertThat(state.isClosing()).isTrue();
+        assertThat(graph.registry().isTerminal(session)).isTrue();
     }
 
     @Test
     void closeFailureLeavesOpenTerminalSessionManaged() throws Exception {
-        RealtimeProperties properties = new RealtimeProperties();
-        properties.setInboundRateLimitMessages(1);
-        properties.setInboundRateLimitWindowSeconds(60);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
-        RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        RealtimeSessionOperations sessionOperations = new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run));
-        WebSocketSession session = session("close-throws-open");
-        doThrow(new java.io.IOException("stalled close")).when(session).close(CloseStatus.SERVER_ERROR);
-        RealtimeConnectionState state = registry.register(session);
-        assertTrue(rateLimiter.tryAcquire(state));
+        allowOneMessagePerMinute();
+        WebSocketSession session = RealtimeSockets.open("close-throws-open");
+        doThrow(new IOException("stalled close")).when(session).close(CloseStatus.SERVER_ERROR);
+        RealtimeConnectionState state = graph.registry().register(session);
+        assertThat(graph.rateLimiter().tryAcquire(state)).isTrue();
 
-        assertFalse(sessionOperations.requestClose(session, state, CloseStatus.SERVER_ERROR, "transport_error"));
+        assertThat(graph.operations().requestClose(session, state, CloseStatus.SERVER_ERROR, "transport_error")).isFalse();
 
-        assertSame(state, registry.get(session).orElseThrow());
-        assertTrue(state.isClosing());
-        assertTrue(registry.isTerminal(session));
-        assertFalse(rateLimiter.tryAcquire(state));
+        assertThat(graph.registry().get(session)).containsSame(state);
+        assertThat(state.isClosing()).isTrue();
+        assertThat(graph.registry().isTerminal(session)).isTrue();
+        assertThat(graph.rateLimiter().tryAcquire(state)).isFalse();
     }
 
     @Test
     void closeFailureCleansUpWhenSessionIsClosedAfterFailure() throws Exception {
-        RealtimeProperties properties = new RealtimeProperties();
-        properties.setInboundRateLimitMessages(1);
-        properties.setInboundRateLimitWindowSeconds(60);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
-        RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        RealtimeSessionOperations sessionOperations = new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run));
-        WebSocketSession session = session("close-throws-closed");
+        allowOneMessagePerMinute();
+        WebSocketSession session = RealtimeSockets.open("close-throws-closed");
         when(session.isOpen()).thenReturn(true, false);
-        doThrow(new java.io.IOException("stalled close")).when(session).close(CloseStatus.SERVER_ERROR);
-        RealtimeConnectionState state = registry.register(session);
-        assertTrue(rateLimiter.tryAcquire(state));
+        doThrow(new IOException("stalled close")).when(session).close(CloseStatus.SERVER_ERROR);
+        RealtimeConnectionState state = graph.registry().register(session);
+        assertThat(graph.rateLimiter().tryAcquire(state)).isTrue();
 
-        assertTrue(sessionOperations.requestClose(session, state, CloseStatus.SERVER_ERROR, "transport_error"));
+        assertThat(graph.operations().requestClose(session, state, CloseStatus.SERVER_ERROR, "transport_error")).isTrue();
 
-        assertTrue(registry.get(session).isEmpty());
-        assertTrue(registry.isTerminal(session));
-        assertTrue(rateLimiter.tryAcquire(state));
+        assertThat(graph.registry().get(session)).isEmpty();
+        assertThat(graph.registry().isTerminal(session)).isTrue();
+        assertThat(graph.rateLimiter().tryAcquire(state)).isTrue();
     }
 
     @Test
     void clientHeartbeatOnlyUpdatesStateWithoutEcho() throws Exception {
-        RealtimeProperties properties = new RealtimeProperties();
-        properties.setEnabled(true);
-        properties.setInboundRateLimitMessages(10);
-        properties.setInboundRateLimitWindowSeconds(60);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
-        RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        RealtimeWebSocketHandler handler = new RealtimeWebSocketHandler(
-            properties,
-            new RealtimeCodec(properties, Clock.systemUTC()),
-            mock(RealtimeAuthenticator.class),
-            mock(RealtimeTopicAuthorizer.class),
-            registry,
-            rateLimiter,
-            cleanup,
-            metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
-            new RealtimeUnauthenticatedConnectionLimiter(properties),
-            new PluginInboundBudget(Clock.systemUTC()),
-            mock(NetworkHub.class)
-        );
-        WebSocketSession session = session("heartbeat");
-        RealtimeConnectionState state = registry.register(session);
-        state.authenticate(RealtimePrincipal.minecraft(server()));
-        RealtimeEnvelope envelope = RealtimeEnvelope.newBuilder()
-            .setProtocolVersion(1)
-            .setHeartbeat(Heartbeat.newBuilder().setSequence(12))
-            .build();
+        WebSocketSession session = RealtimeSockets.open("heartbeat");
+        RealtimeConnectionState state = connectMember(session);
+        clock.advance(Duration.ofSeconds(30));
 
-        handler.handleBinaryMessage(session, new BinaryMessage(envelope.toByteArray()));
+        handler.handleBinaryMessage(session, heartbeat());
 
-        verify(session, never()).sendMessage(org.mockito.ArgumentMatchers.any());
+        assertThat(state.getLastHeartbeat()).isEqualTo(clock.instant());
+        verify(session, never()).sendMessage(any());
+    }
+
+    @Test
+    void aClosedConnectionLeavesNoUsedUpBudgetBehind() throws Exception {
+        WebSocketSession session = RealtimeSockets.open("flooding");
+        RealtimeConnectionState state = connectMember(session);
+        for (int frame = 0; frame < MORE_FRAMES_THAN_A_MEMBER_MAY_SEND_AT_ONCE; frame++) {
+            handler.handleBinaryMessage(session, heartbeat());
+        }
+        assertThat(graph.pluginBudget().admit(state)).isNotEqualTo(PluginInboundBudget.Verdict.ADMIT);
+
+        handler.afterConnectionClosed(session, CloseStatus.NORMAL);
+
+        assertThat(graph.pluginBudget().admit(state)).isEqualTo(PluginInboundBudget.Verdict.ADMIT);
     }
 
     @Test
     void unauthenticatedSlotReleasedOnConnectionClose() {
-        RealtimeProperties properties = new RealtimeProperties();
         properties.setMaxUnauthenticatedConnections(1);
         properties.setMaxUnauthenticatedConnectionsPerIp(1);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
-        RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        RealtimeUnauthenticatedConnectionLimiter connectionLimiter = new RealtimeUnauthenticatedConnectionLimiter(properties);
-        RealtimeWebSocketHandler handler = new RealtimeWebSocketHandler(
-            properties,
-            mock(RealtimeCodec.class),
-            mock(RealtimeAuthenticator.class),
-            mock(RealtimeTopicAuthorizer.class),
-            registry,
-            rateLimiter,
-            cleanup,
-            metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
-            connectionLimiter,
-            new PluginInboundBudget(Clock.systemUTC()),
-            mock(NetworkHub.class)
-        );
-
-        connectionLimiter.tryAcquire("9.9.9.9");
-        assertEquals(Admission.REJECTED_PER_IP, connectionLimiter.tryAcquire("9.9.9.9"));
-
-        WebSocketSession session = session("slot-release");
+        graph.connectionLimiter().tryAcquire("9.9.9.9");
+        assertThat(graph.connectionLimiter().tryAcquire("9.9.9.9")).isEqualTo(Admission.REJECTED_PER_IP);
+        WebSocketSession session = RealtimeSockets.open("slot-release");
         session.getAttributes().put(RealtimeSessionAttributes.UNAUTHENTICATED_SLOT, new RealtimeUnauthenticatedSlot("9.9.9.9"));
-        registry.register(session);
+        graph.registry().register(session);
 
         handler.afterConnectionClosed(session, CloseStatus.NORMAL);
 
-        assertEquals(Admission.ADMITTED, connectionLimiter.tryAcquire("9.9.9.9"));
+        assertThat(graph.connectionLimiter().tryAcquire("9.9.9.9")).isEqualTo(Admission.ADMITTED);
     }
 
-    private Server server() {
-        Server server = TestServers.server("server", "admin@example.com");
-        server.setId("server-id");
-        return server;
+    @Test
+    void aWriteToAStoppedReaderGivesUpAfterTheSendTimeLimit() throws Exception {
+        Map<String, Object> userProperties = new HashMap<>();
+        Session socket = mock(Session.class);
+        when(socket.getUserProperties()).thenReturn(userProperties);
+        StandardWebSocketSession session = new StandardWebSocketSession(new HttpHeaders(), new HashMap<>(), null, null);
+        session.initializeNativeSession(socket);
+
+        handler.afterConnectionEstablished(session);
+
+        assertThat(userProperties).containsExactly(
+            Map.entry(Constants.BLOCKING_SEND_TIMEOUT_PROPERTY, DEFAULT_SEND_TIME_LIMIT_MILLIS));
     }
 
-    private WebSocketSession session(String id) {
-        WebSocketSession session = mock(WebSocketSession.class);
-        when(session.getId()).thenReturn(id);
-        when(session.isOpen()).thenReturn(true);
-        when(session.getAttributes()).thenReturn(new ConcurrentHashMap<>());
-        return session;
+    private void allowOneMessagePerMinute() {
+        properties.setInboundRateLimitMessages(1);
+        properties.setInboundRateLimitWindowSeconds(60);
+    }
+
+    private RealtimeConnectionState connectMember(WebSocketSession session) {
+        RealtimeConnectionState state = graph.registry().register(session);
+        state.authenticate(RealtimePrincipal.minecraft(TestServers.server("server", "admin@example.com"), "lobby-instance",
+            MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "k1", "lobby"), ServerRole.SERVER_ROLE_MEMBER, "lobby", "3.0.0"));
+        return state;
+    }
+
+    private static BinaryMessage heartbeat() {
+        return new BinaryMessage(RealtimeEnvelope.newBuilder()
+            .setProtocolVersion(1)
+            .setHeartbeat(Heartbeat.newBuilder().setSequence(12))
+            .build()
+            .toByteArray());
     }
 }

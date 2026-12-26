@@ -54,7 +54,7 @@ class RealtimeTopicPayloadValidatorTest {
     @Test
     void rejectsMismatchedOrNotYetEnabledTopicPayloadPairs() {
         assertFalse(validator.isValid(event(
-            Topic.TOPIC_MINECRAFT_STAT_WIPES,
+            Topic.TOPIC_NETWORK_MODERATION,
             RealtimeEnvelope.newBuilder().setStatWipePush(StatWipePushEvent.newBuilder().build()).build()
         )));
         assertFalse(validator.isValid(event(
@@ -81,6 +81,6 @@ class RealtimeTopicPayloadValidatorTest {
     }
 
     private RealtimeOutboundEvent event(Topic topic, RealtimeEnvelope envelope) {
-        return new RealtimeOutboundEvent("server-a", topic, envelope);
+        return new RealtimeOutboundEvent(topic, envelope);
     }
 }

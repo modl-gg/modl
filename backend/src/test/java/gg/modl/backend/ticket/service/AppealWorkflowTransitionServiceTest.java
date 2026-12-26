@@ -23,6 +23,7 @@ import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.dto.request.AddReplyRequest;
+import gg.modl.proto.modl.v1.PanelResource;
 import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.io.TempDir;
@@ -50,6 +51,7 @@ class AppealWorkflowTransitionServiceTest {
             assertEquals(1, stored.getReplies().size());
             assertEquals("Appeal status changed to Approved.", stored.getReplies().getFirst().getContent());
             verify(harness.notifications(), times(1)).notifyTicketClosed(eq(server), any());
+            verify(harness.realtime(), times(1)).invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, "APPEAL-1");
         }
     }
 
@@ -85,7 +87,7 @@ class AppealWorkflowTransitionServiceTest {
             harness.transitions().applyOutcomeForPunishment(server, "APPEAL-1", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin", null);
 
             assertEquals(0, harness.stored("APPEAL-1").getVersion());
-            verifyNoInteractions(harness.notifications());
+            verifyNoInteractions(harness.notifications(), harness.realtime());
         }
     }
 

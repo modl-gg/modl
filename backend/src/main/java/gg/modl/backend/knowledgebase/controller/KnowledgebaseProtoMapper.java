@@ -7,6 +7,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestam
 
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
+import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticleSummary;
 import gg.modl.proto.modl.v1.KnowledgebaseArticleResponse;
 import gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse;
 import gg.modl.proto.modl.v1.KnowledgebaseArticlesResponse;
@@ -65,15 +66,15 @@ public class KnowledgebaseProtoMapper {
         return builder.build();
     }
 
-    public KnowledgebaseSearchResponse toSearchResponse(List<KnowledgebaseArticle> articles) {
+    public KnowledgebaseSearchResponse toSearchResponse(List<KnowledgebaseArticleSummary> articles) {
         KnowledgebaseSearchResponse.Builder builder = KnowledgebaseSearchResponse.newBuilder();
-        addAll(articles, this::toArticleResponse, builder::addArticles);
+        addAll(articles, this::toPublicStub, builder::addResults);
         return builder.build();
     }
 
     public PanelKnowledgebaseCategoriesResponse toPanelCategoriesResponse(
         List<KnowledgebaseCategory> categories,
-        Function<KnowledgebaseCategory, List<KnowledgebaseArticle>> articlesForCategory
+        Function<KnowledgebaseCategory, List<KnowledgebaseArticleSummary>> articlesForCategory
     ) {
         PanelKnowledgebaseCategoriesResponse.Builder builder = PanelKnowledgebaseCategoriesResponse.newBuilder();
         addAll(categories,
@@ -84,7 +85,7 @@ public class KnowledgebaseProtoMapper {
 
     public PublicKnowledgebaseCategoriesResponse toPublicCategoriesResponse(
         List<KnowledgebaseCategory> categories,
-        Function<KnowledgebaseCategory, List<KnowledgebaseArticle>> articlesForCategory
+        Function<KnowledgebaseCategory, List<KnowledgebaseArticleSummary>> articlesForCategory
     ) {
         PublicKnowledgebaseCategoriesResponse.Builder builder = PublicKnowledgebaseCategoriesResponse.newBuilder();
         addAll(categories,
@@ -101,7 +102,7 @@ public class KnowledgebaseProtoMapper {
 
     private PanelKnowledgebaseCategoryWithArticlesResponse toPanelCategory(
         KnowledgebaseCategory category,
-        List<KnowledgebaseArticle> articles
+        List<KnowledgebaseArticleSummary> articles
     ) {
         PanelKnowledgebaseCategoryWithArticlesResponse.Builder builder =
             PanelKnowledgebaseCategoryWithArticlesResponse.newBuilder()
@@ -111,13 +112,13 @@ public class KnowledgebaseProtoMapper {
                 .setOrdinal(category.getOrdinal())
                 .setIsVisible(category.isVisible());
         setOptionalString(builder::setDescription, category.getDescription());
-        addAll(articles, this::toArticleResponse, builder::addArticles);
+        addAll(articles, this::toPanelStub, builder::addArticleStubs);
         return builder.build();
     }
 
     private PublicKnowledgebaseCategoryWithArticlesResponse toPublicCategory(
         KnowledgebaseCategory category,
-        List<KnowledgebaseArticle> articles
+        List<KnowledgebaseArticleSummary> articles
     ) {
         PublicKnowledgebaseCategoryWithArticlesResponse.Builder builder =
             PublicKnowledgebaseCategoryWithArticlesResponse.newBuilder()
@@ -126,16 +127,23 @@ public class KnowledgebaseProtoMapper {
                 .setSlug(nullToEmpty(category.getSlug()))
                 .setOrdinal(category.getOrdinal());
         setOptionalString(builder::setDescription, category.getDescription());
-        addAll(articles, this::toArticleStub, builder::addArticles);
+        addAll(articles, this::toPublicStub, builder::addArticles);
         return builder.build();
     }
 
-    private KnowledgebaseArticleStubResponse toArticleStub(KnowledgebaseArticle article) {
+    private KnowledgebaseArticleStubResponse toPanelStub(KnowledgebaseArticleSummary article) {
+        return toPublicStub(article).toBuilder()
+            .setCategoryId(article.categoryId())
+            .setIsVisible(article.visible())
+            .build();
+    }
+
+    private KnowledgebaseArticleStubResponse toPublicStub(KnowledgebaseArticleSummary article) {
         return KnowledgebaseArticleStubResponse.newBuilder()
-            .setId(nullToEmpty(article.getId()))
-            .setTitle(nullToEmpty(article.getTitle()))
-            .setSlug(nullToEmpty(article.getSlug()))
-            .setOrdinal(article.getOrdinal())
+            .setId(article.id())
+            .setTitle(article.title())
+            .setSlug(article.slug())
+            .setOrdinal(article.ordinal())
             .build();
     }
 }

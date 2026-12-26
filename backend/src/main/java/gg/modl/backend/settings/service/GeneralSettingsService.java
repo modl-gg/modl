@@ -15,6 +15,7 @@ import gg.modl.backend.settings.data.SupportedLanguages;
 import gg.modl.backend.storage.service.StoredMediaLinks;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -102,7 +103,7 @@ public class GeneralSettingsService {
     }
 
     private SettingsCodec<GeneralSettings> codec() {
-        return SettingsCodec.of(GeneralSettings.class, this::defaultGeneralSettings);
+        return SettingsCodec.withoutDefaults(GeneralSettings.class, this::defaultGeneralSettings);
     }
 
     private static String storedOrEmpty(@Nullable String value) {
@@ -117,20 +118,25 @@ public class GeneralSettingsService {
             .build();
     }
 
-    public VersionedSettings<GeneralSettings> patchGeneralSettings(
+    VersionedSettings<GeneralSettings> patchGeneralSettings(
         Server server,
         long expectedVersion,
-        GeneralSettings patch
+        GeneralSettings patch,
+        Consumer<SettingsWrite<GeneralSettings>> inTheSameUnit
     ) {
         requireIconUrlWithinLimit(patch.getHomepageIconUrl());
         requireIconUrlWithinLimit(patch.getPanelIconUrl());
         Optional<String> serverNameChange = requestedServerNameChange(server, patch.getServerDisplayName());
         Optional<String> publicUrlChange = requestedPublicUrlChange(patch.getPublicUrl());
         SavedIdentity saved = unitOfWork.write(() -> {
+            GeneralSettings before = getGeneralSettings(server);
             VersionedSettings<GeneralSettings> settings =
                 saveDocument(server, expectedVersion, patch, serverNameChange.isPresent() || publicUrlChange.isPresent());
             Server renamed = serverNameChange.map(instanceService::changeServerName).orElse(server);
             publicUrlChange.ifPresent(instanceService::changePublicUrl);
+            inTheSameUnit.accept(new SettingsWrite<>(before, new VersionedSettings<>(
+                withInstanceIdentity(renamed, settings.data()).toBuilder().publicUrl(publicUrlChange.orElse(before.getPublicUrl())).build(),
+                settings.version(), settings.updatedAt())));
             return new SavedIdentity(renamed, settings);
         });
         return withInstanceIdentity(saved.server(), saved.settings());

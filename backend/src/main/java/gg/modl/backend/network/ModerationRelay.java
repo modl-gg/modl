@@ -16,21 +16,26 @@ final class ModerationRelay {
     private final NetworkSessionRegistry registry;
     private final NetworkOutbound outbound;
     private final ModerationStateCache states;
+    private final Object delivery = new Object();
 
     void accept(NetworkSession core, ModerationStateEvent submitted) {
         ModerationStateEvent stamped = submitted.toBuilder()
             .setSourceInstanceId(core.instanceId())
             .setRetired(false)
             .build();
-        registry.whileRegistered(core.connectionId(), () -> states.put(core.connectionId(), core.coreIdentity(), stamped))
-            .flatMap(Function.identity())
-            .ifPresent(this::broadcast);
+        synchronized (delivery) {
+            registry.whileRegistered(core.connectionId(), () -> states.put(core.connectionId(), core.coreIdentity(), stamped))
+                .flatMap(Function.identity())
+                .ifPresent(this::broadcast);
+        }
     }
 
     void coreJoined(NetworkSession core) {
-        registry.whileRegistered(core.connectionId(),
-                () -> states.coreJoined(core.instanceId(), core.coreIdentity(), core.connectionId()))
-            .ifPresent(retired -> retired.forEach(this::broadcast));
+        synchronized (delivery) {
+            registry.whileRegistered(core.connectionId(),
+                    () -> states.coreJoined(core.instanceId(), core.coreIdentity(), core.connectionId()))
+                .ifPresent(retired -> retired.forEach(this::broadcast));
+        }
     }
 
     void coreClosed(String coreConnectionId) {
@@ -38,11 +43,15 @@ final class ModerationRelay {
     }
 
     void memberWelcomed(NetworkSession member) {
-        states.current().forEach(state -> deliver(List.of(member), state));
+        synchronized (delivery) {
+            states.current().forEach(state -> deliver(List.of(member), state));
+        }
     }
 
     void retireDue() {
-        states.retireDue().forEach(this::broadcast);
+        synchronized (delivery) {
+            states.retireDue().forEach(this::broadcast);
+        }
     }
 
     private void broadcast(CoreModeration state) {

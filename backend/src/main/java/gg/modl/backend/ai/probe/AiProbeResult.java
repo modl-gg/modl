@@ -10,7 +10,6 @@ public record AiProbeResult(
     @Nullable AiFailureKind failure,
     @Nullable OutputMode outputMode,
     Duration latency,
-    @Nullable Integer upstreamStatus,
     boolean recordedForEffectiveConnection
 ) {
 }

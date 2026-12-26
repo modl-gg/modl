@@ -1,9 +1,8 @@
 package gg.modl.backend.hostedimport.mapping;
 
+import gg.modl.backend.infrastructure.util.DigestUtils;
 import org.jspecify.annotations.Nullable;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Locale;
 
@@ -27,7 +26,7 @@ public final class ImportedIds {
 
     public String derive(IdKind kind, String scope, String sourceId) {
         String input = exportId + SEPARATOR + kind.name() + SEPARATOR + scope + SEPARATOR + sourceId;
-        byte[] hash = sha256().digest(input.getBytes(StandardCharsets.UTF_8));
+        byte[] hash = DigestUtils.sha256().digest(input.getBytes(StandardCharsets.UTF_8));
         return DERIVED_PREFIX + HexFormat.of().formatHex(hash).substring(0, DERIVED_HEX);
     }
 
@@ -42,20 +41,12 @@ public final class ImportedIds {
     }
 
     public static long hash64(String value) {
-        byte[] hash = sha256().digest(value.getBytes(StandardCharsets.UTF_8));
+        byte[] hash = DigestUtils.sha256().digest(value.getBytes(StandardCharsets.UTF_8));
         long result = 0;
         for (int i = 0; i < Long.BYTES; i++) {
             result = (result << 8) | (hash[i] & 0xff);
         }
         return result;
-    }
-
-    private static MessageDigest sha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is unavailable", e);
-        }
     }
 
     public enum IdKind {

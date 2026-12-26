@@ -38,23 +38,16 @@ public class RealtimeMetrics {
     public void recordTopicRefused(RealtimeConnectionState state, Topic topic, String phase) {
         incrementPhase(TOPIC_AUTH_FAILURE, phase);
         log.debug(
-            "Realtime topic refused connectionId={} serverId={} topic={} phase={}",
+            "Realtime topic refused connectionId={} topic={} phase={}",
             state.getConnectionId(),
-            state.getServerId(),
             topic,
             phase
         );
     }
 
-    public void recordInvalidTopic(RealtimeConnectionState state, Topic topic, String phase) {
+    public void recordInvalidTopics(RealtimeConnectionState state, int count, String phase) {
         incrementPhase(TOPIC_AUTH_FAILURE, phase);
-        log.warn(
-            "Realtime invalid topic requested connectionId={} serverId={} topic={} phase={}",
-            state.getConnectionId(),
-            state.getServerId(),
-            topic,
-            phase
-        );
+        log.debug("Realtime invalid topics requested connectionId={} count={} phase={}", state.getConnectionId(), count, phase);
     }
 
     public void recordReject(RealtimeConnectionState state, RealtimeRejectReason reason) {
@@ -67,10 +60,10 @@ public class RealtimeMetrics {
         dispatchOverflowing.set(false);
     }
 
-    public void recordDispatchOverflow(String serverId) {
+    public void recordDispatchOverflow() {
         increment("dispatch_overflow");
         if (dispatchOverflowing.compareAndSet(false, true)) {
-            log.warn("Realtime dispatch queue is full serverId={}; closing its connections so they reconnect and resync", serverId);
+            log.warn("Realtime dispatch queue is full; closing the subscribed connections so they reconnect and resync");
         }
     }
 
@@ -87,9 +80,8 @@ public class RealtimeMetrics {
     public void recordSendAttempt(RealtimeConnectionState state, RealtimeOutboundEvent event) {
         incrementTopic("send_attempt", event.topic().name());
         log.debug(
-            "Realtime send attempt connectionId={} serverId={} topic={}",
+            "Realtime send attempt connectionId={} topic={}",
             state.getConnectionId(),
-            event.serverId(),
             event.topic()
         );
     }
@@ -97,9 +89,8 @@ public class RealtimeMetrics {
     public void recordSendSuccess(RealtimeConnectionState state, RealtimeOutboundEvent event) {
         incrementTopic("send_success", event.topic().name());
         log.debug(
-            "Realtime send success connectionId={} serverId={} topic={}",
+            "Realtime send success connectionId={} topic={}",
             state.getConnectionId(),
-            event.serverId(),
             event.topic()
         );
     }
@@ -107,9 +98,8 @@ public class RealtimeMetrics {
     public void recordSendFailure(RealtimeConnectionState state, RealtimeOutboundEvent event, Throwable exception) {
         incrementTopic("send_failure", event.topic().name());
         log.warn(
-            "Realtime send failed connectionId={} serverId={} topic={}",
+            "Realtime send failed connectionId={} topic={}",
             state.getConnectionId(),
-            event.serverId(),
             event.topic(),
             exception
         );
@@ -118,8 +108,7 @@ public class RealtimeMetrics {
     public void recordInvalidOutboundPayload(RealtimeOutboundEvent event, Object payloadCase) {
         incrementTopic("invalid_outbound_payload", event.topic().name());
         log.warn(
-            "Realtime outbound event rejected due to invalid topic/payload combination serverId={} topic={} payloadCase={}",
-            event.serverId(),
+            "Realtime outbound event rejected due to invalid topic/payload combination topic={} payloadCase={}",
             event.topic(),
             payloadCase
         );
@@ -144,15 +133,15 @@ public class RealtimeMetrics {
         RealtimeTransportFailure failure = RealtimeTransportFailure.of(exception);
         incrementReason("transport_error", failure.getTag());
         switch (failure) {
-            case PEER_GONE -> log.info("Realtime websocket connection lost connectionId={} serverId={} cause={}",
-                state.getConnectionId(), state.getServerId(), describe(exception));
+            case PEER_GONE -> log.info("Realtime websocket connection lost connectionId={} cause={}",
+                state.getConnectionId(), describe(exception));
             case UNEXPECTED -> log.warn("Realtime websocket transport error connectionId={}", state.getConnectionId(), exception);
         }
     }
 
     public void recordTimeoutClose(RealtimeConnectionState state) {
         increment("timeout_close");
-        log.info("Realtime websocket heartbeat timed out connectionId={} serverId={}", state.getConnectionId(), state.getServerId());
+        log.info("Realtime websocket heartbeat timed out connectionId={}", state.getConnectionId());
     }
 
     public void recordReconnectClose(RealtimeConnectionState state, String reason) {

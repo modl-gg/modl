@@ -12,7 +12,6 @@ import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.ImportTally;
 import gg.modl.backend.migration.service.ImportUnits;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -50,8 +49,8 @@ record CollectionImport<T>(
         ArchiveManifest.CollectionRecord entry = record.get();
         try (VerifiedEntryStream stream = run.archive().open(entry.path(), entry.size(), entry.sha256())) {
             importLines(run, new NdjsonLines(stream));
-        } catch (IOException | UncheckedIOException e) {
-            throw new ImportFailure(ImportReason.ARCHIVE_MISSING, e);
+        } catch (IOException e) {
+            throw new ImportFailure(ImportReason.ARCHIVE_DAMAGED, e);
         }
     }
 

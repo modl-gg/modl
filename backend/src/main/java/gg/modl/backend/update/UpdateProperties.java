@@ -1,6 +1,7 @@
 package gg.modl.backend.update;
 
 import gg.modl.backend.instance.ProjectLinks;
+import gg.modl.update.ReleaseLayout;
 import java.net.URI;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -53,8 +54,8 @@ public record UpdateProperties(
         return URI.create(apiUrl);
     }
 
-    public String releasePage(String version) {
-        return baseUrl + "/tag/v" + version;
+    public ReleaseLayout releases() {
+        return new ReleaseLayout(baseUrl);
     }
 
     private static String withoutTrailingSlash(String url) {

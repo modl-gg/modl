@@ -50,7 +50,7 @@ public class AiProbeService {
     public AiProbeResult test(AiConnection connection) {
         Optional<CapabilityProbeGate.Entry> entry = probes.tryEnter();
         if (entry.isEmpty()) {
-            return new AiProbeResult(false, AiFailureKind.BUSY, null, Duration.ZERO, null, false);
+            return new AiProbeResult(false, AiFailureKind.BUSY, null, Duration.ZERO, false);
         }
         try (CapabilityProbeGate.Entry ignored = entry.get()) {
             return probe(connection, System.nanoTime());
@@ -70,8 +70,7 @@ public class AiProbeService {
             Optional<AiRequestShape.OutputMode> lower = failure.get() == AiFailureKind.INVALID_RESPONSE
                 ? connection.provider().rungBelow(outcome.shape().outputMode()) : Optional.empty();
             if (lower.isEmpty() || deadline.expired()) {
-                Integer status = outcome instanceof AiOutcome.Failed failed ? failed.failure().status() : null;
-                return new AiProbeResult(false, failure.get(), outcome.shape().outputMode(), elapsed(started), status, false);
+                return new AiProbeResult(false, failure.get(), outcome.shape().outputMode(), elapsed(started), false);
             }
             shape = outcome.shape().withOutputMode(lower.get());
         }
@@ -93,7 +92,7 @@ public class AiProbeService {
             connections.recordVerified(connection, shape, now, scopes.latest(connection.baseUrl()));
             runtime.reset();
         }
-        return new AiProbeResult(true, null, shape.outputMode(), elapsed(started), null, effective);
+        return new AiProbeResult(true, null, shape.outputMode(), elapsed(started), effective);
     }
 
     private static Duration elapsed(long started) {

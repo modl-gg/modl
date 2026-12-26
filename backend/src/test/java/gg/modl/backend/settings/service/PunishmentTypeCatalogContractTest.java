@@ -19,6 +19,7 @@ import gg.modl.backend.instance.ParallelCalls.Outcome;
 import gg.modl.backend.instance.ParallelCalls;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.player.service.MuteRuleChangePublisher;
+import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.settings.data.AppealForm;
 import gg.modl.backend.settings.data.AppealFormField;
 import gg.modl.backend.settings.data.AppealFormSection;
@@ -37,6 +38,7 @@ import org.jooq.Result;
 import org.junit.jupiter.api.io.TempDir;
 
 class PunishmentTypeCatalogContractTest {
+    private static final String ACTOR = "owner@example.com";
     private static final int FIRST_CUSTOM_ORDINAL = 18;
     private static final int FIRST_CUSTOM_ID = 20;
     private static final int CHAT_ABUSE = 6;
@@ -58,25 +60,13 @@ class PunishmentTypeCatalogContractTest {
     }
 
     @SqlContractTest
-    void resettingUnchangedDefaultsWritesNothing(DialectTarget target) {
-        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentTypeEditor editor = editor(kit, kit.catalog());
-            editor.seedDefaultTypes(kit.server());
-
-            editor.resetToDefaults(kit.server());
-
-            assertThat(versionOfTypes(kit)).isEqualTo(1);
-        }
-    }
-
-    @SqlContractTest
     void twoConcurrentCreatesGetDistinctOrdinalsAndIds(DialectTarget target) throws Exception {
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
             PunishmentTypeEditor editor = editor(kit, kit.catalog());
             editor.seedDefaultTypes(kit.server());
 
             List<Outcome<PunishmentType>> outcomes = ParallelCalls.run(2,
-                caller -> editor.createPunishmentType(kit.server(), custom("Custom " + caller)));
+                caller -> editor.createPunishmentType(kit.server(), ACTOR, custom("Custom " + caller)));
 
             assertThat(outcomes).allMatch(Outcome::succeeded);
             assertThat(outcomes.stream().map(outcome -> outcome.value().getOrdinal()).toList())
@@ -88,33 +78,16 @@ class PunishmentTypeCatalogContractTest {
     }
 
     @SqlContractTest
-    void resetTombstonesCustomTypesAndTheirNumbersAreNeverReused(DialectTarget target) {
-        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentTypeCatalog catalog = kit.catalog();
-            PunishmentTypeEditor editor = editor(kit, catalog);
-            assertThat(editor.createPunishmentType(kit.server(), custom("Griefing")).getOrdinal()).isEqualTo(FIRST_CUSTOM_ORDINAL);
-
-            editor.resetToDefaults(kit.server());
-            PunishmentType next = editor.createPunishmentType(kit.server(), custom("Spawn Killing"));
-
-            assertThat(next.getOrdinal()).isEqualTo(FIRST_CUSTOM_ORDINAL + 1);
-            assertThat(next.getId()).isEqualTo(FIRST_CUSTOM_ID + 1);
-            assertThat(catalog.snapshot().nameOf(FIRST_CUSTOM_ORDINAL)).isEqualTo("Griefing (deleted)");
-            assertThat(catalog.snapshot().find(FIRST_CUSTOM_ORDINAL)).isEmpty();
-        }
-    }
-
-    @SqlContractTest
     void deletingTheHighestTypeDoesNotFreeItsOrdinalOrId(DialectTarget target) {
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
             PunishmentTypeCatalog catalog = kit.catalog();
             PunishmentTypeEditor editor = editor(kit, catalog);
-            PunishmentType first = editor.createPunishmentType(kit.server(), custom("Griefing"));
+            PunishmentType first = editor.createPunishmentType(kit.server(), ACTOR, custom("Griefing"));
 
-            assertThat(editor.deletePunishmentType(kit.server(), first.getOrdinal())).isTrue();
-            PunishmentType second = editor.createPunishmentType(kit.server(), custom("Scamming"));
-            assertThat(editor.deletePunishmentType(kit.server(), second.getOrdinal())).isTrue();
-            PunishmentType third = editor.createPunishmentType(kit.server(), custom("Doxxing"));
+            assertThat(editor.deletePunishmentType(kit.server(), ACTOR, first.getOrdinal())).isTrue();
+            PunishmentType second = editor.createPunishmentType(kit.server(), ACTOR, custom("Scamming"));
+            assertThat(editor.deletePunishmentType(kit.server(), ACTOR, second.getOrdinal())).isTrue();
+            PunishmentType third = editor.createPunishmentType(kit.server(), ACTOR, custom("Doxxing"));
 
             assertThat(List.of(first.getOrdinal(), second.getOrdinal(), third.getOrdinal())).containsExactly(18, 19, 20);
             assertThat(List.of(first.getId(), second.getId(), third.getId())).containsExactly(20, 21, 22);
@@ -134,11 +107,11 @@ class PunishmentTypeCatalogContractTest {
             appealable.setAppealable(true);
             PunishmentType notAppealable = custom("Doxxing");
             notAppealable.setAppealable(false);
-            int appealableOrdinal = editor.createPunishmentType(kit.server(), appealable).getOrdinal();
-            int notAppealableOrdinal = editor.createPunishmentType(kit.server(), notAppealable).getOrdinal();
+            int appealableOrdinal = editor.createPunishmentType(kit.server(), ACTOR, appealable).getOrdinal();
+            int notAppealableOrdinal = editor.createPunishmentType(kit.server(), ACTOR, notAppealable).getOrdinal();
 
-            editor.deletePunishmentType(kit.server(), appealableOrdinal);
-            editor.deletePunishmentType(kit.server(), notAppealableOrdinal);
+            editor.deletePunishmentType(kit.server(), ACTOR, appealableOrdinal);
+            editor.deletePunishmentType(kit.server(), ACTOR, notAppealableOrdinal);
 
             assertThat(catalog.snapshot().isAppealable(appealableOrdinal)).isTrue();
             assertThat(catalog.snapshot().isAppealable(notAppealableOrdinal)).isFalse();
@@ -151,27 +124,10 @@ class PunishmentTypeCatalogContractTest {
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
             PunishmentType forged = custom("Forged").toBuilder().ordinal(2).id(2).build();
 
-            PunishmentType created = editor(kit, kit.catalog()).createPunishmentType(kit.server(), forged);
+            PunishmentType created = editor(kit, kit.catalog()).createPunishmentType(kit.server(), ACTOR, forged);
 
             assertThat(created.getOrdinal()).isEqualTo(FIRST_CUSTOM_ORDINAL);
             assertThat(created.getId()).isEqualTo(FIRST_CUSTOM_ID);
-        }
-    }
-
-    @SqlContractTest
-    void aDefaultRestoredByResetKeepsOneTombstoneWhenDeletedAgain(DialectTarget target) {
-        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
-            PunishmentTypeCatalog catalog = kit.catalog();
-            PunishmentTypeEditor editor = editor(kit, catalog);
-            editor.deletePunishmentType(kit.server(), CHAT_ABUSE);
-
-            editor.resetToDefaults(kit.server());
-            assertThat(catalog.snapshot().nameOf(CHAT_ABUSE)).isEqualTo("Chat Abuse");
-            editor.deletePunishmentType(kit.server(), CHAT_ABUSE);
-
-            assertThat(catalog.snapshot().nameOf(CHAT_ABUSE)).isEqualTo("Chat Abuse (deleted)");
-            assertThat(catalog.snapshot().deletedByOrdinal()).containsOnlyKeys(CHAT_ABUSE);
-            assertThat(storedList(kit, PunishmentTypeCatalog.DELETED_TYPES_SETTINGS_TYPE)).hasSize(1);
         }
     }
 
@@ -180,10 +136,10 @@ class PunishmentTypeCatalogContractTest {
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
             PunishmentTypeCatalog catalog = kit.catalog();
             PunishmentTypeEditor editor = editor(kit, catalog);
-            int ordinal = editor.createPunishmentType(kit.server(), custom("Griefing")).getOrdinal();
+            int ordinal = editor.createPunishmentType(kit.server(), ACTOR, custom("Griefing")).getOrdinal();
 
-            editor.updatePunishmentType(kit.server(), ordinal, custom("Vandalism"));
-            editor.deletePunishmentType(kit.server(), ordinal);
+            editor.updatePunishmentType(kit.server(), ACTOR, ordinal, custom("Vandalism"));
+            editor.deletePunishmentType(kit.server(), ACTOR, ordinal);
 
             assertThat(catalog.snapshot().nameOf(ordinal)).isEqualTo("Vandalism (deleted)");
         }
@@ -193,12 +149,12 @@ class PunishmentTypeCatalogContractTest {
     void deletingATypeLeavesItsPunishmentRowsUntouched(DialectTarget target) {
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
             PunishmentTypeEditor editor = editor(kit, kit.catalog());
-            int ordinal = editor.createPunishmentType(kit.server(), custom("Griefing")).getOrdinal();
+            int ordinal = editor.createPunishmentType(kit.server(), ACTOR, custom("Griefing")).getOrdinal();
             insertActiveBan(kit, "ban", ordinal, false);
             insertActiveBan(kit, "alt-ban", ordinal, true);
             Result<PunishmentsRecord> before = punishments(kit);
 
-            editor.deletePunishmentType(kit.server(), ordinal);
+            editor.deletePunishmentType(kit.server(), ACTOR, ordinal);
 
             Result<PunishmentsRecord> after = punishments(kit);
             assertThat(after).isEqualTo(before);
@@ -212,7 +168,7 @@ class PunishmentTypeCatalogContractTest {
             PunishmentTypeEditor editor = editor(kit, kit.catalog());
             editor.seedDefaultTypes(kit.server());
 
-            editor.deletePunishmentType(kit.server(), CHAT_ABUSE);
+            editor.deletePunishmentType(kit.server(), ACTOR, CHAT_ABUSE);
 
             assertThat(kit.stored(SettingsType.AI_MODERATION.id()))
                 .extractingByKey("aiPunishmentConfigs", InstanceOfAssertFactories.MAP)
@@ -228,7 +184,7 @@ class PunishmentTypeCatalogContractTest {
             doReturn(false).doCallRealMethod().when(repository)
                 .updateIfVersion(eq(PunishmentTypeCatalog.TYPES_SETTINGS_TYPE), anyLong(), anyString());
 
-            PunishmentType created = editor(kit, catalog(kit, repository)).createPunishmentType(kit.server(), custom("Griefing"));
+            PunishmentType created = editor(kit, catalog(kit, repository)).createPunishmentType(kit.server(), ACTOR, custom("Griefing"));
 
             assertThat(created.getOrdinal()).isEqualTo(FIRST_CUSTOM_ORDINAL);
             assertThat(kit.catalog().snapshot().types()).extracting(PunishmentType::getName).containsOnlyOnce("Griefing");
@@ -243,7 +199,7 @@ class PunishmentTypeCatalogContractTest {
             doReturn(false).when(repository)
                 .updateIfVersion(eq(PunishmentTypeCatalog.DELETED_TYPES_SETTINGS_TYPE), anyLong(), anyString());
 
-            assertThatThrownBy(() -> editor(kit, catalog(kit, repository)).deletePunishmentType(kit.server(), CHAT_ABUSE))
+            assertThatThrownBy(() -> editor(kit, catalog(kit, repository)).deletePunishmentType(kit.server(), ACTOR, CHAT_ABUSE))
                 .isInstanceOf(ConcurrentUpdateException.class);
 
             assertThat(kit.catalog().snapshot().find(CHAT_ABUSE)).isPresent();
@@ -266,7 +222,7 @@ class PunishmentTypeCatalogContractTest {
                 .build();
 
             PunishmentType created = editor(kit, kit.catalog())
-                .createPunishmentType(kit.server(), custom("Griefing").toBuilder().appealForm(form).build());
+                .createPunishmentType(kit.server(), ACTOR, custom("Griefing").toBuilder().appealForm(form).build());
 
             PunishmentType stored = kit.catalog().snapshot().find(created.getOrdinal()).orElseThrow();
             assertThat(stored.getAppealForm()).isEqualTo(form);
@@ -284,7 +240,8 @@ class PunishmentTypeCatalogContractTest {
             editor.seedDefaultTypes(kit.server());
 
             assertThat(catalog.snapshot().types()).isEqualTo(DefaultPunishmentTypes.getAll());
-            assertThatThrownBy(() -> editor.createPunishmentType(kit.server(), custom("Griefing"))).isInstanceOf(RuntimeException.class);
+            assertThatThrownBy(() -> editor.createPunishmentType(kit.server(), ACTOR, custom("Griefing")))
+                .isInstanceOf(UnreadableSettingsException.class).hasMessageContaining(PunishmentTypeCatalog.TYPES_SETTINGS_TYPE);
             assertThat(storedList(kit, PunishmentTypeCatalog.TYPES_SETTINGS_TYPE)).isEqualTo(unreadable);
             assertThat(versionOfTypes(kit)).isEqualTo(1);
         }
@@ -301,7 +258,7 @@ class PunishmentTypeCatalogContractTest {
             editor.seedDefaultTypes(kit.server());
 
             assertThat(catalog.snapshot().types()).isEqualTo(DefaultPunishmentTypes.getAll());
-            assertThatThrownBy(() -> editor.createPunishmentType(kit.server(), custom("Griefing")))
+            assertThatThrownBy(() -> editor.createPunishmentType(kit.server(), ACTOR, custom("Griefing")))
                 .isInstanceOf(UnreadableSettingsException.class);
             assertThat(kit.storedText(PunishmentTypeCatalog.TYPES_SETTINGS_TYPE)).isEqualTo(malformed);
             assertThat(versionOfTypes(kit)).isEqualTo(1);
@@ -309,12 +266,14 @@ class PunishmentTypeCatalogContractTest {
     }
 
     private static PunishmentType custom(String name) {
-        return PunishmentType.builder().name(name).category("Gameplay").build();
+        return PunishmentTypeEditorTest.withEveryLength(PunishmentType.builder().name(name).category("Gameplay").build());
     }
 
     private static PunishmentTypeEditor editor(InstanceTestKit kit, PunishmentTypeCatalog catalog) {
         return new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(),
-            new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class), mock(PanelActionAuditor.class), ReadyVoiceReports.INSTANCE), mock(MuteRuleChangePublisher.class));
+            new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class), mock(PanelActionAuditor.class),
+                ReadyVoiceReports.INSTANCE),
+            mock(MuteRuleChangePublisher.class), mock(PermissionService.class), mock(PanelActionAuditor.class));
     }
 
     private static PunishmentTypeCatalog catalog(InstanceTestKit kit, SettingsRepository repository) {

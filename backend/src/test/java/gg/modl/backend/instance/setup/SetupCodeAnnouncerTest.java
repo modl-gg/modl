@@ -102,7 +102,7 @@ class SetupCodeAnnouncerTest {
         assertThat(content.getValue())
             .startsWith("modl setup code: ABCD-EFGH")
             .contains("Open http://<this server's address>:8080/setup and enter the code.")
-            .contains("(server time). This file is deleted when setup is finished.")
+            .contains("(server time). This file is deleted when the code is used.")
             .contains("For a new code, restart the server.");
     }
 

@@ -115,6 +115,33 @@ class StorageFileRepositoryContractTest {
     }
 
     @SqlContractTest
+    void unattachedFilesFromBeforeTheGivenTimeAreLeftOut(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            storage.file("k/older", 1, NOW.minusMillis(1), NOW);
+            storage.file("k/newer", 1, NOW, NOW);
+
+            assertThat(storage.database().unitOfWork().write(() -> storage.files().findUnattachedExpired(NOW.plusSeconds(1), NOW, 10)))
+                .containsExactly("k/newer");
+        }
+    }
+
+    @SqlContractTest
+    void anExpiryIsSetOnAttachedFilesAndNeverMovesAnEarlierOne(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            storage.file("k/attached", 1);
+            storage.file("k/waiting", 1, NOW, NOW.plusSeconds(5));
+            storage.file("k/other", 1);
+
+            storage.files().expireUnattached(List.of("k/attached", "k/waiting", "k/missing"), NOW.plusSeconds(60));
+            storage.files().expireUnattached(List.of(), NOW);
+
+            assertThat(storage.unattachedExpiryOf("k/attached")).isEqualTo(NOW.plusSeconds(60));
+            assertThat(storage.unattachedExpiryOf("k/waiting")).isEqualTo(NOW.plusSeconds(5));
+            assertThat(storage.unattachedExpiryOf("k/other")).isNull();
+        }
+    }
+
+    @SqlContractTest
     void anAttachmentWaitsForTheSweepThatSelectedTheFileAndThenFindsItGone(DialectTarget target) throws Exception {
         try (StorageContractFixture storage = StorageContractFixture.start(target, directory);
              ExecutorService submitter = Executors.newSingleThreadExecutor()) {
@@ -123,7 +150,7 @@ class StorageFileRepositoryContractTest {
             AtomicReference<Future<Integer>> attachment = new AtomicReference<>();
 
             storage.database().unitOfWork().write(() -> {
-                List<String> expired = storage.files().findUnattachedExpired(NOW, 10);
+                List<String> expired = storage.files().findUnattachedExpired(NOW, Instant.EPOCH, 10);
                 attachment.set(submitter.submit(() -> {
                     started.countDown();
                     return storage.files().markAttached(List.of(KEY));
@@ -220,6 +247,6 @@ class StorageFileRepositoryContractTest {
     }
 
     private static List<String> findExpired(StorageContractFixture storage, int limit) {
-        return storage.database().unitOfWork().write(() -> storage.files().findUnattachedExpired(NOW, limit));
+        return storage.database().unitOfWork().write(() -> storage.files().findUnattachedExpired(NOW, Instant.EPOCH, limit));
     }
 }

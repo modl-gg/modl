@@ -27,7 +27,7 @@ final class UnansweredBackends {
 
     void pause(ObjectStorage storage, RuntimeException failure) {
         if (paused.asMap().putIfAbsent(storage, Boolean.TRUE) == null) {
-            log.warn("A file storage did not answer, so reads skip it for {} seconds: {}", PAUSE.toSeconds(), failure.toString());
+            log.warn("A file storage did not answer, so modl skips it for {} seconds: {}", PAUSE.toSeconds(), failure.toString());
         }
     }
 

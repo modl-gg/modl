@@ -2,6 +2,8 @@ package gg.modl.backend.transcription.job;
 
 import gg.modl.backend.ai.capability.UsageGuard;
 import gg.modl.backend.ai.capability.UsageRefusal;
+import gg.modl.backend.ai.capability.UsageUnit;
+import gg.modl.backend.ai.model.AiCallFailure;
 import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.protocol.AiCallFailedException;
@@ -13,7 +15,6 @@ import gg.modl.backend.transcription.audio.AudioFormatException;
 import gg.modl.backend.transcription.audio.SpeechRequest;
 import gg.modl.backend.transcription.audio.TranscriptionAudioPreparer;
 import gg.modl.backend.transcription.protocol.TranscriptSegments;
-import gg.modl.backend.transcription.protocol.TranscriptSegments.Segment;
 import gg.modl.backend.transcription.protocol.TranscriptionAudio;
 import gg.modl.backend.transcription.protocol.TranscriptionClients;
 import gg.modl.backend.transcription.protocol.TranscriptionRequest;
@@ -26,6 +27,7 @@ import gg.modl.backend.transcription.transcript.VoiceTranscript;
 import gg.modl.backend.transcription.transcript.VoiceTranscriptRepository;
 import gg.modl.backend.transcription.usage.TranscriptionUsage;
 import gg.modl.backend.voice.data.VoiceClip;
+import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
 import gg.modl.backend.voice.service.VoiceArchives;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
@@ -41,10 +43,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -69,13 +71,9 @@ public class TranscriptionJobRunner {
     static final String INTERRUPTED = "INTERRUPTED";
     static final String ATTEMPTS_EXHAUSTED = "ATTEMPTS_EXHAUSTED";
     static final String ARCHIVE_REPLACED = "ARCHIVE_REPLACED";
+    static final String TARGET_PENDING = "TARGET_PENDING";
     static final String DECODER_BUSY = "DECODER_BUSY";
     static final String DECODE_TIMEOUT = "DECODE_TIMEOUT";
-    private static final Set<AiFailureKind> RETRIED = Set.copyOf(EnumSet.of(AiFailureKind.RATE_LIMITED, AiFailureKind.CONNECT,
-        AiFailureKind.TLS, AiFailureKind.TIMEOUT, AiFailureKind.PROVIDER_ERROR, AiFailureKind.INVALID_RESPONSE, AiFailureKind.BUSY,
-        AiFailureKind.REDIRECT));
-    private static final Set<AiFailureKind> CONFIGURATION = Set.copyOf(EnumSet.of(AiFailureKind.AUTH, AiFailureKind.PERMISSION,
-        AiFailureKind.QUOTA, AiFailureKind.MODEL_NOT_FOUND, AiFailureKind.BLOCKED_ADDRESS));
 
     private final VoiceClipRepository clips;
     private final ObjectStorage storage;
@@ -119,6 +117,10 @@ public class TranscriptionJobRunner {
             settle(job, settlement(TranscriptionJobStatus.SKIPPED, CLIP_UNAVAILABLE, null, 0));
             return;
         }
+        if (awaitsTarget(job)) {
+            retry(job, false, TARGET_PENDING, RETRY_BACKOFF);
+            return;
+        }
         Optional<ScannedArchive> archive = read(job, clip.get(), key.get());
         if (archive.isEmpty()) {
             return;
@@ -135,81 +137,84 @@ public class TranscriptionJobRunner {
             skip(job, key.get(), NO_SPEECH, connection);
             return;
         }
-        List<SpeechRequest> requests;
+        Optional<SpeechRequest> prepared;
         try {
             ArchiveEntry entry = scanned.scan().track(job.trackIndex());
-            requests = SpeechTranscripts.requests(connection.provider(), scanned.data(), entry.dataOffset(), entry.size(),
-                manifest.getVoicePlugin().getKind(), spans);
+            prepared = SpeechTranscripts.request(scanned.data(), entry.dataOffset(), entry.size(), manifest.getVoicePlugin().getKind(),
+                spans);
         } catch (AudioFormatException e) {
             skip(job, key.get(), AUDIO_INVALID, connection);
             return;
         }
-        long submittedMs = requests.stream().mapToLong(SpeechRequest::durationMs).sum();
-        if (requests.isEmpty()) {
+        if (prepared.isEmpty()) {
             skip(job, key.get(), NO_SPEECH, connection);
             return;
         }
+        SpeechRequest request = prepared.get();
         long clipLimitMs = settings.settings().effectiveLimits().maxMinutesPerClip() * 60_000L;
         long alreadySubmitted = unitOfWork.read(() -> jobs.submittedForClip(job.clipId()));
-        if (alreadySubmitted + submittedMs > clipLimitMs) {
+        if (alreadySubmitted + request.durationMs() > clipLimitMs) {
             skip(job, key.get(), CLIP_LIMIT, connection);
             return;
         }
-        List<Long> requestMs = requests.stream().map(SpeechRequest::durationMs).toList();
-        if (usage.exceedsLimits(job.lane(), connection.provider(), requestMs)) {
+        if (usage.exceedsLimits(job.lane(), connection.provider(), request.durationMs())) {
             skip(job, key.get(), USAGE_LIMIT, connection);
             return;
         }
         List<String> hints = hintSource.hints(connection, manifest.getTracksList().stream().map(VoiceTrack::getSpeakerName).toList(),
             manifest.getServerName());
-        UsageGuard.Admission admission = usage.admit(job.lane(), connection.provider(), requestMs);
+        UsageGuard.Admission admission = usage.admit(job.lane(), connection.provider(), request.durationMs());
         Optional<UsageGuard.Admitted> granted = admission.granted();
         if (granted.isEmpty()) {
             refused(job, admission);
             return;
         }
         try (UsageGuard.Admitted admitted = granted.get()) {
-            transcribe(job, connection, scanned, track, spans, requests, hints, submittedMs, admitted);
+            transcribe(job, connection, scanned, track, spans, request, hints, admitted);
         }
     }
 
+    private boolean awaitsTarget(TranscriptionJob job) {
+        if (job.fullTrack()) {
+            return false;
+        }
+        return unitOfWork.read(() -> {
+            Set<Integer> targets = TranscriptionJobs.targetsOf(clips.speakers(job.clipId())).stream()
+                .map(VoiceClipSpeaker::trackIndex)
+                .collect(Collectors.toSet());
+            return !targets.contains(job.trackIndex()) && jobs.findByClip(job.clipId()).stream()
+                .anyMatch(other -> targets.contains(other.trackIndex()) && !other.status().settled());
+        });
+    }
+
     private void transcribe(TranscriptionJob job, TranscriptionConnection connection, ScannedArchive scanned, VoiceTrack track,
-                            List<TimeSpan> spans, List<SpeechRequest> requests, List<String> hints, long submittedMs,
-                            UsageGuard.Admitted admitted) {
+                            List<TimeSpan> spans, SpeechRequest request, List<String> hints, UsageGuard.Admitted admitted) {
         TranscriptionProviderDefinition provider = connection.provider();
-        List<Segment> segments = new ArrayList<>();
-        String language = null;
-        long sentMs = 0;
+        long submittedMs = request.durationMs();
+        UsageUnit.AudioSeconds charge = TranscriptionUsage.requestCharge(provider, submittedMs);
+        TranscriptSegments answer;
         try {
-            for (int part = 0; part < requests.size(); part++) {
-                SpeechRequest request = requests.get(part);
-                if (!renewed(job)) {
-                    return;
-                }
-                TranscriptionAudio audio = preparer.prepare(provider, request.oggOpus(), request.durationMs(),
-                    "voice-" + job.trackIndex() + "-" + part);
-                if (!automatic.allows(job.requestedBy())) {
-                    admitted.released();
-                    settleFrom(job, scanned.key(), settlement(TranscriptionJobStatus.SKIPPED, TranscriptionJob.TRANSCRIPTION_OFF,
-                        connection, sentMs));
-                    return;
-                }
-                TranscriptSegments result = clients.forProtocol(provider.protocol())
-                    .transcribe(connection, new TranscriptionRequest(audio, hints), AiDeadline.after(TranscriptionTimeouts.RESPONSE));
-                admitted.spent(TranscriptionUsage.requestCharge(provider, request.durationMs()));
-                sentMs += request.durationMs();
-                segments.addAll(SpeechTranscripts.onClipTimeline(result, request.offsets()));
-                language = language == null ? result.language() : language;
+            if (!renewed(job)) {
+                return;
             }
+            TranscriptionAudio audio = preparer.prepare(provider, request.oggOpus(), submittedMs, "voice-" + job.trackIndex());
+            if (!automatic.allows(job.requestedBy())) {
+                admitted.released();
+                skip(job, scanned.key(), TranscriptionJob.TRANSCRIPTION_OFF, connection);
+                return;
+            }
+            answer = clients.forProtocol(provider.protocol())
+                .transcribe(connection, new TranscriptionRequest(audio, hints), AiDeadline.after(TranscriptionTimeouts.RESPONSE));
         } catch (AiCallFailedException e) {
-            failed(job, scanned.key(), admitted, e.failure().kind(), sentMs);
+            failed(job, scanned.key(), admitted, e.failure(), charge, submittedMs);
             return;
         } catch (AudioDecodeException e) {
-            decodeFailed(job, scanned.key(), admitted, e.kind(), connection, sentMs);
+            decodeFailed(job, scanned.key(), admitted, e.kind(), connection);
             return;
         }
+        admitted.spent(charge);
         boolean target = track.getRole() == VoiceTrackRole.VOICE_TRACK_ROLE_TARGET;
-        SpeechTranscript transcribed = SpeechTranscripts.of(connection, segments, spans, hints, language);
+        SpeechTranscript transcribed = SpeechTranscripts.of(connection, answer, request.offsets(), spans, hints);
         List<TranscriptLine> lines = transcribed.lines();
         VoiceTranscript transcript = transcribed.onClip(job.clipId(), job.trackIndex(), target || job.fullTrack(), clock.instant());
         List<TranscriptionJob> followUps = target ? contextJobs(job, scanned.scan().manifest(), lines) : List.of();
@@ -226,7 +231,7 @@ public class TranscriptionJobRunner {
             connection.provider().id(), connection.model(), null, submittedMs);
         return unitOfWork.write(() -> {
             Instant now = clock.instant();
-            if (requeuedForNewArchive(job, archiveKey, submittedMs, now) || !finish(job, done, !transcript.lines().isEmpty(), now)) {
+            if (requeuedForNewArchive(job, archiveKey, submittedMs, now) || !finish(job, done, Optional.of(transcript), now)) {
                 return false;
             }
             transcripts.save(transcript);
@@ -244,12 +249,32 @@ public class TranscriptionJobRunner {
         return true;
     }
 
-    private boolean finish(TranscriptionJob job, TranscriptionJobRepository.Settlement settlement, boolean producedLines, Instant now) {
-        boolean finished = jobs.finish(job.id(), job.attempts(), settlement, now);
-        if (finished) {
+    private boolean finish(TranscriptionJob job, TranscriptionJobRepository.Settlement settlement, Optional<VoiceTranscript> transcript,
+                           Instant now) {
+        if (!jobs.finish(job.id(), job.attempts(), settlement, now)) {
+            return false;
+        }
+        boolean requeued = jobs.findById(job.id())
+            .filter(stored -> asksForMore(stored, job, settlement, transcript))
+            .map(stored -> jobs.requeue(stored.id(), stored.requestedBy(), stored.requestedById(), stored.fullTrack(), now))
+            .orElse(false);
+        if (transcript.isPresent() || !requeued) {
+            boolean producedLines = transcript.filter(saved -> !saved.lines().isEmpty()).isPresent();
             unitOfWork.afterCommit(() -> events.publishEvent(new ClipTranscribed(job.clipId(), job.trackIndex(), producedLines)));
         }
-        return finished;
+        return true;
+    }
+
+    private static boolean asksForMore(TranscriptionJob stored, TranscriptionJob ran, TranscriptionJobRepository.Settlement settlement,
+                                       Optional<VoiceTranscript> transcript) {
+        if (stored.requestedBy().automatic()) {
+            return false;
+        }
+        if (transcript.isPresent()) {
+            return stored.fullTrack() && !transcript.get().fullTrack();
+        }
+        return settlement.status() == TranscriptionJobStatus.SKIPPED && ((stored.fullTrack() && !ran.fullTrack())
+            || (TranscriptionJob.TRANSCRIPTION_OFF.equals(settlement.errorCode()) && ran.requestedBy().automatic()));
     }
 
     private List<TranscriptionJob> contextJobs(TranscriptionJob job, VoiceClipManifest manifest, List<TranscriptLine> lines) {
@@ -259,7 +284,7 @@ public class TranscriptionJobRunner {
         Instant now = clock.instant();
         List<TranscriptionJob> followUps = new ArrayList<>();
         for (int index = 0; index < manifest.getTracksCount(); index++) {
-            if (index != job.trackIndex()) {
+            if (manifest.getTracks(index).getRole() != VoiceTrackRole.VOICE_TRACK_ROLE_TARGET) {
                 followUps.add(TranscriptionJobs.queued(EntityIds.next(), job.clipId(), index, job.lane(), job.requestedBy(),
                     job.requestedById(), false, now));
             }
@@ -314,32 +339,30 @@ public class TranscriptionJobRunner {
         retry(job, false, refusal == null ? AiFailureKind.BUSY.name() : refusal.name(), admission.paused() ? PAUSED_BACKOFF : RETRY_BACKOFF);
     }
 
-    private void failed(TranscriptionJob job, String archiveKey, UsageGuard.Admitted admitted, AiFailureKind kind, long sentMs) {
-        boolean paused = admitted.failed(kind);
+    private void failed(TranscriptionJob job, String archiveKey, UsageGuard.Admitted admitted, AiCallFailure failure,
+                        UsageUnit.AudioSeconds charge, long submittedMs) {
+        AiFailureKind kind = failure.kind();
+        boolean paused = admitted.failed(kind, charge);
         log.info("Transcription of voice clip {} track {} failed: kind {}", job.clipId(), job.trackIndex(), kind);
-        if (CONFIGURATION.contains(kind)) {
+        if (TranscriptionRetryPolicy.needsTheOwner(kind)) {
             pause.paused(TranscriptionPauseNotice.CONFIGURATION);
-            retry(job, false, kind.name(), PAUSED_BACKOFF, sentMs);
-            return;
-        }
-        if (paused) {
+        } else if (paused) {
             pause.paused(TranscriptionPauseNotice.PROVIDER_FAILING);
         }
-        if (RETRIED.contains(kind)) {
-            retry(job, true, kind.name(), paused ? PAUSED_BACKOFF : RETRY_BACKOFF.multipliedBy(Math.max(1, job.attempts())), sentMs);
-            return;
-        }
-        settleFrom(job, archiveKey, settlement(TranscriptionJobStatus.FAILED, kind.name(), null, sentMs));
+        long spentMs = kind.answered() ? submittedMs : 0;
+        TranscriptionRetryPolicy.retry(failure, job, clock.instant()).ifPresentOrElse(
+            retry -> retry(job, retry.countAttempt(), kind.name(), retry.delay(), spentMs),
+            () -> settleFrom(job, archiveKey, settlement(TranscriptionJobStatus.FAILED, kind.name(), null, spentMs)));
     }
 
     private void decodeFailed(TranscriptionJob job, String archiveKey, UsageGuard.Admitted admitted, AiFailureKind kind,
-                              TranscriptionConnection connection, long sentMs) {
+                              TranscriptionConnection connection) {
         admitted.released();
         log.info("Audio of voice clip {} track {} could not be prepared for transcription: kind {}", job.clipId(), job.trackIndex(), kind);
         switch (kind) {
-            case BUSY -> retry(job, false, DECODER_BUSY, RETRY_BACKOFF, sentMs);
-            case TIMEOUT -> retry(job, true, DECODE_TIMEOUT, RETRY_BACKOFF, sentMs);
-            default -> settleFrom(job, archiveKey, settlement(TranscriptionJobStatus.FAILED, AUDIO_INVALID, connection, sentMs));
+            case BUSY -> retry(job, false, DECODER_BUSY, RETRY_BACKOFF);
+            case TIMEOUT -> retry(job, true, DECODE_TIMEOUT, RETRY_BACKOFF);
+            default -> settleFrom(job, archiveKey, settlement(TranscriptionJobStatus.FAILED, AUDIO_INVALID, connection, 0));
         }
     }
 
@@ -379,13 +402,16 @@ public class TranscriptionJobRunner {
     private void settleFrom(TranscriptionJob job, String archiveKey, TranscriptionJobRepository.Settlement settlement) {
         Instant now = clock.instant();
         boolean settled = unitOfWork.write(() -> !requeuedForNewArchive(job, archiveKey, settlement.newlySubmittedMs(), now)
-            && finish(job, settlement, false, now));
+            && finish(job, settlement, Optional.empty(), now));
         logUnsettled(job, settled);
     }
 
     private void settle(TranscriptionJob job, TranscriptionJobRepository.Settlement settlement) {
         Instant now = clock.instant();
-        boolean settled = unitOfWork.write(() -> finish(job, settlement, false, now));
+        boolean settled = unitOfWork.write(() -> {
+            clips.lockById(job.clipId());
+            return finish(job, settlement, Optional.empty(), now);
+        });
         logUnsettled(job, settled);
     }
 

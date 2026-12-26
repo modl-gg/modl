@@ -20,16 +20,6 @@ public record PunishmentTypeLookup(Map<Integer, PunishmentType> liveByOrdinal, I
             ordinal -> live.containsKey(ordinal) ? live.get(ordinal).isAppealable() : service.isAppealable(server, ordinal));
     }
 
-    static PunishmentTypeLookup ofLiveTypes(Map<Integer, PunishmentType> liveByOrdinal) {
-        return new PunishmentTypeLookup(liveByOrdinal, ordinal -> {
-            PunishmentType type = liveByOrdinal.get(ordinal);
-            return type != null && type.getName() != null ? type.getName() : UNKNOWN_NAME;
-        }, ordinal -> {
-            PunishmentType type = liveByOrdinal.get(ordinal);
-            return type != null && type.isAppealable();
-        });
-    }
-
     @Nullable
     PunishmentType live(int ordinal) {
         return liveByOrdinal.get(ordinal);

@@ -3,9 +3,11 @@ package gg.modl.backend.hostedimport.job;
 import static gg.modl.backend.database.jooq.Tables.TICKET_MEDIA;
 
 import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.hostedimport.archive.ArchiveDocument;
 import gg.modl.backend.hostedimport.mapping.ArchiveCollection;
 import gg.modl.backend.hostedimport.mapping.ImportedIds.IdKind;
+import gg.modl.backend.hostedimport.mapping.ImportedReplay;
+import gg.modl.backend.hostedimport.mapping.LinkedAccountsMapper;
+import gg.modl.backend.hostedimport.mapping.LinkedAccountsMapper.LinkedAccounts;
 import gg.modl.backend.hostedimport.mapping.LogMapper.PendingAudit;
 import gg.modl.backend.hostedimport.mapping.LogMapper.PendingPlayerLog;
 import gg.modl.backend.hostedimport.mapping.LogMapper;
@@ -28,15 +30,14 @@ import gg.modl.backend.log.repository.ImportedAuditEntry;
 import gg.modl.backend.log.repository.ImportedLogRepository;
 import gg.modl.backend.log.repository.ImportedLogTable;
 import gg.modl.backend.media.MediaKind;
-import gg.modl.backend.player.data.PlayerDataKeys;
 import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.repository.ImportedAddressRetention;
 import gg.modl.backend.player.repository.PlayerImportRepository;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.SnapshotImportResult;
 import gg.modl.backend.player.service.ImportedPunishmentEnforcement;
-import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayRepository;
+import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketMedia;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
@@ -48,9 +49,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -69,6 +68,7 @@ public class RecordSteps {
     private final TicketAccessKeys accessKeys;
     private final ReplayRepository replays;
     private final ImportedReplayFiles replayFiles;
+    private final StorageDeletionService storageDeletion;
     private final ChatLogRepository chatLogs;
     private final CommandLogRepository commandLogs;
     private final ImportedLogRepository importedLogs;
@@ -134,38 +134,26 @@ public class RecordSteps {
     }
 
     private void links(PhaseRun run) {
-        CollectionImport.<PlayerLinks>of(ArchiveCollection.PLAYERS, ImportSubject.LINKS)
-            .mapper((document, line) -> links(document))
-            .rowsOf(links -> 1 + links.linked().size())
+        LinkedAccountsMapper mapper = new LinkedAccountsMapper(run.context().issues());
+        CollectionImport.<LinkedAccounts>of(ArchiveCollection.PLAYERS, ImportSubject.LINKS)
+            .mapper((document, line) -> mapper.map(document))
+            .rowsOf(links -> 1 + links.linkedUuids().size())
             .write(batch -> writeLinks(run, batch))
             .build()
             .run(run);
     }
 
-    private static Optional<PlayerLinks> links(ArchiveDocument document) {
-        UUID uuid = document.uuid("minecraftUuid");
-        if (uuid == null) {
-            return Optional.empty();
-        }
-        Set<String> linked = new LinkedHashSet<>();
-        document.document("data").ifPresent(data -> data.list(PlayerDataKeys.LINKED_ACCOUNTS).stream()
-            .map(ArchiveDocument::uuidOf)
-            .filter(other -> other != null && !other.equals(uuid))
-            .forEach(other -> linked.add(other.toString())));
-        return linked.isEmpty() ? Optional.empty() : Optional.of(new PlayerLinks(uuid.toString(), List.copyOf(linked)));
-    }
-
-    private void writeLinks(PhaseRun run, List<PlayerLinks> batch) {
+    private void writeLinks(PhaseRun run, List<LinkedAccounts> batch) {
         Set<String> uuids = new LinkedHashSet<>();
         batch.forEach(links -> {
-            uuids.add(links.uuid());
-            uuids.addAll(links.linked());
+            uuids.add(links.playerUuid());
+            uuids.addAll(links.linkedUuids());
         });
         Map<String, String> ids = storedIds.byUuid(uuids);
-        for (PlayerLinks links : batch) {
-            String id = ids.get(links.uuid());
+        for (LinkedAccounts links : batch) {
+            String id = ids.get(links.playerUuid());
             List<String> linkedIds = new ArrayList<>();
-            for (String linked : links.linked()) {
+            for (String linked : links.linkedUuids()) {
                 String linkedId = ids.get(linked);
                 if (linkedId == null) {
                     run.issues().report(IssueCode.REFERENCE_DANGLING, linked);
@@ -226,12 +214,23 @@ public class RecordSteps {
     }
 
     private void replays(PhaseRun run) {
-        ReplayMapper mapper = new ReplayMapper(run.context(), replayFile -> replayFiles.check(run.server(), replayFile));
-        CollectionImport.<ReplayDocument>of(ArchiveCollection.REPLAYS, ImportSubject.REPLAYS)
+        ReplayMapper mapper = new ReplayMapper(run.context(), replayFiles::check);
+        CollectionImport.<ImportedReplay>of(ArchiveCollection.REPLAYS, ImportSubject.REPLAYS)
             .mapper((document, line) -> mapper.map(document))
-            .write(batch -> batch.forEach(replays::insert))
+            .write(batch -> writeReplays(run, batch))
             .build()
             .run(run);
+    }
+
+    private void writeReplays(PhaseRun run, List<ImportedReplay> batch) {
+        List<String> refusedKeys = new ArrayList<>();
+        for (ImportedReplay item : batch) {
+            switch (item) {
+                case ImportedReplay.Stored stored -> replays.insert(stored.replay());
+                case ImportedReplay.RefusedFile refused -> refusedKeys.add(refused.storageKey());
+            }
+        }
+        storageDeletion.deleteWithUnit(run.server(), refusedKeys);
     }
 
     private void chatLogs(PhaseRun run) {
@@ -302,9 +301,6 @@ public class RecordSteps {
 
     private static LogMapper logMapper(PhaseRun run) {
         return new LogMapper(run.context(), run.choices().retention().chatLogDays(), run.choices().retention().auditLogDays());
-    }
-
-    private record PlayerLinks(String uuid, List<String> linked) {
     }
 
     private record StoredLog(long id, String playerId, PendingPlayerLog source) {

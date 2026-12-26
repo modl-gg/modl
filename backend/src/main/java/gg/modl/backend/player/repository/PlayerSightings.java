@@ -21,25 +21,27 @@ import org.jspecify.annotations.Nullable;
 
 final class PlayerSightings {
     private final DSLContext dsl;
+    private final PlayerHeaders headers;
     private final Upserts upserts;
     private final PlayerWriter writer;
 
     PlayerSightings(DSLContext dsl, Upserts upserts, PlayerWriter writer) {
         this.dsl = dsl;
+        this.headers = new PlayerHeaders(dsl);
         this.upserts = upserts;
         this.writer = writer;
     }
 
     LoginRecord recordLogin(LoginUpdate update) {
         String username = PlayerColumns.storedUsername(update.username());
-        Optional<PlayersRecord> existing = findHeader(update.minecraftUuid());
+        Optional<PlayersRecord> existing = headers.byUuid(update.minecraftUuid());
         if (existing.isEmpty()) {
             String id = EntityIds.next();
             if (writer.insertHeader(firstSighting(id, username, update))) {
                 writer.adoptUsername(id, username, update.loggedInAt());
                 return withAddress(id, true, update);
             }
-            existing = findHeader(update.minecraftUuid());
+            existing = headers.byUuid(update.minecraftUuid());
         }
         PlayersRecord player = existing
             .orElseThrow(() -> new ConcurrentUpdateException("The player was created by a login that is not visible yet"));
@@ -136,9 +138,5 @@ final class PlayerSightings {
         if (value != null) {
             changes.put(field, value);
         }
-    }
-
-    private Optional<PlayersRecord> findHeader(String uuid) {
-        return dsl.selectFrom(PLAYERS).where(PLAYERS.MINECRAFT_UUID.eq(PlayerColumns.uuid(uuid))).fetchOptional();
     }
 }

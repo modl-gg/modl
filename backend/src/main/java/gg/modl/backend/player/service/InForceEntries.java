@@ -11,25 +11,16 @@ final class InForceEntries {
 
     static SyncInForceView of(String minecraftUuid, String username, List<Delivered> delivered) {
         SimplePunishmentView ban = null;
-        SimplePunishmentView chatMute = null;
-        SimplePunishmentView voiceMute = null;
         List<SimplePunishmentView> mutes = new ArrayList<>();
         for (Delivered entry : delivered) {
             if (entry.enforced().holds(EnforcementSlot.BAN)) {
                 ban = entry.view();
             }
-            if (entry.enforced().holds(EnforcementSlot.CHAT_MUTE)) {
-                chatMute = entry.view();
-            }
-            if (entry.enforced().holds(EnforcementSlot.VOICE_MUTE)) {
-                voiceMute = entry.view();
-            }
             if (entry.enforced().isMute()) {
                 mutes.add(entry.view());
             }
         }
-        return new SyncInForceView(minecraftUuid, username, ban, chatMute != null ? chatMute : voiceMute, voiceMute,
-            List.copyOf(mutes));
+        return new SyncInForceView(minecraftUuid, username, ban, List.copyOf(mutes));
     }
 
     record Delivered(EnforcedPunishmentChoice.Enforced enforced, SimplePunishmentView view) {

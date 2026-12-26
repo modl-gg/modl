@@ -34,19 +34,13 @@ public class TranscriptionUsage implements TranscriptionSettingsListener {
         this.store = store;
     }
 
-    public UsageGuard.Admission admit(TranscriptionLane lane, TranscriptionProviderDefinition provider, List<Long> requestMs) {
-        return guard.admit(lane, budget(lane), charge(provider, requestMs));
+    public UsageGuard.Admission admit(TranscriptionLane lane, TranscriptionProviderDefinition provider, long requestMs) {
+        return guard.admit(lane, budget(lane), requestCharge(provider, requestMs));
     }
 
-    public boolean exceedsLimits(TranscriptionLane lane, TranscriptionProviderDefinition provider, List<Long> requestMs) {
-        long seconds = charge(provider, requestMs).seconds();
+    public boolean exceedsLimits(TranscriptionLane lane, TranscriptionProviderDefinition provider, long requestMs) {
+        long seconds = requestCharge(provider, requestMs).seconds();
         return budget(lane).ceilings().stream().anyMatch(ceiling -> seconds > ceiling.limit());
-    }
-
-    private static UsageUnit.AudioSeconds charge(TranscriptionProviderDefinition provider, List<Long> requestMs) {
-        return new UsageUnit.AudioSeconds(requestMs.stream()
-            .mapToLong(submittedMs -> requestCharge(provider, submittedMs).seconds())
-            .sum());
     }
 
     public static UsageUnit.AudioSeconds requestCharge(TranscriptionProviderDefinition provider, long submittedMs) {
@@ -64,7 +58,6 @@ public class TranscriptionUsage implements TranscriptionSettingsListener {
     public TranscriptionUsageSnapshot snapshot() {
         UsageGuard.Usage usage = guard.usage();
         return new TranscriptionUsageSnapshot(view(TranscriptionLane.REPORT),
-            usage.used(TranscriptionLane.REPORT, UsageMetric.AUDIO_SECONDS, UsageWindow.HOUR),
             usage.used(TranscriptionLane.REPORT, UsageMetric.AUDIO_SECONDS, UsageWindow.DAY),
             usage.used(TranscriptionLane.LIVE, UsageMetric.AUDIO_SECONDS, UsageWindow.HOUR),
             usage.used(TranscriptionLane.LIVE, UsageMetric.AUDIO_SECONDS, UsageWindow.DAY));
@@ -86,6 +79,10 @@ public class TranscriptionUsage implements TranscriptionSettingsListener {
 
     @Override
     public void transcriptionConnectionChanged() {
+        guard.reset();
+    }
+
+    public void connectionVerified() {
         guard.reset();
     }
 

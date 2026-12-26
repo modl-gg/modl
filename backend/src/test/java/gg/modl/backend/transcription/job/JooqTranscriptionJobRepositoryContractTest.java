@@ -132,9 +132,38 @@ class JooqTranscriptionJobRepositoryContractTest {
             assertThat(requeued.fullTrack()).isTrue();
             assertThat(requeued.requestedById()).isEqualTo(STAFF_ID);
             assertThat(jobs.findById("done").orElseThrow().status()).isEqualTo(TranscriptionJobStatus.QUEUED);
-            assertThat(jobs.countClipsRequestedSince(TranscriptionRequester.STAFF, STAFF_ID, NOW)).isEqualTo(1);
-            assertThat(jobs.countClipsRequestedSince(TranscriptionRequester.REPORT, STAFF_ID, NOW)).isZero();
+            assertThat(jobs.staffClipRequests(STAFF_ID, NOW, 10)).containsExactly(later);
+            assertThat(jobs.countClipsRequestedAutomatically(STAFF_ID, NOW)).isZero();
         }
+    }
+
+    @SqlContractTest
+    void theClipsAStaffMemberRequestedAreListedOnceNewestFirstUpToTheLimit(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqTranscriptionJobRepository jobs = prepare(database, "clip-a");
+            prepare(database, "clip-b");
+            prepare(database, "clip-c");
+            prepare(database, "clip-d");
+            database.unitOfWork().write(() -> {
+                jobs.enqueue(byStaff("a-0", "clip-a", 0, STAFF_ID, NOW.minusSeconds(300)));
+                jobs.enqueue(byStaff("a-1", "clip-a", 1, STAFF_ID, NOW.minusSeconds(100)));
+                jobs.enqueue(byStaff("b-0", "clip-b", 0, STAFF_ID, NOW.minusSeconds(200)));
+                jobs.enqueue(byStaff("c-0", "clip-c", 0, STAFF_ID, NOW.minusSeconds(4_000)));
+                jobs.enqueue(byStaff("d-0", "clip-d", 0, "staff-2", NOW));
+            });
+
+            assertThat(jobs.staffClipRequests(STAFF_ID, NOW.minusSeconds(3_600), 10))
+                .containsExactly(NOW.minusSeconds(100), NOW.minusSeconds(200));
+            assertThat(jobs.staffClipRequests(STAFF_ID, NOW.minusSeconds(3_600), 1)).containsExactly(NOW.minusSeconds(100));
+            assertThat(jobs.staffClipRequests("s".repeat(300), NOW.minusSeconds(3_600), 10)).isEmpty();
+        }
+    }
+
+    private static TranscriptionJob byStaff(String id, String clipId, int track, String staffId, Instant createdAt) {
+        return queued(id, clipId, track, createdAt).toBuilder()
+            .requestedBy(TranscriptionRequester.STAFF)
+            .requestedById(staffId)
+            .build();
     }
 
     @SqlContractTest

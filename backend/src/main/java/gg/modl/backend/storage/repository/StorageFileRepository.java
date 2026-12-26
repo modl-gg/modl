@@ -12,7 +12,9 @@ public interface StorageFileRepository {
 
     int markAttached(Collection<String> storageKeys);
 
-    List<String> findUnattachedExpired(Instant now, int limit);
+    void expireUnattached(Collection<String> keys, Instant at);
+
+    List<String> findUnattachedExpired(Instant now, Instant createdSince, int limit);
 
     Optional<StorageFile> findByKey(String key);
 

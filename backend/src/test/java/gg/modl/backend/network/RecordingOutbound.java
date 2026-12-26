@@ -4,7 +4,9 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import gg.modl.proto.modl.v1.ErrorCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.springframework.web.socket.CloseStatus;
 
 final class RecordingOutbound extends NetworkOutbound {
@@ -12,6 +14,7 @@ final class RecordingOutbound extends NetworkOutbound {
     final List<String> closed = new ArrayList<>();
     final List<Ended> closedWith = new ArrayList<>();
     final List<Ended> ended = new ArrayList<>();
+    final Set<String> refused = new HashSet<>();
 
     RecordingOutbound() {
         super(null, null);
@@ -24,20 +27,17 @@ final class RecordingOutbound extends NetworkOutbound {
 
     @Override
     boolean send(NetworkSession target, RealtimeEnvelope envelope) {
-        sent.add(new Sent(target.connectionId(), null, envelope));
-        return true;
+        return record(target, null, envelope);
     }
 
     @Override
     boolean send(NetworkSession target, byte[] payload) {
-        sent.add(new Sent(target.connectionId(), null, parse(payload)));
-        return true;
+        return record(target, null, parse(payload));
     }
 
     @Override
     boolean sendLatest(NetworkSession target, String slot, byte[] payload) {
-        sent.add(new Sent(target.connectionId(), slot, parse(payload)));
-        return true;
+        return record(target, slot, parse(payload));
     }
 
     @Override
@@ -50,6 +50,14 @@ final class RecordingOutbound extends NetworkOutbound {
     void end(NetworkSession target, CloseStatus status, String reason) {
         target.state().markClosing();
         ended.add(new Ended(target.connectionId(), status.getCode()));
+    }
+
+    void refuse(String connectionId) {
+        refused.add(connectionId);
+    }
+
+    private boolean record(NetworkSession target, String slot, RealtimeEnvelope envelope) {
+        return !refused.contains(target.connectionId()) && sent.add(new Sent(target.connectionId(), slot, envelope));
     }
 
     List<RealtimeEnvelope> to(String connectionId) {

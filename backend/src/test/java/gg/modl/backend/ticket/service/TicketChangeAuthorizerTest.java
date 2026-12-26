@@ -18,6 +18,7 @@ import gg.modl.backend.ticket.dto.request.BulkTicketUpdateRequest;
 import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -38,16 +39,15 @@ class TicketChangeAuthorizerTest {
     @Test
     void aReplyNeedsNoExtraPermission() {
         assertThatCode(() -> authorizer.requirePermitted(server, EMAIL,
-            TicketChange.requestedBy(new UpdateTicketRequest(null, null, null, null, null, null, null, List.of("helper"), "Mod")))).doesNotThrowAnyException();
+            TicketChange.requestedBy(new UpdateTicketRequest(null, null, null, null, null, null, List.of("helper"), "Mod")))).doesNotThrowAnyException();
     }
 
     @Test
-    void closingHidingAndTaggingNeedTheirOwnPermissions() {
+    void closingAndHidingNeedTheirOwnPermissions() {
         List<UpdateTicketRequest> changes = List.of(
-            new UpdateTicketRequest("closed", null, null, null, null, null, null, null, "Mod"),
-            new UpdateTicketRequest(null, true, null, null, null, null, null, null, "Mod"),
-            new UpdateTicketRequest(null, null, null, null, null, null, true, null, "Mod"),
-            new UpdateTicketRequest(null, null, null, null, List.of("spam"), null, null, null, "Mod"));
+            new UpdateTicketRequest("closed", null, null, null, null, null, null, "Mod"),
+            new UpdateTicketRequest(null, true, null, null, null, null, null, "Mod"),
+            new UpdateTicketRequest(null, null, null, null, null, true, null, "Mod"));
 
         for (UpdateTicketRequest change : changes) {
             assertThatThrownBy(() -> authorizer.requirePermitted(server, EMAIL, TicketChange.requestedBy(change))).isInstanceOf(ForbiddenException.class);
@@ -57,7 +57,7 @@ class TicketChangeAuthorizerTest {
     @Test
     void anInternalNoteNeedsTheNotePermissionWhichReplyingDoesNotImply() {
         UpdateTicketRequest withNote = new UpdateTicketRequest(null, null, null,
-            new AddNoteRequest("internal", null), null, null, null, null, "Mod");
+            new AddNoteRequest("internal", null), null, null, null, "Mod");
 
         assertThat(TicketChange.requestedBy(withNote)).containsExactly(TicketChange.NOTE);
         assertThatThrownBy(() -> authorizer.requirePermitted(server, EMAIL, TicketChange.requestedBy(withNote)))
@@ -74,11 +74,11 @@ class TicketChangeAuthorizerTest {
         when(roles.panelPerformer(server, noteTaker)).thenReturn(new PerformerAuthority(noteTaker, "notes", false, true));
         when(permissions.hasPermission(server, "notes", PermissionService.TICKET_REPLY_ALL_NOTES)).thenReturn(true);
         UpdateTicketRequest withNote = new UpdateTicketRequest(null, null, null,
-            new AddNoteRequest("internal", null), null, null, null, null, "Mod");
+            new AddNoteRequest("internal", null), null, null, null, "Mod");
         List<UpdateTicketRequest> replierChanges = List.of(
-            new UpdateTicketRequest(null, null, new AddReplyRequest("Notes", "hello", null, null), null, null, null, null, null, "Mod"),
-            new UpdateTicketRequest(null, null, null, null, null, null, null, List.of("notes"), "Mod"),
-            new UpdateTicketRequest(null, null, null, null, null, Map.of("priority", "high"), null, null, "Mod"));
+            new UpdateTicketRequest(null, null, new AddReplyRequest("Notes", "hello", null, null), null, null, null, null, "Mod"),
+            new UpdateTicketRequest(null, null, null, null, null, null, List.of("notes"), "Mod"),
+            new UpdateTicketRequest(null, null, null, null, Map.of("priority", "high"), null, null, "Mod"));
 
         assertThatCode(() -> authorizer.requirePermitted(server, noteTaker, TicketChange.requestedBy(withNote)))
             .doesNotThrowAnyException();
@@ -105,11 +105,26 @@ class TicketChangeAuthorizerTest {
     }
 
     @Test
+    void anEmptyAssigneeListIsAnAssignmentChange() {
+        assertThat(TicketChange.requestedBy(new BulkTicketUpdateRequest(List.of("T-1"), null, null, null, List.of(), null)))
+            .containsExactly(TicketChange.ASSIGNMENT);
+        assertThat(TicketChange.requestedBy(new BulkTicketUpdateRequest(List.of("T-1"), null, null, null, null, null))).isEmpty();
+    }
+
+    @Test
+    void anUnidentifiedCallerIsRefused() {
+        when(roles.panelPerformer(server, "gone@example.com")).thenReturn(PerformerAuthority.unidentified());
+
+        assertThatThrownBy(() -> authorizer.requirePermitted(server, "gone@example.com", Set.of(TicketChange.REPLY)))
+            .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
     void bulkAssignmentNeedsTheReplyPermissionLikeASingleAssignment() {
         String closer = "closer@example.com";
         when(roles.panelPerformer(server, closer)).thenReturn(new PerformerAuthority(closer, "closer", false, true));
         when(permissions.hasPermission(server, "closer", PermissionService.TICKET_CLOSE_ALL)).thenReturn(true);
-        BulkTicketUpdateRequest assignment = new BulkTicketUpdateRequest(List.of("T-1"), null, null, null, "bob", null);
+        BulkTicketUpdateRequest assignment = new BulkTicketUpdateRequest(List.of("T-1"), null, null, null, List.of("bob"), null);
 
         assertThat(TicketChange.requestedBy(assignment)).containsExactly(TicketChange.ASSIGNMENT);
         assertThatThrownBy(() -> authorizer.requirePermitted(server, closer, TicketChange.requestedBy(assignment)))

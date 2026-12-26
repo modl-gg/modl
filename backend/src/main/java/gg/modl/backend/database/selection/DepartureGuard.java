@@ -44,6 +44,7 @@ public final class DepartureGuard implements MigrationGuard, Ordered {
             return;
         }
         DepartureMarks.read(connections, dialect).ifPresent(left -> settle(connections, left));
+        selection.retireOverridden(notice);
     }
 
     private void arrive(DataSource connections) {
@@ -65,6 +66,8 @@ public final class DepartureGuard implements MigrationGuard, Ordered {
             DepartureMarks.clear(connections, dialect);
             if (choice.arrived()) {
                 log.info("Finished arriving on this database from the move of {}", left.movedAt());
+            } else if (selection.managed()) {
+                log.info("This database carries the mark of a move that this start completes");
             } else {
                 log.info("Cleared the record of a database move to {} that did not finish", left.movedTo());
             }

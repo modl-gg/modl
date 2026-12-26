@@ -50,8 +50,8 @@ import org.mockito.ArgumentCaptor;
 
 class VoiceClipServiceTest {
     private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
-    private static final MinecraftCredential MEMBER = new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby");
-    private static final MinecraftCredential PROXY = new MinecraftCredential(ServerKeyScope.FULL, "key-0", "proxy");
+    private static final MinecraftCredential MEMBER = MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby");
+    private static final MinecraftCredential PROXY = MinecraftCredential.serverKey(ServerKeyScope.FULL, "key-0", "proxy");
 
     private final Server server = TestServers.server("server", "owner@example.com");
     private final MutableClock clock = new MutableClock(NOW);
@@ -178,7 +178,7 @@ class VoiceClipServiceTest {
         service.initUpload(server, MEMBER, upload("flag-1"));
 
         verify(clips).insert(any());
-        verify(ticketEvidence).linkRequestedCapture(eq("ticket-7"), any());
+        verify(ticketEvidence).linkRequestedCapture(eq(server), eq("ticket-7"), any());
     }
 
     @Test
@@ -190,7 +190,7 @@ class VoiceClipServiceTest {
         service.initUpload(server, MEMBER, upload("request-1"));
 
         verify(clips).insert(any());
-        verify(ticketEvidence, never()).linkRequestedCapture(anyString(), any());
+        verify(ticketEvidence, never()).linkRequestedCapture(any(), anyString(), any());
     }
 
     @Test

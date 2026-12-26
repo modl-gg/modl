@@ -77,6 +77,21 @@ class PublicRecordAccessServiceTest {
     }
 
     @Test
+    void anUndeliverableAddressIsNeitherShownNorOffered() {
+        AccessResult result = service(true).authorize(server, ticket(Map.of("creatorEmail", "secret-not-an-address")), null);
+
+        assertNull(result.emailHint());
+        assertEquals("Open the private link you received for this record to continue", result.accessRequiredMessage());
+    }
+
+    @Test
+    void theContactEmailOfAnAppealIsHintedToo() {
+        AccessResult result = service(true).authorize(server, ticket(Map.of("contactEmail", "player@example.com")), null);
+
+        assertEquals("p***@example.com", result.emailHint());
+    }
+
+    @Test
     void theEmailHintIsOnlyOfferedWhenDeliveryIsEnabled() {
         Ticket withEmail = ticket(Map.of("creatorEmail", "player@example.com"));
 
@@ -163,7 +178,7 @@ class PublicRecordAccessServiceTest {
 
     private PublicRecordAccessService service(boolean deliveryEnabled) {
         return new PublicRecordAccessService(new TicketAccessKeys(new IdGenerator()), verificationService, () -> deliveryEnabled,
-            tickets -> automodTickets);
+            new PlayerTicketVisibility(tickets -> automodTickets));
     }
 
     private static Ticket ticket(Map<String, Object> data) {

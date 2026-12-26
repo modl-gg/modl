@@ -3,6 +3,7 @@ package gg.modl.backend.player.service;
 import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -11,6 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 final class EnforcedPunishmentChoice {
     private static final Comparator<Punishment> HOLDER_ORDER = Comparator
@@ -22,11 +24,11 @@ final class EnforcedPunishmentChoice {
     }
 
     static List<Enforced> select(List<Punishment> punishments, PlayerStatusCalculator statusCalculator,
-                                 MuteChannelResolver channels) {
+                                 MuteChannelResolver channels, @Nullable Instant sessionStart) {
         List<Punishment> kicks = new ArrayList<>();
         List<Punishment> inForce = new ArrayList<>();
         for (Punishment punishment : punishments) {
-            if (isUndeliveredKick(punishment)) {
+            if (isUndeliveredKick(punishment, sessionStart)) {
                 kicks.add(punishment);
             } else if (isEnforcedInForce(punishment, statusCalculator)) {
                 inForce.add(punishment);
@@ -65,10 +67,12 @@ final class EnforcedPunishmentChoice {
         return Set.copyOf(held);
     }
 
-    private static boolean isUndeliveredKick(Punishment punishment) {
+    private static boolean isUndeliveredKick(Punishment punishment, @Nullable Instant sessionStart) {
         return punishment.getTypeOrdinal() == Punishment.KICK_TYPE_ORDINAL
             && punishment.getStarted() == null
-            && !punishment.hasEndedEnforcement();
+            && !punishment.hasEndedEnforcement()
+            && sessionStart != null
+            && !punishment.getIssued().isBefore(sessionStart);
     }
 
     private static boolean isEnforcedInForce(Punishment punishment, PlayerStatusCalculator statusCalculator) {

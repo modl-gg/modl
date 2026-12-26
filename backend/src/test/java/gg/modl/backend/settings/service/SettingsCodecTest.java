@@ -5,17 +5,19 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import gg.modl.backend.settings.data.SettingsType;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
 
 class SettingsCodecTest {
 
     private static final StoredSettings DEFAULTS = new StoredSettings();
     private static final SettingsCodec<Layout> LAYOUT = SettingsCodec.withDefaults(Layout.class, () -> Layout.DEFAULT);
-    private final SettingsCodec<StoredSettings> codec = SettingsCodec.of(StoredSettings.class, () -> DEFAULTS);
+    private final SettingsCodec<StoredSettings> codec = SettingsCodec.withoutDefaults(StoredSettings.class, () -> DEFAULTS);
 
     @Test
     void keepsStoredValuesWhenTheDocumentHasKeysTheTypeNoLongerDeclares() {
@@ -54,6 +56,17 @@ class SettingsCodecTest {
     }
 
     @Test
+    void aListCodecIsNamedAfterItsDocument() {
+        SettingsCodec<List<StoredSettings>> list =
+            SettingsCodec.of(SettingsType.PUNISHMENT_TYPES, new TypeReference<List<StoredSettings>>() {}, List::of);
+
+        UnreadableSettingsException refused = assertThrows(UnreadableSettingsException.class,
+            () -> list.decodeForWrite(List.of(Map.of("limit", "many"))));
+
+        assertEquals("The stored punishmentTypes settings cannot be read by this version of modl", refused.getMessage());
+    }
+
+    @Test
     void aDecodeForAWriteStartsFromTheDefaultsForMissingOrEmptyDocuments() {
         assertSame(DEFAULTS, codec.decodeForWrite(null));
         assertSame(DEFAULTS, codec.decodeForWrite(Map.of()));
@@ -68,7 +81,7 @@ class SettingsCodecTest {
 
     @Test
     void aPlainCodecReadsAMissingPrimitiveAsItsJavaDefault() {
-        assertFalse(SettingsCodec.of(Layout.class, () -> Layout.DEFAULT).decode(Map.of("title", "")).enabled());
+        assertFalse(SettingsCodec.withoutDefaults(Layout.class, () -> Layout.DEFAULT).decode(Map.of("title", "")).enabled());
     }
 
     @Test

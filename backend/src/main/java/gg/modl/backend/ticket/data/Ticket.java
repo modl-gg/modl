@@ -77,9 +77,6 @@ public class Ticket {
     @Nullable
     private AIAnalysisResult aiAnalysis;
 
-    @Nullable
-    private String replayUrl;
-
     private boolean emailAuthEnabled;
     private boolean hidden;
 
@@ -87,10 +84,6 @@ public class Ticket {
     private String publicAccessKey;
 
     private int version;
-
-    public Optional<AppealSubject> appealSubject() {
-        return AppealSubject.from(data);
-    }
 
     public Optional<String> appealedPunishmentId() {
         return AppealSubject.punishmentIdOf(data);
@@ -116,23 +109,11 @@ public class Ticket {
         return locked || status.isTerminal();
     }
 
-    public void applyLifecycleStatus(TicketStatus status) {
-        this.status = status;
-        this.locked = status != null && status.isTerminal();
-    }
-
     public List<TicketReply> ensureReplies() {
         if (this.replies == null) {
             this.replies = new ArrayList<>();
         }
         return this.replies;
-    }
-
-    public List<TicketNote> ensureNotes() {
-        if (this.notes == null) {
-            this.notes = new ArrayList<>();
-        }
-        return this.notes;
     }
 
     @Data

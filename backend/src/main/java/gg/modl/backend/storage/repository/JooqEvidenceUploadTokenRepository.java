@@ -18,13 +18,14 @@ public class JooqEvidenceUploadTokenRepository implements EvidenceUploadTokenRep
 
     @Override
     public void insert(EvidenceUploadToken token) {
-        EvidenceUploadTokensRecord row = new EvidenceUploadTokensRecord(
-            TextLimits.require(EVIDENCE_UPLOAD_TOKENS.TOKEN_HASH, token.tokenHash()),
-            TextLimits.require(EVIDENCE_UPLOAD_TOKENS.PUNISHMENT_ID, token.punishmentId()),
-            TextLimits.require(EVIDENCE_UPLOAD_TOKENS.PLAYER_UUID, token.playerUuid()),
-            TextLimits.requireIfPresent(EVIDENCE_UPLOAD_TOKENS.ISSUER_NAME, token.issuerName()),
-            token.createdAt(),
-            token.expiresAt());
+        EvidenceUploadTokensRecord row = new EvidenceUploadTokensRecord();
+        row.setTokenHash(TextLimits.require(EVIDENCE_UPLOAD_TOKENS.TOKEN_HASH, token.tokenHash()));
+        row.setPunishmentId(TextLimits.require(EVIDENCE_UPLOAD_TOKENS.PUNISHMENT_ID, token.punishmentId()));
+        row.setPlayerUuid(TextLimits.require(EVIDENCE_UPLOAD_TOKENS.PLAYER_UUID, token.playerUuid()));
+        row.setIssuerName(TextLimits.requireIfPresent(EVIDENCE_UPLOAD_TOKENS.ISSUER_NAME, token.issuerName()));
+        row.setIssuerId(TextLimits.requireIfPresent(EVIDENCE_UPLOAD_TOKENS.ISSUER_ID, token.issuerId()));
+        row.setCreatedAt(token.createdAt());
+        row.setExpiresAt(token.expiresAt());
         unitOfWork.write(() -> {
             dsl.insertInto(EVIDENCE_UPLOAD_TOKENS).set(row).execute();
         });
@@ -54,6 +55,6 @@ public class JooqEvidenceUploadTokenRepository implements EvidenceUploadTokenRep
 
     private static EvidenceUploadToken toToken(EvidenceUploadTokensRecord row) {
         return new EvidenceUploadToken(row.getTokenHash(), row.getPunishmentId(), row.getPlayerUuid(), row.getIssuerName(),
-            row.getCreatedAt(), row.getExpiresAt());
+            row.getIssuerId(), row.getCreatedAt(), row.getExpiresAt());
     }
 }

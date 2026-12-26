@@ -51,7 +51,7 @@ public record HttpOrigin(String scheme, String host, int port) {
     }
 
     public boolean isLoopback() {
-        return namesLoopback() || AddressScope.ofLiteral(unbracketed(host)).filter(AddressScope.LOOPBACK::equals).isPresent();
+        return namesLoopback() || AddressScope.ofLiteral(IpLiteral.withoutBrackets(host)).filter(AddressScope.LOOPBACK::equals).isPresent();
     }
 
     public boolean namesLoopback() {
@@ -59,7 +59,7 @@ public record HttpOrigin(String scheme, String host, int port) {
     }
 
     public boolean namesIpAddress() {
-        return IpLiteral.isLiteral(unbracketed(host));
+        return IpLiteral.isLiteral(IpLiteral.withoutBrackets(host));
     }
 
     public HttpOrigin withHost(String replacement) {
@@ -161,10 +161,6 @@ public record HttpOrigin(String scheme, String host, int port) {
         return "[" + ipv6Address + "]";
     }
 
-    private static String unbracketed(String host) {
-        return host.startsWith("[") && host.endsWith("]") ? host.substring(1, host.length() - 1) : host;
-    }
-
     private static int port(String digits) {
         if (digits.isEmpty() || digits.length() > MAX_PORT_DIGITS || !digits.chars().allMatch(HttpOrigin::isAsciiDigit)) {
             throw new IllegalArgumentException("has an invalid port '" + digits + "' (use a number from 1 to 65535)");
@@ -177,7 +173,7 @@ public record HttpOrigin(String scheme, String host, int port) {
     }
 
     private static String bracketedIfIpv6(String serverName) {
-        String address = unbracketed(serverName);
+        String address = IpLiteral.withoutBrackets(serverName);
         if (address.indexOf(':') < 0) {
             return serverName;
         }

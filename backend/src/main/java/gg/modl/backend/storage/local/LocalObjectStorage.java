@@ -162,6 +162,7 @@ public class LocalObjectStorage implements ObjectStorage {
     @Override
     public InputStream read(String key) {
         Path path = paths.resolve(key)
+            .filter(Files::isRegularFile)
             .filter(resolved -> metadataStoredUnder(key, resolved).isPresent())
             .orElseThrow(LocalObjectStorage::notFound);
         try {
@@ -208,12 +209,13 @@ public class LocalObjectStorage implements ObjectStorage {
 
     @Override
     public Stream<ListedObject> list(String prefix) {
-        Optional<Path> directory = listingDirectory(prefix).filter(Files::isDirectory);
+        Optional<Path> directory = listingDirectory(prefix)
+            .filter(start -> !Files.isRegularFile(start, LinkOption.NOFOLLOW_LINKS) && !insideAFile(start));
         if (directory.isEmpty()) {
             return Stream.empty();
         }
         return LocalObjectTree.regularFiles(directory.get())
-            .flatMap(entry -> ObjectMetadataFile.read(paths.metadataPathOf(entry.path()))
+            .flatMap(entry -> metadataOf(entry.path())
                 .map(stored -> listed(stored.key(), entry.attributes()))
                 .stream())
             .filter(object -> object.key().startsWith(prefix));
@@ -275,7 +277,13 @@ public class LocalObjectStorage implements ObjectStorage {
             return true;
         }
         Path metadata = paths.metadataPathOf(object.get());
-        Optional<Contents> stored = ObjectMetadataFile.read(metadata);
+        Optional<Contents> stored;
+        try {
+            stored = metadataOf(object.get());
+        } catch (UncheckedIOException e) {
+            log.warn("Failed to delete stored object {}", key, e);
+            return false;
+        }
         if (stored.isPresent() && !stored.get().key().equals(key)) {
             return true;
         }
@@ -425,7 +433,16 @@ public class LocalObjectStorage implements ObjectStorage {
     }
 
     private Optional<Contents> metadataStoredUnder(String key, Path path) {
-        return ObjectMetadataFile.read(paths.metadataPathOf(path)).filter(stored -> stored.key().equals(key));
+        return metadataOf(path).filter(stored -> stored.key().equals(key));
+    }
+
+    private Optional<Contents> metadataOf(Path path) {
+        Path metadata = paths.metadataPathOf(path);
+        try {
+            return ObjectMetadataFile.read(metadata);
+        } catch (IOException e) {
+            throw new UncheckedIOException("The metadata of a stored file cannot be read from " + metadata, e);
+        }
     }
 
     private Path requirePath(String key) {

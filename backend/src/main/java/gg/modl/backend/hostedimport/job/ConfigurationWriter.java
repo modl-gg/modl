@@ -15,6 +15,7 @@ import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticleRepository;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseCategoryRepository;
 import gg.modl.backend.role.repository.StaffRoleRepository;
 import gg.modl.backend.role.service.PermissionService;
+import gg.modl.backend.role.service.RoleService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.server.service.ServerTimestampService;
 import gg.modl.backend.settings.repository.SettingsRepository;
@@ -49,7 +50,7 @@ public class ConfigurationWriter {
             typeCatalog.replaceImported(types.types(), types.tombstones());
             timestamps.updatePunishmentTypesTimestamp(server);
         }
-        ImportPlanFactory.REPLACED_DEFAULT_ROLES.forEach(roleRepository::deleteById);
+        RoleService.REPLACEABLE_DEFAULT_ROLE_IDS.forEach(roleRepository::deleteById);
         plan.roles().roles().forEach(roleRepository::insertIfAbsent);
         timestamps.updateStaffPermissionsTimestamp(server);
         unitOfWork.afterCommit(permissionService::evictPermissionCache);

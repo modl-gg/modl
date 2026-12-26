@@ -56,7 +56,7 @@ public class MinecraftSyncService {
     private final StaffRepository staffRepository;
     private final PlayerStatusCalculator statusCalculator;
     private final PunishmentTypeService punishmentTypeService;
-    private final PunishmentLifecycleService punishmentLifecycleService;
+    private final PunishmentPromotion punishmentPromotion;
     private final IssuerNameResolver issuerNameResolver;
     private final SyncStaffEventService syncStaffEventService;
     private final SyncActiveStaffService syncActiveStaffService;
@@ -151,7 +151,7 @@ public class MinecraftSyncService {
     private void promoteWaitingPunishments(Server server, List<Player> players, Instant lastSync, Instant now) {
         List<Player> promotedPlayers = new ArrayList<>();
         for (Player player : players) {
-            if (!punishmentLifecycleService.promoteUnstartedPunishments(server, player).isEmpty()) {
+            if (!punishmentPromotion.promote(server, player).isEmpty()) {
                 promotedPlayers.add(player);
             }
         }
@@ -193,7 +193,7 @@ public class MinecraftSyncService {
 
         List<InForceEntries.Delivered> delivered = new ArrayList<>();
         for (EnforcedPunishmentChoice.Enforced enforced : EnforcedPunishmentChoice.select(player.getPunishments(),
-            statusCalculator, channels)) {
+            statusCalculator, channels, player.data().lastLogin())) {
             Punishment punishment = enforced.punishment();
             SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, channels.types(), statusCalculator,
                 resolvedIssuers, enforced.channels());

@@ -61,7 +61,7 @@ public class SignInSettingsAdministration {
         List<StaffSecurityEntry> entries = staffSecurityService.list(server);
         int withoutPassword = (int) entries.stream().filter(entry -> !entry.hasPassword()).count();
         int withoutSecondFactor = (int) entries.stream().filter(entry -> !entry.hasSecondFactor()).count();
-        return new SignInSettingsOverview(state.data(), state.version(), entries.size(), withoutPassword, withoutSecondFactor);
+        return new SignInSettingsOverview(state.data(), state.version(), withoutPassword, withoutSecondFactor);
     }
 
     private static String describeChange(SignInSettings current, SignInSettings requested) {

@@ -18,8 +18,6 @@ final class CleanLinkEvidence {
     static Condition currentlyShared(String playerId, Field<String> otherPlayerId, int sharedAccountLimit) {
         PlayerIps mine = PLAYER_IPS.as("evidence_mine");
         PlayerIps theirs = PLAYER_IPS.as("evidence_theirs");
-        PlayerIps sharer = PLAYER_IPS.as("evidence_sharer");
-        Field<Integer> sharers = DSL.field(DSL.selectCount().from(sharer).where(sharer.IP.eq(mine.IP)));
         return DSL.exists(DSL.selectOne()
             .from(mine)
             .join(theirs).on(theirs.IP.eq(mine.IP))
@@ -29,20 +27,17 @@ final class CleanLinkEvidence {
             .and(mine.IS_PROXY.isFalse())
             .and(theirs.IS_PROXY.isFalse())
             .and(IP_LOOKUPS.VPN.eq(VpnStatus.NO.name()))
-            .and(sharers.le(sharedAccountLimit)));
+            .and(PlayerLinkRows.accountBeyond(mine.IP, null, sharedAccountLimit).isNull()));
     }
 
     static Condition cleanSharerAt(PlayerIps theirs, String address, @Nullable String excludedPlayerId,
                                    int sharedAccountLimit) {
-        PlayerIps sharer = PLAYER_IPS.as("evidence_sharer");
-        Condition otherSharers = sharer.IP.eq(address)
-            .and(excludedPlayerId == null ? DSL.noCondition() : sharer.PLAYER_ID.ne(excludedPlayerId));
-        Field<Integer> sharersWithThisPlayer = DSL.field(DSL.selectCount().from(sharer).where(otherSharers)).plus(1);
+        int otherAccountsAllowed = sharedAccountLimit - 1;
         return theirs.IP.eq(address)
             .and(theirs.IS_PROXY.isFalse())
             .and(DSL.exists(DSL.selectOne().from(IP_LOOKUPS)
                 .where(IP_LOOKUPS.IP.eq(address))
                 .and(IP_LOOKUPS.VPN.eq(VpnStatus.NO.name()))))
-            .and(sharersWithThisPlayer.le(sharedAccountLimit));
+            .and(PlayerLinkRows.accountBeyond(DSL.val(address, PLAYER_IPS.IP), excludedPlayerId, otherAccountsAllowed).isNull());
     }
 }

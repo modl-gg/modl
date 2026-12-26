@@ -10,7 +10,6 @@ public record TranscriptionProbeResult(
     @Nullable AiFailureKind failure,
     String text,
     Duration latency,
-    @Nullable Integer upstreamStatus,
     @Nullable AiResolvedScope resolvedScope
 ) {
     @Override

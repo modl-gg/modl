@@ -103,7 +103,7 @@ public class WebhookSettingsService {
     }
 
     private SettingsCodec<WebhookSettings> codec() {
-        return SettingsCodec.of(WebhookSettings.class, this::getDefaultWebhookSettings);
+        return SettingsCodec.withoutDefaults(WebhookSettings.class, this::getDefaultWebhookSettings);
     }
 
     private WebhookSettings getDefaultWebhookSettings() {

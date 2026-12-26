@@ -1,9 +1,9 @@
 package gg.modl.backend.audit.dto.response;
 
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
-import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 public record AuditPunishmentResponse(
     String id,
@@ -20,7 +20,6 @@ public record AuditPunishmentResponse(
     @Nullable Instant expires,
     PunishmentPhase phase,
     boolean hasEvidence,
-    int evidenceCount,
     List<EvidenceItem> evidence,
     List<String> attachedTicketIds,
     @Nullable String effectiveCategory

@@ -1,54 +1,35 @@
 package gg.modl.backend.auth.controller;
 
-import gg.modl.backend.auth.AccountOffboarding;
 import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.auth.AuthResponseMessage;
 import gg.modl.backend.auth.AuthService;
 import gg.modl.backend.auth.EmailChangeService;
 import gg.modl.backend.auth.LoginCodeRequests;
 import gg.modl.backend.auth.link.PanelLoginLinkService;
-import gg.modl.backend.auth.repository.PanelSession;
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.auth.session.IssuedSession;
 import gg.modl.backend.auth.session.PanelSessionIssuer;
-import gg.modl.backend.auth.session.SessionPublicId;
 import gg.modl.backend.auth.session.SessionService;
 import gg.modl.backend.auth.settings.SignInMethod;
 import gg.modl.backend.auth.settings.SignInSettingsService;
-import gg.modl.backend.auth.signin.SecondFactorPolicy;
 import gg.modl.backend.auth.signin.SignInAttempt;
 import gg.modl.backend.auth.signin.SignInClientResolver;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.service.PermissionService;
-import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.SupportedLanguages;
-import gg.modl.backend.staff.StaffFailures;
-import gg.modl.backend.staff.data.Staff;
-import gg.modl.backend.staff.service.StaffLookupCache;
-import gg.modl.backend.staff.service.StaffProfileService;
-import gg.modl.backend.staff.service.SuperAdminStaffSynthesizer;
 import gg.modl.proto.modl.v1.PanelAuthResponse;
 import gg.modl.proto.modl.v1.PanelConsumeLoginLinkRequest;
-import gg.modl.proto.modl.v1.PanelPermissionsResponse;
 import gg.modl.proto.modl.v1.PanelSendEmailCodeRequest;
 import gg.modl.proto.modl.v1.PanelUpdateEmailRequest;
 import gg.modl.proto.modl.v1.PanelUpdateEmailWithCodeRequest;
-import gg.modl.proto.modl.v1.PanelUpdateProfileRequest;
 import gg.modl.proto.modl.v1.PanelVerifyEmailCodeRequest;
-import gg.modl.proto.modl.v1.SecondFactorState;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.List;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -60,19 +41,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class PanelAuthController {
     private final AuthService authService;
     private final SessionService sessionService;
-    private final StaffProfileService staffProfileService;
-    private final StaffLookupCache staffLookupCache;
     private final PermissionService permissionService;
-    private final RoleAuthorization roleAuthorization;
     private final PanelSessionIssuer panelSessionIssuer;
     private final SignInResponder signInResponder;
     private final SignInClientResolver signInClientResolver;
     private final SignInSettingsService signInSettings;
-    private final SecondFactorPolicy secondFactorPolicy;
     private final EmailChangeService emailChangeService;
     private final PanelLoginLinkService panelLoginLinkService;
     private final LoginCodeRequests loginCodeRequests;
-    private final AccountOffboarding accountOffboarding;
 
     @PostMapping("/send-email-code")
     public ResponseEntity<PanelAuthResponse> sendEmailCode(
@@ -128,31 +104,6 @@ public class PanelAuthController {
         return ResponseEntity.ok(PanelAuthProtoMapper.toAuthResponse(true, AuthResponseMessage.LOGOUT_SUCCESS));
     }
 
-    @PatchMapping("/profile")
-    public ResponseEntity<?> updateProfile(
-        HttpServletRequest request,
-        @RequestBody PanelUpdateProfileRequest requestData) {
-
-        String email = RequestUtil.requireSessionEmail(request);
-
-        Server server = RequestUtil.getRequestServer(request);
-        boolean isSuperAdmin = permissionService.isSuperAdmin(server, email);
-
-        String username = requestData.hasUsername() ? requestData.getUsername() : null;
-        String language = requestData.hasLanguage() ? requestData.getLanguage() : null;
-        String dateFormat = requestData.hasDateFormat() ? requestData.getDateFormat() : null;
-
-        Optional<Staff> result = staffProfileService.updateProfile(server, email, username, language, dateFormat);
-        if (result.isEmpty()) {
-            if (isSuperAdmin) {
-                return superAdminProfileResponse(email, SuperAdminStaffSynthesizer.SUPER_ADMIN_USERNAME,
-                    SupportedLanguages.DEFAULT, Staff.DEFAULT_DATE_FORMAT);
-            }
-            throw StaffFailures.staffNotFound();
-        }
-        return staffProfileResponse(server, result.get(), isSuperAdmin);
-    }
-
     @PostMapping("/email/send-code")
     public ResponseEntity<PanelAuthResponse> sendEmailChangeCode(
         HttpServletRequest request,
@@ -183,100 +134,7 @@ public class PanelAuthController {
         return ResponseEntity.ok(PanelAuthProtoMapper.toIssuedSessionResponse(AuthResponseMessage.EMAIL_UPDATED, newSession));
     }
 
-    @GetMapping("/me")
-    public ResponseEntity<?> getCurrentUser(HttpServletRequest request) {
-        AuthSessionData session = RequestUtil.requireSession(request);
-        String email = session.getEmail();
-
-        Server server = RequestUtil.getRequestServer(request);
-        boolean isSuperAdmin = permissionService.isSuperAdmin(server, email);
-        SecondFactorState state = SignInProtoMapper.toProto(secondFactorPolicy.state(session));
-
-        Optional<Staff> staffOpt = staffLookupCache.findByEmail(server, email);
-
-        if (staffOpt.isPresent()) {
-            String role = isSuperAdmin ? RoleAuthorization.SUPER_ADMIN_ROLE_NAME : permissionService.effectiveRoleName(server, staffOpt.get());
-            return ResponseEntity.ok(PanelAuthProtoMapper.toProfileResponse(staffOpt.get(), role).toBuilder()
-                .setSecondFactorState(state).build());
-        }
-
-        if (isSuperAdmin) {
-            return ResponseEntity.ok(PanelAuthProtoMapper.toSuperAdminProfileResponse(email, SuperAdminStaffSynthesizer.SUPER_ADMIN_USERNAME,
-                SupportedLanguages.DEFAULT, Staff.DEFAULT_DATE_FORMAT).toBuilder().setSecondFactorState(state).build());
-        }
-
-        throw StaffFailures.staffNotFound();
-    }
-
-    @GetMapping("/sessions")
-    public ResponseEntity<?> getSessions(HttpServletRequest request) {
-        String email = RequestUtil.requireSessionEmail(request);
-
-        Server server = RequestUtil.getRequestServer(request);
-        List<PanelSession> sessions = sessionService.findAllSessionsForEmail(server, email);
-
-        return ResponseEntity.ok(PanelAuthProtoMapper.toSessionsResponse(sessions, currentPublicId(request)));
-    }
-
-    @DeleteMapping("/sessions/{publicId}")
-    public ResponseEntity<PanelAuthResponse> revokeSession(
-        HttpServletRequest request,
-        HttpServletResponse response,
-        @PathVariable String publicId) {
-
-        String email = RequestUtil.requireSessionEmail(request);
-
-        Server server = RequestUtil.getRequestServer(request);
-        if (!sessionService.revokeOwnSession(server, email, publicId)) {
-            throw AuthFailures.sessionNotFound();
-        }
-
-        expireCookiesIfCurrentSession(request, response, publicId);
-
-        return ResponseEntity.ok(PanelAuthProtoMapper.toAuthResponse(true, AuthResponseMessage.LOGOUT_SUCCESS));
-    }
-
-    @DeleteMapping("/sessions")
-    public ResponseEntity<PanelAuthResponse> revokeAllSessions(HttpServletRequest request, HttpServletResponse response) {
-        String email = RequestUtil.requireSessionEmail(request);
-
-        Server server = RequestUtil.getRequestServer(request);
-        accountOffboarding.revokeSignIns(server, email);
-        panelSessionIssuer.expire(request, response);
-
-        return ResponseEntity.ok(PanelAuthProtoMapper.toAuthResponse(true, AuthResponseMessage.LOGOUT_SUCCESS));
-    }
-
-    private void expireCookiesIfCurrentSession(HttpServletRequest request, HttpServletResponse response, String publicId) {
-        if (publicId.equals(currentPublicId(request))) {
-            panelSessionIssuer.expire(request, response);
-        }
-    }
-
-    private static String currentPublicId(HttpServletRequest request) {
-        return SessionPublicId.of(RequestUtil.requireSession(request).getId());
-    }
-
     private ResponseEntity<PanelAuthResponse> verificationCodeSentResponse() {
         return ResponseEntity.ok(PanelAuthProtoMapper.toAuthResponse(true, AuthResponseMessage.VERIFICATION_CODE_SENT));
-    }
-
-    private ResponseEntity<?> superAdminProfileResponse(String email, String username, String language, String dateFormat) {
-        return ResponseEntity.ok(PanelAuthProtoMapper.toSuperAdminProfileResponse(email, username, language, dateFormat));
-    }
-
-    private ResponseEntity<?> staffProfileResponse(Server server, Staff staff, boolean superAdmin) {
-        String role = superAdmin ? RoleAuthorization.SUPER_ADMIN_ROLE_NAME : permissionService.effectiveRoleName(server, staff);
-        return ResponseEntity.ok(PanelAuthProtoMapper.toProfileResponse(staff, role));
-    }
-
-    @GetMapping("/permissions")
-    public ResponseEntity<PanelPermissionsResponse> getUserPermissions(HttpServletRequest request) {
-        String email = RequestUtil.requireSessionEmail(request);
-
-        Server server = RequestUtil.getRequestServer(request);
-        List<String> permissions = roleAuthorization.effectivePermissionIds(server, roleAuthorization.panelPerformer(server, email));
-
-        return ResponseEntity.ok(PanelAuthProtoMapper.toPermissionsResponse(permissions));
     }
 }

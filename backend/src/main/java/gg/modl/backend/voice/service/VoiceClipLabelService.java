@@ -1,5 +1,6 @@
 package gg.modl.backend.voice.service;
 
+import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.authorization.PanelPrincipalPermissions;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
@@ -49,25 +50,22 @@ public class VoiceClipLabelService {
         unitOfWork.write(() -> {
             VoiceClip clip = clips.findById(clipId).orElseThrow(VoiceFailures::clipNotFound);
             for (LabelInput input : inputs) {
-                if (input.trackIndex() < 0 || input.trackIndex() >= clip.trackCount() || input.notes().length() > VoiceClipLabel.MAX_NOTES) {
+                if (input.trackIndex() < 0 || input.trackIndex() >= clip.trackCount()
+                    || TextLimits.exceeds(input.notes(), VoiceClipLabel.MAX_NOTES)) {
                     throw VoiceFailures.labelInvalid();
                 }
                 labels.save(new VoiceClipLabel(clip.id(), input.trackIndex(), input.verdict(), input.notes().strip(), labelledBy, now));
             }
-            unitOfWork.afterCommit(() -> auditor.recordModerationAction(server, actorEmail,
-                "Labelled the voice clip of " + clip.targetUuid()));
+            auditor.recordModerationAction(server, actorEmail, "Labelled the voice clip of " + clip.targetUuid());
             return null;
         });
         return labels(clipId);
     }
 
     private void requireModify(Server server, @Nullable String actorEmail) {
-        RoleAuthorization.PerformerAuthority performer = roleAuthorization.panelPerformer(server, actorEmail);
-        boolean permitted = performer.identified() && new PanelPrincipalPermissions(server, performer.roleId(), performer.superAdmin(),
-            permissionService).has(PermissionService.PUNISHMENT_MODIFY);
-        if (!permitted) {
-            throw new ForbiddenException(NOT_PERMITTED);
-        }
+        PanelPrincipalPermissions.identified(server, roleAuthorization.panelPerformer(server, actorEmail), permissionService)
+            .filter(performer -> performer.has(PermissionService.PUNISHMENT_MODIFY))
+            .orElseThrow(() -> new ForbiddenException(NOT_PERMITTED));
     }
 
     public record LabelInput(int trackIndex, VoiceLabelVerdict verdict, String notes) {

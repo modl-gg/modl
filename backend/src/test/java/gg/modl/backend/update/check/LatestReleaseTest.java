@@ -6,7 +6,6 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.update.ReleaseBuild;
-import gg.modl.backend.update.UpdateProperties;
 import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.state.InstanceState;
 import gg.modl.backend.update.state.InstanceStateRepository;
@@ -52,7 +51,8 @@ class LatestReleaseTest {
     void anOlderPluginIsToldEvenWhenTheBackendIsCurrent() {
         LatestRelease latest = latestRelease("3.0.2", new DeploymentProfile.Docker());
 
-        assertThat(latest.pluginNotice("3.0.1")).map(PluginReleaseNotice::version).contains(OFFERED);
+        assertThat(latest.pluginNotice("3.0.1")).contains(new PluginReleaseNotice(OFFERED,
+            "https://github.com/modl-gg/modl/releases/tag/v" + OFFERED));
     }
 
     @Test
@@ -71,7 +71,7 @@ class LatestReleaseTest {
         ReleaseBuild build = ReleaseBuild.of(ReleaseVersion.parse(backendVersion), ReleaseVersion.parse("3.0.0"));
         return new LatestRelease(repository, new ImmediateUnitOfWork(),
             new OfferedRelease(new ReleaseEnvelopes(ReleaseTrust.of(signer.keys(), new UpdateFiles(data)))), build,
-            UpdateProperties.defaults(), deployment);
+            deployment);
     }
 
     private static DeploymentProfile embedded() {

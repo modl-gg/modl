@@ -4,18 +4,20 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.util.UuidUtils;
-import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.PlayerDataUtils;
+import gg.modl.backend.player.service.PlayerService;
 import gg.modl.backend.player.service.StaffIssuedPunishments;
-import gg.modl.backend.role.data.StaffRole;
+import gg.modl.backend.role.service.EffectiveStaffRoles;
+import gg.modl.backend.role.service.EffectiveStaffRoles.ResolvedRoles;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RankLocks;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.data.MinecraftAssignment;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.dto.request.AssignMinecraftPlayerRequest;
 import gg.modl.backend.staff.dto.response.MinecraftStaffPermissionsResponse;
@@ -30,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -44,6 +45,7 @@ public class MinecraftStaffService {
     private final PlayerService playerService;
     private final PermissionService permissionService;
     private final RoleAuthorization roleAuthorization;
+    private final EffectiveStaffRoles effectiveStaffRoles;
     private final StaffService staffService;
     private final RankLocks rankLocks;
     private final MinecraftAccountAssignments assignments;
@@ -55,17 +57,16 @@ public class MinecraftStaffService {
 
         PlayerStaffData playerStaffData = loadPlayerStaffData(allStaff);
         StaffIssuedPunishments punishmentCounts = StaffIssuedPunishments.of(allStaff, punishmentRepository.countByIssuer(Instant.EPOCH));
-        Map<String, StaffRole> rolesById = loadRolesByStaffRoleId(server, allStaff);
+        ResolvedRoles roles = effectiveStaffRoles.forStaff(server, allStaff);
 
         return allStaff.stream()
             .map(staff -> {
                 String assignedUuid = staff.getAssignedMinecraftUuid();
-                String roleId = RoleAuthorization.effectiveRoleId(server, staff);
                 return new MinecraftStaffSummaryResponse(
                     staff.requireId(),
                     staff.getUsername(),
-                    roleNameOrFallback(rolesById, roleId),
-                    RoleAuthorization.isSuperAdminRoleId(roleId),
+                    roles.roleName(staff),
+                    roles.isSuperAdmin(staff),
                     assignedUuid,
                     staff.getAssignedMinecraftUsername(),
                     staff.getLastSeen(),
@@ -121,40 +122,22 @@ public class MinecraftStaffService {
         return new PlayerStaffData(playtimeMap, lastServerMap);
     }
 
-    private Map<String, StaffRole> loadRolesByStaffRoleId(Server server, List<Staff> staffMembers) {
-        List<String> roleIds = staffMembers.stream()
-            .map(Staff::getRoleId)
-            .toList();
-        return permissionService.getRolesByIds(server, roleIds);
-    }
-
-    private static String roleNameOrFallback(Map<String, StaffRole> rolesById, @Nullable String roleId) {
-        StaffRole role = roleId != null ? rolesById.get(roleId) : null;
-        if (role != null) {
-            return role.getName();
-        }
-        return roleId != null ? roleId : "";
-    }
-
     public List<MinecraftStaffPermissionsResponse> getMinecraftStaffPermissions(Server server) {
         List<AssignedMinecraftStaff> staffWithMinecraft = staffRepository.findAssignedMinecraftStaff();
-        Map<String, StaffRole> rolesById = loadRolesByStaffRoleId(server,
+        ResolvedRoles roles = effectiveStaffRoles.forStaff(server,
             staffWithMinecraft.stream().map(AssignedMinecraftStaff::staff).toList());
-        Function<StaffRole, List<String>> effectivePermissions = roleAuthorization.effectivePermissionsOf(server);
 
         return staffWithMinecraft.stream()
             .map(assigned -> {
                 Staff staff = assigned.staff();
-                String roleId = RoleAuthorization.effectiveRoleId(server, staff);
-                StaffRole role = roleId != null ? rolesById.get(roleId) : null;
                 return new MinecraftStaffPermissionsResponse(
                     assigned.minecraftUuid(),
                     staff.getAssignedMinecraftUsername() != null ? staff.getAssignedMinecraftUsername() : "",
                     staff.getUsername() != null ? staff.getUsername() : "",
                     assigned.id(),
-                    roleNameOrFallback(rolesById, roleId),
-                    RoleAuthorization.isSuperAdminRoleId(roleId),
-                    role != null ? effectivePermissions.apply(role) : List.of()
+                    roles.roleName(staff),
+                    roles.isSuperAdmin(staff),
+                    roles.permissions(staff)
                 );
             })
             .toList();
@@ -179,13 +162,13 @@ public class MinecraftStaffService {
         if (findStaffIdentity(server, email) == null) {
             return Optional.empty();
         }
-        Player player = isClearing(request) ? null : requirePlayer(server, request);
+        Player player = isClearing(request) ? null : requirePlayer(request);
         Optional<Staff> changed = unitOfWork.write(() -> lockStaffIdentity(server, email, performer).flatMap(target -> {
             rankLocks.lockRoles(performer, target.getRoleId());
             roleAuthorization.assertCanAssignMinecraftPlayer(server, performer, target);
             return player == null
                 ? clearAccount(server, target, performer.email())
-                : assignPlayer(server, target, player, performer.email());
+                : assignPlayer(server, target, player, performer);
         }));
         return changed.map(staff -> toStaffResponse(server, staff));
     }
@@ -195,14 +178,14 @@ public class MinecraftStaffService {
             && (request.minecraftUsername() == null || request.minecraftUsername().isEmpty());
     }
 
-    private Player requirePlayer(Server server, AssignMinecraftPlayerRequest request) {
+    private Player requirePlayer(AssignMinecraftPlayerRequest request) {
         String minecraftUuid = request.minecraftUuid();
         String minecraftUsername = request.minecraftUsername();
         Optional<Player> player;
         if (minecraftUuid != null && !minecraftUuid.isEmpty()) {
             player = playerRepository.findByMinecraftUuid(UuidUtils.normalize(minecraftUuid), PlayerParts.USERNAMES);
         } else if (minecraftUsername != null) {
-            player = playerService.findBestByUsername(server, minecraftUsername, PlayerParts.USERNAMES);
+            player = playerService.findBestByUsername(minecraftUsername, PlayerParts.USERNAMES);
         } else {
             player = Optional.empty();
         }
@@ -224,13 +207,14 @@ public class MinecraftStaffService {
         return found.getId() == null ? Optional.of(found) : staffRepository.findByIdForUpdate(found.getId());
     }
 
-    private Optional<Staff> assignPlayer(Server server, Staff staff, Player player, @Nullable String actorEmail) {
+    private Optional<Staff> assignPlayer(Server server, Staff staff, Player player, RoleAuthorization.PerformerAuthority performer) {
         String minecraftUuid = player.getMinecraftUuid().toString();
         conflictingAssignee(minecraftUuid, staff).ifPresent(holder -> {
             throw new ConflictException("This Minecraft player is already assigned to " + holder.getUsername());
         });
-        return assignments.store(server, staff, minecraftUuid, PlayerDataUtils.extractLatestUsername(player.getUsernames()),
-            actorEmail);
+        return assignments.store(server, staff,
+            new MinecraftAssignment(minecraftUuid, PlayerDataUtils.extractLatestUsername(player.getUsernames()), performer.superAdmin()),
+            performer.email());
     }
 
     public MinecraftLinkOutcome linkOwnMinecraftAccount(Server server, String email, String minecraftUuid, String minecraftUsername) {
@@ -243,7 +227,8 @@ public class MinecraftStaffService {
             if (conflictingAssignee(normalizedUuid, staff).isPresent()) {
                 return MinecraftLinkOutcome.ASSIGNED_TO_OTHER;
             }
-            return assignments.store(server, staff, normalizedUuid, minecraftUsername, staff.getEmail()).isPresent()
+            return assignments.store(server, staff, new MinecraftAssignment(normalizedUuid, minecraftUsername, true), staff.getEmail())
+                    .isPresent()
                 ? MinecraftLinkOutcome.LINKED
                 : MinecraftLinkOutcome.IDENTITY_NOT_FOUND;
         });
@@ -262,11 +247,10 @@ public class MinecraftStaffService {
         return staff != null && conflictingAssignee(UuidUtils.normalize(minecraftUuid), staff).isPresent();
     }
 
-    public boolean isAssignedTo(Server server, String email, String minecraftUuid) {
-        Staff staff = findStaffIdentity(server, email);
-        return staff != null && staff.getId() != null && findMinecraftAssignee(server, minecraftUuid)
-            .map(Staff::getId)
-            .filter(staff.getId()::equals)
+    public boolean isConfirmedAccountOf(Server server, String email, String minecraftUuid) {
+        String account = UuidUtils.normalize(minecraftUuid);
+        return staffRepository.findByEmail(email)
+            .filter(staff -> account.equals(staff.getAssignedMinecraftUuid()) && staff.isMinecraftLinkConfirmed())
             .isPresent();
     }
 
@@ -281,10 +265,10 @@ public class MinecraftStaffService {
     }
 
     private Optional<Staff> clearAccount(Server server, Staff staff, @Nullable String actorEmail) {
-        return staff.getId() == null ? Optional.of(staff) : assignments.store(server, staff, null, null, actorEmail);
+        return staff.getId() == null ? Optional.of(staff) : assignments.store(server, staff, MinecraftAssignment.none(), actorEmail);
     }
 
     private StaffResponse toStaffResponse(Server server, Staff staff) {
-        return StaffResponseFactory.active(staff, permissionService.assignedRoleName(server, staff));
+        return StaffResponseFactory.active(staff, permissionService.effectiveRoleName(server, staff));
     }
 }

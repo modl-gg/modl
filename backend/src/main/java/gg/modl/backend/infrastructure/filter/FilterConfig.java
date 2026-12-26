@@ -13,6 +13,7 @@ import org.springframework.core.Ordered;
 @RequiredArgsConstructor
 public class FilterConfig {
     private final InstanceContext instanceContext;
+    private final DatabaseFailureFilter databaseFailureFilter;
     private final ApiKeyFilter apiKeyFilter;
     private final SessionAuthenticationFilter sessionAuthenticationFilter;
     private final PanelPermissionFilter panelPermissionFilter;
@@ -25,6 +26,11 @@ public class FilterConfig {
             new FilterRegistrationBean<>(new InstanceRequestFilter(instanceContext));
         registrationBean.setOrder(Ordered.HIGHEST_PRECEDENCE + 2);
         return registrationBean;
+    }
+
+    @Bean
+    public FilterRegistrationBean<DatabaseFailureFilter> databaseFailureFilterRegistration() {
+        return securityChainOnly(databaseFailureFilter);
     }
 
     @Bean

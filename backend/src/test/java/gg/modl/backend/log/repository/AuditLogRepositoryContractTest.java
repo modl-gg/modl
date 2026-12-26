@@ -31,7 +31,7 @@ class AuditLogRepositoryContractTest {
 
             logs.insert(entry("moderation", "Moderator", "Rolled back a ban 😀", START, metadata));
 
-            AuditLog stored = logs.findRecent(1).getFirst();
+            AuditLog stored = logs.findNewest(null, 1).getFirst();
             long id = database.dsl().select(AUDIT_LOGS.ID).from(AUDIT_LOGS).fetchSingle(AUDIT_LOGS.ID);
             assertThat(stored.getId()).isEqualTo(Long.toString(id));
             assertThat(stored.getCreated()).isEqualTo(START);
@@ -51,7 +51,7 @@ class AuditLogRepositoryContractTest {
             AuditLogRepository logs = repository(database);
             logs.insert(entry("info", "system", "started", START, null));
 
-            Map<String, Object> metadata = logs.findRecent(1).getFirst().getMetadata();
+            Map<String, Object> metadata = logs.findNewest(null, 1).getFirst().getMetadata();
             metadata.put("seen", true);
 
             assertThat(metadata).containsOnlyKeys("seen");
@@ -65,9 +65,32 @@ class AuditLogRepositoryContractTest {
             AuditLogRepository logs = repository(database);
             List.of("first", "second", "third").forEach(text -> logs.insert(entry("info", "system", text, START, null)));
 
-            assertThat(logs.findRecent(10)).extracting(AuditLog::getDescription).containsExactly("third", "second", "first");
-            assertThat(logs.findRecent(2)).extracting(AuditLog::getDescription).containsExactly("third", "second");
+            assertThat(logs.findNewest(null, 10)).extracting(AuditLog::getDescription).containsExactly("third", "second", "first");
+            assertThat(logs.findNewest(null, 2)).extracting(AuditLog::getDescription).containsExactly("third", "second");
         }
+    }
+
+    @SqlContractTest
+    void pagesBeforeAnEntryHaveNoGapAndNoRepeatWhileEntriesArrive(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
+            AuditLogRepository logs = repository(database);
+            List.of("1", "2", "3", "4", "5").forEach(text -> logs.insert(entry("info", "system", text, START, null)));
+
+            List<AuditLog> first = logs.findNewest(null, 2);
+            logs.insert(entry("info", "system", "6", START, null));
+            List<AuditLog> second = logs.findNewest(idOfLast(first), 2);
+            logs.insert(entry("info", "system", "7", START, null));
+            List<AuditLog> third = logs.findNewest(idOfLast(second), 2);
+
+            assertThat(first).extracting(AuditLog::getDescription).containsExactly("5", "4");
+            assertThat(second).extracting(AuditLog::getDescription).containsExactly("3", "2");
+            assertThat(third).extracting(AuditLog::getDescription).containsExactly("1");
+            assertThat(logs.findNewest(idOfLast(third), 2)).isEmpty();
+        }
+    }
+
+    private static long idOfLast(List<AuditLog> page) {
+        return Long.parseLong(page.getLast().getId());
     }
 
     @SqlContractTest
@@ -77,7 +100,7 @@ class AuditLogRepositoryContractTest {
             String widest = "\ud83d\ude00".repeat(TextLimits.limit(AUDIT_LOGS.SOURCE));
             logs.insert(entry("info", widest, "uploaded evidence", START, null));
 
-            assertThat(logs.findRecent(1).getFirst().getSource()).isEqualTo(widest);
+            assertThat(logs.findNewest(null, 1).getFirst().getSource()).isEqualTo(widest);
         }
     }
 

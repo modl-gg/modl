@@ -50,9 +50,6 @@ final class ScreeningSettingsProtoMapper {
         if (result.failure() != null) {
             response.setFailure(AiSettingsProtoMapper.failure(result.failure()));
         }
-        if (result.upstreamStatus() != null) {
-            response.setUpstreamStatus(result.upstreamStatus());
-        }
         return response.build();
     }
 
@@ -117,8 +114,7 @@ final class ScreeningSettingsProtoMapper {
         CapabilityLane.LaneView lane = view.lane();
         ScreeningHealth.Builder health = ScreeningHealth.newBuilder()
             .setLinesToday(view.linesToday())
-            .setTokensToday(view.tokensToday())
-            .setRequestsToday(view.requestsToday());
+            .setTokensToday(view.tokensToday());
         if (lane.lastSuccessAt() != null) {
             health.setLastSuccessAt(toTimestamp(lane.lastSuccessAt()));
         }

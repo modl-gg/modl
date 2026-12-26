@@ -19,7 +19,7 @@ final class ReplayShareProtoMapper {
             .setMcVersion(nullToEmpty(replay.getMcVersion()))
             .setCreatedAt(toTimestamp(replay.getCreatedAt()))
             .setFormatVersion(replay.getFormatVersion() == null ? 0 : replay.getFormatVersion())
-            .setFileSize(replay.getFileSize())
+            .setFileSize(shared.fileSize())
             .setFileUrl(shared.fileUrl())
             .build();
     }

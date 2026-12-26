@@ -1,5 +1,6 @@
 package gg.modl.backend.realtime.transport;
 
+import static gg.modl.backend.realtime.support.RealtimeEventCounters.realtimeEventCount;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
@@ -17,13 +18,10 @@ import gg.modl.backend.realtime.auth.RealtimeAuthenticator;
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.auth.RealtimeTopicAuthorizer;
 import gg.modl.backend.realtime.config.RealtimeProperties;
-import gg.modl.backend.realtime.lifecycle.RealtimeConnectionCleanup;
-import gg.modl.backend.realtime.metrics.RealtimeMetrics;
-import gg.modl.backend.realtime.rate.PluginInboundBudget;
-import gg.modl.backend.realtime.rate.RealtimeMessageRateLimiter;
-import gg.modl.backend.realtime.rate.RealtimeUnauthenticatedConnectionLimiter;
 import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
+import gg.modl.backend.realtime.support.RealtimeSockets;
+import gg.modl.backend.realtime.support.RealtimeTestGraph;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.ClientHello;
@@ -32,12 +30,11 @@ import gg.modl.proto.modl.v1.Heartbeat;
 import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ServerRole;
+import gg.modl.proto.modl.v1.Subscribe;
 import gg.modl.proto.modl.v1.Topic;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -48,35 +45,31 @@ import org.springframework.web.socket.WebSocketSession;
 
 class RealtimeNetworkAdmissionTest {
     private static final int FLOOD = 500;
+    private static final int UNKNOWN_TOPICS = 60_000;
+    private static final int UNKNOWN_TOPIC = 127;
 
     private final RealtimeProperties properties = new RealtimeProperties();
-    private final RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+    private final RealtimeTestGraph graph = RealtimeTestGraph.create(properties, Clock.systemUTC());
+    private final RealtimeConnectionRegistry registry = graph.registry();
     private final RealtimeAuthenticator authenticator = mock(RealtimeAuthenticator.class);
     private final RealtimeTopicAuthorizer topicAuthorizer = mock(RealtimeTopicAuthorizer.class);
     private final NetworkHub hub = mock(NetworkHub.class);
     private final RealtimePrincipal member = RealtimePrincipal.minecraft(TestServers.server("Server", "owner@example.com"),
-        "lobby-instance", new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "k1", "lobby"), ServerRole.SERVER_ROLE_MEMBER,
+        "lobby-instance", MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "k1", "lobby"), ServerRole.SERVER_ROLE_MEMBER,
         "lobby", "3.0.0");
-    private RealtimeWebSocketHandler handler;
+    private final RealtimeWebSocketHandler handler = graph.handler(new RealtimeCodec(properties, Clock.systemUTC()), authenticator,
+        topicAuthorizer, hub);
 
     @BeforeEach
     void setUp() throws Exception {
         properties.setEnabled(true);
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
-        RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics,
-            event -> { });
-        handler = new RealtimeWebSocketHandler(properties, new RealtimeCodec(properties, Clock.systemUTC()), authenticator, topicAuthorizer, registry,
-            rateLimiter, cleanup, metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
-            new RealtimeUnauthenticatedConnectionLimiter(properties), new PluginInboundBudget(Clock.systemUTC()), hub);
         when(authenticator.authenticate(any(), any(), any())).thenReturn(member);
         when(topicAuthorizer.canSubscribe(any(), any())).thenReturn(true);
     }
 
     @Test
     void aRefusedMemberIsClosedBeforeItIsGreetedSubscribedOrRegistered() throws Exception {
-        WebSocketSession socket = socket("full");
+        WebSocketSession socket = RealtimeSockets.open("full");
         RealtimeConnectionState state = registry.register(socket);
         when(hub.admit(same(socket), same(state), same(member))).thenReturn(NetworkHub.Admission.NETWORK_FULL);
 
@@ -92,8 +85,23 @@ class RealtimeNetworkAdmissionTest {
     }
 
     @Test
+    void aMemberWhoseSocketClosedDuringTheHandshakeIsNeitherAuthenticatedNorAnswered() throws Exception {
+        WebSocketSession socket = RealtimeSockets.open("gone");
+        RealtimeConnectionState state = registry.register(socket);
+        when(hub.admit(same(socket), same(state), same(member))).thenReturn(NetworkHub.Admission.CLOSED);
+
+        handler.handleBinaryMessage(socket, hello());
+
+        assertThat(state.isAuthenticated()).isFalse();
+        assertThat(payloadsSentTo(socket)).isEmpty();
+        assertThat(realtimeEventCount(graph.meters(), "reject")).isZero();
+        verify(socket, never()).close(any());
+        verify(hub, never()).welcome(any());
+    }
+
+    @Test
     void anAdmittedMemberIsWelcomedOnlyAfterItsServerHello() throws Exception {
-        WebSocketSession socket = socket("admitted");
+        WebSocketSession socket = RealtimeSockets.open("admitted");
         RealtimeConnectionState state = registry.register(socket);
         when(hub.admit(same(socket), same(state), same(member))).thenAnswer(call -> {
             assertThat(state.isAuthenticated()).isFalse();
@@ -109,7 +117,7 @@ class RealtimeNetworkAdmissionTest {
 
     @Test
     void aPluginWithoutItsVersionIsClosedAsAnUnsupportedProtocol() throws Exception {
-        WebSocketSession socket = socket("unversioned");
+        WebSocketSession socket = RealtimeSockets.open("unversioned");
         RealtimeConnectionState state = registry.register(socket);
         when(authenticator.authenticate(any(), any(), any())).thenThrow(RealtimeAuthenticationException.pluginVersionRequired());
 
@@ -123,7 +131,7 @@ class RealtimeNetworkAdmissionTest {
 
     @Test
     void anIncompatiblePluginIsClosedWithTheVersionMismatchCode() throws Exception {
-        WebSocketSession socket = socket("incompatible");
+        WebSocketSession socket = RealtimeSockets.open("incompatible");
         registry.register(socket);
         when(authenticator.authenticate(any(), any(), any()))
             .thenThrow(RealtimeAuthenticationException.versionMismatch("Version mismatch: modl server 3.1.0", "3.1.0"));
@@ -135,7 +143,7 @@ class RealtimeNetworkAdmissionTest {
 
     @Test
     void theHubLearnsThatAMessageOfAWelcomedServerWasDropped() throws Exception {
-        WebSocketSession socket = socket("flooding");
+        WebSocketSession socket = RealtimeSockets.open("flooding");
         RealtimeConnectionState state = registry.register(socket);
         when(hub.admit(same(socket), same(state), same(member))).thenReturn(NetworkHub.Admission.ADMITTED);
         handler.handleBinaryMessage(socket, hello());
@@ -146,6 +154,32 @@ class RealtimeNetworkAdmissionTest {
         }
 
         verify(hub, atLeastOnce()).messageDropped(state);
+    }
+
+    @Test
+    void unknownTopicsAreCountedOncePerMessageAndARepeatedTopicIsAuthorizedOnce() throws Exception {
+        WebSocketSession socket = RealtimeSockets.open("flooding-topics");
+        RealtimeConnectionState state = registry.register(socket);
+        when(hub.admit(same(socket), same(state), same(member))).thenReturn(NetworkHub.Admission.ADMITTED);
+        handler.handleBinaryMessage(socket, hello());
+        Subscribe.Builder subscribe = Subscribe.newBuilder()
+            .addTopics(Topic.TOPIC_MINECRAFT_PUNISHMENTS)
+            .addTopics(Topic.TOPIC_MINECRAFT_PUNISHMENTS);
+        for (int topic = 0; topic < UNKNOWN_TOPICS; topic++) {
+            subscribe.addTopicsValue(UNKNOWN_TOPIC);
+        }
+
+        handler.handleBinaryMessage(socket, new BinaryMessage(RealtimeEnvelope.newBuilder()
+            .setProtocolVersion(properties.getProtocolVersion())
+            .setSubscribe(subscribe)
+            .build()
+            .toByteArray()));
+
+        assertThat(realtimeEventCount(graph.meters(), "topic_auth_failure", "phase", "subscribe")).isEqualTo(1);
+        verify(topicAuthorizer).canSubscribe(member, Topic.TOPIC_MINECRAFT_PUNISHMENTS);
+        assertThat(state.getSubscriptions())
+            .containsExactlyInAnyOrder(Topic.TOPIC_NETWORK_MODERATION, Topic.TOPIC_MINECRAFT_PUNISHMENTS);
+        verify(socket, never()).close(any());
     }
 
     private BinaryMessage heartbeat() {
@@ -184,13 +218,5 @@ class RealtimeNetworkAdmissionTest {
             }
         }
         return payloads;
-    }
-
-    private static WebSocketSession socket(String id) {
-        WebSocketSession socket = mock(WebSocketSession.class);
-        when(socket.getId()).thenReturn(id);
-        when(socket.isOpen()).thenReturn(true);
-        when(socket.getAttributes()).thenReturn(new ConcurrentHashMap<>());
-        return socket;
     }
 }

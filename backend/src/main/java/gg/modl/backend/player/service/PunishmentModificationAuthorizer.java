@@ -32,10 +32,7 @@ public class PunishmentModificationAuthorizer {
     private final MinecraftIssuerAuthorizer issuerAuthorizer;
 
     public void requirePermitted(Server server, @Nullable String staffEmail, AddModificationRequest request) {
-        PunishmentModificationType type = PunishmentModificationType.fromName(request.type());
-        if (type == null) {
-            throw new ValidationException(UNSUPPORTED_MODIFICATION, "INVALID_ARGUMENT");
-        }
+        PunishmentModificationType type = request.type();
         String permission = requiredPermission(type)
             .orElseThrow(() -> new ValidationException(UNSUPPORTED_MODIFICATION, "INVALID_ARGUMENT"));
 
@@ -73,11 +70,8 @@ public class PunishmentModificationAuthorizer {
     }
 
     private PanelPrincipalPermissions identifiedPermissions(Server server, @Nullable String staffEmail) {
-        RoleAuthorization.PerformerAuthority performer = roleAuthorization.panelPerformer(server, staffEmail);
-        if (!performer.identified()) {
-            throw new ForbiddenException(NOT_PERMITTED);
-        }
-        return new PanelPrincipalPermissions(server, performer.roleId(), performer.superAdmin(), permissionService);
+        return PanelPrincipalPermissions.identified(server, roleAuthorization.panelPerformer(server, staffEmail), permissionService)
+            .orElseThrow(() -> new ForbiddenException(NOT_PERMITTED));
     }
 
     private static ForbiddenException approvalNeedsPardon() {

@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,8 @@ import org.springframework.stereotype.Component;
 public class ImportRecovery {
     static final Duration UNCONFIRMED_LIFETIME = Duration.ofDays(2);
     private static final Set<ImportStatus> UNCONFIRMED = EnumSet.of(ImportStatus.RECEIVING, ImportStatus.REVIEW, ImportStatus.FAILED);
+    private static final Set<ImportStatus> WITHOUT_ARCHIVE = EnumSet.of(ImportStatus.NONE, ImportStatus.COMPLETED, ImportStatus.ABANDONED,
+        ImportStatus.FAILED);
 
     private final ImportStates states;
     private final HostedImportStateRepository stateRepository;
@@ -43,9 +46,8 @@ public class ImportRecovery {
     @EventListener(InstanceCommittedEvent.class)
     public void recover() {
         databaseJobs.run("Recovering the modl.gg import", () -> {
-            Optional<ImportJob> current = states.current();
-            deleteForeignArchives(current);
-            current.ifPresent(this::recover);
+            states.current().ifPresent(this::recover);
+            deleteLeftoverArchives();
         });
     }
 
@@ -57,10 +59,8 @@ public class ImportRecovery {
                     states.transition(job.id(), ImportStatus.RECEIVING, current -> current.failed(ImportReason.ARCHIVE_MISSING, now));
                 }
             }
-            case DOWNLOADING -> {
+            case DOWNLOADING ->
                 states.transition(job.id(), ImportStatus.DOWNLOADING, current -> current.failed(ImportReason.LINK_REENTRY_REQUIRED, now));
-                deleteArchive(job.id());
-            }
             case VERIFYING, REVIEW -> {
                 states.transition(job.id(), job.status(), current -> current.withStatus(ImportStatus.VERIFYING).withUpdatedAt(now));
                 worker.submit(() -> verifier.verify(job.id()));
@@ -71,7 +71,7 @@ public class ImportRecovery {
                     states.transition(job.id(), ImportStatus.PAUSED, current -> current.paused(ImportReason.ARCHIVE_MISSING, now));
                 }
             }
-            case NONE, COMPLETED, ABANDONED, FAILED -> deleteArchive(job.id());
+            case NONE, COMPLETED, ABANDONED, FAILED -> { }
         }
     }
 
@@ -82,6 +82,7 @@ public class ImportRecovery {
             states.current()
                 .filter(job -> UNCONFIRMED.contains(job.status()) && job.updatedAt().isBefore(cutoff))
                 .ifPresent(this::expire);
+            deleteLeftoverArchives();
         });
     }
 
@@ -93,9 +94,9 @@ public class ImportRecovery {
                     stateRepository.deleteAll();
                     unitOfWork.afterCommit(() -> {
                         worker.cancel(job.id());
-                        files.delete(job.id());
                         session.forget();
                         log.info("Removed an unconfirmed import from modl.gg after {} hours", UNCONFIRMED_LIFETIME.toHours());
+                        files.delete(job.id());
                     });
                 });
         });
@@ -113,17 +114,9 @@ public class ImportRecovery {
         }
     }
 
-    private void deleteForeignArchives(Optional<ImportJob> current) {
-        files.archives().stream()
-            .filter(archive -> current.map(ImportJob::id).filter(archive.importId()::equals).isEmpty())
-            .forEach(archive -> deleteArchive(archive.importId()));
-    }
-
-    private void deleteArchive(String importId) {
-        try {
-            files.delete(importId);
-        } catch (UncheckedIOException e) {
-            log.warn("The import archive {} could not be deleted", files.pathOf(importId), e);
-        }
+    private void deleteLeftoverArchives() {
+        List<String> stored = files.archives();
+        Optional<String> inUse = states.current().filter(job -> !WITHOUT_ARCHIVE.contains(job.status())).map(ImportJob::id);
+        stored.stream().filter(importId -> inUse.filter(importId::equals).isEmpty()).forEach(files::delete);
     }
 }

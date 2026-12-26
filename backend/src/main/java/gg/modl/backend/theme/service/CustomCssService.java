@@ -22,7 +22,7 @@ public class CustomCssService {
 
     public CustomCssService(SettingsDocumentService documents, UnitOfWork unitOfWork, PanelActionAuditor auditor) {
         this.document = new CachedSettingsDocument<>(SettingsType.PUBLIC_CUSTOM_CSS,
-            SettingsCodec.of(CustomStylesheet.class, () -> CustomStylesheet.EMPTY), documents, unitOfWork);
+            SettingsCodec.withoutDefaults(CustomStylesheet.class, () -> CustomStylesheet.EMPTY), documents, unitOfWork);
         this.auditor = auditor;
         this.unitOfWork = unitOfWork;
     }

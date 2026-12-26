@@ -23,25 +23,26 @@ public class ServerChatWindow {
     private static final Pattern NOT_NAME = Pattern.compile("[^a-z0-9_.*+]+");
     private static final Pattern TRAILING_DOTS = Pattern.compile("\\.+$");
 
-    private final Map<String, Deque<WindowLine>> windows = RecentlyUsed.atMost(MAX_SERVERS);
+    private final Map<String, Deque<HeardLine>> windows = RecentlyUsed.atMost(MAX_SERVERS);
 
-    public synchronized void append(String server, WindowLine line) {
-        Deque<WindowLine> window = windows.computeIfAbsent(server, ignored -> new ArrayDeque<>());
+    public synchronized void append(String server, WindowLine line, Instant receivedAt) {
+        Deque<HeardLine> window = windows.computeIfAbsent(server, ignored -> new ArrayDeque<>());
         if (window.size() == LINES_PER_SERVER) {
             window.pollFirst();
         }
-        window.addLast(line);
+        window.addLast(new HeardLine(line, receivedAt));
     }
 
     public synchronized List<WindowLine> contextFor(String server, String subjectPlayerId, String subjectName, Instant until,
                                                     int maxLines, Duration maxAge) {
-        Deque<WindowLine> window = windows.get(server);
+        Deque<HeardLine> window = windows.get(server);
         if (window == null) {
             return List.of();
         }
         Instant from = until.minus(maxAge);
         List<WindowLine> recent = window.stream()
-            .filter(line -> !line.sentAt().isBefore(from) && !line.sentAt().isAfter(until))
+            .filter(heard -> !heard.receivedAt().isBefore(from) && !heard.receivedAt().isAfter(until))
+            .map(HeardLine::line)
             .toList();
         Set<String> namedBySubject = namesIn(recent, subjectPlayerId);
         String subjectKey = subjectName.toLowerCase(Locale.ROOT);
@@ -93,5 +94,8 @@ public class ServerChatWindow {
             }
         }
         return words;
+    }
+
+    private record HeardLine(WindowLine line, Instant receivedAt) {
     }
 }

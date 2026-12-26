@@ -14,7 +14,7 @@ public interface InstanceSecretsRepository {
 
     Optional<Integer> recordFailedSetupCodeAttempt(Instant now);
 
-    Optional<InstanceSecrets> findSetupCode();
+    Optional<InstanceSecrets> find();
 
     void clearSetupCode();
 }

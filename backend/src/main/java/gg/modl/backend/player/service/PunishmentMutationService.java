@@ -4,22 +4,24 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.IdGenerator;
+import gg.modl.backend.player.data.punishment.IdentityRestriction;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
+import gg.modl.backend.player.data.punishment.PunishmentOperationResult;
+import gg.modl.backend.player.data.punishment.PunishmentOperationStatus;
 import gg.modl.backend.player.data.punishment.PunishmentOptionChange;
+import gg.modl.backend.player.data.punishment.PunishmentPhase;
 import gg.modl.backend.player.data.punishment.PunishmentState;
-import gg.modl.backend.player.data.punishment.PunishmentStatus;
 import gg.modl.backend.player.data.punishment.PunishmentToggleOption;
 import gg.modl.backend.player.dto.request.AddModificationRequest;
 import gg.modl.backend.player.dto.request.ModifyPunishmentTicketsRequest;
 import gg.modl.backend.player.repository.PunishmentPatch;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.service.AppealWorkflowTransitionService;
 import gg.modl.backend.ticket.service.TicketChange;
@@ -47,14 +49,19 @@ public class PunishmentMutationService {
     public static final String NOT_AWAITING_CONFIRMATION = "PUNISHMENT_NOT_AWAITING_CONFIRMATION";
     private static final long PERMANENT_DURATION = -1L;
     static final String STAT_WIPE_NOT_DUE = "No stat wipe is due for this punishment";
+    private static final String RESTRICTION_HAS_NO_OPTIONS =
+        "A ban until a username or skin change has no alt-blocking and no stat wipe";
 
     private final UnitOfWork unitOfWork;
     private final Clock clock;
     private final PunishmentRepository punishmentRepository;
+    private final PunishmentTypeService punishmentTypeService;
     private final TicketService ticketService;
     private final AppealWorkflowTransitionService appealWorkflowTransitionService;
     private final IssuerNameResolver issuerNameResolver;
     private final PunishmentLifecycleService punishmentLifecycleService;
+    private final LinkedBans linkedBans;
+    private final PunishmentPromotion promotion;
     private final PunishmentRealtimePublisher realtimePublisher;
     private final PlayerStatusCalculator statusCalculator;
     private final TicketChangeAuthorizer ticketChangeAuthorizer;
@@ -63,57 +70,62 @@ public class PunishmentMutationService {
 
     public void addModification(Server server, UUID playerUuid, String punishmentId, AddModificationRequest request,
                                 PunishmentShortening shortening) {
+        PunishmentModificationType type = request.type();
         PunishmentDurationLimit.require(request.effectiveDuration());
-        requireNotRollback(request.type());
+        requireNotRollback(type);
         requireDurationWithDurationChange(request);
         requireReplyOnlyWithAppealDecision(request);
-        PunishmentOptionChange optionChange = PunishmentModificationType.optionChange(request.type());
         unitOfWork.write(() -> {
             PunishmentRecord target = OwnedPunishments.require(punishmentRepository, playerUuid, punishmentId);
-            if (PunishmentModificationType.isPardon(request.type()) && target.punishment().hasEndedEnforcement()) {
-                appealDecisionOf(request).ifPresent(decision -> punishmentRepository.patch(punishmentId, target.version(),
-                    PunishmentPatch.appealDecision(decision.outcome(), decision.appealTicketId())));
-                syncLinkedAppealOutcome(server, punishmentId, request);
-                return;
-            }
-            if (optionChange != null) {
-                punishmentLifecycleService.requireOptionOffered(server, target.punishment(), optionChange);
-            }
             Instant now = clock.instant();
-            Long effectiveDuration = effectiveDurationOf(request);
-            requireAppealReductionShortens(request.type(), target.punishment(), effectiveDuration, now);
-            if (effectiveDuration != null) {
-                shortening.requireFor(target.punishment(), effectiveDuration, now);
-            }
-            PunishmentModification modification = new PunishmentModification(
-                IdGenerator.generateShortId(),
-                request.type(),
-                now,
-                PunishmentMapper.storedName(request.issuerId(), request.issuerName()),
-                request.issuerId(),
-                request.reason() != null ? request.reason() : "",
-                effectiveDuration,
-                request.appealTicketId(),
-                null
-            );
-            PunishmentPatch change = optionChange != null
-                ? optionPatch(optionChange)
-                : patchFor(request.type(), effectiveDuration);
-            PunishmentPatch patch = appealDecisionOf(request)
-                .map(decision -> change.withAppealDecision(decision.outcome(), decision.appealTicketId()))
-                .orElse(change);
-            amendments.append(target, modification, patch, List.of());
+            PunishmentModification entry = entryOf(request, now);
+            PunishmentOptionChange optionChange = type.optionChange();
             if (optionChange != null) {
-                afterOptionChange(server, target, optionChange, shortening);
+                applyOptionChange(server, target, optionChange, entry, shortening);
                 return;
             }
-            punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
-            if (target.punishment().data().altBlocking()) {
-                cascadeToLinkedBans(server, punishmentId, request.type(), effectiveDuration, shortening);
+            PunishmentPatch appealPart = appealDecisionOf(request)
+                .map(decision -> PunishmentPatch.appealDecision(decision.outcome(), decision.appealTicketId()))
+                .orElse(PunishmentPatch.NONE);
+            if (type.isPardon()) {
+                pardon(server, target, entry, appealPart);
+            } else if (type.isDurationChange()) {
+                requireAppealReductionShortens(type, target.punishment(), entry.effectiveDuration(), now);
+                if (hasEnded(target.punishment(), now)) {
+                    PunishmentOperationResult.ended().requireApplicable();
+                }
+                applyDurationChange(server, target, entry, appealPart, shortening, now);
+            } else {
+                amendments.append(target, entry, appealPart, List.of());
+                publishModified(server, punishmentId);
             }
             syncLinkedAppealOutcome(server, punishmentId, request);
-            publishChange(server, punishmentId, request.type());
         });
+    }
+
+    private void pardon(Server server, PunishmentRecord target, PunishmentModification entry, PunishmentPatch appealPart) {
+        if (!target.punishment().hasEndedEnforcement()) {
+            PunishmentRecord pardoned = punishmentLifecycleService.applyPardon(server, target, entry, appealPart);
+            unitOfWork.afterCommit(() -> realtimePublisher.punishmentPardoned(server, pardoned));
+        } else if (!appealPart.equals(PunishmentPatch.NONE)) {
+            punishmentRepository.patch(target.punishment().getId(), target.version(), appealPart);
+            publishDetailsChanged(server, target.punishment().getId());
+        }
+    }
+
+    private static boolean hasEnded(Punishment punishment, Instant now) {
+        return PunishmentPhase.of(punishment, now) == PunishmentPhase.ENDED;
+    }
+
+    private int applyDurationChange(Server server, PunishmentRecord target, PunishmentModification entry, PunishmentPatch appealPart,
+                                    PunishmentShortening shortening, Instant now) {
+        String punishmentId = target.punishment().getId();
+        long newDuration = Objects.requireNonNull(entry.effectiveDuration());
+        shortening.requireFor(target.punishment(), newDuration, now);
+        amendments.append(target, entry, appealPart.toBuilder().duration(newDuration).build(), List.of());
+        promotion.promoteAfterCommit(server, target.playerId());
+        publishModified(server, punishmentId);
+        return linkedBans.changeDuration(server, punishmentId, newDuration, shortening);
     }
 
     public void confirmAutomated(Server server, UUID playerUuid, String punishmentId, PunishmentIssuer issuer,
@@ -128,51 +140,40 @@ public class PunishmentMutationService {
                 clock.instant(), PunishmentMapper.storedName(issuer.id(), issuer.name()), issuer.id(),
                 Objects.requireNonNullElse(reason, ""), null);
             amendments.append(target, modification, PunishmentPatch.NONE, List.of());
-            unitOfWork.afterCommit(() -> realtimePublisher.punishmentDetailsChanged(server, target));
+            publishDetailsChanged(server, punishmentId);
         });
     }
 
-    @Nullable
-    private static Long effectiveDurationOf(AddModificationRequest request) {
-        return PunishmentModificationType.isDurationChange(request.type()) ? request.effectiveDuration() : null;
+    private static PunishmentModification entryOf(AddModificationRequest request, Instant now) {
+        return new PunishmentModification(
+            IdGenerator.generateShortId(),
+            request.type().name(),
+            now,
+            PunishmentMapper.storedName(request.issuerId(), request.issuerName()),
+            request.issuerId(),
+            Objects.requireNonNullElse(request.reason(), ""),
+            request.type().isDurationChange() ? request.effectiveDuration() : null,
+            request.appealTicketId(),
+            null);
     }
 
-    private static PunishmentPatch patchFor(String type, @Nullable Long effectiveDuration) {
-        if (PunishmentModificationType.isPardon(type)) {
-            return PunishmentPatch.builder().status(PunishmentStatus.PARDONED).build();
-        }
-        if (PunishmentModificationType.isDurationChange(type)) {
-            return PunishmentPatch.builder().duration(effectiveDuration).build();
-        }
-        return PunishmentPatch.NONE;
-    }
-
-    private void cascadeToLinkedBans(Server server, String parentId, String type, @Nullable Long effectiveDuration,
-                                     PunishmentShortening shortening) {
-        if (PunishmentModificationType.isPardon(type)) {
-            punishmentLifecycleService.cascadePardonLinkedBans(server, parentId);
-        } else if (PunishmentModificationType.isDurationChange(type)) {
-            punishmentLifecycleService.cascadeDurationChangeToLinkedBans(server, parentId, effectiveDuration, shortening);
-        }
-    }
-
-    private static void requireAppealReductionShortens(String type, Punishment punishment,
+    private static void requireAppealReductionShortens(PunishmentModificationType type, Punishment punishment,
                                                        @Nullable Long effectiveDuration, Instant now) {
-        if (PunishmentModificationType.fromName(type) == PunishmentModificationType.APPEAL_DURATION_CHANGE
+        if (type == PunishmentModificationType.APPEAL_DURATION_CHANGE
             && !PunishmentState.endsEarlierWith(punishment, effectiveDuration, now)) {
             throw new ValidationException("An appeal reduction must make the punishment end earlier",
                 APPEAL_REDUCTION_NOT_SHORTER);
         }
     }
 
-    private static void requireNotRollback(String type) {
-        if (PunishmentModificationType.fromName(type) == PunishmentModificationType.ROLLBACK) {
+    private static void requireNotRollback(PunishmentModificationType type) {
+        if (type == PunishmentModificationType.ROLLBACK) {
             throw new ValidationException("Punishments are rolled back from the audit page", "INVALID_ARGUMENT");
         }
     }
 
     private static void requireDurationWithDurationChange(AddModificationRequest request) {
-        if (PunishmentModificationType.isDurationChange(request.type()) && request.effectiveDuration() == null) {
+        if (request.type().isDurationChange() && request.effectiveDuration() == null) {
             throw new ValidationException("A duration change needs the new duration", "INVALID_ARGUMENT");
         }
     }
@@ -193,8 +194,7 @@ public class PunishmentMutationService {
 
     private static Optional<AppealDecision> appealDecisionOf(AddModificationRequest request) {
         String appealTicketId = request.appealTicketId();
-        PunishmentModificationType modificationType = PunishmentModificationType.fromName(request.type());
-        AppealWorkflowStatus outcome = modificationType != null ? modificationType.appealOutcome() : null;
+        AppealWorkflowStatus outcome = request.type().appealOutcome();
         if (appealTicketId == null || outcome == null || !outcome.isDecision()) {
             return Optional.empty();
         }
@@ -206,32 +206,22 @@ public class PunishmentMutationService {
 
     public PunishmentOperationResult changeDuration(Server server, String punishmentId, @Nullable Long newDuration,
                                                     @Nullable String issuerName, @Nullable String issuerId,
-                                                    PunishmentShortening shortening) {
+                                                    PunishmentShortening shortening, @Nullable String reason) {
         PunishmentDurationLimit.require(newDuration);
-        long effective = newDuration != null ? newDuration : PERMANENT_DURATION;
-        String storedName = PunishmentMapper.storedName(issuerId, issuerName);
-
         return unitOfWork.write(() -> {
             PunishmentRecord target = punishmentRepository.findById(punishmentId).orElse(null);
             if (target == null) {
-                return notFound("Punishment not found");
+                return PunishmentOperationResult.notFound("Punishment not found");
             }
-            Punishment punishment = target.punishment();
             Instant now = clock.instant();
-            shortening.requireFor(punishment, effective, now);
-            PunishmentModification modification = PunishmentEntries.modification(
-                PunishmentModificationType.MANUAL_DURATION_CHANGE, now, storedName, issuerId, "Duration changed", effective);
-            String durationText = effective <= 0 ? "permanent" : PunishmentMapper.formatDuration(effective, false);
-            PunishmentNote note = PunishmentEntries.note("changed duration to " + durationText, now, storedName, issuerId);
-
-            amendments.append(target, modification, PunishmentPatch.builder().duration(effective).build(), List.of(note));
-            punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
-            publishModified(server, punishmentId);
-
-            int cascaded = punishment.data().altBlocking()
-                ? punishmentLifecycleService.cascadeDurationChangeToLinkedBans(server, punishmentId, newDuration, shortening)
-                : 0;
-            return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, durationChangedMessage(cascaded), true, cascaded + 1);
+            if (hasEnded(target.punishment(), now)) {
+                return PunishmentOperationResult.ended();
+            }
+            PunishmentModification entry = PunishmentEntries.modification(PunishmentModificationType.MANUAL_DURATION_CHANGE, now,
+                PunishmentMapper.storedName(issuerId, issuerName), issuerId, Objects.requireNonNullElse(reason, ""),
+                Objects.requireNonNullElse(newDuration, PERMANENT_DURATION));
+            int cascaded = applyDurationChange(server, target, entry, PunishmentPatch.NONE, shortening, now);
+            return PunishmentOperationResult.success(durationChangedMessage(cascaded), cascaded + 1);
         });
     }
 
@@ -253,16 +243,46 @@ public class PunishmentMutationService {
         return unitOfWork.write(() -> {
             PunishmentRecord target = punishmentRepository.findById(punishmentId).orElse(null);
             if (target == null) {
-                return notFound("Punishment not found");
+                return PunishmentOperationResult.notFound("Punishment not found");
             }
             PunishmentOptionChange change = new PunishmentOptionChange(toggleOption, enabled);
-            punishmentLifecycleService.requireOptionOffered(server, target.punishment(), change);
-            PunishmentModification modification = PunishmentEntries.modification(change.modificationType(),
+            PunishmentModification entry = PunishmentEntries.modification(change.modificationType(),
                 clock.instant(), PunishmentMapper.storedName(issuerId, issuerName), issuerId, "", null);
-            amendments.append(target, modification, optionPatch(change), List.of());
-            afterOptionChange(server, target, change, shortening);
-            return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Option toggled", true, 1);
+            applyOptionChange(server, target, change, entry, shortening);
+            return PunishmentOperationResult.success("Option toggled", 1);
         });
+    }
+
+    private void applyOptionChange(Server server, PunishmentRecord target, PunishmentOptionChange change,
+                                   PunishmentModification entry, PunishmentShortening shortening) {
+        String punishmentId = target.punishment().getId();
+        requireOptionOffered(server, target.punishment(), change);
+        amendments.append(target, entry, optionPatch(change), List.of());
+        if (change.endsAltBlocking()) {
+            linkedBans.liftAutomatic(server, punishmentId, shortening);
+        }
+        if (change.changesMuteChannels()) {
+            muteChannelPushes.publishAfterCommit(server, punishmentId);
+            promotion.promoteAfterCommit(server, target.playerId());
+        } else {
+            publishModified(server, punishmentId);
+        }
+    }
+
+    private void requireOptionOffered(Server server, Punishment punishment, PunishmentOptionChange change) {
+        if (!change.enabled()) {
+            return;
+        }
+        if (IdentityRestriction.isHeldBy(punishment)) {
+            throw new ValidationException(RESTRICTION_HAS_NO_OPTIONS, "INVALID_ARGUMENT");
+        }
+        boolean offered = punishmentTypeService.getPunishmentTypeByOrdinal(server, punishment.getTypeOrdinal())
+            .filter(change.option()::isOfferedBy)
+            .isPresent();
+        if (!offered) {
+            throw new ValidationException(
+                "This punishment type does not offer " + change.option().displayName(), "INVALID_ARGUMENT");
+        }
     }
 
     private static PunishmentPatch optionPatch(PunishmentOptionChange change) {
@@ -273,31 +293,17 @@ public class PunishmentMutationService {
         };
     }
 
-    private void afterOptionChange(Server server, PunishmentRecord target, PunishmentOptionChange change,
-                                   PunishmentShortening shortening) {
-        String punishmentId = target.punishment().getId();
-        if (change.endsAltBlocking()) {
-            punishmentLifecycleService.liftAutomaticLinkedBans(server, punishmentId, shortening);
-        }
-        if (change.changesMuteChannels()) {
-            muteChannelPushes.publishAfterCommit(server, punishmentId);
-            punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
-        } else {
-            publishModified(server, punishmentId);
-        }
-    }
-
     public Optional<PunishmentOperationResult> statWipeRefusal(String punishmentId) {
         return unitOfWork.read(() -> punishmentRepository.findById(punishmentId)
             .map(target -> statWipeRefusal(target.punishment()))
-            .orElseGet(() -> Optional.of(notFound("Punishment not found"))));
+            .orElseGet(() -> Optional.of(PunishmentOperationResult.notFound("Punishment not found"))));
     }
 
     public PunishmentOperationResult completeStatWipe(String punishmentId) {
         return unitOfWork.write(() -> {
             PunishmentRecord target = punishmentRepository.findById(punishmentId).orElse(null);
             if (target == null) {
-                return notFound("Punishment not found");
+                return PunishmentOperationResult.notFound("Punishment not found");
             }
             Optional<PunishmentOperationResult> refusal = statWipeRefusal(target.punishment());
             if (refusal.isPresent()) {
@@ -305,17 +311,16 @@ public class PunishmentMutationService {
             }
             punishmentRepository.patch(punishmentId, target.version(),
                 PunishmentPatch.builder().statWipeCompletedAt(clock.instant()).build());
-            return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Stat wipe acknowledged", true, 1);
+            return PunishmentOperationResult.success("Stat wipe acknowledged", 1);
         });
     }
 
     private Optional<PunishmentOperationResult> statWipeRefusal(Punishment punishment) {
         if (!punishment.data().wipeAfterExpiry()) {
-            return Optional.of(new PunishmentOperationResult(PunishmentOperationStatus.NO_OP,
-                "Stat wipe no longer enabled for this punishment", false, 0));
+            return Optional.of(PunishmentOperationResult.noOp("Stat wipe no longer enabled for this punishment"));
         }
         if (!statusCalculator.isStatWipeDue(punishment)) {
-            return Optional.of(new PunishmentOperationResult(PunishmentOperationStatus.NO_OP, STAT_WIPE_NOT_DUE, false, 0));
+            return Optional.of(PunishmentOperationResult.noOp(STAT_WIPE_NOT_DUE));
         }
         return Optional.empty();
     }
@@ -324,10 +329,10 @@ public class PunishmentMutationService {
         return unitOfWork.write(() -> {
             PunishmentRecord target = punishmentRepository.findById(punishmentId).orElse(null);
             if (target == null) {
-                return notFound("Failed to modify punishment tickets");
+                return PunishmentOperationResult.notFound("Failed to modify punishment tickets");
             }
             applyTicketChanges(server, target, request);
-            return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Punishment tickets modified", true, 1);
+            return PunishmentOperationResult.success("Punishment tickets modified", 1);
         });
     }
 
@@ -337,10 +342,7 @@ public class PunishmentMutationService {
             ticketChangeAuthorizer.requirePermitted(server, staffEmail, EnumSet.of(TicketChange.STATUS));
         }
         unitOfWork.write(() -> {
-            PunishmentRecord target = OwnedPunishments.require(punishmentRepository, playerUuid, punishmentId);
-            applyTicketChanges(server, target, request);
-            PunishmentRecord changed = OwnedPunishments.require(punishmentRepository, playerUuid, punishmentId);
-            unitOfWork.afterCommit(() -> realtimePublisher.punishmentDetailsChanged(server, changed));
+            applyTicketChanges(server, OwnedPunishments.require(punishmentRepository, playerUuid, punishmentId), request);
         });
     }
 
@@ -357,6 +359,7 @@ public class PunishmentMutationService {
 
         punishmentRepository.patch(punishmentId, target.version(), PunishmentPatch.NONE);
         punishmentRepository.replaceTickets(punishmentId, List.copyOf(updated));
+        publishDetailsChanged(server, punishmentId);
         if (!request.modifyAssociatedTickets()) {
             return;
         }
@@ -388,20 +391,12 @@ public class PunishmentMutationService {
     }
 
     private void publishModified(Server server, String punishmentId) {
-        punishmentRepository.findById(punishmentId).ifPresent(changed ->
-            unitOfWork.afterCommit(() -> realtimePublisher.punishmentModified(server, changed)));
+        PunishmentRecord changed = OwnedPunishments.requireById(punishmentRepository, punishmentId);
+        unitOfWork.afterCommit(() -> realtimePublisher.punishmentModified(server, changed));
     }
 
-    private void publishChange(Server server, String punishmentId, String appendedType) {
-        if (!PunishmentModificationType.isPardon(appendedType)) {
-            publishModified(server, punishmentId);
-            return;
-        }
-        punishmentRepository.findById(punishmentId).ifPresent(pardoned ->
-            unitOfWork.afterCommit(() -> realtimePublisher.punishmentPardoned(server, pardoned)));
-    }
-
-    private static PunishmentOperationResult notFound(String message) {
-        return new PunishmentOperationResult(PunishmentOperationStatus.NOT_FOUND, message, false, 0);
+    private void publishDetailsChanged(Server server, String punishmentId) {
+        PunishmentRecord changed = OwnedPunishments.requireById(punishmentRepository, punishmentId);
+        unitOfWork.afterCommit(() -> realtimePublisher.punishmentDetailsChanged(server, changed));
     }
 }

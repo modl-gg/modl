@@ -41,7 +41,7 @@ public record ImportTally(Map<ImportSubject, SubjectCount> counts, Map<IssueCode
 
     public ImportTally carriedIntoApply() {
         Map<ImportSubject, SubjectCount> totals = new EnumMap<>(ImportSubject.class);
-        counts.forEach((subject, count) -> totals.put(subject, new SubjectCount(count.total(), 0, 0, 0)));
+        counts.forEach((subject, count) -> totals.put(subject, new SubjectCount(count.total(), 0, 0)));
         Map<IssueCode, IssueEntry> carried = new EnumMap<>(IssueCode.class);
         issues.forEach((code, entry) -> {
             if (FOUND_ONLY_BY_ANALYSIS.contains(code)) {
@@ -55,7 +55,7 @@ public record ImportTally(Map<ImportSubject, SubjectCount> counts, Map<IssueCode
         Map<ImportSubject, SubjectCount> skipped = new EnumMap<>(ImportSubject.class);
         counts.forEach((counted, count) -> skipped.put(counted, count.plus(SubjectCount.rejection(count.imported()))));
         if (count(subject).imported() <= 0) {
-            skipped.merge(subject, new SubjectCount(0, 0, 0, 1), SubjectCount::plus);
+            skipped.merge(subject, new SubjectCount(0, 0, 1), SubjectCount::plus);
         }
         Map<IssueCode, IssueEntry> reported = new EnumMap<>(IssueCode.class);
         reported.putAll(issues);

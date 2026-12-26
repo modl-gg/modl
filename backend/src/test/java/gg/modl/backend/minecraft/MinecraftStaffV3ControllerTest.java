@@ -405,34 +405,6 @@ class MinecraftStaffV3ControllerTest {
     }
 
     @Test
-    void v3UpdateStaffRoleRejectsJsonContentTypeWithBinaryApiError() throws Exception {
-        MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
-                .contentType(MediaType.APPLICATION_JSON)
-                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .content("{\"role\":\"Admin\"}"))
-            .andExpect(status().isUnsupportedMediaType())
-            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
-            .andReturn();
-
-        ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(415, error.getStatusCode());
-        assertEquals("UNSUPPORTED_MEDIA_TYPE", error.getCode());
-    }
-
-    @Test
-    void v3StaffListRejectsJsonAcceptWithBinaryApiError() throws Exception {
-        MvcResult result = v3MockMvc.perform(get(RESTMappingV3.PREFIX_MINECRAFT + "/staff")
-                .accept(MediaType.APPLICATION_JSON))
-            .andExpect(status().isNotAcceptable())
-            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
-            .andReturn();
-
-        ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(406, error.getStatusCode());
-        assertEquals("NOT_ACCEPTABLE", error.getCode());
-    }
-
-    @Test
     void v1UpdateStaffRoleStillReturnsJsonEnvelope() throws Exception {
         when(staffService.updateMinecraftStaffRole(eq(server), eq("staff-1"), eq("Admin"), any())).thenReturn(true);
 

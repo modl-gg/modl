@@ -48,7 +48,7 @@ public class MinecraftVoiceClipController {
     @MemberAccessible
     public VoiceClipUploadResponse upload(@RequestBody VoiceClipUploadRequest request, HttpServletRequest httpRequest) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        MinecraftCredential credential = RequestUtil.getMinecraftCredential(httpRequest);
+        MinecraftCredential credential = RequestUtil.requireMinecraftCredential(httpRequest);
         VoiceClipUploadTarget created = clips.initUpload(server, credential, new VoiceClipUpload(
             request.getTargetUuid(),
             request.getSizeBytes(),
@@ -73,7 +73,7 @@ public class MinecraftVoiceClipController {
     @MemberAccessible
     public VoiceClipConfirmResponse confirm(@PathVariable String clipId, HttpServletRequest httpRequest) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        MinecraftCredential credential = RequestUtil.getMinecraftCredential(httpRequest);
+        MinecraftCredential credential = RequestUtil.requireMinecraftCredential(httpRequest);
         return switch (confirmations.confirm(server, clipId, Optional.ofNullable(credential.keyId()))) {
             case CONFIRMED -> VoiceClipConfirmResponse.newBuilder()
                 .setClipId(clipId)

@@ -28,9 +28,9 @@ public class DelegatingEmailSender implements EmailSender {
         try {
             smtpSenderFor(configuration.get()).send(message);
         } catch (MessagingException | MailException | UnsupportedEncodingException e) {
-            log.warn("Could not email {} through {}, using the console instead: {}", EmailAddressUtil.mask(message.to()),
-                configuration.get().host(), MailFailures.detail(e));
-            consoleEmailSender.send(message);
+            boolean onTheConsole = consoleEmailSender.send(message);
+            log.warn("Could not email {} through {}: {}. {}", EmailAddressUtil.mask(message.to()),
+                configuration.get().host(), MailFailures.detailFor(e, message), ConsoleEmailSender.outcome(onTheConsole));
         }
     }
 

@@ -21,7 +21,6 @@ import gg.modl.backend.ticket.service.MinecraftTicketService.MinecraftTicketClai
 import gg.modl.backend.ticket.service.MinecraftTicketService.ReportOperationResult;
 import gg.modl.backend.ticket.service.MinecraftTicketService.ReportOperationStatus;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
-import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

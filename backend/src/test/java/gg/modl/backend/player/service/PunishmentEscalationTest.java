@@ -5,10 +5,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentStatus;
+import gg.modl.backend.player.service.PunishmentDurationCalculator.DerivedLength;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.DurationDetail;
 import gg.modl.backend.settings.data.OffenderLevel;
@@ -21,6 +22,7 @@ import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -38,6 +40,8 @@ class PunishmentEscalationTest {
     private static final long FIRST_DURATION_MS = 7L * SECOND_MS;
     private static final long MEDIUM_DURATION_MS = 14L * SECOND_MS;
     private static final long HABITUAL_PERMANENT_MS = -1L;
+    private static final Instant NOW = Instant.parse("2026-06-15T12:00:00Z");
+    private static final PunishmentType TYPE = cheatingType();
 
     private Server server;
     private PunishmentDurationCalculator durationCalculator;
@@ -48,17 +52,17 @@ class PunishmentEscalationTest {
         PunishmentTypeService punishmentTypeService = mock(PunishmentTypeService.class);
         OffenderThresholdSettingsService thresholdService = mock(OffenderThresholdSettingsService.class);
 
-        when(punishmentTypeService.getPunishmentTypes(any())).thenReturn(List.of(cheatingType()));
+        when(punishmentTypeService.getPunishmentTypes(any())).thenReturn(List.of(TYPE));
         when(thresholdService.getThresholdSettings(any())).thenReturn(sixMonthWindowThresholds());
 
-        PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(punishmentTypeService, thresholdService, Clock.systemUTC());
-        durationCalculator = new PunishmentDurationCalculator(punishmentTypeService, thresholdService, statusCalculator);
+        PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(punishmentTypeService, thresholdService,
+            Clock.fixed(NOW, ZoneOffset.UTC));
+        durationCalculator = new PunishmentDurationCalculator(thresholdService, statusCalculator);
     }
 
     @Test
     void firstOffenseUsesFirstDuration() {
-        PunishmentDurationCalculator.DurationResult result =
-            durationCalculator.calculate(server, List.of(), CHEATING_ORDINAL, "lenient", null);
+        DerivedLength result = lenientAfter(List.of());
 
         assertEquals("first", result.offenseLevel().storedName());
         assertEquals(FIRST_DURATION_MS, result.duration().longValue());
@@ -69,8 +73,7 @@ class PunishmentEscalationTest {
     void expiredPriorOffenseStillEscalatesToMedium() {
         List<Punishment> priorHistory = List.of(expiredLenientBan());
 
-        PunishmentDurationCalculator.DurationResult result =
-            durationCalculator.calculate(server, priorHistory, CHEATING_ORDINAL, "lenient", null);
+        DerivedLength result = lenientAfter(priorHistory);
 
         assertEquals("medium", result.offenseLevel().storedName());
         assertEquals(MEDIUM_DURATION_MS, result.duration().longValue());
@@ -80,8 +83,7 @@ class PunishmentEscalationTest {
     void enoughExpiredPriorOffensesEscalateToHabitual() {
         List<Punishment> priorHistory = List.of(expiredLenientBan(), expiredLenientBan(), expiredLenientBan());
 
-        PunishmentDurationCalculator.DurationResult result =
-            durationCalculator.calculate(server, priorHistory, CHEATING_ORDINAL, "lenient", null);
+        DerivedLength result = lenientAfter(priorHistory);
 
         assertEquals("habitual", result.offenseLevel().storedName());
         assertEquals(HABITUAL_PERMANENT_MS, result.duration().longValue());
@@ -89,10 +91,9 @@ class PunishmentEscalationTest {
 
     @Test
     void pointsOutsideExpiryWindowDoNotEscalate() {
-        Punishment beyondWindow = lenientBan(Instant.ofEpochMilli(nowMinus(7L * MONTH_MS)), FIRST_DURATION_MS, null, List.of());
+        Punishment beyondWindow = lenientBan(NOW.minusMillis(7L * MONTH_MS), FIRST_DURATION_MS, null, List.of());
 
-        PunishmentDurationCalculator.DurationResult result =
-            durationCalculator.calculate(server, List.of(beyondWindow), CHEATING_ORDINAL, "lenient", null);
+        DerivedLength result = lenientAfter(List.of(beyondWindow));
 
         assertEquals("first", result.offenseLevel().storedName());
         assertEquals(FIRST_DURATION_MS, result.duration().longValue());
@@ -100,10 +101,9 @@ class PunishmentEscalationTest {
 
     @Test
     void permanentPriorOffenseAlwaysCounts() {
-        Punishment ancientPermanent = lenientBan(Instant.ofEpochMilli(nowMinus(120L * MONTH_MS)), HABITUAL_PERMANENT_MS, null, List.of());
+        Punishment ancientPermanent = lenientBan(NOW.minusMillis(120L * MONTH_MS), HABITUAL_PERMANENT_MS, null, List.of());
 
-        PunishmentDurationCalculator.DurationResult result =
-            durationCalculator.calculate(server, List.of(ancientPermanent), CHEATING_ORDINAL, "lenient", null);
+        DerivedLength result = lenientAfter(List.of(ancientPermanent));
 
         assertEquals("medium", result.offenseLevel().storedName());
         assertEquals(MEDIUM_DURATION_MS, result.duration().longValue());
@@ -112,11 +112,10 @@ class PunishmentEscalationTest {
     @Test
     void pardonedPriorOffenseDoesNotCount() {
         PunishmentModification pardon = new PunishmentModification(
-            "mod-1", "MANUAL_PARDON", Instant.now(), "Staff", null, "", null, null, null);
-        Punishment pardoned = lenientBan(Instant.ofEpochMilli(nowMinus(10L * 60L * SECOND_MS)), FIRST_DURATION_MS, null, List.of(pardon));
+            "mod-1", "MANUAL_PARDON", NOW, "Staff", null, "", null, null, null);
+        Punishment pardoned = lenientBan(NOW.minusMillis(10L * 60L * SECOND_MS), FIRST_DURATION_MS, null, List.of(pardon));
 
-        PunishmentDurationCalculator.DurationResult result =
-            durationCalculator.calculate(server, List.of(pardoned), CHEATING_ORDINAL, "lenient", null);
+        DerivedLength result = lenientAfter(List.of(pardoned));
 
         assertEquals("first", result.offenseLevel().storedName());
         assertEquals(FIRST_DURATION_MS, result.duration().longValue());
@@ -124,8 +123,7 @@ class PunishmentEscalationTest {
 
     @Test
     void queuedPriorOffenseCounts() {
-        PunishmentDurationCalculator.DurationResult result =
-            durationCalculator.calculate(server, List.of(queuedLenientBan()), CHEATING_ORDINAL, "lenient", null);
+        DerivedLength result = lenientAfter(List.of(queuedLenientBan()));
 
         assertEquals("medium", result.offenseLevel().storedName());
         assertEquals(MEDIUM_DURATION_MS, result.duration().longValue());
@@ -133,11 +131,10 @@ class PunishmentEscalationTest {
 
     @Test
     void offensesQueuedBehindARunningOneEscalateToHabitual() {
-        Punishment running = lenientBan(Instant.ofEpochMilli(nowMinus(SECOND_MS)), DAY_MS, null, List.of());
+        Punishment running = lenientBan(NOW.minusMillis(SECOND_MS), DAY_MS, null, List.of());
         List<Punishment> burst = List.of(running, queuedLenientBan(), queuedLenientBan());
 
-        PunishmentDurationCalculator.DurationResult result =
-            durationCalculator.calculate(server, burst, CHEATING_ORDINAL, "lenient", null);
+        DerivedLength result = lenientAfter(burst);
 
         assertEquals("habitual", result.offenseLevel().storedName());
         assertEquals(HABITUAL_PERMANENT_MS, result.duration().longValue());
@@ -146,10 +143,9 @@ class PunishmentEscalationTest {
     @Test
     void pardonedQueuedOffenseDoesNotCount() {
         PunishmentModification pardon = new PunishmentModification(
-            "mod-1", "MANUAL_PARDON", Instant.now(), "Staff", null, "", null, null, null);
+            "mod-1", "MANUAL_PARDON", NOW, "Staff", null, "", null, null, null);
 
-        PunishmentDurationCalculator.DurationResult result =
-            durationCalculator.calculate(server, List.of(queuedLenientBan(List.of(pardon))), CHEATING_ORDINAL, "lenient", null);
+        DerivedLength result = lenientAfter(List.of(queuedLenientBan(List.of(pardon))));
 
         assertEquals("first", result.offenseLevel().storedName());
         assertEquals(FIRST_DURATION_MS, result.duration().longValue());
@@ -157,23 +153,18 @@ class PunishmentEscalationTest {
 
     @Test
     void activePriorOffenseCounts() {
-        Punishment stillActive = lenientBan(Instant.ofEpochMilli(nowMinus(SECOND_MS)), 60L * 60L * 1000L, null, List.of());
+        Punishment stillActive = lenientBan(NOW.minusMillis(SECOND_MS), 60L * 60L * 1000L, null, List.of());
 
-        PunishmentDurationCalculator.DurationResult result =
-            durationCalculator.calculate(server, List.of(stillActive), CHEATING_ORDINAL, "lenient", null);
+        DerivedLength result = lenientAfter(List.of(stillActive));
 
         assertEquals("medium", result.offenseLevel().storedName());
         assertEquals(MEDIUM_DURATION_MS, result.duration().longValue());
     }
 
     @Test
-    void aSelectedLevelOverridesHistoryInBothDirections() {
-        List<Punishment> habitualHistory = List.of(expiredLenientBan(), expiredLenientBan(), expiredLenientBan());
-
-        PunishmentDurationCalculator.DurationResult lowered =
-            durationCalculator.calculate(server, habitualHistory, CHEATING_ORDINAL, "lenient", OffenderLevel.FIRST);
-        PunishmentDurationCalculator.DurationResult raised =
-            durationCalculator.calculate(server, List.of(), CHEATING_ORDINAL, "lenient", OffenderLevel.HABITUAL);
+    void aSelectedLevelDecidesTheLength() {
+        DerivedLength lowered = durationCalculator.derive(TYPE, "lenient", OffenderLevel.FIRST);
+        DerivedLength raised = durationCalculator.derive(TYPE, "lenient", OffenderLevel.HABITUAL);
 
         assertEquals(FIRST_DURATION_MS, lowered.duration().longValue());
         assertEquals("low", lowered.offenseLevel().statusName());
@@ -188,17 +179,16 @@ class PunishmentEscalationTest {
         Punishment kick = new Punishment(
             "kick-1", 0, "Issuer", null,
             PunishmentIssuerKind.STAFF,
-            Instant.now(), Instant.ofEpochMilli(nowMinus(10L * 60L * SECOND_MS)), List.of(),
+            NOW, NOW.minusMillis(10L * 60L * SECOND_MS), List.of(),
             List.of(), List.of(), List.of(), data);
 
-        PunishmentDurationCalculator.DurationResult result =
-            durationCalculator.calculate(server, List.of(kick), CHEATING_ORDINAL, "lenient", null);
+        DerivedLength result = lenientAfter(List.of(kick));
 
         assertEquals("first", result.offenseLevel().storedName());
         assertEquals(FIRST_DURATION_MS, result.duration().longValue());
     }
 
-    private PunishmentType cheatingType() {
+    private static PunishmentType cheatingType() {
         OffenseLevelDurations lenientDurations = new OffenseLevelDurations(
             new DurationDetail(7, "seconds", "ban"),
             new DurationDetail(14, "seconds", "ban"),
@@ -220,7 +210,7 @@ class PunishmentEscalationTest {
     }
 
     private Punishment expiredLenientBan() {
-        return lenientBan(Instant.ofEpochMilli(nowMinus(10L * 60L * SECOND_MS)), FIRST_DURATION_MS, null, List.of());
+        return lenientBan(NOW.minusMillis(10L * 60L * SECOND_MS), FIRST_DURATION_MS, null, List.of());
     }
 
     private Punishment queuedLenientBan() {
@@ -235,7 +225,7 @@ class PunishmentEscalationTest {
         return new Punishment(
             "queued-" + System.nanoTime(), CHEATING_ORDINAL, "Issuer", null,
             PunishmentIssuerKind.STAFF,
-            Instant.now(), null, new ArrayList<>(modifications),
+            NOW, null, new ArrayList<>(modifications),
             List.of(), List.of(), List.of(), data);
     }
 
@@ -250,11 +240,11 @@ class PunishmentEscalationTest {
             "punishment-" + started.toEpochMilli() + "-" + durationMs,
             CHEATING_ORDINAL, "Issuer", null,
             PunishmentIssuerKind.STAFF,
-            Instant.now(), started, new ArrayList<>(modifications),
+            NOW, started, new ArrayList<>(modifications),
             List.of(), List.of(), List.of(), data);
     }
 
-    private long nowMinus(long millis) {
-        return System.currentTimeMillis() - millis;
+    private DerivedLength lenientAfter(List<Punishment> history) {
+        return durationCalculator.derive(TYPE, "lenient", durationCalculator.levelFromHistory(server, TYPE, history));
     }
 }

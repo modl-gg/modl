@@ -68,6 +68,15 @@ class StoredMediaLinksTest {
     }
 
     @Test
+    void linksInTextAreFoundWithoutTheirPunctuation() {
+        String route = StoredObjectRoute.of(KEY);
+
+        assertThat(StoredMediaLinks.linksIn("See ![shot](" + route + ") or https://images.example.org/a.png, then " + route + ". Bye"))
+            .containsExactly(route, "https://images.example.org/a.png", route);
+        assertThat(StoredMediaLinks.linksIn("no links here")).isEmpty();
+    }
+
+    @Test
     void storageLinksInsideAttachmentsAndAnswersMoveToTheRoute() {
         StoredMediaLinks links = new StoredMediaLinks(SwitchableStorageFixtures.recognizingFormerBases(
             SwitchableStorageFixtures.stable(StorageType.LOCAL, local()), List.of(FORMER_BASE)));

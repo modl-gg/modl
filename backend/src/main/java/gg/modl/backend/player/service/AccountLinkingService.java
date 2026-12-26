@@ -59,13 +59,14 @@ public class AccountLinkingService {
     public LinkingResult findAndLinkAccounts(Server server, UUID playerUuid) {
         Player player = playerRepository.findByMinecraftUuid(playerUuid.toString()).orElse(null);
         if (player == null) {
-            return new LinkingResult(false, "Player not found", 0);
+            return new LinkingResult(false, "Player not found");
         }
-        return new LinkingResult(true, "Linking complete", linkNewMatches(player.getId(), clock.instant()));
+        linkNewMatches(player.getId(), clock.instant());
+        return new LinkingResult(true, "Linking complete");
     }
 
     public int linkNewMatches(String playerId, Instant now) {
-        LinkableAddresses addresses = classify(playerRepository.addressShares(playerId));
+        LinkableAddresses addresses = classifiedAddresses(playerId);
         if (addresses.crowdedSkipped()) {
             forwardingMonitor.sharedAddressPaused();
         }
@@ -77,7 +78,7 @@ public class AccountLinkingService {
     }
 
     public List<String> linkableAddresses(String playerId) {
-        return classify(playerRepository.addressShares(playerId)).usable();
+        return classifiedAddresses(playerId).usable();
     }
 
     public void linkAddressSharers(String ip, Instant now) {
@@ -89,15 +90,15 @@ public class AccountLinkingService {
         sharers.forEach(playerId -> linkNewMatches(playerId, now));
     }
 
-    private LinkableAddresses classify(List<AddressShare> shares) {
+    private LinkableAddresses classifiedAddresses(String playerId) {
         int limit = addressSettings.current().effectiveSharedAccountLimit();
         List<String> usable = new ArrayList<>();
         boolean crowdedSkipped = false;
-        for (AddressShare share : shares) {
+        for (AddressShare share : playerRepository.addressShares(playerId, limit)) {
             if (!AddressScope.isPublicLiteral(share.ip()) || share.vpn() == VpnStatus.YES) {
                 continue;
             }
-            if (share.accounts() > limit) {
+            if (share.crowded()) {
                 crowdedSkipped = true;
                 continue;
             }
@@ -114,10 +115,9 @@ public class AccountLinkingService {
             player.getMinecraftUuid().toString(),
             PlayerDataUtils.extractLatestUsername(player.getUsernames()),
             Math.toIntExact(active.bans()),
-            Math.toIntExact(active.mutes()),
-            player.data().lastLinkedUpdate());
+            Math.toIntExact(active.mutes()));
     }
 
-    public record LinkingResult(boolean success, String message, int linkedAccountsFound) {
+    public record LinkingResult(boolean success, String message) {
     }
 }

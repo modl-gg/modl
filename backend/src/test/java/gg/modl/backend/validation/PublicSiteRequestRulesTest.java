@@ -10,6 +10,7 @@ import gg.modl.backend.theme.service.CustomCssPolicy;
 import gg.modl.backend.theme.service.CustomCssViolation;
 import gg.modl.proto.modl.v1.HomepageCardActionType;
 import gg.modl.proto.modl.v1.HomepageCardDraft;
+import gg.modl.proto.modl.v1.HomepageCardsUpdate;
 import gg.modl.proto.modl.v1.HomepageSettings;
 import gg.modl.proto.modl.v1.PublicColorScheme;
 import gg.modl.proto.modl.v1.PublicTheme;
@@ -42,7 +43,8 @@ class PublicSiteRequestRulesTest {
             .build();
 
         assertPassesRequestRules(UpdateHomepageSettingsRequest.newBuilder()
-            .setSettings(HomepageSettings.newBuilder().addCards(card))
+            .setSettings(HomepageSettings.getDefaultInstance())
+            .setCardsUpdate(HomepageCardsUpdate.newBuilder().addCards(card))
             .build());
     }
 

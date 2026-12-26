@@ -47,20 +47,21 @@ public class AIModerationSettingsService {
             throw SettingsFailures.fieldOutsideGroup("acknowledgements");
         }
         AiModerationSettingsChange keyed = keyedByOrdinal(change);
-        return documentService.inOneUnit(() -> {
+        VersionedSettings<AIModerationSettings> saved = documentService.inOneUnit(() -> {
             SettingsWrite<AIModerationSettings> write = support.change(server, expectedVersion, stored -> {
                 AIModerationSettings current = mapToAIModerationSettings(stored);
                 AIModerationSettings next = AiModerationField.merged(group, current, keyed);
                 eligibility.requireEligible(server, current.getAiPunishmentConfigs(), next.getAiPunishmentConfigs());
-                VoiceReportSettingsRule.requireReady(current, next, voiceReadiness, acknowledgements);
+                VoiceReportSettingsRule.requireReady(current, next, group, voiceReadiness, acknowledgements);
                 return codec().encode(next);
             }, written -> AiModerationField.CHANGES.summary(written.before(), written.after().data())
                 .ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary)));
-            if (actorEmail != null && VoiceReportSettingsRule.turnsTranscriptionOn(write.before(), write.after().data())) {
+            if (actorEmail != null && !acknowledgements.isEmpty()) {
                 voiceReadiness.acknowledge(actorEmail, acknowledgements);
             }
             return write.after();
         });
+        return named(server, saved);
     }
 
     private static AiModerationSettingsChange keyedByOrdinal(AiModerationSettingsChange change) {
@@ -93,11 +94,19 @@ public class AIModerationSettingsService {
     }
 
     public AIModerationSettings getAIModerationSettings(Server server) {
-        return support.get(server);
+        return named(server, support.get(server));
     }
 
     public VersionedSettings<AIModerationSettings> getAIModerationSettingsState(Server server) {
-        return support.state(server);
+        return named(server, support.state(server));
+    }
+
+    private VersionedSettings<AIModerationSettings> named(Server server, VersionedSettings<AIModerationSettings> state) {
+        return new VersionedSettings<>(named(server, state.data()), state.version(), state.updatedAt());
+    }
+
+    private AIModerationSettings named(Server server, AIModerationSettings settings) {
+        return settings.toBuilder().aiPunishmentConfigs(eligibility.named(server, settings.getAiPunishmentConfigs())).build();
     }
 
     private AIModerationSettings mapToAIModerationSettings(Map<String, Object> data) {
@@ -105,6 +114,6 @@ public class AIModerationSettingsService {
     }
 
     private SettingsCodec<AIModerationSettings> codec() {
-        return SettingsCodec.of(AIModerationSettings.class, AIModerationSettings::defaults);
+        return SettingsCodec.withoutDefaults(AIModerationSettings.class, AIModerationSettings::defaults);
     }
 }

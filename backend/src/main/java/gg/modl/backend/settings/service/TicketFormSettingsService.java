@@ -1,10 +1,10 @@
 package gg.modl.backend.settings.service;
 
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.data.TicketFormSettings;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -13,10 +13,20 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class TicketFormSettingsService {
+    private static final FieldChanges<TicketFormSettings> CHANGES =
+        FieldChanges.<TicketFormSettings>summarizedAs("Changed the ticket forms: ")
+            .compare("bug report", TicketFormSettings::getBug)
+            .compare("support", TicketFormSettings::getSupport)
+            .compare("application", TicketFormSettings::getApplication)
+            .compare("player report", TicketFormSettings::getPlayer)
+            .compare("chat report", TicketFormSettings::getChat)
+            .build();
 
     private final VersionedSettingsSupport<TicketFormSettings> support;
+    private final PanelActionAuditor auditor;
 
-    public TicketFormSettingsService(SettingsDocumentService settingsDocumentService) {
+    public TicketFormSettingsService(SettingsDocumentService settingsDocumentService, PanelActionAuditor auditor) {
+        this.auditor = auditor;
         this.support = VersionedSettingsSupport.of(
             settingsDocumentService, SettingsType.TICKET_FORMS, this::mapToTicketFormSettings,
             data -> codec().decodeForWrite(data));
@@ -24,13 +34,16 @@ public class TicketFormSettingsService {
 
     public VersionedSettings<TicketFormSettings> patchTicketFormSettings(
         Server server,
+        String actorEmail,
         long expectedVersion,
         TicketFormSettings newSettings
     ) {
         TicketFormSettings merged = newSettings != null ? newSettings : getDefaultTicketFormSettings();
         ensureFormDefaults(merged);
         TicketFormRules.require(forms(merged));
-        return support.save(server, expectedVersion, codec().encode(merged));
+        return support.change(server, expectedVersion, current -> codec().encode(merged),
+            write -> CHANGES.summary(write.before(), write.after().data())
+                .ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary))).after();
     }
 
     private static List<TicketFormSettings.TicketForm> forms(TicketFormSettings settings) {
@@ -68,7 +81,7 @@ public class TicketFormSettingsService {
     }
 
     private SettingsCodec<TicketFormSettings> codec() {
-        return SettingsCodec.of(TicketFormSettings.class, this::getDefaultTicketFormSettings);
+        return SettingsCodec.withoutDefaults(TicketFormSettings.class, this::getDefaultTicketFormSettings);
     }
 
     private void ensureFormDefaults(TicketFormSettings settings) {
@@ -121,21 +134,5 @@ public class TicketFormSettingsService {
             .fields(new ArrayList<>())
             .sections(new ArrayList<>())
             .build();
-    }
-
-    public Map<String, Object> buildTicketFormsResponse(TicketFormSettings ticketForms) {
-        Map<String, Object> forms = new HashMap<>();
-        putFormIfNotNull(forms, "bug", ticketForms.getBug());
-        putFormIfNotNull(forms, "support", ticketForms.getSupport());
-        putFormIfNotNull(forms, "application", ticketForms.getApplication());
-        putFormIfNotNull(forms, "player", ticketForms.getPlayer());
-        putFormIfNotNull(forms, "chat", ticketForms.getChat());
-        return forms;
-    }
-
-    private void putFormIfNotNull(Map<String, Object> forms, String key, TicketFormSettings.TicketForm form) {
-        if (form != null) {
-            forms.put(key, SettingsCodec.toDocument(form));
-        }
     }
 }

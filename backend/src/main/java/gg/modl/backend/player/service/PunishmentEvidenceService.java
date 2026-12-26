@@ -2,21 +2,20 @@ package gg.modl.backend.player.service;
 
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.validation.SafeUrls;
+import gg.modl.backend.player.data.punishment.GeneratedNotes;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
+import gg.modl.backend.player.data.punishment.PunishmentOperationResult;
+import gg.modl.backend.player.data.punishment.UploadedEvidenceItem;
 import gg.modl.backend.player.dto.request.AddEvidenceRequest;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
-import gg.modl.backend.player.service.PunishmentQueryService.UploadedEvidenceItem;
 import gg.modl.backend.server.data.Server;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -36,20 +35,19 @@ public class PunishmentEvidenceService {
     public PunishmentOperationResult addEvidence(Server server, String punishmentId, String evidenceUrl, @Nullable String issuerName,
                                                  @Nullable String issuerId) {
         SafeUrls.requireSafe(evidenceUrl, "Invalid evidence URL");
-        List<String> storageKeys = evidenceFiles.keysOf(Stream.ofNullable(evidenceUrl).toList());
+        List<String> storageKeys = evidenceFiles.keysOf(List.of(evidenceUrl));
         String storedName = PunishmentMapper.storedName(issuerId, issuerName);
 
         return unitOfWork.write(() -> {
             if (punishmentRepository.findById(punishmentId).isEmpty()) {
-                return notFound();
+                return PunishmentOperationResult.notFound("Punishment not found");
             }
             Instant now = clock.instant();
             PunishmentEvidence evidence =
                 new PunishmentEvidence(null, evidenceUrl, URL_EVIDENCE, storedName, issuerId, now, null, null, null);
-            punishmentRepository.appendEvidence(punishmentId, List.of(evidence),
-                PunishmentEntries.note("added evidence", now, storedName, issuerId));
-            evidenceFiles.markAttached(storageKeys);
-            return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Evidence added", true, 1);
+            appendEvidence(server, punishmentId, List.of(evidence),
+                PunishmentEntries.note(GeneratedNotes.evidenceAdded(), now, storedName, issuerId), storageKeys);
+            return PunishmentOperationResult.success("Evidence added", 1);
         });
     }
 
@@ -74,42 +72,46 @@ public class PunishmentEvidenceService {
                 request.fileType(),
                 request.fileSize()
             );
-            punishmentRepository.appendEvidence(punishmentId, List.of(evidence), null);
-            evidenceFiles.markAttached(storageKeys);
-            publishDetailsChanged(server, playerUuid, punishmentId);
+            appendEvidence(server, punishmentId, List.of(evidence), null, storageKeys);
         });
     }
 
-    public PunishmentOperationResult addUploadedEvidence(Server server, String punishmentId, String issuerName, @Nullable String issuerId, List<UploadedEvidenceItem> evidenceItems) {
+    public PunishmentOperationResult addUploadedEvidence(Server server, String punishmentId, @Nullable String issuerName,
+                                                         @Nullable String issuerId, List<UploadedEvidenceItem> evidenceItems) {
         List<String> storageKeys = evidenceFiles.keysOf(
             evidenceItems.stream().map(UploadedEvidenceItem::url).filter(Objects::nonNull).toList());
         String storedName = PunishmentMapper.storedName(issuerId, issuerName);
 
         return unitOfWork.write(() -> {
             if (punishmentRepository.findById(punishmentId).isEmpty()) {
-                return notFound();
+                return PunishmentOperationResult.notFound("Punishment not found");
             }
             Instant now = clock.instant();
             List<PunishmentEvidence> evidence = evidenceItems.stream()
                 .map(item -> new PunishmentEvidence(null, item.url(), FILE_EVIDENCE, storedName, issuerId, now,
                     item.fileName(), item.fileType(), item.fileSize()))
                 .toList();
-            PunishmentNote note = PunishmentEntries.note(
-                "uploaded " + evidenceItems.size() + " evidence file(s)", now, storedName, issuerId);
-            punishmentRepository.appendEvidence(punishmentId, evidence, note);
-            evidenceFiles.markAttached(storageKeys);
-            return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Evidence uploaded successfully", true, evidenceItems.size());
+            appendEvidence(server, punishmentId, evidence,
+                PunishmentEntries.note(GeneratedNotes.evidenceUploaded(evidenceItems.size()), now, storedName, issuerId), storageKeys);
+            return PunishmentOperationResult.success("Evidence uploaded successfully", evidenceItems.size());
         });
+    }
+
+    private void appendEvidence(Server server, String punishmentId, List<PunishmentEvidence> evidence,
+                                @Nullable PunishmentNote note, List<String> storageKeys) {
+        punishmentRepository.appendEvidence(punishmentId, evidence, note);
+        evidenceFiles.markAttached(storageKeys);
+        publishDetailsChanged(server, punishmentId);
     }
 
     public PunishmentOperationResult addPunishmentNote(Server server, String punishmentId, String text, @Nullable String issuerName,
                                                        @Nullable String issuerId) {
         return unitOfWork.write(() -> {
             if (punishmentRepository.findById(punishmentId).isEmpty()) {
-                return notFound();
+                return PunishmentOperationResult.notFound("Punishment not found");
             }
-            appendNote(punishmentId, text, issuerName, issuerId);
-            return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Note added", true, 1);
+            appendNote(server, punishmentId, text, issuerName, issuerId);
+            return PunishmentOperationResult.success("Note added", 1);
         });
     }
 
@@ -117,22 +119,19 @@ public class PunishmentEvidenceService {
                                   @Nullable String issuerId) {
         unitOfWork.write(() -> {
             OwnedPunishments.require(punishmentRepository, playerUuid, punishmentId);
-            appendNote(punishmentId, text, issuerName, issuerId);
-            publishDetailsChanged(server, playerUuid, punishmentId);
+            appendNote(server, punishmentId, text, issuerName, issuerId);
         });
     }
 
-    private void appendNote(String punishmentId, String text, @Nullable String issuerName, @Nullable String issuerId) {
+    private void appendNote(Server server, String punishmentId, String text, @Nullable String issuerName,
+                            @Nullable String issuerId) {
         punishmentRepository.appendNote(punishmentId,
             PunishmentEntries.note(text, clock.instant(), PunishmentMapper.storedName(issuerId, issuerName), issuerId));
+        publishDetailsChanged(server, punishmentId);
     }
 
-    private void publishDetailsChanged(Server server, UUID playerUuid, String punishmentId) {
-        PunishmentRecord changed = OwnedPunishments.require(punishmentRepository, playerUuid, punishmentId);
+    private void publishDetailsChanged(Server server, String punishmentId) {
+        PunishmentRecord changed = OwnedPunishments.requireById(punishmentRepository, punishmentId);
         unitOfWork.afterCommit(() -> realtimePublisher.punishmentDetailsChanged(server, changed));
-    }
-
-    private static PunishmentOperationResult notFound() {
-        return new PunishmentOperationResult(PunishmentOperationStatus.NOT_FOUND, "Punishment not found", false, 0);
     }
 }

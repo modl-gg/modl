@@ -3,6 +3,7 @@ package gg.modl.backend.auth.repository;
 import static gg.modl.backend.database.jooq.Tables.AUTH_CODES;
 
 import gg.modl.backend.auth.data.AuthCode;
+import gg.modl.backend.auth.data.AuthCodePurpose;
 import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.InsertIfAbsent;
 import gg.modl.backend.database.TextLimits;
@@ -33,19 +34,19 @@ public class JooqAuthCodeRepository implements AuthCodeRepository {
     private final Clock clock;
 
     @Override
-    public Optional<AuthCode> find(String email) {
+    public Optional<AuthCode> find(String email, AuthCodePurpose purpose) {
         return dsl.selectFrom(AUTH_CODES)
-            .where(identityIs(email))
+            .where(codeOf(email, purpose))
             .and(AUTH_CODES.EXPIRES_AT.gt(clock.instant()))
             .fetchOptional()
             .map(JooqAuthCodeRepository::toAuthCode);
     }
 
     @Override
-    public void lock(String email) {
+    public void lock(String email, AuthCodePurpose purpose) {
         UnitFrame.requireWrite();
         if (dialect.isExternal()) {
-            dsl.selectOne().from(AUTH_CODES).where(identityIs(email)).forUpdate().fetch();
+            dsl.selectOne().from(AUTH_CODES).where(codeOf(email, purpose)).forUpdate().fetch();
         }
     }
 
@@ -55,40 +56,43 @@ public class JooqAuthCodeRepository implements AuthCodeRepository {
     }
 
     @Override
-    public boolean issue(String email, String codeHash, Instant issuedAt, Instant codeExpiresAt, Instant previousIssuedBefore) {
+    public boolean issue(String email, AuthCodePurpose purpose, String codeHash, Instant issuedAt, Instant codeExpiresAt,
+                         Instant previousIssuedBefore) {
         String identity = AuthColumns.identity(AUTH_CODES.EMAIL, email);
         String storedHash = TextLimits.require(AUTH_CODES.CODE_HASH, codeHash);
-        return unitOfWork.write(() -> replaceOutsideCooldown(identity, storedHash, issuedAt, codeExpiresAt, previousIssuedBefore)
-            || insertIfAbsent.onPrimaryKey(AUTH_CODES)
-                .insert(new AuthCodesRecord(identity, storedHash, 0, issuedAt, codeExpiresAt, 0, null, codeExpiresAt)));
+        AuthCodesRecord row =
+            new AuthCodesRecord(identity, purpose.name(), storedHash, 0, issuedAt, codeExpiresAt, 0, null, codeExpiresAt);
+        return unitOfWork.write(() -> replaceOutsideCooldown(row, issuedAt, codeExpiresAt, previousIssuedBefore)
+            || insertIfAbsent.onPrimaryKey(AUTH_CODES).insert(row));
     }
 
     @Override
-    public Optional<AuthCode> consumeIfHashMatches(String email, String codeHash, Instant now, Instant failureWindowStartedAfter,
-                                                   int maxRecentFailures) {
-        Condition usable = usableCode(email, codeHash, now, failureWindowStartedAfter, maxRecentFailures);
+    public Optional<AuthCode> consumeIfHashMatches(String email, AuthCodePurpose purpose, String codeHash, Instant now,
+                                                   Instant failureWindowStartedAfter, int maxRecentFailures) {
+        Condition usable = usableCode(codeOf(email, purpose), codeHash, now, failureWindowStartedAfter, maxRecentFailures);
         return unitOfWork.write(() -> SingleUseRows.consume(dsl, AUTH_CODES, AUTH_CODES.EMAIL, usable))
             .map(JooqAuthCodeRepository::toAuthCode);
     }
 
     @Override
-    public Optional<AuthCode> findIfHashMatches(String email, String codeHash, Instant now, Instant failureWindowStartedAfter,
-                                                int maxRecentFailures) {
+    public Optional<AuthCode> findIfHashMatches(String email, AuthCodePurpose purpose, String codeHash, Instant now,
+                                                Instant failureWindowStartedAfter, int maxRecentFailures) {
         return dsl.selectFrom(AUTH_CODES)
-            .where(usableCode(email, codeHash, now, failureWindowStartedAfter, maxRecentFailures))
+            .where(usableCode(codeOf(email, purpose), codeHash, now, failureWindowStartedAfter, maxRecentFailures))
             .fetchOptional()
             .map(JooqAuthCodeRepository::toAuthCode);
     }
 
-    private static Condition usableCode(String email, String codeHash, Instant now, Instant failureWindowStartedAfter,
+    private static Condition usableCode(Condition owner, String codeHash, Instant now, Instant failureWindowStartedAfter,
                                         int maxRecentFailures) {
-        return OneTimeCodeConditions.activeUnlockedCode(identityIs(email), COLUMNS, codeHash, now)
+        return OneTimeCodeConditions.activeUnlockedCode(owner, COLUMNS, codeHash, now)
             .and(outsideFailureWindow(failureWindowStartedAfter).or(AUTH_CODES.RECENT_FAILURES.lt(maxRecentFailures)));
     }
 
     @Override
-    public void recordFailedAttempt(String email, Instant now, Instant failureWindowStartedAfter, Instant newWindowRetainedUntil) {
-        Condition active = OneTimeCodeConditions.active(identityIs(email), COLUMNS, now)
+    public void recordFailedAttempt(String email, AuthCodePurpose purpose, Instant now, Instant failureWindowStartedAfter,
+                                    Instant newWindowRetainedUntil) {
+        Condition active = OneTimeCodeConditions.active(codeOf(email, purpose), COLUMNS, now)
             .and(AUTH_CODES.FAILED_ATTEMPTS.lt(OneTimeCodeConditions.MAX_FAILED_ATTEMPTS));
         unitOfWork.write(() -> {
             if (incrementWithinWindow(active, failureWindowStartedAfter)) {
@@ -100,15 +104,15 @@ public class JooqAuthCodeRepository implements AuthCodeRepository {
         });
     }
 
-    private boolean replaceOutsideCooldown(String identity, String codeHash, Instant issuedAt, Instant codeExpiresAt,
-                                           Instant previousIssuedBefore) {
+    private boolean replaceOutsideCooldown(AuthCodesRecord row, Instant issuedAt, Instant codeExpiresAt, Instant previousIssuedBefore) {
         return dsl.update(AUTH_CODES)
-            .set(AUTH_CODES.CODE_HASH, codeHash)
+            .set(AUTH_CODES.CODE_HASH, row.getCodeHash())
             .set(AUTH_CODES.ISSUED_AT, issuedAt)
             .set(AUTH_CODES.CODE_EXPIRES_AT, codeExpiresAt)
             .set(AUTH_CODES.FAILED_ATTEMPTS, 0)
             .set(AUTH_CODES.EXPIRES_AT, retainedUntilAtLeast(codeExpiresAt))
-            .where(AUTH_CODES.EMAIL.eq(identity))
+            .where(AUTH_CODES.EMAIL.eq(row.getEmail()))
+            .and(AUTH_CODES.PURPOSE.eq(row.getPurpose()))
             .and(AUTH_CODES.ISSUED_AT.isNull().or(AUTH_CODES.ISSUED_AT.le(previousIssuedBefore)))
             .execute() == 1;
     }
@@ -143,6 +147,10 @@ public class JooqAuthCodeRepository implements AuthCodeRepository {
             .or(AUTH_CODES.FAILURE_WINDOW_STARTED_AT.le(failureWindowStartedAfter));
     }
 
+    private static Condition codeOf(String email, AuthCodePurpose purpose) {
+        return identityIs(email).and(AUTH_CODES.PURPOSE.eq(purpose.name()));
+    }
+
     private static Condition identityIs(String email) {
         return AuthColumns.matchesIdentity(AUTH_CODES.EMAIL, email);
     }
@@ -150,6 +158,7 @@ public class JooqAuthCodeRepository implements AuthCodeRepository {
     private static AuthCode toAuthCode(AuthCodesRecord row) {
         return AuthCode.builder()
             .email(row.getEmail())
+            .purpose(AuthCodePurpose.valueOf(row.getPurpose()))
             .codeHash(row.getCodeHash())
             .failedAttempts(row.getFailedAttempts())
             .issuedAt(row.getIssuedAt())

@@ -1,8 +1,10 @@
 package gg.modl.backend.ticket.service;
 
+import gg.modl.backend.content.CappedText;
 import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.attach.MemberScope;
@@ -76,13 +78,10 @@ public class MinecraftTicketService {
     private final TicketPanelInvalidation panelInvalidation;
     private final ReportCloser reportCloser;
     private final TicketClosureListener closureListener;
+    private final PlayerTicketVisibility visibility;
     private final ApplicationEventPublisher events;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
-
-    public Ticket createMinecraftTicket(Server server, MinecraftCreateTicketRequest request) {
-        return createMinecraftTicket(server, request, List.of(), Optional.empty());
-    }
 
     public Ticket createMinecraftTicket(Server server, MinecraftCreateTicketRequest request, List<String> voiceClipIds,
                                        Optional<MinecraftCredential> member) {
@@ -202,7 +201,7 @@ public class MinecraftTicketService {
     }
 
     public List<Ticket> getMinecraftTicketsByCreator(Server server, String creatorUuid, int limit) {
-        return ticketRepository.findRecentByCreator(UuidUtils.normalize(creatorUuid), limit);
+        return visibility.visibleToPlayer(ticketRepository.findRecentByCreator(UuidUtils.normalize(creatorUuid), limit));
     }
 
     public MinecraftTicketClaimResult claimMinecraftTicket(Server server, String ticketId, MinecraftClaimTicketRequest request) {
@@ -286,8 +285,8 @@ public class MinecraftTicketService {
         return ticketRepository.findListedByIds(ids);
     }
 
-    public List<MinecraftReportView> getMinecraftReports(Server server, String status, int limit) {
-        return toMinecraftReports(ticketRepository.findReports(requestedStatus(status), null, limit));
+    public List<MinecraftReportView> getMinecraftReports(Server server, String status, @Nullable String type, int limit) {
+        return toMinecraftReports(ticketRepository.findReports(requestedStatus(status), null, type, limit));
     }
 
     @Nullable
@@ -305,15 +304,15 @@ public class MinecraftTicketService {
         Ticket ticket = listed.ticket();
         return new MinecraftReportView(
             ticket.getId(),
-            typeIdOrNull(ticket),
+            ticket.getType().getId(),
             ticket.getCreatorName() != null ? ticket.getCreatorName() : "Unknown",
             ticket.getCreatorUuid(),
             ticket.getReportedPlayerUuid(),
             ticket.getReportedPlayer(),
             ticket.getSubject(),
             firstPlayerVisibleContent(listed.thread()),
-            statusOrOpen(ticket).getId(),
-            priorityOrNormal(ticket).getId(),
+            ticket.getStatus().getId(),
+            ticket.getPriority().getId(),
             ticket.getCreated(),
             ticket.getAssignedTo(),
             ticket.getChatMessages(),
@@ -321,17 +320,18 @@ public class MinecraftTicketService {
         );
     }
 
-    public List<MinecraftReportView> getMinecraftReportsForPlayer(Server server, String playerUuid, String status, int limit) {
-        return reportsAgainst(requestedStatus(status), playerUuid, limit);
+    public List<MinecraftReportView> getMinecraftReportsForPlayer(Server server, String playerUuid, String status, @Nullable String type,
+                                                                   int limit) {
+        return reportsAgainst(requestedStatus(status), playerUuid, type, limit);
     }
 
     public List<MinecraftReportView> reportsAgainst(String playerUuid, int limit) {
-        return reportsAgainst(null, playerUuid, limit);
+        return reportsAgainst(null, playerUuid, null, limit);
     }
 
-    private List<MinecraftReportView> reportsAgainst(@Nullable TicketStatus status, String playerUuid, int limit) {
+    private List<MinecraftReportView> reportsAgainst(@Nullable TicketStatus status, String playerUuid, @Nullable String type, int limit) {
         String reportedPlayer = UuidUtils.requireCanonical(playerUuid).toString();
-        return toMinecraftReports(ticketRepository.findReports(status, reportedPlayer, limit));
+        return toMinecraftReports(ticketRepository.findReports(status, reportedPlayer, type, limit));
     }
 
     public ReportOperationResult dismissMinecraftReport(Server server, String ticketId, MinecraftIssuer issuer, String dismissedBy,
@@ -346,11 +346,11 @@ public class MinecraftTicketService {
             closed -> closureListener.closedWithoutAction(ClosedTicket.of(closed), closedBy),
             (data, now) -> {
                 if (reason != null && !reason.isBlank()) {
-                    data.put("dismissReason", reason);
+                    data.put(TicketDataKeys.DISMISS_REASON, reason);
                 }
                 if (dismissedBy != null) {
-                    data.put("dismissedBy", dismissedBy);
-                    data.put("dismissedAt", now.toEpochMilli());
+                    data.put(TicketDataKeys.DISMISSED_BY, dismissedBy);
+                    data.put(TicketDataKeys.DISMISSED_AT, now.toEpochMilli());
                 }
             });
     }
@@ -399,14 +399,14 @@ public class MinecraftTicketService {
             },
             (data, now) -> {
                 if (resolution != null && !resolution.isBlank()) {
-                    data.put("resolution", resolution);
+                    data.put(TicketDataKeys.RESOLUTION, resolution);
                 }
                 if (resolvedBy != null) {
-                    data.put("resolvedBy", resolvedBy);
-                    data.put("resolvedAt", now.toEpochMilli());
+                    data.put(TicketDataKeys.RESOLVED_BY, resolvedBy);
+                    data.put(TicketDataKeys.RESOLVED_AT, now.toEpochMilli());
                 }
                 if (punishmentId != null) {
-                    data.put("linkedPunishmentId", punishmentId);
+                    data.put(TicketDataKeys.LINKED_PUNISHMENT_ID, punishmentId);
                 }
             });
     }
@@ -415,13 +415,13 @@ public class MinecraftTicketService {
         Ticket ticket = listed.ticket();
         return new MinecraftTicketListItemView(
             ticket.getId(),
-            typeIdOrNull(ticket),
-            typeIdOrNull(ticket),
+            ticket.getType().getId(),
+            ticket.getType().getId(),
             ticket.getSubject(),
-            statusIdOrNull(ticket),
+            ticket.getStatus().getId(),
             ticket.getCreatorName(),
             ticket.getCreatorUuid(),
-            priorityIdOrNull(ticket),
+            ticket.getPriority().getId(),
             ticket.getAssignedTo(),
             ticket.getCreated(),
             ticket.getUpdatedAt(),
@@ -446,13 +446,13 @@ public class MinecraftTicketService {
 
         return new MinecraftTicketDetailView(
             ticket.getId(),
-            typeIdOrNull(ticket),
-            typeIdOrNull(ticket),
+            ticket.getType().getId(),
+            ticket.getType().getId(),
             ticket.getSubject(),
-            statusIdOrNull(ticket),
+            ticket.getStatus().getId(),
             ticket.getCreatorName(),
             ticket.getCreatorUuid(),
-            priorityIdOrNull(ticket),
+            ticket.getPriority().getId(),
             ticket.getAssignedTo(),
             ticket.getCreated(),
             ticket.getUpdatedAt(),
@@ -469,10 +469,10 @@ public class MinecraftTicketService {
 
         return new MinecraftTicketLookupView(
             ticket.getId(),
-            typeIdOrNull(ticket),
-            typeIdOrNull(ticket),
+            ticket.getType().getId(),
+            ticket.getType().getId(),
             ticket.getSubject(),
-            statusIdOrNull(ticket),
+            ticket.getStatus().getId(),
             ticket.getCreatorName(),
             ticket.getCreatorUuid(),
             ticket.getCreated(),
@@ -483,10 +483,10 @@ public class MinecraftTicketService {
     public MinecraftPlayerTicketView toPlayerTicketItem(Ticket ticket) {
         return new MinecraftPlayerTicketView(
             ticket.getId(),
-            typeIdOrNull(ticket),
-            typeIdOrNull(ticket),
+            ticket.getType().getId(),
+            ticket.getType().getId(),
             ticket.getSubject(),
-            statusIdOrNull(ticket),
+            ticket.getStatus().getId(),
             ticket.getCreated(),
             ticketPublicLinks.of(ticket)
         );
@@ -512,20 +512,23 @@ public class MinecraftTicketService {
 
     public record ReportOperationResult(ReportOperationStatus status, @Nullable Ticket ticket) {}
 
-    private static Ticket.ChatMessage parseChatMessage(String rawMessage, Instant reportTime) {
-        String truncated = rawMessage.substring(0, Math.min(rawMessage.length(), TicketContentService.MAX_CHAT_MESSAGE_LENGTH));
-        Matcher matcher = CHAT_LINE_PATTERN.matcher(truncated);
+    private static Ticket.ChatMessage parseChatMessage(String line, Instant reportTime) {
+        Matcher matcher = CHAT_LINE_PATTERN.matcher(line);
         if (matcher.matches()) {
             return Ticket.ChatMessage.builder()
-                .content(matcher.group(3))
+                .content(cappedMessage(matcher.group(3)))
                 .timestamp(reconstructTimestamp(matcher.group(1), reportTime))
                 .sender(matcher.group(2).trim())
                 .build();
         }
         return Ticket.ChatMessage.builder()
-            .content(truncated)
+            .content(cappedMessage(line))
             .timestamp(reportTime)
             .build();
+    }
+
+    private static String cappedMessage(String message) {
+        return CappedText.of(message, RequestValidationLimits.CHAT_LOG_MESSAGE_MAX_LENGTH);
     }
 
     static Instant reconstructTimestamp(@Nullable String timeOfDay, Instant reportTime) {
@@ -546,30 +549,5 @@ public class MinecraftTicketService {
         } catch (DateTimeParseException e) {
             return reportTime;
         }
-    }
-
-    private static @Nullable String typeIdOrNull(Ticket ticket) {
-        TicketCategory type = ticket.getType();
-        return type != null ? type.getId() : null;
-    }
-
-    private static @Nullable String statusIdOrNull(Ticket ticket) {
-        TicketStatus status = ticket.getStatus();
-        return status != null ? status.getId() : null;
-    }
-
-    private static @Nullable String priorityIdOrNull(Ticket ticket) {
-        TicketPriority priority = ticket.getPriority();
-        return priority != null ? priority.getId() : null;
-    }
-
-    private static TicketStatus statusOrOpen(Ticket ticket) {
-        TicketStatus status = ticket.getStatus();
-        return status != null ? status : TicketStatus.OPEN;
-    }
-
-    private static TicketPriority priorityOrNormal(Ticket ticket) {
-        TicketPriority priority = ticket.getPriority();
-        return priority != null ? priority : TicketPriority.NORMAL;
     }
 }

@@ -20,7 +20,7 @@ public class StableReleaseSource {
     public StableReleaseSource(ReleaseHttpClient http, ReleaseEnvelopes envelopes, UpdateProperties properties) {
         this.http = http;
         this.envelopes = envelopes;
-        this.latestEnvelope = URI.create(properties.baseUrl() + "/latest/download/" + SignedRelease.ENVELOPE_FILE);
+        this.latestEnvelope = URI.create(properties.releases().latestReleaseFile());
     }
 
     SourceResult fetch(ReleaseChannelState previous) {

@@ -20,7 +20,7 @@ class MemberScopeInterceptorTest {
 
     @Test
     void aMemberKeyReachesOnlyMemberAccessibleHandlers() throws NoSuchMethodException {
-        MockHttpServletRequest request = withCredential(new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "k1", "lobby"));
+        MockHttpServletRequest request = withCredential(MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "k1", "lobby"));
 
         assertThat(interceptor.preHandle(request, response, handler("allowed"))).isTrue();
         assertThatThrownBy(() -> interceptor.preHandle(request, response, handler("other")))
@@ -30,9 +30,14 @@ class MemberScopeInterceptorTest {
     }
 
     @Test
-    void fullCredentialsAndOtherRequestsPass() throws NoSuchMethodException {
+    void fullCredentialsPass() throws NoSuchMethodException {
         assertThat(interceptor.preHandle(withCredential(MinecraftCredential.instanceKey()), response, handler("other"))).isTrue();
-        assertThat(interceptor.preHandle(new MockHttpServletRequest(), response, handler("other"))).isTrue();
+    }
+
+    @Test
+    void aRequestThatPassedNoKeyCheckIsNeverTakenForTheInstanceKey() {
+        assertThatThrownBy(() -> interceptor.preHandle(new MockHttpServletRequest(), response, handler("allowed")))
+            .isInstanceOf(IllegalStateException.class);
     }
 
     private static MockHttpServletRequest withCredential(MinecraftCredential credential) {

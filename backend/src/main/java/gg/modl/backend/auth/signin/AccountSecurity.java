@@ -1,8 +1,8 @@
 package gg.modl.backend.auth.signin;
 
 import gg.modl.backend.auth.settings.SignInMethod;
-import org.jspecify.annotations.Nullable;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 
 public record AccountSecurity(
     SignInMethod method,
@@ -12,7 +12,6 @@ public record AccountSecurity(
     int recoveryCodesRemaining,
     int passkeyCount,
     boolean secondFactorRequired,
-    boolean sessionVerified,
     SecondFactorState state,
     EmailChangeProof emailChangeProof
 ) {

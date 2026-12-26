@@ -1,5 +1,6 @@
 package gg.modl.backend.livemoderation.ingest;
 
+import gg.modl.backend.content.CappedText;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
@@ -16,9 +17,7 @@ public record WindowLine(long chatLogId, String playerId, String username, Strin
     }
 
     public String evidenceText() {
-        return text.codePointCount(0, text.length()) <= MAX_EVIDENCE_CODE_POINTS
-            ? text
-            : text.substring(0, text.offsetByCodePoints(0, MAX_EVIDENCE_CODE_POINTS));
+        return CappedText.of(text, MAX_EVIDENCE_CODE_POINTS);
     }
 
     public boolean quotable() {

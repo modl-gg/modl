@@ -1,9 +1,11 @@
 package gg.modl.backend.livemoderation.escalate;
 
+import gg.modl.backend.ai.capability.CapabilityDigest;
 import gg.modl.backend.ai.connection.AiConnectionService;
 import gg.modl.backend.ai.connection.AiProviderSettings;
 import gg.modl.backend.ai.connection.AiSettingsStore;
 import gg.modl.backend.ai.connection.AiTokenPrices;
+import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.model.AiConnection;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -22,7 +24,23 @@ public class LiveModelConnection {
         return connections.state().ready().flatMap(connection -> store.current().connection(connection.provider().id())
             .map(AiProviderSettings.StoredConnection::liveModel)
             .filter(model -> !model.isBlank())
-            .map(model -> new AiConnection(connection.provider(), connection.baseUrl(), connection.apiKey(), model, connection.shape())));
+            .map(model -> new AiConnection(connection.provider(), connection.baseUrl(), connection.apiKey(), model,
+                model.equals(connection.model()) ? connection.shape() : null)));
+    }
+
+    public boolean sendsToPublicProvider() {
+        return ready().filter(connection -> !recordedAsLocal(connection)).isPresent();
+    }
+
+    private boolean recordedAsLocal(AiConnection connection) {
+        return store.current().scope(connection.provider().id())
+            .flatMap(recorded -> recorded.forUrl(connection.baseUrl()))
+            .filter(scope -> scope == AiResolvedScope.LOCAL)
+            .isPresent();
+    }
+
+    public int maxOutputTokens() {
+        return connections.state().limits().maxOutputTokens();
     }
 
     public Optional<AiTokenPrices> prices() {
@@ -37,6 +55,9 @@ public class LiveModelConnection {
     }
 
     public String fingerprint() {
-        return ready().map(connection -> connection.provider().id() + "/" + connection.model()).orElse("");
+        return ready()
+            .map(connection -> CapabilityDigest.of(connection.provider().id(), connection.baseUrl().toString(),
+                connection.chosenModel().orElse("")))
+            .orElse("");
     }
 }

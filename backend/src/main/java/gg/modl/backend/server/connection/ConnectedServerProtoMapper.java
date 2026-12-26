@@ -1,9 +1,8 @@
 package gg.modl.backend.server.connection;
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
+import gg.modl.backend.infrastructure.proto.ServerCompatibilityProto;
 import gg.modl.proto.modl.v1.ConnectedServersResponse;
-import gg.modl.proto.modl.v1.ServerCompatibility;
-import gg.modl.update.VersionCompatibility;
 import java.util.List;
 
 final class ConnectedServerProtoMapper {
@@ -27,7 +26,7 @@ final class ConnectedServerProtoMapper {
             .setLastSeen(ProtoMapperSupport.toTimestamp(server.lastSeen().toEpochMilli()))
             .setRole(server.role())
             .setHubConnected(server.hubConnected())
-            .setCompatibility(toProto(server.compatibility()));
+            .setCompatibility(ServerCompatibilityProto.of(server.compatibility()));
         if (server.keyName() != null) {
             proto.setKeyName(server.keyName());
         }
@@ -35,14 +34,5 @@ final class ConnectedServerProtoMapper {
             proto.setFeatures(server.features().toProto());
         }
         return proto.build();
-    }
-
-    private static ServerCompatibility toProto(VersionCompatibility compatibility) {
-        return switch (compatibility) {
-            case COMPATIBLE -> ServerCompatibility.SERVER_COMPATIBILITY_COMPATIBLE;
-            case PLUGIN_OLDER -> ServerCompatibility.SERVER_COMPATIBILITY_PLUGIN_OLDER;
-            case SERVER_OLDER -> ServerCompatibility.SERVER_COMPATIBILITY_SERVER_OLDER;
-            case UNKNOWN -> ServerCompatibility.SERVER_COMPATIBILITY_UNKNOWN;
-        };
     }
 }

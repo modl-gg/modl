@@ -1,5 +1,6 @@
 package gg.modl.backend.staff.service;
 
+import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.staff.data.Staff;
@@ -8,11 +9,13 @@ import gg.modl.backend.staff.repository.StaffRepository;
 
 final class StaffUsernames {
     static final int ATTEMPTS = 5;
+    static final String NEUTRAL = "Staff";
     private static final String SUFFIX_SEPARATOR = "_";
     private static final int FIRST_SUFFIX_NUMBER = 2;
     static final String INVALID_CODE = "STAFF_USERNAME_INVALID";
     static final String TAKEN_CODE = "STAFF_USERNAME_TAKEN";
     private static final String INVALID_MESSAGE = "A username cannot be blank or contain control or invisible characters";
+    private static final String TAKEN_MESSAGE = "Username already in use";
 
     private StaffUsernames() {
     }
@@ -23,6 +26,16 @@ final class StaffUsernames {
             throw new ValidationException(INVALID_MESSAGE, INVALID_CODE);
         }
         return username;
+    }
+
+    static void requireUnreserved(String username, UsernameHolder holder) {
+        if (ReservedStaffNames.isReservedFor(username, holder)) {
+            throw new ValidationException(ReservedStaffNames.RESERVED_MESSAGE, ReservedStaffNames.RESERVED_CODE);
+        }
+    }
+
+    static ConflictException taken() {
+        return new ConflictException(TAKEN_MESSAGE, TAKEN_CODE);
     }
 
     static boolean isAcceptable(String username) {
@@ -36,10 +49,6 @@ final class StaffUsernames {
                  Character.PRIVATE_USE, Character.SURROGATE, Character.UNASSIGNED -> false;
             default -> true;
         };
-    }
-
-    static String fromEmail(String email) {
-        return email.split("@")[0].replaceAll("[^a-zA-Z0-9_]", "_");
     }
 
     static StaffInsertOutcome insertWithFreeUsername(StaffRepository staffRepository, Staff staff, String baseUsername,

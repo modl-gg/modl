@@ -56,12 +56,14 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ReleaseCheckTest {
     private static final String STABLE = "/releases/latest/download/modl-release.json";
+    private static final String EXACT = "/releases/download/v3.0.1/modl-release.json";
     private static final ReleaseBuild BUILD = ReleaseBuild.of(ReleaseVersion.parse("3.0.0"), ReleaseVersion.parse("3.0.0"));
 
     @TempDir
     Path dataDirectory;
 
     private final Map<String, Served> served = new ConcurrentHashMap<>();
+    private final Map<String, Integer> refusals = new ConcurrentHashMap<>();
     private final List<Headers> requests = new CopyOnWriteArrayList<>();
     private final List<String> paths = new CopyOnWriteArrayList<>();
     private final AtomicReference<Runnable> duringRequest = new AtomicReference<>(() -> { });
@@ -200,6 +202,42 @@ class ReleaseCheckTest {
         assertThatThrownBy(() -> client.redirectTarget(start, "http://github.com/x")).isInstanceOf(IOException.class);
     }
 
+    @Test
+    void aRedirectToAMalformedAddressIsAFailedRequestThatNamesOnlyItsOrigin() {
+        ReleaseHttpClient client = new ReleaseHttpClient(UpdateProperties.defaults(), BUILD, new MutableClock(SqlTestDatabase.START));
+        URI start = URI.create("https://github.com/modl-gg/modl/releases/latest/download/modl-release.json");
+
+        assertThatThrownBy(() -> client.redirectTarget(start, "https://github.com/a file?token=secret"))
+            .isInstanceOf(IOException.class)
+            .hasMessage("A redirect from https://github.com does not lead to a valid address")
+            .hasNoCause();
+    }
+
+    @Test
+    void anExactVersionIsFetchedFromItsOwnReleaseFile() throws Exception {
+        served.put(EXACT, new Served(signer.envelope(TestReleases.manifest("3.0.1")), "\"exact-1\""));
+
+        assertThat(lookup().exact(ReleaseVersion.parse("3.0.1")).version()).hasToString("3.0.1");
+    }
+
+    @Test
+    void anExactVersionSaysWhyItCannotBeFetched() throws Exception {
+        ReleaseVersion version = ReleaseVersion.parse("3.0.1");
+        assertThatThrownBy(() -> lookup().exact(version)).isInstanceOf(IOException.class).hasMessage("modl 3.0.1 was not found");
+
+        refusals.put(EXACT, 429);
+        assertThatThrownBy(() -> lookup().exact(version)).isInstanceOf(IOException.class)
+            .hasMessage("GitHub limits requests, try again later");
+
+        refusals.put(EXACT, 500);
+        assertThatThrownBy(() -> lookup().exact(version)).isInstanceOf(IOException.class).hasMessageContaining("HTTP 500");
+
+        refusals.clear();
+        served.put(EXACT, new Served(signer.envelope(TestReleases.manifest("3.0.2")), "\"exact-2\""));
+        assertThatThrownBy(() -> lookup().exact(version)).isInstanceOf(IOException.class)
+            .hasMessage("The release file of modl 3.0.1 describes modl 3.0.2");
+    }
+
     @SqlContractTest
     void aFailedFirstSchedulingIsRetriedByTheNextTick(DialectTarget target) throws Exception {
         served.put(STABLE, new Served(signer.envelope(TestReleases.manifest("3.0.1")), "\"stable-1\""));
@@ -257,6 +295,12 @@ class ReleaseCheckTest {
             new CheckPolicy(properties, envelopes), notices, BUILD, database.clock());
     }
 
+    private ReleaseLookup lookup() {
+        String base = "http://127.0.0.1:" + github.getAddress().getPort();
+        return new ReleaseLookup(new UpdateProperties(null, null, null, base + "/releases", base + "/api/releases"), BUILD,
+            trust(signer.keys()), new MutableClock(SqlTestDatabase.START));
+    }
+
     private ReleaseTrust trust(ReleaseKeys keys) {
         return ReleaseTrust.of(keys, new UpdateFiles(dataDirectory.resolve("updates-root")));
     }
@@ -281,7 +325,10 @@ class ReleaseCheckTest {
         requests.add(exchange.getRequestHeaders());
         duringRequest.get().run();
         Served file = served.get(exchange.getRequestURI().getPath());
-        if (file == null) {
+        Integer refusal = refusals.get(exchange.getRequestURI().getPath());
+        if (refusal != null) {
+            exchange.sendResponseHeaders(refusal, -1);
+        } else if (file == null) {
             exchange.sendResponseHeaders(404, -1);
         } else if (file.etag().equals(exchange.getRequestHeaders().getFirst("If-None-Match"))) {
             exchange.sendResponseHeaders(304, -1);

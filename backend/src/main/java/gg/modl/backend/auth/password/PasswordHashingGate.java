@@ -30,7 +30,7 @@ public class PasswordHashingGate implements DisposableBean {
     private final ThreadPoolExecutor workers;
 
     public PasswordHashingGate() {
-        this(permitsFor(Runtime.getRuntime()));
+        this(permitsFor(Runtime.getRuntime().availableProcessors(), Runtime.getRuntime().maxMemory()));
     }
 
     PasswordHashingGate(int permitCount) {
@@ -40,8 +40,8 @@ public class PasswordHashingGate implements DisposableBean {
         this.workers.allowCoreThreadTimeOut(true);
     }
 
-    static int permitsFor(Runtime runtime) {
-        return runtime.availableProcessors() >= LARGE_HOST_PROCESSORS && runtime.maxMemory() >= LARGE_HOST_MEMORY ? 2 : 1;
+    static int permitsFor(int processors, long maxMemory) {
+        return processors >= LARGE_HOST_PROCESSORS && maxMemory >= LARGE_HOST_MEMORY ? 2 : 1;
     }
 
     public <T> T run(Supplier<T> hashing) {

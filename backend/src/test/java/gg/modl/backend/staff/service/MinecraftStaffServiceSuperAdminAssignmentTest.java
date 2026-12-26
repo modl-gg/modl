@@ -17,6 +17,7 @@ import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.data.MinecraftAssignment;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.dto.request.AssignMinecraftPlayerRequest;
 import gg.modl.backend.staff.dto.response.StaffResponse;
@@ -28,8 +29,10 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -94,7 +97,7 @@ class MinecraftStaffServiceSuperAdminAssignmentTest {
 
         assertTrue(result.isPresent());
         verify(staffRepository, never()).insert(any(Staff.class));
-        verify(staffRepository, never()).updateMinecraftAssignment(any(), any(), any(), any());
+        verify(staffRepository, never()).updateMinecraftAssignment(any(), any(), any());
     }
 
     @Test
@@ -119,14 +122,14 @@ class MinecraftStaffServiceSuperAdminAssignmentTest {
             .build();
         when(staffRepository.findByEmail(ADMIN_EMAIL)).thenReturn(Optional.of(ownerRecord));
         when(staffRepository.findByIdForUpdate("owner-id")).thenReturn(Optional.of(ownerRecord));
-        when(staffRepository.updateMinecraftAssignment("owner-id", null, null, NOW)).thenReturn(true);
+        when(staffRepository.updateMinecraftAssignment("owner-id", MinecraftAssignment.none(), NOW)).thenReturn(true);
         when(staffRepository.findById("owner-id")).thenReturn(Optional.of(ownerRecord));
 
         Optional<StaffResponse> result = service.assignMinecraftPlayer(server, ADMIN_EMAIL,
             new AssignMinecraftPlayerRequest(null, null), SUPER_ADMIN);
 
         assertTrue(result.isPresent());
-        verify(staffRepository).updateMinecraftAssignment("owner-id", null, null, NOW);
+        verify(staffRepository).updateMinecraftAssignment("owner-id", MinecraftAssignment.none(), NOW);
     }
 
     @Test
@@ -161,7 +164,7 @@ class MinecraftStaffServiceSuperAdminAssignmentTest {
 
         assertEquals(MinecraftLinkOutcome.ASSIGNED_TO_OTHER, outcome);
         verify(staffRepository, never()).insert(any(Staff.class));
-        verify(staffRepository, never()).updateMinecraftAssignment(any(), any(), any(), any());
+        verify(staffRepository, never()).updateMinecraftAssignment(any(), any(), any());
     }
 
     @Test
@@ -185,14 +188,24 @@ class MinecraftStaffServiceSuperAdminAssignmentTest {
     }
 
     @Test
-    void anAccountIsAssignedOnlyToTheStaffRecordHoldingIt() {
-        Staff self = Staff.builder().id("self-id").email("mod@example.com").build();
-        when(staffRepository.findByEmail("mod@example.com")).thenReturn(Optional.of(self));
-        when(staffRepository.findByAssignedMinecraftUuid("dfc1d5fe-106e-47b2-93b0-f2a9b0dc1f86"))
-            .thenReturn(Optional.of(Staff.builder().id("self-id").build()))
-            .thenReturn(Optional.of(Staff.builder().id("other-id").build()));
+    void anAccountIsConfirmedOnlyForTheStaffRecordHoldingItConfirmed() {
+        String account = "dfc1d5fe-106e-47b2-93b0-f2a9b0dc1f86";
+        when(staffRepository.findByEmail("mod@example.com"))
+            .thenReturn(Optional.of(moderatorWith(account, true)))
+            .thenReturn(Optional.of(moderatorWith(account, false)))
+            .thenReturn(Optional.of(moderatorWith("11111111-2222-3333-4444-555555555555", true)))
+            .thenReturn(Optional.of(moderatorWith(null, false)))
+            .thenReturn(Optional.empty());
 
-        assertTrue(service.isAssignedTo(server, "mod@example.com", "dfc1d5fe-106e-47b2-93b0-f2a9b0dc1f86"));
-        assertFalse(service.isAssignedTo(server, "mod@example.com", "dfc1d5fe-106e-47b2-93b0-f2a9b0dc1f86"));
+        assertTrue(service.isConfirmedAccountOf(server, "mod@example.com", account.toUpperCase(Locale.ROOT)));
+        assertFalse(service.isConfirmedAccountOf(server, "mod@example.com", account));
+        assertFalse(service.isConfirmedAccountOf(server, "mod@example.com", account));
+        assertFalse(service.isConfirmedAccountOf(server, "mod@example.com", account));
+        assertFalse(service.isConfirmedAccountOf(server, "mod@example.com", account));
+    }
+
+    private static Staff moderatorWith(@Nullable String minecraftUuid, boolean confirmed) {
+        return Staff.builder().id("mod-id").email("mod@example.com").username("Mod")
+            .assignedMinecraftUuid(minecraftUuid).minecraftLinkConfirmed(confirmed).build();
     }
 }

@@ -12,7 +12,6 @@ import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.settings.data.PunishmentType;
-import gg.modl.backend.settings.service.PunishmentTypeIndex;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import java.time.Clock;
@@ -63,7 +62,7 @@ class PunishmentMapperTest {
         data.put("reason", "reported by Alex");
         Punishment punishment = punishment(6, List.of(autoNote()), data);
 
-        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of(), MuteChannels.NONE);
+        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, TestPunishmentTypes.lookupOf(types), statusCalculator, Map.of(), MuteChannels.NONE);
 
         assertNull(simple.description());
     }
@@ -88,7 +87,7 @@ class PunishmentMapperTest {
             .build());
         Punishment punishment = punishment(typeOrdinal, List.of(autoNote()), data);
 
-        return PunishmentMapper.toSimplePunishment(punishment, lookupOf(described), statusCalculator, Map.of(), MuteChannels.NONE).description();
+        return PunishmentMapper.toSimplePunishment(punishment, TestPunishmentTypes.lookupOf(described), statusCalculator, Map.of(), MuteChannels.NONE).description();
     }
 
     @ParameterizedTest
@@ -98,7 +97,7 @@ class PunishmentMapperTest {
         data.put("reason", " ");
         Punishment punishment = punishment(typeOrdinal, List.of(note("informant is Alex"), autoNote()), data);
 
-        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of(), MuteChannels.NONE);
+        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, TestPunishmentTypes.lookupOf(types), statusCalculator, Map.of(), MuteChannels.NONE);
 
         assertNull(simple.description());
     }
@@ -109,7 +108,7 @@ class PunishmentMapperTest {
         data.put("duration", 3600_000L);
         Punishment punishment = punishment(6, List.of(autoNote()), data);
 
-        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of(), MuteChannels.NONE);
+        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, TestPunishmentTypes.lookupOf(types), statusCalculator, Map.of(), MuteChannels.NONE);
 
         assertNull(simple.description());
     }
@@ -121,7 +120,7 @@ class PunishmentMapperTest {
             punishment.getModifications().add(PunishmentStore.change("mod-" + type.name(), type.name(), Instant.now(), 3_600_000L));
         }
 
-        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of(), MuteChannels.NONE);
+        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, TestPunishmentTypes.lookupOf(types), statusCalculator, Map.of(), MuteChannels.NONE);
 
         assertEquals(List.of("MANUAL_PARDON", "APPEAL_ACCEPT", "APPEAL_DURATION_CHANGE", "SYSTEM_PARDON", "MANUAL_DURATION_CHANGE", "ROLLBACK"),
             simple.modifications().stream().map(SimplePunishmentView.Modification::type).toList());
@@ -132,7 +131,7 @@ class PunishmentMapperTest {
         Punishment punishment = issuedBy(PunishmentIssuerKind.UNKNOWN, null, null);
 
         assertEquals("Unknown", TestPunishmentViews.of(punishment, types).issuerName());
-        assertEquals("Unknown", PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of(), MuteChannels.NONE).issuerName());
+        assertEquals("Unknown", PunishmentMapper.toSimplePunishment(punishment, TestPunishmentTypes.lookupOf(types), statusCalculator, Map.of(), MuteChannels.NONE).issuerName());
     }
 
     @Test
@@ -187,9 +186,5 @@ class PunishmentMapperTest {
             new ArrayList<>(),
             data
         );
-    }
-
-    private static PunishmentTypeLookup lookupOf(List<PunishmentType> types) {
-        return PunishmentTypeLookup.ofLiveTypes(PunishmentTypeIndex.byOrdinal(types));
     }
 }

@@ -7,7 +7,7 @@ import gg.modl.backend.transcription.protocol.TranscriptSegments.Scores;
 import gg.modl.backend.transcription.protocol.TranscriptSegments.Segment;
 import gg.modl.backend.transcription.provider.TranscriptionCapabilities;
 import gg.modl.backend.transcription.transcript.TranscriptLine;
-import gg.modl.voice.format.TimeSpan;
+import gg.modl.voice.format.VoiceLimits;
 import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test;
 class SegmentFilterTest {
     private static final TranscriptionCapabilities WHISPER = new TranscriptionCapabilities(true, true, false, false);
     private static final TranscriptionCapabilities MODEL = new TranscriptionCapabilities(false, false, true, false);
-    private static final List<TimeSpan> SPEECH = List.of(new TimeSpan(0, 10_000));
 
     @Test
     void confidentSpeechIsKeptAndNumbered() {
@@ -29,12 +28,11 @@ class SegmentFilterTest {
     }
 
     @Test
-    void silenceArtifactsAndTextOutsideSpeechAreDropped() {
+    void silenceAndArtifactsAreDropped() {
         List<TranscriptLine> lines = SegmentFilter.filter(List.of(
             segment(0, 1_000, "nothing", SegmentFilter.DROP_NO_SPEECH, -0.2),
             segment(1_000, 2_000, "Thanks for watching!", 0.01, -0.2),
             segment(1_000, 2_000, "Subtitles by the community", 0.01, -0.2),
-            segment(20_000, 21_000, "far away", 0.01, -0.2),
             segment(2_000, 3_000, "kept", 0.01, -0.2)), context(WHISPER, Set.of(), null));
 
         assertThat(lines).extracting(TranscriptLine::text).containsExactly("kept");
@@ -78,14 +76,23 @@ class SegmentFilterTest {
     void theTranscriptIsBoundedBySpeechTime() {
         String longText = "a".repeat(10_000);
         List<TranscriptLine> lines = SegmentFilter.filter(List.of(segment(0, 1_000, longText, 0.01, -0.2),
-            segment(1_000, 2_000, "more", 0.01, -0.2)), new SegmentFilter.Context(SPEECH, 1_000, Set.of(), List.of(), null, WHISPER));
+            segment(1_000, 2_000, "more", 0.01, -0.2)), new SegmentFilter.Context(1_000, Set.of(), List.of(), null, WHISPER));
 
         assertThat(lines).hasSize(1);
         assertThat(lines.getFirst().text().length()).isLessThan(longText.length());
     }
 
+    @Test
+    void theBudgetCountsCharactersSoATextOfEmojiIsNeitherHalvedNorCutEarly() {
+        String withinBudget = "\uD83D\uDE00".repeat(VoiceLimits.MAX_TRANSCRIPT_CHARS_PER_SPEECH_SECOND);
+        List<TranscriptLine> lines = SegmentFilter.filter(List.of(segment(0, 1_000, withinBudget + "\uD83D\uDE00", 0.01, -0.2)),
+            new SegmentFilter.Context(1_000, Set.of(), List.of(), null, WHISPER));
+
+        assertThat(lines).singleElement().satisfies(line -> assertThat(line.text()).isEqualTo(withinBudget));
+    }
+
     private static SegmentFilter.Context context(TranscriptionCapabilities capabilities, Set<String> hints, @Nullable String detected) {
-        return new SegmentFilter.Context(SPEECH, 10_000, hints, List.of("en"), detected, capabilities);
+        return new SegmentFilter.Context(10_000, hints, List.of("en"), detected, capabilities);
     }
 
     private static Segment segment(long start, long end, String text, double noSpeech, double averageLogProbability) {

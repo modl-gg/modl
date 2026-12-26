@@ -32,7 +32,6 @@ final class PanelResourceTopics {
         topics.put(PanelResource.PANEL_RESOURCE_HOMEPAGE, Topic.TOPIC_PANEL_HOMEPAGE);
         topics.put(PanelResource.PANEL_RESOURCE_APPEALS, Topic.TOPIC_PANEL_APPEALS);
         topics.put(PanelResource.PANEL_RESOURCE_TICKETS, Topic.TOPIC_PANEL_TICKETS);
-        topics.put(PanelResource.PANEL_RESOURCE_DASHBOARD, Topic.TOPIC_PANEL_DASHBOARD);
         topics.put(PanelResource.PANEL_RESOURCE_NOTIFICATIONS, Topic.TOPIC_PANEL_NOTIFICATIONS);
         return Map.copyOf(topics);
     }

@@ -1,15 +1,23 @@
 package gg.modl.backend.voice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.instance.MinecraftCredential;
+import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.AuditActors;
 import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.server.data.Server;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.support.ImmediateUnitOfWork;
+import gg.modl.backend.support.TestServers;
 import gg.modl.backend.voice.repository.VoiceExemptionRepository;
 import java.time.Clock;
 import java.util.Collection;
@@ -25,8 +33,10 @@ class VoiceExemptionServiceTest {
 
     private final VoiceExemptionRepository repository = mock(VoiceExemptionRepository.class);
     private final PlayerPlacements placements = mock(PlayerPlacements.class);
-    private final VoiceExemptionService service = new VoiceExemptionService(repository, mock(AuditActors.class),
-        mock(PanelActionAuditor.class), new ImmediateUnitOfWork(), Clock.systemUTC(), placements);
+    private final AuditActors actors = mock(AuditActors.class);
+    private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
+    private final VoiceExemptionService service = new VoiceExemptionService(repository, actors, auditor,
+        new ImmediateUnitOfWork(), Clock.systemUTC(), placements);
 
     @BeforeEach
     void setUp() {
@@ -42,7 +52,7 @@ class VoiceExemptionServiceTest {
     @Test
     void aMemberLearnsOnlyAboutThePlayersPlacedOnItAndHearsWhichItMustAskAgain() {
         VoiceExemptionService.Answer answer = service.answerFor(
-            new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby"), List.of(ON_LOBBY, ELSEWHERE));
+            MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby"), List.of(ON_LOBBY, ELSEWHERE));
 
         assertThat(answer.exempt()).containsExactly(ON_LOBBY);
         assertThat(answer.unanswered()).containsExactly(ELSEWHERE);
@@ -54,5 +64,15 @@ class VoiceExemptionServiceTest {
 
         assertThat(answer.exempt()).containsExactly(ON_LOBBY, ELSEWHERE);
         assertThat(answer.unanswered()).isEmpty();
+    }
+
+    @Test
+    void anExemptionWhoseAuditEntryFailsIsRefused() {
+        Server server = TestServers.server("server", "owner@example.com");
+        when(actors.account(server, "mod@example.com")).thenReturn(AuditActor.named("Mod"));
+        when(repository.setExempt(any(), anyBoolean(), any(), any())).thenReturn(true);
+        doThrow(new IllegalStateException("audit down")).when(auditor).recordModerationAction(any(), any(), anyString());
+
+        assertThatThrownBy(() -> service.set(server, "mod@example.com", ELSEWHERE, true, "asked for it")).hasMessage("audit down");
     }
 }

@@ -5,12 +5,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
+import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.AuditActors;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.media.MediaKind;
@@ -32,6 +34,7 @@ import gg.modl.backend.voice.data.VoicePluginName;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -49,8 +52,10 @@ class VoiceClipStaffServiceTest {
         clips = mock(VoiceClipRepository.class);
         deletions = mock(MediaDeletionService.class);
         auditor = mock(PanelActionAuditor.class);
+        AuditActors actors = mock(AuditActors.class);
+        when(actors.account(server, "mod@example.com")).thenReturn(AuditActor.named("Mod"));
         service = new VoiceClipStaffService(clips, mock(VoiceClipService.class), mock(VoicePlayerNames.class),
-            mock(ServerKeyRepository.class), mock(MediaAccessLog.class), deletions, auditor, mock(AuditActors.class),
+            mock(ServerKeyRepository.class), mock(MediaAccessLog.class), deletions, auditor, actors,
             new ImmediateUnitOfWork(), new MutableClock(NOW));
     }
 
@@ -75,6 +80,21 @@ class VoiceClipStaffServiceTest {
         service.delete(server, "mod@example.com", "clip", "cleanup");
 
         verify(auditor).recordModerationAction(eq(server), eq("mod@example.com"), anyString());
+    }
+
+    @Test
+    void anActionWhoseAuditEntryFailsIsRefused() {
+        VoiceClip open = clip().build();
+        VoiceClip kept = clip().preservedAt(NOW).preservedBy("Owner").preservedReason("appeal").build();
+        when(clips.findById("clip")).thenReturn(Optional.of(open), Optional.of(kept));
+        when(clips.setPreserved(eq("clip"), any(), any(), any())).thenReturn(true);
+        when(clips.lockForDeletion(List.of("clip"))).thenReturn(List.of(open));
+        when(deletions.delete(server, MediaKind.VOICE, List.of("clip"))).thenReturn(1L);
+        doThrow(new IllegalStateException("audit down")).when(auditor).recordModerationAction(any(), any(), anyString());
+
+        assertThatThrownBy(() -> service.preserve(server, "mod@example.com", "clip", "appeal")).hasMessage("audit down");
+        assertThatThrownBy(() -> service.release(server, "mod@example.com", "clip", "done")).hasMessage("audit down");
+        assertThatThrownBy(() -> service.delete(server, "mod@example.com", "clip", "cleanup")).hasMessage("audit down");
     }
 
     @Test

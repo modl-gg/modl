@@ -26,16 +26,16 @@ public class InProcessRealtimeEventDispatcher implements RealtimeEventDispatcher
 
     @Override
     public void publish(RealtimeOutboundEvent event) {
-        if (dispatchExecutor.tryExecute(event.serverId(), () -> dispatch(event))) {
+        if (dispatchExecutor.tryExecute(() -> dispatch(event))) {
             metrics.recordDispatchAccepted();
             return;
         }
-        metrics.recordDispatchOverflow(event.serverId());
+        metrics.recordDispatchOverflow();
         closeMissedSubscribers(event);
     }
 
     private void closeMissedSubscribers(RealtimeOutboundEvent event) {
-        for (RealtimeConnectionRegistry.RealtimeConnectionSnapshot snapshot : connectionRegistry.snapshotByServer(event.serverId())) {
+        for (RealtimeConnectionRegistry.RealtimeConnectionSnapshot snapshot : connectionRegistry.snapshot()) {
             if (matches(event, snapshot.state(), snapshot.session())) {
                 sessionOperations.closeOverloaded(snapshot.session(), snapshot.state(), DISPATCH_OVERFLOW_REASON);
             }
@@ -46,7 +46,7 @@ public class InProcessRealtimeEventDispatcher implements RealtimeEventDispatcher
         try {
             fanOut(event);
         } catch (RuntimeException exception) {
-            log.warn("Failed to fan out realtime event topic={} server={}", event.topic(), event.serverId(), exception);
+            log.warn("Failed to fan out realtime event topic={}", event.topic(), exception);
         }
     }
 
@@ -57,7 +57,7 @@ public class InProcessRealtimeEventDispatcher implements RealtimeEventDispatcher
         }
 
         byte[] payload = codec.outboundPayload(event.envelope());
-        for (RealtimeConnectionRegistry.RealtimeConnectionSnapshot snapshot : connectionRegistry.snapshotByServer(event.serverId())) {
+        for (RealtimeConnectionRegistry.RealtimeConnectionSnapshot snapshot : connectionRegistry.snapshot()) {
             RealtimeConnectionState state = snapshot.state();
             WebSocketSession session = snapshot.session();
             if (!matches(event, state, session)) {
@@ -78,8 +78,6 @@ public class InProcessRealtimeEventDispatcher implements RealtimeEventDispatcher
             && !state.isClosing()
             && !connectionRegistry.isTerminal(session)
             && state.isAuthenticated()
-            && event.serverId().equals(state.getServerId())
             && state.isSubscribedTo(event.topic());
     }
-
 }

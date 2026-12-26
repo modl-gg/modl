@@ -10,10 +10,6 @@ public record MinecraftCredential(ServerKeyScope scope, @Nullable String keyId, 
     private static final MinecraftCredential INTERNAL_KEY =
         new MinecraftCredential(ServerKeyScope.FULL, null, null, Source.INTERNAL_KEY);
 
-    public MinecraftCredential(ServerKeyScope scope, @Nullable String keyId, @Nullable String keyName) {
-        this(scope, keyId, keyName, keyId == null ? Source.INSTANCE_KEY : Source.SERVER_KEY);
-    }
-
     public static MinecraftCredential instanceKey() {
         return INSTANCE_KEY;
     }
@@ -23,15 +19,15 @@ public record MinecraftCredential(ServerKeyScope scope, @Nullable String keyId, 
     }
 
     public static MinecraftCredential of(ServerKey key) {
-        return new MinecraftCredential(key.scope(), key.id(), key.name(), Source.SERVER_KEY);
+        return serverKey(key.scope(), key.id(), key.name());
+    }
+
+    public static MinecraftCredential serverKey(ServerKeyScope scope, String id, String name) {
+        return new MinecraftCredential(scope, id, name, Source.SERVER_KEY);
     }
 
     public boolean isMemberOnly() {
         return scope.isMemberOnly();
-    }
-
-    public boolean isServerKey() {
-        return keyId != null;
     }
 
     public @Nullable String serverName(@Nullable String claimedName) {

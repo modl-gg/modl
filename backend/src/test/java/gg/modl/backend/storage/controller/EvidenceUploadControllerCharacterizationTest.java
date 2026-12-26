@@ -19,13 +19,15 @@ import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
+import gg.modl.backend.player.data.punishment.PunishmentOperationResult;
+import gg.modl.backend.player.data.punishment.PunishmentOperationStatus;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PunishmentEvidenceService;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageLimitExceededException;
@@ -45,8 +47,11 @@ import gg.modl.backend.support.TestServers;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentMatchers;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
@@ -63,11 +68,14 @@ class EvidenceUploadControllerCharacterizationTest {
     private static final String CONFIRM_BODY = "{\"key\":\"" + KEY + "\"}";
     private static final String URL = "/v1/storage/objects/" + KEY;
     private static final String SUBMIT_BODY =
+        "{\"evidence\":[{\"url\":\"" + URL + "\",\"fileName\":\"file.png\"}]}";
+    private static final String SUBMIT_BODY_OF_AN_OLDER_PAGE =
         "{\"evidence\":[{\"url\":\"" + URL
             + "\",\"fileName\":\"file.png\",\"fileType\":\"image/png\",\"fileSize\":1024}]}";
 
     private EvidenceUploadTokenService tokenService;
     private PlayerRepository playerRepository;
+    private StaffRepository staffRepository;
     private PunishmentEvidenceService punishmentEvidenceService;
     private StorageMetadataService storageMetadataService;
     private UploadOrchestrationService uploadOrchestrationService;
@@ -79,6 +87,7 @@ class EvidenceUploadControllerCharacterizationTest {
     void setUp() {
         tokenService = mock(EvidenceUploadTokenService.class);
         playerRepository = mock(PlayerRepository.class);
+        staffRepository = mock(StaffRepository.class);
         punishmentEvidenceService = mock(PunishmentEvidenceService.class);
         storageMetadataService = mock(StorageMetadataService.class);
         uploadOrchestrationService = mock(UploadOrchestrationService.class);
@@ -102,6 +111,7 @@ class EvidenceUploadControllerCharacterizationTest {
             tokenService,
             new EvidenceUploadAllowance(new BucketPool()),
             playerRepository,
+            new IssuerNameResolver(staffRepository),
             instanceContext,
             new MediaValidationService(limitPolicy),
             punishmentEvidenceService,
@@ -121,7 +131,7 @@ class EvidenceUploadControllerCharacterizationTest {
 
     private EvidenceUploadTokenService.UploadToken validToken() {
         return new EvidenceUploadTokenService.UploadToken(
-            "token-1", "PUN-1", "player-1", "Moderator", Instant.now());
+            "token-1", "PUN-1", "player-1", "Moderator", null, Instant.now());
     }
 
     private String base() {
@@ -147,7 +157,20 @@ class EvidenceUploadControllerCharacterizationTest {
             .andExpect(jsonPath("$.punishmentId").value("PUN-1"))
             .andExpect(jsonPath("$.playerName").value("Unknown"))
             .andExpect(jsonPath("$.issuerName").value("Moderator"))
-            .andExpect(jsonPath("$.maxUploadBytes").value(String.valueOf(MAX_EVIDENCE_BYTES)));
+            .andExpect(jsonPath("$.maxUploadBytes").value(String.valueOf(MAX_EVIDENCE_BYTES)))
+            .andExpect(jsonPath("$.maxFiles").value(10));
+    }
+
+    @Test
+    void theLinkOfAStaffMemberShowsTheirCurrentName() throws Exception {
+        when(tokenService.validateToken("token-1")).thenReturn(
+            new EvidenceUploadTokenService.UploadToken("token-1", "PUN-1", "player-1", null, "staff-1", Instant.now()));
+        when(playerRepository.findByMinecraftUuid(anyString(), eq(PlayerParts.USERNAMES))).thenReturn(Optional.empty());
+        when(staffRepository.findUsernamesByIds(Set.of("staff-1"))).thenReturn(Map.of("staff-1", "Renamed"));
+
+        mockMvc.perform(get(base() + "/token-1"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.issuerName").value("Renamed"));
     }
 
     @Test
@@ -286,15 +309,16 @@ class EvidenceUploadControllerCharacterizationTest {
         expectError(perform("/token-1/submit", SUBMIT_BODY), 404, "Punishment not found", "NOT_FOUND");
     }
 
-    @Test
-    void submitSuccess() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {SUBMIT_BODY, SUBMIT_BODY_OF_AN_OLDER_PAGE})
+    void submitSuccess(String body) throws Exception {
         when(tokenService.validateToken("token-1")).thenReturn(validToken());
         when(storageMetadataService.findConfirmedFiles(eq(server), any()))
             .thenReturn(Map.of(KEY, new StorageFile(KEY, "file.png", 42L, "image/png", "evidence", Instant.now())));
         when(punishmentEvidenceService.addUploadedEvidence(eq(server), eq("PUN-1"), eq("Moderator"), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "ok", true, 1));
 
-        perform("/token-1/submit", SUBMIT_BODY)
+        perform("/token-1/submit", body)
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value(200))
             .andExpect(jsonPath("$.message").value("Evidence uploaded successfully"));

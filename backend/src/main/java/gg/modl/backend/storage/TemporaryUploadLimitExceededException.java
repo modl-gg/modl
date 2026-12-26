@@ -6,8 +6,7 @@ import org.springframework.http.HttpStatus;
 public class TemporaryUploadLimitExceededException extends BaseApplicationException {
     public static final String CODE = "UPLOAD_TEMPORARY_LIMIT";
 
-    private static final String MESSAGE =
-        "Temporary upload limit reached. Attach your files to a ticket or appeal, or try again later.";
+    private static final String MESSAGE = "Too many files were uploaded recently. Try again in a few hours.";
 
     public TemporaryUploadLimitExceededException() {
         super(MESSAGE, HttpStatus.BAD_REQUEST, CODE);

@@ -32,8 +32,11 @@ public final class ImportedUrls {
     private static final int MAX_TRAILING_PUNCTUATION = 8;
     private static final int MAX_PREFIX_OCCURRENCES = 16;
     private static final String TRAILING_PUNCTUATION = ".,;:!?*_~)]}";
+    private static final String ORIGIN_ENDS = "/?#";
+    private static final String HOME_PATH = "/";
     private static final String TOKEN_BREAKS = "\"'<>`[]{}|\\";
-    private static final List<String> PANEL_PATHS = List.of("/replay?id=", "/ticket/", "/appeal", "/knowledgebase", "/panel/");
+    private static final List<String> PANEL_PATHS = List.of("/replay?id=", "/ticket/", "/submit-ticket", "/appeal", "/knowledgebase",
+        "/article/", "/panel/");
     private static final Set<String> UNSAFE_SCHEMES = Set.of("javascript:", "vbscript:", "data:");
 
     private final ImportedKeyPlan keys;
@@ -211,18 +214,36 @@ public final class ImportedUrls {
             }
             end--;
         }
-        for (String origin : panelOrigins) {
-            if (token.regionMatches(true, 0, origin, 0, origin.length())) {
-                String path = token.substring(origin.length());
-                if (PANEL_PATHS.stream().anyMatch(path::startsWith)) {
-                    return path;
-                }
-            }
-        }
-        if (bases.stream().anyMatch(token::startsWith)) {
+        Optional<String> onPanel = pathOnPanel(token);
+        Optional<String> local = onPanel.flatMap(ImportedUrls::localPath);
+        if (local.isEmpty() && (onPanel.isPresent() || bases.stream().anyMatch(token::startsWith))) {
             issues.report(IssueCode.URL_LEFT_REMOTE, "");
         }
-        return token;
+        return local.orElse(token);
+    }
+
+    private Optional<String> pathOnPanel(String token) {
+        return panelOrigins.stream()
+            .filter(origin -> token.regionMatches(true, 0, origin, 0, origin.length()))
+            .map(origin -> token.substring(origin.length()))
+            .filter(path -> withoutTrailingPunctuation(path).isEmpty() || ORIGIN_ENDS.indexOf(path.charAt(0)) >= 0)
+            .findFirst();
+    }
+
+    private static Optional<String> localPath(String path) {
+        String bare = withoutTrailingPunctuation(path);
+        if (bare.isEmpty() || bare.equals(HOME_PATH)) {
+            return Optional.of(HOME_PATH + path.substring(bare.length()));
+        }
+        return PANEL_PATHS.stream().anyMatch(path::startsWith) ? Optional.of(path) : Optional.empty();
+    }
+
+    private static String withoutTrailingPunctuation(String text) {
+        int end = text.length();
+        while (end > 0 && TRAILING_PUNCTUATION.indexOf(text.charAt(end - 1)) >= 0) {
+            end--;
+        }
+        return text.substring(0, end);
     }
 
     private Optional<String> resolved(String url) {

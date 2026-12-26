@@ -8,15 +8,19 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.ApplicationJson;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketPriority;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
+import gg.modl.backend.ticket.dto.response.TicketMediaView;
 import gg.modl.backend.ticket.repository.ListedTicket;
 import gg.modl.backend.ticket.repository.ThreadDigest;
 import gg.modl.backend.ticket.repository.TicketRepository;
@@ -27,6 +31,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 import tools.jackson.databind.JsonNode;
@@ -34,22 +39,24 @@ import tools.jackson.databind.JsonNode;
 class MinecraftTicketProjectionWireTest {
 
     private static final Path GOLDEN_DIR = Path.of("src", "test", "resources", "golden", "minecraft-ticket");
-
+    private static final String FULL_REPLAY = "replay-1";
 
     private final TicketRepository ticketRepository = mock(TicketRepository.class);
+    private final TicketMediaViews mediaViews = attachedReplays();
     private final Server server = TestServers.server("Demo", "admin@example.com");
     private final MinecraftTicketService service = new MinecraftTicketService(
         ticketRepository,
         mock(TicketInserter.class),
         mock(TicketEvidenceService.class),
         mock(TicketOpenedAnnouncer.class),
-        new TicketPublicLinks(publicUrls(), mock(TicketMediaViews.class)),
+        new TicketPublicLinks(publicUrls(), mediaViews),
         mock(PublicRecordAccessService.class),
         mock(MinecraftIssuerAuthorizer.class),
         new TicketMessages(mock(TicketContentService.class)),
         mock(TicketPanelInvalidation.class),
         mock(ReportCloser.class),
         mock(TicketClosureListener.class),
+        TicketHarness.visibility(),
         mock(ApplicationEventPublisher.class),
         mock(UnitOfWork.class),
         Clock.systemUTC()
@@ -59,14 +66,21 @@ class MinecraftTicketProjectionWireTest {
         PublicUrls publicUrls = mock(PublicUrls.class);
         when(publicUrls.ticket(any(), any())).thenAnswer(invocation ->
             "https://panel.example.com/ticket/" + invocation.getArgument(0) + "?key=" + invocation.getArgument(1));
+        when(publicUrls.replay(FULL_REPLAY)).thenReturn("https://cdn.example/replay.modlreplay");
         return publicUrls;
+    }
+
+    private static TicketMediaViews attachedReplays() {
+        TicketMediaViews views = mock(TicketMediaViews.class);
+        when(views.ofTickets(any(), any())).thenReturn(Map.of("TICKET-FULL", List.of(new TicketMediaView(
+            MediaKind.REPLAY, FULL_REPLAY, MediaStatus.COMPLETE, "BadPlayer", 1_000, 1, Instant.ofEpochMilli(1_700_000_000_000L)))));
+        return views;
     }
 
     @Test
     void ticketListItemWireFormat() throws IOException {
         assertGolden("list-item-full", service.toTicketListItem(listed(fullTicket())));
         assertGolden("list-item-minimal", service.toTicketListItem(listed(minimalTicket())));
-        assertGolden("list-item-null-heavy", service.toTicketListItem(listed(nullHeavyTicket())));
     }
 
     @Test
@@ -74,7 +88,6 @@ class MinecraftTicketProjectionWireTest {
         assertGolden("detail-full", service.toTicketDetail(fullTicket()));
         assertGolden("detail-minimal", service.toTicketDetail(minimalTicket()));
         assertGolden("detail-empty-collections", service.toTicketDetail(emptyCollectionsTicket()));
-        assertGolden("detail-null-heavy", service.toTicketDetail(nullHeavyTicket()));
     }
 
     @Test
@@ -87,19 +100,17 @@ class MinecraftTicketProjectionWireTest {
     @Test
     void playerTicketItemWireFormat() throws IOException {
         assertGolden("player-item-full", service.toPlayerTicketItem(fullTicket()));
-        assertGolden("player-item-null-heavy", service.toPlayerTicketItem(nullHeavyTicket()));
     }
 
     @Test
     void minecraftReportWireFormat() throws IOException {
         assertGolden("report-full", firstReport(fullTicket()));
-        assertGolden("report-null-heavy", firstReport(nullHeavyTicket()));
         assertGolden("report-empty-collections", firstReport(emptyCollectionsTicket()));
     }
 
     private Object firstReport(Ticket ticket) {
-        when(ticketRepository.findReports(any(), any(), anyInt())).thenReturn(List.of(listed(ticket)));
-        return service.getMinecraftReports(server, "open", 50).get(0);
+        when(ticketRepository.findReports(any(), any(), any(), anyInt())).thenReturn(List.of(listed(ticket)));
+        return service.getMinecraftReports(server, "open", null, 50).get(0);
     }
 
     private static ListedTicket listed(Ticket ticket) {
@@ -128,7 +139,6 @@ class MinecraftTicketProjectionWireTest {
                 chatMessage("hello there", 1_700_000_001_000L, "BadPlayer"),
                 chatMessage("no sender line", 1_700_000_002_000L, null)
             )))
-            .replayUrl("https://cdn.example/replay.modlreplay")
             .created(Instant.ofEpochMilli(1_700_000_000_000L))
             .updatedAt(Instant.ofEpochMilli(1_700_000_050_000L))
             .locked(true)
@@ -145,7 +155,6 @@ class MinecraftTicketProjectionWireTest {
             .status(TicketStatus.OPEN)
             .created(Instant.ofEpochMilli(1_700_000_000_000L))
             .build();
-        ticket.setPriority(null);
         return ticket;
     }
 
@@ -164,20 +173,6 @@ class MinecraftTicketProjectionWireTest {
             .created(Instant.ofEpochMilli(1_700_000_000_000L))
             .updatedAt(Instant.ofEpochMilli(1_700_000_010_000L))
             .build();
-        return ticket;
-    }
-
-    private static Ticket nullHeavyTicket() {
-        Ticket ticket = Ticket.builder()
-            .id("TICKET-NULL")
-            .build();
-        ticket.setType(null);
-        ticket.setStatus(null);
-        ticket.setSubject(null);
-        ticket.setPriority(null);
-        ticket.setCreated(null);
-        ticket.setUpdatedAt(null);
-        ticket.setChatMessages(null);
         return ticket;
     }
 

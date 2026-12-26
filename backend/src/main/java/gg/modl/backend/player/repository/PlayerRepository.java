@@ -30,8 +30,6 @@ public interface PlayerRepository {
 
     Map<String, String> findOrCreateIdsByMinecraftUuid(Map<String, String> usernameByUuid, Instant now);
 
-    boolean insertIfAbsent(Player player);
-
     LoginRecord recordLogin(LoginUpdate update);
 
     int updateIpGeoForAddress(String ip, IpGeo geo);
@@ -40,7 +38,7 @@ public interface PlayerRepository {
 
     void addNote(String playerId, NoteEntry note);
 
-    List<AddressShare> addressShares(String playerId);
+    List<AddressShare> addressShares(String playerId, int sharedAccountLimit);
 
     List<LinkCandidate> findLinkCandidates(String playerId, Collection<String> addresses, int limit);
 

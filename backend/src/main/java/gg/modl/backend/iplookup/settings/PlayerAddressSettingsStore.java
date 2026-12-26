@@ -20,9 +20,9 @@ public class PlayerAddressSettingsStore {
     public PlayerAddressSettingsStore(SettingsDocumentService documents, UnitOfWork unitOfWork) {
         this.unitOfWork = unitOfWork;
         this.settings = new CachedSettingsDocument<>(SettingsType.PLAYER_ADDRESSES,
-            SettingsCodec.of(PlayerAddressSettings.class, () -> PlayerAddressSettings.EMPTY), documents, unitOfWork);
+            SettingsCodec.withoutDefaults(PlayerAddressSettings.class, () -> PlayerAddressSettings.EMPTY), documents, unitOfWork);
         this.notice = new CachedSettingsDocument<>(SettingsType.ADDRESS_FORWARDING,
-            SettingsCodec.of(AddressForwardingNotice.class, () -> AddressForwardingNotice.NONE), documents, unitOfWork);
+            SettingsCodec.withoutDefaults(AddressForwardingNotice.class, () -> AddressForwardingNotice.NONE), documents, unitOfWork);
     }
 
     public PlayerAddressSettings current() {

@@ -4,20 +4,24 @@ import gg.modl.backend.audit.dto.response.AuditPunishmentResponse;
 import gg.modl.backend.audit.dto.response.AuditPunishmentTypeResponse;
 import gg.modl.backend.audit.dto.response.PunishmentAuditPage;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
 import gg.modl.backend.player.data.punishment.PunishmentState;
+import gg.modl.backend.player.repository.IssuerCount;
 import gg.modl.backend.player.repository.IssuerMatch;
 import gg.modl.backend.player.repository.PunishmentListCursor;
 import gg.modl.backend.player.repository.PunishmentListPage;
 import gg.modl.backend.player.repository.PunishmentListQuery;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.player.service.IssuerAttribution;
 import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PunishmentMapper;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeIndex;
 import gg.modl.backend.settings.service.PunishmentTypeService;
+import gg.modl.backend.staff.data.StaffNameKey;
 import gg.modl.backend.staff.dto.response.StaffResponse;
 import gg.modl.backend.staff.service.StaffService;
 import gg.modl.backend.storage.service.StoredMediaLinks;
@@ -27,7 +31,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -73,6 +79,21 @@ public class PunishmentAuditQueryService {
             .toList();
     }
 
+    public List<String> getPunishmentStaff(Server server) {
+        List<IssuerCount> issuers = punishmentRepository.countByIssuer(Instant.EPOCH);
+        Map<String, String> staffNames = issuerNameResolver.batchResolve(
+            issuers.stream().map(IssuerCount::issuerId).filter(Objects::nonNull).collect(Collectors.toSet()), server);
+        Map<String, String> namesByKey = new TreeMap<>();
+        for (IssuerCount issuer : issuers) {
+            IssuerAttribution attribution =
+                IssuerAttribution.of(issuer.kind(), issuer.issuerId(), issuer.issuerName(), staffNames);
+            if (attribution.kind() == PunishmentIssuerKind.STAFF) {
+                namesByKey.putIfAbsent(StaffNameKey.of(attribution.name()), attribution.name());
+            }
+        }
+        return List.copyOf(namesByKey.values());
+    }
+
     private @Nullable IssuerMatch issuerOf(Server server, @Nullable String staff) {
         if (staff == null || staff.isBlank()) {
             return null;
@@ -113,7 +134,6 @@ public class PunishmentAuditQueryService {
             PunishmentState.displayExpiry(punishment, now),
             PunishmentPhase.of(punishment, now),
             !evidence.isEmpty(),
-            evidence.size(),
             evidence,
             punishment.getAttachedTicketIds(),
             punishment.enforcementCategory().displayName());

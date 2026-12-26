@@ -65,7 +65,7 @@ public class ServerTimestampService {
             RealtimeEnvelope.Builder envelope = RealtimeEnvelope.newBuilder()
                 .setEventId(eventId(server, timestampField, timestamp));
             payloadSetter.accept(envelope);
-            realtimeEventDispatcher.publish(new RealtimeOutboundEvent(server.getId(), topic, envelope.build()));
+            realtimeEventDispatcher.publish(new RealtimeOutboundEvent(topic, envelope.build()));
         } catch (Exception e) {
             log.warn(failureMessage, e);
         }

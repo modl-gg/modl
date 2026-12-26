@@ -1,13 +1,11 @@
 package gg.modl.backend.panel;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import gg.modl.backend.ai.http.LocalAiServer;
 import gg.modl.backend.support.ApiClient;
 import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
-import gg.modl.backend.support.TestServerCredentials;
 import java.net.http.HttpResponse;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -63,7 +61,6 @@ class PanelAiSettingsApiTest {
 
     @Test
     void anUpstreamRejectionIsReportedInTheBodyAndKeepsTheSession() throws Exception {
-        assumeFalse(TestServerCredentials.usesExternalServer(), "The stub provider runs beside the in-process server");
         try (LocalAiServer upstream = LocalAiServer.start()) {
             upstream.json("/v1/models", 401, "{\"error\":{\"message\":\"bad key\"}}");
             Map<String, Object> draft = Map.of("provider", "custom", "baseUrl", upstream.baseUrl() + "/v1", "apiKey", SECRET);
@@ -79,7 +76,6 @@ class PanelAiSettingsApiTest {
 
     @Test
     void aWorkingConnectionCanBeTestedSavedAndActivated() throws Exception {
-        assumeFalse(TestServerCredentials.usesExternalServer(), "The stub provider runs beside the in-process server");
         try (LocalAiServer upstream = LocalAiServer.start()) {
             upstream.json("/v1/chat/completions", 200, "{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":"
                 + "\"{\\\"analysis\\\":\\\"Fine.\\\",\\\"confidence\\\":0.9,\\\"punishmentTypeId\\\":\\\"none\\\",\\\"severity\\\":\\\"none\\\"}\"}}]}");

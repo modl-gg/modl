@@ -51,6 +51,27 @@ class SameDatabaseTest {
         assertThat(SameDatabase.at(target, current, SameDatabaseTest::serverIgnoresNameCase)).isFalse();
     }
 
+    @Test
+    void anAddressAndItsIpv4MappedFormAreTheSameServer() {
+        assertThat(sameServer("127.0.0.1", "::ffff:127.0.0.1")).isTrue();
+    }
+
+    @Test
+    void twoAddressesAreTwoServers() {
+        assertThat(sameServer("192.0.2.10", "192.0.2.11")).isFalse();
+    }
+
+    @Test
+    void aHostThatCannotBeResolvedIsAnotherServer() {
+        assertThat(sameServer("127.0.0.1", "[::1")).isFalse();
+    }
+
+    private static boolean sameServer(String currentHost, String targetHost) {
+        DatabaseLocation current = new DatabaseLocation(DatabaseDialect.POSTGRESQL, currentHost, POSTGRESQL_PORT, "modl");
+        DatabaseLocation target = new DatabaseLocation(DatabaseDialect.POSTGRESQL, targetHost, POSTGRESQL_PORT, "modl");
+        return SameDatabase.at(target, current, SameDatabaseTest::serverComparesNamesExactly);
+    }
+
     private static boolean serverIgnoresNameCase() {
         return true;
     }

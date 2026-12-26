@@ -10,37 +10,43 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
 
 final class PlayerPlacementIndex {
     private final Clock clock;
-    private final Map<String, Source> bySource = new LinkedHashMap<>();
+    private final RetiringSources<Source> sources;
+    private final Map<String, LastPlacement> recent = new LinkedHashMap<>();
 
     PlayerPlacementIndex(Clock clock) {
         this.clock = clock;
+        this.sources = new RetiringSources<>(clock);
     }
 
     synchronized boolean apply(NetworkSession core, HostedPlayersEvent event, List<String> unplacedUuids) {
         Source source = sourceOf(core);
-        source.retireAt = null;
-        return source.apply(event, unplacedUuids);
+        Map<String, String> before = source.effective();
+        source.apply(event, unplacedUuids);
+        Map<String, String> after = source.effective();
+        if (before.equals(after)) {
+            return false;
+        }
+        rememberDepartures(before, after);
+        return true;
     }
 
     synchronized boolean isSettled(String sourceInstanceId) {
-        Source source = bySource.get(sourceInstanceId);
-        return source != null && source.settled(clock.instant());
+        return sources.find(sourceInstanceId).filter(source -> source.settled(clock.instant())).isPresent();
     }
 
     synchronized boolean hasSources() {
-        return !bySource.isEmpty();
+        return !sources.isEmpty();
     }
 
     synchronized Map<String, Map<String, Long>> byServer(Map<String, Long> muted) {
         Map<String, Map<String, Long>> byServer = new HashMap<>();
-        for (Source source : bySource.values()) {
+        for (Source source : sources.all()) {
             muted.forEach((player, until) -> {
                 String server = source.serverOf(player);
                 if (server != null) {
@@ -53,7 +59,7 @@ final class PlayerPlacementIndex {
 
     synchronized Optional<String> serverOf(String playerUuid) {
         String player = normalized(playerUuid);
-        for (Source source : bySource.values()) {
+        for (Source source : sources.all()) {
             String server = source.serverOf(player);
             if (server != null) {
                 return Optional.of(server);
@@ -62,42 +68,24 @@ final class PlayerPlacementIndex {
         return Optional.empty();
     }
 
+    synchronized boolean recentlyOn(String playerUuid, String serverName) {
+        LastPlacement last = recent.get(normalized(playerUuid));
+        return last != null && last.until().isAfter(clock.instant()) && last.server().equals(normalized(serverName));
+    }
+
     synchronized void coreClosed(String coreConnectionId) {
-        Instant retireAt = clock.instant().plus(NetworkLimits.RETIRE_AFTER);
-        for (Source source : bySource.values()) {
-            if (coreConnectionId.equals(source.connectionId) && source.retireAt == null) {
-                source.retireAt = retireAt;
-            }
-        }
+        sources.closed(coreConnectionId);
     }
 
     synchronized boolean coreJoined(NetworkSession core) {
-        Source joined = sourceOf(core);
-        joined.retireAt = null;
-        joined.awaitSnapshot();
-        boolean removed = false;
-        for (Iterator<Map.Entry<String, Source>> iterator = bySource.entrySet().iterator(); iterator.hasNext(); ) {
-            Map.Entry<String, Source> entry = iterator.next();
-            Source source = entry.getValue();
-            if (!entry.getKey().equals(core.instanceId()) && source.retireAt != null && source.core.equals(core.coreIdentity())) {
-                iterator.remove();
-                removed |= source.placesAnyone();
-            }
-        }
-        return removed;
+        List<Source> replaced = sources.joined(core.instanceId(), core.coreIdentity(), core.connectionId());
+        sourceOf(core).awaitSnapshot();
+        return placeAnyone(replaced);
     }
 
     synchronized boolean retireDue() {
-        Instant now = clock.instant();
-        boolean removed = false;
-        for (Iterator<Source> iterator = bySource.values().iterator(); iterator.hasNext(); ) {
-            Source source = iterator.next();
-            if (source.retireAt != null && !source.retireAt.isAfter(now)) {
-                iterator.remove();
-                removed |= source.placesAnyone();
-            }
-        }
-        return removed;
+        forgetExpiredPlacements();
+        return placeAnyone(sources.due());
     }
 
     static String normalized(String text) {
@@ -105,27 +93,44 @@ final class PlayerPlacementIndex {
     }
 
     private Source sourceOf(NetworkSession core) {
-        Source source = bySource.get(core.instanceId());
-        if (source == null || !source.core.equals(core.coreIdentity())) {
-            source = new Source(core.coreIdentity(), clock.instant());
-            bySource.put(core.instanceId(), source);
+        return sources.claim(core.instanceId(), core.coreIdentity(), core.connectionId(), () -> new Source(clock.instant()));
+    }
+
+    private void rememberDepartures(Map<String, String> before, Map<String, String> after) {
+        Instant until = clock.instant().plus(NetworkLimits.PLACEMENT_MEMORY);
+        before.forEach((player, server) -> {
+            if (!server.equals(after.get(player))) {
+                recent.remove(player);
+                recent.put(player, new LastPlacement(server, until));
+            }
+        });
+        Iterator<LastPlacement> oldest = recent.values().iterator();
+        while (recent.size() > NetworkLimits.REMEMBERED_PLACEMENTS) {
+            oldest.next();
+            oldest.remove();
         }
-        source.connectionId = core.connectionId();
-        return source;
+    }
+
+    private void forgetExpiredPlacements() {
+        Instant now = clock.instant();
+        recent.values().removeIf(last -> !last.until().isAfter(now));
+    }
+
+    private static boolean placeAnyone(List<Source> removed) {
+        return removed.stream().anyMatch(Source::placesAnyone);
+    }
+
+    private record LastPlacement(String server, Instant until) {
     }
 
     private static final class Source {
-        private final CoreIdentity core;
         private final Instant firstSeenAt;
-        private @Nullable String connectionId;
-        private @Nullable Instant retireAt;
         private Map<String, String> placed = new HashMap<>();
         private Map<String, String> lastComplete = new HashMap<>();
         private boolean complete;
         private boolean everComplete;
 
-        private Source(CoreIdentity core, Instant firstSeenAt) {
-            this.core = core;
+        private Source(Instant firstSeenAt) {
             this.firstSeenAt = firstSeenAt;
         }
 
@@ -133,8 +138,7 @@ final class PlayerPlacementIndex {
             return everComplete || !firstSeenAt.plus(NetworkLimits.FIRST_PLACEMENT_SNAPSHOT_WAIT).isAfter(now);
         }
 
-        private boolean apply(HostedPlayersEvent event, List<String> unplacedUuids) {
-            Map<String, String> before = effective();
+        private void apply(HostedPlayersEvent event, List<String> unplacedUuids) {
             if (event.getReplace()) {
                 if (complete) {
                     lastComplete = placed;
@@ -156,7 +160,6 @@ final class PlayerPlacementIndex {
                 everComplete = true;
                 lastComplete = new HashMap<>();
             }
-            return !Objects.equals(before, effective());
         }
 
         private void remove(String uuid) {

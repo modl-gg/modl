@@ -1,12 +1,8 @@
 package gg.modl.backend.ticket.service;
 
 import gg.modl.backend.email.EmailAddressUtil;
-import gg.modl.backend.player.data.punishment.PunishmentState;
 import gg.modl.backend.storage.service.StoredObjectUrlResolver;
-import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
-import java.time.Instant;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -14,64 +10,21 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class TicketContentService {
-    static final int MAX_CHAT_MESSAGE_LENGTH = 256;
-    static final int MAX_CHAT_MESSAGES = 50;
-
     private final StoredObjectUrlResolver urlResolver;
-
-    private static Instant storableTimestamp(@Nullable Object value, Instant fallback) {
-        Instant parsed = parseTimestamp(value, fallback);
-        return parsed.isBefore(Instant.EPOCH) || parsed.isAfter(PunishmentState.MAX) ? fallback : parsed;
-    }
-
-    private static Instant parseTimestamp(@Nullable Object value, Instant fallback) {
-        if (value instanceof Instant date) {
-            return date;
-        }
-        if (value instanceof Number number) {
-            return Instant.ofEpochMilli(number.longValue());
-        }
-        if (value instanceof String str && !str.isBlank()) {
-            String trimmed = str.trim();
-            try {
-                return Instant.parse(trimmed);
-            } catch (DateTimeParseException ignored) {
-            }
-            try {
-                return Instant.ofEpochMilli(Long.parseLong(trimmed));
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        return fallback;
-    }
 
     public String buildTicketContent(CreateTicketRequest request, Map<String, Object> formDataForContent) {
         StringBuilder content = new StringBuilder();
 
         if (request.description() != null && !request.description().isBlank()) {
             content.append("**Description:** ").append(request.description()).append("\n\n");
-        }
-
-        if (request.chatMessages() != null && !request.chatMessages().isEmpty()) {
-            content.append("**Chat Messages:**\n");
-            for (Map<String, Object> msg : request.chatMessages()) {
-                if (msg.containsKey("username") && msg.containsKey("message")) {
-                    String timestamp = Objects.requireNonNullElse(msg.get("timestamp"), "Unknown time").toString();
-                    content.append(String.format("`[%s]` **%s**: %s\n", timestamp, msg.get("username"), msg.get("message")));
-                }
-            }
-            content.append("\n");
         }
 
         String formDataContent = buildFormDataContent(formDataForContent, request.fieldLabels());
@@ -89,6 +42,9 @@ public class TicketContentService {
 
         StringBuilder content = new StringBuilder();
         for (Map.Entry<String, Object> entry : formData.entrySet()) {
+            if (TicketDataKeys.CONTACT_FORM_KEYS.contains(entry.getKey())) {
+                continue;
+            }
             String answer = FormAnswerText.of(entry.getValue());
             if (!answer.isBlank()) {
                 String heading = FormFieldLabels.heading(FormFieldLabels.resolve(entry.getKey(), fieldLabels));
@@ -200,37 +156,14 @@ public class TicketContentService {
             return null;
         }
 
-        Object legacyEmail = formData.containsKey("contact_email")
-                             ? formData.get("contact_email")
-                             : formData.get("email");
+        Object legacyEmail = formData.containsKey(TicketDataKeys.FORM_CONTACT_EMAIL)
+                             ? formData.get(TicketDataKeys.FORM_CONTACT_EMAIL)
+                             : formData.get(TicketDataKeys.FORM_EMAIL);
         if (legacyEmail == null) {
             return null;
         }
 
         return EmailAddressUtil.normalizeIfValid(legacyEmail.toString());
-    }
-
-    public List<Ticket.ChatMessage> sanitizeChatMessages(List<Map<String, Object>> rawMessages, Instant now) {
-        List<Map<String, Object>> trimmed = rawMessages.size() > MAX_CHAT_MESSAGES
-                                            ? rawMessages.subList(rawMessages.size() - MAX_CHAT_MESSAGES, rawMessages.size())
-                                            : rawMessages;
-
-        return trimmed.stream()
-            .map(x -> {
-                Object rawContent = x.get("content");
-                String content = rawContent instanceof String s ? s : Objects.toString(rawContent, "");
-                if (content.length() > MAX_CHAT_MESSAGE_LENGTH) {
-                    content = content.substring(0, MAX_CHAT_MESSAGE_LENGTH);
-                }
-                Object rawSender = x.get("sender");
-                String sender = rawSender instanceof String s ? s : null;
-                return Ticket.ChatMessage.builder()
-                    .content(content)
-                    .timestamp(storableTimestamp(x.get("timestamp"), now))
-                    .sender(sender)
-                    .build();
-            })
-            .toList();
     }
 
     private List<Object> dedupeAttachments(List<Object> attachments) {

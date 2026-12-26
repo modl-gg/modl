@@ -2,7 +2,6 @@ package gg.modl.backend.hostedimport.archive;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.entry;
 
 import gg.modl.backend.hostedimport.HostedArchiveFixture;
 import gg.modl.backend.hostedimport.mapping.ArchiveAnalyzer;
@@ -96,12 +95,11 @@ class ArchiveAnalyzerTest {
     }
 
     @Test
-    void aPunishmentWithoutAnEnforcementCategoryIsReadButNotCountedAsEnforced() throws IOException {
+    void aPunishmentWithoutAnEnforcementCategoryIsCountedLikeEveryOther() throws IOException {
         ArchiveIndex index = analyse(new HostedArchiveFixture()
             .line("players", player("p1", UUID_A, "ban"))
             .line("players", playerWithPunishmentData("p2", UUID_B, "kick", "{}")));
 
-        assertThat(index.enforcedPunishmentsByOrdinal()).containsExactly(entry(2, 1L));
         assertThat(index.analysisTally().count(ImportSubject.PUNISHMENTS).total()).isEqualTo(2);
     }
 

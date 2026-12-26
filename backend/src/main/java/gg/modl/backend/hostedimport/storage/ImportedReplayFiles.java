@@ -6,11 +6,8 @@ import gg.modl.backend.hostedimport.storage.ImportedKeyPlan.PlannedObject;
 import gg.modl.backend.media.upload.MediaValidationGate;
 import gg.modl.backend.replay.service.ReplayFileCheck;
 import gg.modl.backend.replay.service.ReplayFileValidator;
-import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
-import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.storage.service.StorageKeyUtils;
-import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,9 +20,8 @@ public class ImportedReplayFiles {
     private final ImportedFileWriter fileWriter;
     private final ReplayFileValidator validator;
     private final MediaValidationGate validationGate;
-    private final StorageDeletionService storageDeletionService;
 
-    public ReplayFileVerdict check(Server server, PlannedObject replayFile) {
+    public ReplayFileVerdict check(PlannedObject replayFile) {
         Optional<ReplayFileCheck> scanned = scan(replayFile);
         if (scanned.isEmpty()) {
             return new ReplayFileVerdict.Missing();
@@ -35,11 +31,8 @@ public class ImportedReplayFiles {
             return new ReplayFileVerdict.Kept(check.formatVersion());
         }
         log.info("An imported replay was not kept because it fails the replay check: {}", check.problem());
-        if (!StorageKeyUtils.belongsTo(replayFile.localKey(), MediaCategory.REPLAY)) {
-            return new ReplayFileVerdict.Refused(false);
-        }
-        storageDeletionService.delete(server, List.of(replayFile.localKey()));
-        return new ReplayFileVerdict.Refused(true);
+        String key = replayFile.localKey();
+        return new ReplayFileVerdict.Refused(StorageKeyUtils.belongsTo(key, MediaCategory.REPLAY) ? key : null);
     }
 
     private Optional<ReplayFileCheck> scan(PlannedObject replayFile) {

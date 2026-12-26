@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.capture.CaptureRequesterKind;
+import gg.modl.backend.media.retention.MediaCursor;
 import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.serverkey.ServerKeyScope;
@@ -241,6 +242,48 @@ class JooqVoiceClipRepositoryContractTest {
             assertThat(clips.speakers("clip")).isEmpty();
             assertThat(clips.findByIds(List.of("clip", "pending"))).isEmpty();
         }
+    }
+
+    @SqlContractTest
+    void unusableClipsAreFailedOnesAndPendingOnesNoConfirmIsValidating(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqVoiceClipRepository clips = clips(database);
+            Instant cutoff = NOW.plusSeconds(10);
+            database.unitOfWork().write(() -> {
+                List.of("a-pending", "b-failed", "c-lapsed", "d-validating").forEach(id -> clips.insert(pending(id, TARGET)));
+                clips.insert(pending("e-later", TARGET).toBuilder().createdAt(cutoff).build());
+                MediaUploadClaim refused = new MediaUploadClaim("b-failed", NOW.plusSeconds(120));
+                clips.claimUpload(refused, NOW);
+                clips.failUpload(refused);
+                clips.claimUpload(new MediaUploadClaim("c-lapsed", cutoff), NOW);
+                clips.claimUpload(new MediaUploadClaim("d-validating", cutoff.plusMillis(1)), NOW);
+            });
+            complete(database, clips, "f-complete", TARGET, List.of(speaker(0, TARGET, VoiceSpeakerRole.TARGET)));
+
+            List<VoiceClip> first = clips.findUnusable(cutoff, null, 2);
+            assertThat(first).extracting(VoiceClip::id).containsExactly("a-pending", "b-failed");
+            assertThat(clips.findUnusable(cutoff, cursorOf(first.getLast()), 2)).extracting(VoiceClip::id).containsExactly("c-lapsed");
+        }
+    }
+
+    @SqlContractTest
+    void completedClipsArePagedOldestFirstWithAUniqueTieBreak(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqVoiceClipRepository clips = clips(database);
+            List.of("c", "a", "b").forEach(id -> complete(database, clips, id, TARGET, List.of(speaker(0, TARGET, VoiceSpeakerRole.TARGET))));
+            database.unitOfWork().write(() -> clips.insert(pending("pending", TARGET)));
+
+            List<VoiceClip> first = clips.findCompletedBefore(NOW.plusMillis(1), null, 2);
+
+            assertThat(first).extracting(VoiceClip::id).containsExactly("a", "b");
+            assertThat(clips.findCompletedBefore(NOW.plusMillis(1), cursorOf(first.getLast()), 2)).extracting(VoiceClip::id)
+                .containsExactly("c");
+            assertThat(clips.findCompletedBefore(NOW, null, 2)).isEmpty();
+        }
+    }
+
+    private static MediaCursor cursorOf(VoiceClip clip) {
+        return new MediaCursor(clip.createdAt(), clip.id());
     }
 
     private static JooqVoiceClipRepository clips(SqlTestDatabase database) {

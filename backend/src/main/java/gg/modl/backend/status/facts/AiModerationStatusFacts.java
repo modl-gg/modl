@@ -13,10 +13,10 @@ import gg.modl.backend.settings.service.AiPunishmentEligibility;
 import gg.modl.backend.status.StatusContributor;
 import gg.modl.backend.status.StatusFact;
 import gg.modl.backend.status.StatusItem;
-import gg.modl.backend.status.StatusSection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -31,8 +31,8 @@ public class AiModerationStatusFacts implements StatusContributor {
     private final LiveEscalator escalator;
 
     @Override
-    public StatusSection section() {
-        return StatusSection.AI;
+    public Set<StatusItem> items() {
+        return Set.of(StatusItem.AI_PUNISHMENT_TYPES);
     }
 
     @Override

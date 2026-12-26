@@ -16,16 +16,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.web.CanonicalUuidBinding;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
-import gg.modl.backend.player.PlayerService;
+import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.dto.request.AddEvidenceRequest;
 import gg.modl.backend.player.dto.request.AddModificationRequest;
+import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.dto.request.ReportReplyRequest;
 import gg.modl.backend.player.service.AccountLinkingService;
 import gg.modl.backend.player.service.IssuerNameResolver;
+import gg.modl.backend.player.service.PlayerService;
 import gg.modl.backend.player.service.PunishmentEvidenceService;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
@@ -84,19 +87,23 @@ class PanelPlayerControllerTest {
         controller.createPunishment(PLAYER, PanelCreatePunishmentRequest.newBuilder()
             .setTypeOrdinal(2).build(), sessionOf(STAFF_EMAIL));
 
-        verify(lifecycle).createPanelPunishment(eq(server), eq(PLAYER), eq(SESSION_STAFF), any(), isNull());
+        verify(lifecycle).createPanelPunishment(eq(server), eq(PLAYER), eq(STAFF_EMAIL), eq(SESSION_STAFF), any(), isNull());
     }
 
     @Test
-    void creationChecksTheLinkedTicketsWithTheApplyPermission() {
+    void creationCarriesTheLinkedTickets() {
         controller.createPunishment(PLAYER, PanelCreatePunishmentRequest.newBuilder()
             .setTypeOrdinal(2).addAttachedTicketIds("T-1").build(), sessionOf(STAFF_EMAIL));
 
-        verify(lifecycle).validatePunishmentPermission(server, STAFF_EMAIL, 2, List.of("T-1"), null);
+        ArgumentCaptor<CreatePunishmentRequest> sent = ArgumentCaptor.forClass(CreatePunishmentRequest.class);
+        verify(lifecycle).createPanelPunishment(
+            eq(server), eq(PLAYER), eq(STAFF_EMAIL), eq(SESSION_STAFF), sent.capture(), isNull());
+        assertThat(sent.getValue().typeOrdinal()).isEqualTo(2);
+        assertThat(sent.getValue().attachedTicketIds()).containsExactly("T-1");
     }
 
     @Test
-    void aReportReplyIsCheckedAndCarriedUnderTheSessionStaffName() {
+    void aReportReplyIsCarriedUnderTheSessionStaffName() {
         controller.createPunishment(PLAYER, PanelCreatePunishmentRequest.newBuilder()
             .setTypeOrdinal(2)
             .addAttachedTicketIds("CHAT-1")
@@ -108,8 +115,8 @@ class PanelPlayerControllerTest {
             .build(), sessionOf(STAFF_EMAIL));
 
         ArgumentCaptor<ReportReplyRequest> sent = ArgumentCaptor.forClass(ReportReplyRequest.class);
-        verify(lifecycle).validatePunishmentPermission(eq(server), eq(STAFF_EMAIL), eq(2), eq(List.of("CHAT-1")), sent.capture());
-        verify(lifecycle).createPanelPunishment(eq(server), eq(PLAYER), eq(SESSION_STAFF), any(), eq(sent.getValue()));
+        verify(lifecycle).createPanelPunishment(
+            eq(server), eq(PLAYER), eq(STAFF_EMAIL), eq(SESSION_STAFF), any(), sent.capture());
         assertThat(sent.getValue().ticketId()).isEqualTo("CHAT-1");
         assertThat(sent.getValue().reply().name()).isEqualTo("RealMod");
         assertThat(sent.getValue().reply().content()).isEqualTo("We accepted your report.");
@@ -123,8 +130,20 @@ class PanelPlayerControllerTest {
 
         ArgumentCaptor<AddModificationRequest> sent = ArgumentCaptor.forClass(AddModificationRequest.class);
         verify(mutations).addModification(eq(server), eq(PLAYER), eq(PUNISHMENT), sent.capture(), any());
+        assertThat(sent.getValue().type()).isEqualTo(PunishmentModificationType.MANUAL_PARDON);
         assertThat(sent.getValue().issuerName()).isEqualTo("RealMod");
         assertThat(sent.getValue().issuerId()).isEqualTo("staff-real");
+    }
+
+    @Test
+    void anUnknownModificationTypeIsRefusedBeforeAnyService() {
+        PanelAddModificationRequest unknown = PanelAddModificationRequest.newBuilder().setType("MANUAL_PARDN").build();
+        HttpServletRequest request = sessionOf(STAFF_EMAIL);
+
+        assertThatThrownBy(() -> controller.addModification(PLAYER, PUNISHMENT, unknown, request))
+            .isInstanceOfSatisfying(ValidationException.class,
+                refused -> assertThat(refused.getMachineCode()).isEqualTo("INVALID_ARGUMENT"));
+        verifyNoInteractions(mutations);
     }
 
     @Test

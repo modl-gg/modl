@@ -23,6 +23,7 @@ public final class EndToEndArchive {
     public static final String ROLE = "role-mods";
     public static final String EVIDENCE = "evidence/Case.png";
     public static final String EVIDENCE_CONTENT = "upper case";
+    public static final String DAMAGED_REPLAY = "replays/replay-2.modlreplay";
     public static final String TICKET = "BUG-100001";
     public static final int LEGACY_REPLAY_VERSION = 4;
 
@@ -113,6 +114,8 @@ public final class EndToEndArchive {
             "replies", List.of(Map.of("_id", "reply-1", "content", "Looking", "staff", true, "created", date(recent)))));
         line("replays", Map.of("_id", "replay-1", "status", "COMPLETE", "targetUuid", uuid(0), "createdAt", date(recent),
             "storageKey", HostedArchiveFixture.PREFIX + REPLAY));
+        line("replays", Map.of("_id", "replay-2", "status", "COMPLETE", "targetUuid", uuid(0), "createdAt", date(recent),
+            "storageKey", HostedArchiveFixture.PREFIX + DAMAGED_REPLAY));
         for (int index = 0; index < CHAT_LINES; index++) {
             if (index % (2 * SKIP_EVERY) == 0) {
                 line("chat_logs", Map.of("uuid", "not-a-uuid", "message", "lost", "timestamp", int64(old.toEpochMilli())));
@@ -130,7 +133,10 @@ public final class EndToEndArchive {
         for (int index = 0; index < NUMBERED_OBJECTS; index++) {
             fixture.object("evidence/file-%02d.png".formatted(index), "content " + index);
         }
-        fixture.object(EVIDENCE, EVIDENCE_CONTENT).object(EVIDENCE.toLowerCase(Locale.ROOT), "lower case").object(REPLAY, LegacyReplays.minimal(LEGACY_REPLAY_VERSION));
+        fixture.object(EVIDENCE, EVIDENCE_CONTENT)
+            .object(EVIDENCE.toLowerCase(Locale.ROOT), "lower case")
+            .object(REPLAY, LegacyReplays.minimal(LEGACY_REPLAY_VERSION))
+            .object(DAMAGED_REPLAY, "not a replay");
     }
 
     private void line(String collection, Map<String, ?> document) {

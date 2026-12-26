@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 @Builder
 public record TicketHeaderPatch(
     Instant updatedAt,
+    @Nullable Instant createdAt,
     @Nullable TicketStatus status,
     @Nullable Boolean locked,
     @Nullable Boolean hidden,

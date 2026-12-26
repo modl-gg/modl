@@ -14,13 +14,10 @@ import gg.modl.backend.realtime.auth.RealtimeAuthenticator;
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.auth.RealtimeTopicAuthorizer;
 import gg.modl.backend.realtime.config.RealtimeProperties;
-import gg.modl.backend.realtime.lifecycle.RealtimeConnectionCleanup;
-import gg.modl.backend.realtime.metrics.RealtimeMetrics;
-import gg.modl.backend.realtime.rate.PluginInboundBudget;
-import gg.modl.backend.realtime.rate.RealtimeMessageRateLimiter;
-import gg.modl.backend.realtime.rate.RealtimeUnauthenticatedConnectionLimiter;
 import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
+import gg.modl.backend.realtime.support.RealtimeSockets;
+import gg.modl.backend.realtime.support.RealtimeTestGraph;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.ClientHello;
@@ -30,12 +27,10 @@ import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.Topic;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -47,26 +42,20 @@ import org.springframework.web.socket.WebSocketSession;
 
 class RealtimeOversizedFrameTest {
     private final RealtimeProperties properties = new RealtimeProperties();
-    private final RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+    private final RealtimeTestGraph graph = RealtimeTestGraph.create(properties, Clock.systemUTC());
+    private final RealtimeConnectionRegistry registry = graph.registry();
     private final RealtimeAuthenticator authenticator = mock(RealtimeAuthenticator.class);
     private final RealtimeTopicAuthorizer topicAuthorizer = mock(RealtimeTopicAuthorizer.class);
     private final NetworkHub hub = mock(NetworkHub.class);
     private final RealtimePrincipal member = RealtimePrincipal.minecraft(TestServers.server("Server", "owner@example.com"),
-        "lobby-instance", new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "k1", "lobby"), ServerRole.SERVER_ROLE_MEMBER,
+        "lobby-instance", MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "k1", "lobby"), ServerRole.SERVER_ROLE_MEMBER,
         "lobby", "3.0.0");
-    private RealtimeWebSocketHandler handler;
+    private final RealtimeWebSocketHandler handler = graph.handler(new RealtimeCodec(properties, Clock.systemUTC()), authenticator,
+        topicAuthorizer, hub);
 
     @BeforeEach
     void setUp() throws Exception {
         properties.setEnabled(true);
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
-        RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics,
-            event -> { });
-        handler = new RealtimeWebSocketHandler(properties, new RealtimeCodec(properties, Clock.systemUTC()), authenticator, topicAuthorizer, registry,
-            rateLimiter, cleanup, metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
-            new RealtimeUnauthenticatedConnectionLimiter(properties), new PluginInboundBudget(Clock.systemUTC()), hub);
         when(authenticator.authenticate(any(), any(), any())).thenReturn(member);
         when(topicAuthorizer.canSubscribe(any(), any())).thenReturn(true);
     }
@@ -78,7 +67,7 @@ class RealtimeOversizedFrameTest {
 
     @Test
     void aFrameLargerThanTheLimitClosesWithFrameTooLargeAndAnErrorFrame() throws Exception {
-        WebSocketSession socket = socket("oversized");
+        WebSocketSession socket = RealtimeSockets.open("oversized");
         registry.register(socket);
         int max = properties.getMaxFrameBytes();
 
@@ -96,7 +85,7 @@ class RealtimeOversizedFrameTest {
 
     @Test
     void theRestOfAHugeFrameIsIgnoredOnceTheConnectionCloses() throws Exception {
-        WebSocketSession socket = socket("huge");
+        WebSocketSession socket = RealtimeSockets.open("huge");
         registry.register(socket);
         int max = properties.getMaxFrameBytes();
 
@@ -111,7 +100,7 @@ class RealtimeOversizedFrameTest {
 
     @Test
     void aMessageDeliveredInPartsWithinTheLimitIsHandledWhole() throws Exception {
-        WebSocketSession socket = socket("parts");
+        WebSocketSession socket = RealtimeSockets.open("parts");
         RealtimeConnectionState state = registry.register(socket);
         when(hub.admit(same(socket), same(state), same(member))).thenReturn(NetworkHub.Admission.ADMITTED);
         byte[] hello = hello();
@@ -128,7 +117,7 @@ class RealtimeOversizedFrameTest {
 
     @Test
     void aTextFrameInPartsClosesOnceAsMalformed() throws Exception {
-        WebSocketSession socket = socket("text");
+        WebSocketSession socket = RealtimeSockets.open("text");
         registry.register(socket);
 
         handler.handleTextMessage(socket, new TextMessage("a".repeat(properties.getMaxTextFrameBytes()), false));
@@ -170,13 +159,5 @@ class RealtimeOversizedFrameTest {
             }
         }
         return envelopes;
-    }
-
-    private static WebSocketSession socket(String id) {
-        WebSocketSession socket = mock(WebSocketSession.class);
-        when(socket.getId()).thenReturn(id);
-        when(socket.isOpen()).thenReturn(true);
-        when(socket.getAttributes()).thenReturn(new ConcurrentHashMap<>());
-        return socket;
     }
 }

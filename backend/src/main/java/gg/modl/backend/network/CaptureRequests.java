@@ -7,90 +7,67 @@ import gg.modl.backend.media.capture.CaptureRequesterKind;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Predicate;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
 public class CaptureRequests implements CaptureGrants {
-    static final String BACKEND_OWNER = "backend";
+    private static final String BACKEND_OWNER = "backend";
 
     private final Clock clock;
-    private final Map<String, Pending> byRequestId = new LinkedHashMap<>();
-    private final Map<OwnerKind, Integer> countByOwner = new HashMap<>();
+    private final PendingRequests<Capture> replays;
+    private final PendingRequests<Capture> voiceClips;
     private final Map<String, GrantedClip> grantedClips = new LinkedHashMap<>();
 
     public CaptureRequests(Clock clock) {
         this.clock = clock;
+        this.replays = new PendingRequests<>(clock, NetworkLimits.CAPTURE_DEADLINE, NetworkLimits.PENDING_CAPTURES_PER_CORE);
+        this.voiceClips = new PendingRequests<>(clock, NetworkLimits.VOICE_CAPTURE_DEADLINE, NetworkLimits.PENDING_CAPTURES_PER_CORE);
     }
 
     synchronized boolean track(Request request) {
-        if (byRequestId.containsKey(request.requestId())) {
-            return false;
-        }
-        if (countByOwner.getOrDefault(request.ownerKind(), 0) >= NetworkLimits.PENDING_CAPTURES_PER_CORE) {
-            return false;
-        }
-        Instant now = clock.instant();
-        byRequestId.put(request.requestId(), new Pending(request, now.plus(claimWindowOf(request.kind())),
-            now.plus(deadlineOf(request.kind()))));
-        countByOwner.merge(request.ownerKind(), 1, Integer::sum);
-        return true;
+        return of(request.kind()).track(request.requestId(), request.owner(), request.hostConnectionId(),
+            new Capture(request, clock.instant().plus(claimWindowOf(request.kind()))));
     }
 
-    synchronized Optional<Pending> complete(String requestId, String hostConnectionId, MediaKind kind) {
-        Pending pending = byRequestId.get(requestId);
-        if (pending == null || pending.request().kind() != kind
-            || !pending.request().hostConnectionId().equals(hostConnectionId)) {
-            return Optional.empty();
-        }
-        byRequestId.remove(requestId);
-        release(pending);
-        return Optional.of(pending);
+    synchronized Optional<Request> complete(String requestId, String hostConnectionId, MediaKind kind) {
+        return of(kind).complete(requestId, hostConnectionId).map(entry -> entry.value().request);
     }
 
-    synchronized List<Pending> hostClosed(String hostConnectionId) {
-        return removeWhere(pending -> pending.request().hostConnectionId().equals(hostConnectionId));
+    synchronized List<Request> hostClosed(String hostConnectionId) {
+        return requestsOf(Stream.of(replays, voiceClips).flatMap(pending -> pending.responderClosed(hostConnectionId).stream()));
     }
 
     synchronized void coreClosed(String coreConnectionId) {
-        removeWhere(pending -> coreConnectionId.equals(pending.request().coreConnectionId()));
+        replays.ownerClosed(coreConnectionId);
+        voiceClips.ownerClosed(coreConnectionId);
     }
 
-    synchronized List<Pending> expire() {
-        Instant now = clock.instant();
-        return removeWhere(pending -> !pending.deadline().isAfter(now));
+    synchronized List<Request> expire() {
+        return requestsOf(Stream.of(replays, voiceClips).flatMap(pending -> pending.expire().stream()));
     }
 
     @Override
     public synchronized Optional<CaptureGrant> claim(MediaKind kind, String requestId, String serverName, String targetUuid) {
-        Pending pending = byRequestId.get(requestId);
-        if (pending == null || pending.claimed() || !pending.claimableUntil().isAfter(clock.instant())) {
-            return Optional.empty();
-        }
-        Request request = pending.request();
-        if (request.kind() != kind || !sameName(request.serverName(), serverName)
-            || !request.targetUuid().equalsIgnoreCase(targetUuid)) {
-            return Optional.empty();
-        }
-        pending.claimed(true);
-        return Optional.of(request.grant());
+        return of(kind).get(requestId)
+            .map(PendingRequests.Entry::value)
+            .filter(capture -> capture.isClaimable(clock.instant()) && capture.request.isFor(serverName, targetUuid))
+            .map(Capture::claim);
     }
 
     @Override
     public synchronized void restore(CaptureGrant grant) {
-        Pending pending = byRequestId.get(grant.requestId());
-        if (pending != null && pending.request().grant().equals(grant)) {
-            pending.claimed(false);
-        }
+        of(grant.kind()).get(grant.requestId())
+            .map(PendingRequests.Entry::value)
+            .filter(capture -> capture.request.grant().equals(grant))
+            .ifPresent(Capture::release);
     }
 
     @Override
@@ -130,28 +107,15 @@ public class CaptureRequests implements CaptureGrants {
         };
     }
 
-    private static Duration deadlineOf(MediaKind kind) {
+    private PendingRequests<Capture> of(MediaKind kind) {
         return switch (kind) {
-            case REPLAY -> NetworkLimits.CAPTURE_DEADLINE;
-            case VOICE -> NetworkLimits.VOICE_CAPTURE_DEADLINE;
+            case REPLAY -> replays;
+            case VOICE -> voiceClips;
         };
     }
 
-    private List<Pending> removeWhere(Predicate<Pending> condition) {
-        List<Pending> removed = new ArrayList<>();
-        for (Iterator<Pending> iterator = byRequestId.values().iterator(); iterator.hasNext(); ) {
-            Pending pending = iterator.next();
-            if (condition.test(pending)) {
-                iterator.remove();
-                release(pending);
-                removed.add(pending);
-            }
-        }
-        return removed;
-    }
-
-    private void release(Pending pending) {
-        countByOwner.computeIfPresent(pending.request().ownerKind(), (owner, count) -> count > 1 ? count - 1 : null);
+    private static List<Request> requestsOf(Stream<PendingRequests.Entry<Capture>> entries) {
+        return entries.map(entry -> entry.value().request).toList();
     }
 
     record Request(MediaKind kind, String requestId, @Nullable String coreConnectionId, String hostConnectionId,
@@ -167,8 +131,12 @@ public class CaptureRequests implements CaptureGrants {
                 CaptureRequesterKind.BACKEND, null, ticketId);
         }
 
-        OwnerKind ownerKind() {
-            return new OwnerKind(coreConnectionId == null ? BACKEND_OWNER : coreConnectionId, kind);
+        String owner() {
+            return coreConnectionId == null ? BACKEND_OWNER : coreConnectionId;
+        }
+
+        boolean isFor(String claimingServer, String claimedTarget) {
+            return sameName(serverName, claimingServer) && targetUuid.equalsIgnoreCase(claimedTarget);
         }
 
         CaptureGrant grant() {
@@ -176,46 +144,30 @@ public class CaptureRequests implements CaptureGrants {
         }
     }
 
-    record OwnerKind(String owner, MediaKind kind) {
-    }
-
     private record GrantedClip(String serverName, String targetUuid, Instant expiresAt) {
     }
 
-    static final class Pending {
+    private static final class Capture {
         private final Request request;
         private final Instant claimableUntil;
-        private final Instant deadline;
         private boolean claimed;
 
-        private Pending(Request request, Instant claimableUntil, Instant deadline) {
+        private Capture(Request request, Instant claimableUntil) {
             this.request = request;
             this.claimableUntil = claimableUntil;
-            this.deadline = deadline;
         }
 
-        Request request() {
-            return request;
+        private boolean isClaimable(Instant now) {
+            return !claimed && claimableUntil.isAfter(now);
         }
 
-        Instant deadline() {
-            return deadline;
+        private CaptureGrant claim() {
+            claimed = true;
+            return request.grant();
         }
 
-        private Instant claimableUntil() {
-            return claimableUntil;
-        }
-
-        String requestId() {
-            return request.requestId();
-        }
-
-        private boolean claimed() {
-            return claimed;
-        }
-
-        private void claimed(boolean value) {
-            claimed = value;
+        private void release() {
+            claimed = false;
         }
     }
 }

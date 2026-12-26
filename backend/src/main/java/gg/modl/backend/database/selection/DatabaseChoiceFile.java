@@ -5,18 +5,11 @@ import gg.modl.backend.database.selection.PanelDatabaseChoice.Adoption;
 import gg.modl.backend.database.selection.PanelDatabaseChoice.StartEnding;
 import gg.modl.backend.infrastructure.disk.DurableFiles;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.FileSystems;
+import java.nio.file.DirectoryIteratorException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.PosixFilePermission;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Optional;
-import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -26,10 +19,8 @@ public final class DatabaseChoiceFile {
     public static final String SUPERSEDED_FILE_NAME = "database-connection.superseded.json";
 
     private static final int FORMAT = 1;
-    private static final String TEMPORARY_PREFIX = ".database-connection-";
     private static final String TEMPORARY_SUFFIX = ".tmp";
-    private static final String POSIX_VIEW = "posix";
-    private static final Set<PosixFilePermission> OWNER_ONLY = PosixFilePermissions.fromString("rw-------");
+    private static final String FORMER_TEMPORARY_FILES = ".database-connection-*" + TEMPORARY_SUFFIX;
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private final Path directory;
@@ -64,11 +55,7 @@ public final class DatabaseChoiceFile {
             return Optional.empty();
         }
         Path superseded = directory.resolve(SUPERSEDED_FILE_NAME);
-        try {
-            Files.move(path, superseded, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(path, superseded, StandardCopyOption.REPLACE_EXISTING);
-        }
+        DurableFiles.replace(path, superseded);
         DurableFiles.forceDirectory(directory);
         return Optional.of(superseded);
     }
@@ -80,35 +67,20 @@ public final class DatabaseChoiceFile {
         } catch (JacksonException e) {
             throw new IOException("The database choice could not be written as JSON", e);
         }
-        Files.createDirectories(directory);
-        Path temporary = ownerOnlyTemporaryFile(directory);
-        try {
-            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
-                ByteBuffer buffer = ByteBuffer.wrap(content);
-                while (buffer.hasRemaining()) {
-                    channel.write(buffer);
-                }
-                channel.force(true);
+        DurableFiles.writeOwnerOnly(path, content);
+    }
+
+    public void discardUnfinishedWrite() throws IOException {
+        Files.deleteIfExists(directory.resolve(FILE_NAME + TEMPORARY_SUFFIX));
+        if (!Files.isDirectory(directory)) {
+            return;
+        }
+        try (DirectoryStream<Path> leftovers = Files.newDirectoryStream(directory, FORMER_TEMPORARY_FILES)) {
+            for (Path leftover : leftovers) {
+                Files.deleteIfExists(leftover);
             }
-            moveIntoPlace(temporary);
-            DurableFiles.forceDirectory(directory);
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
-    }
-
-    private static Path ownerOnlyTemporaryFile(Path directory) throws IOException {
-        if (FileSystems.getDefault().supportedFileAttributeViews().contains(POSIX_VIEW)) {
-            return Files.createTempFile(directory, TEMPORARY_PREFIX, TEMPORARY_SUFFIX, PosixFilePermissions.asFileAttribute(OWNER_ONLY));
-        }
-        return Files.createTempFile(directory, TEMPORARY_PREFIX, TEMPORARY_SUFFIX);
-    }
-
-    private void moveIntoPlace(Path temporary) throws IOException {
-        try {
-            Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
+        } catch (DirectoryIteratorException e) {
+            throw e.getCause();
         }
     }
 

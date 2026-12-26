@@ -7,26 +7,26 @@ import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
-final class TicketFormRules {
+public final class TicketFormRules {
     static final String INVALID_OPTION_CODE = "TICKET_FORM_OPTION_INVALID";
     static final String LABEL_REQUIRED_CODE = "TICKET_FORM_LABEL_REQUIRED";
     static final String TITLE_REQUIRED_CODE = "TICKET_FORM_SECTION_TITLE_REQUIRED";
     static final String TOO_LARGE_CODE = "TICKET_FORM_TOO_LARGE";
     static final int MAX_FORM_BYTES = 512 * 1024;
+    static final String CHECKBOXES_TYPE = "checkboxes";
+    static final Set<String> CHOICE_FIELD_TYPES = Set.of("dropdown", "multiple_choice", CHECKBOXES_TYPE);
+    static final String CHECKBOX_VALUE_SEPARATOR = ",";
 
     private static final String INVALID_OPTION_MESSAGE =
         "Choice options must be non-blank, trimmed, and unique, and checkboxes options cannot contain a comma";
     private static final String LABEL_REQUIRED_MESSAGE = "Every form field needs a label";
     private static final String TITLE_REQUIRED_MESSAGE = "Every form section needs a title";
     private static final String TOO_LARGE_MESSAGE = "A ticket form can be at most " + MAX_FORM_BYTES + " bytes";
-    private static final Set<String> CHOICE_FIELD_TYPES = Set.of("dropdown", "multiple_choice", "checkboxes");
-    private static final String CHECKBOXES_TYPE = "checkboxes";
-    private static final String CHECKBOX_VALUE_SEPARATOR = ",";
 
     private TicketFormRules() {
     }
 
-    static void require(List<TicketFormSettings.TicketForm> forms) {
+    public static void require(List<TicketFormSettings.TicketForm> forms) {
         for (TicketFormSettings.TicketForm form : forms) {
             requireValid(form);
         }
@@ -73,7 +73,7 @@ final class TicketFormRules {
             && !(CHECKBOXES_TYPE.equals(type) && option.contains(CHECKBOX_VALUE_SEPARATOR));
     }
 
-    private static boolean isBlank(@Nullable String text) {
+    static boolean isBlank(@Nullable String text) {
         return text == null || text.isBlank();
     }
 }

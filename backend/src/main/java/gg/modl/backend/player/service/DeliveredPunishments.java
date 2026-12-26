@@ -25,7 +25,7 @@ public class DeliveredPunishments {
     public List<SimplePunishmentView> of(Server server, List<Punishment> punishments) {
         MuteChannelResolver channels = muteChannelRules.forRequest(PunishmentTypeLookup.of(server, punishmentTypeService));
         List<EnforcedPunishmentChoice.Enforced> delivered =
-            EnforcedPunishmentChoice.select(punishments, statusCalculator, channels);
+            EnforcedPunishmentChoice.select(punishments, statusCalculator, channels, null);
         if (delivered.isEmpty()) {
             return List.of();
         }

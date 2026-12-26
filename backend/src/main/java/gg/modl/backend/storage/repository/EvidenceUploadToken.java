@@ -9,6 +9,7 @@ public record EvidenceUploadToken(
     String punishmentId,
     String playerUuid,
     @Nullable String issuerName,
+    @Nullable String issuerId,
     Instant createdAt,
     Instant expiresAt
 ) {

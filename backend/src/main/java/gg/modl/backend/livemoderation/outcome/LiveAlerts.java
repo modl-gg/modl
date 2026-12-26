@@ -1,6 +1,7 @@
 package gg.modl.backend.livemoderation.outcome;
 
 import gg.modl.backend.instance.InstanceContext;
+import gg.modl.backend.livemoderation.RecentlyUsed;
 import gg.modl.backend.livemoderation.settings.LiveAlertKind;
 import gg.modl.backend.player.dto.response.StaffNoticeView;
 import gg.modl.backend.player.service.StaffNotices;
@@ -9,7 +10,6 @@ import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,12 +28,7 @@ public class LiveAlerts {
     private final InstanceContext instanceContext;
     private final AutomodDigest digest;
     private final Clock clock;
-    private final Map<String, Instant> lastPriority = new LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Instant> eldest) {
-            return size() > MAX_THROTTLED;
-        }
-    };
+    private final Map<String, Instant> lastPriority = RecentlyUsed.atMost(MAX_THROTTLED);
 
     public LiveAlerts(StaffNotices staffNotices, SyncProtoFactory syncProtoFactory, RealtimeEventPublisher publisher,
                       InstanceContext instanceContext, AutomodDigest digest, Clock clock) {

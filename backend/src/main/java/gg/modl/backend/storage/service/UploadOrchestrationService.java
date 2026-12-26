@@ -33,7 +33,8 @@ public class UploadOrchestrationService {
             request.fileName(),
             request.contentType(),
             request.fileSize(),
-            request.uploadType()
+            request.uploadType(),
+            request.publicClientNetwork() != null
         );
         if (rejection.isPresent()) {
             throw new ValidationException(rejection.get(), UPLOAD_INVALID_CODE);

@@ -1,15 +1,13 @@
 package gg.modl.backend.player.service;
 
+import static gg.modl.backend.player.PunishmentStore.NOW;
+import static gg.modl.backend.player.PunishmentStore.calculatorAt;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentStatus;
-import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
-import gg.modl.backend.settings.service.PunishmentTypeService;
-import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -19,13 +17,11 @@ import org.junit.jupiter.api.Test;
 class PlayerStatusCalculatorActiveOrUnstartedTest {
     private static final long HOUR = 3_600_000L;
 
-    private final PlayerStatusCalculator calculator =
-        new PlayerStatusCalculator(mock(PunishmentTypeService.class), mock(OffenderThresholdSettingsService.class), Clock.systemUTC());
+    private final PlayerStatusCalculator calculator = calculatorAt(NOW);
 
     @Test
     void punishmentsInForceOrWaitingToStartCount() {
-        Instant now = Instant.now();
-        assertThat(calculator.isPunishmentActiveOrUnstarted(punishment(Instant.ofEpochMilli(now.toEpochMilli() - HOUR), 2 * HOUR, null, List.of())))
+        assertThat(calculator.isPunishmentActiveOrUnstarted(punishment(NOW.minusMillis(HOUR), 2 * HOUR, null, List.of())))
             .isTrue();
         assertThat(calculator.isPunishmentActiveOrUnstarted(punishment(null, 2 * HOUR, PunishmentStatus.UNSTARTED, List.of())))
             .isTrue();
@@ -38,10 +34,9 @@ class PlayerStatusCalculatorActiveOrUnstartedTest {
 
     @Test
     void endedOrPardonedPunishmentsDoNotCount() {
-        Instant now = Instant.now();
-        PunishmentModification pardon = new PunishmentModification("m1", "MANUAL_PARDON", now, "Staff", null, "Pardoned", null, null, null);
+        PunishmentModification pardon = new PunishmentModification("m1", "MANUAL_PARDON", NOW, "Staff", null, "Pardoned", null, null, null);
 
-        assertThat(calculator.isPunishmentActiveOrUnstarted(punishment(Instant.ofEpochMilli(now.toEpochMilli() - 3 * HOUR), HOUR, null, List.of())))
+        assertThat(calculator.isPunishmentActiveOrUnstarted(punishment(NOW.minusMillis(3 * HOUR), HOUR, null, List.of())))
             .isFalse();
         assertThat(calculator.isPunishmentActiveOrUnstarted(punishment(null, HOUR, PunishmentStatus.UNSTARTED, List.of(pardon))))
             .isFalse();
@@ -49,9 +44,8 @@ class PlayerStatusCalculatorActiveOrUnstartedTest {
 
     @Test
     void aRollbackEndsEnforcementWithoutBeingAPardon() {
-        Instant now = Instant.now();
-        PunishmentModification rollback = new PunishmentModification("m1", "ROLLBACK", now, "Owner", null, "Mistake", null, null, null);
-        Punishment inForce = punishment(Instant.ofEpochMilli(now.toEpochMilli() - HOUR), 2 * HOUR, null, List.of(rollback));
+        PunishmentModification rollback = new PunishmentModification("m1", "ROLLBACK", NOW, "Owner", null, "Mistake", null, null, null);
+        Punishment inForce = punishment(NOW.minusMillis(HOUR), 2 * HOUR, null, List.of(rollback));
 
         assertThat(calculator.isPunishmentActiveOrUnstarted(inForce)).isFalse();
         assertThat(calculator.isPunishmentActiveOrUnstarted(punishment(null, HOUR, PunishmentStatus.UNSTARTED, List.of(rollback))))
@@ -66,6 +60,6 @@ class PlayerStatusCalculatorActiveOrUnstartedTest {
         if (status != null) {
             data.put("status", status);
         }
-        return new Punishment("p1", 2, "Staff", null, PunishmentIssuerKind.STAFF, Instant.now(), started, modifications, List.of(), List.of(), List.of(), data);
+        return new Punishment("p1", 2, "Staff", null, PunishmentIssuerKind.STAFF, NOW, started, modifications, List.of(), List.of(), List.of(), data);
     }
 }

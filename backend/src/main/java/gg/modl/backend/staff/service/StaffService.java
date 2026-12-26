@@ -1,11 +1,14 @@
 package gg.modl.backend.staff.service;
 
 import gg.modl.backend.auth.AccountOffboarding;
+import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ServiceUnavailableException;
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.role.data.StaffRole;
+import gg.modl.backend.role.service.EffectiveStaffRoles;
+import gg.modl.backend.role.service.EffectiveStaffRoles.ResolvedRoles;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RankLocks;
 import gg.modl.backend.role.service.RoleAuthorization;
@@ -13,17 +16,20 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.GeneralSettingsService;
 import gg.modl.backend.staff.data.Invitation;
 import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.staff.data.StaffNameKey;
 import gg.modl.backend.staff.dto.response.StaffResponse;
 import gg.modl.backend.staff.repository.InvitationRepository;
 import gg.modl.backend.staff.repository.StaffRepository;
+import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -39,103 +45,100 @@ public class StaffService {
     private final StaffRepository staffRepository;
     private final PermissionService permissionService;
     private final RoleAuthorization roleAuthorization;
+    private final EffectiveStaffRoles effectiveStaffRoles;
     private final RankLocks rankLocks;
     private final AccountOffboarding accountOffboarding;
     private final GeneralSettingsService generalSettingsService;
+    private final TicketRepository ticketRepository;
+    private final TicketPanelInvalidation ticketPanelInvalidation;
     private final StaffChanges staffChanges;
     private final PanelActionAuditor panelActionAuditor;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
     public List<StaffResponse> getAllStaff(Server server) {
-        return unitOfWork.read(() -> listStaffAndInvitations(server));
+        return unitOfWork.read(() -> loadListing(server).responses(staff -> List.of(), invitation -> List.of()));
     }
 
-    private List<StaffResponse> listStaffAndInvitations(Server server) {
-        Instant now = clock.instant();
-        List<Staff> staffMembers = staffRepository.findAll();
-        List<Invitation> pendingInvitations = invitationRepository.findActive(now);
-
-        Set<String> roleIds = new HashSet<>();
-        staffMembers.forEach(staff -> roleIds.add(staff.getRoleId()));
-        pendingInvitations.forEach(invitation -> roleIds.add(invitation.getRoleId()));
-        roleIds.add(RoleAuthorization.SUPER_ADMIN_ROLE_ID);
-        Map<String, String> roleNamesById = permissionService.resolveRoleNames(server, roleIds);
-
-        List<StaffResponse> result = new ArrayList<>();
-
-        String adminEmail = server.getAdminEmail();
-        boolean superAdminFound = false;
-
-        for (Staff staff : staffMembers) {
-            result.add(StaffResponseFactory.active(staff, fallbackRoleName(roleNamesById, staff.getRoleId())));
-            if (RoleAuthorization.isSuperAdminEmail(server, staff.getEmail())) {
-                superAdminFound = true;
-            }
-        }
-
-        if (!superAdminFound && adminEmail != null) {
-            result.add(0, StaffResponseFactory.active(SuperAdminStaffSynthesizer.synthesizeFor(server, adminEmail, now),
-                fallbackRoleName(roleNamesById, RoleAuthorization.SUPER_ADMIN_ROLE_ID)));
-        }
-
-        for (Invitation invitation : pendingInvitations) {
-            result.add(new StaffResponse(
-                invitation.getId(),
-                invitation.getEmail(),
-                null,
-                fallbackRoleName(roleNamesById, invitation.getRoleId()),
-                StaffResponse.Kind.INVITATION,
-                null,
-                null,
-                invitation.getCreatedAt()
-            ));
-        }
-
-        return result;
-    }
-
-    public long countStaffIncludingSuperAdmin(Server server) {
+    public StaffDirectory getStaffForPanel(Server server, RoleAuthorization.PerformerAuthority performer) {
         return unitOfWork.read(() -> {
-            long staffCount = staffRepository.countAll();
-            String adminEmail = server.getAdminEmail();
-            boolean ownerHasNoRecord = adminEmail != null && !staffRepository.existsByEmail(adminEmail);
-            return ownerHasNoRecord ? staffCount + 1 : staffCount;
+            StaffMemberActions actions = new StaffMemberActions(roleAuthorization.rightsOf(server, performer));
+            return new StaffDirectory(loadListing(server).responses(actions::on, actions::on), actions.grantableRoles());
         });
     }
 
+    private Listing loadListing(Server server) {
+        Instant now = clock.instant();
+        List<Staff> members = withOwner(server, staffRepository.findAll(), now);
+        List<Invitation> invitations = invitationRepository.findActive(now);
+        return new Listing(members, effectiveStaffRoles.forStaff(server, members), invitations,
+            permissionService.resolveRoleNames(server, invitations.stream().map(Invitation::getRoleId).toList()));
+    }
+
+    private static List<Staff> withOwner(Server server, List<Staff> stored, Instant now) {
+        String ownerEmail = server.getAdminEmail();
+        boolean ownerStored = stored.stream().anyMatch(staff -> RoleAuthorization.isSuperAdminEmail(server, staff.getEmail()));
+        if (ownerStored || ownerEmail == null) {
+            return stored;
+        }
+        List<Staff> members = new ArrayList<>(stored.size() + 1);
+        members.add(SuperAdminStaffSynthesizer.synthesizeFor(server, ownerEmail, now));
+        members.addAll(stored);
+        return members;
+    }
+
+    private record Listing(List<Staff> members, ResolvedRoles memberRoles, List<Invitation> invitations,
+                           Map<String, String> invitedRoleNames) {
+        List<StaffResponse> responses(Function<Staff, List<StaffResponse.Action>> actionsOnMember,
+                                      Function<Invitation, List<StaffResponse.Action>> actionsOnInvitation) {
+            return Stream.concat(
+                members.stream().map(staff ->
+                    StaffResponseFactory.active(staff, memberRoles.roleName(staff), actionsOnMember.apply(staff))),
+                invitations.stream().map(invitation -> StaffResponseFactory.invited(invitation,
+                    invitedRoleNames.getOrDefault(invitation.getRoleId(), invitation.getRoleId()),
+                    actionsOnInvitation.apply(invitation)))
+            ).toList();
+        }
+    }
+
     private StaffResponse toStaffResponse(Server server, Staff staff) {
-        return StaffResponseFactory.active(staff, permissionService.assignedRoleName(server, staff));
+        return StaffResponseFactory.active(staff, permissionService.effectiveRoleName(server, staff));
     }
 
     private @Nullable String roleIdNamed(Server server, String roleName) {
         return permissionService.getRoleByName(server, roleName).map(StaffRole::getId).orElse(null);
     }
 
-    private static String fallbackRoleName(Map<String, String> roleNamesById, @Nullable String roleId) {
-        if (roleId == null) {
-            return "";
-        }
-        return roleNamesById.getOrDefault(roleId, roleId);
-    }
-
     public Optional<StaffResponse> getStaffByUsername(Server server, String username) {
         return staffRepository.findByUsername(username).map(staff -> toStaffResponse(server, staff));
     }
 
-    public Optional<Staff> createInvitedStaff(Server server, String email, String roleId) {
+    public Optional<Staff> createInvitedStaff(Server server, String email, String roleId, @Nullable String chosenUsername) {
         return unitOfWork.write(() -> {
-            String baseUsername = StaffUsernames.fromEmail(email);
-            Staff staff = newStaff(server, email, baseUsername, roleId);
-            return switch (StaffUsernames.insertWithFreeUsername(staffRepository, staff, baseUsername, UsernameHolder.STAFF)) {
-                case INSERTED -> {
-                    staffChanges.accessChanged(server, email);
-                    yield Optional.of(staff);
-                }
-                case EMAIL_TAKEN -> Optional.<Staff>empty();
-                case USERNAME_TAKEN, CONFLICT -> throw new ServiceUnavailableException(USERNAME_UNAVAILABLE_MESSAGE);
-            };
+            Optional<Staff> created = chosenUsername == null
+                ? insertWithNeutralUsername(newStaff(server, email, StaffUsernames.NEUTRAL, roleId))
+                : insertWithChosenUsername(newStaff(server, email, StaffUsernames.normalized(chosenUsername), roleId));
+            created.ifPresent(staff -> staffChanges.accessChanged(server, email));
+            return created;
         });
+    }
+
+    private Optional<Staff> insertWithNeutralUsername(Staff staff) {
+        return switch (StaffUsernames.insertWithFreeUsername(staffRepository, staff, StaffUsernames.NEUTRAL, UsernameHolder.STAFF)) {
+            case INSERTED -> Optional.of(staff);
+            case EMAIL_TAKEN -> Optional.empty();
+            case USERNAME_TAKEN, CONFLICT -> throw new ServiceUnavailableException(USERNAME_UNAVAILABLE_MESSAGE);
+        };
+    }
+
+    private Optional<Staff> insertWithChosenUsername(Staff staff) {
+        StaffUsernames.requireUnreserved(staff.getUsername(), UsernameHolder.STAFF);
+        return switch (staffRepository.insert(staff)) {
+            case INSERTED -> Optional.of(staff);
+            case EMAIL_TAKEN -> Optional.empty();
+            case USERNAME_TAKEN -> throw StaffUsernames.taken();
+            case CONFLICT -> throw new ServiceUnavailableException(USERNAME_UNAVAILABLE_MESSAGE);
+        };
     }
 
     private Staff newStaff(Server server, String email, String username, String roleId) {
@@ -152,29 +155,37 @@ public class StaffService {
 
     public boolean deleteStaff(Server server, String id, RoleAuthorization.PerformerAuthority performer) {
         return unitOfWork.write(() -> {
-            rankLocks.lockStaff(server, performer, id);
             Optional<Invitation> pendingInvitation = invitationRepository.findById(id);
             if (pendingInvitation.isPresent()) {
                 return revokeInvitation(server, pendingInvitation.get(), performer);
             }
-            return staffRepository.findByIdForUpdate(id)
+            return staffRepository.findById(id)
                 .map(staff -> removeStaffMember(server, staff, performer))
                 .orElse(false);
         });
     }
 
     private boolean revokeInvitation(Server server, Invitation invitation, RoleAuthorization.PerformerAuthority performer) {
+        rankLocks.lockStaff(server, performer);
         rankLocks.lockRoles(performer, invitation.getRoleId());
         roleAuthorization.assertCanRevokeInvitation(server, performer, invitation.getRoleId());
         if (!invitationRepository.deleteById(invitation.getId())) {
             return false;
         }
+        staffChanges.invitationsChanged(server);
         audit(server, performer, "Revoked a staff invitation for the "
             + permissionService.resolveRoleName(server, invitation.getRoleId()) + " role");
         return true;
     }
 
-    private boolean removeStaffMember(Server server, Staff staffToRemove, RoleAuthorization.PerformerAuthority performer) {
+    private boolean removeStaffMember(Server server, Staff found, RoleAuthorization.PerformerAuthority performer) {
+        releaseTickets(server, found);
+        rankLocks.lockStaff(server, performer, found.requireId());
+        Staff staffToRemove = staffRepository.findByIdForUpdate(found.requireId()).orElse(null);
+        if (staffToRemove == null) {
+            return false;
+        }
+        requireSameName(found, staffToRemove);
         rankLocks.lockRoles(performer, staffToRemove.getRoleId());
         roleAuthorization.assertCanActOnStaff(server, performer, staffToRemove);
         if (!staffRepository.deleteById(staffToRemove.requireId())) {
@@ -184,6 +195,17 @@ public class StaffService {
         staffChanges.accessChanged(server, staffToRemove.getEmail());
         audit(server, performer, "Removed staff member " + nameOf(staffToRemove));
         return true;
+    }
+
+    private static void requireSameName(Staff found, Staff locked) {
+        if (!StaffNameKey.of(found.getUsername()).equals(StaffNameKey.of(locked.getUsername()))) {
+            throw new ConcurrentUpdateException("The staff member was renamed while they were removed");
+        }
+    }
+
+    private void releaseTickets(Server server, Staff staff) {
+        ticketRepository.releaseAssignee(StaffNameKey.of(staff.getUsername()));
+        ticketPanelInvalidation.afterCommit(server);
     }
 
     public Optional<StaffResponse> updateStaffRole(Server server, String id, String newRole, RoleAuthorization.PerformerAuthority performer) {
@@ -199,7 +221,7 @@ public class StaffService {
         rankLocks.lockRoles(performer, staff.getRoleId(), grantedRoleId);
         roleAuthorization.assertCanActOnStaff(server, performer, staff);
         StaffRole grantedRole = roleAuthorization.assertGrantableRoleId(server, performer, grantedRoleId);
-        String previousRoleName = permissionService.assignedRoleName(server, staff);
+        String previousRoleName = permissionService.resolveRoleName(server, staff.getRoleId());
         String staffId = staff.requireId();
         if (!staffRepository.updateRole(staffId, grantedRole.getId(), clock.instant())) {
             return Optional.empty();
@@ -232,15 +254,14 @@ public class StaffService {
                 .isPresent();
             if (remainsStaff) {
                 accountOffboarding.endSessions(server, email);
-                staffChanges.profileChanged(server, email);
-                return;
+            } else {
+                previousOwner.ifPresent(ownerRecord -> {
+                    releaseTickets(server, ownerRecord);
+                    staffRepository.deleteById(ownerRecord.requireId());
+                });
+                accountOffboarding.revokeAllAccess(server, email);
             }
-            previousOwner.ifPresent(ownerRecord -> {
-                staffRepository.deleteById(ownerRecord.requireId());
-                staffChanges.accessChanged(server, email);
-            });
-            accountOffboarding.revokeAllAccess(server, email);
-            staffChanges.profileChanged(server, email);
+            staffChanges.accessChanged(server, email);
         });
     }
 }

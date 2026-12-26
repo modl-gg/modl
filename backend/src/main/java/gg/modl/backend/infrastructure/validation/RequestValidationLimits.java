@@ -1,7 +1,6 @@
 package gg.modl.backend.infrastructure.validation;
 
 public final class RequestValidationLimits {
-    public static final int EMAIL_MAX_LENGTH = 254;
     public static final int TICKET_ACCESS_KEY_MAX_LENGTH = 128;
     public static final int PUNISHMENT_TYPE_NAME_MAX_LENGTH = 64;
     public static final int PUNISHMENT_POINTS_MIN = 0;
@@ -13,11 +12,12 @@ public final class RequestValidationLimits {
     public static final int REPORT_STAFF_NAME_MAX_LENGTH = 64;
     public static final int REPORT_REASON_MAX_LENGTH = 500;
     public static final int PUNISHMENT_ID_MAX_LENGTH = 64;
+    public static final int RECENT_PUNISHMENTS_MAX_HOURS = 8_760;
     public static final int NOTIFICATION_ACK_MAX_IDS = 100;
     public static final int ID_MAX_LENGTH = 64;
     public static final int TIMESTAMP_MAX_LENGTH = 64;
     public static final int CHAT_LOG_BATCH_MAX_ENTRIES = 500;
-    public static final int SYNC_ONLINE_PLAYERS_MAX = 10_000;
+    public static final int SYNC_ONLINE_PLAYERS_MAX = 100_000;
     public static final int CHAT_LOG_MESSAGE_MAX_LENGTH = 512;
     public static final int COMMAND_LOG_MAX_LENGTH = 512;
     public static final int LOG_USERNAME_MAX_LENGTH = 16;
@@ -30,26 +30,11 @@ public final class RequestValidationLimits {
     public static final int MC_TICKET_CHAT_MESSAGES_MAX_ENTRIES = 50;
     public static final int TICKET_SUBJECT_MAX_LENGTH = 256;
     public static final int TICKET_DESCRIPTION_MAX_LENGTH = 10_000;
-    public static final int TICKET_CREATOR_IDENTIFIER_MAX_LENGTH = 256;
-    public static final int TICKET_REPLY_NAME_MAX_LENGTH = 64;
-    public static final int TICKET_REPLY_CONTENT_MAX_LENGTH = 10_000;
-    public static final int TICKET_REPLY_ACTION_MAX_LENGTH = 64;
-    public static final int TICKET_REPLY_ATTACHMENTS_MAX_ENTRIES = 20;
-    public static final int TICKET_NOTE_TEXT_MAX_LENGTH = 4_000;
     public static final int TICKET_TAG_MAX_LENGTH = 64;
     public static final int TICKET_TAGS_MAX_ENTRIES = 20;
-    public static final int TICKET_FORM_DATA_MAX_ENTRIES = 100;
-    public static final int TICKET_ATTACHMENTS_MAX_ENTRIES = 20;
-    public static final int TICKET_LABELS_MAX_ENTRIES = 50;
     public static final int TICKET_IDS_MAX_ENTRIES = 100;
     public static final int TICKET_ASSIGNEE_MAX_LENGTH = 256;
     public static final int TICKET_DATA_MAX_ENTRIES = 100;
-    public static final int TICKET_CHAT_MESSAGES_MAX_ENTRIES = 100;
-    public static final int APPEAL_ATTACHMENTS_MAX_ENTRIES = 20;
-    public static final int APPEAL_REASON_MAX_LENGTH = 4_000;
-    public static final int APPEAL_EVIDENCE_MAX_LENGTH = 4_000;
-    public static final int APPEAL_ADDITIONAL_DATA_MAX_ENTRIES = 50;
-    public static final int APPEAL_FIELD_LABELS_MAX_ENTRIES = 50;
     public static final int AUDIT_ROLLBACK_REASON_MAX_LENGTH = 500;
     public static final int PLAYER_NOTE_TEXT_MAX_LENGTH = 4_000;
     public static final int PLAYER_ISSUER_NAME_MAX_LENGTH = 64;
@@ -76,12 +61,14 @@ public final class RequestValidationLimits {
     public static final int STORAGE_KEY_MAX_LENGTH = 1_024;
     public static final int QUICK_RESPONSE_ACTION_ID_MAX_LENGTH = 64;
     public static final int QUICK_RESPONSE_CATEGORY_ID_MAX_LENGTH = 64;
-    public static final int QUICK_RESPONSE_SEVERITY_MAX_LENGTH = 32;
     public static final int QUICK_RESPONSE_APPEAL_ACTION_MAX_LENGTH = 64;
-    public static final int QUICK_RESPONSE_CUSTOM_VALUES_MAX_ENTRIES = 50;
     public static final int ADMIN_SEARCH_QUERY_MAX_LENGTH = 256;
     public static final int MC_CREATE_TICKET_SERVER_MAX_LENGTH = 64;
     public static final int MC_CREATE_TICKET_REPLAY_URL_MAX_LENGTH = 2_048;
+    public static final int HOMEPAGE_CARD_TITLE_MAX_LENGTH = 128;
+    public static final int HOMEPAGE_CARD_DESCRIPTION_MAX_LENGTH = 500;
+    public static final int HOMEPAGE_CARD_URL_MAX_LENGTH = 2_048;
+    public static final int HOMEPAGE_CARDS_MAX_ENTRIES = 50;
     public static final int PAGINATION_PAGE_MIN = 1;
     public static final int PAGINATION_LIMIT_MIN = 1;
     public static final int PAGINATION_LIMIT_MAX = 100;

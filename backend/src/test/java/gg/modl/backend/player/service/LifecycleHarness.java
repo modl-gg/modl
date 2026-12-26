@@ -9,6 +9,7 @@ import gg.modl.backend.log.service.LogService;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.repository.PlayerPunishmentLock;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentRecord;
@@ -16,9 +17,12 @@ import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
+import gg.modl.backend.role.service.RoleAuthorization.PerformerAuthority;
+import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.storage.repository.StorageFileRepository;
 import gg.modl.backend.storage.service.StoredObjectUrlResolver;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestAddressSettings;
 import gg.modl.backend.ticket.service.AppealWorkflowTransitionService;
 import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
@@ -33,14 +37,16 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 final class LifecycleHarness {
     static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
     static final UUID PLAYER_UUID = UUID.fromString("11111111-2222-3333-4444-555555555555");
     static final String PLAYER_ID = "player0000000001";
     static final String PLAYER_NAME = "CurrentName";
+    static final String ACTING_EMAIL = "mod@example.com";
 
-    final DirectUnitOfWork unitOfWork = new DirectUnitOfWork();
+    final ImmediateUnitOfWork unitOfWork = new ImmediateUnitOfWork();
     final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     final PlayerRepository players = mock(PlayerRepository.class);
     final PunishmentRepository punishments = mock(PunishmentRepository.class);
@@ -61,6 +67,8 @@ final class LifecycleHarness {
     final PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(types.types(), types.thresholds(), clock);
     final IssuerNameResolver issuers = new IssuerNameResolver(staff);
     final EvidenceFileAttachments evidenceFiles = new EvidenceFileAttachments(urls, storageFiles);
+    final LinkedBans linkedBans;
+    final RestrictionPardons restrictionPardons;
     final PunishmentLifecycleService lifecycle;
     final PunishmentMutationService mutations;
     final Player player;
@@ -69,15 +77,25 @@ final class LifecycleHarness {
     private Punishment inserted;
 
     LifecycleHarness() {
-        PunishmentAmendments amendments = new PunishmentAmendments(punishments, unitOfWork, published::add);
+        this(permissions -> ownerAuthorization());
+    }
+
+    LifecycleHarness(Function<PermissionService, RoleAuthorization> roleAuthorization) {
+        PunishmentPromotion promotion = new PunishmentPromotion(unitOfWork, clock, punishments, lock, statusCalculator, realtime,
+            types.types(), TestMuteChannelRules.enforcing(statusCalculator));
+        PunishmentAmendments amendments = new PunishmentAmendments(punishments, unitOfWork, promotion, published::add);
+        PunishmentIssuing issuing = new PunishmentIssuing(unitOfWork, punishments, types.types(), realtime, logs, webhooks);
+        linkedBans = new LinkedBans(unitOfWork, clock, punishments, lock, statusCalculator, types.types(),
+            new AltBlockingParents(punishments, statusCalculator, TestAddressSettings.defaults()), issuing, amendments, promotion,
+            realtime);
+        restrictionPardons = new RestrictionPardons(unitOfWork, clock, punishments, lock, statusCalculator, amendments, linkedBans,
+            realtime);
         lifecycle = new PunishmentLifecycleService(unitOfWork, clock, players, punishments, lock, evidenceFiles, tickets,
-            statusCalculator, types.types(), new PunishmentDurationCalculator(types.types(), types.thresholds(), statusCalculator),
-            issuers, permissions, mock(RoleAuthorization.class), webhooks, realtime, logs,
-            new PunishmentPromotion(unitOfWork, clock, punishments, lock, statusCalculator, realtime,
-                types.types(), TestMuteChannelRules.enforcing(statusCalculator)), issuerAuthorizer,
-            new AltBlockingParents(punishments, statusCalculator, TestAddressSettings.defaults()), amendments);
-        mutations = new PunishmentMutationService(unitOfWork, clock, punishments, tickets, appeals, issuers, lifecycle, realtime,
-            statusCalculator, ticketChanges, amendments, new MuteChannelPushes(unitOfWork, punishments, realtime));
+            types.types(), new PunishmentDurationCalculator(types.thresholds(), statusCalculator), issuers, permissions,
+            roleAuthorization.apply(permissions), issuerAuthorizer, realtime, promotion, amendments, issuing, linkedBans);
+        mutations = new PunishmentMutationService(unitOfWork, clock, punishments, types.types(), tickets, appeals, issuers,
+            lifecycle, linkedBans, promotion, realtime, statusCalculator, ticketChanges, amendments,
+            new MuteChannelPushes(unitOfWork, punishments, realtime));
         player = Player.builder()
             .id(PLAYER_ID)
             .minecraftUuid(PLAYER_UUID)
@@ -94,6 +112,10 @@ final class LifecycleHarness {
         });
     }
 
+    String issueFromPanel(Server server, PunishmentIssuer issuer, CreatePunishmentRequest request) {
+        return lifecycle.createPanelPunishment(server, PLAYER_UUID, ACTING_EMAIL, issuer, request, null);
+    }
+
     PunishmentRecord store(Punishment punishment) {
         PunishmentRecord found = new PunishmentRecord(PLAYER_ID, PLAYER_UUID.toString(), PLAYER_NAME, punishment, 4);
         stored.put(punishment.getId(), found);
@@ -102,5 +124,11 @@ final class LifecycleHarness {
 
     Punishment inserted() {
         return inserted;
+    }
+
+    private static RoleAuthorization ownerAuthorization() {
+        RoleAuthorization authorization = mock(RoleAuthorization.class);
+        lenient().when(authorization.panelPerformer(any(), anyString())).thenReturn(PerformerAuthority.owner(ACTING_EMAIL));
+        return authorization;
     }
 }

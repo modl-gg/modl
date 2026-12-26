@@ -28,8 +28,4 @@ public final class ImportedIssuers {
         }
         return Objects.requireNonNullElse(archivedUsernames.get(sourceStaffId), sourceStaffId);
     }
-
-    public boolean restores(String sourceStaffId) {
-        return restoredStaffIds.containsKey(sourceStaffId);
-    }
 }

@@ -3,10 +3,11 @@ package gg.modl.backend.webhook;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.settings.data.WebhookSettings;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -18,9 +19,8 @@ import org.springframework.stereotype.Component;
 public class DiscordWebhookDelivery {
     static final int MAX_EMBEDS_PER_MESSAGE = 10;
     static final int MAX_ITEMS_PER_MESSAGE = MAX_EMBEDS_PER_MESSAGE - 1;
-    private static final int MESSAGE_BUDGET = DiscordEmbedLimits.TOTAL;
     private static final int SUMMARY_RESERVE = 300;
-    private static final int ITEM_BUDGET = (MESSAGE_BUDGET - SUMMARY_RESERVE) / MAX_ITEMS_PER_MESSAGE;
+    private static final int ITEMS_BUDGET = DiscordEmbedLimits.TOTAL - SUMMARY_RESERVE;
     private static final int TEST_COLOR = DiscordEmbed.DEFAULT_COLOR;
     private static final int SUMMARY_COLOR = 0xF39C12;
     private static final int AUTOMOD_COLOR = 0x9B59B6;
@@ -30,6 +30,7 @@ public class DiscordWebhookDelivery {
     private static final String TICKET_URL = "ticketUrl";
     private static final String PLAYER_URL = "playerUrl";
     private static final String AUDIT_URL = "auditUrl";
+    private static final Set<String> LINKS = Set.of(PANEL_URL, TICKET_URL, PLAYER_URL, AUDIT_URL);
 
     private final DiscordWebhookClient client;
     private final PublicUrls publicUrls;
@@ -49,55 +50,48 @@ public class DiscordWebhookDelivery {
 
     public boolean test(WebhookSettings settings) {
         return client.send(settings, WebhookEvent.TEST, List.of(DiscordEmbed.plain("Webhook Test",
-            "This is a test message from modl to check that your webhook works.", TEST_COLOR)), false);
+            "This is a test message from modl to check that your webhook works.", TEST_COLOR)), false).isEmpty();
     }
 
-    void send(WebhookSettings settings, WebhookMessage message) {
+    Optional<WebhookFailureReason> send(WebhookSettings settings, WebhookMessage message) {
         List<DiscordEmbed> embeds = new ArrayList<>();
-        Map<WebhookEvent, Integer> notSent = new EnumMap<>(WebhookEvent.class);
-        notSent.putAll(message.notSent());
         WebhookEvent leading = null;
         boolean mentionAdmins = false;
-        int used = 0;
+        int room = ITEMS_BUDGET;
+        int itemsLeft = message.items().size();
         for (PendingWebhook item : message.items()) {
-            DiscordEmbed embed = embedFor(settings, item);
+            DiscordEmbed embed = embedFor(settings, item, room / itemsLeft);
+            itemsLeft--;
             if (embed == null) {
                 continue;
             }
-            if (embeds.size() == MAX_ITEMS_PER_MESSAGE || used + embed.length() > MESSAGE_BUDGET - SUMMARY_RESERVE) {
-                notSent.merge(item.event(), 1, Integer::sum);
-                continue;
-            }
             embeds.add(embed);
-            used += embed.length();
+            room -= embed.length();
             leading = leading == null ? item.event() : leading;
             mentionAdmins |= item.event().mentionsAdmins();
         }
-        if (!notSent.isEmpty()) {
-            embeds.add(summaryOf(notSent));
-            leading = leading == null ? notSent.keySet().iterator().next() : leading;
+        if (!message.notSent().isEmpty()) {
+            embeds.add(summaryOf(message.notSent()));
+            leading = leading == null ? message.notSent().keySet().iterator().next() : leading;
         }
-        if (leading != null) {
-            client.send(settings, leading, embeds, mentionAdmins);
-        }
+        return leading == null ? Optional.empty() : client.send(settings, leading, embeds, mentionAdmins);
     }
 
     private DiscordEmbed summaryOf(Map<WebhookEvent, Integer> notSent) {
         String counts = notSent.entrySet().stream()
             .map(entry -> entry.getKey().countedAs(entry.getValue()))
             .collect(Collectors.joining(", "));
-        return DiscordEmbed.plain("More events", "Not sent, to stay within Discord's limits: " + counts + ". See "
-            + publicUrls.panel(), SUMMARY_COLOR);
+        return DiscordEmbed.plain("More events", "Not sent: " + counts + ". See " + publicUrls.panel(), SUMMARY_COLOR);
     }
 
-    private @Nullable DiscordEmbed embedFor(WebhookSettings settings, PendingWebhook item) {
+    private @Nullable DiscordEmbed embedFor(WebhookSettings settings, PendingWebhook item, int budget) {
         if (item.event() == WebhookEvent.AUTOMOD) {
-            String title = item.variables().getOrDefault(AUTOMOD_TITLE, "");
-            String description = item.variables().getOrDefault(AUTOMOD_DESCRIPTION, "") + "\n" + publicUrls.panel();
-            return DiscordEmbed.plain(title, description, AUTOMOD_COLOR);
+            return DiscordEmbed.withLink(item.variables().getOrDefault(AUTOMOD_TITLE, ""),
+                item.variables().getOrDefault(AUTOMOD_DESCRIPTION, ""), publicUrls.panel(), AUTOMOD_COLOR, budget);
         }
         WebhookSettings.EmbedTemplate template = templateFor(settings, item.event());
-        return template == null ? null : DiscordEmbed.fromTemplate(template, withLinks(item.event(), item.variables()), ITEM_BUDGET);
+        return template == null ? null
+            : DiscordEmbed.fromTemplate(template, withLinks(item.event(), item.variables()), LINKS, budget);
     }
 
     private static WebhookSettings.@Nullable EmbedTemplate templateFor(WebhookSettings settings, WebhookEvent event) {
@@ -114,7 +108,8 @@ public class DiscordWebhookDelivery {
     }
 
     private Map<String, String> withLinks(WebhookEvent event, Map<String, String> variables) {
-        Map<String, String> linked = new HashMap<>(variables);
+        Map<String, String> linked = new HashMap<>();
+        variables.forEach((name, value) -> linked.put(name, DiscordMarkdown.escape(value)));
         linked.put(PANEL_URL, publicUrls.panel());
         switch (event) {
             case NEW_TICKETS -> linked.put(TICKET_URL, linkOr(variables.get("id"), publicUrls::staffTicket));

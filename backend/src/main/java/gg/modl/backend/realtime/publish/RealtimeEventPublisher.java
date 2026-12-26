@@ -130,7 +130,7 @@ public class RealtimeEventPublisher {
                 envelope.setEventId(eventId);
             }
             payload.accept(envelope);
-            dispatcher.publish(new RealtimeOutboundEvent(serverId, topic, envelope.build()));
+            dispatcher.publish(new RealtimeOutboundEvent(topic, envelope.build()));
         } catch (RuntimeException e) {
             log.warn("Failed to dispatch realtime event topic={} server={}", topic, serverId, e);
         }

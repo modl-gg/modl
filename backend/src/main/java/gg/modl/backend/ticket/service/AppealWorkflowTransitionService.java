@@ -33,6 +33,7 @@ public class AppealWorkflowTransitionService {
     private final TicketNotificationService notificationService;
     private final TicketMessages ticketMessages;
     private final TicketReplyAppender replyAppender;
+    private final TicketPanelInvalidation panelInvalidation;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -68,6 +69,7 @@ public class AppealWorkflowTransitionService {
                 .locked(lifecycleStatus.isTerminal())
                 .build());
             ticketRepository.appendReply(appeal.getId(), statusChangeReply(issuerName, outcome, now), now);
+            panelInvalidation.afterCommit(server, appeal.getId());
             TicketReply staffReply = reply == null ? null
                 : replyAppender.appendToDecidedTicket(appeal.getId(), ticketMessages.staffReply(reply, now), now);
 

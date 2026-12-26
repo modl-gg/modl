@@ -88,7 +88,7 @@ final class LiveModerationProtoMapper {
     }
 
     static LiveModerationSettingsEnvelope toEnvelope(VersionedSettings<LiveModerationSettings> versioned, String rulesRevision,
-                                                     String fingerprint, ModelReadiness models, VoiceReadiness voice) {
+                                                     ModelReadiness models, VoiceReadiness voice) {
         LiveModerationSettings settings = versioned.data();
         LiveModerationSettingsEnvelope.Builder envelope = LiveModerationSettingsEnvelope.newBuilder()
             .setData(gg.modl.proto.modl.v1.LiveModerationSettings.newBuilder()
@@ -102,7 +102,6 @@ final class LiveModerationProtoMapper {
                 .setVoice(toProto(settings.voice())))
             .setMeta(SettingsMetaMapper.toSettingsMeta(versioned))
             .setRulesRevision(rulesRevision)
-            .setCalibrationFingerprint(fingerprint)
             .setScreeningKind(ScreeningKindProtos.toProto(models.screeningKind()))
             .setScreeningAcknowledgementMissing(models.screeningAcknowledgementMissing())
             .setEscalationReady(models.escalationReady())

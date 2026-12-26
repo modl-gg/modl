@@ -34,7 +34,9 @@ public interface TranscriptionJobRepository {
 
     long countUnsettled(TranscriptionLane lane);
 
-    int countClipsRequestedSince(TranscriptionRequester requestedBy, String requestedById, Instant since);
+    int countClipsRequestedAutomatically(String reporterId, Instant since);
+
+    List<Instant> staffClipRequests(String staffId, Instant since, int limit);
 
     long submittedForClip(String clipId);
 

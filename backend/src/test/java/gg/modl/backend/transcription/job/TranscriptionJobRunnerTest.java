@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.longThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -20,10 +20,10 @@ import gg.modl.backend.ai.capability.UsageCeiling;
 import gg.modl.backend.ai.capability.UsageGuard;
 import gg.modl.backend.ai.capability.UsageMetric;
 import gg.modl.backend.ai.capability.UsageRefusal;
+import gg.modl.backend.ai.capability.UsageUnit;
 import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.http.LocalAiServer;
 import gg.modl.backend.ai.model.AiFailureKind;
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.media.MediaStatus;
@@ -34,6 +34,7 @@ import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.ReportTranscriptionMode;
 import gg.modl.backend.settings.service.AIModerationSettingsService;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.transcription.TranscriptionFixtures;
 import gg.modl.backend.transcription.audio.AudioDecodeException;
@@ -57,10 +58,8 @@ import java.io.ByteArrayInputStream;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -90,7 +89,6 @@ class TranscriptionJobRunnerTest {
     private final UsageGuard.Admitted admitted = mock(UsageGuard.Admitted.class);
     private final AiConnectScopes scopes = new AiConnectScopes();
     private final OpusToWav decoder = new OpusToWav();
-    private final List<Runnable> afterCommit = new ArrayList<>();
     private LocalAiServer server;
     private TranscriptionConnection connection;
     private TranscriptionJobRunner runner;
@@ -111,7 +109,7 @@ class TranscriptionJobRunnerTest {
         when(jobs.renew(anyString(), anyInt(), any(), any())).thenReturn(true);
         when(jobs.finish(anyString(), anyInt(), any(), any())).thenReturn(true);
         when(jobs.retryLater(anyString(), anyInt(), anyBoolean(), anyString(), anyLong(), any(), any())).thenReturn(true);
-        when(usage.admit(any(), any(), anyList())).thenReturn(new UsageGuard.Admission(admitted, null, false, null));
+        when(usage.admit(any(), any(), anyLong())).thenReturn(new UsageGuard.Admission(admitted, null, false, null));
         runner = runnerWith(new TranscriptionAudioPreparer(decoder));
     }
 
@@ -121,7 +119,7 @@ class TranscriptionJobRunnerTest {
 
     private TranscriptionJobRunner runnerWith(TranscriptionAudioPreparer preparer, TranscriptionPauseNotice notice) {
         return new TranscriptionJobRunner(clips, storage, settings, usage, TranscriptionFixtures.clients(scopes), preparer, hints, jobs,
-            transcripts, notice, new AutomaticTranscription(moderation, instance), events, new ImmediateUnitOfWork(afterCommit),
+            transcripts, notice, new AutomaticTranscription(moderation, instance), events, new ImmediateUnitOfWork(),
             Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -137,7 +135,7 @@ class TranscriptionJobRunnerTest {
 
         runner.run(job(0, false));
 
-        verify(usage).admit(TranscriptionLane.REPORT, connection.provider(), List.of(TARGET_SPEECH_MS));
+        verify(usage).admit(TranscriptionLane.REPORT, connection.provider(), TARGET_SPEECH_MS);
         verify(admitted).spent(TranscriptionUsage.requestCharge(connection.provider(), TARGET_SPEECH_MS));
         ArgumentCaptor<VoiceTranscript> saved = ArgumentCaptor.forClass(VoiceTranscript.class);
         verify(transcripts).save(saved.capture());
@@ -153,7 +151,6 @@ class TranscriptionJobRunnerTest {
         assertThat(followUp.getValue().trackIndex()).isEqualTo(1);
         assertThat(followUp.getValue().fullTrack()).isFalse();
         verify(admitted).succeeded();
-        afterCommit.forEach(Runnable::run);
         verify(events).publishEvent(new ClipTranscribed("clip", 0, true));
     }
 
@@ -169,7 +166,6 @@ class TranscriptionJobRunnerTest {
         assertThat(settlement.getValue().status()).isEqualTo(TranscriptionJobStatus.FAILED);
         assertThat(settlement.getValue().errorCode()).isEqualTo(TranscriptionJobRunner.ATTEMPTS_EXHAUSTED);
         assertThat(settlement.getValue().provider()).isEqualTo("speaches");
-        afterCommit.forEach(Runnable::run);
         verify(events).publishEvent(new ClipTranscribed("clip", 1, false));
     }
 
@@ -179,10 +175,78 @@ class TranscriptionJobRunnerTest {
 
         runner.run(job(0, false));
 
-        verify(admitted).failed(AiFailureKind.PROVIDER_ERROR);
+        verify(admitted).failed(AiFailureKind.PROVIDER_ERROR, targetCharge());
         verify(admitted, never()).succeeded();
         verify(transcripts, never()).save(any());
-        verify(jobs).retryLater(eq("job"), eq(1), eq(true), eq(AiFailureKind.PROVIDER_ERROR.name()), eq(0L), any(), eq(NOW));
+        verify(jobs).retryLater(eq("job"), eq(1), eq(true), eq(AiFailureKind.PROVIDER_ERROR.name()), eq(0L),
+            eq(NOW.plusSeconds(60)), eq(NOW));
+    }
+
+    @Test
+    void anAnswerThatCannotBeReadIsChargedAndCountsTowardsTheClip() {
+        server.json("/v1/audio/transcriptions", 200, "{\"result\":1}");
+
+        runner.run(job(0, false));
+
+        verify(admitted).failed(AiFailureKind.INVALID_RESPONSE, targetCharge());
+        verify(jobs).retryLater("job", 1, true, AiFailureKind.INVALID_RESPONSE.name(), TARGET_SPEECH_MS, NOW.plusSeconds(60), NOW);
+    }
+
+    @Test
+    void aProviderThatIsAwayOnTheLastAttemptIsWaitedForWithoutUsingIt() throws Exception {
+        TranscriptionConnection away;
+        try (LocalAiServer stopped = LocalAiServer.start()) {
+            away = TranscriptionFixtures.connection("speaches", stopped, null, "whisper", List.of("en"));
+        }
+        when(settings.usable()).thenReturn(Optional.of(away));
+
+        runner.run(job(0, false).toBuilder().attempts(TranscriptionJob.MAX_ATTEMPTS).build());
+
+        verify(jobs).retryLater("job", TranscriptionJob.MAX_ATTEMPTS, false, AiFailureKind.CONNECT.name(), 0, NOW.plusSeconds(60), NOW);
+        verify(jobs, never()).finish(anyString(), anyInt(), any(), any());
+    }
+
+    @Test
+    void aRateLimitedJobWaitsAsLongAsTheProviderAsks() {
+        server.on("/v1/audio/transcriptions", exchange -> {
+            exchange.getResponseHeaders().set("Retry-After", "120");
+            LocalAiServer.respond(exchange, 429, "{\"error\":{\"message\":\"slow down\"}}");
+        });
+
+        runner.run(job(0, false));
+
+        verify(jobs).retryLater("job", 1, false, AiFailureKind.RATE_LIMITED.name(), 0, NOW.plusSeconds(120), NOW);
+    }
+
+    @Test
+    void aSkippedJobAStaffMemberWidenedMeanwhileRunsAgainInFullWithoutBeingAnnounced() {
+        TranscriptionJob widened = job(1, true).toBuilder().requestedBy(TranscriptionRequester.STAFF).requestedById("staff-1").build();
+        when(transcripts.findByClip("clip")).thenReturn(List.of());
+        when(jobs.findById("job")).thenReturn(Optional.of(widened));
+        when(jobs.requeue(anyString(), any(), any(), anyBoolean(), any())).thenReturn(true);
+
+        runner.run(job(1, false));
+
+        verify(jobs).finish(eq("job"), eq(1), any(), eq(NOW));
+        verify(jobs).requeue("job", TranscriptionRequester.STAFF, "staff-1", true, NOW);
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void anAutomaticJobAStaffMemberTookOverIsNotLeftSkippedWhenReportTranscriptionIsOff() {
+        when(moderation.getAIModerationSettings(SERVER)).thenReturn(mode(ReportTranscriptionMode.OFF));
+        when(jobs.findById("job")).thenReturn(Optional.of(job(0, false).toBuilder().requestedBy(TranscriptionRequester.STAFF)
+            .requestedById("staff-1").build()));
+        when(jobs.requeue(anyString(), any(), any(), anyBoolean(), any())).thenReturn(true);
+
+        runner.run(job(0, false));
+
+        verify(jobs).requeue("job", TranscriptionRequester.STAFF, "staff-1", false, NOW);
+        verifyNoInteractions(events, storage);
+    }
+
+    private UsageUnit.AudioSeconds targetCharge() {
+        return TranscriptionUsage.requestCharge(connection.provider(), TARGET_SPEECH_MS);
     }
 
     @Test
@@ -191,7 +255,7 @@ class TranscriptionJobRunnerTest {
 
         assertThat(server.requests()).isEmpty();
         verify(admitted).released();
-        verify(admitted, never()).failed(any());
+        verify(admitted, never()).failed(any(), any());
         verify(jobs).retryLater(eq("job"), eq(1), eq(false), eq(TranscriptionJobRunner.DECODER_BUSY), eq(0L), eq(NOW.plusSeconds(60)),
             eq(NOW));
         verify(jobs, never()).finish(anyString(), anyInt(), any(), any());
@@ -202,7 +266,7 @@ class TranscriptionJobRunnerTest {
         runnerWith(decoderFailing(AiFailureKind.TIMEOUT)).run(job(0, false));
 
         verify(admitted).released();
-        verify(admitted, never()).failed(any());
+        verify(admitted, never()).failed(any(), any());
         verify(pause, never()).paused(any());
         verify(jobs).retryLater(eq("job"), eq(1), eq(true), eq(TranscriptionJobRunner.DECODE_TIMEOUT), eq(0L), any(), eq(NOW));
     }
@@ -212,7 +276,7 @@ class TranscriptionJobRunnerTest {
         runnerWith(decoderFailing(AiFailureKind.INVALID_REQUEST)).run(job(0, false));
 
         verify(admitted).released();
-        verify(admitted, never()).failed(any());
+        verify(admitted, never()).failed(any(), any());
         ArgumentCaptor<Settlement> settlement = ArgumentCaptor.forClass(Settlement.class);
         verify(jobs).finish(eq("job"), eq(1), settlement.capture(), eq(NOW));
         assertThat(settlement.getValue().status()).isEqualTo(TranscriptionJobStatus.FAILED);
@@ -232,7 +296,7 @@ class TranscriptionJobRunnerTest {
 
         runner.run(job(0, false));
 
-        verify(admitted).failed(AiFailureKind.AUTH);
+        verify(admitted).failed(AiFailureKind.AUTH, targetCharge());
         verify(pause).paused(TranscriptionPauseNotice.CONFIGURATION);
         verify(jobs).retryLater(eq("job"), eq(1), eq(false), eq(AiFailureKind.AUTH.name()), eq(0L), any(), eq(NOW));
     }
@@ -244,8 +308,8 @@ class TranscriptionJobRunnerTest {
         TranscriptionJobRunner announcing = runnerWith(new TranscriptionAudioPreparer(decoder), notice);
         UsageGuard.Admission granted = new UsageGuard.Admission(admitted, null, false, null);
         UsageGuard.Admission paused = new UsageGuard.Admission(null, AiFailureKind.BUSY, true, null);
-        when(usage.admit(any(), any(), anyList())).thenReturn(granted, paused, granted, granted);
-        when(admitted.failed(AiFailureKind.AUTH)).thenReturn(true);
+        when(usage.admit(any(), any(), anyLong())).thenReturn(granted, paused, granted, granted);
+        when(admitted.failed(AiFailureKind.AUTH, targetCharge())).thenReturn(true);
         server.json("/v1/audio/transcriptions", 401, "{\"error\":{\"message\":\"bad key\"}}");
 
         announcing.run(job(0, false));
@@ -272,7 +336,6 @@ class TranscriptionJobRunnerTest {
         verifyNoInteractions(storage, usage);
         assertThat(server.requests()).isEmpty();
         assertSkippedWhileOff();
-        afterCommit.forEach(Runnable::run);
         verify(events).publishEvent(new ClipTranscribed("clip", 0, false));
     }
 
@@ -282,7 +345,7 @@ class TranscriptionJobRunnerTest {
 
         runner.run(job(0, false));
 
-        verify(usage).admit(any(), any(), anyList());
+        verify(usage).admit(any(), any(), anyLong());
         verify(admitted).released();
         assertThat(server.requests()).isEmpty();
         assertSkippedWhileOff();
@@ -315,7 +378,7 @@ class TranscriptionJobRunnerTest {
     @Test
     void anExhaustedBudgetPausesTheJobUntilItResetsAndSendsNothing() {
         UsageRefusal budget = new UsageRefusal(UsageCeiling.perHour(UsageMetric.AUDIO_SECONDS, 60), NOW.plusSeconds(600));
-        when(usage.admit(any(), any(), anyList())).thenReturn(new UsageGuard.Admission(null, AiFailureKind.HOURLY_BUDGET, false, budget));
+        when(usage.admit(any(), any(), anyLong())).thenReturn(new UsageGuard.Admission(null, AiFailureKind.HOURLY_BUDGET, false, budget));
 
         runner.run(job(0, false));
 
@@ -326,12 +389,12 @@ class TranscriptionJobRunnerTest {
 
     @Test
     void aTrackLongerThanTheWholeLimitIsSkippedInsteadOfWaitingForever() {
-        when(usage.exceedsLimits(TranscriptionLane.REPORT, connection.provider(), List.of(TARGET_SPEECH_MS))).thenReturn(true);
+        when(usage.exceedsLimits(TranscriptionLane.REPORT, connection.provider(), TARGET_SPEECH_MS)).thenReturn(true);
 
         runner.run(job(0, false));
 
         assertThat(server.requests()).isEmpty();
-        verify(usage, never()).admit(any(), any(), anyList());
+        verify(usage, never()).admit(any(), any(), anyLong());
         ArgumentCaptor<Settlement> settlement = ArgumentCaptor.forClass(Settlement.class);
         verify(jobs).finish(eq("job"), eq(1), settlement.capture(), eq(NOW));
         assertThat(settlement.getValue().status()).isEqualTo(TranscriptionJobStatus.SKIPPED);
@@ -350,7 +413,7 @@ class TranscriptionJobRunnerTest {
         verify(jobs, never()).enqueue(any());
         verify(transcripts, never()).save(any());
         verify(admitted, never()).succeeded();
-        assertThat(afterCommit).isEmpty();
+        verifyNoInteractions(events);
     }
 
     @Test
@@ -385,10 +448,7 @@ class TranscriptionJobRunnerTest {
 
         runner.run(job(1, false));
 
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<Long>> charged = ArgumentCaptor.forClass(List.class);
-        verify(usage).admit(eq(TranscriptionLane.REPORT), any(), charged.capture());
-        assertThat(charged.getValue().stream().mapToLong(Long::longValue).sum()).isPositive().isLessThanOrEqualTo(TARGET_SPEECH_MS);
+        verify(usage).admit(eq(TranscriptionLane.REPORT), any(), longThat(sentMs -> sentMs > 0 && sentMs <= TARGET_SPEECH_MS));
         verify(jobs, never()).enqueue(any());
     }
 
@@ -400,7 +460,7 @@ class TranscriptionJobRunnerTest {
         runner.run(job(1, false));
 
         assertThat(server.requests()).isEmpty();
-        verify(usage, never()).admit(any(), any(), anyList());
+        verify(usage, never()).admit(any(), any(), anyLong());
         ArgumentCaptor<Settlement> settlement = ArgumentCaptor.forClass(Settlement.class);
         verify(jobs).finish(eq("job"), eq(1), settlement.capture(), eq(NOW));
         assertThat(settlement.getValue().status()).isEqualTo(TranscriptionJobStatus.SKIPPED);
@@ -460,32 +520,5 @@ class TranscriptionJobRunnerTest {
             .voicePlugin(VoicePluginName.SIMPLE_VOICE_CHAT)
             .createdAt(NOW)
             .build();
-    }
-
-    private record ImmediateUnitOfWork(List<Runnable> committed) implements UnitOfWork {
-        @Override
-        public <T> T write(Supplier<T> unit) {
-            return unit.get();
-        }
-
-        @Override
-        public void write(Runnable unit) {
-            unit.run();
-        }
-
-        @Override
-        public <T> T read(Supplier<T> unit) {
-            return unit.get();
-        }
-
-        @Override
-        public <T> T report(Supplier<T> unit) {
-            return unit.get();
-        }
-
-        @Override
-        public void afterCommit(Runnable effect) {
-            committed.add(effect);
-        }
     }
 }

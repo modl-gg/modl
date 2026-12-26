@@ -35,7 +35,7 @@ class DatabaseConnectionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"db.example.com/other", "db?allowLoadLocalInfile=true", "user@db", "db:3306", "-db", ""})
+    @ValueSource(strings = {"db.example.com/other", "db?allowLoadLocalInfile=true", "user@db", "db:3306", "db;x=y", ""})
     void aHostThatCouldChangeTheUrlIsRefused(String host) {
         assertThatThrownBy(() -> new DatabaseConnection(DatabaseDialect.MYSQL, host, 3306, "modl", false, "modl", "secret"))
             .isInstanceOf(IllegalArgumentException.class);
@@ -57,6 +57,13 @@ class DatabaseConnectionTest {
         assertThatThrownBy(() -> new DatabaseConnection(DatabaseDialect.MYSQL, "db", 3306, "modl", false, "modl", "a\nb"))
             .isInstanceOf(IllegalArgumentException.class);
         assertThat(new DatabaseConnection(DatabaseDialect.MYSQL, "db", 3306, "modl", false, "modl", "").password()).isNull();
+    }
+
+    @Test
+    void aPasswordKeepsItsSpaces() {
+        DatabaseConnection connection = new DatabaseConnection(DatabaseDialect.MYSQL, "db", 3306, "modl", false, "modl", "secret ");
+
+        assertThat(connection.properties(BASE).password()).isEqualTo("secret ");
     }
 
     @Test

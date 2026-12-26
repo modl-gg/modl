@@ -48,10 +48,16 @@ public class NetworkVoiceRoster implements PlayerPlacements {
     }
 
     synchronized void acceptPlacements(NetworkSession core, HostedPlayersEvent event, List<String> unplacedUuids) {
+        if (core.hearsItsOwnPlayers()) {
+            return;
+        }
         dirty |= placements.apply(core, event, unplacedUuids);
     }
 
     synchronized void coreJoined(NetworkSession core) {
+        if (core.hearsItsOwnPlayers()) {
+            return;
+        }
         dirty |= rosters.coreJoined(core.instanceId(), core.coreIdentity(), core.connectionId());
         dirty |= placements.coreJoined(core);
     }
@@ -63,6 +69,11 @@ public class NetworkVoiceRoster implements PlayerPlacements {
     @Override
     public synchronized boolean placedOn(String playerUuid, String serverName) {
         return placements.serverOf(playerUuid).filter(PlayerPlacementIndex.normalized(serverName)::equals).isPresent();
+    }
+
+    @Override
+    public synchronized boolean recentlyPlacedOn(String playerUuid, String serverName) {
+        return placedOn(playerUuid, serverName) || placements.recentlyOn(playerUuid, serverName);
     }
 
     synchronized void coreClosed(String coreConnectionId) {
@@ -105,7 +116,7 @@ public class NetworkVoiceRoster implements PlayerPlacements {
 
     private boolean settled() {
         List<NetworkSession> voiceCores = registry.cores().stream()
-            .filter(core -> core.subscribedTo(Topic.TOPIC_NETWORK_VOICE))
+            .filter(core -> core.subscribedTo(Topic.TOPIC_NETWORK_VOICE) && !core.hearsItsOwnPlayers())
             .toList();
         if (voiceCores.isEmpty() && !placements.hasSources()) {
             return published;

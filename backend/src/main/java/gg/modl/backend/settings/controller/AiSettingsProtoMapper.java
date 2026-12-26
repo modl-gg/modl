@@ -99,9 +99,6 @@ public final class AiSettingsProtoMapper {
         if (result.outputMode() != null) {
             response.setOutputMode(outputMode(result.outputMode()));
         }
-        if (result.upstreamStatus() != null) {
-            response.setUpstreamStatus(result.upstreamStatus());
-        }
         return response.build();
     }
 

@@ -43,8 +43,11 @@ import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.StatWipePushEvent;
 import gg.modl.proto.modl.v1.SyncPendingStatWipe;
 import gg.modl.proto.modl.v1.Topic;
+import gg.modl.proto.modl.v1.VoiceBufferAnswer;
+import gg.modl.proto.modl.v1.VoiceBufferQuery;
 import gg.modl.proto.modl.v1.VoiceBufferRank;
 import gg.modl.proto.modl.v1.VoiceBufferRankRequest;
+import gg.modl.proto.modl.v1.VoiceBufferStatus;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceCaptureRequest;
@@ -79,6 +82,7 @@ class NetworkHubTest {
     private final NetworkSessionRegistry registry = new NetworkSessionRegistry();
     private final StatWipeDeliveries statWipeDeliveries = new StatWipeDeliveries(clock);
     private final CaptureRequests captures = new CaptureRequests(clock);
+    private HostedPlayerIndex hostedPlayers;
     private NetworkWatchLists watchLists;
     private NetworkHub hub;
 
@@ -272,7 +276,7 @@ class NetworkHubTest {
 
         when(serverKeys.findById("gone-key")).thenReturn(Optional.empty());
         assertThat(hub.admit(socket(), unauthenticated(), principal(ServerRole.SERVER_ROLE_MEMBER,
-            new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "gone-key", "gone"), "gone-instance", "gone")))
+            MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "gone-key", "gone"), "gone-instance", "gone")))
             .isEqualTo(NetworkHub.Admission.KEY_REVOKED);
         assertThat(registry.sessions()).extracting(LiveNetworkSession::instanceId).doesNotContain("gone-instance");
     }
@@ -445,7 +449,7 @@ class NetworkHubTest {
     void aSecondServerWithTheSameNameReplacesTheFirstAndCapturesReachTheNewest() {
         RealtimeConnectionState core = core("proxy-instance");
         RealtimeConnectionState first = member("lobby-key", "lobby");
-        RealtimeConnectionState second = member(new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"),
+        RealtimeConnectionState second = member(MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"),
             "copied-instance", "lobby");
         RealtimeConnectionState fullCredential = member(MinecraftCredential.instanceKey(), "full-instance", "LOBBY");
 
@@ -477,7 +481,7 @@ class NetworkHubTest {
     void aMemberThatIsAdmittedButNotYetGreetedReceivesNothing() {
         RealtimeConnectionState core = core("proxy-instance");
         RealtimePrincipal principal = principal(ServerRole.SERVER_ROLE_MEMBER,
-            new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"), "lobby-instance", "lobby");
+            MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"), "lobby-instance", "lobby");
         RealtimeConnectionState waiting = admitted(principal);
 
         hub.accept(core, moderation("e1", 1));
@@ -559,13 +563,17 @@ class NetworkHubTest {
 
     @Test
     void hostedPlayersAreAppliedOnlyWhileTheCoreIsRegistered() {
+        ClosingOnLookup closing = new ClosingOnLookup();
+        hub = hubOver(closing);
         RealtimeConnectionState core = core("proxy-instance");
-        List<String> applied = new ArrayList<>();
-        assertThat(registry.whileRegistered(core.getConnectionId(), () -> applied.add("before"))).contains(true);
-        hub.onClosed(new RealtimeConnectionClosedEvent(core));
-        assertThat(registry.whileRegistered(core.getConnectionId(), () -> applied.add("after"))).isEmpty();
+        List<String> candidates = List.of(core.getConnectionId());
+        hub.accept(core, hosted(STAFF));
+        assertThat(hostedPlayers.coreHosting(STAFF, candidates)).contains(core.getConnectionId());
 
-        assertThat(applied).containsExactly("before");
+        closing.closeOnNextLookup(() -> hub.onClosed(new RealtimeConnectionClosedEvent(core)));
+        hub.accept(core, hosted(STAFF));
+
+        assertThat(hostedPlayers.coreHosting(STAFF, candidates)).isEmpty();
     }
 
     @Test
@@ -613,10 +621,10 @@ class NetworkHubTest {
         RealtimeConnectionState member = member("lobby-key", "lobby");
         outbound.sent.clear();
 
-        for (int push = 0; push < NetworkLimits.STAT_WIPE_PUSHES_PER_SECOND + 3; push++) {
+        for (int push = 0; push < NetworkLimits.STAT_WIPE_PUSH_BURST + 3; push++) {
             hub.accept(core, statWipes(1));
         }
-        assertThat(outbound.to(member.getConnectionId())).hasSize(NetworkLimits.STAT_WIPE_PUSHES_PER_SECOND);
+        assertThat(outbound.to(member.getConnectionId())).hasSize(NetworkLimits.STAT_WIPE_PUSH_BURST);
 
         outbound.sent.clear();
         clock.advance(Duration.ofSeconds(1));
@@ -625,6 +633,172 @@ class NetworkHubTest {
 
         hub.accept(core, statWipes(100));
         assertThat(only(member, PayloadCase.STAT_WIPE_PUSH).getStatWipePush().getStatWipesCount()).isEqualTo(100);
+    }
+
+    @Test
+    void twentyLoginsWithADueWipeInOneSecondAllReachTheMembers() {
+        RealtimeConnectionState core = core("proxy-instance");
+        RealtimeConnectionState member = member("lobby-key", "lobby");
+        outbound.sent.clear();
+
+        for (int login = 0; login < 20; login++) {
+            hub.accept(core, statWipes(1));
+        }
+
+        assertThat(sentTo(member)).hasSize(20).containsOnly(PayloadCase.STAT_WIPE_PUSH);
+    }
+
+    @Test
+    void aServerThatClosedBeforeItsAdmissionIsNotKept() {
+        WebSocketSession closed = mock(WebSocketSession.class);
+        RealtimeConnectionState state = unauthenticated();
+
+        assertThat(hub.admit(closed, state, principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(),
+            "proxy-instance", "Proxy"))).isEqualTo(NetworkHub.Admission.CLOSED);
+
+        assertThat(registry.get(state.getConnectionId())).isEmpty();
+        assertThat(outbound.sent).isEmpty();
+    }
+
+    @Test
+    void aClosedServerDoesNotReplaceTheConnectedOneWithItsName() {
+        RealtimeConnectionState member = member("lobby-key", "lobby");
+
+        assertThat(hub.admit(mock(WebSocketSession.class), unauthenticated(), principal(ServerRole.SERVER_ROLE_MEMBER,
+            MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"), "copied-instance", "lobby")))
+            .isEqualTo(NetworkHub.Admission.CLOSED);
+
+        assertThat(outbound.ended).isEmpty();
+        assertThat(registry.get(member.getConnectionId())).isPresent();
+    }
+
+    @Test
+    void withTwoProxiesAProxyCommandReachesNeither() {
+        RealtimeConnectionState first = core("proxy-a", "Proxy-A");
+        RealtimeConnectionState second = core("proxy-b", "Proxy-B");
+        when(serverKeys.findById("lobby-key")).thenReturn(Optional.of(key(true)));
+        RealtimeConnectionState member = member("lobby-key", "lobby");
+
+        hub.accept(member, proxyCommand("p1"));
+
+        assertThat(only(member, PayloadCase.MEMBER_ACTION_RESULT).getMemberActionResult().getStatus())
+            .isEqualTo(MemberActionStatus.MEMBER_ACTION_STATUS_NO_CORE);
+        assertThat(sentTo(first)).doesNotContain(PayloadCase.MEMBER_ACTION);
+        assertThat(sentTo(second)).doesNotContain(PayloadCase.MEMBER_ACTION);
+    }
+
+    @Test
+    void aReplayCaptureThatCannotBeSentIsAnsweredAtOnceAndOnlyOnce() {
+        RealtimeConnectionState core = core("proxy-instance");
+        RealtimeConnectionState member = member("lobby-key", "lobby");
+        outbound.sent.clear();
+        outbound.refuse(member.getConnectionId());
+
+        hub.accept(core, capture("c1", "lobby"));
+        hub.accept(core, capture("c1", "lobby"));
+        hub.onClosed(new RealtimeConnectionClosedEvent(member));
+
+        assertThat(outbound.to(core.getConnectionId())).extracting(answer -> answer.getReplayCaptureResult().getOutcome())
+            .containsExactly(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_MEMBER_DISCONNECTED,
+                ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_MEMBER_DISCONNECTED);
+    }
+
+    @Test
+    void aVoiceCaptureThatCannotBeSentIsAnsweredAtOnceAndOnlyOnce() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState member = voiceMember("lobby-key", "lobby");
+        outbound.sent.clear();
+        outbound.refuse(member.getConnectionId());
+
+        hub.accept(core, voiceCapture("v1", "lobby"));
+        hub.accept(core, voiceCapture("v1", "lobby"));
+        hub.onClosed(new RealtimeConnectionClosedEvent(member));
+
+        assertThat(outbound.to(core.getConnectionId())).extracting(answer -> answer.getVoiceCaptureResult().getOutcome())
+            .containsExactly(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED,
+                VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED);
+    }
+
+    @Test
+    void aBackendVoiceCaptureThatCannotBeSentIsNotPromisedAndHoldsNoSlot() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState member = voiceMember("lobby-key", "lobby");
+        hub.accept(core, placements(placement(TARGET, "lobby")));
+        BackendVoiceCapture capture = new BackendVoiceCapture(TARGET, "ticket-9", clock.instant(), false);
+        outbound.refuse(member.getConnectionId());
+
+        for (int request = 0; request < NetworkLimits.PENDING_CAPTURES_PER_CORE; request++) {
+            assertThat(hub.requestBackendVoiceCapture(capture)).isEmpty();
+        }
+
+        outbound.refused.clear();
+        assertThat(hub.requestBackendVoiceCapture(capture)).isPresent();
+    }
+
+    @Test
+    void aMemberActionThatCannotBeSentIsAnsweredAtOnceAndOnlyOnce() {
+        RealtimeConnectionState core = core("proxy-instance");
+        RealtimeConnectionState member = member("lobby-key", "lobby");
+        outbound.sent.clear();
+        outbound.refuse(core.getConnectionId());
+
+        hub.accept(member, envelope(action(MemberActionKind.MEMBER_ACTION_KIND_TOGGLE_VANISH, "r1")));
+        hub.accept(member, envelope(action(MemberActionKind.MEMBER_ACTION_KIND_TOGGLE_VANISH, "r1")));
+        hub.onClosed(new RealtimeConnectionClosedEvent(core));
+
+        assertThat(outbound.to(member.getConnectionId())).extracting(answer -> answer.getMemberActionResult().getStatus())
+            .containsExactly(MemberActionStatus.MEMBER_ACTION_STATUS_NO_CORE, MemberActionStatus.MEMBER_ACTION_STATUS_NO_CORE);
+    }
+
+    @Test
+    void aVoiceQueryThatCannotBeSentIsAnsweredAtOnceAndOnlyOnce() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState member = voiceMember("lobby-key", "lobby");
+        outbound.sent.clear();
+        outbound.refuse(member.getConnectionId());
+
+        hub.accept(core, voiceOffer("o1", "lobby"));
+        hub.accept(core, voiceBufferQuery("b1", "lobby"));
+        hub.onClosed(new RealtimeConnectionClosedEvent(member));
+
+        assertThat(only(core, PayloadCase.VOICE_OFFER_ANSWER).getVoiceOfferAnswer())
+            .isEqualTo(VoiceOfferAnswer.newBuilder().setRequestId("o1").setHeard(false).build());
+        assertThat(only(core, PayloadCase.VOICE_BUFFER_ANSWER).getVoiceBufferAnswer())
+            .isEqualTo(VoiceBufferAnswer.newBuilder().setRequestId("b1")
+                .setStatus(VoiceBufferStatus.VOICE_BUFFER_STATUS_NOT_BUFFERED).build());
+    }
+
+    @Test
+    void aStandaloneServerConnectedFirstDoesNotHoldBackTheVoiceMutesOfTheNetwork() {
+        standaloneCore("paper-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.publishVoiceRosters();
+        assertThat(sentTo(lobby)).doesNotContain(PayloadCase.VOICE_MUTE_ROSTER);
+
+        assertANewAndALiftedMuteReach(lobby, voiceCore("proxy-instance"));
+    }
+
+    @Test
+    void aStandaloneServerConnectedLastDoesNotHoldBackTheVoiceMutesOfTheNetwork() {
+        RealtimeConnectionState proxy = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        RealtimeConnectionState paper = standaloneCore("paper-instance");
+        hub.accept(paper, hosted(STAFF));
+
+        assertANewAndALiftedMuteReach(lobby, proxy);
+    }
+
+    private void assertANewAndALiftedMuteReach(RealtimeConnectionState lobby, RealtimeConnectionState proxy) {
+        hub.accept(proxy, placements(placement(TARGET, "lobby")));
+        hub.accept(proxy, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET)));
+        hub.publishVoiceRosters();
+        assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList())
+            .extracting(VoiceMuteEntry::getMinecraftUuid).containsExactly(TARGET);
+        outbound.sent.clear();
+
+        hub.accept(proxy, voiceRoster("e1", 2, 0, 1));
+        hub.publishVoiceRosters();
+        assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList()).isEmpty();
     }
 
     @Test
@@ -653,7 +827,7 @@ class NetworkHubTest {
         RealtimeConnectionState core = join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "paper", "Paper"),
             Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS);
         RealtimeConnectionState member = join(principal(ServerRole.SERVER_ROLE_MEMBER,
-                new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"), "lobby-instance", "lobby"),
+                MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"), "lobby-instance", "lobby"),
             Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS);
         RealtimeConnectionState older = core("old-plugin");
 
@@ -785,7 +959,7 @@ class NetworkHubTest {
     }
 
     private RealtimeConnectionState member(String keyId, String name) {
-        return member(new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, keyId, name), name + "-instance", name);
+        return member(MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, keyId, name), name + "-instance", name);
     }
 
     private RealtimeConnectionState member(MinecraftCredential credential, String instanceId, String name) {
@@ -884,11 +1058,11 @@ class NetworkHubTest {
     }
 
     private NetworkHub hubOver(NetworkSessionRegistry sessions, CaptureRequests captureRequests, FeatureSettingsSource featureSettings) {
-        HostedPlayerIndex hostedPlayers = new HostedPlayerIndex();
+        hostedPlayers = new HostedPlayerIndex();
         NetworkVoiceRoster voiceRoster = new NetworkVoiceRoster(sessions, outbound, clock);
         watchLists = new NetworkWatchLists(sessions, outbound, voiceRoster, hostedPlayers);
-        return new NetworkHub(sessions, outbound, new ModerationStateCache(clock), hostedPlayers, new PendingMemberActions(clock),
-            captureRequests, statWipeDeliveries, serverKeys, featureSettings, voiceRoster, watchLists, clock);
+        return new NetworkHub(sessions, outbound, new ModerationStateCache(clock), hostedPlayers, captureRequests,
+            statWipeDeliveries, serverKeys, featureSettings, voiceRoster, watchLists, clock);
     }
 
     private static final class ClosingOnLookup extends NetworkSessionRegistry {
@@ -1659,6 +1833,11 @@ class NetworkHubTest {
             .setTargetUuid(TARGET).setReporterUuid(STAFF).setExpectedServer(server)).build();
     }
 
+    private static RealtimeEnvelope voiceBufferQuery(String requestId, String server) {
+        return RealtimeEnvelope.newBuilder().setVoiceBufferQuery(VoiceBufferQuery.newBuilder().setRequestId(requestId)
+            .setTargetUuid(TARGET).setExpectedServer(server)).build();
+    }
+
     private static RealtimeEnvelope voiceOfferAnswer(String requestId, boolean heard) {
         return RealtimeEnvelope.newBuilder().setVoiceOfferAnswer(VoiceOfferAnswer.newBuilder().setRequestId(requestId)
             .setHeard(heard)).build();
@@ -1685,7 +1864,7 @@ class NetworkHubTest {
     private RealtimeConnectionState voiceMember(String keyId, String name) {
         when(serverKeys.findById(keyId)).thenReturn(Optional.of(new ServerKey(keyId, name, ServerKeyScope.BEHIND_PROXY, false,
             "l".repeat(64), "abcdefgh", null, Instant.EPOCH, null)));
-        return join(principal(ServerRole.SERVER_ROLE_MEMBER, new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, keyId, name),
+        return join(principal(ServerRole.SERVER_ROLE_MEMBER, MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, keyId, name),
             name + "-instance", name), Topic.TOPIC_NETWORK_MODERATION, Topic.TOPIC_NETWORK_VOICE);
     }
 
@@ -1693,7 +1872,7 @@ class NetworkHubTest {
         String keyId = name + "-key";
         when(serverKeys.findById(keyId)).thenReturn(Optional.of(new ServerKey(keyId, name, ServerKeyScope.BEHIND_PROXY, false,
             "l".repeat(64), "abcdefgh", null, Instant.EPOCH, null)));
-        return settingsServer(ServerRole.SERVER_ROLE_MEMBER, new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, keyId, name), name);
+        return settingsServer(ServerRole.SERVER_ROLE_MEMBER, MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, keyId, name), name);
     }
 
     private RealtimeConnectionState settingsServer(ServerRole role, MinecraftCredential credential, String name) {

@@ -16,11 +16,19 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class StoredMediaLinks {
-    private static final Pattern ABSOLUTE_LINK = Pattern.compile("https?://[^\\s<>()\\[\\]{}\"'`|\\\\]+",
-        Pattern.CASE_INSENSITIVE);
+    private static final String LINK_CHARACTERS = "[^\\s<>()\\[\\]{}\"'`|\\\\]+";
+    private static final Pattern ABSOLUTE_LINK = Pattern.compile("https?://" + LINK_CHARACTERS, Pattern.CASE_INSENSITIVE);
+    private static final Pattern ABSOLUTE_OR_STORAGE_LINK = Pattern.compile(
+        "(?:https?://|" + Pattern.quote(StoredObjectRoute.PREFIX) + ")" + LINK_CHARACTERS, Pattern.CASE_INSENSITIVE);
     private static final String TRAILING_PUNCTUATION = ".,;:!?*_~";
 
     private final ObjectStorage objectStorage;
+
+    public static List<String> linksIn(String text) {
+        return ABSOLUTE_OR_STORAGE_LINK.matcher(text).results()
+            .map(link -> withoutTrailingPunctuation(link.group()))
+            .toList();
+    }
 
     public String current(String url) {
         if (url.isBlank()) {

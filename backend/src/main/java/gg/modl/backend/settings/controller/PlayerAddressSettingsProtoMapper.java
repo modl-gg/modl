@@ -26,8 +26,6 @@ final class PlayerAddressSettingsProtoMapper {
             .setMaxSharedAccountLimit(PlayerAddressSettings.MAX_SHARED_ACCOUNT_LIMIT)
             .setForwardingNotice(toNotice(view.notice()));
         Arrays.stream(IpLookupProvider.values()).map(IpLookupProvider::id).forEach(response::addProviders);
-        Arrays.stream(IpLookupProvider.values()).filter(provider -> !provider.needsKey())
-            .map(IpLookupProvider::id).forEach(response::addKeylessProviders);
         view.providersWithKeys().stream().map(IpLookupProvider::id).forEach(response::addProvidersWithKeys);
         if (view.provider() != null) {
             response.setProvider(view.provider().id());

@@ -2,7 +2,6 @@ package gg.modl.backend.staff.data;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import lombok.AllArgsConstructor;
@@ -45,12 +44,13 @@ public class Staff {
     private @Nullable String assignedMinecraftUsername;
 
     @Builder.Default
+    private boolean minecraftLinkConfirmed = false;
+
+    @Builder.Default
     private String language = "en";
 
     @Builder.Default
     private String dateFormat = DEFAULT_DATE_FORMAT;
-
-    private @Nullable TicketSubscriptionSettings ticketSubscriptionSettings;
 
     private @Nullable String twoFactorTokenHash;
 
@@ -76,38 +76,5 @@ public class Staff {
             throw new IllegalStateException("The configured owner without a staff record has no staff id");
         }
         return id;
-    }
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class TicketSubscriptionSettings {
-        @Builder.Default
-        private boolean enabled = true;
-        private @Nullable String frequency;
-        private @Nullable NotificationSettings emailNotifications;
-        private @Nullable NotificationSettings pushNotifications;
-    }
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class NotificationSettings {
-        @Builder.Default
-        private boolean enabled = false;
-        @Builder.Default
-        private boolean newTickets = false;
-        @Builder.Default
-        private boolean ticketReplies = false;
-        @Builder.Default
-        private boolean ticketStatusChanges = false;
-        @Builder.Default
-        private boolean ticketAssignments = false;
-        @Builder.Default
-        private List<String> subscribedTypes = new ArrayList<>();
     }
 }

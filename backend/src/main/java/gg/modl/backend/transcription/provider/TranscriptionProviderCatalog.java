@@ -32,7 +32,7 @@ public class TranscriptionProviderCatalog implements CapabilityCatalog<Transcrip
                 1800, 10), true),
         cloud("mistral", "Mistral", TranscriptionProtocol.OPENAI_TRANSCRIPTIONS, "https://api.mistral.ai/v1",
             "https://console.mistral.ai/api-keys", new TranscriptionCapabilities(true, false, false, true),
-            TranscriptionResponseShape.JSON_TEXT, TranscriptionHintSupport.NONE, CLOUD_UPLOAD, true),
+            TranscriptionResponseShape.JSON_SEGMENTS, TranscriptionHintSupport.NONE, CLOUD_UPLOAD, true),
         cloud("deepgram", "Deepgram", TranscriptionProtocol.DEEPGRAM_LISTEN, "https://api.deepgram.com/v1",
             "https://console.deepgram.com/", SEGMENTS_ONLY, TranscriptionResponseShape.DEEPGRAM_UTTERANCES,
             TranscriptionHintSupport.KEYTERM, new TranscriptionLimitsOfProvider(100 * TranscriptionLimitsOfProvider.MEGABYTE, 3600, 1),

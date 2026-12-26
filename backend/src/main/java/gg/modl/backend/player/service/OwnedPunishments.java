@@ -16,6 +16,11 @@ final class OwnedPunishments {
         return repository.findById(punishmentId).filter(found -> found.playerMinecraftUuid().equals(owner));
     }
 
+    static PunishmentRecord requireById(PunishmentRepository repository, String punishmentId) {
+        return repository.findById(punishmentId)
+            .orElseThrow(() -> new ResourceNotFoundException("Punishment not found"));
+    }
+
     static PunishmentRecord require(PunishmentRepository repository, UUID playerUuid, String punishmentId) {
         return find(repository, playerUuid.toString(), punishmentId)
             .orElseThrow(() -> new ResourceNotFoundException("Punishment not found"));

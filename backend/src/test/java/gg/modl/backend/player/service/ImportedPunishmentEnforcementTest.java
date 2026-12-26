@@ -22,6 +22,7 @@ import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import java.time.Clock;
 import java.time.Duration;
@@ -42,7 +43,7 @@ class ImportedPunishmentEnforcementTest {
     private static final String OFFLINE = "66666666-7777-8888-9999-000000000000";
 
     private final Server server = TestServers.server("server", "admin@example.com");
-    private final DirectUnitOfWork unitOfWork = new DirectUnitOfWork();
+    private final ImmediateUnitOfWork unitOfWork = new ImmediateUnitOfWork();
     private final PlayerRepository players = mock(PlayerRepository.class);
     private final PunishmentRepository punishments = mock(PunishmentRepository.class);
     private final PunishmentRealtimePublisher realtime = mock(PunishmentRealtimePublisher.class);

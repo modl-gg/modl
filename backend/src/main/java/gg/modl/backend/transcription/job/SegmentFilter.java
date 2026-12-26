@@ -1,9 +1,9 @@
 package gg.modl.backend.transcription.job;
 
+import gg.modl.backend.content.CappedText;
 import gg.modl.backend.transcription.protocol.TranscriptSegments.Segment;
 import gg.modl.backend.transcription.provider.TranscriptionCapabilities;
 import gg.modl.backend.transcription.transcript.TranscriptLine;
-import gg.modl.voice.format.TimeSpan;
 import gg.modl.voice.format.VoiceLimits;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,7 +20,6 @@ public final class SegmentFilter {
     static final double LOW_CONFIDENCE = 0.5;
     static final double DROP_HINT_SHARE = 0.8;
     static final double MOSTLY_HINT_SHARE = 0.5;
-    static final long OUTSIDE_SPEECH_TOLERANCE_MS = 1_000;
     public static final int MAX_LINES = 1_024;
     static final List<String> ARTIFACTS = List.of(
         "thanks for watching",
@@ -45,7 +44,6 @@ public final class SegmentFilter {
     }
 
     public record Context(
-        List<TimeSpan> speechSpans,
         long speechMs,
         Set<String> hintTokens,
         List<String> expectedLanguages,
@@ -53,7 +51,6 @@ public final class SegmentFilter {
         TranscriptionCapabilities capabilities
     ) {
         public Context {
-            speechSpans = List.copyOf(speechSpans);
             hintTokens = Set.copyOf(hintTokens);
             expectedLanguages = List.copyOf(expectedLanguages);
         }
@@ -73,11 +70,11 @@ public final class SegmentFilter {
             if (remaining <= 0 || lines.size() == MAX_LINES) {
                 break;
             }
-            String kept = text.length() > remaining ? text.substring(0, (int) remaining).strip() : text;
+            String kept = CappedText.of(text, Math.toIntExact(Math.min(remaining, Integer.MAX_VALUE))).strip();
             if (kept.isEmpty()) {
                 break;
             }
-            used += kept.length();
+            used += kept.codePointCount(0, kept.length());
             double hintShare = HintTokens.share(kept, context.hintTokens());
             lines.add(new TranscriptLine(lines.size(), segment.startMs(), Math.max(segment.startMs(), segment.endMs()), kept,
                 segment.noSpeechProb(), lowConfidence(segment, context.capabilities()), hintShare > MOSTLY_HINT_SHARE));
@@ -93,9 +90,6 @@ public final class SegmentFilter {
         if (artifact(text)) {
             return true;
         }
-        if (context.capabilities().segmentTimestamps() && outsideSpeech(segment, context.speechSpans())) {
-            return true;
-        }
         if (HintTokens.share(text, context.hintTokens()) >= DROP_HINT_SHARE) {
             return true;
         }
@@ -105,13 +99,6 @@ public final class SegmentFilter {
     static boolean artifact(String text) {
         String normalized = HintTokens.normalized(text);
         return ARTIFACTS.contains(normalized) || ARTIFACT_PREFIXES.stream().anyMatch(normalized::startsWith);
-    }
-
-    static boolean outsideSpeech(Segment segment, List<TimeSpan> spans) {
-        long start = segment.startMs();
-        long end = Math.max(start, segment.endMs());
-        return spans.stream().noneMatch(span -> span.startMs() - OUTSIDE_SPEECH_TOLERANCE_MS <= end
-            && span.endMs() + OUTSIDE_SPEECH_TOLERANCE_MS >= start);
     }
 
     static boolean lowConfidence(Segment segment, TranscriptionCapabilities capabilities) {

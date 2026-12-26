@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.auth.AuthService;
-import gg.modl.backend.support.ImmediateUnitOfWork;
+import gg.modl.backend.auth.data.AuthCodePurpose;
 import gg.modl.backend.auth.link.LinkCodeIssue;
 import gg.modl.backend.auth.link.MinecraftAccountLinkService;
 import gg.modl.backend.auth.password.PasswordHasher;
@@ -31,6 +31,7 @@ import gg.modl.backend.infrastructure.web.ClientNetworkResolver;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.service.StaffTwoFactorService;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.CredentialProof;
 import gg.modl.proto.modl.v1.Staff2faVerifyRequest;
@@ -79,7 +80,7 @@ class PanelAccountControllerTest {
 
     @Test
     void anOldSessionWithoutPasswordOrAuthenticatorNeedsACodeSentToItsAddress() {
-        when(authService.verifyCode(server, EMAIL, "111111")).thenReturn(true);
+        when(authService.verifyCode(server, EMAIL, AuthCodePurpose.SIGN_IN_METHOD_CONFIRMATION, "111111")).thenReturn(true);
         when(linkService.issueCode(server, EMAIL)).thenReturn(new LinkCodeIssue("ABCD1234", 600, "/modl link ABCD1234"));
 
         assertThatThrownBy(() -> controller.createMinecraftLinkCode(sessionRequest(Duration.ofHours(2)), null))
@@ -93,7 +94,7 @@ class PanelAccountControllerTest {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/panel/account/minecraft-link");
         request.setAttribute(RequestAttribute.SERVER, server);
         request.setAttribute(RequestAttribute.SESSION,
-            new AuthSessionData("id", EMAIL, NOW.minus(age), NOW.plusSeconds(60), null, null, "digest", AuthMethod.EMAIL_CODE, false));
+            new AuthSessionData("id", EMAIL, NOW.minus(age), NOW.plusSeconds(60), AuthMethod.EMAIL_CODE, false));
         return request;
     }
 

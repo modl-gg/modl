@@ -1,5 +1,6 @@
 package gg.modl.backend.replay.repository;
 
+import gg.modl.backend.media.retention.MediaCursor;
 import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.replay.data.ReplayDocument;
@@ -27,21 +28,25 @@ public interface ReplayRepository {
 
     List<ReplayDocument> findByIds(Collection<String> replayIds);
 
-    boolean labelIfUnlabeled(String replayId, List<ReplayLabel> labels);
+    boolean saveLabels(String replayId, List<ReplayLabel> labels);
 
     List<ReplayDocument> findByTargetUuid(String targetUuid, int limit);
 
-    List<ReplayDocument> findExpiredWithStorageKey(Instant cutoff, @Nullable ReplayCursor after, int limit);
+    List<ReplayDocument> findUnusable(Instant cutoff, @Nullable MediaCursor after, int limit);
 
-    List<ReplayDocument> findExpiredWithMissingStorageKey(Instant cutoff, @Nullable ReplayCursor after, int limit);
-
-    List<ReplayDocument> findAbandonedUploads(Instant cutoff, @Nullable ReplayCursor after, int limit);
+    List<ReplayDocument> findCompletedBefore(Instant cutoff, @Nullable MediaCursor after, int limit);
 
     List<ReplayDocument> findByStorageKeys(Collection<String> storageKeys);
 
     List<ReplayDocument> lockForDeletion(Collection<String> replayIds);
 
     void lockForShare(String replayId);
+
+    boolean setShareStorageKey(String replayId, @Nullable String replacedKey, String storageKey);
+
+    Optional<String> clearShareStorageKey(String replayId);
+
+    List<String> findIdsWithShareFile(@Nullable String afterId, int limit);
 
     long deleteByIds(Collection<String> replayIds);
 }

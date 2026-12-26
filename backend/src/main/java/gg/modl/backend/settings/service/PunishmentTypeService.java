@@ -16,20 +16,6 @@ public class PunishmentTypeService {
         return catalog.snapshot().types();
     }
 
-    public long calculateDurationMillis(
-        Server server,
-        int ordinal,
-        String severity,
-        String offenseLevel
-    ) {
-        return getPunishmentTypeByOrdinal(server, ordinal)
-            .map(type -> type.getDurationMillis(
-                severity != null ? severity : "regular",
-                offenseLevel != null ? offenseLevel : "first"
-            ))
-            .orElse(0L);
-    }
-
     public Optional<PunishmentType> getPunishmentTypeByOrdinal(Server server, int ordinal) {
         return catalog.snapshot().find(ordinal);
     }
@@ -40,11 +26,5 @@ public class PunishmentTypeService {
 
     public boolean isAppealable(Server server, int ordinal) {
         return catalog.snapshot().isAppealable(ordinal);
-    }
-
-    public int getPointsForPunishment(Server server, int ordinal, String severity) {
-        return getPunishmentTypeByOrdinal(server, ordinal)
-            .map(type -> type.getPointsForSeverity(severity != null ? severity : "regular"))
-            .orElse(0);
     }
 }

@@ -8,10 +8,7 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,13 +52,13 @@ class MediaKernelUpgradeContractTest {
         Duration took = Duration.ofNanos(System.nanoTime() - started);
 
         assertThat(took).isLessThan(MIGRATION_BUDGET);
-        assertThat(rows("SELECT COUNT(*) FROM modl_ticket_media")).containsExactly(String.valueOf(powerOfTen(digits) / REPLAY_EVERY));
-        assertThat(rows("SELECT ticket_id, media_kind, media_id, attached_at FROM modl_ticket_media WHERE ticket_id = 'T-20'"))
+        assertThat(steps.rows("SELECT COUNT(*) FROM modl_ticket_media")).containsExactly(String.valueOf(powerOfTen(digits) / REPLAY_EVERY));
+        assertThat(steps.rows("SELECT ticket_id, media_kind, media_id, attached_at FROM modl_ticket_media WHERE ticket_id = 'T-20'"))
             .containsExactly("T-20|REPLAY|R-20|" + (CREATED + 20));
-        assertThat(rows("SELECT COUNT(*) FROM modl_ticket_media WHERE ticket_id = 'T-21'")).containsExactly("0");
-        assertThat(rows("SELECT COUNT(*) FROM modl_tickets WHERE replay_url IS NOT NULL"))
+        assertThat(steps.rows("SELECT COUNT(*) FROM modl_ticket_media WHERE ticket_id = 'T-21'")).containsExactly("0");
+        assertThat(steps.rows("SELECT COUNT(*) FROM modl_tickets WHERE replay_url IS NOT NULL"))
             .containsExactly("0");
-        assertThat(rows("SELECT id, kind, media_id, token_hash, view_count FROM modl_media_shares ORDER BY id"))
+        assertThat(steps.rows("SELECT id, kind, media_id, token_hash, view_count FROM modl_media_shares ORDER BY id"))
             .containsExactly("S-1|REPLAY|R-1|" + "a".repeat(64) + "|3", "S-2|REPLAY|R-2|" + "b".repeat(64) + "|0");
     }
 
@@ -89,7 +86,7 @@ class MediaKernelUpgradeContractTest {
         statements.add(replay("R-2"));
         statements.add(share("S-1", "R-1", "a", 3));
         statements.add(share("S-2", "R-2", "b", 0));
-        execute(statements);
+        steps.execute(statements.toArray(String[]::new));
     }
 
     private static String replay(String id) {
@@ -99,32 +96,5 @@ class MediaKernelUpgradeContractTest {
     private static String share(String id, String replayId, String hashChar, int views) {
         return "INSERT INTO modl_replay_shares (id, replay_id, token_hash, created_by, created_at, view_count) VALUES ('" + id
             + "', '" + replayId + "', '" + hashChar.repeat(64) + "', 'staff-1', " + CREATED + ", " + views + ")";
-    }
-
-    private void execute(List<String> statements) throws SQLException {
-        try (Connection connection = steps.connections().getConnection(); Statement statement = connection.createStatement()) {
-            for (String sql : statements) {
-                statement.execute(sql);
-            }
-            if (!connection.getAutoCommit()) {
-                connection.commit();
-            }
-        }
-    }
-
-    private List<String> rows(String sql) throws SQLException {
-        List<String> rows = new ArrayList<>();
-        try (Connection connection = steps.connections().getConnection(); Statement statement = connection.createStatement();
-             ResultSet result = statement.executeQuery(sql)) {
-            int columns = result.getMetaData().getColumnCount();
-            while (result.next()) {
-                List<String> values = new ArrayList<>();
-                for (int column = 1; column <= columns; column++) {
-                    values.add(String.valueOf(result.getString(column)));
-                }
-                rows.add(String.join("|", values));
-            }
-        }
-        return rows;
     }
 }

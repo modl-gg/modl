@@ -2,6 +2,7 @@ package gg.modl.backend.auth.signin;
 
 import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.auth.AuthService;
+import gg.modl.backend.auth.data.AuthCodePurpose;
 import gg.modl.backend.auth.password.PasswordPolicy;
 import gg.modl.backend.auth.password.PasswordVerification;
 import gg.modl.backend.auth.session.AuthMethod;
@@ -43,7 +44,7 @@ public class Reauthentication {
             }
             case ADD_CREDENTIAL, REMOVE_CREDENTIAL -> {
                 if (!isFresh(session)) {
-                    requireAccountProof(server, email, proof, client);
+                    requireAccountProof(server, email, AuthCodePurpose.SIGN_IN_METHOD_CONFIRMATION, proof, client);
                 }
             }
         }
@@ -61,25 +62,26 @@ public class Reauthentication {
     }
 
     public void requireForEmailChange(Server server, AuthSessionData session, CredentialProof proof, SignInClient client) {
-        requireAccountProof(server, session.getEmail(), proof, client);
+        requireAccountProof(server, session.getEmail(), AuthCodePurpose.EMAIL_CHANGE_APPROVAL, proof, client);
     }
 
-    private void requireAccountProof(Server server, String email, CredentialProof proof, SignInClient client) {
+    private void requireAccountProof(Server server, String email, AuthCodePurpose codePurpose, CredentialProof proof, SignInClient client) {
         switch (emailChangeProof(email)) {
             case AUTHENTICATOR -> requireCode(email, proof);
             case PASSWORD -> requirePassword(email, proof, client);
-            case CURRENT_ADDRESS_CODE -> requireCurrentAddressCode(server, email, proof);
+            case CURRENT_ADDRESS_CODE -> requireCurrentAddressCode(server, email, codePurpose, proof);
         }
     }
 
-    private void requireCurrentAddressCode(Server server, String email, CredentialProof proof) {
+    private void requireCurrentAddressCode(Server server, String email, AuthCodePurpose purpose, CredentialProof proof) {
         String code = proof.secondFactorCode().orElseThrow(AuthFailures::reauthenticationRequired);
         credentialAttempts.reserveSecondFactor(email)
-            .requirePass(() -> authService.verifyCode(server, email, code), AuthFailures::secondFactorInvalid);
+            .requirePass(() -> authService.verifyCode(server, email, purpose, code), AuthFailures::secondFactorInvalid);
     }
 
     boolean isFresh(AuthSessionData session) {
-        return session.getCreatedAt() != null && !session.getCreatedAt().plus(FRESH_SESSION).isBefore(clock.instant());
+        return session.getAuthMethod().provesTheAccount()
+            && !session.getCreatedAt().plus(FRESH_SESSION).isBefore(clock.instant());
     }
 
     private void requirePassword(String email, CredentialProof proof, SignInClient client) {

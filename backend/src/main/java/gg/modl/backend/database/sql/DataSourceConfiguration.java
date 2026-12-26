@@ -43,7 +43,7 @@ public class DataSourceConfiguration {
         LockRelease release = new LockRelease(tracker, DataSourceConfiguration.class.getClassLoader());
         if (dialect.isExternal()) {
             return AdvisoryInstanceLock.acquire(dialect, ExternalDatabaseConnections.lockConnections(database, tracker),
-                fence, notice, release, AdvisoryInstanceLock.Timing.DEFAULT);
+                fence, notice, release, AdvisoryInstanceLock.Timing.DEFAULT, new StartVersionCheck(dialect, notice));
         }
         return FileInstanceLock.acquire(dataDirectory.database(), release, FileInstanceLock.WAIT_BUDGET);
     }

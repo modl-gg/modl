@@ -40,8 +40,8 @@ public class PublicMediaController {
     @GetMapping("/config")
     public ResponseEntity<MediaConfigResponse> getMediaConfig() {
         return ResponseEntity.ok(StorageProtoMapper.toMediaConfigResponse(
-            validationService.getAllSupportedTypes(),
-            validationService.getAllSizeLimits(),
+            validationService.supportedTypes(),
+            validationService.publicSizeLimits(),
             objectStorage.publicBaseUrl()
         ));
     }

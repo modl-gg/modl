@@ -1,113 +1,103 @@
 package gg.modl.backend.player.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import gg.modl.backend.infrastructure.exception.ServiceUnavailableException;
 import gg.modl.backend.player.service.MojangApiService.MojangProfile;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class MojangApiServiceTest {
+    private static final UUID JEB = UUID.fromString("853c80ef-3c37-49fd-aa49-938b674adae6");
+    private static final String JEB_JSON = "{\"id\":\"853c80ef3c3749fdaa49938b674adae6\",\"name\":\"jeb_\"}";
 
     @Test
-    void parsesDashlessProfileByName() {
-        String json = "{\"id\":\"853c80ef3c3749fdaa49938b674adae6\",\"name\":\"jeb_\"}";
-
-        Optional<MojangProfile> profile = MojangApiService.parseProfile(json);
-
-        assertTrue(profile.isPresent());
-        assertEquals("jeb_", profile.get().name());
-        assertEquals(UUID.fromString("853c80ef-3c37-49fd-aa49-938b674adae6"), profile.get().uuid());
+    void aProfileWithADashlessIdIsFound() {
+        assertEquals(Optional.of(new MojangProfile("jeb_", JEB)), MojangApiService.profileOf(200, JEB_JSON));
     }
 
     @Test
-    void readsTopLevelNameNotNestedPropertyName() {
+    void aProfileWithADashedIdIsFound() {
+        assertEquals(Optional.of(new MojangProfile("jeb_", JEB)),
+            MojangApiService.profileOf(200, "{\"id\":\"853c80ef-3c37-49fd-aa49-938b674adae6\",\"name\":\"jeb_\"}"));
+    }
+
+    @Test
+    void theNameIsTheTopLevelOneAndNotThatOfAProperty() {
         String json = "{\"id\":\"853c80ef3c3749fdaa49938b674adae6\",\"name\":\"Notch\","
             + "\"properties\":[{\"name\":\"textures\",\"value\":\"eyJ0ZXh0dXJlcyI6e319\"}]}";
 
-        Optional<MojangProfile> profile = MojangApiService.parseProfile(json);
+        assertEquals(Optional.of(new MojangProfile("Notch", JEB)), MojangApiService.profileOf(200, json));
+    }
 
-        assertTrue(profile.isPresent());
-        assertEquals("Notch", profile.get().name());
-        assertEquals(UUID.fromString("853c80ef-3c37-49fd-aa49-938b674adae6"), profile.get().uuid());
+    @ParameterizedTest
+    @ValueSource(ints = {204, 404})
+    void aPlayerMojangDoesNotKnowIsNotFound(int status) {
+        assertEquals(Optional.empty(), MojangApiService.profileOf(status, ""));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {301, 403, 429, 500, 503})
+    void anyOtherStatusMeansMojangDidNotAnswer(int status) {
+        assertUnavailable(status, JEB_JSON);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {
+        "  ",
+        "not json",
+        "[]",
+        "{\"id\":\"853c80ef3c3749fdaa49938b674adae6\"}",
+        "{\"name\":\"jeb_\"}",
+        "{\"id\":\"not-a-uuid\",\"name\":\"jeb_\"}",
+        "{\"id\":\"853c80ef3c3749fdaa49938b674adae\",\"name\":\"jeb_\"}"
+    })
+    void anUnreadableProfileMeansMojangDidNotAnswer(@Nullable String body) {
+        assertUnavailable(200, body);
     }
 
     @Test
-    void decodesUnicodeEscapedName() {
-        String json = "{\"id\":\"853c80ef3c3749fdaa49938b674adae6\",\"name\":\"a\\u0062c\"}";
+    void namesAndIdsMojangCannotHaveAreNotFoundWithoutARequest() {
+        MojangApiService service = new MojangApiService();
 
-        Optional<MojangProfile> profile = MojangApiService.parseProfile(json);
-
-        assertTrue(profile.isPresent());
-        assertEquals("abc", profile.get().name());
+        assertEquals(Optional.empty(), service.lookupByUsername(".Bedrock"));
+        assertEquals(Optional.empty(), service.lookupByUsername("seventeen_letters"));
+        assertEquals(Optional.empty(), service.lookupByUuid("not-a-uuid"));
     }
 
     @Test
-    void keepsAlreadyDashedUuid() {
-        String json = "{\"id\":\"853c80ef-3c37-49fd-aa49-938b674adae6\",\"name\":\"jeb_\"}";
-
-        Optional<MojangProfile> profile = MojangApiService.parseProfile(json);
-
-        assertTrue(profile.isPresent());
-        assertEquals(UUID.fromString("853c80ef-3c37-49fd-aa49-938b674adae6"), profile.get().uuid());
+    void aBodyWithinTheLimitIsReadWhole() throws IOException {
+        assertEquals(JEB_JSON, MojangApiService.readBody(stream(JEB_JSON.getBytes(StandardCharsets.UTF_8))));
     }
 
     @Test
-    void returnsEmptyWhenNameMissing() {
-        String json = "{\"id\":\"853c80ef3c3749fdaa49938b674adae6\"}";
-
-        assertFalse(MojangApiService.parseProfile(json).isPresent());
-    }
-
-    @Test
-    void returnsEmptyWhenIdMissing() {
-        String json = "{\"name\":\"jeb_\"}";
-
-        assertFalse(MojangApiService.parseProfile(json).isPresent());
-    }
-
-    @Test
-    void returnsEmptyForMalformedJson() {
-        assertFalse(MojangApiService.parseProfile("not json").isPresent());
-    }
-
-    @Test
-    void returnsEmptyForEmptyBody() {
-        assertFalse(MojangApiService.parseProfile("").isPresent());
-    }
-
-    @Test
-    void returnsEmptyForMalformedId() {
-        assertFalse(MojangApiService.parseProfile("{\"id\":\"not-a-uuid\",\"name\":\"jeb_\"}").isPresent());
-        assertFalse(MojangApiService.parseProfile("{\"id\":\"853c80ef3c3749fdaa49938b674adae\",\"name\":\"jeb_\"}").isPresent());
-    }
-
-    @Test
-    void readsABodyWithinTheLimit() throws IOException {
-        String json = "{\"id\":\"853c80ef3c3749fdaa49938b674adae6\",\"name\":\"jeb_\"}";
-
-        assertEquals(Optional.of(json), MojangApiService.readBody(stream(json.getBytes(StandardCharsets.UTF_8))));
-    }
-
-    @Test
-    void returnsEmptyForABodyOverTheLimit() throws IOException {
+    void aBodyOverTheLimitIsNotRead() throws IOException {
         byte[] oversized = new byte[MojangApiService.RESPONSE_LIMIT + 1];
         Arrays.fill(oversized, (byte) ' ');
-        oversized[0] = (byte) '{';
 
-        assertFalse(MojangApiService.readBody(stream(oversized)).isPresent());
+        assertNull(MojangApiService.readBody(stream(oversized)));
     }
 
-    @Test
-    void returnsEmptyForABlankBody() throws IOException {
-        assertFalse(MojangApiService.readBody(stream("  ".getBytes(StandardCharsets.UTF_8))).isPresent());
+    private static void assertUnavailable(int status, @Nullable String body) {
+        ServiceUnavailableException thrown =
+            assertThrows(ServiceUnavailableException.class, () -> MojangApiService.profileOf(status, body));
+
+        assertEquals("MOJANG_UNAVAILABLE", thrown.getMachineCode());
+        assertEquals(Optional.of(Duration.ofSeconds(30)), thrown.retryAfter());
     }
 
     private static InputStream stream(byte[] bytes) {

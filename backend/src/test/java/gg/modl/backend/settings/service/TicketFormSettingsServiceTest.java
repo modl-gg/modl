@@ -10,18 +10,26 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.instance.InstanceTestKit;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.TicketFormSettings;
+import gg.modl.backend.support.CommittedAudits;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class TicketFormSettingsServiceTest {
+    private static final String ACTOR = "owner@example.com";
+
     private final SettingsDocumentService documents = mock(SettingsDocumentService.class);
-    private final TicketFormSettingsService service = new TicketFormSettingsService(documents);
+    private final TicketFormSettingsService service = new TicketFormSettingsService(documents, mock(PanelActionAuditor.class));
 
     @Test
     void anEmptyOptionIsRefusedBeforeAnythingIsSaved() {
@@ -50,26 +58,20 @@ class TicketFormSettingsServiceTest {
 
     @Test
     void aCommaInADropdownOptionIsAccepted() {
-        when(documents.updateExpecting(anyString(), anyLong(), any())).thenAnswer(invocation -> {
-            UnaryOperator<Map<String, Object>> change = invocation.getArgument(2);
-            return new SettingsDocumentService.RawSettingsState(change.apply(Map.of()), 2, null, true);
-        });
+        acceptWrites();
 
         VersionedSettings<TicketFormSettings> saved =
-            service.patchTicketFormSettings(mock(Server.class), 1, settingsWith("dropdown", "Red, green", "Blue"));
+            service.patchTicketFormSettings(mock(Server.class), ACTOR, 1, settingsWith("dropdown", "Red, green", "Blue"));
 
         assertThat(saved.data().getBug().getFields().getFirst().getOptions()).containsExactly("Red, green", "Blue");
     }
 
     @Test
     void optionsOfFieldsWithoutChoicesAreNotChecked() {
-        when(documents.updateExpecting(anyString(), anyLong(), any())).thenAnswer(invocation -> {
-            UnaryOperator<Map<String, Object>> change = invocation.getArgument(2);
-            return new SettingsDocumentService.RawSettingsState(change.apply(Map.of()), 2, null, true);
-        });
+        acceptWrites();
 
         VersionedSettings<TicketFormSettings> saved =
-            service.patchTicketFormSettings(mock(Server.class), 1, settingsWith("text"));
+            service.patchTicketFormSettings(mock(Server.class), ACTOR, 1, settingsWith("text"));
 
         assertThat(saved.version()).isEqualTo(2);
     }
@@ -131,12 +133,27 @@ class TicketFormSettingsServiceTest {
             .bug(form).support(form).application(form).player(form).chat(form)
             .build();
 
-        VersionedSettings<TicketFormSettings> saved = service.patchTicketFormSettings(mock(Server.class), 1, settings);
+        VersionedSettings<TicketFormSettings> saved = service.patchTicketFormSettings(mock(Server.class), ACTOR, 1, settings);
 
         assertThat(saved.version()).isEqualTo(2);
     }
 
+    @Test
+    void onlyAChangedFormIsRecordedByItsName(@TempDir Path dataDirectory) {
+        try (InstanceTestKit kit = InstanceTestKit.startWithInjectedRetries(dataDirectory)) {
+            CommittedAudits audits = CommittedAudits.in(kit.unitOfWork());
+            TicketFormSettingsService stored = new TicketFormSettingsService(kit.documents(), audits.auditor());
+
+            VersionedSettings<TicketFormSettings> saved = stored.patchTicketFormSettings(kit.server(), ACTOR, 0,
+                formWith(field("text", "Field"), section("General")));
+            stored.patchTicketFormSettings(kit.server(), ACTOR, saved.version(), formWith(field("text", "Field"), section("General")));
+
+            assertThat(audits.entries()).containsExactly(new CommittedAudits.Entry(ACTOR, "Changed the ticket forms: support"));
+        }
+    }
+
     private void acceptWrites() {
+        when(documents.inOneUnit(any())).thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(0).get());
         when(documents.updateExpecting(anyString(), anyLong(), any())).thenAnswer(invocation -> {
             UnaryOperator<Map<String, Object>> change = invocation.getArgument(2);
             return new SettingsDocumentService.RawSettingsState(change.apply(Map.of()), 2, null, true);
@@ -148,7 +165,7 @@ class TicketFormSettingsServiceTest {
     }
 
     private void assertRefused(TicketFormSettings settings, String code) {
-        assertThatThrownBy(() -> service.patchTicketFormSettings(mock(Server.class), 1, settings))
+        assertThatThrownBy(() -> service.patchTicketFormSettings(mock(Server.class), ACTOR, 1, settings))
             .isInstanceOf(ValidationException.class)
             .extracting("machineCode")
             .isEqualTo(code);

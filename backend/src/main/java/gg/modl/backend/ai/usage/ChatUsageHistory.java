@@ -8,7 +8,7 @@ import gg.modl.backend.settings.service.SettingsCodec;
 import java.util.Map;
 
 final class ChatUsageHistory {
-    private static final SettingsCodec<Counts> CODEC = SettingsCodec.of(Counts.class, () -> Counts.NONE);
+    private static final SettingsCodec<Counts> CODEC = SettingsCodec.withoutDefaults(Counts.class, () -> Counts.NONE);
 
     private ChatUsageHistory() {
     }

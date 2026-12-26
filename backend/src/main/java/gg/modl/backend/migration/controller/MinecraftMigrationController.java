@@ -80,8 +80,7 @@ public class MinecraftMigrationController {
             RequestUtil.getRequestServer(request),
             jobId,
             mapper.toEnding(body.getReason()),
-            body.hasDetail() ? body.getDetail() : null,
-            clientIpResolver.resolve(request));
+            body.hasDetail() ? body.getDetail() : null);
         return ResponseEntity.ok(toResponse(job));
     }
 

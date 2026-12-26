@@ -1,18 +1,25 @@
 package gg.modl.backend.backup;
 
+import gg.modl.backend.backup.BackupFiles.NotRemoved;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public final class BackupSeries {
     private final BackupFiles files;
     private final BackupDiskSpace diskSpace;
     private final String prefix;
     private final int retained;
+    private final Set<Path> protectedArchives;
 
     public BackupSeries(BackupFiles files, BackupDiskSpace diskSpace, String prefix, int retained) {
+        this(files, diskSpace, prefix, retained, Set.of());
+    }
+
+    private BackupSeries(BackupFiles files, BackupDiskSpace diskSpace, String prefix, int retained, Set<Path> protectedArchives) {
         if (retained < 1) {
             throw new IllegalArgumentException("A backup series keeps at least one backup");
         }
@@ -20,6 +27,11 @@ public final class BackupSeries {
         this.diskSpace = diskSpace;
         this.prefix = prefix;
         this.retained = retained;
+        this.protectedArchives = Set.copyOf(protectedArchives);
+    }
+
+    public BackupSeries protecting(Set<Path> archives) {
+        return new BackupSeries(files, diskSpace, prefix, retained, archives);
     }
 
     public Path directory() {
@@ -34,12 +46,7 @@ public final class BackupSeries {
         } catch (IOException e) {
             throw afterRemoving(removed, e);
         }
-        try {
-            files.prune(prefix, retained);
-        } catch (IOException e) {
-            throw new IOException("the backup " + target + " was written, but older backups could not be removed: " + e.getMessage(), e);
-        }
-        return new WrittenBackup(target, removed);
+        return new WrittenBackup(target, removed, files.prune(prefix, retained, protectedArchives));
     }
 
     private List<Path> makeRoomFor(long estimatedBytes) throws IOException {
@@ -54,7 +61,7 @@ public final class BackupSeries {
         List<Path> removed = new ArrayList<>();
         for (Path archive : released) {
             try {
-                Files.deleteIfExists(archive);
+                files.delete(archive);
             } catch (IOException e) {
                 throw afterRemoving(removed, e);
             }
@@ -76,10 +83,9 @@ public final class BackupSeries {
     }
 
     private List<Path> oldestCovering(long bytes) throws IOException {
-        List<Path> archives = files.archives(prefix);
         List<Path> released = new ArrayList<>();
         long reclaimed = 0;
-        for (Path archive : archives.subList(Math.min(1, archives.size()), archives.size()).reversed()) {
+        for (Path archive : files.removable(prefix, 1, protectedArchives).reversed()) {
             released.add(archive);
             reclaimed += Files.size(archive);
             if (reclaimed >= bytes) {
@@ -89,9 +95,10 @@ public final class BackupSeries {
         return List.of();
     }
 
-    public record WrittenBackup(Path archive, List<Path> removedToMakeRoom) {
+    public record WrittenBackup(Path archive, List<Path> removedToMakeRoom, List<NotRemoved> notRemoved) {
         public WrittenBackup {
             removedToMakeRoom = List.copyOf(removedToMakeRoom);
+            notRemoved = List.copyOf(notRemoved);
         }
     }
 }

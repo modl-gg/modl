@@ -19,7 +19,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -36,7 +35,7 @@ public class NightlyBackups {
     private final BackupFiles files;
     private final BackupPolicy policy;
     private final Clock clock;
-    private final AtomicReference<Instant> lastTick;
+    private volatile Instant lastAttempt = Instant.EPOCH;
 
     public NightlyBackups(
         DatabaseBackup databaseBackup,
@@ -54,7 +53,6 @@ public class NightlyBackups {
         this.files = BackupFiles.inServerTime(dataDirectory.backups(), clock);
         this.policy = policy;
         this.clock = clock;
-        this.lastTick = new AtomicReference<>(clock.instant());
     }
 
     public List<Path> archives() throws IOException {
@@ -67,18 +65,27 @@ public class NightlyBackups {
 
     @Scheduled(cron = "0 0 * * * *")
     public void backUpWhenScheduled() {
-        Instant now = clock.instant();
-        Instant previous = lastTick.getAndAccumulate(now, (last, candidate) -> candidate.isAfter(last) ? candidate : last);
-        if (NightlyBackupSchedule.dueBetween(previous, now, policy.hour(), files.zone())) {
-            backUp();
-        }
-    }
-
-    public void backUp() {
         if (dialect.isExternal()) {
             return;
         }
-        jobs.runBulk("The nightly database backup", this::writeBackup);
+        Instant now = clock.instant();
+        Instant due = NightlyBackupSchedule.latestDue(now, policy.hour(), files.zone());
+        if (due.isAfter(lastAttempt) && due.isAfter(newestBackup()) && backUp()) {
+            lastAttempt = now;
+        }
+    }
+
+    boolean backUp() {
+        return jobs.runBulk("The nightly database backup", this::writeBackup);
+    }
+
+    private Instant newestBackup() {
+        try {
+            return files.newestTime(NIGHTLY_PREFIX).orElse(Instant.EPOCH);
+        } catch (IOException e) {
+            log.debug("The nightly backups in {} could not be listed", files.directory(), e);
+            return Instant.EPOCH;
+        }
     }
 
     private void writeBackup() {
@@ -89,6 +96,7 @@ public class NightlyBackups {
                 operatorNotice.publish("Disk space is low: removed {} older nightly backup(s) in {} to make room for the new one",
                     backup.removedToMakeRoom().size(), series.directory());
             }
+            backup.notRemoved().forEach(kept -> log.warn("{}", kept.description(), kept.cause()));
             log.info("Wrote nightly database backup {} ({} bytes)", backup.archive(), Files.size(backup.archive()));
         } catch (DatabaseUnavailableException e) {
             log.debug("Stopped the nightly database backup because the database became unavailable", e);

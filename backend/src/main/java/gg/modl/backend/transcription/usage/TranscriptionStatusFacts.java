@@ -5,13 +5,13 @@ import gg.modl.backend.ai.model.AiConnectionState.Readiness;
 import gg.modl.backend.status.StatusContributor;
 import gg.modl.backend.status.StatusFact;
 import gg.modl.backend.status.StatusItem;
-import gg.modl.backend.status.StatusSection;
 import gg.modl.backend.transcription.job.TranscriptionJobs;
 import gg.modl.backend.transcription.settings.TranscriptionConnectionState;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
 import gg.modl.backend.transcription.settings.TranscriptionUsageLimits;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -23,8 +23,9 @@ public class TranscriptionStatusFacts implements StatusContributor {
     private final TranscriptionJobs jobs;
 
     @Override
-    public StatusSection section() {
-        return StatusSection.TRANSCRIPTION;
+    public Set<StatusItem> items() {
+        return Set.of(StatusItem.TRANSCRIPTION_PROVIDER, StatusItem.TRANSCRIPTION_BUDGET, StatusItem.TRANSCRIPTION_QUEUE,
+            StatusItem.TRANSCRIPTION_COVERAGE);
     }
 
     @Override

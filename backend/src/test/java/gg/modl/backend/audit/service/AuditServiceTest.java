@@ -3,7 +3,6 @@ package gg.modl.backend.audit.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.inOrder;
@@ -20,24 +19,21 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.log.repository.AuditLogRepository;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
-import gg.modl.backend.player.data.punishment.PunishmentPhase;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
-import gg.modl.backend.player.repository.IssuerMatch;
+import gg.modl.backend.player.data.punishment.PunishmentOperationResult;
+import gg.modl.backend.player.data.punishment.PunishmentPhase;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
 import gg.modl.backend.player.service.PunishmentMutationService;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
 import gg.modl.backend.player.service.PunishmentShortening;
 import gg.modl.backend.player.service.Shortenings;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.repository.StaffRepository;
-import gg.modl.backend.staff.service.StaffService;
 import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import java.time.Clock;
@@ -52,7 +48,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 
@@ -62,17 +62,16 @@ class AuditServiceTest {
     private static final String PLAYER_UUID = UUID.randomUUID().toString();
     private static final PunishmentIssuer OWNER = PunishmentIssuer.staff("owner", null);
     private static final PunishmentOperationResult SUCCESS =
-        new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "", true, 1);
+        PunishmentOperationResult.success("", 1);
 
     private final Server server = TestServers.server("Demo", "admin@example.com");
     private final PunishmentRepository punishments = mock(PunishmentRepository.class);
     private final AuditLogRepository auditLogs = mock(AuditLogRepository.class);
     private final PunishmentTypeService types = mock(PunishmentTypeService.class);
-    private final StaffService staff = mock(StaffService.class);
     private final PunishmentLifecycleService lifecycle = mock(PunishmentLifecycleService.class);
     private final PunishmentMutationService mutations = mock(PunishmentMutationService.class);
     private final ImmediateUnitOfWork unitOfWork = new ImmediateUnitOfWork();
-    private final AuditService service = new AuditService(unitOfWork, punishments, auditLogs, types, staff,
+    private final AuditService service = new AuditService(unitOfWork, punishments, auditLogs, types,
         lifecycle, mutations, new IssuerNameResolver(mock(StaffRepository.class)), Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
@@ -95,18 +94,36 @@ class AuditServiceTest {
     void bulkExpirationTurnsZeroIntoPermanent() {
         pageOfTypes(List.of(DELETED_TYPE), found("ACTIVE01", NOW, null));
         when(types.getPunishmentTypeName(server, DELETED_TYPE)).thenReturn("Cheating (deleted)");
-        when(mutations.changeDuration(server, "ACTIVE01", -1L, "owner", null, Shortenings.PERMITTED)).thenReturn(SUCCESS);
+        when(mutations.changeDuration(server, "ACTIVE01", -1L, "owner", null, Shortenings.PERMITTED, "policy")).thenReturn(SUCCESS);
 
         assertThat(service.bulkSetExpirationByType(server, List.of(DELETED_TYPE), 0, "policy", OWNER, Shortenings.PERMITTED))
             .isEqualTo(1);
 
-        assertThat(loggedEntry().getMetadata()).containsEntry("newDurationMs", 0L).containsEntry("playerId", PLAYER_UUID);
+        AuditLog logged = loggedEntry();
+        assertThat(logged.getLevel()).isEqualTo("moderation");
+        assertThat(logged.getMetadata())
+            .containsEntry("newDurationMs", 0L).containsEntry("playerId", PLAYER_UUID).containsEntry("reason", "policy");
+    }
+
+    @Test
+    void aPunishmentThatEndedMeanwhileIsSkippedAndNotAudited() {
+        pageOfTypes(List.of(DELETED_TYPE), found("ENDED001", NOW, null), found("ACTIVE01", NOW, null));
+        when(types.getPunishmentTypeName(server, DELETED_TYPE)).thenReturn("Cheating (deleted)");
+        when(mutations.changeDuration(server, "ENDED001", 60_000L, "owner", null, Shortenings.PERMITTED, "policy"))
+            .thenReturn(PunishmentOperationResult.ended());
+        when(mutations.changeDuration(server, "ACTIVE01", 60_000L, "owner", null, Shortenings.PERMITTED, "policy"))
+            .thenReturn(SUCCESS);
+
+        assertThat(service.bulkSetExpirationByType(server, List.of(DELETED_TYPE), 60_000L, "policy", OWNER, Shortenings.PERMITTED))
+            .isEqualTo(1);
+
+        assertThat(loggedEntry().getMetadata()).containsEntry("punishmentId", "ACTIVE01");
     }
 
     @Test
     void bulkExpirationPassesTheCallersShorteningRuleToEveryChange() {
         pageOfTypes(List.of(DELETED_TYPE), found("ACTIVE01", NOW, null));
-        when(mutations.changeDuration(server, "ACTIVE01", 60_000L, "owner", null, Shortenings.REFUSED))
+        when(mutations.changeDuration(server, "ACTIVE01", 60_000L, "owner", null, Shortenings.REFUSED, "policy"))
             .thenThrow(new ForbiddenException("refused", PunishmentShortening.NEEDS_PARDON));
 
         assertThatThrownBy(() -> service.bulkSetExpirationByType(server, List.of(DELETED_TYPE), 60_000L, "policy", OWNER,
@@ -160,25 +177,6 @@ class AuditServiceTest {
     }
 
     @Test
-    void dateRangeRollbackAsksTheRepositoryForTheRangeAndRollsBackWhatItReturns() {
-        Instant start = NOW.minus(Duration.ofDays(2));
-        PunishmentRecord atStart = found("START001", start, null);
-        PunishmentRecord atEnd = found("END00001", NOW, null);
-        when(staff.getStaffByUsername(server, "Alice")).thenReturn(Optional.empty());
-        when(types.getPunishmentTypeName(server, DELETED_TYPE)).thenReturn("Cheating (deleted)");
-        when(punishments.pageIdsByIssuer(new IssuerMatch("Alice", null), start, NOW, null, AuditService.BULK_PAGE_SIZE))
-            .thenReturn(List.of("START001", "END00001"));
-        stubFound(atStart, atEnd);
-        when(lifecycle.rollbackPunishment(eq(server), any(), eq(OWNER), eq("mistake"))).thenReturn(SUCCESS);
-
-        assertThat(service.rollbackPunishmentsByDateRange(server, "Alice", start, NOW, "mistake", OWNER)).isEqualTo(2);
-
-        verify(lifecycle).rollbackPunishment(server, "START001", OWNER, "mistake");
-        verify(lifecycle).rollbackPunishment(server, "END00001", OWNER, "mistake");
-        verify(punishments, never()).appendModification(any(), anyInt(), any(), any(), any());
-    }
-
-    @Test
     void aSecondRollbackIsRejected() {
         PunishmentRecord target = found("ROLLED01", NOW, null);
         target.punishment().getModifications().add(new PunishmentModification(
@@ -212,6 +210,19 @@ class AuditServiceTest {
         assertThat(service.rollbackPunishment(server, "CONSOLE1", "mistake", OWNER)).isTrue();
 
         assertThat(loggedEntry().getMetadata()).containsEntry(AuditMetadata.STAFF_USERNAME, "Console");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "  "})
+    void aRollbackWithoutAReasonStoresTheSameDefaultInThePunishmentAndTheAuditLog(@Nullable String reason) {
+        when(punishments.findById("ACTIVE01")).thenReturn(Optional.of(found("ACTIVE01", NOW, null)));
+        when(lifecycle.rollbackPunishment(server, "ACTIVE01", OWNER, "Admin rollback")).thenReturn(SUCCESS);
+
+        assertThat(service.rollbackPunishment(server, "ACTIVE01", reason, OWNER)).isTrue();
+
+        assertThat(loggedEntry().getMetadata()).containsEntry("rollbackReason", "Admin rollback")
+            .doesNotContainKeys("bulkRollback", "staffId");
     }
 
     @Test

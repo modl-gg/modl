@@ -73,7 +73,7 @@ public class AiBaseUrlPolicy {
         if (!isAddressLiteral(host)) {
             return Optional.empty();
         }
-        InetAddress address = IpLiteral.parseOrNull(withoutBrackets(host));
+        InetAddress address = IpLiteral.parseOrNull(IpLiteral.withoutBrackets(host));
         if (address == null) {
             return Optional.of(INVALID);
         }
@@ -82,10 +82,6 @@ public class AiBaseUrlPolicy {
             case BLOCKED -> Optional.of(BLOCKED);
             case PLAIN_HTTP_PUBLIC -> Optional.of(HTTP_PUBLIC);
         };
-    }
-
-    private static String withoutBrackets(String host) {
-        return host.startsWith("[") && host.endsWith("]") ? host.substring(1, host.length() - 1) : host;
     }
 
     private static boolean validHost(String host) {

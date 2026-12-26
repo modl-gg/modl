@@ -22,6 +22,10 @@ final class PunishmentEntries {
     private PunishmentEntries() {
     }
 
+    static boolean isBySystem(PunishmentModification modification) {
+        return modification.issuerId() == null && SYSTEM_ISSUER.equals(modification.issuerName());
+    }
+
     static PunishmentNote note(String text, Instant at, @Nullable String issuerName, @Nullable String issuerId) {
         return new PunishmentNote(IdGenerator.generateShortId(), text, at, issuerName, issuerId);
     }

@@ -13,6 +13,7 @@ import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.service.PublicRecordAccessService;
@@ -20,7 +21,6 @@ import gg.modl.backend.ticket.service.TicketAccessKeys;
 import gg.modl.backend.ticket.service.TicketEmailVerificationService;
 import gg.modl.backend.ticket.service.TicketService;
 import java.util.Optional;
-import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +36,7 @@ class MediaAccessServiceTest {
     @BeforeEach
     void setUp() {
         PublicRecordAccessService accessService = new PublicRecordAccessService(
-            new TicketAccessKeys(new IdGenerator()), mock(TicketEmailVerificationService.class), () -> false, tickets -> Set.of());
+            new TicketAccessKeys(new IdGenerator()), mock(TicketEmailVerificationService.class), () -> false, TicketHarness.visibility());
         service = new MediaAccessService(ticketService, accessService);
         stubRecord(APPEAL_ID, TicketCategory.APPEAL);
         stubRecord(SUPPORT_ID, TicketCategory.SUPPORT);

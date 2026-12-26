@@ -3,6 +3,7 @@ package gg.modl.backend.database.selection;
 import gg.modl.address.IpLiteral;
 import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.sql.SqlDatabaseProperties;
+import gg.modl.backend.infrastructure.net.HostNames;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
@@ -15,13 +16,10 @@ public record DatabaseConnection(
     @Nullable String username,
     @Nullable String password
 ) {
-    public static final int MAX_HOST_LENGTH = 253;
     public static final int MAX_USERNAME_LENGTH = 128;
     public static final int MAX_PASSWORD_LENGTH = 512;
     public static final int MAX_PORT = 65535;
 
-    private static final Pattern HOST_NAME = Pattern.compile(
-        "(?i)[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?)*");
     private static final Pattern DATABASE_NAME = Pattern.compile("[A-Za-z0-9_$-]{1,64}");
 
     public DatabaseConnection {
@@ -82,9 +80,7 @@ public record DatabaseConnection(
     }
 
     private static String requireHost(String host) {
-        boolean valid = host.length() <= MAX_HOST_LENGTH
-            && (HOST_NAME.matcher(host).matches() || IpLiteral.isIpv6Literal(host));
-        if (!valid) {
+        if (!HostNames.isHost(host)) {
             throw new IllegalArgumentException("Enter a host name or IP address for the database server");
         }
         return host;

@@ -7,9 +7,11 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.times;
 
+import gg.modl.backend.ai.decision.PunishedOffences;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.livemoderation.LiveModerationNotices;
@@ -17,11 +19,24 @@ import gg.modl.backend.livemoderation.repository.AutomodEpisodeRow;
 import gg.modl.backend.livemoderation.repository.EpisodeEvidence;
 import gg.modl.backend.livemoderation.repository.EpisodeSource;
 import gg.modl.backend.livemoderation.repository.JooqAutomodEpisodeRepository;
+import gg.modl.backend.livemoderation.settings.LiveAlertKind;
+import gg.modl.backend.livemoderation.settings.LiveChatMode;
+import gg.modl.backend.livemoderation.settings.LiveEscalationPolicy;
+import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
+import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
+import gg.modl.backend.livemoderation.settings.LiveOutcomeMode;
+import gg.modl.backend.livemoderation.settings.LiveOutcomePolicy;
+import gg.modl.backend.livemoderation.settings.LiveRaidPolicy;
+import gg.modl.backend.livemoderation.settings.LiveRuleDocument;
+import gg.modl.backend.livemoderation.settings.LiveScreenPolicy;
+import gg.modl.backend.livemoderation.settings.LiveVoiceMode;
+import gg.modl.backend.livemoderation.settings.LiveVoicePolicy;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.repository.JooqPlayerPunishmentLock;
 import gg.modl.backend.player.service.PunishmentDurationCap;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
+import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
@@ -34,22 +49,32 @@ import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 
 class LiveOutcomeWriterContractTest {
     private static final String UUID_ALEX = UUID.randomUUID().toString();
-    private static final EpisodeDraft.AutomatedMute MUTE = new EpisodeDraft.AutomatedMute(4, "low", 15, "abusive chat");
+    private static final Server SERVER = TestServers.server("server", "owner@example.com");
+    private static final EpisodeDraft.AutomatedMute MUTE = new EpisodeDraft.AutomatedMute(4, "low", 15, "abusive chat", TicketHarness.NOW);
 
     @TempDir
     Path dataDirectory;
 
     private final TicketEvidenceService ticketEvidence = mock(TicketEvidenceService.class);
     private final PunishmentLifecycleService punishments = mock(PunishmentLifecycleService.class);
+    private final PunishedOffences punishedOffences = mock(PunishedOffences.class);
+    private final LiveModerationSettingsStore settings = mock(LiveModerationSettingsStore.class);
     private final LiveModerationNotices notices = mock(LiveModerationNotices.class);
+
+    @BeforeEach
+    void setUp() {
+        use(LiveChatMode.ACT, 15);
+    }
 
     @SqlContractTest
     void episodesOfOnePlayerAndTargetShareOneOpenTicket(DialectTarget target) {
@@ -61,8 +86,6 @@ class LiveOutcomeWriterContractTest {
             EpisodeWrite second = writer.record(draft("p1", "4", null), 50);
             EpisodeWrite other = writer.record(draft("p1", "5", null), 50);
 
-            assertThat(first.ticketCreated()).isTrue();
-            assertThat(second.ticketCreated()).isFalse();
             assertThat(second.ticketId()).isEqualTo(first.ticketId());
             assertThat(other.ticketId()).isNotEqualTo(first.ticketId());
             assertThat(episodes.findByTicket(first.ticketId())).hasSize(2);
@@ -91,14 +114,14 @@ class LiveOutcomeWriterContractTest {
     void anAutomatedMuteIsLinkedToItsEpisode(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory, new RetryInjection())) {
             JooqAutomodEpisodeRepository episodes = episodes(harness);
-            when(punishments.createAiPunishment(any(), any(), any(), any())).thenReturn("P-1");
+            when(punishments.createAutomatedPunishment(any(), any(), any(), any())).thenReturn("P-1");
 
             EpisodeWrite written = writer(harness, episodes).record(draft("p1", "4", MUTE), 50);
 
             assertThat(written.punishmentId()).isEqualTo("P-1");
             assertThat(episodes.findByTicket(written.ticketId())).extracting(AutomodEpisodeRow::punishmentId).containsExactly("P-1");
             ArgumentCaptor<CreatePunishmentRequest> request = ArgumentCaptor.forClass(CreatePunishmentRequest.class);
-            verify(punishments, atLeastOnce()).createAiPunishment(any(), any(), request.capture(),
+            verify(punishments, atLeastOnce()).createAutomatedPunishment(any(), any(), request.capture(),
                 eq(PunishmentDurationCap.atMost(Duration.ofMinutes(15))));
             assertThat(request.getValue().duration()).isNull();
         }
@@ -108,7 +131,7 @@ class LiveOutcomeWriterContractTest {
     void aRefusedAutomatedMuteKeepsTheEpisodeForReview(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
             JooqAutomodEpisodeRepository episodes = episodes(harness);
-            when(punishments.createAiPunishment(any(), any(), any(), any())).thenThrow(new ConflictException("refused", "REFUSED"));
+            when(punishments.createAutomatedPunishment(any(), any(), any(), any())).thenThrow(new ConflictException("refused", "REFUSED"));
 
             EpisodeWrite written = writer(harness, episodes).record(draft("p1", "4", MUTE), 50);
 
@@ -116,6 +139,62 @@ class LiveOutcomeWriterContractTest {
             assertThat(written.punishmentId()).isNull();
             assertThat(episodes.findByTicket(written.ticketId())).hasSize(1);
             verify(notices, never()).ticketLimit(1);
+        }
+    }
+
+    @SqlContractTest
+    void aMuteTheStoredSettingsNoLongerAllowIsLeftToStaff(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            JooqAutomodEpisodeRepository episodes = episodes(harness);
+            use(LiveChatMode.OBSERVE, 15);
+
+            EpisodeWrite written = writer(harness, episodes).record(draft("p1", "4", MUTE), 50);
+
+            assertThat(written.result()).isEqualTo(EpisodeWrite.Result.WRITTEN);
+            assertThat(written.punishmentId()).isNull();
+            assertThat(episodes.findByTicket(written.ticketId())).extracting(AutomodEpisodeRow::punishmentId).containsOnlyNulls();
+            verifyNoInteractions(punishments);
+        }
+    }
+
+    @SqlContractTest
+    void aMuteNeverOutlastsTheMinutesTheStoredSettingsAllow(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            use(LiveChatMode.ACT, 5);
+
+            writer(harness, episodes(harness)).record(draft("p1", "4", MUTE), 50);
+
+            verify(punishments).createAutomatedPunishment(any(), any(), any(), eq(PunishmentDurationCap.atMost(Duration.ofMinutes(5))));
+        }
+    }
+
+    @SqlContractTest
+    void anOffenceAlreadyPunishedIsLeftToStaff(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            when(punishedOffences.covers("p1", TicketHarness.NOW)).thenReturn(true);
+
+            EpisodeWrite written = writer(harness, episodes(harness)).record(draft("p1", "4", MUTE), 50);
+
+            assertThat(written.result()).isEqualTo(EpisodeWrite.Result.WRITTEN);
+            verifyNoInteractions(punishments);
+        }
+    }
+
+    @SqlContractTest
+    void aMuteIsRecordedOnATicketThatHoldsItsLastEpisode(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            JooqAutomodEpisodeRepository episodes = episodes(harness);
+            LiveOutcomeWriter writer = writer(harness, episodes);
+            when(punishments.createAutomatedPunishment(any(), any(), any(), any())).thenReturn("P-1");
+            for (int episode = 0; episode < LiveOutcomeWriter.MAX_EPISODES_PER_TICKET; episode++) {
+                writer.record(draft("p1", "4", null), 50);
+            }
+
+            EpisodeWrite written = writer.record(draft("p1", "4", MUTE), 50);
+
+            assertThat(written.result()).isEqualTo(EpisodeWrite.Result.WRITTEN);
+            assertThat(written.punishmentId()).isEqualTo("P-1");
+            assertThat(episodes.findByTicket(written.ticketId())).hasSize(LiveOutcomeWriter.MAX_EPISODES_PER_TICKET + 1);
         }
     }
 
@@ -161,7 +240,7 @@ class LiveOutcomeWriterContractTest {
                 assertThat(episode.evidence()).containsExactlyElementsOf(evidence);
                 assertThat(episode.evidence()).allSatisfy(line -> assertThat(line.text()).isEmpty());
             });
-            verify(ticketEvidence, times(1)).linkRequestedCapture(ticketId, new MediaRef(MediaKind.VOICE, "clip-1"));
+            verify(ticketEvidence, times(1)).linkRequestedCapture(SERVER, ticketId, new MediaRef(MediaKind.VOICE, "clip-1"));
         }
     }
 
@@ -171,10 +250,18 @@ class LiveOutcomeWriterContractTest {
 
     private LiveOutcomeWriter writer(TicketHarness harness, JooqAutomodEpisodeRepository episodes) {
         InstanceContext instance = mock(InstanceContext.class);
-        when(instance.instance()).thenReturn(TestServers.server("server", "owner@example.com"));
+        when(instance.instance()).thenReturn(SERVER);
         return new LiveOutcomeWriter(episodes, harness.inserter(), ticketEvidence, punishments,
-            new JooqPlayerPunishmentLock(harness.database().childRows()), mock(TicketPanelInvalidation.class), instance, mock(AutomodDigest.class), notices, harness.database().unitOfWork(),
-            harness.database().clock());
+            new JooqPlayerPunishmentLock(harness.database().childRows()), punishedOffences, settings, mock(TicketPanelInvalidation.class),
+            instance, mock(AutomodDigest.class), notices, harness.database().unitOfWork(), harness.database().clock());
+    }
+
+    private void use(LiveChatMode mode, int maxMinutes) {
+        when(settings.current()).thenReturn(new LiveModerationSettings(mode, LiveVoiceMode.OFF, 1L, LiveRuleDocument.DEFAULTS,
+            LiveScreenPolicy.DEFAULTS, LiveEscalationPolicy.DEFAULTS,
+            new LiveOutcomePolicy(List.of(new LiveOutcomePolicy.OutcomeRule("4", LiveOutcomeMode.ACT, maxMinutes)),
+                EnumSet.noneOf(LiveAlertKind.class), 50, null, false),
+            LiveRaidPolicy.DEFAULTS, LiveVoicePolicy.DEFAULTS));
     }
 
     private static EpisodeDraft draft(String playerId, String target, EpisodeDraft.@Nullable AutomatedMute act) {

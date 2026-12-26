@@ -1,12 +1,14 @@
 package gg.modl.backend.infrastructure.filter;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import gg.modl.backend.storage.StorageOrigins;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -19,7 +21,12 @@ import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.auth.session.SessionService;
 import gg.modl.backend.auth.signin.SecondFactorDecision;
 import gg.modl.backend.auth.signin.SecondFactorPolicy;
+import gg.modl.backend.database.DatabaseBusyException;
+import gg.modl.backend.database.DatabaseUnavailableException;
+import gg.modl.backend.database.DatabaseUnavailableException.Reason;
 import gg.modl.backend.infrastructure.authorization.PanelAccessPolicyResolver;
+import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
+import gg.modl.backend.infrastructure.proto.ProtoMessageConverterConfig;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.ratelimit.AccountRateLimitFilter;
 import gg.modl.backend.infrastructure.ratelimit.FrozenTimeBuckets;
@@ -37,15 +44,23 @@ import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.storage.StorageOrigins;
 import gg.modl.backend.support.TestServers;
+import gg.modl.proto.modl.v1.ApiError;
 import jakarta.servlet.http.Cookie;
 import java.net.URI;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -59,6 +74,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 class V1SecurityChainTest {
@@ -69,6 +85,11 @@ class V1SecurityChainTest {
     private static final String SECOND_OWNER_SESSION_KEY = "second-owner-session-key";
     private static final String STAFF_SESSION_ID = "staff-session-id";
     private static final String STAFF_SESSION_KEY = "staff-session-key";
+    private static final String FAILING_SESSION_ID = "failing-session-id";
+    private static final String FAILING_SESSION_KEY = "failing-session-key";
+    private static final String FAILING_API_KEY = "failing-api-key";
+    private static final SessionService SESSIONS = mock(SessionService.class);
+    private static final MinecraftCredentialVerifier CREDENTIALS = mock(MinecraftCredentialVerifier.class);
     private static final String HEAVY_PANEL_PATH = "/v1/panel/staff/invite";
     private static final String FETCH_SITE_HEADER = "Sec-Fetch-Site";
     private static final String SAME_ORIGIN = "same-origin";
@@ -212,6 +233,47 @@ class V1SecurityChainTest {
         assertNull(perform(get("/v1/public/setup/status")).getResponse().getHeader("X-Robots-Tag"));
     }
 
+    @ParameterizedTest
+    @MethodSource("databaseFailures")
+    void aSessionLookupThatTheDatabaseRefusesIsAnsweredAsJson(RuntimeException failure, String code) throws Exception {
+        doThrow(failure).when(SESSIONS).authenticateAllowingPendingSecondFactor(SERVER, FAILING_SESSION_ID, FAILING_SESSION_KEY);
+
+        MvcResult refused = perform(withFailingSession(get("/v1/panel/auth/me")));
+
+        assertEquals(503, refused.getResponse().getStatus());
+        assertTrue(refused.getResponse().getContentAsString().contains("\"code\":\"" + code + "\""));
+        assertEquals("DENY", refused.getResponse().getHeader("X-Frame-Options"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("databaseFailures")
+    void aKeyLookupThatTheDatabaseRefusesIsAnsweredAsProtobuf(RuntimeException failure, String code) throws Exception {
+        doThrow(failure).when(CREDENTIALS).verify(FAILING_API_KEY);
+
+        MvcResult refused = perform(post("/v3/minecraft/players/login-check").header(RequestHeader.API_KEY, FAILING_API_KEY));
+
+        assertEquals(503, refused.getResponse().getStatus());
+        assertEquals(code, ApiError.parseFrom(refused.getResponse().getContentAsByteArray()).getCode());
+    }
+
+    @Test
+    void anyOtherFailureStillLeavesTheChain() {
+        IllegalStateException failure = new IllegalStateException("not a database failure");
+        doThrow(failure).when(SESSIONS).authenticateAllowingPendingSecondFactor(SERVER, FAILING_SESSION_ID, FAILING_SESSION_KEY);
+
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> perform(withFailingSession(get("/v1/panel/auth/me")))));
+    }
+
+    private static Stream<Arguments> databaseFailures() {
+        return Stream.of(
+            Arguments.of(new DatabaseBusyException("busy", Duration.ofSeconds(1)), "DATABASE_BUSY"),
+            Arguments.of(new DatabaseUnavailableException(Reason.MOVING), "DATABASE_MOVING"));
+    }
+
+    private static MockHttpServletRequestBuilder withFailingSession(MockHttpServletRequestBuilder builder) {
+        return builder.cookie(sessionCookie(FAILING_SESSION_ID)).header(RequestHeader.SESSION_KEY, FAILING_SESSION_KEY);
+    }
+
     private static MvcResult perform(MockHttpServletRequestBuilder builder) throws Exception {
         RequestBuilder request = builder.requestAttr(RequestAttribute.SERVER, SERVER);
         return mockMvc.perform(request).andReturn();
@@ -238,8 +300,18 @@ class V1SecurityChainTest {
 
     @Configuration
     @EnableWebMvc
-    @Import(V1SecurityConfig.class)
+    @Import({V1SecurityConfig.class, ProtoMessageConverterConfig.class})
     static class ChainConfiguration {
+
+        @Bean
+        GlobalExceptionHandler globalExceptionHandler() {
+            return new GlobalExceptionHandler(new ProtobufErrorResponseWriter());
+        }
+
+        @Bean
+        DatabaseFailureFilter databaseFailureFilter(@Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver) {
+            return new DatabaseFailureFilter(resolver);
+        }
 
         @Bean
         StorageOrigins storageOrigins() {
@@ -253,20 +325,19 @@ class V1SecurityChainTest {
 
         @Bean
         SessionAuthenticationFilter sessionAuthenticationFilter(AuthConfiguration authConfiguration) {
-            SessionService sessionService = mock(SessionService.class);
             AuthSessionData session = new AuthSessionData(SESSION_ID, "owner@example.com", Instant.now(),
-                Instant.ofEpochMilli(System.currentTimeMillis() + 60_000), null, null, "digest", AuthMethod.EMAIL_CODE, false);
+                Instant.ofEpochMilli(System.currentTimeMillis() + 60_000), AuthMethod.EMAIL_CODE, false);
             AuthSessionData secondOwnerSession = new AuthSessionData(SECOND_OWNER_SESSION_ID, "owner@example.com", Instant.now(),
-                Instant.ofEpochMilli(System.currentTimeMillis() + 60_000), null, null, "second-owner-digest", AuthMethod.EMAIL_CODE, false);
-            when(sessionService.authenticateAllowingPendingSecondFactor(SERVER, SECOND_OWNER_SESSION_ID, SECOND_OWNER_SESSION_KEY))
+                Instant.ofEpochMilli(System.currentTimeMillis() + 60_000), AuthMethod.EMAIL_CODE, false);
+            when(SESSIONS.authenticateAllowingPendingSecondFactor(SERVER, SECOND_OWNER_SESSION_ID, SECOND_OWNER_SESSION_KEY))
                 .thenReturn(Optional.of(secondOwnerSession));
             AuthSessionData staffSession = new AuthSessionData(STAFF_SESSION_ID, "staff@example.com", Instant.now(),
-                Instant.ofEpochMilli(System.currentTimeMillis() + 60_000), null, null, "staff-digest", AuthMethod.EMAIL_CODE, false);
-            when(sessionService.authenticateAllowingPendingSecondFactor(SERVER, SESSION_ID, SESSION_KEY)).thenReturn(Optional.of(session));
-            when(sessionService.authenticateAllowingPendingSecondFactor(SERVER, STAFF_SESSION_ID, STAFF_SESSION_KEY)).thenReturn(Optional.of(staffSession));
+                Instant.ofEpochMilli(System.currentTimeMillis() + 60_000), AuthMethod.EMAIL_CODE, false);
+            when(SESSIONS.authenticateAllowingPendingSecondFactor(SERVER, SESSION_ID, SESSION_KEY)).thenReturn(Optional.of(session));
+            when(SESSIONS.authenticateAllowingPendingSecondFactor(SERVER, STAFF_SESSION_ID, STAFF_SESSION_KEY)).thenReturn(Optional.of(staffSession));
             SecondFactorPolicy admitAll = mock(SecondFactorPolicy.class);
             when(admitAll.decide(any(), any(), any())).thenReturn(SecondFactorDecision.ADMIT);
-            return new SessionAuthenticationFilter(sessionService, new CookieUtil(authConfiguration), admitAll);
+            return new SessionAuthenticationFilter(SESSIONS, new CookieUtil(authConfiguration), admitAll);
         }
 
         @Bean
@@ -277,7 +348,7 @@ class V1SecurityChainTest {
 
         @Bean
         ApiKeyFilter apiKeyFilter() {
-            return new ApiKeyFilter(mock(MinecraftCredentialVerifier.class), mock(InstanceContext.class), new ProtobufErrorResponseWriter(),
+            return new ApiKeyFilter(CREDENTIALS, mock(InstanceContext.class), new ProtobufErrorResponseWriter(),
                 new RateLimitGate(new RateLimitConfig(FrozenTimeBuckets.pool()), new ClientIpResolver(), new ProtobufErrorResponseWriter()));
         }
 

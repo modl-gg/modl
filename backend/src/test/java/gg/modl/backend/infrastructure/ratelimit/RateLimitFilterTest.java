@@ -232,8 +232,8 @@ class RateLimitFilterTest {
     @Test
     void aServerKeyOverItsBudgetIsRefusedWhileAnotherKeyOnTheSameAddressContinues() throws Exception {
         TwoStageLimiter limiter = new TwoStageLimiter();
-        MinecraftCredential lobby = new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby");
-        MinecraftCredential survival = new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "survival-key", "survival");
+        MinecraftCredential lobby = MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby");
+        MinecraftCredential survival = MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "survival-key", "survival");
         assertTrue(limiter.config.credentialBucket(RateLimitTier.MINECRAFT_STANDARD, lobby).orElseThrow()
             .tryConsume(RateLimitTier.MINECRAFT_STANDARD.getCapacity()));
 

@@ -1,6 +1,7 @@
 package gg.modl.backend.update.launcher;
 
 import gg.modl.update.ArtifactKind;
+import gg.modl.update.KeyRevocations;
 import gg.modl.update.ReleaseTrust;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.TestReleases;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 final class LauncherFixture {
@@ -37,6 +39,7 @@ final class LauncherFixture {
     final Path baseJar;
     final List<String> launched = new ArrayList<>();
     private final TestReleases signer = TestReleases.create();
+    private final TestReleases recovery = TestReleases.create();
     private final ByteArrayOutputStream console = new ByteArrayOutputStream();
     private final Deque<Child> children = new ArrayDeque<>();
     private boolean stopping;
@@ -54,6 +57,10 @@ final class LauncherFixture {
         Files.write(files.resolve(relative), jar);
         Files.write(files.envelope(TARGET), signer.envelope(TestReleases.manifest(TARGET.toString(), Map.of(ArtifactKind.SERVER, jar))));
         return relative;
+    }
+
+    void revokeTheSigner() throws IOException {
+        files.recordRevokedKeys(KeyRevocations.of(Map.of(signer.keyId(), Set.of(recovery.keyId()))));
     }
 
     UpdateTransaction staged() throws IOException {
@@ -109,8 +116,8 @@ final class LauncherFixture {
                 return stopping;
             }
         };
-        return new UpdateLauncher(files, BASE, ReleaseTrust.of(signer.keys(), files), baseJar, runner, jar -> List.of(jar.toString()),
-            new PrintStream(console, true, StandardCharsets.UTF_8), Clock.fixed(NOW, ZoneOffset.UTC));
+        return new UpdateLauncher(files, BASE, ReleaseTrust.of(TestReleases.keys(signer, recovery), files), baseJar, runner,
+            jar -> List.of(jar.toString()), new PrintStream(console, true, StandardCharsets.UTF_8), Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private static String versionOf(Path jar) throws IOException {

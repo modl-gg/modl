@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.util.Iterator;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -106,11 +107,11 @@ final class StorageTransferJob {
     private TransferCounts copyPass(TransferCounts carried, boolean countSkipped) throws InterruptedException {
         TransferCounts counts = carried;
         String error = null;
-        try (Stream<ListedObject> objects = route.source().list(StorageNamespace.KEY_PREFIX)) {
+        try (Stream<ListedObject> objects = listing(() -> route.source().list(StorageNamespace.KEY_PREFIX))) {
             Iterator<ListedObject> iterator = objects.iterator();
             int failedInARow = 0;
-            while (iterator.hasNext() && !stopped.getAsBoolean()) {
-                ListedObject listed = iterator.next();
+            while (listing(iterator::hasNext) && !stopped.getAsBoolean()) {
+                ListedObject listed = listing(iterator::next);
                 if (OwnershipMarker.isMarkerKey(listed.key())) {
                     continue;
                 }
@@ -128,13 +129,21 @@ final class StorageTransferJob {
                 }
                 saveProgressIfDue(counts, error);
             }
-        } catch (RuntimeException e) {
+        } catch (ListingFailedException e) {
             log.warn("Listing the files to move failed", e);
             counts = counts.failed();
-            error = "Listing the files failed: " + FailureDescriptions.describe(e);
+            error = "Listing the files failed: " + FailureDescriptions.describe(e.failure());
         }
         record(counts, error, clock.instant());
         return counts;
+    }
+
+    private static <T> T listing(Supplier<T> step) {
+        try {
+            return step.get();
+        } catch (RuntimeException e) {
+            throw new ListingFailedException(e);
+        }
     }
 
     private CopyResult copyWithRetry(ListedObject listed) throws InterruptedException {
@@ -219,6 +228,19 @@ final class StorageTransferJob {
     @FunctionalInterface
     interface Settlement {
         StorageTransfer settle(StorageTransfer done);
+    }
+
+    private static final class ListingFailedException extends RuntimeException {
+        private final RuntimeException failure;
+
+        private ListingFailedException(RuntimeException failure) {
+            super(failure);
+            this.failure = failure;
+        }
+
+        private RuntimeException failure() {
+            return failure;
+        }
     }
 
     private enum Failure {

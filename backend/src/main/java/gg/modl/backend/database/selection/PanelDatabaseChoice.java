@@ -25,6 +25,11 @@ public record PanelDatabaseChoice(
         return new PanelDatabaseChoice(DatabaseConnection.builtIn(), Adoption.ACTIVE, null, null, null, null, null);
     }
 
+    public static PanelDatabaseChoice overridden(PanelDatabaseChoice stored) {
+        PanelDatabaseChoice initial = initial();
+        return new PanelDatabaseChoice(initial.selected, initial.adoption, null, null, stored.moveToken, null, null);
+    }
+
     public boolean pending() {
         return adoption == Adoption.PENDING;
     }

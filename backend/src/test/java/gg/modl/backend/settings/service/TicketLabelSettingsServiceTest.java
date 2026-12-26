@@ -11,6 +11,7 @@ import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.settings.data.Label;
 import gg.modl.backend.settings.data.SettingsType;
+import gg.modl.backend.support.CommittedAudits;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.data.Ticket;
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class TicketLabelSettingsServiceTest {
+    private static final String ACTOR = "owner@example.com";
     private static final String SETTINGS_TYPE = SettingsType.TICKET_LABELS.id();
 
     @TempDir
@@ -35,6 +37,7 @@ class TicketLabelSettingsServiceTest {
     private InstanceTestKit kit;
     private JooqTicketRepository tickets;
     private RealtimeEventPublisher realtime;
+    private CommittedAudits audits;
     private TicketLabelSettingsService service;
 
     @BeforeEach
@@ -44,8 +47,9 @@ class TicketLabelSettingsServiceTest {
         tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.childRows(),
             database.jsonColumns());
         realtime = mock(RealtimeEventPublisher.class);
+        audits = CommittedAudits.in(kit.unitOfWork());
         service = new TicketLabelSettingsService(kit.documents(), tickets,
-            new TicketPanelInvalidation(database.unitOfWork(), realtime));
+            new TicketPanelInvalidation(database.unitOfWork(), realtime), audits.auditor());
     }
 
     @AfterEach
@@ -62,8 +66,18 @@ class TicketLabelSettingsServiceTest {
     }
 
     @Test
+    void onlyAChangedListIsRecorded() {
+        List<Label> labels = List.of(label("bug", "bug", "#ef4444", null));
+        service.patchTicketLabelSettings(kit.server(), ACTOR, 0, labels);
+        service.patchTicketLabelSettings(kit.server(), ACTOR, kit.version(SETTINGS_TYPE), labels);
+        service.patchTicketLabelSettings(kit.server(), ACTOR, kit.version(SETTINGS_TYPE), null);
+
+        assertThat(audits.entries()).containsExactly(new CommittedAudits.Entry(ACTOR, "Changed the ticket labels"));
+    }
+
+    @Test
     void aValidListIsSavedAsSentAndNewLabelsGetAnId() {
-        List<Label> saved = service.patchTicketLabelSettings(kit.server(), 0, List.of(
+        List<Label> saved = service.patchTicketLabelSettings(kit.server(), ACTOR, 0, List.of(
             label("bug", " Bug ", "#EF4444", "Something is broken"),
             label("", "Question", "#3b82f6", ""))).data().getLabels();
 
@@ -92,7 +106,7 @@ class TicketLabelSettingsServiceTest {
     void aNameOfSixtyFourEmojiIsKeptWhole() {
         String name = "🎮".repeat(64);
 
-        List<Label> saved = service.patchTicketLabelSettings(kit.server(), 0, List.of(label("a", name, "#ef4444", null)))
+        List<Label> saved = service.patchTicketLabelSettings(kit.server(), ACTOR, 0, List.of(label("a", name, "#ef4444", null)))
             .data().getLabels();
 
         assertThat(saved.getFirst().getName()).isEqualTo(name);
@@ -118,13 +132,13 @@ class TicketLabelSettingsServiceTest {
 
     @Test
     void deletingALabelTakesItOffTicketsAndRenamingOneRenamesItThere() {
-        service.patchTicketLabelSettings(kit.server(), 0, List.of(
+        service.patchTicketLabelSettings(kit.server(), ACTOR, 0, List.of(
             label("dup", "duplicate", "#6b7280", null), label("bug", "bug", "#ef4444", null)));
         insertTickets(
             TicketHarness.ticket("SUPPORT-1").tags(List.of("duplicate", "bug", "report")),
             TicketHarness.ticket("SUPPORT-2").tags(List.of("duplicate")));
 
-        service.patchTicketLabelSettings(kit.server(), kit.version(SETTINGS_TYPE), List.of(label("bug", "issue", "#ef4444", null)));
+        service.patchTicketLabelSettings(kit.server(), ACTOR, kit.version(SETTINGS_TYPE), List.of(label("bug", "issue", "#ef4444", null)));
 
         assertThat(tagsOf("SUPPORT-1")).containsExactly("issue", "report");
         assertThat(tagsOf("SUPPORT-2")).isEmpty();
@@ -133,15 +147,15 @@ class TicketLabelSettingsServiceTest {
 
     @Test
     void aLabelChangeThatRetiresNoTagLeavesTicketViewsAlone() {
-        service.patchTicketLabelSettings(kit.server(), 0, List.of(label("bug", "bug", "#ef4444", null)));
-        service.patchTicketLabelSettings(kit.server(), kit.version(SETTINGS_TYPE), List.of(label("bug", "bug", "#3b82f6", null)));
+        service.patchTicketLabelSettings(kit.server(), ACTOR, 0, List.of(label("bug", "bug", "#ef4444", null)));
+        service.patchTicketLabelSettings(kit.server(), ACTOR, kit.version(SETTINGS_TYPE), List.of(label("bug", "bug", "#3b82f6", null)));
 
         verifyNoInteractions(realtime);
     }
 
     @Test
     void aRefusedLabelListLeavesTicketsAlone() {
-        service.patchTicketLabelSettings(kit.server(), 0, List.of(label("dup", "duplicate", "#6b7280", null)));
+        service.patchTicketLabelSettings(kit.server(), ACTOR, 0, List.of(label("dup", "duplicate", "#6b7280", null)));
         insertTickets(TicketHarness.ticket("SUPPORT-1").tags(List.of("duplicate")));
 
         assertRefused(List.of(label("a", "Bug", "#ef4444", null), label("b", "bug", "#3b82f6", null)),
@@ -164,7 +178,7 @@ class TicketLabelSettingsServiceTest {
 
     private void assertRefused(List<Label> labels, String code) {
         long version = kit.version(SETTINGS_TYPE);
-        assertThatThrownBy(() -> service.patchTicketLabelSettings(kit.server(), version, labels))
+        assertThatThrownBy(() -> service.patchTicketLabelSettings(kit.server(), ACTOR, version, labels))
             .isInstanceOfSatisfying(ValidationException.class, refused -> assertThat(refused.getMachineCode()).isEqualTo(code));
         assertThat(kit.version(SETTINGS_TYPE)).isEqualTo(version);
     }

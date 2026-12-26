@@ -6,48 +6,62 @@ import gg.modl.backend.log.repository.ChatLogRepository;
 import gg.modl.backend.log.repository.CommandLogRepository;
 import gg.modl.backend.log.repository.VoiceLogRepository;
 import gg.modl.backend.retention.TimedDrain;
-import gg.modl.backend.retention.service.FixedAgeRetentionTask;
-import gg.modl.backend.retention.service.LogRetentionTask;
+import gg.modl.backend.retention.service.AgeRetentionTask;
+import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.DataRetentionSettings;
 import gg.modl.backend.settings.service.DataRetentionSettingsService;
+import gg.modl.backend.ticket.repository.TicketDraftRetention;
 import java.time.Duration;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
 public class LogRetentionConfiguration {
     private static final Duration LIVE_OUTCOME_RETENTION = Duration.ofDays(365);
+    private static final Duration TICKET_DRAFT_RETENTION = Duration.ofDays(30);
 
     @Bean
-    LogRetentionTask chatLogRetention(ChatLogRepository chatLogs, DataRetentionSettingsService settingsService,
+    AgeRetentionTask chatLogRetention(ChatLogRepository chatLogs, DataRetentionSettingsService settingsService,
         TimedDrain retentionDrain) {
-        return new LogRetentionTask("chat logs", chatLogs, DataRetentionSettings::getChatLogDays, settingsService,
+        return new AgeRetentionTask("chat logs", chatLogs, chosenDays(settingsService, DataRetentionSettings::getChatLogDays),
             retentionDrain);
     }
 
     @Bean
-    LogRetentionTask commandLogRetention(CommandLogRepository commandLogs, DataRetentionSettingsService settingsService,
+    AgeRetentionTask commandLogRetention(CommandLogRepository commandLogs, DataRetentionSettingsService settingsService,
         TimedDrain retentionDrain) {
-        return new LogRetentionTask("command logs", commandLogs, DataRetentionSettings::getChatLogDays, settingsService,
+        return new AgeRetentionTask("command logs", commandLogs, chosenDays(settingsService, DataRetentionSettings::getChatLogDays),
             retentionDrain);
     }
 
     @Bean
-    LogRetentionTask auditLogRetention(AuditLogRepository auditLogs, DataRetentionSettingsService settingsService,
+    AgeRetentionTask auditLogRetention(AuditLogRepository auditLogs, DataRetentionSettingsService settingsService,
         TimedDrain retentionDrain) {
-        return new LogRetentionTask("audit log entries", auditLogs, DataRetentionSettings::getAuditLogDays, settingsService,
+        return new AgeRetentionTask("audit log entries", auditLogs, chosenDays(settingsService, DataRetentionSettings::getAuditLogDays),
             retentionDrain);
     }
 
     @Bean
-    LogRetentionTask voiceLogRetention(VoiceLogRepository voiceLogs, DataRetentionSettingsService settingsService,
+    AgeRetentionTask voiceLogRetention(VoiceLogRepository voiceLogs, DataRetentionSettingsService settingsService,
         TimedDrain retentionDrain) {
-        return new LogRetentionTask("voice logs", voiceLogs, DataRetentionSettings::getVoiceLogDays, settingsService,
+        return new AgeRetentionTask("voice logs", voiceLogs, chosenDays(settingsService, DataRetentionSettings::getVoiceLogDays),
             retentionDrain);
     }
 
     @Bean
-    FixedAgeRetentionTask liveOutcomeRetention(LiveOutcomeRepository outcomes, TimedDrain retentionDrain) {
-        return new FixedAgeRetentionTask("live moderation outcomes", outcomes, LIVE_OUTCOME_RETENTION, retentionDrain);
+    AgeRetentionTask liveOutcomeRetention(LiveOutcomeRepository outcomes, TimedDrain retentionDrain) {
+        return new AgeRetentionTask("live moderation outcomes", outcomes, server -> LIVE_OUTCOME_RETENTION, retentionDrain);
+    }
+
+    @Bean
+    AgeRetentionTask ticketDraftRetention(TicketDraftRetention drafts, TimedDrain retentionDrain) {
+        return new AgeRetentionTask("unfinished tickets", drafts, server -> TICKET_DRAFT_RETENTION, retentionDrain);
+    }
+
+    private static Function<Server, Duration> chosenDays(DataRetentionSettingsService settingsService,
+        ToIntFunction<DataRetentionSettings> days) {
+        return server -> Duration.ofDays(days.applyAsInt(settingsService.getDataRetentionSettings(server)));
     }
 }

@@ -172,6 +172,27 @@ class PlayerImportRepositoryContractTest {
     }
 
     @SqlContractTest
+    void mergingLowersTheFirstJoinToTheEarliestKnownOne(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PlayerRepositories repositories = PlayerRepositories.on(database);
+            for (String name : List.of("Earlier", "Later", "Unknown")) {
+                PlayerFixtures.login(repositories.players(), name, null, NOW);
+            }
+            Player earlier = player("Earlier");
+            earlier.data().setFirstJoin(NOW.minusSeconds(500));
+            Player later = player("Later");
+            later.data().setFirstJoin(NOW.plusSeconds(500));
+
+            repositories.imports().importBatch(List.of(earlier, later, player("Unknown")), NOW.plusSeconds(600),
+                ImportedAddressRetention.STANDARD);
+
+            assertThat(firstJoin(database, "Earlier")).isEqualTo(NOW.minusSeconds(500));
+            assertThat(firstJoin(database, "Later")).isEqualTo(NOW);
+            assertThat(firstJoin(database, "Unknown")).isEqualTo(NOW);
+        }
+    }
+
+    @SqlContractTest
     void repeatedRecordsInOneBatchMergeAndSurviveARetry(DialectTarget target) {
         RetryInjection retry = new RetryInjection();
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, retry)) {
@@ -236,6 +257,10 @@ class PlayerImportRepositoryContractTest {
 
     private static IPEntry address(Instant first, Instant last, long count) {
         return IPEntry.builder().ipAddress("203.0.113.7").firstLogin(first).lastLogin(last).loginCount(count).build();
+    }
+
+    private static Instant firstJoin(SqlTestDatabase database, String name) {
+        return database.dsl().fetchSingle(PLAYERS, PLAYERS.MINECRAFT_UUID.eq(uuid(name).toString())).getFirstJoinAt();
     }
 
     private static PunishmentsRecord stored(SqlTestDatabase database, String id) {

@@ -28,19 +28,9 @@ public class RateLimitConfig {
 
     private final BucketPool bucketPool;
 
-    private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS");
-    private static final Set<String> TICKET_TRIAGE_METHODS = Set.of("PATCH", "DELETE");
-    private static final Set<String> HEAVY_PANEL_WRITE_PATTERNS = Set.of(
-        "/staff/invite", "/settings", "/find-linked", "/staff-security"
-    );
-    private static final Set<String> HEAVY_PANEL_ANY_PATTERNS = Set.of(
-        "/dashboard/metrics", "/dashboard/activity",
-        "/dashboard/recent-punishments", "/dashboard/recent-tickets",
-        "/ticket-subscriptions/assigned-updates", "/ticket-subscriptions/updates"
-    );
-    private static final Set<String> HEAVY_PUBLIC_POST_PATTERNS = Set.of(
-        "/appeals", "/tickets"
-    );
+    private static final Set<String> READS = Set.of("GET", "HEAD");
+    private static final Set<String> POST = Set.of("POST");
+    private static final Set<String> WRITES = Set.of("POST", "PUT", "PATCH", "DELETE");
     private static final Set<String> IMPORT_WORK_STARTS = Set.of(
         RESTMappingV1.PANEL_SETUP_IMPORT + "/upload",
         RESTMappingV1.PANEL_SETUP_IMPORT + "/download",
@@ -96,9 +86,27 @@ public class RateLimitConfig {
         Map.entry(RESTMappingV1.PANEL_ACCOUNT + "/minecraft-link", RateLimitTier.ACCOUNT_MINECRAFT_LINK)
     );
     private static final PathContainer.Options DECODED_PATH = PathContainer.Options.create('/', false);
-    private static final List<PathPattern> MEDIA_SHARES = List.of(
-        PathPatternParser.defaultInstance.parse(RESTMappingV1.PANEL_REPLAYS + "/{replayId}/shares"),
-        PathPatternParser.defaultInstance.parse(RESTMappingV1.PANEL_VOICE_CLIPS + "/{clipId}/shares"));
+    private static final String CHILDREN = "/**";
+    private static final List<RouteRule> PANEL_RULES = List.of(
+        rule(POST, RESTMappingV1.PANEL_REPLAYS + "/{replayId}/shares", RateLimitTier.MEDIA_SHARE_CREATE),
+        rule(POST, RESTMappingV1.PANEL_VOICE_CLIPS + "/{clipId}/shares", RateLimitTier.MEDIA_SHARE_CREATE),
+        rule(READS, RESTMappingV1.PANEL_DASHBOARD + CHILDREN, RateLimitTier.PANEL_FEED),
+        rule(READS, RESTMappingV1.PANEL_TICKET_SUBSCRIPTIONS + "/assigned-updates", RateLimitTier.PANEL_FEED),
+        rule(READS, RESTMappingV1.PANEL_AUDIT + CHILDREN, RateLimitTier.PANEL_AUDIT),
+        rule(WRITES, RESTMappingV1.PANEL_AUDIT + CHILDREN, RateLimitTier.PANEL_AUDIT),
+        rule(READS, RESTMappingV1.PANEL_ANALYTICS + CHILDREN, RateLimitTier.PANEL_AUDIT),
+        rule(WRITES, RESTMappingV1.PANEL_SETTINGS + CHILDREN, RateLimitTier.PANEL_HEAVY),
+        rule(WRITES, RESTMappingV1.PANEL_UPDATES + "/settings", RateLimitTier.PANEL_HEAVY),
+        rule(WRITES, RESTMappingV1.PANEL_STAFF + "/invite", RateLimitTier.PANEL_HEAVY),
+        rule(WRITES, RESTMappingV1.PANEL_STAFF_SECURITY + CHILDREN, RateLimitTier.PANEL_HEAVY),
+        rule(POST, RESTMappingV1.PANEL_PLAYERS + "/{uuid}/find-linked", RateLimitTier.PANEL_HEAVY),
+        rule(POST, RESTMappingV1.PANEL_PLAYERS + "/{uuid}/punishments/{punishmentId}/tickets", RateLimitTier.PANEL_HEAVY),
+        rule(POST, RESTMappingV1.PANEL_TICKETS + "/bulk", RateLimitTier.PANEL_HEAVY),
+        rule(POST, RESTMappingV1.PANEL_TICKETS + "/{id}/notes", RateLimitTier.PANEL_HEAVY),
+        rule(POST, RESTMappingV1.PANEL_TICKETS + "/{id}/tags", RateLimitTier.PANEL_HEAVY),
+        rule(POST, RESTMappingV1.PANEL_TICKETS + "/{id}/ai-suggestion/{decision}", RateLimitTier.PANEL_HEAVY),
+        rule(POST, RESTMappingV1.PANEL_TICKETS + "/{id}/automod-episodes/{episodeId}/{decision}", RateLimitTier.PANEL_HEAVY)
+    );
     private static final List<PathPattern> PUBLIC_SHARED_FILES = List.of(
         PathPatternParser.defaultInstance.parse(RESTMappingV1.PUBLIC_SHARED_REPLAYS + "/{token}/file"),
         PathPatternParser.defaultInstance.parse(RESTMappingV1.PUBLIC_SHARED_VOICE_CLIPS + "/{token}/file"));
@@ -181,17 +189,19 @@ public class RateLimitConfig {
         return matchesAny(CREDENTIAL_EXCHANGES, path);
     }
 
-    private RateLimitTier resolvePanelTier(String path, String method) {
-        if ("POST".equalsIgnoreCase(method) && matchesAny(MEDIA_SHARES, path)) {
-            return RateLimitTier.MEDIA_SHARE_CREATE;
-        }
-        if (path.contains("/audit/") || path.contains("/analytics/")) {
-            return RateLimitTier.PANEL_AUDIT;
-        }
-        if (isHeavyOperation(path, method, HEAVY_PANEL_WRITE_PATTERNS, HEAVY_PANEL_ANY_PATTERNS)) {
-            return RateLimitTier.PANEL_HEAVY;
+    private static RateLimitTier resolvePanelTier(String path, String method) {
+        String upperMethod = method.toUpperCase(Locale.ROOT);
+        PathContainer container = PathContainer.parsePath(path, DECODED_PATH);
+        for (RouteRule rule : PANEL_RULES) {
+            if (rule.matches(upperMethod, container)) {
+                return rule.tier();
+            }
         }
         return RateLimitTier.PANEL_STANDARD;
+    }
+
+    private static RouteRule rule(Set<String> methods, String pattern, RateLimitTier tier) {
+        return new RouteRule(methods, PathPatternParser.defaultInstance.parse(pattern), tier);
     }
 
     private RateLimitTier resolvePublicTier(String path, String method) {
@@ -209,34 +219,15 @@ public class RateLimitConfig {
             if (path.contains("/verify") || path.contains("/request-verification")) {
                 return RateLimitTier.PUBLIC_TICKET_VERIFY;
             }
-            if (path.equals(RESTMappingV1.PUBLIC_TICKETS) || path.equals(RESTMappingV1.PUBLIC_TICKETS + "/unfinished")) {
+            if (path.equals(RESTMappingV1.PUBLIC_TICKETS)) {
                 return RateLimitTier.PUBLIC_TICKET_CREATE;
             }
             return RateLimitTier.PUBLIC_TICKET_INTERACT;
         }
-        if (isHeavyOperation(path, method, HEAVY_PUBLIC_POST_PATTERNS, Set.of())) {
+        if (path.startsWith(RESTMappingV1.PUBLIC_APPEALS) && isWriteMethod(method)) {
             return RateLimitTier.PUBLIC_HEAVY;
         }
         return RateLimitTier.PUBLIC_STANDARD;
-    }
-
-    private boolean isHeavyOperation(String path, String method, Set<String> writePatterns, Set<String> anyMethodPatterns) {
-        if (isWriteMethod(method)) {
-            if (path.contains("/tickets") && !isTicketTriage(path, method)) {
-                return true;
-            }
-            for (String pattern : writePatterns) {
-                if (path.contains(pattern)) {
-                    return true;
-                }
-            }
-        }
-        for (String pattern : anyMethodPatterns) {
-            if (path.contains(pattern)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static boolean matchesAny(List<PathPattern> patterns, String path) {
@@ -245,11 +236,7 @@ public class RateLimitConfig {
     }
 
     private static boolean isWriteMethod(String method) {
-        return !READ_METHODS.contains(method.toUpperCase(Locale.ROOT));
-    }
-
-    private static boolean isTicketTriage(String path, String method) {
-        return path.contains("/replies") || TICKET_TRIAGE_METHODS.contains(method.toUpperCase(Locale.ROOT));
+        return WRITES.contains(method.toUpperCase(Locale.ROOT));
     }
 
     public enum RateLimitTier {
@@ -262,6 +249,7 @@ public class RateLimitConfig {
         PANEL_STANDARD(300, Duration.ofMinutes(1), RateLimitScope.ACCOUNT),
         PANEL_HEAVY(20, Duration.ofMinutes(1), RateLimitScope.ACCOUNT),
         PANEL_AUDIT(200, Duration.ofMinutes(1), RateLimitScope.ACCOUNT),
+        PANEL_FEED(200, Duration.ofMinutes(1), RateLimitScope.ACCOUNT),
         PANEL_CLIENT_CEILING(1200, Duration.ofMinutes(1)),
         PUBLIC_STANDARD(60, Duration.ofMinutes(1)),
         PUBLIC_HEAVY(10, Duration.ofMinutes(1)),
@@ -343,4 +331,10 @@ public class RateLimitConfig {
     }
 
     private record PathRule(String prefix, RateLimitTier tier) {}
+
+    private record RouteRule(Set<String> methods, PathPattern pattern, RateLimitTier tier) {
+        private boolean matches(String method, PathContainer path) {
+            return methods.contains(method) && pattern.matches(path);
+        }
+    }
 }

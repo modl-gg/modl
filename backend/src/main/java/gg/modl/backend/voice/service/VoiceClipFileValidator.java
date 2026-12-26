@@ -8,6 +8,7 @@ import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipReason;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
+import gg.modl.backend.voice.service.VoiceArchives.ReducedArchive;
 import gg.modl.backend.voice.service.VoiceArchives.RewrittenArchive;
 import gg.modl.backend.voice.settings.VoiceChatSettingsStore;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
@@ -63,12 +64,12 @@ public class VoiceClipFileValidator implements MediaFileValidator<VoiceClip, Val
         Set<String> removed = removedSpeakers(manifest, speakers, upload.reason());
         Instant startedAt = plausibleStart(upload, manifest);
         String targetName = names.namesOf(List.of(targetUuid)).get(targetUuid);
-        Optional<RewrittenArchive> kept = removed.isEmpty() ? Optional.empty() : VoiceArchives.withoutAny(data, removed);
+        Optional<ReducedArchive> kept = removed.isEmpty() ? Optional.empty() : VoiceArchives.withoutAny(data, removed);
         if (kept.isEmpty()) {
             return MediaFileCheck.valid(new ValidatedVoiceClip(VoiceArchives.sha256(data), startedAt, manifest.getDurationMs(),
                 manifest.getFormatVersion(), speakers, targetName));
         }
-        RewrittenArchive rewritten = kept.get();
+        RewrittenArchive rewritten = kept.get().archive();
         return MediaFileCheck.rewritten(new ValidatedVoiceClip(rewritten.sha256(), startedAt, rewritten.durationMs(),
             manifest.getFormatVersion(), rewritten.speakers(), targetName), rewritten.size(), rewritten::open);
     }

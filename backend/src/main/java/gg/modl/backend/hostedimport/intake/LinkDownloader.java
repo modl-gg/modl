@@ -3,6 +3,7 @@ package gg.modl.backend.hostedimport.intake;
 import gg.modl.backend.hostedimport.archive.ArchiveLimits;
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;
+import gg.modl.backend.infrastructure.retry.RetryPause;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -19,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 
 @Slf4j
 public final class LinkDownloader {
-    private static final int MAX_ATTEMPTS = 5;
+    private static final int MAX_ATTEMPTS = 10;
     private static final Duration FIRST_RETRY_DELAY = Duration.ofSeconds(2);
     private static final Duration MAX_RETRY_DELAY = Duration.ofSeconds(60);
     private static final long CHUNK = 8L * 1024 * 1024;
@@ -28,6 +29,10 @@ public final class LinkDownloader {
     private static final int PARTIAL = 206;
     private static final int FORBIDDEN = 403;
     private static final int NOT_FOUND = 404;
+    private static final int REQUEST_TIMEOUT = 408;
+    private static final int TOO_MANY_REQUESTS = 429;
+    private static final int SERVER_ERROR = 500;
+    private static final int AFTER_SERVER_ERRORS = 600;
 
     private final ArchiveTransport transport;
     private final ImportArchiveFiles files;
@@ -107,8 +112,11 @@ public final class LinkDownloader {
         return delay.compareTo(MAX_RETRY_DELAY) > 0 ? MAX_RETRY_DELAY : delay;
     }
 
-    private static long acceptedTotal(ArchiveTransport.Response response, long received, long knownTotal) {
+    private static long acceptedTotal(ArchiveTransport.Response response, long received, long knownTotal) throws IOException {
         int status = response.status();
+        if (isTemporary(status)) {
+            throw new IOException("The archive server answered with status " + status);
+        }
         if (status >= 300 && status < 400) {
             throw new ImportFailure(ImportReason.LINK_REDIRECTED);
         }
@@ -124,6 +132,10 @@ public final class LinkDownloader {
             throw new ImportFailure(total > ArchiveLimits.MAX_ARCHIVE_BYTES ? ImportReason.ARCHIVE_TOO_LARGE : ImportReason.LINK_BAD_RESPONSE);
         }
         return total;
+    }
+
+    private static boolean isTemporary(int status) {
+        return status == REQUEST_TIMEOUT || status == TOO_MANY_REQUESTS || status >= SERVER_ERROR && status < AFTER_SERVER_ERRORS;
     }
 
     private Attempt copy(String importId, InputStream body, long received, long total, ScheduledExecutorService watchdog,
@@ -153,7 +165,7 @@ public final class LinkDownloader {
             }
             return new Attempt(position, null);
         } catch (UncheckedIOException e) {
-            return new Attempt(position, e);
+            return new Attempt(files.size(importId), e);
         } finally {
             stall.cancel(false);
         }

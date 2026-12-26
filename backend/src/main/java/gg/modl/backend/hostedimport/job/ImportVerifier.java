@@ -30,7 +30,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ImportVerifier {
     private static final Duration PROGRESS_EVERY = Duration.ofSeconds(2);
-    private static final double STORED_ROW_FACTOR = 2.5;
     private static final long SQLITE_WAL_BYTES = 64L * 1024 * 1024;
 
     private final ImportStates states;
@@ -74,7 +73,6 @@ public class ImportVerifier {
                 .withArchiveSha256(sha256)
                 .withArchive(summary(manifest))
                 .withTally(index.analysisTally())
-                .withRequiredBytes(requiredBytes(manifest))
                 .progressed(total, total, clock.instant()));
         }
     }
@@ -89,10 +87,6 @@ public class ImportVerifier {
         }
     }
 
-    long requiredBytes(ArchiveManifest manifest) {
-        return fixedBytes(manifest) + (long) (STORED_ROW_FACTOR * manifest.collectionBytes());
-    }
-
     public long fixedBytes(ArchiveManifest manifest) {
         long storage = storageLocation.writesToLocalDisk() ? manifest.storageBytes() : 0;
         return storage + (dialect == DatabaseDialect.SQLITE ? SQLITE_WAL_BYTES : 0);
@@ -101,7 +95,6 @@ public class ImportVerifier {
     private static ArchiveSummary summary(ArchiveManifest manifest) {
         return new ArchiveSummary(
             manifest.exportId(),
-            manifest.source().backendVersion(),
             manifest.createdAt(),
             manifest.source().serverName(),
             manifest.source().subdomain(),

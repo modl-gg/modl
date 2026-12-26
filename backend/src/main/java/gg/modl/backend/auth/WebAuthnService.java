@@ -29,17 +29,10 @@ import com.yubico.webauthn.data.UserIdentity;
 import com.yubico.webauthn.data.UserVerificationRequirement;
 import com.yubico.webauthn.data.exception.Base64UrlException;
 import com.yubico.webauthn.exception.AssertionFailedException;
+import com.yubico.webauthn.exception.InvalidSignatureCountException;
 import com.yubico.webauthn.exception.RegistrationFailedException;
-import gg.modl.backend.email.EmailAddressUtil;
-import gg.modl.backend.infrastructure.web.HttpOrigin;
-import gg.modl.backend.instance.PublicUrls;
-import gg.modl.backend.infrastructure.exception.ConflictException;
-import gg.modl.backend.infrastructure.exception.ExternalServiceException;
-import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
-import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.auth.data.WebAuthnChallenge;
 import gg.modl.backend.auth.data.WebAuthnCredential;
-import gg.modl.backend.auth.repository.PanelSessionRepository;
 import gg.modl.backend.auth.repository.WebAuthnChallengeRepository;
 import gg.modl.backend.auth.repository.WebAuthnCredentialRepository;
 import gg.modl.backend.auth.session.AuthSessionData;
@@ -52,11 +45,17 @@ import gg.modl.backend.auth.signin.SensitiveOperation;
 import gg.modl.backend.auth.signin.SignInClient;
 import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.email.EmailAddressUtil;
+import gg.modl.backend.infrastructure.exception.ConflictException;
+import gg.modl.backend.infrastructure.exception.ExternalServiceException;
+import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.util.DigestUtils;
+import gg.modl.backend.infrastructure.web.HttpOrigin;
+import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -97,9 +96,9 @@ public class WebAuthnService {
     private final PublicUrls publicUrls;
     private final AccountFactors accountFactors;
     private final AccountAuthorization accountAuthorization;
-    private final PanelSessionRepository sessionRepository;
     private final Reauthentication reauthentication;
     private final SecondFactorChallenges secondFactorChallenges;
+    private final PanelActionAuditor auditor;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -166,13 +165,7 @@ public class WebAuthnService {
     }
 
     private ByteArray userHandle(String email) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(normalizeEmail(email).getBytes(StandardCharsets.UTF_8));
-            return new ByteArray(hash);
-        } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("SHA-256 not available", e);
-        }
+        return new ByteArray(DigestUtils.sha256().digest(normalizeEmail(email).getBytes(StandardCharsets.UTF_8)));
     }
 
     private String normalizeEmail(String email) {
@@ -198,7 +191,7 @@ public class WebAuthnService {
 
     private WebAuthnChallenge consumeChallenge(String challengeId) {
         return challengeRepository.consumeActive(challengeId, clock.instant())
-            .orElseThrow(() -> new ResourceNotFoundException("Challenge not found or expired"));
+            .orElseThrow(AuthFailures::passkeyCeremonyExpired);
     }
 
     public void finishRegistration(Server server, HttpOrigin requestOrigin, AuthSessionData session, String challengeId, String responseJson,
@@ -206,7 +199,6 @@ public class WebAuthnService {
         String email = session.getEmail();
         String name = credentialDisplayName(credentialName);
         PublicKeyCredential<AuthenticatorAttestationResponse, ClientRegistrationExtensionOutputs> pkc = parseRegistration(responseJson);
-        boolean hadSecondFactor = accountFactors.hasSecondFactor(email);
         RelyingParty rp = buildRelyingParty(server, requestOrigin);
         WebAuthnChallenge challenge = consumeChallenge(challengeId);
 
@@ -243,13 +235,13 @@ public class WebAuthnService {
             now);
         unitOfWork.write(() -> {
             accountAuthorization.requireAuthorizedForUpdate(server, normalizedEmail);
+            boolean hadSecondFactor = accountFactors.hasSecondFactor(normalizedEmail);
             requireRoomForPasskey(normalizedEmail);
             if (!credentialRepository.insertIfAbsent(credential)) {
                 throw new ConflictException("This passkey is already registered");
             }
-            if (!hadSecondFactor || session.isSecondFactorVerified()) {
-                sessionRepository.markSecondFactorVerified(session.publicId());
-            }
+            accountFactors.afterFactorAdded(session, hadSecondFactor);
+            auditor.recordStaffAction(server, normalizedEmail, "Added a passkey");
         });
     }
 
@@ -304,18 +296,12 @@ public class WebAuthnService {
                     .response(pkc)
                     .build()
             );
+        } catch (InvalidSignatureCountException e) {
+            log.warn("WebAuthn signature counter invalid for credential {}: possible cloned authenticator",
+                e.getCredentialId().getBase64Url());
+            throw AuthFailures.passkeyVerificationFailed();
         } catch (AssertionFailedException e) {
             log.debug("Passkey assertion was not verified: {}", e.getMessage());
-            throw AuthFailures.passkeyVerificationFailed();
-        }
-
-        if (!result.isSuccess()) {
-            throw AuthFailures.passkeyVerificationFailed();
-        }
-
-        if (!result.isSignatureCounterValid()) {
-            log.warn("WebAuthn signature counter invalid for credential {}: possible cloned authenticator",
-                result.getCredential().getCredentialId().getBase64Url());
             throw AuthFailures.passkeyVerificationFailed();
         }
 
@@ -363,9 +349,11 @@ public class WebAuthnService {
         reauthentication.require(server, session, SensitiveOperation.REMOVE_CREDENTIAL, proof, client);
         String email = session.getEmail();
         return unitOfWork.write(() -> {
+            accountAuthorization.requireAuthorizedForUpdate(server, email);
             boolean deleted = credentialRepository.deleteByIdAndEmail(credentialRowId, email);
             if (deleted) {
                 accountFactors.afterFactorRemoved(email);
+                auditor.recordStaffAction(server, email, "Removed a passkey");
             }
             return deleted;
         });

@@ -100,10 +100,11 @@ public class JooqStorageReservationRepository implements StorageReservationRepos
     }
 
     @Override
-    public List<String> findSettleableKeys(Instant now, int limit) {
+    public List<String> findSettleableKeys(Instant now, Instant createdSince, int limit) {
         return dsl.select(STORAGE_RESERVATIONS.STORAGE_KEY)
             .from(STORAGE_RESERVATIONS)
             .where(STORAGE_RESERVATIONS.SETTLE_AFTER_AT.lt(now))
+            .and(STORAGE_RESERVATIONS.CREATED_AT.ge(createdSince))
             .orderBy(STORAGE_RESERVATIONS.SETTLE_AFTER_AT, STORAGE_RESERVATIONS.STORAGE_KEY)
             .limit(limit)
             .fetch(STORAGE_RESERVATIONS.STORAGE_KEY);
@@ -133,7 +134,8 @@ public class JooqStorageReservationRepository implements StorageReservationRepos
     public boolean anyCreatedBefore(Instant cutoff) {
         return unitOfWork.read(() -> dsl.fetchExists(dsl.selectOne()
             .from(STORAGE_RESERVATIONS)
-            .where(STORAGE_RESERVATIONS.CREATED_AT.lt(cutoff))));
+            .where(STORAGE_RESERVATIONS.CREATED_AT.lt(cutoff))
+            .and(STORAGE_RESERVATIONS.IS_LANDED.eq(false))));
     }
 
     private static StorageReservation toReservation(StorageReservationsRecord row) {

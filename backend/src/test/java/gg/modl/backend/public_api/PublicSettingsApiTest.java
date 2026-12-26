@@ -23,7 +23,7 @@ class PublicSettingsApiTest {
         var response = api.publicGet("/v1/public/settings");
         JsonHelper.assertStatus(response, 200);
         var json = JsonHelper.parseObject(response.body());
-        assertTrue(json.has("serverExists"));
+        assertTrue(json.has("ticketFormSettings"));
     }
 }
 

@@ -1,5 +1,6 @@
 package gg.modl.backend.ticket.service;
 
+import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeConditions;
 import gg.modl.backend.infrastructure.exception.TooManyRequestsException;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
@@ -34,6 +35,7 @@ import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.config.TicketEmailVerificationConfiguration;
+import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.repository.TicketVerificationRecord;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -42,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class TicketEmailVerificationServiceTest {
     private static final String TICKET = "SUPPORT-100001";
+    private static final Ticket RECORD = Ticket.builder().id(TICKET).build();
     private static final String CODE = "123456";
     private static final String NETWORK = "203.0.113.7";
 
@@ -55,7 +58,7 @@ class TicketEmailVerificationServiceTest {
     @SqlContractTest
     void aFailedVerificationIsCountedOnce(DialectTarget target) {
         try (TicketHarness harness = withCode(target)) {
-            assertNull(service(harness).verifyCode(server, TICKET, "000000", NETWORK));
+            assertRefused(service(harness), "000000", NETWORK);
 
             assertEquals(1, harness.database().dsl().fetchSingle(TICKET_VERIFICATIONS, TICKET_VERIFICATIONS.CODE_HASH.isNotNull())
                 .getFailedAttempts());
@@ -67,7 +70,7 @@ class TicketEmailVerificationServiceTest {
         try (TicketHarness harness = withCode(target)) {
             TicketEmailVerificationService service = service(harness);
 
-            String token = service.verifyCode(server, TICKET, CODE, NETWORK);
+            String token = service.verifyCode(server, RECORD, CODE, NETWORK);
 
             TicketVerificationsRecord stored = harness.database().dsl().fetchSingle(TICKET_VERIFICATIONS);
             assertEquals(DigestUtils.sha256Hex(token), stored.getTokenHash());
@@ -86,12 +89,12 @@ class TicketEmailVerificationServiceTest {
     void theCodeStaysShortLivedAndSingleUse(DialectTarget target) {
         try (TicketHarness harness = withCode(target)) {
             TicketEmailVerificationService service = service(harness);
-            service.verifyCode(server, TICKET, CODE, NETWORK);
-            assertNull(service.verifyCode(server, TICKET, CODE, NETWORK));
+            service.verifyCode(server, RECORD, CODE, NETWORK);
+            assertRefused(service, CODE, NETWORK);
         }
         try (TicketHarness harness = withCode(target, dataDirectory.resolve("expired"))) {
             harness.database().clock().advance(Duration.ofSeconds(301));
-            assertNull(service(harness).verifyCode(server, TICKET, CODE, NETWORK));
+            assertRefused(service(harness), CODE, NETWORK);
         }
     }
 
@@ -100,7 +103,7 @@ class TicketEmailVerificationServiceTest {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory, new RetryInjection())) {
             harness.insert(ticket(TICKET).data(Map.of("creatorEmail", " Player@Example.com ")));
 
-            service(harness).sendVerificationCode(server, harness.stored(TICKET));
+            service(harness).sendVerificationCode(server, harness.stored(TICKET), false, NETWORK);
 
             TicketVerificationsRecord stored = harness.database().dsl().fetchSingle(TICKET_VERIFICATIONS);
             assertEquals("player@example.com", stored.getEmail());
@@ -115,7 +118,7 @@ class TicketEmailVerificationServiceTest {
             harness.insert(ticket(TICKET).data(Map.of("creatorEmail", "x".repeat(300) + "@example.com")));
 
             assertThrows(ValidationException.class,
-                () -> service(harness).sendVerificationCode(server, harness.stored(TICKET)));
+                () -> service(harness).sendVerificationCode(server, harness.stored(TICKET), false, NETWORK));
 
             assertEquals(0, harness.database().dsl().fetchCount(TICKET_VERIFICATIONS));
             verifyNoInteractions(emailService);
@@ -126,15 +129,15 @@ class TicketEmailVerificationServiceTest {
     void aNewCodeCanBeAskedForOnlyAfterTheCooldown(DialectTarget target) {
         try (TicketHarness harness = withContact(target)) {
             TicketEmailVerificationService service = service(harness);
-            service.sendVerificationCode(server, harness.stored(TICKET));
+            service.sendVerificationCode(server, harness.stored(TICKET), false, NETWORK);
 
-            assertThatThrownBy(() -> service.sendVerificationCode(server, harness.stored(TICKET)))
+            assertThatThrownBy(() -> service.sendVerificationCode(server, harness.stored(TICKET), false, NETWORK))
                 .isInstanceOf(TooManyRequestsException.class)
                 .extracting(failure -> ((BaseApplicationException) failure).getMachineCode())
                 .isEqualTo(TicketEmailVerificationService.RESEND_COOLDOWN_CODE);
 
             harness.database().clock().advance(Duration.ofSeconds(61));
-            service.sendVerificationCode(server, harness.stored(TICKET));
+            service.sendVerificationCode(server, harness.stored(TICKET), false, NETWORK);
             verify(emailService, times(2)).send(anyString(), any(EmailHTMLTemplate.HTMLEmail.class));
         }
     }
@@ -146,21 +149,21 @@ class TicketEmailVerificationServiceTest {
             int perCode = OneTimeCodeConditions.MAX_FAILED_ATTEMPTS;
             int rounds = 20 / perCode;
             for (int round = 0; round < rounds; round++) {
-                service.sendVerificationCode(server, harness.stored(TICKET));
+                service.sendVerificationCode(server, harness.stored(TICKET), false, NETWORK);
                 int guesses = round < rounds - 1 ? perCode + 2 : perCode;
                 for (int guess = 0; guess < guesses; guess++) {
-                    assertNull(service.verifyCode(server, TICKET, "000000", "198.51.100." + round + guess));
+                    assertRefused(service, "000000", "198.51.100." + round + guess);
                 }
                 harness.database().clock().advance(Duration.ofSeconds(61));
             }
 
-            assertThatThrownBy(() -> service.sendVerificationCode(server, harness.stored(TICKET)))
+            assertThatThrownBy(() -> service.sendVerificationCode(server, harness.stored(TICKET), false, NETWORK))
                 .isInstanceOf(TooManyRequestsException.class)
                 .extracting(failure -> ((BaseApplicationException) failure).getMachineCode())
                 .isEqualTo(TicketEmailVerificationService.FAILURE_BUDGET_CODE);
             harness.verifications().replaceCode(new TicketVerificationRecord(
                 "planted", TICKET, null, codec.hash(CODE), "player@example.com", 0, harness.database().clock().instant().plusSeconds(300)));
-            assertThatThrownBy(() -> service.verifyCode(server, TICKET, CODE, NETWORK))
+            assertThatThrownBy(() -> service.verifyCode(server, RECORD, CODE, NETWORK))
                 .isInstanceOf(TooManyRequestsException.class)
                 .extracting(failure -> ((BaseApplicationException) failure).getMachineCode())
                 .isEqualTo(TicketEmailVerificationService.FAILURE_BUDGET_CODE);
@@ -174,16 +177,16 @@ class TicketEmailVerificationServiceTest {
         try (TicketHarness harness = withCode(target)) {
             TicketEmailVerificationService service = service(harness);
             for (int guess = 0; guess < VerificationClientBudgets.FAILURES_PER_NETWORK.capacity(); guess++) {
-                assertNull(service.verifyCode(server, TICKET, "000000", "192.0.2.66"));
+                assertRefused(service, "000000", "192.0.2.66");
             }
 
-            assertThatThrownBy(() -> service.verifyCode(server, TICKET, "000000", "192.0.2.66"))
+            assertThatThrownBy(() -> service.verifyCode(server, RECORD, "000000", "192.0.2.66"))
                 .isInstanceOf(TooManyRequestsException.class)
                 .extracting(failure -> ((BaseApplicationException) failure).getMachineCode())
                 .isEqualTo(TicketEmailVerificationService.FAILURE_BUDGET_CODE);
             harness.verifications().replaceCode(new TicketVerificationRecord(
                 "fresh", TICKET, null, codec.hash(CODE), "player@example.com", 0, NOW.plusSeconds(300)));
-            assertNotNull(service.verifyCode(server, TICKET, CODE, NETWORK));
+            assertNotNull(service.verifyCode(server, RECORD, CODE, NETWORK));
         }
     }
 
@@ -191,16 +194,49 @@ class TicketEmailVerificationServiceTest {
     void aRecordGetsOnlyABoundedNumberOfCodeMailsPerDay(DialectTarget target) {
         try (TicketHarness harness = withContact(target)) {
             TicketEmailVerificationService service = service(harness);
-            for (int send = 0; send < VerificationClientBudgets.SENDS_PER_RECORD.capacity(); send++) {
-                service.sendVerificationCode(server, harness.stored(TICKET));
+            int strangers = VerificationClientBudgets.SENDS_PER_RECORD.capacity();
+            for (int send = 0; send < strangers; send++) {
+                service.sendVerificationCode(server, harness.stored(TICKET), false, "198.51.100." + send);
                 harness.database().clock().advance(Duration.ofSeconds(61));
             }
 
-            assertThatThrownBy(() -> service.sendVerificationCode(server, harness.stored(TICKET)))
+            assertThatThrownBy(() -> service.sendVerificationCode(server, harness.stored(TICKET), false, NETWORK))
                 .isInstanceOf(TooManyRequestsException.class);
-            verify(emailService, times(VerificationClientBudgets.SENDS_PER_RECORD.capacity()))
-                .send(anyString(), any(EmailHTMLTemplate.HTMLEmail.class));
+            service.sendVerificationCode(server, harness.stored(TICKET), true, NETWORK);
+            verify(emailService, times(strangers + 1)).send(anyString(), any(EmailHTMLTemplate.HTMLEmail.class));
         }
+    }
+
+    @SqlContractTest
+    void oneNetworkCannotFillAnotherPersonsMailboxThroughManyRecords(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory, new RetryInjection())) {
+            TicketEmailVerificationService service = service(harness);
+            int allowed = VerificationClientBudgets.SENDS_PER_RECIPIENT_NETWORK.capacity();
+            for (int number = 0; number <= allowed; number++) {
+                harness.insert(ticket("SUPPORT-" + number).data(Map.of("creatorEmail", "player@example.com")));
+            }
+            for (int number = 0; number < allowed; number++) {
+                service.sendVerificationCode(server, harness.stored("SUPPORT-" + number), true, NETWORK);
+            }
+
+            assertThatThrownBy(() -> service.sendVerificationCode(server, harness.stored("SUPPORT-" + allowed), true, NETWORK))
+                .isInstanceOf(TooManyRequestsException.class);
+            service.sendVerificationCode(server, harness.stored("SUPPORT-" + allowed), true, "198.51.100.1");
+        }
+    }
+
+    @SqlContractTest
+    void theAnswerHintsTheAddressTheCodeWentTo(DialectTarget target) {
+        try (TicketHarness harness = withContact(target)) {
+            VerificationCodeSent sent = service(harness).sendVerificationCode(server, harness.stored(TICKET), false, NETWORK);
+
+            assertEquals("p***@example.com", sent.emailHint());
+        }
+    }
+
+    private void assertRefused(TicketEmailVerificationService service, String code, String network) {
+        ForbiddenException refused = assertThrows(ForbiddenException.class, () -> service.verifyCode(server, RECORD, code, network));
+        assertEquals(TicketEmailVerificationService.INVALID_CODE, refused.getMachineCode());
     }
 
     private TicketHarness withContact(DialectTarget target) {

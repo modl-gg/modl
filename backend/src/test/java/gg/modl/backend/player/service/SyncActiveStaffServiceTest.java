@@ -1,13 +1,12 @@
 package gg.modl.backend.player.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.player.dto.response.ActiveStaffMemberView;
 import gg.modl.backend.role.data.StaffRole;
-import gg.modl.backend.role.repository.StaffRoleRepository;
+import gg.modl.backend.role.service.EffectiveStaffRoles;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
@@ -31,10 +30,11 @@ class SyncActiveStaffServiceTest {
 
     private final Server server = TestServers.server("server", "admin@example.com");
     private final StaffRepository staffRepository = mock(StaffRepository.class);
-    private final StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
     private final PermissionService permissionService = mock(PermissionService.class);
-    private final SyncActiveStaffService service = new SyncActiveStaffService(staffRepository, roleRepository,
-        new RoleAuthorization(permissionService, staffRepository, mock(StaffLookupCache.class)), Clock.fixed(NOW, ZoneOffset.UTC));
+    private final SyncActiveStaffService service = new SyncActiveStaffService(staffRepository,
+        new EffectiveStaffRoles(permissionService,
+            new RoleAuthorization(permissionService, staffRepository, mock(StaffLookupCache.class))),
+        Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void aZonedIpv6AddressKeepsItsTwoFactorSession() {
@@ -56,9 +56,8 @@ class SyncActiveStaffServiceTest {
         when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of(PermissionService.TICKET_VIEW_ALL,
             PermissionService.TICKET_VIEW_ALL_NOTES, PermissionService.PUNISHMENT_MODIFY, PermissionService.PUNISHMENT_MODIFY_PARDON,
             PermissionService.PLAYER_NOTE));
-        when(roleRepository.findByIds(any())).thenReturn(List.of(StaffRole.builder().id("helper").name("Helper")
-            .permissions(List.of(PermissionService.TICKET_VIEW_ALL, PermissionService.PUNISHMENT_MODIFY, "admin.audit.rollback"))
-            .build()));
+        when(permissionService.getRolesByIds(server, List.of("helper"))).thenReturn(Map.of("helper",
+            role("helper", "Helper", PermissionService.TICKET_VIEW_ALL, PermissionService.PUNISHMENT_MODIFY, "admin.audit.rollback")));
         givenSession("fe80::1");
 
         assertThat(service.getActiveStaffMembers(server, Map.of()).getFirst().permissions()).isEqualTo(List.of(
@@ -66,15 +65,30 @@ class SyncActiveStaffServiceTest {
     }
 
     @Test
-    void onlyTheOwnerHoldingTheSuperAdminRoleIsSentAsSuperAdmin() {
-        givenStaff("admin@example.com", RoleAuthorization.SUPER_ADMIN_ROLE_ID);
-        assertThat(service.getActiveStaffMembers(server, Map.of()).getFirst().superAdmin()).isTrue();
+    void theOwnerIsSentAsSuperAdminWhateverRoleTheirRowHolds() {
+        List<String> everyPermission = givenRolesAndPermissions();
 
+        for (String storedRole : List.of(RoleAuthorization.SUPER_ADMIN_ROLE_ID, "helper")) {
+            givenStaff("admin@example.com", storedRole);
+
+            ActiveStaffMemberView owner = service.getActiveStaffMembers(server, Map.of()).getFirst();
+
+            assertThat(owner.superAdmin()).isTrue();
+            assertThat(owner.staffRole()).isEqualTo("Super Admin");
+            assertThat(owner.permissions()).isEqualTo(everyPermission);
+        }
+    }
+
+    @Test
+    void aSuperAdminRoleLeftOnAnotherAccountGrantsNothing() {
+        givenRolesAndPermissions();
         givenStaff("mod@example.com", RoleAuthorization.SUPER_ADMIN_ROLE_ID);
-        assertThat(service.getActiveStaffMembers(server, Map.of()).getFirst().superAdmin()).isFalse();
 
-        givenStaff("admin@example.com", "helper");
-        assertThat(service.getActiveStaffMembers(server, Map.of()).getFirst().superAdmin()).isFalse();
+        ActiveStaffMemberView former = service.getActiveStaffMembers(server, Map.of()).getFirst();
+
+        assertThat(former.superAdmin()).isFalse();
+        assertThat(former.staffRole()).isEmpty();
+        assertThat(former.permissions()).isEmpty();
     }
 
     @Test
@@ -88,6 +102,21 @@ class SyncActiveStaffServiceTest {
         assertThat(entry.toString()).doesNotContain("mod@example.com");
         assertThat(new SyncProtoFactory().toActiveStaffMember(entry).toString()).doesNotContain("mod@example.com");
         assertThat(SyncActiveStaffMember.getDescriptor().findFieldByName("email")).isNull();
+    }
+
+    private List<String> givenRolesAndPermissions() {
+        List<String> everyPermission = List.of(PermissionService.TICKET_VIEW_ALL, PermissionService.PUNISHMENT_MODIFY);
+        when(permissionService.getGrantablePermissionIds(server)).thenReturn(everyPermission);
+        when(permissionService.getRolesByIds(server, List.of("helper")))
+            .thenReturn(Map.of("helper", role("helper", "Helper", PermissionService.TICKET_VIEW_ALL)));
+        when(permissionService.getRolesByIds(server, List.of(RoleAuthorization.SUPER_ADMIN_ROLE_ID)))
+            .thenReturn(Map.of(RoleAuthorization.SUPER_ADMIN_ROLE_ID,
+                role(RoleAuthorization.SUPER_ADMIN_ROLE_ID, "Super Admin", PermissionService.TICKET_VIEW_ALL)));
+        return everyPermission;
+    }
+
+    private static StaffRole role(String id, String name, String... permissions) {
+        return StaffRole.builder().id(id).name(name).permissions(List.of(permissions)).build();
     }
 
     private void givenSession(String ip) {

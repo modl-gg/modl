@@ -4,6 +4,7 @@ import gg.modl.backend.livemoderation.ingest.SpokenLine;
 import gg.modl.backend.livemoderation.ingest.WindowLine;
 import gg.modl.backend.livemoderation.repository.EpisodeSource;
 import gg.modl.backend.livemoderation.settings.LiveAlertKind;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -40,6 +41,10 @@ public record EpisodeCandidate(String playerId, String minecraftUuid, String use
             .map(SpokenLine::keptClipId)
             .distinct()
             .toList();
+    }
+
+    public Instant newestSignalAt() {
+        return signals.stream().map(signal -> signal.line().sentAt()).max(Comparator.naturalOrder()).orElseThrow();
     }
 
     public Optional<LiveSignal> strongest() {

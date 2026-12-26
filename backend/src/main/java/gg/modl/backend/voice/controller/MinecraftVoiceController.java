@@ -33,7 +33,7 @@ public class MinecraftVoiceController {
         produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE)
     @MemberAccessible
     public VoiceExemptionAnswer exemptions(@RequestBody @Valid VoiceExemptionQuery query, HttpServletRequest request) {
-        MinecraftCredential credential = RequestUtil.getMinecraftCredential(request);
+        MinecraftCredential credential = RequestUtil.requireMinecraftCredential(request);
         VoiceExemptionService.Answer answer = exemptions.answerFor(credential, query.getPlayerUuidsList());
         return VoiceExemptionAnswer.newBuilder()
             .addAllExemptUuids(answer.exempt())

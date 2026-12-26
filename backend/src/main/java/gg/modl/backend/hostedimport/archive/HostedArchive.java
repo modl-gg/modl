@@ -11,7 +11,6 @@ import java.nio.file.Path;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
@@ -95,10 +94,6 @@ public final class HostedArchive implements Closeable {
         return entries.containsKey(name);
     }
 
-    public Optional<Long> declaredSize(String name) {
-        return Optional.ofNullable(entries.get(name)).map(ZipEntry::getSize);
-    }
-
     public VerifiedEntryStream open(String name, long declaredSize, @Nullable String expectedSha256) {
         ZipEntry entry = entries.get(name);
         if (entry == null || entry.getSize() != declaredSize) {
@@ -107,10 +102,8 @@ public final class HostedArchive implements Closeable {
         try {
             InputStream data = zip.getInputStream(entry);
             return new VerifiedEntryStream(data, declaredSize, expectedSha256);
-        } catch (ZipException e) {
-            throw new ImportFailure(ImportReason.ARCHIVE_DAMAGED, e);
         } catch (IOException e) {
-            throw new ImportFailure(ImportReason.ARCHIVE_MISSING, e);
+            throw new ImportFailure(ImportReason.ARCHIVE_DAMAGED, e);
         }
     }
 

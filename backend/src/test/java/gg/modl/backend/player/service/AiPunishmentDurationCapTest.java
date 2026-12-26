@@ -31,7 +31,8 @@ class AiPunishmentDurationCapTest {
     void aDerivedLengthBelowTheCapIsKept() {
         givenPriorOffenses(1);
 
-        harness.lifecycle.createAiPunishment(server, PLAYER_UUID, request(CONFIGURED, null), PunishmentDurationCap.atMost(Duration.ofDays(10)));
+        harness.lifecycle.createAutomatedPunishment(server, PLAYER_UUID,
+            request(CONFIGURED, null), PunishmentDurationCap.atMost(Duration.ofDays(10)));
 
         assertThat(harness.inserted().data().duration()).isEqualTo(6 * DAY);
     }
@@ -40,7 +41,8 @@ class AiPunishmentDurationCapTest {
     void aDerivedLengthAboveTheCapIsShortenedToTheCap() {
         givenPriorOffenses(1);
 
-        harness.lifecycle.createAiPunishment(server, PLAYER_UUID, request(CONFIGURED, null), PunishmentDurationCap.atMost(Duration.ofDays(2)));
+        harness.lifecycle.createAutomatedPunishment(server, PLAYER_UUID,
+            request(CONFIGURED, null), PunishmentDurationCap.atMost(Duration.ofDays(2)));
 
         assertThat(harness.inserted().data().duration()).isEqualTo(2 * DAY);
     }
@@ -49,7 +51,8 @@ class AiPunishmentDurationCapTest {
     void aPermanentLengthBecomesTheCap() {
         givenPriorOffenses(3);
 
-        harness.lifecycle.createAiPunishment(server, PLAYER_UUID, request(SINGLE, "single"), PunishmentDurationCap.atMost(Duration.ofMinutes(15)));
+        harness.lifecycle.createAutomatedPunishment(server, PLAYER_UUID,
+            request(SINGLE, "single"), PunishmentDurationCap.atMost(Duration.ofMinutes(15)));
 
         assertThat(harness.inserted().data().duration()).isEqualTo(Duration.ofMinutes(15).toMillis());
     }
@@ -58,7 +61,7 @@ class AiPunishmentDurationCapTest {
     void withoutACapTheDerivedLengthStands() {
         givenPriorOffenses(1);
 
-        harness.lifecycle.createAiPunishment(server, PLAYER_UUID, request(CONFIGURED, null));
+        harness.lifecycle.createAutomatedPunishment(server, PLAYER_UUID, request(CONFIGURED, null), PunishmentDurationCap.NONE);
 
         assertThat(harness.inserted().data().duration()).isEqualTo(6 * DAY);
     }

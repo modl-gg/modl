@@ -13,14 +13,17 @@ import gg.modl.backend.transcription.provider.TranscriptionProtocol;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 @Component
 public class DeepgramListenClient implements TranscriptionClient {
     static final int MAX_KEYTERMS = 50;
+    private static final List<String> KEYTERM_MODELS = List.of("nova-3", "flux");
 
     private final AiProviderCall call;
 
@@ -40,7 +43,7 @@ public class DeepgramListenClient implements TranscriptionClient {
         connection.key().ifPresent(key -> headers.put("Authorization", "Token " + key));
         AiHttpRequest http = AiHttpRequest.post(AiProviderCall.resolve(connection.baseUrl(), "/listen?" + query(connection, request)),
             headers, new AiRequestBody.BinaryBody(request.audio().contentType(), request.audio().content()),
-            AiHttpRequest.COMPLETION_LIMIT, TranscriptionTimeouts.RESPONSE);
+            AiHttpRequest.COMPLETION_LIMIT);
         return parse(call.completion(http, deadline), request.audio().durationMs());
     }
 
@@ -55,10 +58,14 @@ public class DeepgramListenClient implements TranscriptionClient {
         } else {
             query.add("detect_language=true");
         }
-        if (connection.provider().hintSupport() == TranscriptionHintSupport.KEYTERM) {
+        if (connection.provider().hintSupport() == TranscriptionHintSupport.KEYTERM && takesKeyterms(connection.model())) {
             TranscriptionHintText.limited(request.hints(), MAX_KEYTERMS).forEach(term -> query.add("keyterm=" + encode(term)));
         }
         return query.toString();
+    }
+
+    private static boolean takesKeyterms(@Nullable String model) {
+        return model != null && KEYTERM_MODELS.stream().anyMatch(model::startsWith);
     }
 
     static TranscriptSegments parse(JsonNode body, long durationMs) throws AiCallFailedException {

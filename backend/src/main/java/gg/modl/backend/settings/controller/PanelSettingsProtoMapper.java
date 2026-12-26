@@ -3,7 +3,6 @@ package gg.modl.backend.settings.controller;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalBoolean;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalInt;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toStruct;
 import static gg.modl.backend.settings.controller.SettingsMetaMapper.toSettingsMeta;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
@@ -210,7 +209,7 @@ final class PanelSettingsProtoMapper {
         return builder.build();
     }
 
-    static gg.modl.proto.modl.v1.TicketForm toTicketForm(TicketFormSettings.TicketForm form) {
+    private static gg.modl.proto.modl.v1.TicketForm toTicketForm(TicketFormSettings.TicketForm form) {
         gg.modl.proto.modl.v1.TicketForm.Builder builder = gg.modl.proto.modl.v1.TicketForm.newBuilder()
             .setRequireEmail(form.isRequireEmail())
             .setRequireEmailAuth(form.isRequireEmailAuth())
@@ -232,8 +231,7 @@ final class PanelSettingsProtoMapper {
             .setDescription(stringValue(field.getDescription()))
             .setRequired(field.isRequired())
             .setOrder(field.getOrder())
-            .setSectionId(stringValue(field.getSectionId()))
-            .setGoToSection(stringValue(field.getGoToSection()));
+            .setSectionId(stringValue(field.getSectionId()));
         if (field.getOptions() != null) {
             builder.addAllOptions(field.getOptions());
         }
@@ -601,19 +599,15 @@ final class PanelSettingsProtoMapper {
         return WebhookTestResponse.newBuilder().setMessage(stringValue(message)).build();
     }
 
-    @SuppressWarnings("deprecation")
     static gg.modl.proto.modl.v1.PublicSettingsResponse.Builder toPublicSettingsResponse(GeneralSettings general,
                                                                                          TicketFormSettings ticketForms,
-                                                                                         Map<String, Object> legacyTicketForms,
                                                                                          boolean emailDelivery) {
         return gg.modl.proto.modl.v1.PublicSettingsResponse.newBuilder()
-            .setServerExists(true)
             .setServerDisplayName(stringValue(general.getServerDisplayName()))
             .setPanelIconUrl(stringValue(general.getPanelIconUrl()))
             .setHomepageIconUrl(stringValue(general.getHomepageIconUrl()))
             .setDefaultLanguage(stringValue(general.getDefaultLanguage()))
             .setEmailDelivery(emailDelivery)
-            .setTicketForms(toStruct(legacyTicketForms))
             .setTicketFormSettings(toTicketFormSettings(ticketForms));
     }
 
@@ -708,7 +702,6 @@ final class PanelSettingsProtoMapper {
             .options(field.getOptionsList().stream().toList())
             .order(field.getOrder())
             .sectionId(field.getSectionId())
-            .goToSection(field.getGoToSection())
             .optionSectionMapping(field.getOptionSectionMappingMap())
             .build();
     }
@@ -773,14 +766,11 @@ final class PanelSettingsProtoMapper {
     }
 
     @Nullable
-    @SuppressWarnings("deprecation")
     private static Map<String, AIModerationSettings.AIPunishmentConfig> aiPunishmentConfigsOf(
         gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest request) {
-        if (request.hasAiPunishmentConfigsUpdate()) {
-            return fromAIPunishmentConfigRequests(request.getAiPunishmentConfigsUpdate().getConfigsMap());
-        }
-        return request.getAiPunishmentConfigsCount() == 0 ? null
-            : fromAIPunishmentConfigRequests(request.getAiPunishmentConfigsMap());
+        return request.hasAiPunishmentConfigsUpdate()
+            ? fromAIPunishmentConfigRequests(request.getAiPunishmentConfigsUpdate().getConfigsMap())
+            : null;
     }
 
     private static Map<String, AIModerationSettings.AIPunishmentConfig> fromAIPunishmentConfigRequests(

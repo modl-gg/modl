@@ -15,12 +15,12 @@ import gg.modl.proto.modl.v1.VoiceDataPurgeResponse;
 import gg.modl.proto.modl.v1.VoiceDataRequest;
 import gg.modl.proto.modl.v1.VoiceExemptResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,13 +28,14 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 @RestController
 @RequestMapping(RESTMappingV1.PANEL_PLAYERS + "/{playerUuid}")
 @RequiresPanelPermission(rule = PanelAccessRule.SUPER_ADMIN)
 @RequiredArgsConstructor
 public class PanelVoiceDataController {
+    private static final String ARCHIVE_TYPE = "application/zip";
+
     private final VoiceDataService voiceData;
     private final VoiceExemptionService exemptions;
 
@@ -48,17 +49,15 @@ public class PanelVoiceDataController {
     }
 
     @GetMapping("/voice-data/export/{token}")
-    public ResponseEntity<StreamingResponseBody> archive(@PathVariable String playerUuid, @PathVariable String token) {
+    public void archive(@PathVariable String playerUuid, @PathVariable String token, HttpServletResponse response) throws IOException {
         String player = voiceData.exportedPlayer(token)
             .filter(exported -> exported.equals(UuidUtils.normalize(playerUuid)))
             .orElseThrow(VoiceFailures::exportNotFound);
-        StreamingResponseBody body = out -> voiceData.writeArchive(player, out);
-        return ResponseEntity.ok()
-            .contentType(MediaType.parseMediaType("application/zip"))
-            .cacheControl(CacheControl.noStore().cachePrivate())
-            .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                .filename("voice-data-" + player + ".zip").build().toString())
-            .body(body);
+        response.setContentType(ARCHIVE_TYPE);
+        response.setHeader(HttpHeaders.CACHE_CONTROL, CacheControl.noStore().cachePrivate().getHeaderValue());
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+            .filename("voice-data-" + player + ".zip").build().toString());
+        voiceData.writeArchive(player, response.getOutputStream());
     }
 
     @PostMapping("/voice-data/purge")

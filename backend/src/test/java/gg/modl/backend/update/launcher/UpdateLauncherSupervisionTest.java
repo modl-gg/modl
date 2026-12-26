@@ -6,9 +6,12 @@ import static gg.modl.backend.update.launcher.LauncherFixture.TARGET;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.update.deployment.LauncherProtocol;
+import gg.modl.update.ArtifactKind;
 import gg.modl.update.CommittedUpdate;
 import gg.modl.update.FailedUpdate;
+import gg.modl.update.InstalledUpdateNotice;
 import gg.modl.update.ReleaseVersion;
+import gg.modl.update.TransactionKind;
 import gg.modl.update.UnrecoverableUpdate;
 import gg.modl.update.UpdateDirection;
 import gg.modl.update.UpdateFiles;
@@ -19,6 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.UnaryOperator;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -107,6 +111,112 @@ class UpdateLauncherSupervisionTest {
 
         assertThat(fixture.launched).containsExactly(BASE.toString());
         assertThat(fixture.console()).contains("The downloaded modl 3.0.1 is unusable").contains("returning to modl 3.0.0");
+    }
+
+    @Test
+    void anInstalledUpdateKeepsStartingAndRunningCommandsAfterItsKeyWasRevoked() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        installTarget(fixture);
+        fixture.revokeTheSigner();
+        fixture.then((files, deadline) -> new ChildExit(0, false)).then((files, deadline) -> new ChildExit(0, false));
+
+        assertThat(fixture.supervise()).isZero();
+        assertThat(fixture.runCommand()).isZero();
+
+        assertThat(fixture.launched).containsExactly(TARGET.toString(), TARGET.toString());
+    }
+
+    @Test
+    void anUpdateWhoseKeyWasRevokedBeforeItsFirstStartIsRolledBack() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        fixture.staged();
+        fixture.revokeTheSigner();
+        fixture.thenTheSupervisorIsStopped((files, deadline) -> {
+            assertThat(files.readPending().direction()).isEqualTo(UpdateDirection.ROLLBACK);
+            assertThat(files.readPending().attempts()).isZero();
+            finishRollback(files);
+            return new ChildExit(0, false);
+        });
+
+        assertThat(fixture.supervise()).isZero();
+
+        assertThat(fixture.launched).containsExactly(BASE.toString());
+        assertThat(fixture.console()).contains("The downloaded modl 3.0.1 is unusable").contains("does not verify");
+    }
+
+    @Test
+    void aRollbackToAnInstalledVersionStartsAfterItsKeyWasRevoked() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        String installed = fixture.stageTarget();
+        UpdateTransaction newer = UpdateTransaction.builder("newer", TransactionKind.JAR, TARGET, ReleaseVersion.parse("3.0.2"), NOW)
+            .fromArtifact(installed)
+            .toArtifact(fixture.files.relativeArtifact(ReleaseVersion.parse("3.0.2"), ArtifactKind.SERVER))
+            .build();
+        fixture.files.writePending(newer.rollingBack());
+        fixture.revokeTheSigner();
+        fixture.thenTheSupervisorIsStopped((files, deadline) -> {
+            finishRollback(files);
+            return new ChildExit(0, false);
+        });
+
+        assertThat(fixture.supervise()).isZero();
+
+        assertThat(fixture.launched).containsExactly(TARGET.toString());
+    }
+
+    @Test
+    void anUpdateThatCannotBeCopiedYetStartsTheCurrentVersionAndIsTriedAgain() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        UpdateTransaction staged = fixture.staged();
+        Files.writeString(fixture.files.runDirectory(), "not a directory");
+        fixture.then((files, deadline) -> {
+            assertThat(deadline).isNull();
+            return new ChildExit(0, false);
+        });
+
+        assertThat(fixture.supervise()).isZero();
+
+        assertThat(fixture.launched).containsExactly(BASE.toString());
+        assertThat(fixture.files.readPending()).isEqualTo(staged);
+        assertThat(fixture.console()).contains("The update to modl 3.0.1 cannot be prepared (")
+            .contains("Starting modl 3.0.0; modl tries the update again on the next start.");
+
+        Files.delete(fixture.files.runDirectory());
+        fixture.then((files, deadline) -> {
+            commit(files);
+            return new ChildExit(0, false);
+        });
+        assertThat(fixture.supervise()).isZero();
+        assertThat(fixture.launched).containsExactly(BASE.toString(), TARGET.toString());
+    }
+
+    @Test
+    void anUpdateThatChangedTheDatabaseIsNeverReplacedByTheOldVersionWhenItCannotBeCopied() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        fixture.staged();
+        write(fixture.files, t -> t.migrating(true));
+        UpdateTransaction started = fixture.files.readPending();
+        Files.writeString(fixture.files.runDirectory(), "not a directory");
+
+        assertThat(fixture.supervise()).isEqualTo(UpdateLauncher.FAILURE);
+
+        assertThat(fixture.launched).isEmpty();
+        assertThat(fixture.files.readPending()).isEqualTo(started);
+        assertThat(fixture.console()).contains("modl cannot start: The update to modl 3.0.1 cannot be prepared (");
+    }
+
+    @Test
+    void anInstalledUpdateThatRunsInPlaceOfTheJarIsNamed() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        installTarget(fixture);
+        fixture.then((files, deadline) -> new ChildExit(0, false)).then((files, deadline) -> new ChildExit(0, false));
+        String notice = InstalledUpdateNotice.text(TARGET, BASE, fixture.files.committedFile());
+
+        fixture.supervise();
+        assertThat(fixture.console()).containsOnlyOnce(notice);
+
+        fixture.runCommand();
+        assertThat(fixture.console().split(Pattern.quote(notice), -1)).hasSize(3);
     }
 
     @Test
@@ -249,9 +359,7 @@ class UpdateLauncherSupervisionTest {
     @Test
     void aCommandAfterACommittedUpdateRunsTheVerifiedNewVersion() throws Exception {
         LauncherFixture fixture = new LauncherFixture(temp);
-        UpdateTransaction staged = fixture.staged();
-        fixture.files.writeCommitted(CommittedUpdate.of(staged, NOW));
-        fixture.files.deletePending();
+        installTarget(fixture);
         fixture.then((files, deadline) -> {
             assertThat(deadline).isNull();
             return new ChildExit(0, false);
@@ -260,6 +368,11 @@ class UpdateLauncherSupervisionTest {
         assertThat(fixture.runCommand()).isZero();
 
         assertThat(fixture.launched).containsExactly(TARGET.toString());
+    }
+
+    private static void installTarget(LauncherFixture fixture) throws IOException {
+        fixture.files.writeCommitted(CommittedUpdate.of(fixture.staged(), NOW));
+        fixture.files.deletePending();
     }
 
     private static void commit(UpdateFiles files) throws IOException {

@@ -30,6 +30,7 @@ import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.StorageNamespace;
+import gg.modl.backend.storage.UnattachedUploadProperties;
 import gg.modl.backend.storage.UploadLimits;
 import gg.modl.backend.storage.local.LocalObjectStorage;
 import gg.modl.backend.storage.local.UploadSigner;
@@ -37,6 +38,7 @@ import gg.modl.backend.storage.repository.JooqStorageFileRepository;
 import gg.modl.backend.storage.repository.JooqStorageReservationRepository;
 import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.storage.service.StorageMetadataService;
+import gg.modl.backend.storage.service.UploadAttachments;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
@@ -159,7 +161,7 @@ class SegmentPromoterContractTest {
             StorageLimitPolicy limits = new StorageLimitPolicy(uploadLimits, total, files, reservations, storage, database.unitOfWork(),
                 database.clock(), new BucketPool(), DataSize.ofMegabytes(512), Duration.ofHours(6));
             StorageMetadataService metadata = new StorageMetadataService(files, reservations, total, database.unitOfWork(),
-                database.clock(), Duration.ofHours(24));
+                database.clock(), new UploadAttachments(files, new UnattachedUploadProperties(Duration.ofHours(24)), database.clock()));
             StorageDeletionService deletions = new StorageDeletionService(files, reservations, storage, total, database.unitOfWork(),
                 database.clock(), List.of());
             VoicePlayerNames names = mock(VoicePlayerNames.class);

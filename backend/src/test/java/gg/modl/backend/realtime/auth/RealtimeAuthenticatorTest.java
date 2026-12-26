@@ -213,7 +213,7 @@ class RealtimeAuthenticatorTest {
     }
 
     private static MinecraftCredential memberCredential() {
-        return new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby");
+        return MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby");
     }
 
     private static HttpHeaders keyed(String key) {
@@ -332,7 +332,7 @@ class RealtimeAuthenticatorTest {
     }
 
     private static AuthSessionData session(String id) {
-        return new AuthSessionData(id, "staff@example.com", Instant.now(), Instant.ofEpochMilli(System.currentTimeMillis() + 1000), null, null, "digest",
+        return new AuthSessionData(id, "staff@example.com", Instant.now(), Instant.ofEpochMilli(System.currentTimeMillis() + 1000),
             AuthMethod.EMAIL_CODE, true);
     }
 }

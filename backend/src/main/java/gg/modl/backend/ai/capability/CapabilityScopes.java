@@ -4,8 +4,6 @@ import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.http.AiScopeResolver;
 import java.net.URI;
 import java.util.Optional;
-import java.util.function.Consumer;
-import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
 public final class CapabilityScopes {
@@ -22,11 +20,6 @@ public final class CapabilityScopes {
 
     public Optional<RecordedScope> resolve(URI baseUrl) {
         return resolver.resolve(baseUrl).map(scope -> RecordedScope.of(baseUrl, scope));
-    }
-
-    public <D extends ScopeRecords<D>> void recordAfterSave(String providerId, URI baseUrl, Consumer<UnaryOperator<D>> update) {
-        resolver.resolve(baseUrl).ifPresent(scope -> update.accept(current -> withConnectScope(current, providerId, baseUrl,
-            Optional.of(scope))));
     }
 
     public static <D extends ScopeRecords<D>> D withConnectScope(D current, String providerId, URI baseUrl,

@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 class StorageMoveActivity implements MaintenanceActivity {
-    private final StorageBackendSettingsStore settings;
+    private final SwitchableObjectStorage storage;
     private final OldCopyRemoval oldCopyRemoval;
 
     @Override
@@ -18,6 +18,6 @@ class StorageMoveActivity implements MaintenanceActivity {
 
     @Override
     public boolean isActive() {
-        return settings.current().migrationTarget().isPresent() || oldCopyRemoval.isRemovingOldCopies();
+        return storage.route() instanceof StorageRoute.Migrating || oldCopyRemoval.isRemovingOldCopies();
     }
 }

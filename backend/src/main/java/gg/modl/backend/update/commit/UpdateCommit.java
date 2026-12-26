@@ -18,6 +18,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
@@ -28,8 +29,8 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j
 public class UpdateCommit {
-    static final Duration PROBE_BUDGET = Duration.ofSeconds(60);
-    static final Duration PROBE_PAUSE = Duration.ofSeconds(1);
+    private static final Duration PROBE_BUDGET = Duration.ofSeconds(60);
+    private static final Duration PROBE_PAUSE = Duration.ofSeconds(1);
 
     private final UpdateGate gate;
     private final UpdateFiles files;
@@ -44,11 +45,22 @@ public class UpdateCommit {
     private final Clock clock;
     private final ApplicationEventPublisher events;
     private final ScheduledDatabaseJobs databaseJobs;
+    private final Duration probeBudget;
+    private final Duration probePause;
 
+    @Autowired
     public UpdateCommit(UpdateGate gate, UpdateFiles files, InstanceStateRepository repository, UnitOfWork unitOfWork,
                         StartupDeadline deadline, UpdateOutcomes outcomes, LogService logService, InstanceContext instance,
                         OperatorNotice notice, ReleaseBuild build, Clock clock, ApplicationEventPublisher events,
                         ScheduledDatabaseJobs databaseJobs) {
+        this(gate, files, repository, unitOfWork, deadline, outcomes, logService, instance, notice, build, clock, events, databaseJobs,
+            PROBE_BUDGET, PROBE_PAUSE);
+    }
+
+    UpdateCommit(UpdateGate gate, UpdateFiles files, InstanceStateRepository repository, UnitOfWork unitOfWork, StartupDeadline deadline,
+                 UpdateOutcomes outcomes, LogService logService, InstanceContext instance, OperatorNotice notice, ReleaseBuild build,
+                 Clock clock, ApplicationEventPublisher events, ScheduledDatabaseJobs databaseJobs, Duration probeBudget,
+                 Duration probePause) {
         this.gate = gate;
         this.files = files;
         this.repository = repository;
@@ -62,6 +74,8 @@ public class UpdateCommit {
         this.clock = clock;
         this.events = events;
         this.databaseJobs = databaseJobs;
+        this.probeBudget = probeBudget;
+        this.probePause = probePause;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -116,9 +130,9 @@ public class UpdateCommit {
     }
 
     private void probeWritable() {
-        long deadlineNanos = System.nanoTime() + PROBE_BUDGET.toNanos();
+        long deadlineNanos = System.nanoTime() + probeBudget.toNanos();
         RuntimeException last = null;
-        while (System.nanoTime() < deadlineNanos) {
+        while (System.nanoTime() - deadlineNanos < 0) {
             try {
                 if (Boolean.TRUE.equals(unitOfWork.write(() -> repository.confirmRunningVersion(build.versionText(), clock.instant())))) {
                     return;
@@ -129,7 +143,7 @@ public class UpdateCommit {
             }
             pause();
         }
-        throw new IllegalStateException("The database did not accept a write within " + PROBE_BUDGET.toSeconds() + " seconds", last);
+        throw new IllegalStateException("The database did not accept a write within " + probeBudget.toSeconds() + " seconds", last);
     }
 
     private void removeLeftovers() {
@@ -140,9 +154,9 @@ public class UpdateCommit {
         }
     }
 
-    private static void pause() {
+    private void pause() {
         try {
-            Thread.sleep(PROBE_PAUSE);
+            Thread.sleep(probePause);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while finishing the update", e);

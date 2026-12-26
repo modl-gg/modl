@@ -4,12 +4,18 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceContext;
+import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.SettingsType;
+import gg.modl.backend.settings.service.FieldChanges;
 import gg.modl.backend.settings.service.SettingsCache;
 import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.settings.service.VersionedSettingsSupport;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -19,17 +25,30 @@ public class MailSettingsService implements EmailCapability {
     private static final String MANAGED_BY_CONFIG_MESSAGE =
         "Email delivery is set by MODL_SMTP_* or connection.yml (embedded.smtp) and cannot be changed from the panel";
     private static final String PASSWORD_REQUIRED_MESSAGE = "Enter the SMTP password again";
-    private static final SettingsCodec<StoredMailSettings> CODEC = SettingsCodec.of(StoredMailSettings.class, StoredMailSettings::empty);
+    private static final SettingsCodec<StoredMailSettings> CODEC =
+        SettingsCodec.withoutDefaults(StoredMailSettings.class, StoredMailSettings::empty);
+    private static final FieldChanges<StoredMailSettings> CHANGES =
+        FieldChanges.<StoredMailSettings>summarizedAs("Changed the email server: ")
+            .compare("host", StoredMailSettings::host)
+            .compare("port", StoredMailSettings::port)
+            .compare("user name", StoredMailSettings::username)
+            .compare("sender", StoredMailSettings::from)
+            .compare("STARTTLS", StoredMailSettings::usesStartTls)
+            .build();
+    private static final String REMOVED = "Removed the email server";
 
     private final Optional<MailConfiguration> configured;
     private final InstanceContext instanceContext;
     private final MailTester mailTester;
     private final VersionedSettingsSupport<StoredMailSettings> support;
+    private final PanelActionAuditor auditor;
     private final UnitOfWork unitOfWork;
     private final SettingsCache<Optional<MailConfiguration>> storedCache;
 
     public MailSettingsService(MailProperties mailProperties, InstanceContext instanceContext, MailTester mailTester,
-                               SettingsDocumentService settingsDocumentService, UnitOfWork unitOfWork, Clock clock) {
+                               SettingsDocumentService settingsDocumentService, PanelActionAuditor auditor,
+                               UnitOfWork unitOfWork, Clock clock) {
+        this.auditor = auditor;
         this.unitOfWork = unitOfWork;
         this.storedCache = new SettingsCache<>(clock);
         this.configured = mailProperties.configuration();
@@ -56,23 +75,47 @@ public class MailSettingsService implements EmailCapability {
         return new MailSettingsView(stored.isPresent() ? MailSettingsSource.PANEL : MailSettingsSource.NONE, stored);
     }
 
-    public MailSettingsView save(MailSettingsInput input, Optional<String> password) {
+    public MailSettingsView save(String actorEmail, MailSettingsInput input, Optional<String> password) {
         requireNotManagedByConfig();
         MailConfiguration candidate = withEffectivePassword(input, password);
         mailTester.verify(candidate).ifPresent(failure -> {
             throw new ValidationException(failure.detail(), "MAIL_" + failure.outcome().name());
         });
-        unitOfWork.write(() -> {
-            support.updateLatest(instanceContext.instance(), current -> CODEC.encode(StoredMailSettings.of(candidate)));
-            unitOfWork.afterCommit(storedCache::invalidate);
-        });
+        unitOfWork.write(() -> store(actorEmail, StoredMailSettings.of(candidate)));
         return view();
     }
 
-    public MailSettingsView delete() {
+    private void store(String actorEmail, StoredMailSettings settings) {
+        Server server = instanceContext.instance();
+        StoredMailSettings before = support.get(server);
+        List<String> changed = new ArrayList<>(CHANGES.between(before, settings));
+        passwordChange(before.password(), settings.password()).ifPresent(changed::add);
+        CHANGES.summarize(changed).ifPresent(summary -> {
+            support.updateLatest(server, current -> CODEC.encode(settings));
+            auditor.recordStaffAction(server, actorEmail, summary);
+            unitOfWork.afterCommit(storedCache::invalidate);
+        });
+    }
+
+    private static Optional<String> passwordChange(@Nullable String before, @Nullable String after) {
+        if (Objects.equals(before, after)) {
+            return Optional.empty();
+        }
+        if (before == null) {
+            return Optional.of("password added");
+        }
+        return Optional.of(after == null ? "password removed" : "password replaced");
+    }
+
+    public MailSettingsView delete(String actorEmail) {
         requireNotManagedByConfig();
         unitOfWork.write(() -> {
-            support.delete(instanceContext.instance());
+            Server server = instanceContext.instance();
+            if (support.state(server).version() == 0) {
+                return;
+            }
+            support.delete(server);
+            auditor.recordStaffAction(server, actorEmail, REMOVED);
             unitOfWork.afterCommit(storedCache::invalidate);
         });
         return view();
@@ -133,7 +176,11 @@ public class MailSettingsService implements EmailCapability {
             if (host == null || host.isBlank() || port == null || from == null || from.isBlank()) {
                 return Optional.empty();
             }
-            return Optional.of(new MailConfiguration(host, port, username, password, from, !Boolean.FALSE.equals(starttls)));
+            return Optional.of(new MailConfiguration(host, port, username, password, from, usesStartTls()));
+        }
+
+        boolean usesStartTls() {
+            return !Boolean.FALSE.equals(starttls);
         }
 
         @Override

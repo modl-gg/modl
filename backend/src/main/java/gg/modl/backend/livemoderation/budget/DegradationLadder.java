@@ -28,8 +28,8 @@ public class DegradationLadder {
         return next;
     }
 
-    public LadderState last() {
-        return state.get();
+    public LadderState stateFor(LiveUsageLimits limits) {
+        return LadderState.of(usage.share(limits).fraction());
     }
 
     private void announce(LadderState next, LiveUsage.BudgetShare share) {

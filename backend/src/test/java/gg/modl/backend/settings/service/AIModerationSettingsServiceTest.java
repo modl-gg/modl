@@ -2,7 +2,10 @@ package gg.modl.backend.settings.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.StaleClientVersionException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
@@ -12,6 +15,7 @@ import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
 import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
 import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.ReportTranscriptionMode;
 import gg.modl.backend.settings.data.SettingsFieldGroup;
 import gg.modl.backend.support.CommittedAudits;
@@ -19,6 +23,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +33,8 @@ import org.junit.jupiter.api.io.TempDir;
 class AIModerationSettingsServiceTest {
     private static final String SETTINGS_TYPE = "aiModerationSettings";
     private static final String ACTOR = "admin@example.com";
+    private static final List<AcknowledgementInput> ACCEPTED = List.of(new AcknowledgementInput(AcknowledgementKind.REPORT_TRANSCRIPTION,
+        AcknowledgementKind.REPORT_TRANSCRIPTION.textRevision()));
 
     @TempDir
     Path dataDirectory;
@@ -40,7 +47,7 @@ class AIModerationSettingsServiceTest {
     void setUp() {
         kit = InstanceTestKit.startWithInjectedRetries(dataDirectory);
         audits = CommittedAudits.in(kit.unitOfWork());
-        service = new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class), audits.auditor(), ReadyVoiceReports.INSTANCE);
+        service = service(namesAsStored(), ReadyVoiceReports.INSTANCE);
         service.update(kit.server(), ACTOR, 0, SettingsFieldGroup.POLICY, settings(true, true, Map.of("6", config("6"), "7", config("7"))));
     }
 
@@ -173,21 +180,59 @@ class AIModerationSettingsServiceTest {
     }
 
     @Test
-    void theAcknowledgementIsRecordedOnlyWithTheChangeThatTurnsTranscriptionOn() {
+    void anAcknowledgementIsRecordedWithTheSaveThatCarriesItAndNeverWithARefusedOne() {
         UnacknowledgedVoiceReports readiness = new UnacknowledgedVoiceReports();
-        AIModerationSettingsService unacknowledged = new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class),
-            audits.auditor(), readiness);
-        List<AcknowledgementInput> accepted = List.of(new AcknowledgementInput(AcknowledgementKind.REPORT_TRANSCRIPTION,
-            AcknowledgementKind.REPORT_TRANSCRIPTION.textRevision()));
+        AIModerationSettingsService unacknowledged = service(namesAsStored(), readiness);
 
         assertThatThrownBy(() -> unacknowledged.update(kit.server(), ACTOR, 7, SettingsFieldGroup.DATA_FLOW,
-            dataFlow(ReportTranscriptionMode.AUTO, false), accepted)).isInstanceOf(StaleClientVersionException.class);
-        unacknowledged.update(kit.server(), ACTOR, 1, SettingsFieldGroup.DATA_FLOW, dataFlow(null, false), accepted);
+            dataFlow(ReportTranscriptionMode.AUTO, false), ACCEPTED)).isInstanceOf(StaleClientVersionException.class);
+        unacknowledged.update(kit.server(), ACTOR, 1, SettingsFieldGroup.DATA_FLOW, dataFlow(null, false));
         assertThat(readiness.recorded).isEmpty();
 
-        unacknowledged.update(kit.server(), ACTOR, 1, SettingsFieldGroup.DATA_FLOW, dataFlow(ReportTranscriptionMode.AUTO, false), accepted);
+        unacknowledged.update(kit.server(), ACTOR, 1, SettingsFieldGroup.DATA_FLOW, dataFlow(ReportTranscriptionMode.AUTO, false), ACCEPTED);
 
-        assertThat(readiness.recorded).isNotEmpty().allSatisfy(inputs -> assertThat(inputs).isEqualTo(accepted));
+        assertThat(readiness.recorded).isNotEmpty().allSatisfy(inputs -> assertThat(inputs).isEqualTo(ACCEPTED));
+    }
+
+    @Test
+    void anOwnerWhoAlreadyTranscribesConfirmsANewTextWithTheNextDataFlowSave() {
+        service.update(kit.server(), ACTOR, 1, SettingsFieldGroup.DATA_FLOW, dataFlow(ReportTranscriptionMode.AUTO, false));
+        UnacknowledgedVoiceReports readiness = new UnacknowledgedVoiceReports();
+        AIModerationSettingsService outdated = service(namesAsStored(), readiness);
+
+        assertThatThrownBy(() -> outdated.update(kit.server(), ACTOR, 2, SettingsFieldGroup.DATA_FLOW, dataFlow(null, true)))
+            .extracting("machineCode").isEqualTo(SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
+        VersionedSettings<AIModerationSettings> policy = outdated.update(kit.server(), ACTOR, 2, SettingsFieldGroup.POLICY,
+            AiModerationSettingsChange.builder().enableAIReview(false).build());
+        assertThat(readiness.recorded).isEmpty();
+
+        outdated.update(kit.server(), ACTOR, policy.version(), SettingsFieldGroup.DATA_FLOW, dataFlow(null, false), ACCEPTED);
+
+        assertThat(readiness.recorded).isNotEmpty();
+    }
+
+    @Test
+    void aTypeIsShownUnderItsCurrentNameAndTheStoredNameStaysUnchanged() {
+        PunishmentTypeService types = mock(PunishmentTypeService.class);
+        when(types.getPunishmentTypeByOrdinal(any(), eq(6))).thenReturn(Optional.of(PunishmentType.builder().ordinal(6).name("Renamed").build()));
+        AIModerationSettingsService named = service(new AiPunishmentEligibility(types), ReadyVoiceReports.INSTANCE);
+
+        assertThat(named.getAIModerationSettings(kit.server()).getAiPunishmentConfigs()).satisfies(configs -> {
+            assertThat(configs.get("6").getName()).isEqualTo("Renamed");
+            assertThat(configs.get("7").getName()).isEqualTo("Config 7");
+        });
+        assertThat(named.getAIModerationSettingsState(kit.server()).data()).isEqualTo(named.getAIModerationSettings(kit.server()));
+        assertThat(service.getAIModerationSettings(kit.server()).getAiPunishmentConfigs().get("6").getName()).isEqualTo("Config 6");
+    }
+
+    private AIModerationSettingsService service(AiPunishmentEligibility eligibility, VoiceReportReadiness readiness) {
+        return new AIModerationSettingsService(kit.documents(), eligibility, audits.auditor(), readiness);
+    }
+
+    private static AiPunishmentEligibility namesAsStored() {
+        AiPunishmentEligibility eligibility = mock(AiPunishmentEligibility.class);
+        when(eligibility.named(any(), any())).thenAnswer(call -> call.getArgument(1));
+        return eligibility;
     }
 
     @Test

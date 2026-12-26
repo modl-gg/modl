@@ -1,5 +1,6 @@
 package gg.modl.backend.hostedimport.model;
 
+import gg.modl.backend.content.CappedText;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -25,12 +26,6 @@ public record IssueEntry(long count, List<String> samples) {
     }
 
     public static IssueEntry of(String sample) {
-        return new IssueEntry(1, sample.isEmpty() ? List.of() : List.of(fit(sample)));
-    }
-
-    private static String fit(String sample) {
-        return sample.codePointCount(0, sample.length()) <= MAX_SAMPLE_LENGTH
-            ? sample
-            : sample.substring(0, sample.offsetByCodePoints(0, MAX_SAMPLE_LENGTH));
+        return new IssueEntry(1, sample.isEmpty() ? List.of() : List.of(CappedText.of(sample, MAX_SAMPLE_LENGTH)));
     }
 }

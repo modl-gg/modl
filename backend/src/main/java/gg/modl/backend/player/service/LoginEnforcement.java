@@ -25,7 +25,9 @@ class LoginEnforcement {
     private final Clock clock;
     private final PlayerPresence playerPresence;
     private final PunishmentRepository punishmentRepository;
-    private final PunishmentLifecycleService punishmentLifecycleService;
+    private final RestrictionPardons restrictionPardons;
+    private final PunishmentPromotion punishmentPromotion;
+    private final LinkedBans linkedBans;
     private final AccountLinkingService accountLinkingService;
     private final IpLookupService ipLookupService;
     private final AddressForwardingMonitor forwardingMonitor;
@@ -46,9 +48,9 @@ class LoginEnforcement {
 
         Player loaded = standing(record.playerId(), login.playerUuid(), login.username());
         Player lifted = reloadedIfChanged(loaded, login,
-            punishmentLifecycleService.checkRestrictionAutoPardons(server, loaded, login.username(), login.skinHash()));
-        Player promoted = reloadedIfChanged(lifted, login, punishmentLifecycleService.promoteUnstartedPunishments(server, lifted));
-        Player player = reloadedIfChanged(promoted, login, punishmentLifecycleService.enforceAltBlockingBans(server, promoted));
+            restrictionPardons.checkRestrictionAutoPardons(server, loaded, login.username(), login.skinHash()));
+        Player promoted = reloadedIfChanged(lifted, login, punishmentPromotion.promote(server, lifted));
+        Player player = reloadedIfChanged(promoted, login, linkedBans.enforceAltBlockingBans(server, promoted));
         return new Enforced(record, player);
     }
 

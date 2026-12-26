@@ -23,14 +23,4 @@ public record AutomodEpisodeRow(
     public AutomodEpisodeRow {
         evidence = List.copyOf(evidence);
     }
-
-    public AutomodEpisodeRow withVerdict(@Nullable AIAnalysisResult result) {
-        return new AutomodEpisodeRow(id, ticketId, playerId, outcomeTarget, source, openedAt, evidence, result, decision, decidedBy,
-            decidedAt, punishmentId, fingerprint);
-    }
-
-    public AutomodEpisodeRow withPunishment(@Nullable String punishment) {
-        return new AutomodEpisodeRow(id, ticketId, playerId, outcomeTarget, source, openedAt, evidence, verdict, decision, decidedBy,
-            decidedAt, punishment, fingerprint);
-    }
 }

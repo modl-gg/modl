@@ -106,13 +106,6 @@ public class JooqPanelSessionRepository implements PanelSessionRepository {
     }
 
     @Override
-    public int deleteByPublicIds(Collection<String> publicIds) {
-        List<String> stored = storedPublicIds(publicIds);
-        return unitOfWork.write(() -> InClauseChunks.sum(stored,
-            chunk -> dsl.deleteFrom(PANEL_SESSIONS).where(PANEL_SESSIONS.ID_HASH.in(chunk)).execute()));
-    }
-
-    @Override
     public int deleteByEmail(String email) {
         return unitOfWork.write(() -> dsl.deleteFrom(PANEL_SESSIONS)
             .where(AuthColumns.matchesIdentity(PANEL_SESSIONS.EMAIL, email))

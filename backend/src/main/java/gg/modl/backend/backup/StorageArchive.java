@@ -1,5 +1,6 @@
 package gg.modl.backend.backup;
 
+import gg.modl.backend.infrastructure.disk.DurableFiles;
 import org.jspecify.annotations.Nullable;
 import java.io.ByteArrayInputStream;
 import java.io.Closeable;
@@ -93,8 +94,10 @@ public final class StorageArchive implements Closeable {
                 throw unsafeName(entry);
             }
             Files.createDirectories(target.getParent());
-            try (VerifiedEntryStream input = VerifiedEntryStream.open(archive, entry)) {
-                Files.copy(input, target);
+            DurableFiles.createOwnerOnlyFile(target);
+            try (VerifiedEntryStream input = VerifiedEntryStream.open(archive, entry);
+                 OutputStream output = Files.newOutputStream(target)) {
+                input.transferTo(output);
                 input.requireIntact();
             }
         }

@@ -199,13 +199,6 @@ public final class PunishmentDataView {
         mutable().put(PunishmentData.LINKED_BAN_PARENT_UUID, linkedBanParentUuid);
     }
 
-    public void removeDurationAndOptions() {
-        if (data != null) {
-            data.remove(PunishmentData.DURATION);
-            removeOptions();
-        }
-    }
-
     public void removeOptions() {
         if (data != null) {
             data.remove(PunishmentData.ALT_BLOCKING);

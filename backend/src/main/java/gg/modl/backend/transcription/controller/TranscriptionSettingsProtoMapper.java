@@ -63,9 +63,6 @@ final class TranscriptionSettingsProtoMapper {
         if (result.failure() != null) {
             response.setFailure(AiSettingsProtoMapper.failure(result.failure()));
         }
-        if (result.upstreamStatus() != null) {
-            response.setUpstreamStatus(result.upstreamStatus());
-        }
         return response.build();
     }
 
@@ -182,7 +179,6 @@ final class TranscriptionSettingsProtoMapper {
         CapabilityLane.LaneView report = usage.report();
         TranscriptionHealth.Builder health = TranscriptionHealth.newBuilder()
             .setQueuedJobs(Math.toIntExact(Math.min(Integer.MAX_VALUE, queuedJobs)))
-            .setReportSecondsThisHour(usage.reportSecondsThisHour())
             .setReportSecondsToday(usage.reportSecondsToday())
             .setLiveSecondsThisHour(usage.liveSecondsThisHour())
             .setLiveSecondsToday(usage.liveSecondsToday());

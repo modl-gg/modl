@@ -40,7 +40,9 @@ class ChatUsageLedgerTest {
 
             assertThat(runtime.meter(TWO_PER_HOUR)).isEmpty();
             clock.advance(Duration.ofMinutes(1));
+            assertThat(runtime.acceptsWork(TWO_PER_HOUR)).isTrue();
             assertThat(runtime.meter(TWO_PER_HOUR)).isEmpty();
+            assertThat(runtime.acceptsWork(TWO_PER_HOUR)).isFalse();
             clock.advance(Duration.ofMinutes(1));
             assertThat(runtime.meter(TWO_PER_HOUR)).contains(AiFailureKind.HOURLY_BUDGET);
             assertThat(runtime.view().callsThisHour()).isEqualTo(2);

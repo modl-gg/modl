@@ -36,7 +36,7 @@ class MinecraftCredentialVerifierTest {
     void eachCredentialHasItsOwnRateLimitIdentity() {
         assertThat(MinecraftCredential.instanceKey().rateLimitIdentity()).isEqualTo("INSTANCE_KEY");
         assertThat(MinecraftCredential.internalKey().rateLimitIdentity()).isEqualTo("INTERNAL_KEY");
-        assertThat(new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby").rateLimitIdentity())
+        assertThat(MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby").rateLimitIdentity())
             .isEqualTo("key:lobby-key");
     }
 
@@ -58,7 +58,7 @@ class MinecraftCredentialVerifierTest {
 
         Optional<MinecraftCredential> credential = verifier("modl_instance-key", null).verify(issued.secret());
 
-        assertThat(credential).contains(new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"));
+        assertThat(credential).contains(MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"));
         assertThat(credential.orElseThrow().isMemberOnly()).isTrue();
         verify(lastSeen).touch("lobby-key");
     }

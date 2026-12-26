@@ -181,6 +181,38 @@ class SwitchableObjectStorageTest {
     }
 
     @Test
+    void anOldCopyThatDoesNotAnswerIsLeftAloneUntilThePauseEnds() {
+        AtomicLong nanos = new AtomicLong();
+        ObjectStorage oldCopy = mock(ObjectStorage.class);
+        when(oldCopy.deleteAll(any())).thenThrow(unreachable("Connect timed out"));
+        storage = new SwitchableObjectStorage(new StorageRoute.Stable(StorageType.LOCAL, target, List.of(), List.of(oldCopy)),
+            new UnansweredBackends(nanos::get));
+        put(target, OLD_KEY, "copied");
+
+        assertThat(storage.deleteAll(List.of(OLD_KEY))).isEmpty();
+        assertThat(storage.deleteAll(List.of(NEW_KEY))).isEmpty();
+        verify(oldCopy, times(1)).deleteAll(any());
+        assertThat(target.exists(OLD_KEY)).isFalse();
+
+        nanos.addAndGet(UnansweredBackends.PAUSE.plusSeconds(1).toNanos());
+        storage.deleteAll(List.of(NEW_KEY));
+        verify(oldCopy, times(2)).deleteAll(any());
+    }
+
+    @Test
+    void aLiveStorageThatDoesNotAnswerIsTriedEveryTimeAndReportsEveryKey() {
+        ObjectStorage bucket = mock(ObjectStorage.class);
+        when(bucket.deleteAll(any())).thenThrow(unreachable("Connect timed out"));
+        storage.use(new StorageRoute.Migrating(StorageType.LOCAL, source, StorageType.S3, bucket));
+
+        assertThat(storage.deleteAll(List.of(OLD_KEY, NEW_KEY))).containsExactly(OLD_KEY, NEW_KEY);
+        assertThat(storage.deleteAll(List.of(OLD_KEY))).containsExactly(OLD_KEY);
+
+        assertThat(source.exists(OLD_KEY)).isFalse();
+        verify(bucket, times(2)).deleteAll(any());
+    }
+
+    @Test
     void aLiveBackendThatCannotDeleteStillReportsTheFailure() {
         ObjectStorage failing = mock(ObjectStorage.class);
         when(failing.deleteAll(any())).thenAnswer(invocation -> Set.copyOf(invocation.<Collection<String>>getArgument(0)));

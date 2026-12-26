@@ -55,7 +55,7 @@ class MinecraftTicketV1EnvelopeGoldenTest {
         when(ticket.getId()).thenReturn("ticket-1");
         MinecraftCreateTicketRequest createRequest = mock(MinecraftCreateTicketRequest.class);
         when(createRequest.type()).thenReturn("bug");
-        when(ticketService.createMinecraftTicket(any(), eq(createRequest))).thenReturn(ticket);
+        when(ticketService.createMinecraftTicket(any(), eq(createRequest), eq(List.of()), any())).thenReturn(ticket);
 
         ResponseEntity<MinecraftV1Response> response = ticketsController.createTicket(createRequest, request);
 
@@ -69,7 +69,7 @@ class MinecraftTicketV1EnvelopeGoldenTest {
         when(ticket.getId()).thenReturn("ticket-1");
         MinecraftCreateTicketRequest createRequest = mock(MinecraftCreateTicketRequest.class);
         when(createRequest.type()).thenReturn("bug");
-        when(ticketService.createMinecraftTicket(any(), eq(createRequest))).thenReturn(ticket);
+        when(ticketService.createMinecraftTicket(any(), eq(createRequest), eq(List.of()), any())).thenReturn(ticket);
         when(ticketService.publicUrl(ticket)).thenReturn("https://panel.example.com/ticket/ticket-1?key=k");
 
         ResponseEntity<MinecraftV1Response> response = ticketsController.createTicket(createRequest, request);
@@ -195,7 +195,7 @@ class MinecraftTicketV1EnvelopeGoldenTest {
 
     @Test
     void getAllReportsRendersEmptyReportsEnvelope() throws Exception {
-        when(ticketService.getMinecraftReports(any(), any(), anyInt())).thenReturn(List.of());
+        when(ticketService.getMinecraftReports(any(), any(), any(), anyInt())).thenReturn(List.of());
 
         ResponseEntity<MinecraftV1Response> response = reportsController.getAllReports("open", 50, request);
 
@@ -228,7 +228,7 @@ class MinecraftTicketV1EnvelopeGoldenTest {
 
     @Test
     void getPlayerReportsRendersEmptyReportsEnvelope() throws Exception {
-        when(ticketService.getMinecraftReportsForPlayer(any(), any(), any(), anyInt())).thenReturn(List.of());
+        when(ticketService.getMinecraftReportsForPlayer(any(), any(), any(), any(), anyInt())).thenReturn(List.of());
 
         ResponseEntity<MinecraftV1Response> response = reportsController.getPlayerReports("uuid", "all", 50, request);
 

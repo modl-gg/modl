@@ -19,7 +19,8 @@ public record SimplePunishmentView(
     @Nullable String playerDescription,
     List<Modification> modifications,
     boolean silent,
-    @JsonIgnore @Nullable MuteChannels channels
+    @JsonIgnore @Nullable MuteChannels channels,
+    @JsonIgnore boolean ended
 ) {
     public record Modification(
         String type,

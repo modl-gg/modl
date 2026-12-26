@@ -91,7 +91,7 @@ class ImportNoticesTest {
     }
 
     private static SubjectCount imported(long count) {
-        return new SubjectCount(count, count, 0, 0);
+        return new SubjectCount(count, count, 0);
     }
 
     private static ImportJob paused(ImportPhase phase, ImportReason reason) {

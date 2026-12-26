@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -42,6 +43,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.jspecify.annotations.Nullable;
@@ -89,7 +91,7 @@ class VoiceDataServiceTest {
 
         VoiceDataPurge purge = service.purge(server, "owner@example.com", PLAYER, "erasure request");
 
-        assertThat(purge).isEqualTo(new VoiceDataPurge(1, 1, 1, 0, 0, 0));
+        assertThat(purge).isEqualTo(new VoiceDataPurge(1, 1, 1, 0));
         verify(rewriter, never()).rewrite(eq(server), eq(kept), any(), any());
         verify(auditor).recordModerationAction(server, "owner@example.com",
             "Purged the voice data of " + PLAYER + " (1 deleted, 1 rewritten, 1 kept, 0 failed, 0 voice log lines and 0 watch entries deleted): erasure request");
@@ -101,7 +103,7 @@ class VoiceDataServiceTest {
         involving(own);
         when(clips.lockForDeletion(List.of("own"))).thenReturn(List.of(clip("own", PLAYER, NOW)));
 
-        assertThat(service.purge(server, "owner@example.com", PLAYER, "erasure")).isEqualTo(new VoiceDataPurge(0, 0, 1, 0, 0, 0));
+        assertThat(service.purge(server, "owner@example.com", PLAYER, "erasure")).isEqualTo(new VoiceDataPurge(0, 0, 1, 0));
         verify(deletions, never()).delete(server, MediaKind.VOICE, List.of("own"));
     }
 
@@ -112,6 +114,27 @@ class VoiceDataServiceTest {
         when(rewriter.rewrite(eq(server), eq(shared), any(), eq(Marks.forgetting(PLAYER)))).thenReturn(Outcome.FAILED);
 
         assertThat(service.purge(server, "owner@example.com", PLAYER, "erasure").failedClips()).isEqualTo(1);
+    }
+
+    @Test
+    void aClipThatWasPreservedWhileItWasRewrittenIsCountedAsKept() {
+        VoiceClip shared = clip("shared", VoiceTestClips.TARGET, null);
+        involving(shared);
+        when(rewriter.rewrite(eq(server), eq(shared), any(), eq(Marks.forgetting(PLAYER)))).thenReturn(Outcome.PRESERVED);
+
+        assertThat(service.purge(server, "owner@example.com", PLAYER, "erasure")).isEqualTo(new VoiceDataPurge(0, 0, 1, 0));
+    }
+
+    @Test
+    void aRequestedClipThatWasPreservedMeanwhileKeepsItsRequester() {
+        VoiceClip requested = clip("requested", VoiceTestClips.TARGET, null).toBuilder().requesterId(PLAYER).build();
+        involving(requested);
+        when(clips.speakersOf(List.of("requested"))).thenReturn(Map.of("requested", List.of(
+            new VoiceClipSpeaker(0, VoiceTestClips.TARGET, VoiceSpeakerRole.TARGET, 500))));
+        when(clips.lockById("requested")).thenReturn(Optional.of(clip("requested", VoiceTestClips.TARGET, NOW)));
+
+        assertThat(service.purge(server, "owner@example.com", PLAYER, "erasure")).isEqualTo(new VoiceDataPurge(0, 0, 1, 0));
+        verify(clips, never()).forgetRequester(any(), any());
     }
 
     @Test
@@ -136,8 +159,19 @@ class VoiceDataServiceTest {
             new VoiceClipSpeaker(0, VoiceTestClips.TARGET, VoiceSpeakerRole.TARGET, 500))));
         when(clips.forgetRequester("requested", PLAYER)).thenReturn(true);
 
-        assertThat(service.purge(server, "owner@example.com", PLAYER, "erasure")).isEqualTo(new VoiceDataPurge(0, 1, 0, 0, 0, 0));
+        assertThat(service.purge(server, "owner@example.com", PLAYER, "erasure")).isEqualTo(new VoiceDataPurge(0, 1, 0, 0));
         verify(rewriter, never()).rewrite(any(), any(), any(), any());
+    }
+
+    @Test
+    void anExportThatFailsDoesNotEndAsACompleteArchive() {
+        involving();
+        when(liveRecords.export(PLAYER)).thenThrow(new IllegalStateException("database unavailable"));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        assertThatThrownBy(() -> service.writeArchive(PLAYER, out)).isInstanceOf(IllegalStateException.class);
+
+        assertThat(out.toByteArray()).isEmpty();
     }
 
     @Test
@@ -147,7 +181,9 @@ class VoiceDataServiceTest {
         when(liveRecords.export(PLAYER)).thenReturn(new LiveVoiceRecords.Exported(List.of(new LiveVoiceRecords.LogEntry("transcript",
             "survival", NOW.toString(), NOW.toString(), "hello", null)), List.of()));
 
-        assertThat(service.purge(server, "owner@example.com", PLAYER, "erasure")).isEqualTo(new VoiceDataPurge(0, 0, 0, 0, 3, 1));
+        assertThat(service.purge(server, "owner@example.com", PLAYER, "erasure")).isEqualTo(new VoiceDataPurge(0, 0, 0, 0));
+        verify(auditor).recordModerationAction(eq(server), eq("owner@example.com"),
+            contains("3 voice log lines and 1 watch entries deleted"));
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         service.writeArchive(PLAYER, out);
 

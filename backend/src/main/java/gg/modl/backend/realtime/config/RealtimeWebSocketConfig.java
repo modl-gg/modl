@@ -2,8 +2,6 @@ package gg.modl.backend.realtime.config;
 
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.realtime.transport.RealtimeWebSocketHandler;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,8 +14,6 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 @EnableWebSocket
 @RequiredArgsConstructor
 public class RealtimeWebSocketConfig implements WebSocketConfigurer {
-    public static final String HEARTBEAT_DELIVERY_EXECUTOR = "realtimeHeartbeatDeliveryExecutor";
-
     private final RealtimeWebSocketHandler realtimeWebSocketHandler;
     private final RealtimeConnectionLimitHandshakeInterceptor connectionLimitHandshakeInterceptor;
     private final RealtimeRequestOriginInterceptor requestOriginInterceptor;
@@ -36,12 +32,6 @@ public class RealtimeWebSocketConfig implements WebSocketConfigurer {
         container.setMaxBinaryMessageBufferSize(properties.getMaxFrameBytes());
         container.setMaxTextMessageBufferSize(properties.getMaxTextFrameBytes());
         container.setMaxSessionIdleTimeout(properties.getIdleTimeoutMs());
-        container.setAsyncSendTimeout(properties.getAsyncSendTimeoutMs());
         return container;
-    }
-
-    @Bean(name = HEARTBEAT_DELIVERY_EXECUTOR, destroyMethod = "shutdownNow", defaultCandidate = false)
-    public ExecutorService realtimeHeartbeatDeliveryExecutor() {
-        return Executors.newVirtualThreadPerTaskExecutor();
     }
 }

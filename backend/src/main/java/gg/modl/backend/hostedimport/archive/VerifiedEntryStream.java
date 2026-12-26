@@ -2,15 +2,14 @@ package gg.modl.backend.hostedimport.archive;
 
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;
+import gg.modl.backend.infrastructure.util.DigestUtils;
 import org.jspecify.annotations.Nullable;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
-import java.util.zip.ZipException;
 
 public final class VerifiedEntryStream extends FilterInputStream {
     private final long declaredSize;
@@ -24,7 +23,7 @@ public final class VerifiedEntryStream extends FilterInputStream {
         super(entry);
         this.declaredSize = declaredSize;
         this.expectedSha256 = expectedSha256;
-        this.digest = sha256();
+        this.digest = DigestUtils.sha256();
     }
 
     @Override
@@ -39,7 +38,7 @@ public final class VerifiedEntryStream extends FilterInputStream {
         int count;
         try {
             count = super.read(buffer, offset, length);
-        } catch (ZipException e) {
+        } catch (IOException e) {
             throw new ImportFailure(ImportReason.ARCHIVE_DAMAGED, e);
         }
         if (count < 0) {
@@ -112,14 +111,6 @@ public final class VerifiedEntryStream extends FilterInputStream {
         }
         if (expectedSha256 != null && !HexFormat.of().formatHex(digest.digest()).equals(expectedSha256)) {
             throw new ImportFailure(ImportReason.ARCHIVE_CHECKSUM);
-        }
-    }
-
-    static MessageDigest sha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is unavailable", e);
         }
     }
 }

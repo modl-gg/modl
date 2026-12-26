@@ -19,8 +19,8 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.network.StatWipeDeliveries;
 import gg.modl.backend.network.StatWipeDeliveriesFixture;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
+import gg.modl.backend.player.data.punishment.PunishmentOperationResult;
+import gg.modl.backend.player.data.punishment.PunishmentOperationStatus;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.support.TestServers;
@@ -66,12 +66,30 @@ class StatWipeAcknowledgementsTest {
     }
 
     @Test
+    void aServerThatCouldNotWipeLeavesTheWipeDue() {
+        harness.store(punishment(WIPE, NOW.minus(Duration.ofDays(2)), true));
+        when(deliveries.settledBy(WIPE, "lobby")).thenReturn(true);
+
+        PunishmentOperationResult failed = acknowledgements.acknowledge(server, WIPE,
+            MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"), null, false);
+
+        assertThat(failed.status()).isEqualTo(PunishmentOperationStatus.NO_OP);
+        assertThat(failed.success()).isFalse();
+        assertThat(failed.message()).isEqualTo(StatWipeAcknowledgements.NOT_WIPED);
+        verifyNoInteractions(deliveries);
+        verify(harness.punishments, never()).patch(anyString(), anyInt(), any());
+
+        assertThat(acknowledge("lobby").status()).isEqualTo(PunishmentOperationStatus.SUCCESS);
+        verify(harness.punishments).patch(eq(WIPE), anyInt(), any());
+    }
+
+    @Test
     void theKeyNameWinsOverTheNameTheServerClaims() {
         harness.store(punishment(WIPE, NOW.minus(Duration.ofDays(2)), true));
         when(deliveries.settledBy(WIPE, "lobby")).thenReturn(true);
 
         PunishmentOperationResult result = acknowledgements.acknowledge(server, WIPE,
-            new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"), "spoofed");
+            MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"), "spoofed", true);
 
         assertThat(result.status()).isEqualTo(PunishmentOperationStatus.SUCCESS);
         verify(deliveries).settledBy(WIPE, "lobby");
@@ -82,7 +100,7 @@ class StatWipeAcknowledgementsTest {
         harness.store(punishment(WIPE, NOW.minus(Duration.ofDays(2)), true));
         when(deliveries.settledBy(WIPE, "paper")).thenReturn(true);
 
-        assertThat(acknowledgements.acknowledge(server, WIPE, MinecraftCredential.instanceKey(), "paper").status())
+        assertThat(acknowledgements.acknowledge(server, WIPE, MinecraftCredential.instanceKey(), "paper", true).status())
             .isEqualTo(PunishmentOperationStatus.SUCCESS);
     }
 
@@ -91,7 +109,7 @@ class StatWipeAcknowledgementsTest {
         harness.store(punishment(WIPE, NOW.minus(Duration.ofDays(2)), true));
         List<Boolean> settledInsideAWrite = new ArrayList<>();
         when(deliveries.settledBy(eq(WIPE), anyString())).thenAnswer(call -> {
-            settledInsideAWrite.add(harness.unitOfWork.inWrite());
+            settledInsideAWrite.add(harness.unitOfWork.insideWrite());
             return true;
         });
 
@@ -135,7 +153,7 @@ class StatWipeAcknowledgementsTest {
 
     private PunishmentOperationResult acknowledge(StatWipeAcknowledgements acknowledgements, String serverName) {
         return acknowledgements.acknowledge(server, WIPE,
-            new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, serverName + "-key", serverName), null);
+            MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, serverName + "-key", serverName), null, true);
     }
 
     private void deliveredTo(String... serverNames) {

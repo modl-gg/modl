@@ -44,18 +44,6 @@ public class PanelPunishmentTypeController {
         return PanelSettingsProtoMapper.toPunishmentTypesResponse(types);
     }
 
-    @GetMapping("/{ordinal}")
-    public ResponseEntity<gg.modl.proto.modl.v1.PunishmentType> getPunishmentType(
-        @PathVariable int ordinal,
-        HttpServletRequest request
-    ) {
-        Server server = RequestUtil.getRequestServer(request);
-        return punishmentTypeService.getPunishmentTypeByOrdinal(server, ordinal)
-            .map(PanelSettingsProtoMapper::toPunishmentType)
-            .map(ResponseEntity::ok)
-            .orElseThrow(PunishmentTypeEditor::notFound);
-    }
-
     @PatchMapping("/{ordinal}")
     public gg.modl.proto.modl.v1.PunishmentType updatePunishmentType(
         @PathVariable int ordinal,
@@ -66,7 +54,8 @@ public class PanelPunishmentTypeController {
         PunishmentType updatedType = PanelSettingsProtoMapper.fromPunishmentTypeRequest(requestBody);
         validationRunner.validate(updatedType);
 
-        PunishmentType result = punishmentTypeEditor.updatePunishmentType(server, ordinal, updatedType);
+        PunishmentType result = punishmentTypeEditor.updatePunishmentType(server, RequestUtil.getSessionEmail(request), ordinal,
+            updatedType);
         invalidatePunishmentTypes(server, ordinal);
         return PanelSettingsProtoMapper.toPunishmentType(result);
     }
@@ -79,17 +68,9 @@ public class PanelPunishmentTypeController {
         Server server = RequestUtil.getRequestServer(request);
         PunishmentType newType = PanelSettingsProtoMapper.fromPunishmentTypeRequest(requestBody);
         validationRunner.validate(newType);
-        PunishmentType created = punishmentTypeEditor.createPunishmentType(server, newType);
+        PunishmentType created = punishmentTypeEditor.createPunishmentType(server, RequestUtil.getSessionEmail(request), newType);
         invalidatePunishmentTypes(server, created.getOrdinal());
         return PanelSettingsProtoMapper.toPunishmentType(created);
-    }
-
-    @PostMapping("/reset")
-    public PanelPunishmentTypesResponse resetPunishmentTypes(HttpServletRequest request) {
-        Server server = RequestUtil.getRequestServer(request);
-        List<PunishmentType> types = punishmentTypeEditor.resetToDefaults(server);
-        invalidatePunishmentTypes(server, null);
-        return PanelSettingsProtoMapper.toPunishmentTypesResponse(types);
     }
 
     @DeleteMapping("/{ordinal}")
@@ -98,7 +79,7 @@ public class PanelPunishmentTypeController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        if (!punishmentTypeEditor.deletePunishmentType(server, ordinal)) {
+        if (!punishmentTypeEditor.deletePunishmentType(server, RequestUtil.getSessionEmail(request), ordinal)) {
             throw PunishmentTypeEditor.notFound();
         }
         invalidatePunishmentTypes(server, ordinal);

@@ -45,7 +45,7 @@ public class StartupDeadline {
     }
 
     public void enforce(UpdateTransaction transaction) {
-        if (profile.supervisesStarts()) {
+        if (profile.returnsByItself(transaction)) {
             return;
         }
         synchronized (lock) {

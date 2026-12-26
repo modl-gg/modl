@@ -3,7 +3,6 @@ package gg.modl.backend.player.service;
 import gg.modl.backend.infrastructure.util.PaginationHelper;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.instance.PublicUrls;
-import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
@@ -21,11 +20,12 @@ import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.AddressSharers;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.service.MojangApiService.MojangProfile;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeService;
-import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.repository.TicketSummary;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
@@ -76,88 +76,68 @@ public class PlayerLookupService {
             return new PlayerFetchResult.InvalidRequest("minecraftUuid parameter required");
         }
 
-        Player player = findPlayerByUuid(minecraftUuid, PROFILE_PARTS).orElse(null);
-        if (player == null && queryMojang) {
-            Optional<MojangApiService.MojangProfile> profile = mojangApiService.lookupByUuid(minecraftUuid);
-            if (profile.isPresent()) {
-                return new PlayerFetchResult.Found("Player found via Mojang", toMojangProfile(profile.get()));
-            }
-        }
-
-        if (player == null) {
-            return new PlayerFetchResult.NotFound("Player not found");
-        }
-
-        PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
-        return new PlayerFetchResult.Found("Player found", toPlayerProfile(server, player, types));
+        return toFetchResult(server, resolve(minecraftUuid, true, queryMojang, PROFILE_PARTS));
     }
 
     public PlayerFetchResult getPlayerByUsername(Server server, String username, boolean queryMojang) {
-        Player player = findByUsername(server, username, PROFILE_PARTS).orElse(null);
-        if (player == null && queryMojang) {
-            Optional<MojangApiService.MojangProfile> profile = mojangApiService.lookupByUsername(username);
-            if (profile.isPresent()) {
-                return new PlayerFetchResult.Found("Player found via Mojang", toMojangProfile(profile.get()));
-            }
-        }
+        return toFetchResult(server, resolve(username, false, queryMojang, PROFILE_PARTS));
+    }
 
-        if (player == null) {
-            return new PlayerFetchResult.NotFound("Player not found");
-        }
-
-        PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
-        return new PlayerFetchResult.Found("Player found", toPlayerProfile(server, player, types));
+    private PlayerFetchResult toFetchResult(Server server, Resolution resolution) {
+        return switch (resolution) {
+            case Resolution.Stored(Player player) -> new PlayerFetchResult.Found("Player found",
+                toPlayerProfile(server, player, PunishmentTypeLookup.of(server, punishmentTypeService)));
+            case Resolution.MojangOnly(MojangProfile profile) -> new PlayerFetchResult.Found("Player found via Mojang",
+                PlayerAccountView.unknown(profile.uuid().toString(), profile.name()));
+            case Resolution.Unknown() -> new PlayerFetchResult.NotFound("Player not found");
+        };
     }
 
     public PlayerLookupResult lookupPlayer(Server server, String query, boolean shouldQueryMojang) {
-        boolean isUuid = looksLikeUuid(query);
-        Player player = isUuid
-                        ? findPlayerByUuid(query, LOOKUP_PARTS).orElse(null)
-                        : findByUsername(server, query, LOOKUP_PARTS).orElse(null);
-
-        if (player == null && shouldQueryMojang) {
-            Optional<MojangApiService.MojangProfile> profile = isUuid
-                                                               ? mojangApiService.lookupByUuid(query)
-                                                               : mojangApiService.lookupByUsername(query);
-            if (profile.isPresent()) {
-                MojangApiService.MojangProfile mojangProfile = profile.get();
-                return new PlayerLookupResult.Found("Player found via Mojang",
-                    PlayerLookupView.unknown(mojangProfile.uuid().toString(), mojangProfile.name()));
-            }
-        }
-
-        if (player == null) {
-            return new PlayerLookupResult.NotFound("Player not found");
-        }
-
-        PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
-        return new PlayerLookupResult.Found("Player found", buildLookupResponse(server, player, types));
+        return switch (resolve(query, looksLikeUuid(query), shouldQueryMojang, LOOKUP_PARTS)) {
+            case Resolution.Stored(Player player) -> new PlayerLookupResult.Found("Player found",
+                buildLookupResponse(server, player, PunishmentTypeLookup.of(server, punishmentTypeService)));
+            case Resolution.MojangOnly(MojangProfile profile) -> new PlayerLookupResult.Found("Player found via Mojang",
+                PlayerLookupView.unknown(profile.uuid().toString(), profile.name()));
+            case Resolution.Unknown() -> new PlayerLookupResult.NotFound("Player not found");
+        };
     }
 
     public PlayerProfileResult lookupProfile(Server server, String query, boolean shouldQueryMojang, @Nullable Integer punishmentLimit, @Nullable Integer noteLimit) {
-        boolean isUuid = looksLikeUuid(query);
-        Player player = isUuid
-                        ? findPlayerByUuid(query, PROFILE_PARTS).orElse(null)
-                        : findByUsername(server, query, PROFILE_PARTS).orElse(null);
-
-        if (player == null && shouldQueryMojang) {
-            Optional<MojangApiService.MojangProfile> mojangProfile = isUuid
-                                                                     ? mojangApiService.lookupByUuid(query)
-                                                                     : mojangApiService.lookupByUsername(query);
-            if (mojangProfile.isPresent()) {
-                Player mojangPlayer = findPlayerByUuid(mojangProfile.get().uuid().toString(), PROFILE_PARTS).orElse(null);
-                if (mojangPlayer != null) {
-                    player = mojangPlayer;
-                }
-            }
-        }
-
-        if (player == null) {
+        Resolution resolution = resolve(query, looksLikeUuid(query), shouldQueryMojang, PROFILE_PARTS);
+        if (!(resolution instanceof Resolution.Stored(Player player))) {
             return new PlayerProfileResult.NotFound("Player not found");
         }
-
         PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
         return new PlayerProfileResult.Found(toPlayerProfile(server, player, types, punishmentLimit, noteLimit));
+    }
+
+    private Resolution resolve(String query, boolean isUuid, boolean queryMojang, PlayerParts... parts) {
+        Optional<Player> stored = isUuid ? findPlayerByUuid(query, parts) : playerService.findBestByUsername(query, parts);
+        if (stored.isPresent()) {
+            return new Resolution.Stored(stored.get());
+        }
+        Optional<MojangProfile> profile = queryMojang ? mojangProfile(query, isUuid) : Optional.empty();
+        if (profile.isEmpty()) {
+            return new Resolution.Unknown();
+        }
+        Optional<Player> renamed = isUuid ? Optional.empty() : findPlayerByUuid(profile.get().uuid().toString(), parts);
+        return renamed.isPresent() ? new Resolution.Stored(renamed.get()) : new Resolution.MojangOnly(profile.get());
+    }
+
+    private Optional<MojangProfile> mojangProfile(String query, boolean isUuid) {
+        return isUuid ? mojangApiService.lookupByUuid(query) : mojangApiService.lookupByUsername(query);
+    }
+
+    private sealed interface Resolution {
+        record Stored(Player player) implements Resolution {
+        }
+
+        record MojangOnly(MojangProfile profile) implements Resolution {
+        }
+
+        record Unknown() implements Resolution {
+        }
     }
 
     PlayerAccountView toPlayerProfile(Server server, Player player, PunishmentTypeLookup punishmentTypes) {
@@ -288,18 +268,14 @@ public class PlayerLookupService {
             .toList();
     }
 
-    private static PlayerLookupView.RecentTicket toLookupTicket(Ticket ticket) {
+    private static PlayerLookupView.RecentTicket toLookupTicket(TicketSummary ticket) {
         return new PlayerLookupView.RecentTicket(
             ticket.getId(),
             ticket.getSubject(),
             ticket.getType().getId(),
             ticket.getStatus().getId(),
-            ticket.getCreated(),
+            ticket.getCreatedAt(),
             ticket.getUpdatedAt());
-    }
-
-    private static PlayerAccountView toMojangProfile(MojangApiService.MojangProfile profile) {
-        return PlayerAccountView.unknown(profile.uuid().toString(), profile.name());
     }
 
     @Nullable
@@ -315,10 +291,6 @@ public class PlayerLookupService {
 
     private Optional<Player> findPlayerByUuid(String uuid, PlayerParts... parts) {
         return playerRepository.findByMinecraftUuid(UuidUtils.normalize(uuid), parts);
-    }
-
-    private Optional<Player> findByUsername(Server server, String username, PlayerParts... parts) {
-        return playerService.findBestByUsername(server, username, parts);
     }
 
     private boolean looksLikeUuid(String query) {

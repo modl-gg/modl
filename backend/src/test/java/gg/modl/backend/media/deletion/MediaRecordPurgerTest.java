@@ -6,9 +6,11 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.share.MediaShareRepository;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayRepository;
@@ -65,7 +67,7 @@ class MediaRecordPurgerTest {
         verify(replayRepository).findByStorageKeys(List.of(R1_KEY));
         verify(replayRepository).deleteByIds(List.of("r1"));
         verify(ticketMedia).clear(MediaKind.REPLAY, List.of("r1"));
-        verify(storageDeletion, never()).delete(any(), anyList());
+        verifyNoInteractions(storageDeletion);
     }
 
     @Test
@@ -127,7 +129,7 @@ class MediaRecordPurgerTest {
         ReplayDocument replay = new ReplayDocument();
         replay.setId(id);
         replay.setStorageKey(storageKey);
-        replay.setStatus(ReplayDocument.STATUS_PENDING);
+        replay.setStatus(MediaStatus.PENDING);
         return replay;
     }
 }

@@ -4,15 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
-import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
 import java.util.Map;
-import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class PunishmentLifecycleServiceReasonValidationTest {
@@ -22,14 +22,13 @@ class PunishmentLifecycleServiceReasonValidationTest {
 
     private final LifecycleHarness harness = new LifecycleHarness();
     private final Server server = TestServers.server("server", "admin@example.com");
-    private final PunishmentLifecycleService lifecycleService = harness.lifecycle;
 
     @Test
     void rejectsReasonLongerThanLimit() {
         CreatePunishmentRequest request = requestWithReason(overlongReason(), null);
 
         ValidationException exception = assertThrows(ValidationException.class,
-            () -> lifecycleService.createPanelPunishment(server, UUID.randomUUID(), STAFF_ISSUER, request));
+            () -> harness.issueFromPanel(server, STAFF_ISSUER, request));
 
         assertEquals("reason must be at most "
             + RequestValidationLimits.PLAYER_PUNISHMENT_REASON_MAX_LENGTH + " characters", exception.getMessage());
@@ -41,7 +40,7 @@ class PunishmentLifecycleServiceReasonValidationTest {
         CreatePunishmentRequest request = requestWithReason(null, Map.of("reason", overlongReason()));
 
         assertThrows(ValidationException.class,
-            () -> lifecycleService.createPanelPunishment(server, UUID.randomUUID(), STAFF_ISSUER, request));
+            () -> harness.issueFromPanel(server, STAFF_ISSUER, request));
 
         verifyNoInteractions(harness.players);
     }
@@ -49,10 +48,34 @@ class PunishmentLifecycleServiceReasonValidationTest {
     @Test
     void acceptsReasonAtLimit() {
         String reasonAtLimit = "r".repeat(RequestValidationLimits.PLAYER_PUNISHMENT_REASON_MAX_LENGTH);
-        CreatePunishmentRequest request = requestWithReason(reasonAtLimit, null);
 
-        assertThrows(ResourceNotFoundException.class,
-            () -> lifecycleService.createPanelPunishment(server, UUID.randomUUID(), STAFF_ISSUER, request));
+        harness.issueFromPanel(server, STAFF_ISSUER, requestWithReason(reasonAtLimit, null));
+
+        assertEquals(reasonAtLimit, harness.inserted().data().reason());
+    }
+
+    @Test
+    void theLimitCountsAnEmojiAsOneCharacter() {
+        String emojiAtLimit = "\uD83D\uDE00".repeat(RequestValidationLimits.PLAYER_PUNISHMENT_REASON_MAX_LENGTH);
+
+        harness.issueFromPanel(server, STAFF_ISSUER, requestWithReason(emojiAtLimit, null));
+
+        assertEquals(emojiAtLimit, harness.inserted().data().reason());
+        assertThrows(ValidationException.class,
+            () -> harness.issueFromPanel(server, STAFF_ISSUER, requestWithReason(emojiAtLimit + "!", null)));
+    }
+
+    @Test
+    void rejectsMoreDataEntriesThanTheLimit() {
+        Map<String, Object> data = IntStream.rangeClosed(0, RequestValidationLimits.PLAYER_PUNISHMENT_DATA_MAX_ENTRIES)
+            .boxed()
+            .collect(Collectors.toMap(entry -> "data-" + entry, entry -> "value"));
+
+        ValidationException exception = assertThrows(ValidationException.class,
+            () -> harness.issueFromPanel(server, STAFF_ISSUER, requestWithReason("Griefing", data)));
+
+        assertEquals("data must contain no more than 50 entries", exception.getMessage());
+        verifyNoInteractions(harness.players);
     }
 
     private String overlongReason() {

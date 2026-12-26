@@ -137,6 +137,15 @@ class AiModelCatalogServiceTest {
         assertThat(service.cached(connection("other"))).isEmpty();
     }
 
+    @Test
+    void metadataIsFoundThroughAnAlias() {
+        client.next(listing("m1:latest"));
+
+        service.list(connection("key"), false);
+
+        assertThat(service.cached(connection("key"))).map(AiModelInfo::id).contains("m1:latest");
+    }
+
     static AiConnection connection(String key) {
         return new AiConnection(CATALOG.find("openai").orElseThrow(), URI.create("https://api.openai.com/v1"), key, "m1", null);
     }

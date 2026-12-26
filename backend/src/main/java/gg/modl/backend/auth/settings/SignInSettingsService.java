@@ -7,10 +7,7 @@ import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.settings.service.SettingsDocumentService.RawSettingsState;
 import gg.modl.backend.settings.service.VersionedSettings;
-import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.function.Supplier;
-import java.util.function.UnaryOperator;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -61,20 +58,8 @@ public class SignInSettingsService {
     }
 
     public VersionedSettings<SignInSettings> replace(long expectedVersion, SignInSettings settings) {
-        return write(() -> documentService.updateExpecting(SETTINGS_TYPE, expectedVersion, ignored -> settings.encode()));
-    }
-
-    public void applyFromSetup(SignInMethod method) {
-        write(() -> documentService.updateLatest(SETTINGS_TYPE, preservingRequirement(method)));
-    }
-
-    private static UnaryOperator<Map<String, Object>> preservingRequirement(SignInMethod method) {
-        return data -> SignInSettings.decode(data).withMethod(method).encode();
-    }
-
-    private VersionedSettings<SignInSettings> write(Supplier<RawSettingsState> change) {
         return unitOfWork.write(() -> {
-            RawSettingsState saved = change.get();
+            RawSettingsState saved = documentService.updateExpecting(SETTINGS_TYPE, expectedVersion, ignored -> settings.encode());
             unitOfWork.afterCommit(this::forgetSnapshot);
             return new VersionedSettings<>(SignInSettings.decode(saved.data()), saved.version(), saved.updatedAt());
         });

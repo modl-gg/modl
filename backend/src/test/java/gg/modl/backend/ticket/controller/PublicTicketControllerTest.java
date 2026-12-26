@@ -16,12 +16,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
+import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
+import gg.modl.backend.infrastructure.rest.RequestHeader;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.instance.PublicUrls;
@@ -41,6 +43,7 @@ import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
 import gg.modl.backend.ticket.dto.request.SubmitTicketFormRequest;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.service.PlayerTicketVisibility;
 import gg.modl.backend.ticket.service.PublicRecordAccessService;
 import gg.modl.backend.ticket.service.PublicRecordVerificationService;
 import gg.modl.backend.ticket.service.TicketAccessKeys;
@@ -50,6 +53,7 @@ import gg.modl.backend.ticket.service.TicketPublicLinks;
 import gg.modl.backend.ticket.service.TicketReplyService;
 import gg.modl.backend.ticket.service.TicketResponseAssembler;
 import gg.modl.backend.ticket.service.TicketService;
+import gg.modl.backend.ticket.service.VerificationCodeSent;
 import gg.modl.proto.modl.v1.PublicTicketResponse;
 import java.time.Instant;
 import java.util.List;
@@ -87,10 +91,12 @@ class PublicTicketControllerTest {
             new StoredMediaLinks(mock(ObjectStorage.class)),
             new TicketMediaViews(mock(TicketMediaRepository.class), List.of()),
             tickets -> Set.of());
+        TicketAccessKeys accessKeys = new TicketAccessKeys(new IdGenerator());
+        PlayerTicketVisibility visibility = new PlayerTicketVisibility(tickets -> Set.of());
         PublicRecordAccessService recordAccessService = new PublicRecordAccessService(
-            new TicketAccessKeys(new IdGenerator()), verificationService, () -> true, tickets -> Set.of());
+            accessKeys, verificationService, () -> true, visibility);
         PublicRecordVerificationService recordVerificationService =
-            new PublicRecordVerificationService(verificationService, () -> true);
+            new PublicRecordVerificationService(verificationService, () -> true, visibility, accessKeys);
         server = TestServers.server("Demo", "admin@example.com");
 
         mockMvc = MockMvcBuilders
@@ -149,7 +155,6 @@ class PublicTicketControllerTest {
         assertNull(mapped.creatorUuid());
         assertNull(mapped.reportedPlayerUuid());
         assertNull(mapped.reportedPlayerName());
-        assertNull(mapped.chatMessages());
         assertNull(mapped.tags());
         assertNull(mapped.priority());
     }
@@ -161,11 +166,11 @@ class PublicTicketControllerTest {
         mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1"))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.requiresVerification").value(true))
+            .andExpect(jsonPath("$.status").value(403))
+            .andExpect(jsonPath("$.error").value("Forbidden"))
+            .andExpect(jsonPath("$.code").value("RECORD_VERIFICATION_REQUIRED"))
             .andExpect(jsonPath("$.ticketId").value("TICKET-1"))
             .andExpect(jsonPath("$.message").value("Open the private link you received for this record to continue"));
-        mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/status"))
-            .andExpect(status().isForbidden())
-            .andExpect(jsonPath("$.requiresVerification").value(true));
         mockMvc.perform(post(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/replies")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"content\":\"hello\"}"))
@@ -188,7 +193,7 @@ class PublicTicketControllerTest {
             when(ticketService.toResponse(server, withNote)).thenReturn(response);
             when(ticketService.getPublicFormFieldIds(server, withNote)).thenReturn(Set.of());
 
-            mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1").param("token", ACCESS_KEY))
+            mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1").header(RequestHeader.RECORD_TOKEN, ACCESS_KEY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.replies.length()").value(1))
                 .andExpect(jsonPath("$.messages.length()").value(1))
@@ -207,37 +212,77 @@ class PublicTicketControllerTest {
     void wrongAccessKeyIsRejected() throws Exception {
         when(ticketService.getTicketRaw(server, "TICKET-1")).thenReturn(Optional.of(ticket().build()));
 
-        mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/status")
-                .param("token", ACCESS_KEY.substring(1)))
+        mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1")
+                .header(RequestHeader.RECORD_TOKEN, ACCESS_KEY.substring(1)))
             .andExpect(status().isForbidden());
     }
 
     @Test
-    void ticketStatusIsReadableWithTheAccessKey() throws Exception {
+    void aTicketIsReadableWithTheAccessKey() throws Exception {
         Ticket ticket = ticket().subject("Need help").status(TicketStatus.OPEN).build();
         when(ticketService.getTicketRaw(server, "TICKET-1")).thenReturn(Optional.of(ticket));
         TicketResponse ticketResponse = assembler.toTicketResponse(server, ticket);
         when(ticketService.toResponse(server, ticket)).thenReturn(ticketResponse);
 
-        mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/status")
-                .param("token", ACCESS_KEY))
+        mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1")
+                .header(RequestHeader.RECORD_TOKEN, ACCESS_KEY))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value("TICKET-1"))
             .andExpect(jsonPath("$.subject").value("Need help"));
     }
 
     @Test
-    void ticketStatusIsReadableWithAnEmailVerificationToken() throws Exception {
+    void aTicketIsReadableWithAnEmailVerificationToken() throws Exception {
         Ticket ticket = ticket().subject("Need help").emailAuthEnabled(true).build();
         when(ticketService.getTicketRaw(server, "TICKET-1")).thenReturn(Optional.of(ticket));
         when(verificationService.validateToken(server, "TICKET-1", "valid-token")).thenReturn(true);
         TicketResponse ticketResponse = assembler.toTicketResponse(server, ticket);
         when(ticketService.toResponse(server, ticket)).thenReturn(ticketResponse);
 
-        mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/status")
-                .param("token", "valid-token"))
+        mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1")
+                .header(RequestHeader.RECORD_TOKEN, "valid-token"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value("TICKET-1"));
+    }
+
+    @Test
+    void aTokenInTheAddressIsIgnored() throws Exception {
+        when(ticketService.getTicketRaw(server, "TICKET-1")).thenReturn(Optional.of(ticket().build()));
+
+        mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1").param("token", ACCESS_KEY))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("RECORD_VERIFICATION_REQUIRED"));
+    }
+
+    @Test
+    void aWrongCodeIsRefusedWithItsMachineCode() throws Exception {
+        Ticket ticket = ticket().data(Map.of("creatorEmail", "player@example.com")).build();
+        when(ticketService.getTicketRaw(server, "TICKET-1")).thenReturn(Optional.of(ticket));
+        when(verificationService.verifyCode(eq(server), eq(ticket), eq("000000"), any()))
+            .thenThrow(new ForbiddenException("Invalid or expired code", "VERIFICATION_CODE_INVALID"));
+
+        mockMvc.perform(post(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/verify")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"000000\"}"))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("VERIFICATION_CODE_INVALID"));
+    }
+
+    @Test
+    void theLinkHoldersCodeRequestIsMarkedAsSuch() throws Exception {
+        Ticket ticket = ticket().data(Map.of("creatorEmail", "player@example.com")).build();
+        when(ticketService.getTicketRaw(server, "TICKET-1")).thenReturn(Optional.of(ticket));
+        when(verificationService.sendVerificationCode(eq(server), eq(ticket), anyBoolean(), any()))
+            .thenReturn(new VerificationCodeSent("p***@example.com", 6));
+
+        mockMvc.perform(post(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/request-verification")
+                .header(RequestHeader.RECORD_TOKEN, ACCESS_KEY))
+            .andExpect(status().isOk());
+        verify(verificationService).sendVerificationCode(eq(server), eq(ticket), eq(true), any());
+
+        mockMvc.perform(post(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/request-verification"))
+            .andExpect(status().isOk());
+        verify(verificationService).sendVerificationCode(eq(server), eq(ticket), eq(false), any());
     }
 
     @Test
@@ -291,7 +336,7 @@ class PublicTicketControllerTest {
         when(verificationService.validateToken(server, "TICKET-1", "valid-token")).thenReturn(true);
 
         mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1")
-                .param("token", "valid-token"))
+                .header(RequestHeader.RECORD_TOKEN, "valid-token"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.replies[0].content").value("hello"))
             .andExpect(jsonPath("$.messages[0].content").value("hello"))
@@ -330,7 +375,7 @@ class PublicTicketControllerTest {
         when(ticketService.toResponse(server, ticket)).thenReturn(ticketResponse);
 
         mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1")
-                .param("token", ACCESS_KEY))
+                .header(RequestHeader.RECORD_TOKEN, ACCESS_KEY))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.chatMessages[0]").doesNotExist());
     }
@@ -345,7 +390,7 @@ class PublicTicketControllerTest {
             .thenReturn(submitted);
 
         mockMvc.perform(post(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/submit")
-                .param("token", ACCESS_KEY)
+                .header(RequestHeader.RECORD_TOKEN, ACCESS_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"subject\":\"Need help\"}"))
             .andExpect(status().isOk());
@@ -373,7 +418,7 @@ class PublicTicketControllerTest {
             .thenThrow(new ConflictException("This ticket was already submitted", "TICKET_ALREADY_SUBMITTED"));
 
         mockMvc.perform(post(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/submit")
-                .param("token", ACCESS_KEY)
+                .header(RequestHeader.RECORD_TOKEN, ACCESS_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"subject\":\"Need help\"}"))
             .andExpect(status().isConflict())
@@ -385,13 +430,11 @@ class PublicTicketControllerTest {
         Ticket ticket = ticket().emailAuthEnabled(true).data(Map.of("creatorEmail", "player@example.com")).build();
         when(ticketService.getTicketRaw(server, "TICKET-1")).thenReturn(Optional.of(ticket));
 
-        for (String path : List.of("/TICKET-1", "/TICKET-1/status")) {
-            mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + path).param("token", ACCESS_KEY))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.requiresVerification").value(true));
-        }
+        mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1").header(RequestHeader.RECORD_TOKEN, ACCESS_KEY))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.requiresVerification").value(true));
         mockMvc.perform(post(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/replies")
-                .param("token", ACCESS_KEY)
+                .header(RequestHeader.RECORD_TOKEN, ACCESS_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"content\":\"hello\"}"))
             .andExpect(status().isForbidden());
@@ -408,7 +451,7 @@ class PublicTicketControllerTest {
             .thenReturn(submitted);
 
         mockMvc.perform(post(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/submit")
-                .param("token", ACCESS_KEY)
+                .header(RequestHeader.RECORD_TOKEN, ACCESS_KEY)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"subject\":\"Need help\",\"creatorEmail\":\"player@example.com\",\"emailAuthEnabled\":true}"))
             .andExpect(status().isOk());

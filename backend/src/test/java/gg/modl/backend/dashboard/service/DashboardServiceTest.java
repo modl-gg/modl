@@ -7,12 +7,13 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.dashboard.dto.response.DashboardMetricsResponse;
 import gg.modl.backend.dashboard.dto.response.MinecraftDashboardStatsResponse;
 import gg.modl.backend.dashboard.dto.response.RecentPunishmentResponse;
+import gg.modl.backend.dashboard.dto.response.RecentTicketResponse;
 import gg.modl.backend.dashboard.repository.DashboardRepository;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.player.data.punishment.Punishment;
@@ -28,9 +29,13 @@ import gg.modl.backend.role.service.RoleAuthorization.PerformerAuthority;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.repository.StaffRepository;
-import gg.modl.backend.staff.service.StaffService;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.ticket.data.TicketCategory;
+import gg.modl.backend.ticket.data.TicketPriority;
+import gg.modl.backend.ticket.data.TicketReply;
+import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.repository.TicketSummary;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -50,13 +55,13 @@ class DashboardServiceTest {
     private final DashboardRepository dashboard = mock(DashboardRepository.class);
     private final PunishmentRepository punishments = mock(PunishmentRepository.class);
     private final StaffRepository staffRepository = mock(StaffRepository.class);
-    private final StaffService staffService = mock(StaffService.class);
+    private final TicketRepository tickets = mock(TicketRepository.class);
     private final PunishmentTypeService types = mock(PunishmentTypeService.class);
     private final IssuerNameResolver issuers = mock(IssuerNameResolver.class);
     private final RoleAuthorization roles = mock(RoleAuthorization.class);
     private final PermissionService permissions = mock(PermissionService.class);
-    private final DashboardService service = new DashboardService(dashboard, mock(TicketRepository.class), punishments,
-        staffRepository, staffService, types, issuers, new DashboardFeedAccess(roles, permissions),
+    private final DashboardService service = new DashboardService(dashboard, tickets, punishments,
+        staffRepository, types, issuers, new DashboardFeedAccess(roles, permissions),
         Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
@@ -73,24 +78,6 @@ class DashboardServiceTest {
         assertThat(service.getMinecraftStats(server))
             .isEqualTo(new MinecraftDashboardStatsResponse(4, 5, 2, 12, 3, 2, 6, 50));
         verifyNoInteractions(types);
-    }
-
-    @Test
-    void metricsCompareTheWindowWithTheOneBeforeIt() {
-        Instant twoWeeksAgo = NOW.minus(Duration.ofDays(14));
-        when(dashboard.countPlayersFirstJoinedAfter(WEEK_AGO)).thenReturn(15L);
-        when(dashboard.countPlayersFirstJoinedBetween(twoWeeksAgo, WEEK_AGO)).thenReturn(10L);
-        when(dashboard.countTicketsCreatedAfter(WEEK_AGO)).thenReturn(5L);
-        when(dashboard.countTicketsCreatedBetween(twoWeeksAgo, WEEK_AGO)).thenReturn(10L);
-        when(dashboard.countPunishments()).thenReturn(77L);
-        when(punishments.count(PunishmentPhase.ACTIVE, NOW)).thenReturn(2L);
-
-        DashboardMetricsResponse metrics = service.getMetrics(server, "7d");
-
-        assertThat(metrics.totalPunishments()).isEqualTo(77);
-        assertThat(metrics.activePunishments()).isEqualTo(2);
-        assertThat(metrics.playersTrend()).isEqualTo(50);
-        assertThat(metrics.ticketsTrend()).isEqualTo(-50);
     }
 
     @Test
@@ -139,6 +126,33 @@ class DashboardServiceTest {
         when(dashboard.findRecentTickets(anyInt())).thenReturn(List.of());
 
         assertThat(service.getRecentTickets(server, STAFF_EMAIL, 10)).isEmpty();
+    }
+
+    @Test
+    void recentTicketsShowTheFirstReplyAndFallBackWithoutSubjectAndCreator() {
+        staffHolding(PermissionService.TICKET_VIEW_ALL);
+        TicketSummary complete = TicketSummary.builder()
+            .id("BUG-2").type(TicketCategory.BUG).subject("Broken door").status(TicketStatus.OPEN)
+            .priority(TicketPriority.HIGH).creatorName("Alice").createdAt(NOW).build();
+        TicketSummary bare = TicketSummary.builder()
+            .id("SUPPORT-1").type(TicketCategory.SUPPORT).status(TicketStatus.CLOSED)
+            .priority(TicketPriority.NORMAL).createdAt(WEEK_AGO).build();
+        when(dashboard.findRecentTickets(10)).thenReturn(List.of(complete, bare));
+        when(tickets.firstReplies(List.of("BUG-2", "SUPPORT-1")))
+            .thenReturn(Map.of("BUG-2", TicketReply.builder().content("It does not open").build()));
+
+        assertThat(service.getRecentTickets(server, STAFF_EMAIL, 10)).containsExactly(
+            new RecentTicketResponse("BUG-2", "Broken door", "It does not open", "open", "high", NOW, "Alice", "bug"),
+            new RecentTicketResponse("SUPPORT-1", "No Subject", null, "closed", "normal", WEEK_AGO, "Unknown", "support"));
+    }
+
+    @Test
+    void recentTicketsAreCappedAtTwenty() {
+        staffHolding(PermissionService.TICKET_VIEW_ALL);
+
+        service.getRecentTickets(server, STAFF_EMAIL, 50);
+
+        verify(dashboard).findRecentTickets(20);
     }
 
     @Test

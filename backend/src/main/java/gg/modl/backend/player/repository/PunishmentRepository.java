@@ -38,8 +38,6 @@ public interface PunishmentRepository {
 
     List<Punishment> findLinkedBansOfPlayer(String playerId, Collection<String> parentIds);
 
-    List<String> findLinkedBanIds(Collection<String> parentIds);
-
     boolean hasQueuedWhileOnline(String playerId);
 
     List<String> findOnlinePlayersQueuedBehindExpired(Instant expiredFrom, Instant expiredBefore);
@@ -70,9 +68,6 @@ public interface PunishmentRepository {
 
     List<PunishmentRecord> findLinkedBans(String parentId);
 
-    List<String> pageIdsByIssuer(IssuerMatch issuer, @Nullable Instant issuedFrom, @Nullable Instant issuedUntil,
-                                 @Nullable String afterId, int limit);
-
     List<String> pageIdsByTypes(Collection<Integer> typeOrdinals, Collection<PunishmentPhase> phases, Instant now,
                                 @Nullable String afterId, int limit);
 
@@ -85,8 +80,6 @@ public interface PunishmentRepository {
     Map<ResolvedCategory, Long> countByCategory(PunishmentPhase phase, Instant now);
 
     List<IssuerCount> countByIssuer(Instant issuedFrom);
-
-    long count(PunishmentPhase phase, Instant now);
 
     Map<Integer, Long> countByType(PunishmentPhase phase, Instant now);
 

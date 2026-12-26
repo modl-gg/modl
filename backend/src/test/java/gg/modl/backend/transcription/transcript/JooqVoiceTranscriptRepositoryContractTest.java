@@ -1,6 +1,7 @@
 package gg.modl.backend.transcription.transcript;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.Assertions.tuple;
 
 import gg.modl.backend.media.MediaStatus;
@@ -20,6 +21,7 @@ import gg.modl.backend.voice.repository.JooqVoiceClipRepository;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -88,6 +90,22 @@ class JooqVoiceTranscriptRepositoryContractTest {
             assertThat(transcripts.findByClip("clip").get(1).lines().getFirst().text()).isEqualTo("reporter");
             assertThat(labels.findByClip("clip")).extracting(VoiceClipLabel::trackIndex, VoiceClipLabel::verdict)
                 .containsExactly(tuple(1, VoiceLabelVerdict.ABUSIVE));
+        }
+    }
+
+    @SqlContractTest
+    void transcribedTracksTellFullFromPartialAndLeaveUnknownClipsOut(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqVoiceTranscriptRepository transcripts = transcripts(database, "clip");
+            transcripts(database, "untouched");
+            database.unitOfWork().write(() -> {
+                transcripts.save(transcript("clip", 0, "target", null));
+                transcripts.save(new VoiceTranscript("clip", 1, "speaches", "whisper", "en", true, true, false, false,
+                    List.of(new TranscriptLine(0, 0, 1_500, "nearby", null, false, false)), NOW));
+            });
+
+            assertThat(transcripts.transcribedTracks(List.of("clip", "untouched", "missing", "n".repeat(65))))
+                .containsExactly(entry("clip", Map.of(0, true, 1, false)));
         }
     }
 

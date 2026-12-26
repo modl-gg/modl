@@ -10,7 +10,6 @@ public record SubscriptionUpdateResponse(
     @Nullable String replyContent,
     @Nullable String replyBy,
     Instant replyAt,
-    boolean isStaffReply,
     boolean isRead,
     @Nullable Integer additionalCount
 ) {

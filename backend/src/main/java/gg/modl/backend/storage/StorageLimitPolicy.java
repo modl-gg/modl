@@ -23,7 +23,9 @@ public class StorageLimitPolicy {
     public static final Duration CONFIRMATION_GRACE = Duration.ofMinutes(15);
     static final int MAX_PUBLIC_FILES_PER_RECORD = 25;
     static final long MAX_PUBLIC_BYTES_PER_RECORD = 512L * 1024 * 1024;
-    static final BucketSpec PUBLIC_CLIENT_BUDGET = new BucketSpec("PUBLIC_UPLOAD_MEGABYTES", 64, Duration.ofHours(6));
+    static final int PUBLIC_CLIENT_MEGABYTES = 64;
+    static final BucketSpec PUBLIC_CLIENT_BUDGET =
+        new BucketSpec("PUBLIC_UPLOAD_MEGABYTES", PUBLIC_CLIENT_MEGABYTES, Duration.ofHours(6));
     private static final long BYTES_PER_MEGABYTE = 1024L * 1024;
 
     private static final String LOW_DISK_SPACE_MESSAGE = "The server is running low on disk space";
@@ -66,6 +68,10 @@ public class StorageLimitPolicy {
 
     public long maxUploadBytes(MediaCategory category) {
         return category.limitBytes(uploadLimits.maxUploadBytes());
+    }
+
+    public long maxPublicUploadBytes(MediaCategory category) {
+        return Math.min(maxUploadBytes(category), PUBLIC_CLIENT_MEGABYTES * BYTES_PER_MEGABYTE);
     }
 
     public Instant uploadDeadline() {
@@ -169,7 +175,7 @@ public class StorageLimitPolicy {
         PrefixUsage used = unitOfWork.read(() -> storageFileRepository.usageUnder(List.of(recordPrefix))
             .plus(reservationRepository.usageUnder(recordPrefix)));
         if (used.files() >= MAX_PUBLIC_FILES_PER_RECORD || used.bytes() + requested > MAX_PUBLIC_BYTES_PER_RECORD) {
-            throw new TemporaryUploadLimitExceededException();
+            throw new RecordUploadLimitExceededException();
         }
     }
 

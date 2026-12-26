@@ -4,24 +4,12 @@ import gg.modl.backend.database.DatabaseDialect;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Duration;
-import java.util.Optional;
 
 public final class ConnectionCheck {
     private static final String SIGN_IN_STATE_CLASS = "28";
     static final Duration SOCKET_TIMEOUT = Duration.ofSeconds(15);
 
     private ConnectionCheck() {
-    }
-
-    public static Optional<String> failureToConnect(SqlDatabaseProperties database) {
-        try {
-            connect(database).close();
-            return Optional.empty();
-        } catch (ConnectFailedException e) {
-            return Optional.of(e.description());
-        } catch (SQLException e) {
-            return Optional.of(describe(e));
-        }
     }
 
     static Connection connect(SqlDatabaseProperties database) throws ConnectFailedException {
@@ -35,7 +23,7 @@ public final class ConnectionCheck {
         }
     }
 
-    private static boolean isSignInRefusal(SQLException failure) {
+    static boolean isSignInRefusal(SQLException failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
             if (cause instanceof SQLException sql && sql.getSQLState() != null && sql.getSQLState().startsWith(SIGN_IN_STATE_CLASS)) {
                 return true;

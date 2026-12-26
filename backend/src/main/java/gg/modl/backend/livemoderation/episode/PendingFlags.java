@@ -1,31 +1,34 @@
 package gg.modl.backend.livemoderation.episode;
 
+import gg.modl.backend.livemoderation.HourlyCounts;
+import java.time.Clock;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 @Component
 public class PendingFlags {
     static final int MAX_TARGETS = 256;
+    static final int HOURS = 24;
 
-    private final Map<String, Integer> byOutcome = new TreeMap<>();
+    private final HourlyCounts<String> byOutcome;
+
+    public PendingFlags(Clock clock) {
+        this.byOutcome = new HourlyCounts<>(clock, HOURS);
+    }
 
     public synchronized void count(String outcomeTarget) {
-        if (byOutcome.size() >= MAX_TARGETS && !byOutcome.containsKey(outcomeTarget)) {
-            return;
+        if (byOutcome.total(outcomeTarget) > 0 || byOutcome.totals().size() < MAX_TARGETS) {
+            byOutcome.add(outcomeTarget, 1);
         }
-        byOutcome.merge(outcomeTarget, 1, Integer::sum);
     }
 
     public synchronized int of(String outcomeTarget) {
-        return byOutcome.getOrDefault(outcomeTarget, 0);
+        return Math.toIntExact(byOutcome.total(outcomeTarget));
     }
 
     public synchronized Map<String, Integer> snapshot() {
-        return Map.copyOf(byOutcome);
-    }
-
-    public synchronized void clear() {
-        byOutcome.clear();
+        return byOutcome.totals().entrySet().stream()
+            .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, total -> Math.toIntExact(total.getValue())));
     }
 }

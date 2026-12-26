@@ -33,6 +33,7 @@ import gg.modl.backend.ai.service.AiAnalysisResponseParser;
 import gg.modl.backend.ai.prompt.ModerationPromptBuilder;
 import java.net.URI;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -116,14 +117,24 @@ class AiProbeServiceTest {
     }
 
     @Test
-    void aProviderFailureIsReportedWithItsStatus() {
+    void anAnswerThatMissedTheSchemaIsAskedAgainWithTheSameShape() {
+        AiCallFailure missedSchema = new AiCallFailure(AiFailureKind.INVALID_RESPONSE, true, Duration.ofMillis(1), null, null);
+        reply = shape -> sent.size() == 1 ? new AiOutcome.Failed(missedSchema, shape) : new AiOutcome.Completed(VALID, shape, null);
+
+        AiProbeResult result = probe.test(CONNECTION);
+
+        assertThat(result.success()).isTrue();
+        assertThat(sent).extracting(AiRequestShape::outputMode).containsExactly(OutputMode.SCHEMA, OutputMode.SCHEMA);
+    }
+
+    @Test
+    void aProviderFailureIsReportedAndNotRepeated() {
         reply = shape -> new AiOutcome.Failed(AiCallFailure.of(AiFailureKind.AUTH).withStatus(401), shape);
 
         AiProbeResult result = probe.test(CONNECTION);
 
         assertThat(result.success()).isFalse();
         assertThat(result.failure()).isEqualTo(AiFailureKind.AUTH);
-        assertThat(result.upstreamStatus()).isEqualTo(401);
         assertThat(sent).hasSize(1);
     }
 

@@ -2,6 +2,7 @@ package gg.modl.backend.backup;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import gg.modl.backend.infrastructure.disk.DiskSpaceFloor;
 import gg.modl.backend.infrastructure.disk.FakeFileStore;
@@ -14,6 +15,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
@@ -67,6 +69,26 @@ class StorageArchiveTest {
             "modl_instance/.modl-instance", "owner"));
         try (Stream<Path> children = Files.list(target)) {
             assertThat(children.map(path -> path.getFileName().toString())).noneMatch(name -> name.startsWith(".modl-restore-"));
+        }
+    }
+
+    @Test
+    void restoredObjectsAndTheirMetadataAreReadableOnlyByTheirOwner() throws IOException {
+        assumeTrue(directory.getFileSystem().supportedFileAttributeViews().contains("posix"));
+        Path source = directory.resolve("source");
+        write(source.resolve("modl_instance/tickets/a.png"), "image");
+        write(source.resolve(".meta/modl_instance/tickets/a.png"), "{}");
+        Path archive = directory.resolve("backup.zip");
+        writeArchive(archive, new StorageFolder(source));
+
+        Path target = directory.resolve("target");
+        try (StorageArchive storage = StorageArchive.open(archive);
+             StagedStorage staged = new StorageFolder(target).stage(storage, UNLIMITED_SPACE)) {
+            staged.install().commit();
+        }
+
+        for (String file : List.of("modl_instance/tickets/a.png", ".meta/modl_instance/tickets/a.png")) {
+            assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(target.resolve(file)))).isEqualTo("rw-------");
         }
     }
 

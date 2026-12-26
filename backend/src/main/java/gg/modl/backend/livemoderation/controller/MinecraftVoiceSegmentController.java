@@ -28,14 +28,14 @@ public class MinecraftVoiceSegmentController {
     @MemberAccessible
     public VoiceSegmentAccepted segment(@RequestBody @Valid VoiceSegmentUpload upload, HttpServletRequest request) {
         return VoiceSegmentAccepted.newBuilder()
-            .setSegmentId(segments.accept(RequestUtil.getMinecraftCredential(request), upload))
+            .setSegmentId(segments.accept(RequestUtil.requireMinecraftCredential(request), upload))
             .build();
     }
 
     @PostMapping(value = RESTMappingV3.MINECRAFT_VOICE_ACTIVITY, consumes = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE)
     @MemberAccessible
     public ResponseEntity<Void> activity(@RequestBody @Valid VoiceActivityBatchRequest body, HttpServletRequest request) {
-        microphones.record(RequestUtil.getMinecraftCredential(request), body.getEntriesList());
+        microphones.record(RequestUtil.requireMinecraftCredential(request), body.getEntriesList());
         return ResponseEntity.noContent().build();
     }
 }

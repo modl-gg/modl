@@ -1,7 +1,6 @@
 package gg.modl.backend.knowledgebase.repository;
 
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
-import org.jspecify.annotations.Nullable;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -9,13 +8,11 @@ import java.util.Optional;
 public interface KnowledgebaseArticleRepository {
     void insert(KnowledgebaseArticle article);
 
-    List<KnowledgebaseArticle> findAll();
+    List<KnowledgebaseArticleSummary> findAllSummaries();
 
     List<KnowledgebaseArticle> findByCategoryOrdered(String categoryId);
 
-    List<KnowledgebaseArticle> findPublicByCategoryOrdered(String categoryId);
-
-    List<KnowledgebaseArticle> findPublicByCategoryIdsOrdered(Collection<String> categoryIds);
+    List<KnowledgebaseArticleSummary> findPublicSummariesByCategoryIds(Collection<String> categoryIds);
 
     Optional<KnowledgebaseArticle> findPublicByIdOrSlug(String idOrSlug);
 
@@ -25,13 +22,15 @@ public interface KnowledgebaseArticleRepository {
 
     int findMaxOrdinalInCategory(String categoryId);
 
-    boolean existsBySlug(String slug, @Nullable String excludedId);
+    boolean existsBySlug(String slug);
 
-    Optional<KnowledgebaseArticle> update(String categoryId, String id, KnowledgebaseArticlePatch patch);
+    boolean existsMentioning(String text);
+
+    KnowledgebaseArticle update(KnowledgebaseArticle stored, KnowledgebaseArticlePatch patch);
 
     boolean deleteInCategory(String categoryId, String id);
 
-    List<KnowledgebaseArticle> searchPublic(String searchQuery, int limit);
+    List<KnowledgebaseArticleSummary> searchPublic(String searchQuery, int limit);
 
     void reorder(String categoryId, List<String> ids);
 }

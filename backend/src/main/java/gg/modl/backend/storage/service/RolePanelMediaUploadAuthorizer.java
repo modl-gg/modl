@@ -37,13 +37,9 @@ public class RolePanelMediaUploadAuthorizer implements PanelMediaUploadAuthorize
 
     private void requirePermitted(Server server, @Nullable String staffEmail, MediaCategory category) {
         RoleAuthorization.PerformerAuthority performer = roleAuthorization.panelPerformer(server, staffEmail);
-        if (!performer.identified() || !permits(principalPermissions(server, performer), category)) {
-            throw new ForbiddenException(NOT_PERMITTED_MESSAGE);
-        }
-    }
-
-    private PanelPrincipalPermissions principalPermissions(Server server, RoleAuthorization.PerformerAuthority performer) {
-        return new PanelPrincipalPermissions(server, performer.roleId(), performer.superAdmin(), permissionService);
+        PanelPrincipalPermissions.identified(server, performer, permissionService)
+            .filter(permissions -> permits(permissions, category))
+            .orElseThrow(() -> new ForbiddenException(NOT_PERMITTED_MESSAGE));
     }
 
     private static boolean permits(PanelPrincipalPermissions permissions, MediaCategory category) {
@@ -54,8 +50,7 @@ public class RolePanelMediaUploadAuthorizer implements PanelMediaUploadAuthorize
             case APPEAL -> permissions.has(PermissionService.APPEAL_MODIFY)
                 || permissions.has(PermissionService.TICKET_REPLY_ALL);
             case ARTICLE -> permissions.has(PermissionService.ADMIN_SETTINGS_MODIFY_CONTENT);
-            case SERVER_ICON -> permissions.has(PermissionService.ADMIN_SETTINGS_MODIFY);
-            case REPLAY, VOICE -> false;
+            case SERVER_ICON, REPLAY, VOICE -> false;
         };
     }
 }

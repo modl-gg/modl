@@ -1,11 +1,11 @@
 package gg.modl.backend.storage.service;
 
+import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ConfirmedStorageTotal;
-import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
-import gg.modl.backend.storage.repository.StorageFile;
+import gg.modl.backend.storage.UploadOrigin;
 import gg.modl.backend.storage.repository.StorageFileRepository;
 import gg.modl.backend.storage.repository.StorageReservation;
 import gg.modl.backend.storage.repository.StorageReservationRepository;
@@ -13,7 +13,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -35,51 +37,36 @@ public class StorageDeletionService {
     private final Clock clock;
     private final List<StoredObjectDeletionListener> deletionListeners;
 
-    public StorageDeletion delete(Server server, Collection<String> keys) {
+    public void delete(Server server, Collection<String> keys) {
+        unitOfWork.write(() -> deleteWithUnit(server, keys));
+    }
+
+    public void deleteWithUnit(Server server, Collection<String> keys) {
         if (keys.isEmpty()) {
-            return StorageDeletion.NOTHING;
+            return;
         }
-        boolean recorded = unitOfWork.write(() -> removeRecords(keys));
-        boolean existed = recorded || keys.stream().anyMatch(objectStorage::exists);
-        return new StorageDeletion(existed, deleteObjects(server, keys));
+        UnitFrame.requireWrite();
+        Map<String, Long> bytesByKey = removeRecords(keys);
+        unitOfWork.afterCommit(() -> deleteObjects(server, bytesByKey));
     }
 
-    public MediaDeletion deleteRecordedMedia(Server server, String key, MediaCategory category) {
-        if (!StorageKeyUtils.belongsTo(key, category)) {
-            return MediaDeletion.WRONG_CATEGORY;
-        }
-        boolean recorded = unitOfWork.write(() -> storageFileRepository.findByKey(key)
-            .filter(file -> file.key().equals(key))
-            .map(file -> removeRecords(List.of(file.key())))
-            .orElse(false));
-        if (!recorded) {
-            return MediaDeletion.NOT_FOUND;
-        }
-        deleteObjects(server, List.of(key));
-        return MediaDeletion.DELETED;
-    }
-
-    int deleteUnattachedExpired(Server server, Instant now, int limit) {
-        List<String> expired = unitOfWork.write(() -> {
-            List<String> keys = storageFileRepository.findUnattachedExpired(now, limit);
-            if (!keys.isEmpty()) {
-                removeRecords(keys);
-            }
-            return keys;
+    int deleteUnattachedExpired(Server server, Instant now, Instant uploadedSince, int limit) {
+        return unitOfWork.write(() -> {
+            List<String> expired = storageFileRepository.findUnattachedExpired(now, uploadedSince, limit);
+            deleteWithUnit(server, expired);
+            return expired.size();
         });
-        if (!expired.isEmpty()) {
-            deleteObjects(server, expired);
-        }
-        return expired.size();
     }
 
-    public boolean discard(Server server, String key) {
+    public void discard(Server server, String key) {
+        if (unitOfWork.read(() -> storageFileRepository.findByKey(key).isPresent())) {
+            return;
+        }
         if (!objectStorage.delete(key)) {
             log.warn("Failed to delete discarded upload key={}", key);
-            return false;
+            return;
         }
         reservationRepository.release(List.of(key));
-        return true;
     }
 
     public SettleOutcome settle(Server server, String key) {
@@ -104,22 +91,44 @@ public class StorageDeletionService {
         return now.plus(delay);
     }
 
-    private boolean removeRecords(Collection<String> keys) {
-        List<StorageFile> files = storageFileRepository.findByKeys(keys);
+    private Map<String, Long> removeRecords(Collection<String> keys) {
+        Map<String, Long> bytesByKey = new LinkedHashMap<>();
+        keys.forEach(key -> bytesByKey.put(key, 0L));
+        storageFileRepository.findByKeys(keys).forEach(file -> bytesByKey.put(file.key(), file.size()));
         storageFileRepository.deleteByKeys(keys);
-        long releasedReservations = reservationRepository.release(keys);
-        long freedBytes = files.stream().mapToLong(StorageFile::size).sum();
+        reservationRepository.release(keys);
+        long freedBytes = bytesByKey.values().stream().mapToLong(Long::longValue).sum();
         unitOfWork.afterCommit(() -> confirmedStorageTotal.removed(freedBytes));
-        return !files.isEmpty() || releasedReservations > 0;
+        return bytesByKey;
     }
 
-    private Set<String> deleteObjects(Server server, Collection<String> keys) {
+    private void deleteObjects(Server server, Map<String, Long> bytesByKey) {
+        List<String> keys = List.copyOf(bytesByKey.keySet());
         Set<String> undeleted = objectStorage.deleteAll(keys);
         if (!undeleted.isEmpty()) {
             log.warn("{} stored object(s) could not be deleted and will be reclaimed later", undeleted.size());
+            retryLater(bytesByKey, undeleted);
         }
-        notifyDeleted(server, keys);
-        return undeleted;
+        List<String> deleted = keys.stream().filter(key -> !undeleted.contains(key)).toList();
+        if (!deleted.isEmpty()) {
+            notifyDeleted(server, deleted);
+        }
+    }
+
+    private void retryLater(Map<String, Long> bytesByKey, Set<String> undeleted) {
+        try {
+            unitOfWork.write(() -> {
+                Instant now = clock.instant();
+                Set<String> reserved = reservationRepository.findReservedKeys(undeleted);
+                undeleted.stream()
+                    .filter(key -> !reserved.contains(key))
+                    .map(key -> new StorageReservation(key, bytesByKey.getOrDefault(key, 0L), true, now.plus(MIN_SETTLE_RETRY), now,
+                        UploadOrigin.AUTHENTICATED))
+                    .forEach(reservationRepository::reserve);
+            });
+        } catch (RuntimeException e) {
+            log.warn("The retry of {} failed deletion(s) could not be recorded; the nightly cleanup deletes them", undeleted.size(), e);
+        }
     }
 
     void notifyDeleted(Server server, Collection<String> keys) {

@@ -1,7 +1,6 @@
 package gg.modl.backend.player.service;
 
 import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.repository.PlayerPunishmentLock;
@@ -48,8 +47,7 @@ public class PunishmentPromotion {
             List<Punishment> relevant = punishmentRepository.findEnforcementRelevant(playerId, clock.instant());
             for (Punishment candidate : promotable(relevant, queueSlots(server))) {
                 if (punishmentRepository.promote(candidate.getId())) {
-                    promoted.add(punishmentRepository.findById(candidate.getId())
-                        .orElseThrow(() -> new ResourceNotFoundException("Punishment not found")));
+                    promoted.add(OwnedPunishments.requireById(punishmentRepository, candidate.getId()));
                 }
             }
             unitOfWork.afterCommit(() -> realtimePublisher.punishmentsTookEffect(server, promoted));

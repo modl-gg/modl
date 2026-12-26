@@ -33,14 +33,15 @@ public class PanelMailSettingsController {
     }
 
     @PutMapping
-    public MailSettingsResponse updateSettings(@RequestBody UpdateMailSettingsRequest body) {
+    public MailSettingsResponse updateSettings(@RequestBody UpdateMailSettingsRequest body, HttpServletRequest request) {
         return MailSettingsProtoMapper.toResponse(mailSettingsService.save(
-            MailSettingsProtoMapper.toInput(body.getSettings()), body.hasPassword() ? Optional.of(body.getPassword()) : Optional.empty()));
+            RequestUtil.requireSessionEmail(request), MailSettingsProtoMapper.toInput(body.getSettings()),
+            body.hasPassword() ? Optional.of(body.getPassword()) : Optional.empty()));
     }
 
     @DeleteMapping
-    public MailSettingsResponse clearSettings() {
-        return MailSettingsProtoMapper.toResponse(mailSettingsService.delete());
+    public MailSettingsResponse clearSettings(HttpServletRequest request) {
+        return MailSettingsProtoMapper.toResponse(mailSettingsService.delete(RequestUtil.requireSessionEmail(request)));
     }
 
     @PostMapping("/test")

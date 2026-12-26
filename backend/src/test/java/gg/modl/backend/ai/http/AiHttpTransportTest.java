@@ -3,19 +3,35 @@ package gg.modl.backend.ai.http;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.sun.net.httpserver.HttpHandler;
 import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.model.AiFailureKind;
+import gg.modl.backend.ai.model.AiUsageLimits;
+import gg.modl.backend.livemoderation.settings.LiveUsageLimits;
+import gg.modl.backend.screening.settings.ScreenUsageLimits;
+import gg.modl.backend.transcription.settings.LiveTranscriptionLimits;
+import gg.modl.backend.transcription.settings.TranscriptionUsageLimits;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
+import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.zip.GZIPOutputStream;
+import org.apache.hc.core5.http.ConnectionRequestTimeoutException;
+import org.apache.hc.core5.util.Timeout;
 import org.junit.jupiter.api.Test;
 
 class AiHttpTransportTest {
@@ -150,7 +166,7 @@ class AiHttpTransportTest {
                 new AiRequestBody.TextPart("model", "whisper-1")));
 
             AiHttpResponse response = transport().exchange(AiHttpRequest.post(URI.create(server.baseUrl() + "/upload"), Map.of(),
-                body, 1024, Duration.ofSeconds(5)), AiDeadline.after(GENEROUS));
+                body, 1024), AiDeadline.after(GENEROUS));
 
             assertThat(response.status()).isEqualTo(200);
             LocalAiServer.Recorded recorded = server.requests().getFirst();
@@ -168,7 +184,7 @@ class AiHttpTransportTest {
             byte[] audio = {1, 2, 3, 4, 5};
 
             transport().exchange(AiHttpRequest.post(URI.create(server.baseUrl() + "/listen"), Map.of(),
-                new AiRequestBody.BinaryBody("audio/ogg", AiRequestBody.BinaryContent.of(audio)), 1024, Duration.ofSeconds(5)),
+                new AiRequestBody.BinaryBody("audio/ogg", AiRequestBody.BinaryContent.of(audio)), 1024),
                 AiDeadline.after(GENEROUS));
 
             LocalAiServer.Recorded recorded = server.requests().getFirst();
@@ -200,20 +216,90 @@ class AiHttpTransportTest {
     }
 
     @Test
-    void aRequestTimeoutCutsASilentServer() throws Exception {
+    void anAnswerThatIsLateButInsideTheDeadlineSucceeds() throws Exception {
         try (LocalAiServer server = LocalAiServer.start()) {
-            server.on("/silent", exchange -> {
-                try {
-                    Thread.sleep(5_000);
-                } catch (InterruptedException stopped) {
-                    Thread.currentThread().interrupt();
-                }
-                exchange.close();
-            });
+            server.on("/thinking", answerAfter(Duration.ofMillis(600)));
 
-            assertThatThrownBy(() -> transport().exchange(AiHttpRequest.post(URI.create(server.baseUrl() + "/silent"), Map.of(),
-                new AiRequestBody.JsonBody("{}"), 1024, Duration.ofMillis(500)), AiDeadline.after(GENEROUS)))
+            AiHttpResponse response = transport().exchange(get(server, "/thinking", 1024), AiDeadline.after(GENEROUS));
+
+            assertThat(response.status()).isEqualTo(200);
+        }
+    }
+
+    @Test
+    void theResponseTimeoutIsTheRemainingDeadline() {
+        AtomicLong nanoTime = new AtomicLong();
+        AiDeadline deadline = AiDeadline.after(Duration.ofSeconds(120), nanoTime::get);
+        nanoTime.addAndGet(Duration.ofSeconds(20).toNanos());
+
+        assertThat(AiHttpTransport.within(deadline).getResponseTimeout()).isEqualTo(Timeout.ofMilliseconds(100_000));
+
+        nanoTime.addAndGet(Duration.ofSeconds(100).minusNanos(1).toNanos());
+
+        assertThat(AiHttpTransport.within(deadline).getResponseTimeout()).isEqualTo(Timeout.ofMilliseconds(1));
+    }
+
+    @Test
+    void anAnswerAfterTheDeadlineIsATimeout() throws Exception {
+        try (LocalAiServer server = LocalAiServer.start()) {
+            server.on("/silent", answerAfter(Duration.ofSeconds(5)));
+
+            assertThatThrownBy(() -> transport().exchange(get(server, "/silent", 1024), AiDeadline.after(Duration.ofMillis(500))))
                 .isInstanceOfSatisfying(AiTransportException.class, failure -> assertThat(failure.kind()).isEqualTo(AiFailureKind.TIMEOUT));
+        }
+    }
+
+    @Test
+    void thePoolHoldsEveryCallTheLimitsAllowAtOnce() {
+        assertThat(AiUsageLimits.MAX_CONCURRENT_CALLS + ScreenUsageLimits.MAX_CONCURRENT_CALLS + LiveUsageLimits.MAX_CONCURRENT_CALLS
+            + TranscriptionUsageLimits.MAX_CONCURRENT_CALLS + LiveTranscriptionLimits.MAX_CONCURRENT_CALLS)
+            .isLessThanOrEqualTo(AiHttpTransport.MAX_CONNECTIONS);
+    }
+
+    @Test
+    void asManyCallsAsTheHighestLimitRunAtOnceOnOneServer() throws Exception {
+        int calls = AiUsageLimits.MAX_CONCURRENT_CALLS;
+        CountDownLatch arrived = new CountDownLatch(calls);
+        try (LocalAiServer server = LocalAiServer.start(); ExecutorService callers = Executors.newVirtualThreadPerTaskExecutor()) {
+            server.on("/slow", exchange -> {
+                arrived.countDown();
+                await(arrived);
+                LocalAiServer.respond(exchange, 200, "{}");
+            });
+            AiHttpTransport transport = transport();
+            List<Future<Integer>> answers = new ArrayList<>();
+            for (int call = 0; call < calls; call++) {
+                answers.add(callers.submit(() -> transport.exchange(get(server, "/slow", 1024), AiDeadline.after(GENEROUS)).status()));
+            }
+
+            for (Future<Integer> answer : answers) {
+                assertThat(answer.get(20, TimeUnit.SECONDS)).isEqualTo(200);
+            }
+        }
+    }
+
+    @Test
+    void waitingTooLongForAConnectionIsBusy() {
+        assertThat(AiHttpTransport.classify(new ConnectionRequestTimeoutException("no free connection"))).isEqualTo(AiFailureKind.BUSY);
+        assertThat(AiHttpTransport.classify(new SocketTimeoutException("no answer"))).isEqualTo(AiFailureKind.TIMEOUT);
+    }
+
+    private static HttpHandler answerAfter(Duration delay) {
+        return exchange -> {
+            try {
+                Thread.sleep(delay);
+            } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
+            }
+            LocalAiServer.respond(exchange, 200, "{}");
+        };
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            latch.await(15, TimeUnit.SECONDS);
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
         }
     }
 

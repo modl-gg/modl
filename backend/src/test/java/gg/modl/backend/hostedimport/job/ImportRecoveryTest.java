@@ -3,6 +3,7 @@ package gg.modl.backend.hostedimport.job;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -11,7 +12,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
-import gg.modl.backend.hostedimport.intake.ImportArchiveFiles.StoredArchive;
 import gg.modl.backend.hostedimport.model.ImportJob;
 import gg.modl.backend.hostedimport.model.ImportSource;
 import gg.modl.backend.hostedimport.model.ImportStatus;
@@ -34,6 +34,7 @@ import org.mockito.InOrder;
 
 class ImportRecoveryTest {
     private static final String ID = "aaaaaaaa-0a53-4b8e-9d1c-0c8f0f0d2a11";
+    private static final String FOREIGN = "bbbbbbbb-0a53-4b8e-9d1c-0c8f0f0d2a11";
     private static final Instant NOW = Instant.parse("2026-11-23T00:00:00Z");
 
     private final ImportStates states = mock(ImportStates.class);
@@ -84,19 +85,15 @@ class ImportRecoveryTest {
     }
 
     @Test
-    void aForeignArchiveThatCannotBeDeletedDoesNotStopTheRecovery() {
-        String foreign = "bbbbbbbb-0a53-4b8e-9d1c-0c8f0f0d2a11";
-        ImportJob receiving = receivingJob();
-        when(states.current()).thenReturn(Optional.of(receiving));
-        when(files.archives()).thenReturn(List.of(new StoredArchive(foreign, NOW), new StoredArchive(ID, NOW)));
-        when(files.pathOf(anyString())).thenAnswer(invocation -> Path.of(invocation.getArgument(0, String.class) + ".zip"));
-        doThrow(new UncheckedIOException(new IOException("busy"))).when(files).delete(foreign);
+    void onlyTheArchiveOfTheCurrentImportIsKept() {
+        when(states.current()).thenReturn(Optional.of(receivingJob()));
+        when(files.archives()).thenReturn(List.of(FOREIGN, ID));
         when(files.exists(ID)).thenReturn(true);
         when(files.size(ID)).thenReturn(10L);
 
         recovery.recover();
 
-        verify(files).delete(foreign);
+        verify(files).delete(FOREIGN);
         verify(files, never()).delete(ID);
         verify(states, never()).transition(anyString(), any(), any());
     }
@@ -117,12 +114,10 @@ class ImportRecoveryTest {
     }
 
     @Test
-    void aDownloadThatCannotBeDeletedStillAsksForTheLinkAgain() {
+    void anInterruptedDownloadAsksForTheLinkAgainBeforeItsFileIsDeleted() {
         ImportJob downloading = receivingJob().withStatus(ImportStatus.DOWNLOADING);
-        when(states.current()).thenReturn(Optional.of(downloading));
-        when(files.archives()).thenReturn(List.of());
-        when(files.pathOf(anyString())).thenAnswer(invocation -> Path.of(invocation.getArgument(0, String.class) + ".zip"));
-        doThrow(new UncheckedIOException(new IOException("busy"))).when(files).delete(ID);
+        when(states.current()).thenReturn(Optional.of(downloading), Optional.of(downloading.withStatus(ImportStatus.FAILED)));
+        when(files.archives()).thenReturn(List.of(ID));
 
         recovery.recover();
 
@@ -132,17 +127,30 @@ class ImportRecoveryTest {
     }
 
     @Test
-    void aFinishedImportWhoseArchiveCannotBeDeletedDoesNotStopTheRecovery() {
-        ImportJob completed = receivingJob().withStatus(ImportStatus.COMPLETED);
-        when(states.current()).thenReturn(Optional.of(completed));
-        when(files.archives()).thenReturn(List.of());
-        when(files.pathOf(anyString())).thenAnswer(invocation -> Path.of(invocation.getArgument(0, String.class) + ".zip"));
-        doThrow(new UncheckedIOException(new IOException("busy"))).when(files).delete(ID);
+    void theHourlyJobDeletesTheArchivesOfFinishedImports() {
+        for (ImportStatus finished : List.of(ImportStatus.COMPLETED, ImportStatus.ABANDONED, ImportStatus.FAILED)) {
+            clearInvocations(files);
+            when(states.current()).thenReturn(Optional.of(receivingJob().withStatus(finished)));
+            when(files.archives()).thenReturn(List.of(ID, FOREIGN));
 
-        recovery.recover();
+            recovery.expireUnconfirmed();
 
-        verify(files).delete(ID);
-        verify(states, never()).transition(anyString(), any(), any());
+            verify(files).delete(ID);
+            verify(files).delete(FOREIGN);
+        }
+    }
+
+    @Test
+    void anArchiveCreatedAfterTheListingIsNeverDeleted() {
+        when(states.current()).thenReturn(Optional.empty());
+        when(files.archives()).thenAnswer(listing -> {
+            when(states.current()).thenReturn(Optional.of(receivingJob()));
+            return List.of(ID);
+        });
+
+        recovery.expireUnconfirmed();
+
+        verify(files, never()).delete(anyString());
     }
 
     @Test

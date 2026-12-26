@@ -8,17 +8,20 @@ import gg.modl.backend.ai.capability.UsageGuard;
 import gg.modl.backend.ai.capability.UsageLedger;
 import gg.modl.backend.ai.capability.UsageMetric;
 import gg.modl.backend.ai.capability.UsageUnit;
-import gg.modl.backend.ai.capability.UsageWindow;
+import gg.modl.backend.ai.model.AiAttemptGate;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.livemoderation.settings.LiveUsageLimits;
 import gg.modl.backend.settings.service.SettingsDocumentService;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
 @Component
 public class LiveUsage {
+    private static final UsageUnit ONE_CALL = new UsageUnit.CallsAndTokens(1, 0);
+
     private final UsageGuard<LiveLane> guard;
     private final Clock clock;
 
@@ -28,7 +31,11 @@ public class LiveUsage {
     }
 
     public UsageGuard.Admission admit(LiveUsageLimits limits, long estimatedTokens) {
-        return guard.admit(LiveLane.LIVE_ESCALATION, budget(limits), new UsageUnit.CallsAndTokens(1, estimatedTokens));
+        return guard.admit(LiveLane.LIVE_ESCALATION, budget(limits), new UsageUnit.CallsAndTokens(0, estimatedTokens));
+    }
+
+    public AiAttemptGate meteredSends(LiveUsageLimits limits) {
+        return () -> guard.meter(LiveLane.LIVE_ESCALATION, callCeilings(limits), ONE_CALL).map(UsageGuard::budgetFailure);
     }
 
     public BudgetShare share(LiveUsageLimits limits) {
@@ -39,18 +46,10 @@ public class LiveUsage {
             long used = usage.used(LiveLane.LIVE_ESCALATION, ceiling.metric(), ceiling.window());
             double fraction = ceiling.limit() <= 0 ? 1.0 : (double) used / ceiling.limit();
             if (fraction > share.fraction()) {
-                share = new BudgetShare(fraction, UsageWindowEnds.endOf(ceiling.window(), now));
+                share = new BudgetShare(fraction, ceiling.window().endOf(now));
             }
         }
         return share;
-    }
-
-    public long callsToday() {
-        return guard.used(LiveLane.LIVE_ESCALATION, UsageMetric.CALLS, UsageWindow.DAY);
-    }
-
-    public long tokensToday() {
-        return guard.used(LiveLane.LIVE_ESCALATION, UsageMetric.TOKENS, UsageWindow.DAY);
     }
 
     public CapabilityLane.LaneView view(LiveUsageLimits limits) {
@@ -58,10 +57,14 @@ public class LiveUsage {
     }
 
     private static UsageBudget budget(LiveUsageLimits limits) {
-        return new UsageBudget(limits.concurrentCalls(), List.of(
-            UsageCeiling.perHour(UsageMetric.CALLS, limits.callsPerHour()),
-            UsageCeiling.perDay(UsageMetric.CALLS, limits.callsPerDay()),
-            UsageCeiling.perDay(UsageMetric.TOKENS, limits.tokensPerDay())));
+        List<UsageCeiling> ceilings = new ArrayList<>(callCeilings(limits));
+        ceilings.add(UsageCeiling.perDay(UsageMetric.TOKENS, limits.tokensPerDay()));
+        return new UsageBudget(limits.concurrentCalls(), ceilings);
+    }
+
+    private static List<UsageCeiling> callCeilings(LiveUsageLimits limits) {
+        return List.of(UsageCeiling.perHour(UsageMetric.CALLS, limits.callsPerHour()),
+            UsageCeiling.perDay(UsageMetric.CALLS, limits.callsPerDay()));
     }
 
     public record BudgetShare(double fraction, Instant resetsAt) {

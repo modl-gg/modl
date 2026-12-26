@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.maintenance.MaintenanceConflicts;
 import gg.modl.backend.maintenance.MaintenanceKind;
 import gg.modl.backend.maintenance.MaintenanceLease;
-import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
-import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.migration.data.ExportCounts;
 import gg.modl.backend.migration.data.ImportEnding;
 import gg.modl.backend.migration.data.ImportState;
@@ -55,8 +55,8 @@ class MigrationServiceContractTest {
             assertThat(job.getIpHistory()).isEqualTo(IpHistoryRetention.STANDARD);
             assertThat(job.getStartedAt()).isEqualTo(SqlTestDatabase.START);
             assertThat(kit.storedJobs()).isEqualTo(1);
-            assertThat(kit.auditEntries()).singleElement().asString()
-                .contains("LiteBans import started from the console of Proxy", "skip", "standard");
+            assertThat(kit.auditEntries()).containsExactly("LiteBans import started from the console of Proxy, "
+                + "IP-wide and server-scoped punishments: skip, IP history: standard");
         }
     }
 
@@ -140,7 +140,7 @@ class MigrationServiceContractTest {
                 assertThatThrownBy(() -> kit.service().job(id)).isInstanceOf(ResourceNotFoundException.class);
                 assertThatThrownBy(() -> kit.service().reportExport(id, false, EXPORTED))
                     .isInstanceOf(ResourceNotFoundException.class);
-                assertThatThrownBy(() -> kit.service().end(kit.readyServer(), id, ImportEnding.CANCELLED, null, null))
+                assertThatThrownBy(() -> kit.service().end(kit.readyServer(), id, ImportEnding.CANCELLED, null))
                     .isInstanceOf(ResourceNotFoundException.class);
             }
         }
@@ -202,13 +202,13 @@ class MigrationServiceContractTest {
             try (ImportTestKit kit = ImportTestKit.start(target, dataDirectory.resolve(state.name()), new RetryInjection())) {
                 String jobId = kit.startJobIn(state);
 
-                MigrationStatus cancelled = kit.service().end(kit.readyServer(), jobId, ImportEnding.CANCELLED, null, "192.0.2.4");
-                MigrationStatus again = kit.service().end(kit.readyServer(), jobId, ImportEnding.EXPORT_FAILED, "late", null);
+                MigrationStatus cancelled = kit.service().end(kit.readyServer(), jobId, ImportEnding.CANCELLED, null);
+                MigrationStatus again = kit.service().end(kit.readyServer(), jobId, ImportEnding.EXPORT_FAILED, "late");
 
                 assertThat(cancelled.getStatus()).isEqualTo(ImportState.FAILED);
                 assertThat(cancelled.getEnding()).isEqualTo(ImportEnding.CANCELLED);
                 assertThat(again).isEqualTo(cancelled);
-                assertThat(kit.auditEntries()).hasSize(2).last().asString().contains("cancelled", "192.0.2.4");
+                assertThat(kit.auditEntries()).hasSize(2).last().isEqualTo("LiteBans import cancelled from the console");
             }
         }
     }
@@ -220,10 +220,10 @@ class MigrationServiceContractTest {
 
             for (ImportEnding ending : List.of(ImportEnding.INTERRUPTED, ImportEnding.EXPORT_FAILED,
                 ImportEnding.UPLOAD_FAILED, ImportEnding.FILE_TOO_LARGE)) {
-                assertThat(kit.service().end(kit.readyServer(), jobId, ending, null, null).getStatus())
+                assertThat(kit.service().end(kit.readyServer(), jobId, ending, null).getStatus())
                     .isEqualTo(ImportState.PROCESSING);
             }
-            assertThatThrownBy(() -> kit.service().end(kit.readyServer(), jobId, ImportEnding.IMPORT_FAILED, null, null))
+            assertThatThrownBy(() -> kit.service().end(kit.readyServer(), jobId, ImportEnding.IMPORT_FAILED, null))
                 .isInstanceOf(ValidationException.class);
         }
     }
@@ -233,7 +233,7 @@ class MigrationServiceContractTest {
         try (ImportTestKit kit = start(target)) {
             for (ImportState state : List.of(ImportState.BUILDING, ImportState.PROCESSING)) {
                 String cancelled = kit.startJobIn(state);
-                kit.service().end(kit.readyServer(), cancelled, ImportEnding.CANCELLED, null, null);
+                kit.service().end(kit.readyServer(), cancelled, ImportEnding.CANCELLED, null);
                 kit.clock().advance(Duration.ofMillis(1));
             }
             kit.startJobIn(ImportState.COMPLETED);
@@ -300,7 +300,7 @@ class MigrationServiceContractTest {
             assertThat(kit.processing().addressRetention(keep)).isEqualTo(ImportedAddressRetention.KEPT);
             assertThat(kit.service().overview(kit.readyServer()).ipHistoryKeptBefore()).isEmpty();
 
-            kit.service().end(kit.readyServer(), keep, ImportEnding.CANCELLED, null, null);
+            kit.service().end(kit.readyServer(), keep, ImportEnding.CANCELLED, null);
             kit.clock().advance(Duration.ofSeconds(1));
             String standard = kit.startJob(IpHistoryRetention.STANDARD);
 
@@ -367,7 +367,7 @@ class MigrationServiceContractTest {
 
             assertThatThrownBy(() -> kit.startJob(IpHistoryRetention.STANDARD))
                 .isInstanceOfSatisfying(ConflictException.class,
-                    refused -> assertThat(refused.getMachineCode()).isEqualTo(MigrationService.DATABASE_MOVING));
+                    refused -> assertThat(refused.getMachineCode()).isEqualTo(MaintenanceConflicts.IMPORT_DATABASE_MOVING));
             assertThat(kit.storedJobs()).isZero();
 
             kit.databaseMoving(false);
@@ -408,7 +408,7 @@ class MigrationServiceContractTest {
 
             assertThatThrownBy(() -> kit.startJob(IpHistoryRetention.STANDARD))
                 .isInstanceOfSatisfying(ConflictException.class,
-                    refused -> assertThat(refused.getMachineCode()).isEqualTo(MigrationService.STORAGE_MOVING));
+                    refused -> assertThat(refused.getMachineCode()).isEqualTo(MaintenanceConflicts.IMPORT_STORAGE_MOVING));
             assertThat(kit.storedJobs()).isZero();
 
             kit.storageMoving(false);

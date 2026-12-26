@@ -5,14 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.Punishment;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.player.data.punishment.PunishmentOperationResult;
+import gg.modl.backend.player.data.punishment.PunishmentOperationStatus;
+import gg.modl.backend.player.repository.PunishmentPatch;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -38,13 +38,13 @@ class StatWipeAcknowledgementTest {
     }
 
     @Test
-    void aDueStatWipeIsMarkedDoneOnce() {
+    void aDueStatWipeIsMarkedDone() {
         harness.store(punishment("EXPIRED1", NOW.minus(Duration.ofDays(2)), true));
 
         PunishmentOperationResult result = harness.mutations.completeStatWipe("EXPIRED1");
 
         assertThat(result.status()).isEqualTo(PunishmentOperationStatus.SUCCESS);
-        verify(harness.punishments).patch(eq("EXPIRED1"), eq(4), any());
+        verify(harness.punishments).patch("EXPIRED1", 4, PunishmentPatch.builder().statWipeCompletedAt(NOW).build());
     }
 
     @Test

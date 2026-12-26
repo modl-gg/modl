@@ -126,6 +126,7 @@ class PlayerAddressSettingsServiceTest {
                 .hasFieldOrPropertyWithValue("machineCode", PlayerAddressSettingsService.KEY_INVALID);
         }
         verify(store, never()).update(any());
+        verify(store, never()).update(any(), any());
     }
 
     @Test

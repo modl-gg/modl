@@ -72,7 +72,7 @@ public class VoiceSegmentIntake {
             return true;
         }
         String keyName = credential.keyName();
-        return keyName != null && placements.placedOn(speakerUuid, keyName);
+        return keyName != null && placements.recentlyPlacedOn(speakerUuid, keyName);
     }
 
     private void requireBytes(MinecraftCredential credential, int bytes) {

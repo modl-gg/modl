@@ -2,29 +2,29 @@ package gg.modl.backend.update.check;
 
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateProperties;
+import gg.modl.backend.update.check.VersionedReleaseFile.Failed;
+import gg.modl.backend.update.check.VersionedReleaseFile.Unusable;
+import gg.modl.backend.update.check.VersionedReleaseFile.Verified;
 import gg.modl.backend.update.state.ReleaseChannelState;
 import gg.modl.update.ReleaseTrust;
-import gg.modl.update.ReleaseVerificationException;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.SignedRelease;
 import java.io.IOException;
-import java.net.URI;
 import java.time.Clock;
 import java.util.Optional;
 
 public final class ReleaseLookup {
     private final ReleaseHttpClient http;
-    private final ReleaseEnvelopes envelopes;
     private final StableReleaseSource stable;
     private final PrereleaseSource prerelease;
-    private final UpdateProperties properties;
+    private final VersionedReleaseFile releaseFile;
 
     public ReleaseLookup(UpdateProperties properties, ReleaseBuild build, ReleaseTrust trust, Clock clock) {
-        this.properties = properties;
         this.http = new ReleaseHttpClient(properties, build, clock);
-        this.envelopes = new ReleaseEnvelopes(trust);
+        ReleaseEnvelopes envelopes = new ReleaseEnvelopes(trust);
         this.stable = new StableReleaseSource(http, envelopes, properties);
         this.prerelease = new PrereleaseSource(http, envelopes, properties);
+        this.releaseFile = new VersionedReleaseFile(http, envelopes, properties);
     }
 
     public Optional<SignedRelease> newest(ReleaseVersion current, boolean includePrereleases) throws IOException {
@@ -40,20 +40,20 @@ public final class ReleaseLookup {
     }
 
     public SignedRelease exact(ReleaseVersion version) throws IOException {
-        URI envelope = URI.create(properties.baseUrl() + "/download/v" + version + "/" + SignedRelease.ENVELOPE_FILE);
-        ReleaseResponse response = http.get(envelope, null, SignedRelease.MAX_ENVELOPE_BYTES, false);
-        if (response.status() != ReleaseResponse.OK) {
-            throw new IOException("modl " + version + " was not found (HTTP " + response.status() + ")");
+        return switch (releaseFile.fetch(version)) {
+            case Verified verified -> verified.release();
+            case Failed failed -> throw new IOException(describe(version, failed));
+            case Unusable unusable -> throw new IOException("The release file of modl " + version + " " + unusable.problem());
+        };
+    }
+
+    private static String describe(ReleaseVersion version, Failed failed) {
+        if (failed.outcome() == CheckOutcome.RATE_LIMITED) {
+            return "GitHub limits requests, try again later";
         }
-        try {
-            SignedRelease release = envelopes.verify(response.body());
-            if (!release.version().equals(version)) {
-                throw new IOException("The release file of modl " + version + " describes modl " + release.version());
-            }
-            return release;
-        } catch (ReleaseVerificationException e) {
-            throw new IOException("The release file of modl " + version + " does not verify: " + e.getMessage(), e);
-        }
+        return failed.status() == ReleaseResponse.NOT_FOUND
+            ? "modl " + version + " was not found"
+            : "The release file of modl " + version + " could not be downloaded (HTTP " + failed.status() + ")";
     }
 
     public ReleaseHttpClient http() {

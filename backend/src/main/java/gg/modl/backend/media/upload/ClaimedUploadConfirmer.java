@@ -15,7 +15,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
 import java.util.Optional;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
@@ -143,7 +142,7 @@ public final class ClaimedUploadConfirmer<U extends PendingUpload, V> {
         try (InputStream file = rewritten.open()) {
             objectStorage.write(replacementKey, file, rewritten.size(), contentType);
         } catch (IOException | RuntimeException e) {
-            removeReplacement(server, replacementKey);
+            removeReplacementAfter(e, server, replacementKey);
             return retryLater(claim, e);
         }
         UploadedFile replacement = new UploadedFile(replacementKey, rewritten.size());
@@ -151,7 +150,7 @@ public final class ClaimedUploadConfirmer<U extends PendingUpload, V> {
         try {
             recorded = unitOfWork.write(() -> record(server, claim, replacement, rewritten.value()));
         } catch (RuntimeException e) {
-            removeReplacement(server, replacementKey);
+            removeReplacementAfter(e, server, replacementKey);
             throw e;
         }
         if (recorded == Recorded.COMPLETED) {
@@ -163,7 +162,15 @@ public final class ClaimedUploadConfirmer<U extends PendingUpload, V> {
     }
 
     private void removeReplacement(Server server, String replacementKey) {
-        storageDeletionService.delete(server, List.of(replacementKey));
+        storageDeletionService.discard(server, replacementKey);
+    }
+
+    private void removeReplacementAfter(Exception failure, Server server, String replacementKey) {
+        try {
+            removeReplacement(server, replacementKey);
+        } catch (RuntimeException e) {
+            failure.addSuppressed(e);
+        }
     }
 
     private void logRefusal(MediaUploadClaim claim, MediaFileCheck.Refused<V> refused) {

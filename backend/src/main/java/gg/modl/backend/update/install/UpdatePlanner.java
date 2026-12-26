@@ -26,10 +26,6 @@ public final class UpdatePlanner {
         return new UpdatePlanner(profile, build, () -> Runtime.version().feature());
     }
 
-    public DeploymentProfile profile() {
-        return profile;
-    }
-
     public ReleaseVersion running() {
         return build.version();
     }

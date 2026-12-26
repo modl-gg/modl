@@ -56,10 +56,26 @@ public class JooqStorageFileRepository implements StorageFileRepository {
     }
 
     @Override
-    public List<String> findUnattachedExpired(Instant now, int limit) {
+    public void expireUnattached(Collection<String> keys, Instant at) {
+        List<String> storable = StorageKeyQueries.storableKeys(STORAGE_FILES.STORAGE_KEY, keys);
+        if (storable.isEmpty()) {
+            return;
+        }
+        unitOfWork.write(() -> {
+            InClauseChunks.<String>sum(storable, chunk -> dsl.update(STORAGE_FILES)
+                .set(STORAGE_FILES.UNATTACHED_EXPIRES_AT, at)
+                .where(STORAGE_FILES.STORAGE_KEY.in(chunk))
+                .and(STORAGE_FILES.UNATTACHED_EXPIRES_AT.isNull())
+                .execute());
+        });
+    }
+
+    @Override
+    public List<String> findUnattachedExpired(Instant now, Instant createdSince, int limit) {
         SelectForUpdateStep<Record1<String>> expired = dsl.select(STORAGE_FILES.STORAGE_KEY)
             .from(STORAGE_FILES)
             .where(STORAGE_FILES.UNATTACHED_EXPIRES_AT.lt(now))
+            .and(STORAGE_FILES.CREATED_AT.ge(createdSince))
             .orderBy(STORAGE_FILES.UNATTACHED_EXPIRES_AT, STORAGE_FILES.STORAGE_KEY)
             .limit(limit);
         return dialect.isExternal()

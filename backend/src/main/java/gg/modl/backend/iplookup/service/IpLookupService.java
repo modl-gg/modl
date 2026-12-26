@@ -120,7 +120,6 @@ public class IpLookupService implements DisposableBean {
     private void handle(String ip, IpLookupAccess access, IpLookupAnswer answer) {
         switch (answer) {
             case IpLookupAnswer.Found found -> {
-                backoff.clear(access);
                 IpLookup lookup = new IpLookup(ip, access.provider(), found.facts(), clock.instant());
                 repository.save(lookup);
                 listeners.forEach(listener -> listener.resolved(lookup));

@@ -1,9 +1,9 @@
 package gg.modl.backend.audit.dto.response;
 
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
-import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 public record StaffDetailsResponse(
     String username,
@@ -20,7 +20,7 @@ public record StaffDetailsResponse(
         String playerName,
         String type,
         @Nullable String reason,
-        @Nullable String duration,
+        @Nullable Long durationMs,
         Instant issued,
         PunishmentPhase phase,
         boolean rolledBack,

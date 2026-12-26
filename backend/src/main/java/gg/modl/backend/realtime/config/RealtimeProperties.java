@@ -24,9 +24,6 @@ public class RealtimeProperties {
     @Min(5)
     private long heartbeatTimeoutSeconds = 60;
 
-    @Min(1000)
-    private long serverHeartbeatIntervalMs = 25_000;
-
     @Min(1)
     private long handshakeTimeoutSeconds = 10;
 
@@ -35,9 +32,6 @@ public class RealtimeProperties {
 
     @Min(1)
     private long inboundRateLimitWindowSeconds = 10;
-
-    @Min(1000)
-    private long heartbeatSweepIntervalMs = 15000;
 
     @Min(0)
     private int deployDrainRetryAfterMs = 5000;
@@ -53,13 +47,6 @@ public class RealtimeProperties {
 
     @Min(1)
     private int maxTextFrameBytes = 1024;
-
-    @Min(1000)
-    private long asyncSendTimeoutMs = 10_000;
-
-    @Min(1)
-    @Max(64)
-    private int dispatchWorkers = Math.min(Runtime.getRuntime().availableProcessors(), 8);
 
     @Min(1)
     private int dispatchQueueCapacity = 10_000;
@@ -79,9 +66,6 @@ public class RealtimeProperties {
 
     @Min(1000)
     private long terminalGraceMs = 45_000;
-
-    @Min(1000)
-    private long panelAuthorizationSweepIntervalMs = 30_000;
 
     @Min(1)
     private int maxUnauthenticatedConnections = 512;

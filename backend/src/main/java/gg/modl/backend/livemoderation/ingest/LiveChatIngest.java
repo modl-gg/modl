@@ -70,10 +70,6 @@ public class LiveChatIngest {
         }
     }
 
-    public int queued() {
-        return queue.size();
-    }
-
     @PreDestroy
     public void stop() {
         running.set(false);

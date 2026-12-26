@@ -18,14 +18,17 @@ import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.redaction.CredentialCommandRedactor;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,6 +44,7 @@ public class MinecraftChatLogService {
 
     private static final int MAX_FETCH_LIMIT = 500;
     private static final String UNKNOWN_USERNAME = "Unknown";
+    private static final Duration LONGEST_GAP_IN_A_SPAN = Duration.ofHours(1);
 
     private final ChatLogRepository chatLogRepository;
     private final CommandLogRepository commandLogRepository;
@@ -60,6 +64,8 @@ public class MinecraftChatLogService {
                 .map(line -> line.withRuleOutcome(entry.blocked(), ChatRuleHits.valid(entry.ruleHits())))).toList(),
             (id, playerId, line) -> new ChatLogRow(id, playerId, line.username(), line.text(), line.server(), line.sentAt(),
                 line.blocked(), line.ruleHits()),
+            (playerIds, from, to) -> chatLogRepository.findStoredBetween(playerIds, from, to).stream()
+                .map(row -> new LineIdentity(row.playerId(), row.sentAt(), row.serverName(), row.message())),
             this::storeChatRows);
     }
 
@@ -86,6 +92,8 @@ public class MinecraftChatLogService {
                 .map(LogLine::withoutCredentials)
                 .toList(),
             (id, playerId, line) -> new CommandLogRow(id, playerId, line.username(), line.text(), line.server(), line.sentAt()),
+            (playerIds, from, to) -> commandLogRepository.findStoredBetween(playerIds, from, to).stream()
+                .map(row -> new LineIdentity(row.playerId(), row.sentAt(), row.serverName(), row.command())),
             (rows, lines) -> commandLogRepository.insertAll(rows));
     }
 
@@ -112,21 +120,49 @@ public class MinecraftChatLogService {
             .orElse(List.of());
     }
 
-    private <R> void submit(List<LogLine> lines, RowFactory<R> rowFactory, BiConsumer<List<R>, List<LogLine>> insertAll) {
+    private <R> void submit(List<LogLine> lines, RowFactory<R> rowFactory, StoredLines storedLines,
+                            BiConsumer<List<R>, List<LogLine>> insertAll) {
         Instant now = clock.instant();
         for (int start = 0; start < lines.size(); start += ENTRIES_PER_UNIT) {
             List<LogLine> chunk = lines.subList(start, Math.min(start + ENTRIES_PER_UNIT, lines.size()));
-            unitOfWork.write(() -> store(chunk, now, rowFactory, insertAll));
+            unitOfWork.write(() -> store(chunk, now, rowFactory, storedLines, insertAll));
         }
     }
 
-    private <R> void store(List<LogLine> lines, Instant now, RowFactory<R> rowFactory, BiConsumer<List<R>, List<LogLine>> insertAll) {
+    private <R> void store(List<LogLine> lines, Instant now, RowFactory<R> rowFactory, StoredLines storedLines,
+                           BiConsumer<List<R>, List<LogLine>> insertAll) {
         Map<String, String> usernameByUuid = new TreeMap<>();
         lines.forEach(line -> usernameByUuid.put(line.uuid(), line.username()));
         Map<String, String> playerIds = playerRepository.findOrCreateIdsByMinecraftUuid(usernameByUuid, now);
-        insertAll.accept(lines.stream()
+        List<LogLine> unstored = withoutStored(lines, playerIds, storedLines);
+        if (unstored.isEmpty()) {
+            return;
+        }
+        insertAll.accept(unstored.stream()
             .map(line -> rowFactory.row(sequencer.next(), resolvedPlayerId(playerIds, line.uuid()), line))
-            .toList(), lines);
+            .toList(), unstored);
+    }
+
+    private static List<LogLine> withoutStored(List<LogLine> lines, Map<String, String> playerIds, StoredLines storedLines) {
+        Set<String> players = Set.copyOf(playerIds.values());
+        Set<LineIdentity> stored = spansOf(lines).stream()
+            .flatMap(span -> storedLines.between(players, span.from(), span.to()))
+            .collect(Collectors.toSet());
+        return lines.stream()
+            .filter(line -> !stored.contains(line.identityOf(resolvedPlayerId(playerIds, line.uuid()))))
+            .toList();
+    }
+
+    private static List<TimeSpan> spansOf(List<LogLine> lines) {
+        List<TimeSpan> spans = new ArrayList<>();
+        for (Instant sentAt : lines.stream().map(LogLine::sentAt).sorted().toList()) {
+            if (spans.isEmpty() || !spans.getLast().reaches(sentAt)) {
+                spans.add(new TimeSpan(sentAt, sentAt));
+            } else {
+                spans.add(spans.removeLast().until(sentAt));
+            }
+        }
+        return spans;
     }
 
     private static String resolvedPlayerId(Map<String, String> playerIds, String uuid) {
@@ -144,6 +180,24 @@ public class MinecraftChatLogService {
     @FunctionalInterface
     private interface RowFactory<R> {
         R row(long id, String playerId, LogLine line);
+    }
+
+    @FunctionalInterface
+    private interface StoredLines {
+        Stream<LineIdentity> between(Set<String> playerIds, Instant from, Instant to);
+    }
+
+    private record TimeSpan(Instant from, Instant to) {
+        boolean reaches(Instant later) {
+            return !to.plus(LONGEST_GAP_IN_A_SPAN).isBefore(later);
+        }
+
+        TimeSpan until(Instant later) {
+            return new TimeSpan(from, later);
+        }
+    }
+
+    private record LineIdentity(String playerId, Instant sentAt, String server, String text) {
     }
 
     private record LogLimits(int username, int text, int server) {
@@ -175,6 +229,10 @@ public class MinecraftChatLogService {
                 storable(Objects.requireNonNullElse(server, ""), limits.server()),
                 false,
                 List.of()));
+        }
+
+        LineIdentity identityOf(String playerId) {
+            return new LineIdentity(playerId, sentAt, server, text);
         }
 
         LogLine withoutCredentials() {

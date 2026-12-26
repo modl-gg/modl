@@ -17,7 +17,11 @@ public enum UsageWindow {
         return Math.floorDiv(instant.getEpochSecond(), length.toSeconds());
     }
 
-    public Instant endOf(long bucket) {
-        return Instant.ofEpochSecond((bucket + 1) * length.toSeconds());
+    public Instant startOf(Instant instant) {
+        return Instant.ofEpochSecond(bucketOf(instant) * length.toSeconds());
+    }
+
+    public Instant endOf(Instant instant) {
+        return startOf(instant).plus(length);
     }
 }

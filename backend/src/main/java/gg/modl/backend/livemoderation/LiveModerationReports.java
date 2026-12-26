@@ -1,12 +1,12 @@
 package gg.modl.backend.livemoderation;
 
 import gg.modl.backend.ai.capability.CapabilityLane;
+import gg.modl.backend.ai.capability.UsageWindow;
 import gg.modl.backend.ai.connection.AiTokenPrices;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.livemoderation.budget.DegradationLadder;
 import gg.modl.backend.livemoderation.budget.LadderState;
 import gg.modl.backend.livemoderation.budget.LiveUsage;
-import gg.modl.backend.livemoderation.budget.UsageWindowEnds;
 import gg.modl.backend.livemoderation.episode.PendingFlags;
 import gg.modl.backend.livemoderation.escalate.LiveModelConnection;
 import gg.modl.backend.livemoderation.outcome.LiveCalibration;
@@ -76,10 +76,9 @@ public class LiveModerationReports {
         this.clock = clock;
     }
 
-    public OutcomeReport outcomes() {
+    public List<OutcomeLine> outcomes() {
         LiveModerationSettings current = settings.current();
-        String fingerprint = calibration.fingerprint(current);
-        Map<String, OutcomeCounts> counts = readiness.counts(fingerprint);
+        Map<String, OutcomeCounts> counts = readiness.counts(calibration.fingerprint(current));
         Map<String, Integer> pending = pendingFlags.snapshot();
         TreeSet<String> targets = new TreeSet<>(counts.keySet());
         targets.addAll(pending.keySet());
@@ -89,19 +88,19 @@ public class LiveModerationReports {
             OutcomeCounts found = counts.getOrDefault(target, OutcomeCounts.NONE);
             lines.put(target, new OutcomeLine(Readiness.of(target, found.decided(), found.agreed()), pending.getOrDefault(target, 0)));
         }
-        return new OutcomeReport(List.copyOf(lines.values()), fingerprint);
+        return List.copyOf(lines.values());
     }
 
     public Health health() {
         LiveModerationSettings current = settings.current();
         long lines = stats.lastHour(LiveStats.Counter.LINES);
         long screened = stats.lastHour(LiveStats.Counter.SCREENED_LINES);
-        int ticketsToday = unitOfWork.read(() -> episodes.countTicketsOpenedSince(UsageWindowEnds.startOfDay(clock.instant())));
+        int ticketsToday = unitOfWork.read(() -> episodes.countTicketsOpenedSince(UsageWindow.DAY.startOf(clock.instant())));
         boolean chatLogging = servers.connected().stream()
             .map(ConnectedServer::features)
             .anyMatch(features -> features != null && features.chatLoggingEnabled());
         return new Health(lines == 0 ? 0 : Math.min(1.0, (double) screened / lines), stats.lastHour(LiveStats.Counter.DROPPED_LINES),
-            ladder.last(), usage.view(current.escalation().limits()), ticketsToday, chatLogging, voiceHealth(current));
+            ladder.stateFor(current.escalation().limits()), usage.view(current.escalation().limits()), ticketsToday, chatLogging, voiceHealth(current));
     }
 
     private VoiceHealth voiceHealth(LiveModerationSettings current) {
@@ -150,12 +149,6 @@ public class LiveModerationReports {
     }
 
     public record OutcomeLine(Readiness readiness, int pendingFlags) {
-    }
-
-    public record OutcomeReport(List<OutcomeLine> outcomes, String fingerprint) {
-        public OutcomeReport {
-            outcomes = List.copyOf(outcomes);
-        }
     }
 
     public record Health(double screenedShare, long droppedLinesLastHour, LadderState ladder, CapabilityLane.LaneView escalationLane,

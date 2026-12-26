@@ -3,6 +3,7 @@ package gg.modl.backend.support;
 import com.google.gson.Gson;
 import com.google.protobuf.MessageLite;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
+import gg.modl.backend.infrastructure.rest.RequestHeader;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.update.CompatibilityHeaders;
 import java.io.BufferedReader;
@@ -32,14 +33,15 @@ public final class ApiClient {
     private final String apiKey;
     private final String sessionToken;
     private final String sessionKey;
-    private final String panelOrigin;
     private final RateLimitWait rateLimitWait;
     private final Gson gson = new Gson();
 
     public ApiClient() {
-        this(TestServerCredentials.baseUrl(), TestServerCredentials.apiKey(), TestServerCredentials.sessionToken(),
-            TestServerCredentials.sessionKey() == null ? "" : TestServerCredentials.sessionKey(),
-            TestServerCredentials.usesExternalServer() ? Thread::sleep : InProcessServer.get()::skipRateLimits);
+        this(InProcessServer.get());
+    }
+
+    private ApiClient(InProcessServer server) {
+        this(server.baseUrl(), server.apiKey(), server.sessionToken(), server.sessionKey(), server::skipRateLimits);
     }
 
     ApiClient(String baseUrl, String apiKey, String sessionToken, String sessionKey, RateLimitWait rateLimitWait) {
@@ -48,7 +50,6 @@ public final class ApiClient {
         this.sessionToken = sessionToken;
         this.sessionKey = sessionKey;
         this.rateLimitWait = rateLimitWait;
-        this.panelOrigin = TestServerCredentials.originOf(baseUrl);
         this.httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
             .followRedirects(HttpClient.Redirect.NORMAL)
@@ -125,6 +126,21 @@ public final class ApiClient {
             .build());
     }
 
+    public HttpResponse<String> recordGet(String path, String recordToken) throws IOException, InterruptedException {
+        return send(newBuilder(path)
+            .header(RequestHeader.RECORD_TOKEN, recordToken)
+            .GET()
+            .build());
+    }
+
+    public HttpResponse<String> recordPost(String path, String recordToken, Object body) throws IOException, InterruptedException {
+        return send(newBuilder(path)
+            .header(RequestHeader.RECORD_TOKEN, recordToken)
+            .header("Content-Type", "application/json")
+            .POST(jsonBody(body))
+            .build());
+    }
+
     public HttpResponse<String> rawGet(String path) throws IOException, InterruptedException {
         return send(newBuilder(path).GET().build());
     }
@@ -175,8 +191,8 @@ public final class ApiClient {
 
     private HttpRequest.Builder panelBuilder(String path) {
         return newBuilder(path)
-            .header("Origin", panelOrigin)
-            .header("Referer", panelOrigin + "/panel")
+            .header("Origin", baseUrl)
+            .header("Referer", baseUrl + "/panel")
             .header("Cookie", "MODL_SESSION=" + sessionToken)
             .header("X-Modl-Session-Key", sessionKey);
     }

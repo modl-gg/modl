@@ -13,7 +13,7 @@ public interface ImportFileIntake {
 
     boolean accept(String jobId);
 
-    boolean reopen(String jobId);
+    void reopen(String jobId);
 
-    boolean refuse(String jobId, ImportEnding ending);
+    void refuse(String jobId, ImportEnding ending);
 }

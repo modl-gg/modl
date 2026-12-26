@@ -81,7 +81,7 @@ class DatabaseSelectionTest {
 
     @Test
     void aConfiguredDatabaseWinsAndLocksThePanel() throws IOException {
-        file.write(movedTo(PanelDatabaseChoice.initial(), MYSQL));
+        file.write(movedTo(PanelDatabaseChoice.initial(), MYSQL).adopted());
 
         DatabaseSelection selection = resolve(CONFIGURED, UNREACHABLE);
 
@@ -95,10 +95,42 @@ class DatabaseSelectionTest {
     }
 
     @Test
+    void aMoveThatWaitsForItsRestartIsKeptUntilTheConfiguredDatabaseIsOpen() throws IOException {
+        file.write(movedTo(PanelDatabaseChoice.initial(), MYSQL));
+
+        DatabaseSelection selection = resolve(CONFIGURED, UNREACHABLE);
+
+        assertThat(selection.managed()).isTrue();
+        assertThat(selection.adopting()).isFalse();
+        assertThat(selection.effective()).isSameAs(CONFIGURED);
+        assertThat(selection.choice().startedMove(TOKEN)).isTrue();
+        assertThat(selection.choice().selected()).isEqualTo(DatabaseConnection.builtIn());
+        assertThat(file.read()).isPresent();
+
+        selection.retireOverridden(new OperatorNotice());
+
+        assertThat(selection.choice()).isEqualTo(PanelDatabaseChoice.initial());
+        assertThat(file.read()).isEmpty();
+        assertThat(directory.resolve(DatabaseChoiceFile.SUPERSEDED_FILE_NAME)).exists();
+    }
+
+    @Test
+    void anUnfinishedWriteIsRemovedByTheServerAndLeftAloneByTheTools() throws IOException {
+        Path unfinished = Files.writeString(directory.resolve(DatabaseChoiceFile.FILE_NAME + ".tmp"), "secret");
+
+        DatabaseSelection.forTools(SqlDatabaseProperties.builtIn(), dataDirectory);
+        assertThat(unfinished).exists();
+
+        resolve(SqlDatabaseProperties.builtIn(), REACHABLE);
+        assertThat(unfinished).doesNotExist();
+    }
+
+    @Test
     void aConfiguredDatabaseIgnoresAnUnreadableChoice() throws IOException {
         Files.writeString(file.path(), "damaged");
 
         assertThat(resolve(CONFIGURED, REACHABLE).effective()).isSameAs(CONFIGURED);
+        assertThat(file.path()).doesNotExist();
     }
 
     @Test

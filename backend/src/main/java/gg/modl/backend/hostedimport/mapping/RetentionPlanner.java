@@ -9,7 +9,7 @@ import java.util.List;
 
 public final class RetentionPlanner {
     private static final int MARGIN_DAYS = 30;
-    private static final int MAX_REPLAY_DAYS = 365;
+    private static final int MIN_AUDIT_DAYS = 365;
     private static final double STORED_ROW_FACTOR = 2.5;
 
     private RetentionPlanner() {
@@ -20,31 +20,24 @@ public final class RetentionPlanner {
         return List.of(keepHistory(facts, current, archivedReplays), standard(facts, current, currentReplays, archivedReplays));
     }
 
-    public static RetentionPlan plan(RetentionChoice choice, ArchiveIndex.RetentionFacts facts, DataRetentionSettings current,
-                                     ReplayRetentionSettings currentReplays, @Nullable ReplayRetentionSettings archivedReplays) {
-        return choice == RetentionChoice.KEEP_HISTORY
-            ? keepHistory(facts, current, archivedReplays)
-            : standard(facts, current, currentReplays, archivedReplays);
-    }
-
     private static RetentionPlan keepHistory(ArchiveIndex.RetentionFacts facts, DataRetentionSettings current,
                                              @Nullable ReplayRetentionSettings archivedReplays) {
         int oldestPlayerLog = Math.max(facts.chatLogs().oldestAgeDays(), facts.commandLogs().oldestAgeDays());
         int chatDays = Math.max(current.getChatLogDays(), DataRetentionSettings.CHAT_LOG_PERIOD.clamp(Math.max(MARGIN_DAYS, oldestPlayerLog + MARGIN_DAYS)));
         int auditDays = Math.max(current.getAuditLogDays(), DataRetentionSettings.AUDIT_LOG_PERIOD.clamp(
-            Math.max(365, facts.auditLogs().oldestAgeDays() + MARGIN_DAYS)));
+            Math.max(MIN_AUDIT_DAYS, facts.auditLogs().oldestAgeDays() + MARGIN_DAYS)));
         int oldestReplay = facts.replays().oldestAgeDays();
         boolean replaysEnabled;
         int replayDays;
         if (archivedReplays != null && (!archivedReplays.isEnabled() || archivedReplays.getDays() >= oldestReplay)) {
             replaysEnabled = archivedReplays.isEnabled();
-            replayDays = Math.clamp(archivedReplays.getDays(), 1, MAX_REPLAY_DAYS);
-        } else if (oldestReplay + MARGIN_DAYS <= MAX_REPLAY_DAYS) {
+            replayDays = ReplayRetentionSettings.PERIOD.clamp(archivedReplays.getDays());
+        } else if (oldestReplay + MARGIN_DAYS <= ReplayRetentionSettings.PERIOD.maxDays()) {
             replaysEnabled = true;
             replayDays = oldestReplay + MARGIN_DAYS;
         } else {
             replaysEnabled = false;
-            replayDays = MAX_REPLAY_DAYS;
+            replayDays = ReplayRetentionSettings.PERIOD.maxDays();
         }
         return plan(RetentionChoice.KEEP_HISTORY, facts, chatDays, auditDays, replaysEnabled, replayDays, true);
     }
@@ -53,7 +46,7 @@ public final class RetentionPlanner {
                                           ReplayRetentionSettings currentReplays, @Nullable ReplayRetentionSettings archivedReplays) {
         ReplayRetentionSettings replays = archivedReplays != null ? archivedReplays : currentReplays;
         return plan(RetentionChoice.STANDARD, facts, current.getChatLogDays(), current.getAuditLogDays(), replays.isEnabled(),
-            Math.clamp(replays.getDays(), 1, MAX_REPLAY_DAYS), false);
+            ReplayRetentionSettings.PERIOD.clamp(replays.getDays()), false);
     }
 
     private static RetentionPlan plan(RetentionChoice choice, ArchiveIndex.RetentionFacts facts, int chatDays, int auditDays,
@@ -63,7 +56,7 @@ public final class RetentionPlanner {
         long auditGone = facts.auditLogs().olderThan(auditDays);
         long replaysGone = replaysEnabled ? facts.replays().olderThan(replayDays) : 0;
         long ipGone = keepsIpHistory ? 0 : facts.ipEntriesBeyondCutoff();
-        long estimated = (long) (STORED_ROW_FACTOR * (kept(facts.chatBytes(), facts.chatLogs(), chatGone)
+        long estimated = (long) (STORED_ROW_FACTOR * (facts.otherBytes() + kept(facts.chatBytes(), facts.chatLogs(), chatGone)
             + kept(facts.commandBytes(), facts.commandLogs(), commandGone)
             + kept(facts.auditBytes(), facts.auditLogs(), auditGone)
             + kept(facts.replayBytes(), facts.replays(), replaysGone)));

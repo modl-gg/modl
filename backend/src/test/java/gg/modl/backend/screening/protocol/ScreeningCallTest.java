@@ -23,6 +23,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -46,9 +49,34 @@ class ScreeningCallTest {
 
         Map<String, Map<String, Double>> scored = call.guard(GUARD, items(2), CATEGORIES, deadline());
 
-        assertThat(scored).containsOnlyKeys("i1", "i2");
+        assertThat(scored).containsOnlyKeys("i1");
         assertThat(scored.get("i1")).containsExactly(Map.entry(first, 0.9));
-        assertThat(scored.get("i2")).isEmpty();
+    }
+
+    @Test
+    void aGuardAnswerWithoutAnyUsableScoreIsAnInvalidResponse() throws AiCallFailedException {
+        for (String scores : List.of("{}", "{\"invented\":0.9}", "{\"" + CATEGORIES.getFirst() + "\":1.5}")) {
+            answer("{\"results\":[{\"id\":\"i1\",\"scores\":" + scores + "}]}");
+            assertInvalid(() -> call.guard(GUARD, items(1), CATEGORIES, deadline()));
+        }
+        answer("{\"results\":[]}");
+        assertInvalid(() -> call.guard(GUARD, items(1), CATEGORIES, deadline()));
+    }
+
+    @Test
+    void zeroScoresAreACleanVerdict() throws AiCallFailedException {
+        answer("{\"results\":[{\"id\":\"i1\",\"scores\":{\"" + CATEGORIES.getFirst() + "\":0}}]}");
+
+        assertThat(call.guard(GUARD, items(1), CATEGORIES, deadline())).containsEntry("i1", Map.of(CATEGORIES.getFirst(), 0.0));
+    }
+
+    @Test
+    void aModerationAnswerWithoutAnyScoreIsAnInvalidResponse() throws AiCallFailedException {
+        moderation("{\"violence\":2}", "{}");
+        assertInvalid(() -> call.moderate(MODERATION, List.of("a", "b"), deadline()));
+
+        moderation("{}", "{\"violence\":0.2}");
+        assertThat(call.moderate(MODERATION, List.of("a", "b"), deadline())).containsExactly(Map.of(), Map.of("violence", 0.2));
     }
 
     @Test
@@ -85,9 +113,10 @@ class ScreeningCallTest {
 
     @Test
     void aFullGuardChunkFitsTheAnswerBudget() throws AiCallFailedException {
-        answer("{\"results\":[]}");
+        answer("{\"results\":[{\"id\":\"i1\",\"scores\":{\"" + CATEGORIES.getFirst() + "\":0.1}}]}");
 
-        assertThat(call.guard(GUARD, items(ScreeningCall.maxItemsPerCall(ScreeningKind.GUARD_MODEL)), CATEGORIES, deadline())).isEmpty();
+        assertThat(call.guard(GUARD, items(ScreeningCall.maxItemsPerCall(ScreeningKind.GUARD_MODEL)), CATEGORIES, deadline()))
+            .containsOnlyKeys("i1");
     }
 
     @Test
@@ -99,6 +128,17 @@ class ScreeningCallTest {
 
         assertThatThrownBy(() -> call.moderate(MODERATION, inputs, deadline())).isInstanceOf(AiCallFailedException.class);
         verify(provider, never()).completion(any(), any());
+    }
+
+    private void moderation(String... scores) throws AiCallFailedException {
+        String results = Stream.of(scores).map(found -> "{\"categories\":{},\"category_scores\":" + found + "}")
+            .collect(Collectors.joining(","));
+        when(provider.completion(any(), any())).thenReturn(AiJson.parse("{\"results\":[" + results + "]}").orElseThrow());
+    }
+
+    private static void assertInvalid(ThrowingCallable screening) {
+        assertThatThrownBy(screening).isInstanceOfSatisfying(AiCallFailedException.class,
+            failed -> assertThat(failed.failure().kind()).isEqualTo(AiFailureKind.INVALID_RESPONSE));
     }
 
     private void answer(String content) throws AiCallFailedException {

@@ -9,7 +9,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 public interface TicketRepository {
@@ -23,25 +22,21 @@ public interface TicketRepository {
 
     TicketSearchPage search(TicketSearchFilter filter, TicketSortOption sort, int page, int limit);
 
-    TicketCounts count(TicketSearchFilter filter);
-
-    List<Ticket> findByPlayer(String playerUuid);
+    List<TicketSummary> findByPlayer(String playerUuid);
 
     List<ListedTicket> findMinecraftTickets(@Nullable TicketStatus status, @Nullable String type, int limit);
 
-    List<ListedTicket> findReports(@Nullable TicketStatus status, @Nullable String playerUuid, int limit);
+    List<ListedTicket> findReports(@Nullable TicketStatus status, @Nullable String playerUuid, @Nullable String type, int limit);
+
+    List<OpenReport> findOpenReportsWithoutAnalysis(OpenReport after, Instant createdBefore, int limit);
 
     List<Ticket> findRecentByCreator(String creatorUuid, int limit);
 
     List<Ticket> findPlayerTicketsWithReplay(String playerUuid, int limit);
 
-    List<Ticket> findAppealsByPunishmentId(String punishmentId);
-
     List<TicketSummary> findAppealSummariesByPunishmentId(String punishmentId);
 
     List<Ticket> findNewestCreatedSince(Instant since, int limit);
-
-    List<TicketSummary> findRecentActiveWithRepliesByIds(Collection<String> ids, int limit);
 
     List<TicketSummary> findRecentAssignedWithReplies(String assignee, int limit);
 
@@ -63,8 +58,17 @@ public interface TicketRepository {
 
     void replaceAssignees(String id, Collection<String> assignees, Instant now);
 
+    boolean addAssignee(String id, String assignee, Instant now);
+
+    boolean removeAssignee(String id, String assignee, Instant now);
+
+    void renameAssignees(Map<String, String> newNameByOldName);
+
+    void releaseAssignee(String assignee);
+
     void updateHeader(String id, int expectedVersion, TicketHeaderPatch patch);
 
+    long deleteDrafts(Instant updatedBefore, int batchSize);
 
     Map<String, TicketReply> firstReplies(Collection<String> ticketIds);
 

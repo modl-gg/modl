@@ -9,7 +9,6 @@ public record UpdateTicketRequest(
     @Nullable Boolean locked,
     @Nullable AddReplyRequest newReply,
     @Nullable AddNoteRequest newNote,
-    @Nullable List<String> tags,
     @Nullable Map<String, Object> data,
     @Nullable Boolean hidden,
     @Nullable List<String> assignedTo,

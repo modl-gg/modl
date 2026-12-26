@@ -1,11 +1,8 @@
 package gg.modl.backend.serverkey.service;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
+import gg.modl.backend.infrastructure.util.DigestUtils;
 import java.security.SecureRandom;
 import java.util.Base64;
-import java.util.HexFormat;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -29,12 +26,7 @@ public class ServerKeySecrets {
     }
 
     public static String hash(String secret) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(secret.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException missing) {
-            throw new IllegalStateException("SHA-256 is not available", missing);
-        }
+        return DigestUtils.sha256Hex(secret);
     }
 
     static String hint(String secret) {

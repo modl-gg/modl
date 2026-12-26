@@ -23,8 +23,6 @@ public interface PanelSessionRepository {
 
     boolean deleteByPublicId(String publicId);
 
-    int deleteByPublicIds(Collection<String> publicIds);
-
     int deleteByEmail(String email);
 
     int deleteByEmailExcept(String email, String keptPublicId);

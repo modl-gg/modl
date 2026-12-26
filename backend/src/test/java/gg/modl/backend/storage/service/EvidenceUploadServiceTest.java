@@ -20,11 +20,13 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PunishmentEvidenceService;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
-import gg.modl.backend.player.service.PunishmentQueryService.UploadedEvidenceItem;
+import gg.modl.backend.player.data.punishment.PunishmentOperationResult;
+import gg.modl.backend.player.data.punishment.PunishmentOperationStatus;
+import gg.modl.backend.player.data.punishment.UploadedEvidenceItem;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageLimitExceededException;
 import gg.modl.backend.storage.StorageLimitPolicy;
@@ -88,6 +90,7 @@ class EvidenceUploadServiceTest {
             tokenService,
             new EvidenceUploadAllowance(new BucketPool()),
             playerRepository,
+            new IssuerNameResolver(mock(StaffRepository.class)),
             instanceContext,
             new MediaValidationService(mock(StorageLimitPolicy.class)),
             punishmentEvidenceService,
@@ -117,7 +120,7 @@ class EvidenceUploadServiceTest {
 
         evidenceUploadService.submitEvidence(
             "token-1",
-            new SubmitEvidenceRequest(List.of(new EvidenceItemRequest(EVIDENCE_URL, "file.png", "image/png", 42L)))
+            new SubmitEvidenceRequest(List.of(new EvidenceItemRequest(EVIDENCE_URL, "file.png")))
         );
 
         verify(punishmentEvidenceService).addUploadedEvidence(eq(server), eq("PUN-1"), eq("Moderator"), any(), any());
@@ -133,7 +136,7 @@ class EvidenceUploadServiceTest {
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "ok", true, 1));
         when(tokenService.invalidateToken("token-1")).thenReturn(false);
         SubmitEvidenceRequest submission =
-            new SubmitEvidenceRequest(List.of(new EvidenceItemRequest(EVIDENCE_URL, "file.png", "image/png", 42L)));
+            new SubmitEvidenceRequest(List.of(new EvidenceItemRequest(EVIDENCE_URL, "file.png")));
 
         assertThrows(ConcurrentUpdateException.class, () -> evidenceUploadService.submitEvidence("token-1", submission));
     }
@@ -149,7 +152,7 @@ class EvidenceUploadServiceTest {
 
         evidenceUploadService.submitEvidence(
             "token-1",
-            new SubmitEvidenceRequest(List.of(new EvidenceItemRequest(absoluteUrl, "file.png", "image/png", 42L)))
+            new SubmitEvidenceRequest(List.of(new EvidenceItemRequest(absoluteUrl, "file.png")))
         );
 
         verify(punishmentEvidenceService).addUploadedEvidence(eq(server), eq("PUN-1"), eq("Moderator"), any(),
@@ -162,7 +165,7 @@ class EvidenceUploadServiceTest {
         when(storedObjectUrlResolver.keyOf(foreignUrl)).thenReturn(Optional.of("modl_instance/evidence/OTHER/file.png"));
 
         SubmitEvidenceRequest submission =
-            new SubmitEvidenceRequest(List.of(new EvidenceItemRequest(foreignUrl, "file.png", "image/png", 42L)));
+            new SubmitEvidenceRequest(List.of(new EvidenceItemRequest(foreignUrl, "file.png")));
 
         ValidationException refused = assertThrows(ValidationException.class,
             () -> evidenceUploadService.submitEvidence("token-1", submission));
@@ -227,7 +230,7 @@ class EvidenceUploadServiceTest {
     @Test
     void eachTokenHasItsOwnUploadAllowance() {
         when(tokenService.validateToken("token-2")).thenReturn(
-            new EvidenceUploadTokenService.UploadToken("token-2", "PUN-1", "player-1", "Moderator", Instant.now()));
+            new EvidenceUploadTokenService.UploadToken("token-2", "PUN-1", "player-1", "Moderator", null, Instant.now()));
         when(uploadOrchestrationService.presign(any())).thenReturn(presigned());
         EvidencePresignUploadRequest request = new EvidencePresignUploadRequest("file.png", "image/png", 42L);
         for (int i = 0; i < EvidenceUploadAllowance.UPLOADS_PER_TOKEN; i++) {
@@ -268,6 +271,6 @@ class EvidenceUploadServiceTest {
     }
 
     private static EvidenceUploadTokenService.UploadToken uploadToken() {
-        return new EvidenceUploadTokenService.UploadToken("token-1", "PUN-1", "player-1", "Moderator", Instant.now());
+        return new EvidenceUploadTokenService.UploadToken("token-1", "PUN-1", "player-1", "Moderator", null, Instant.now());
     }
 }

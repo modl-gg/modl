@@ -74,7 +74,7 @@ class AppealLifecycleContractTest {
 
             assertThat(harness.stored(APPEAL).getAppealWorkflowStatus()).isEqualTo(AppealWorkflowStatus.CLOSED);
             appeals(harness).createAppeal(server, appealRequest());
-            assertThat(harness.tickets().findAppealsByPunishmentId(PUNISHMENT)).hasSize(2);
+            assertThat(harness.tickets().findAppealSummariesByPunishmentId(PUNISHMENT)).hasSize(2);
         }
     }
 
@@ -171,7 +171,7 @@ class AppealLifecycleContractTest {
             assertThatThrownBy(() -> appeals(harness).createAppeal(server, appealRequest()))
                 .isInstanceOfSatisfying(ValidationException.class,
                     rejection -> assertThat(rejection.getMachineCode()).isEqualTo("PUNISHMENT_NOT_APPEALABLE"));
-            assertThat(harness.tickets().findAppealsByPunishmentId(PUNISHMENT)).isEmpty();
+            assertThat(harness.tickets().findAppealSummariesByPunishmentId(PUNISHMENT)).isEmpty();
         }
     }
 
@@ -230,7 +230,7 @@ class AppealLifecycleContractTest {
     }
 
     private static UpdateTicketRequest update(String status, boolean locked) {
-        return new UpdateTicketRequest(status, locked, null, null, null, null, null, null, "Mod");
+        return new UpdateTicketRequest(status, locked, null, null, null, null, null, "Mod");
     }
 
     private static CreateAppealRequest appealRequest() {

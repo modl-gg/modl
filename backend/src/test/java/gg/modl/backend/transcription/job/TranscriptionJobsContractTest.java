@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
+import gg.modl.backend.infrastructure.exception.TooManyRequestsException;
 import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.support.sql.DialectTarget;
@@ -28,6 +29,7 @@ import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import gg.modl.backend.voice.repository.JooqVoiceClipRepository;
 import java.net.URI;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -39,6 +41,13 @@ class TranscriptionJobsContractTest {
     private static final String TARGET = "00000000-0000-4000-8000-000000000001";
     private static final String REPORTER = "00000000-0000-4000-8000-000000000002";
     private static final String STAFF = "staff-1";
+    private static final List<VoiceClipSpeaker> ONE_TARGET_TRACK = List.of(
+        new VoiceClipSpeaker(0, TARGET, VoiceSpeakerRole.TARGET, 400),
+        new VoiceClipSpeaker(1, REPORTER, VoiceSpeakerRole.REPORTER, 400));
+    private static final List<VoiceClipSpeaker> TWO_TARGET_TRACKS = List.of(
+        new VoiceClipSpeaker(0, TARGET, VoiceSpeakerRole.TARGET, 400),
+        new VoiceClipSpeaker(1, REPORTER, VoiceSpeakerRole.REPORTER, 400),
+        new VoiceClipSpeaker(2, TARGET, VoiceSpeakerRole.TARGET, 400));
 
     @TempDir
     Path dataDirectory;
@@ -62,6 +71,22 @@ class TranscriptionJobsContractTest {
             });
             assertThat(fixture.jobs.findByClip("clip-c")).isEmpty();
             assertThat(fixture.service.queued()).isEqualTo(2);
+        }
+    }
+
+    @SqlContractTest
+    void bothTracksOfATargetAreQueuedAndCountAsOneClip(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture fixture = new Fixture(database);
+            fixture.complete("reported", TWO_TARGET_TRACKS);
+            fixture.complete("staff", TWO_TARGET_TRACKS);
+
+            assertThat(fixture.service.requestAutomatic(List.of("reported"), TranscriptionRequester.REPORT, REPORTER)).isEqualTo(1);
+            fixture.service.requestManual("staff", STAFF, false);
+
+            assertThat(fixture.jobs.findByClip("reported")).extracting(TranscriptionJob::trackIndex).containsExactlyInAnyOrder(0, 2);
+            assertThat(fixture.jobs.findByClip("staff")).extracting(TranscriptionJob::trackIndex).containsExactlyInAnyOrder(0, 2);
+            assertThat(fixture.jobs.countClipsRequestedAutomatically(REPORTER, NOW.minusSeconds(60))).isEqualTo(1);
         }
     }
 
@@ -187,7 +212,57 @@ class TranscriptionJobsContractTest {
             assertThat(database.unitOfWork().write(() -> fixture.jobs.claim(stale, NOW.plusSeconds(300), NOW))).isFalse();
             TranscriptionJob widened = fixture.jobs.findById("context").orElseThrow();
             assertThat(database.unitOfWork().write(() -> fixture.jobs.claim(widened, NOW.plusSeconds(300), NOW))).isTrue();
-            assertThat(database.unitOfWork().write(() -> fixture.jobs.adopt("context", STAFF, true, NOW))).isFalse();
+        }
+    }
+
+    @SqlContractTest
+    void allTracksWidensAContextTrackThatIsBeingTranscribedWithoutTouchingItsClaim(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture fixture = new Fixture(database);
+            fixture.complete("clip");
+            database.unitOfWork().write(() -> {
+                fixture.jobs.enqueue(TranscriptionJobs.queued("context", "clip", 1, TranscriptionLane.REPORT, TranscriptionRequester.REPORT,
+                    REPORTER, false, NOW));
+                fixture.transcripts.save(transcript(0, true));
+                fixture.jobs.claim(fixture.jobs.findById("context").orElseThrow(), NOW.plusSeconds(300), NOW);
+            });
+
+            fixture.service.requestManual("clip", STAFF, true);
+
+            assertThat(fixture.jobs.findById("context").orElseThrow()).satisfies(job -> {
+                assertThat(job.status()).isEqualTo(TranscriptionJobStatus.RUNNING);
+                assertThat(job.requestedBy()).isEqualTo(TranscriptionRequester.STAFF);
+                assertThat(job.requestedById()).isEqualTo(STAFF);
+                assertThat(job.fullTrack()).isTrue();
+                assertThat(job.attempts()).isEqualTo(1);
+                assertThat(job.leaseExpiresAt()).isEqualTo(NOW.plusSeconds(300));
+            });
+        }
+    }
+
+    @SqlContractTest
+    void aStaffMemberAtTheHourlyLimitWaitsUntilTheirOldestRequestLeavesTheHour(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture fixture = new Fixture(database);
+            fixture.complete("first");
+            fixture.service.requestManual("first", STAFF, false);
+            database.clock().advance(Duration.ofMinutes(30));
+            IntStream.range(1, TranscriptionUsageLimits.DEFAULTS.manualPerStaffPerHour()).mapToObj(index -> "clip-" + index)
+                .forEach(clipId -> {
+                    fixture.complete(clipId);
+                    fixture.service.requestManual(clipId, STAFF, false);
+                });
+            fixture.complete("over");
+            database.clock().advance(Duration.ofMinutes(29));
+
+            TooManyRequestsException refusal = assertThrows(TooManyRequestsException.class,
+                () -> fixture.service.requestManual("over", STAFF, false));
+
+            assertThat(refusal.getMachineCode()).isEqualTo(TranscriptionFailures.TRANSCRIPTION_STAFF_LIMIT);
+            assertThat(refusal.retryAfter()).contains(Duration.ofMinutes(1));
+            database.clock().advance(Duration.ofSeconds(61));
+            fixture.service.requestManual("over", STAFF, false);
+            assertThat(fixture.jobs.findByClip("over")).hasSize(1);
         }
     }
 
@@ -285,14 +360,16 @@ class TranscriptionJobsContractTest {
         }
 
         private void complete(String id) {
+            complete(id, ONE_TARGET_TRACK);
+        }
+
+        private void complete(String id, List<VoiceClipSpeaker> speakers) {
             MediaUploadClaim claim = new MediaUploadClaim(id, NOW.plusSeconds(120));
             database.unitOfWork().write(() -> {
                 clips.insert(JooqTranscriptionJobRepositoryContractTest.clip(id));
                 clips.claimUpload(claim, NOW);
                 clips.completeUpload(claim, new UploadedFile("modl_instance/voice/" + id + ".modlvoice", 900),
-                    new ValidatedVoiceClip("a".repeat(64), NOW.minusMillis(2_000), 2_000, 1, List.of(
-                        new VoiceClipSpeaker(0, TARGET, VoiceSpeakerRole.TARGET, 400),
-                        new VoiceClipSpeaker(1, REPORTER, VoiceSpeakerRole.REPORTER, 400)), null));
+                    new ValidatedVoiceClip("a".repeat(64), NOW.minusMillis(2_000), 2_000, 1, speakers, null));
             });
         }
     }

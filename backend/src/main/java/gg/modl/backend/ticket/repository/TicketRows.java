@@ -66,7 +66,6 @@ final class TicketRows {
         row.setAppealWorkflowStatus(
             TextLimits.requireIfPresent(TICKETS.APPEAL_WORKFLOW_STATUS, idOf(ticket.getAppealWorkflowStatus())));
         row.setAppealPunishmentId(appealPunishmentId(ticket.getData()));
-        row.setReplayUrl(ticket.getReplayUrl());
         row.setPublicAccessKey(TextLimits.require(TICKETS.PUBLIC_ACCESS_KEY, ticket.getPublicAccessKey()));
         row.setFormDataJson(json.writeIfPresent(ticket.getFormData()));
         row.setDataJson(json.writeIfPresent(ticket.getData()));
@@ -116,6 +115,7 @@ final class TicketRows {
     Map<Field<?>, Object> changes(TicketHeaderPatch patch) {
         Map<Field<?>, Object> changes = new LinkedHashMap<>();
         changes.put(TICKETS.UPDATED_AT, patch.updatedAt());
+        putIfPresent(changes, TICKETS.CREATED_AT, patch.createdAt());
         TicketStatus status = patch.status();
         if (status != null) {
             changes.put(TICKETS.STATUS, TextLimits.require(TICKETS.STATUS, status.getId()));
@@ -157,7 +157,6 @@ final class TicketRows {
             .hidden(row.getIsHidden())
             .emailAuthEnabled(row.getEmailAuthEnabled())
             .appealWorkflowStatus(workflowStatus(row.getAppealWorkflowStatus()))
-            .replayUrl(row.getReplayUrl())
             .publicAccessKey(row.getPublicAccessKey())
             .formData(json.read(row.getFormDataJson(), MAP))
             .data(json.read(row.getDataJson(), MAP))

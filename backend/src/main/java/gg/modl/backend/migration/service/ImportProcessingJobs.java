@@ -41,6 +41,10 @@ public class ImportProcessingJobs {
         shuttingDown = true;
     }
 
+    public boolean isShuttingDown() {
+        return shuttingDown;
+    }
+
     public boolean shouldContinue(String jobId) {
         return !shuttingDown && statusOf(jobId).filter(ImportState.PROCESSING::equals).isPresent();
     }

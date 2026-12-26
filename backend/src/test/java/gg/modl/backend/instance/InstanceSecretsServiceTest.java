@@ -23,7 +23,7 @@ class InstanceSecretsServiceTest {
 
             first.ensureInitialized();
 
-            InstanceSecrets stored = repository.findSetupCode().orElseThrow();
+            InstanceSecrets stored = repository.find().orElseThrow();
             assertThat(first.authCodeHashSecret()).isEqualTo(stored.getAuthCodeHashSecret());
             assertThat(first.storageSigningKey()).isEqualTo(stored.getStorageSigningKey());
             InstanceSecretsService restarted = new InstanceSecretsService(repository, database.unitOfWork(), new IdGenerator(), database.clock());

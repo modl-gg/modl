@@ -4,6 +4,7 @@ import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.service.PermissionService;
+import gg.modl.backend.settings.controller.ChangesNoSettings;
 import gg.modl.backend.theme.service.PublicThemeService;
 import gg.modl.backend.theme.service.ThemeBackgroundUploadService;
 import gg.modl.proto.modl.v1.PublicThemeBackgroundResponse;
@@ -40,6 +41,7 @@ public class PanelPublicThemeController {
     }
 
     @PostMapping("/background")
+    @ChangesNoSettings
     public PublicThemeBackgroundResponse uploadBackground(@RequestParam("image") MultipartFile file, HttpServletRequest request) {
         return PublicThemeBackgroundResponse.newBuilder()
             .setUrl(backgrounds.upload(RequestUtil.getRequestServer(request), file))

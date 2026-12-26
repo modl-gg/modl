@@ -6,6 +6,7 @@ import gg.modl.backend.ai.http.AiBaseUrlPolicy;
 import gg.modl.backend.ai.model.AiConnectionState.Readiness;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.util.TextValues;
 import java.net.URI;
 import java.util.Objects;
 import java.util.Optional;
@@ -74,9 +75,9 @@ public final class CapabilityEndpoints<P extends CapabilityProvider> {
 
     public CapabilityEndpoint<P> draft(P provider, Optional<? extends StoredEndpoint> stored, EndpointInput draft, boolean requireModel) {
         Optional<CapabilityEndpoint<P>> base = effective(provider, stored).endpoint();
-        String draftUrl = blankToNull(draft.baseUrl());
-        String draftKey = blankToNull(draft.apiKey());
-        String draftModel = blankToNull(draft.model());
+        String draftUrl = TextValues.blankToNull(draft.baseUrl());
+        String draftKey = TextValues.blankToNull(draft.apiKey());
+        String draftModel = TextValues.blankToNull(draft.model());
         URI baseUrl = draftUrl != null
             ? draftUrl(provider, draftUrl, base)
             : base.map(CapabilityEndpoint::baseUrl).or(provider::defaultBaseUrl)
@@ -96,8 +97,8 @@ public final class CapabilityEndpoints<P extends CapabilityProvider> {
     public EndpointValues saved(P provider, Optional<? extends StoredEndpoint> stored, EndpointInput input) {
         requireWritable(provider, input);
         StoredEndpoint saved = orNone(stored);
-        String givenUrl = blankToNull(input.baseUrl());
-        boolean newKey = blankToNull(input.apiKey()) != null;
+        String givenUrl = TextValues.blankToNull(input.baseUrl());
+        boolean newKey = TextValues.blankToNull(input.apiKey()) != null;
         String url = givenUrl != null ? providerUrl(provider, givenUrl).toString()
             : (newKey ? effective(provider, stored).endpoint().map(endpoint -> endpoint.baseUrl().toString()) : Optional.<String>empty())
                 .or(() -> Optional.ofNullable(saved.baseUrl()))
@@ -105,10 +106,10 @@ public final class CapabilityEndpoints<P extends CapabilityProvider> {
                 .orElse(null);
         String apiKey = input.apiKey() == null
             ? Objects.equals(saved.baseUrl(), url) ? saved.apiKey() : null
-            : blankToNull(validatedKey(input.apiKey().trim()));
+            : TextValues.blankToNull(validatedKey(input.apiKey().trim()));
         String model = input.model() == null || provider.presetModel().isPresent()
             ? saved.model()
-            : blankToNull(validatedModel(provider, input.model().trim()));
+            : TextValues.blankToNull(validatedModel(provider, input.model().trim()));
         return new EndpointValues(url, apiKey, model);
     }
 
@@ -218,10 +219,5 @@ public final class CapabilityEndpoints<P extends CapabilityProvider> {
 
     private ConflictException managedByConfig() {
         return new ConflictException("This setting is managed by the server configuration", capability.managedByConfigCode());
-    }
-
-    @Nullable
-    private static String blankToNull(@Nullable String value) {
-        return value == null || value.isBlank() ? null : value;
     }
 }

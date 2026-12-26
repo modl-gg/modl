@@ -68,6 +68,7 @@ public class HomepageSettingsService implements KnowledgebaseCategoryDeletionLis
         HomepageLayoutEdit validated = HomepageSettingsValues.validated(requested);
         @Nullable List<HomepageCardEdit> validCards = cards == null ? null : HomepageCardValues.validated(cards);
         return unitOfWork.write(() -> {
+            document.requireVersion(expectedVersion);
             boolean cardsChanged = validCards != null && cardService.replaceWith(validCards);
             SettingsWrite<HomepageLayout> written = document.changeExpecting(expectedVersion, stored -> validated.over(stored,
                 cardsChanged ? stored.cardsRevision() + 1 : stored.cardsRevision()));

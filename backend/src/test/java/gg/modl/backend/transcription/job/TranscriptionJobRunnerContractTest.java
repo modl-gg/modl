@@ -2,7 +2,7 @@ package gg.modl.backend.transcription.job;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -35,7 +35,8 @@ import gg.modl.backend.voice.data.ValidatedVoiceClip;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.repository.JooqVoiceClipRepository;
 import gg.modl.backend.voice.repository.VoiceArchiveSwap;
-import gg.modl.backend.voice.service.TrackRemap;
+import gg.modl.backend.voice.service.VoiceArchives.ReducedArchive;
+import gg.modl.backend.voice.service.VoiceArchives.RewrittenArchive;
 import gg.modl.backend.voice.service.VoiceArchives;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -43,6 +44,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.ApplicationEventPublisher;
 
@@ -98,7 +100,8 @@ class TranscriptionJobRunnerContractTest {
     @SqlContractTest
     void wordsHeardWhileTheClipIsRewrittenAreNeverStoredUnderAnotherSpeaker(DialectTarget target) throws IOException {
         byte[] archive = VoiceTestClips.twoBystanders();
-        VoiceArchives.RewrittenArchive purged = VoiceArchives.without(archive, VoiceTestClips.REPORTER).orElseThrow();
+        ReducedArchive reduced = VoiceArchives.without(archive, VoiceTestClips.REPORTER).orElseThrow();
+        RewrittenArchive purged = reduced.archive();
         List<VoiceClipSpeaker> speakers = VoiceArchives.speakersOf(VoiceArchives.scan(archive).manifest());
         OpusToWav decoder = new OpusToWav();
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory);
@@ -114,7 +117,7 @@ class TranscriptionJobRunnerContractTest {
             server.on("/v1/audio/transcriptions", exchange -> {
                 database.unitOfWork().write(() -> {
                     if (clips.swapArchive(swap)) {
-                        remapper.tracksRewritten("clip", TrackRemap.between(speakers, swap.speakers()));
+                        remapper.tracksRewritten("clip", reduced.remap());
                     }
                 });
                 LocalAiServer.respond(exchange, 200, ANSWER);
@@ -149,6 +152,111 @@ class TranscriptionJobRunnerContractTest {
         }
     }
 
+    @SqlContractTest
+    void aContextTrackWaitsUntilEveryTargetTrackIsTranscribed(DialectTarget target) throws IOException {
+        byte[] archive = VoiceTestClips.targetInMonoAndStereo();
+        OpusToWav decoder = new OpusToWav();
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory);
+             LocalAiServer server = LocalAiServer.start()) {
+            server.json("/v1/audio/transcriptions", 200, ANSWER);
+            JooqVoiceClipRepository clips = new JooqVoiceClipRepository(database.dsl(), database.dialect(), database.childRows());
+            JooqTranscriptionJobRepository jobs = new JooqTranscriptionJobRepository(database.dsl(), database.insertIfAbsent());
+            JooqVoiceTranscriptRepository transcripts = new JooqVoiceTranscriptRepository(database.dsl(), database.upserts(),
+                database.jsonColumns());
+            completeClip(database, clips, archive.length, VoiceArchives.speakersOf(VoiceArchives.scan(archive).manifest()));
+            ObjectStorage storage = mock(ObjectStorage.class);
+            when(storage.read(KEY)).thenAnswer(call -> new ByteArrayInputStream(archive));
+            TranscriptionJobRunner runner = runner(database, server, decoder, clips, jobs, transcripts, storage,
+                mock(ApplicationEventPublisher.class));
+            database.unitOfWork().write(() -> {
+                jobs.enqueue(automatic("mono", 0));
+                jobs.enqueue(automatic("stereo", 2));
+            });
+
+            runner.run(claimed(database, jobs, "mono"));
+
+            assertThat(jobs.findByClip("clip")).extracting(TranscriptionJob::trackIndex).containsExactlyInAnyOrder(0, 1, 2);
+            String context = jobs.findByClip("clip").stream().filter(job -> job.trackIndex() == 1).findFirst().orElseThrow().id();
+
+            runner.run(claimed(database, jobs, context));
+
+            assertThat(jobs.findById(context).orElseThrow()).satisfies(job -> {
+                assertThat(job.status()).isEqualTo(TranscriptionJobStatus.QUEUED);
+                assertThat(job.attempts()).isZero();
+                assertThat(job.errorCode()).isEqualTo(TranscriptionJobRunner.TARGET_PENDING);
+            });
+            assertThat(jobs.findById("stereo").orElseThrow().status()).isEqualTo(TranscriptionJobStatus.QUEUED);
+
+            runner.run(claimed(database, jobs, "stereo"));
+            database.clock().advance(TranscriptionJobRunner.RETRY_BACKOFF);
+            runner.run(claimed(database, jobs, context));
+
+            assertThat(jobs.findById(context).orElseThrow().status().settled()).isTrue();
+            assertThat(jobs.findByClip("clip")).hasSize(3);
+        } finally {
+            decoder.destroy();
+        }
+    }
+
+    @SqlContractTest
+    void aContextTrackWidenedWhileItIsTranscribedKeepsItsPartialTranscriptAndRunsAgainInFull(DialectTarget target) throws IOException {
+        byte[] archive = VoiceTestClips.twoSpeakers();
+        OpusToWav decoder = new OpusToWav();
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory);
+             LocalAiServer server = LocalAiServer.start()) {
+            JooqVoiceClipRepository clips = new JooqVoiceClipRepository(database.dsl(), database.dialect(), database.childRows());
+            JooqTranscriptionJobRepository jobs = new JooqTranscriptionJobRepository(database.dsl(), database.insertIfAbsent());
+            JooqVoiceTranscriptRepository transcripts = new JooqVoiceTranscriptRepository(database.dsl(), database.upserts(),
+                database.jsonColumns());
+            completeClip(database, clips, archive.length, VoiceArchives.speakersOf(VoiceArchives.scan(archive).manifest()));
+            AtomicReference<String> widened = new AtomicReference<>();
+            server.on("/v1/audio/transcriptions", exchange -> {
+                String jobId = widened.getAndSet(null);
+                if (jobId != null) {
+                    database.unitOfWork().write(() -> jobs.adopt(jobId, "staff-1", true, NOW));
+                }
+                LocalAiServer.respond(exchange, 200, ANSWER);
+            });
+            ObjectStorage storage = mock(ObjectStorage.class);
+            when(storage.read(KEY)).thenAnswer(call -> new ByteArrayInputStream(archive));
+            TranscriptionJobRunner runner = runner(database, server, decoder, clips, jobs, transcripts, storage,
+                mock(ApplicationEventPublisher.class));
+            database.unitOfWork().write(() -> jobs.enqueue(automatic("target", 0)));
+            runner.run(claimed(database, jobs, "target"));
+            String context = jobs.findByClip("clip").stream().filter(job -> job.trackIndex() == 1).findFirst().orElseThrow().id();
+            widened.set(context);
+
+            runner.run(claimed(database, jobs, context));
+
+            assertThat(transcripts.transcribedTracks(List.of("clip")).get("clip")).containsEntry(1, false);
+            assertThat(jobs.findById(context).orElseThrow()).satisfies(job -> {
+                assertThat(job.status()).isEqualTo(TranscriptionJobStatus.QUEUED);
+                assertThat(job.fullTrack()).isTrue();
+                assertThat(job.requestedBy()).isEqualTo(TranscriptionRequester.STAFF);
+                assertThat(job.requestedById()).isEqualTo("staff-1");
+                assertThat(job.attempts()).isZero();
+            });
+
+            runner.run(claimed(database, jobs, context));
+
+            assertThat(transcripts.transcribedTracks(List.of("clip")).get("clip")).containsEntry(1, true);
+            assertThat(jobs.findById(context).orElseThrow().status()).isEqualTo(TranscriptionJobStatus.DONE);
+        } finally {
+            decoder.destroy();
+        }
+    }
+
+    private static TranscriptionJob automatic(String id, int trackIndex) {
+        return TranscriptionJobs.queued(id, "clip", trackIndex, TranscriptionLane.REPORT, TranscriptionRequester.REPORT, null, false, NOW);
+    }
+
+    private static TranscriptionJob claimed(SqlTestDatabase database, JooqTranscriptionJobRepository jobs, String id) {
+        TranscriptionJob candidate = jobs.findById(id).orElseThrow();
+        Instant now = database.clock().instant();
+        assertThat(database.unitOfWork().write(() -> jobs.claim(candidate, now.plus(TranscriptionJobRunner.LEASE), now))).isTrue();
+        return jobs.findById(id).orElseThrow();
+    }
+
     private static TranscriptionJob claimed(SqlTestDatabase database, JooqTranscriptionJobRepository jobs) {
         TranscriptionJob candidate = jobs.findClaimable(TranscriptionLane.REPORT, NOW, 1).getFirst();
         assertThat(database.unitOfWork().write(() -> jobs.claim(candidate, NOW.plus(TranscriptionJobRunner.LEASE), NOW))).isTrue();
@@ -164,7 +272,7 @@ class TranscriptionJobRunnerContractTest {
             List.of("en"))));
         when(settings.settings()).thenReturn(TranscriptionSettings.EMPTY);
         TranscriptionUsage usage = mock(TranscriptionUsage.class);
-        when(usage.admit(any(), any(), anyList())).thenReturn(new UsageGuard.Admission(mock(UsageGuard.Admitted.class), null, false,
+        when(usage.admit(any(), any(), anyLong())).thenReturn(new UsageGuard.Admission(mock(UsageGuard.Admitted.class), null, false,
             null));
         TranscriptionHintSource hints = mock(TranscriptionHintSource.class);
         when(hints.hints(any(), any(), anyString())).thenReturn(List.of());

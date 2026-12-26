@@ -101,9 +101,7 @@ public final class RESTMappingV1 {
     private static final String HOMEPAGE_CARDS = "/homepage-cards";
     public static final String PUBLIC_HOMEPAGE_CARDS = PREFIX_PUBLIC + HOMEPAGE_CARDS;
     public static final String PUBLIC_HOMEPAGE = PREFIX_PUBLIC + "/homepage";
-    private static final String APPEALS = "/appeals";
-    public static final String PANEL_APPEALS = PREFIX_PANEL + APPEALS;
-    public static final String PUBLIC_APPEALS = PREFIX_PUBLIC + APPEALS;
+    public static final String PUBLIC_APPEALS = PREFIX_PUBLIC + "/appeals";
     private static final String LOGS = "/logs";
     public static final String PANEL_LOGS = PREFIX_PANEL + LOGS;
     private static final String MIGRATION = "/migration";

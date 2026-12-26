@@ -1,8 +1,8 @@
 package gg.modl.backend.auth.signin;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -12,7 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.auth.AuthService;
-import gg.modl.backend.support.ImmediateUnitOfWork;
+import gg.modl.backend.auth.data.AuthCodePurpose;
 import gg.modl.backend.auth.password.PasswordHasher;
 import gg.modl.backend.auth.password.PasswordVerification;
 import gg.modl.backend.auth.repository.StaffCredentialRepository;
@@ -23,13 +23,17 @@ import gg.modl.backend.auth.totp.SecondFactorVerifier;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.EnumSet;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class ReauthenticationTest {
     private static final Instant NOW = Instant.parse("2026-11-22T12:00:00Z");
@@ -87,13 +91,13 @@ class ReauthenticationTest {
         assertThatCode(() -> require(session(AuthMethod.EMAIL_CODE, Duration.ofMinutes(15)), SensitiveOperation.ADD_CREDENTIAL,
             CredentialProof.NONE)).doesNotThrowAnyException();
         verify(hasher, never()).matches(anyString(), anyString());
-        verify(authService, never()).verifyCode(any(), anyString(), anyString());
+        verify(authService, never()).verifyCode(any(), anyString(), any(), anyString());
     }
 
     @Test
     void anOldSessionWithoutPasswordOrAuthenticatorAddsACredentialOnlyWithACodeSentToItsAddress() {
         AuthSessionData old = session(AuthMethod.EMAIL_CODE, Duration.ofDays(3));
-        when(authService.verifyCode(server, EMAIL, "111111")).thenReturn(true);
+        when(authService.verifyCode(server, EMAIL, AuthCodePurpose.SIGN_IN_METHOD_CONFIRMATION, "111111")).thenReturn(true);
 
         assertCode(() -> require(old, SensitiveOperation.ADD_CREDENTIAL, CredentialProof.NONE), "REAUTHENTICATION_REQUIRED");
         assertCode(() -> require(old, SensitiveOperation.ADD_CREDENTIAL, new CredentialProof(null, "222222")), "SECOND_FACTOR_INVALID");
@@ -111,14 +115,14 @@ class ReauthenticationTest {
         }
         assertCode(() -> require(old, SensitiveOperation.ADD_CREDENTIAL, wrong), "TOO_MANY_ATTEMPTS");
 
-        verify(authService, times(5)).verifyCode(server, EMAIL, "222222");
+        verify(authService, times(5)).verifyCode(server, EMAIL, AuthCodePurpose.SIGN_IN_METHOD_CONFIRMATION, "222222");
     }
 
     @Test
     void codeChecksThatFailAtRuntimeDoNotSpendTheSecondFactorBudget() {
         AuthSessionData old = session(AuthMethod.EMAIL_CODE, Duration.ofDays(3));
         IllegalStateException outage = new IllegalStateException("database moving");
-        when(authService.verifyCode(server, EMAIL, "333333")).thenThrow(outage);
+        when(authService.verifyCode(server, EMAIL, AuthCodePurpose.SIGN_IN_METHOD_CONFIRMATION, "333333")).thenThrow(outage);
         when(verifier.verify(EMAIL, "444444")).thenThrow(outage);
         for (int attempt = 0; attempt < 6; attempt++) {
             assertThatThrownBy(() -> require(old, SensitiveOperation.ADD_CREDENTIAL, new CredentialProof(null, "333333")))
@@ -136,7 +140,7 @@ class ReauthenticationTest {
         assertThatCode(() -> require(session(AuthMethod.EMAIL_CODE, Duration.ofMinutes(15)), SensitiveOperation.REMOVE_CREDENTIAL,
             CredentialProof.NONE)).doesNotThrowAnyException();
 
-        when(authService.verifyCode(server, EMAIL, "111111")).thenReturn(true);
+        when(authService.verifyCode(server, EMAIL, AuthCodePurpose.SIGN_IN_METHOD_CONFIRMATION, "111111")).thenReturn(true);
         assertCode(() -> require(old, SensitiveOperation.REMOVE_CREDENTIAL, CredentialProof.NONE), "REAUTHENTICATION_REQUIRED");
         assertThatCode(() -> require(old, SensitiveOperation.REMOVE_CREDENTIAL, new CredentialProof(null, "111111")))
             .doesNotThrowAnyException();
@@ -191,7 +195,7 @@ class ReauthenticationTest {
     @Test
     void anEmailChangeOnAnAccountWithoutPasswordOrAuthenticatorNeedsACodeSentToTheCurrentAddressEvenWhenFresh() {
         AuthSessionData fresh = session(AuthMethod.PASSKEY, Duration.ZERO);
-        when(authService.verifyCode(server, EMAIL, "111111")).thenReturn(true);
+        when(authService.verifyCode(server, EMAIL, AuthCodePurpose.EMAIL_CHANGE_APPROVAL, "111111")).thenReturn(true);
 
         assertThat(reauthentication.emailChangeProof(EMAIL)).isEqualTo(EmailChangeProof.CURRENT_ADDRESS_CODE);
         assertCode(() -> reauthentication.requireForEmailChange(server, fresh, CredentialProof.NONE, SignInClient.unidentified()),
@@ -219,7 +223,23 @@ class ReauthenticationTest {
         assertThat(reauthentication.emailChangeProof(EMAIL)).isEqualTo(EmailChangeProof.AUTHENTICATOR);
         assertCode(() -> reauthentication.requireForEmailChange(server, fresh, new CredentialProof("right password", null),
             SignInClient.unidentified()), "REAUTHENTICATION_REQUIRED");
-        verify(authService, never()).verifyCode(any(), anyString(), anyString());
+        verify(authService, never()).verifyCode(any(), anyString(), any(), anyString());
+    }
+
+    @ParameterizedTest
+    @EnumSource(AuthMethod.class)
+    void onlyASignInThatProvesTheAccountIsFresh(AuthMethod method) {
+        AuthSessionData justOpened = session(method, Duration.ZERO);
+
+        if (method == AuthMethod.LOGIN_LINK) {
+            for (SensitiveOperation operation : EnumSet.of(SensitiveOperation.CHANGE_PASSWORD, SensitiveOperation.ADD_CREDENTIAL,
+                SensitiveOperation.REMOVE_CREDENTIAL)) {
+                assertCode(() -> require(justOpened, operation, CredentialProof.NONE), "REAUTHENTICATION_REQUIRED");
+            }
+        } else {
+            assertThatCode(() -> require(justOpened, SensitiveOperation.ADD_CREDENTIAL, CredentialProof.NONE)).doesNotThrowAnyException();
+            assertThatCode(() -> require(justOpened, SensitiveOperation.REMOVE_CREDENTIAL, CredentialProof.NONE)).doesNotThrowAnyException();
+        }
     }
 
     @Test
@@ -233,7 +253,7 @@ class ReauthenticationTest {
     }
 
     private static AuthSessionData session(AuthMethod method, Duration age) {
-        return new AuthSessionData("id", EMAIL, NOW.minus(age), NOW.plusSeconds(60), null, null, "digest", method, false);
+        return new AuthSessionData("id", EMAIL, NOW.minus(age), NOW.plusSeconds(60), method, false);
     }
 
     private static void assertCode(Runnable call, String code) {

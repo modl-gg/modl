@@ -8,9 +8,12 @@ import gg.modl.backend.staff.dto.request.AssignMinecraftPlayerRequest;
 import gg.modl.backend.staff.dto.request.InviteStaffRequest;
 import gg.modl.backend.staff.dto.response.InviteResultResponse;
 import gg.modl.backend.staff.dto.response.StaffResponse;
+import gg.modl.backend.staff.service.StaffDirectory;
+import gg.modl.proto.modl.v1.GrantableRole;
 import gg.modl.proto.modl.v1.InviteResultResponse.FailedInvite;
 import gg.modl.proto.modl.v1.InviteResultResponse.InviteLink;
 import gg.modl.proto.modl.v1.PanelStaffListResponse;
+import gg.modl.proto.modl.v1.StaffMemberAction;
 import gg.modl.proto.modl.v1.StaffMemberKind;
 import gg.modl.proto.modl.v1.StaffMutationResponse;
 import org.jspecify.annotations.Nullable;
@@ -35,9 +38,12 @@ final class PanelStaffProtoMapper {
         );
     }
 
-    static PanelStaffListResponse toStaffListResponse(List<StaffResponse> staff) {
+    static PanelStaffListResponse toStaffListResponse(StaffDirectory directory) {
         PanelStaffListResponse.Builder builder = PanelStaffListResponse.newBuilder();
-        staff.stream().map(PanelStaffProtoMapper::toStaffResponse).forEach(builder::addStaff);
+        directory.staff().stream().map(PanelStaffProtoMapper::toStaffResponse).forEach(builder::addStaff);
+        directory.grantableRoles().stream()
+            .map(role -> GrantableRole.newBuilder().setId(role.getId()).setName(role.getName()).build())
+            .forEach(builder::addGrantableRoles);
         return builder.build();
     }
 
@@ -51,6 +57,7 @@ final class PanelStaffProtoMapper {
         setOptionalString(builder::setAssignedMinecraftUuid, staff.assignedMinecraftUuid());
         setOptionalString(builder::setAssignedMinecraftUsername, staff.assignedMinecraftUsername());
         setOptionalEpochMillis(builder::setCreatedAt, staff.createdAt());
+        staff.allowedActions().stream().map(PanelStaffProtoMapper::toStaffMemberAction).forEach(builder::addAllowedActions);
         return builder.build();
     }
 
@@ -58,6 +65,16 @@ final class PanelStaffProtoMapper {
         return switch (kind) {
             case ACTIVE -> StaffMemberKind.STAFF_MEMBER_KIND_ACTIVE;
             case INVITATION -> StaffMemberKind.STAFF_MEMBER_KIND_INVITATION;
+        };
+    }
+
+    private static StaffMemberAction toStaffMemberAction(StaffResponse.Action action) {
+        return switch (action) {
+            case CHANGE_ROLE -> StaffMemberAction.STAFF_MEMBER_ACTION_CHANGE_ROLE;
+            case REMOVE -> StaffMemberAction.STAFF_MEMBER_ACTION_REMOVE;
+            case ASSIGN_MINECRAFT_PLAYER -> StaffMemberAction.STAFF_MEMBER_ACTION_ASSIGN_MINECRAFT_PLAYER;
+            case RESEND_INVITATION -> StaffMemberAction.STAFF_MEMBER_ACTION_RESEND_INVITATION;
+            case CANCEL_INVITATION -> StaffMemberAction.STAFF_MEMBER_ACTION_CANCEL_INVITATION;
         };
     }
 

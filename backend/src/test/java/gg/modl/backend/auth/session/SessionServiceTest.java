@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -19,6 +20,7 @@ import gg.modl.backend.auth.settings.SignInMethod;
 import gg.modl.backend.auth.settings.SignInSettings;
 import gg.modl.backend.auth.settings.SignInSettingsService;
 import gg.modl.backend.auth.signin.SecondFactorPolicy;
+import gg.modl.backend.database.DatabaseBusyException;
 import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.database.DatabaseUnavailableException.Reason;
 import gg.modl.backend.infrastructure.util.DigestUtils;
@@ -32,8 +34,12 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 
 class SessionServiceTest {
@@ -115,11 +121,13 @@ class SessionServiceTest {
     void anAddressThatDoesNotFitNeverFailsTheLogin() {
         when(idGenerator.generateToken()).thenReturn("key-1", "id-1", "key-2", "id-2");
 
-        IssuedSession zoned = sessionService.createSession(SERVER, EMAIL, AuthMethod.EMAIL_CODE, false, "fe80::1ff:fe23:4567:890a%enp0s31f6", null);
-        IssuedSession unusable = sessionService.createSession(SERVER, EMAIL, AuthMethod.EMAIL_CODE, false, "x".repeat(46), null);
+        sessionService.createSession(SERVER, EMAIL, AuthMethod.EMAIL_CODE, false, "fe80::1ff:fe23:4567:890a%enp0s31f6", null);
+        sessionService.createSession(SERVER, EMAIL, AuthMethod.EMAIL_CODE, false, "x".repeat(46), null);
 
-        assertEquals("fe80::1ff:fe23:4567:890a", zoned.session().getIpAddress());
-        assertNull(unusable.session().getIpAddress());
+        ArgumentCaptor<PanelSession> stored = ArgumentCaptor.forClass(PanelSession.class);
+        verify(sessionRepository, times(2)).insert(stored.capture());
+        assertEquals("fe80::1ff:fe23:4567:890a", stored.getAllValues().getFirst().ipAddress());
+        assertNull(stored.getAllValues().getLast().ipAddress());
     }
 
     @Test
@@ -148,19 +156,26 @@ class SessionServiceTest {
         assertEquals(NOW.plus(LIFETIME), sessionService.authenticate(SERVER, "session-id", "right-key").orElseThrow().getExpiresAt());
     }
 
-    @Test
-    void aDueSessionStaysSignedInAtItsCurrentExpiryWhileWritesArePausedForADatabaseMove() {
+    @ParameterizedTest
+    @MethodSource("failuresThatStillAllowReads")
+    void aDueSessionStaysSignedInAtItsCurrentExpiryWhileOnlyWritesFail(RuntimeException failure) {
         Instant expiresAt = NOW.plus(LIFETIME).minus(Duration.ofMinutes(11));
         when(sessionRepository.findByPublicId(PUBLIC_ID)).thenReturn(Optional.of(storedSession(expiresAt)));
-        when(sessionRepository.refresh(PUBLIC_ID, NOW.plus(LIFETIME))).thenThrow(new DatabaseUnavailableException(Reason.MOVING));
+        when(sessionRepository.refresh(PUBLIC_ID, NOW.plus(LIFETIME))).thenThrow(failure);
 
         assertEquals(expiresAt, sessionService.authenticate(SERVER, "session-id", "right-key").orElseThrow().getExpiresAt());
     }
 
-    @Test
-    void anotherUnavailableDatabaseStillFailsTheRefresh() {
+    private static Stream<RuntimeException> failuresThatStillAllowReads() {
+        return Stream.of(new DatabaseUnavailableException(Reason.DISK_FULL), new DatabaseUnavailableException(Reason.MOVING),
+            new DatabaseBusyException("busy", DatabaseBusyException.POOL_RETRY_AFTER));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Reason.class, names = {"SHUTTING_DOWN", "LOCK_LOST"})
+    void aLostDatabaseStillFailsTheRefresh(Reason reason) {
         when(sessionRepository.findByPublicId(PUBLIC_ID)).thenReturn(Optional.of(storedSession(NOW.plusSeconds(60))));
-        when(sessionRepository.refresh(any(), any())).thenThrow(new DatabaseUnavailableException(Reason.SHUTTING_DOWN));
+        when(sessionRepository.refresh(any(), any())).thenThrow(new DatabaseUnavailableException(reason));
 
         assertThrows(DatabaseUnavailableException.class, () -> sessionService.authenticate(SERVER, "session-id", "right-key"));
     }
@@ -191,11 +206,10 @@ class SessionServiceTest {
     }
 
     @Test
-    void sessionToStringRevealsNoIdentifiersOrDigest() {
-        String rendered = new AuthSessionData("session-id", EMAIL, NOW, NOW, null, null, "digest-value", AuthMethod.EMAIL_CODE, false).toString();
+    void sessionToStringRevealsNoIdentifier() {
+        String rendered = new AuthSessionData("session-id", EMAIL, NOW, NOW, AuthMethod.EMAIL_CODE, false).toString();
 
         assertFalse(rendered.contains("session-id"));
-        assertFalse(rendered.contains("digest-value"));
         assertTrue(rendered.contains(EMAIL));
     }
 

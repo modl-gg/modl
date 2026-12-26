@@ -1,101 +1,61 @@
 package gg.modl.backend.player.service;
 
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
-import gg.modl.backend.instance.InstanceContext;
-import gg.modl.backend.instance.InstanceProperties;
-import gg.modl.backend.instance.PublicUrls;
-import gg.modl.backend.storage.ObjectStorage;
-import gg.modl.backend.storage.service.StoredMediaLinks;
-import gg.modl.backend.player.data.PlayerNoteKind;
-import gg.modl.backend.support.TestServers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerDataKeys;
+import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.dto.response.LinkedAccountsResult;
-import gg.modl.backend.player.dto.response.PlayerLookupResult;
 import gg.modl.backend.player.dto.response.PlayerAccountView;
+import gg.modl.backend.player.dto.response.PlayerFetchResult;
+import gg.modl.backend.player.dto.response.PlayerLookupResult;
 import gg.modl.backend.player.dto.response.PlayerLookupView;
 import gg.modl.backend.player.dto.response.PlayerNoteView;
+import gg.modl.backend.player.dto.response.PlayerProfileResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.AddressSharers;
+import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.service.MojangApiService.MojangProfile;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.PunishmentType;
-import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
-import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketStatus;
-import gg.modl.backend.ticket.repository.TicketRepository;
-import java.time.Clock;
+import gg.modl.backend.ticket.repository.TicketSummary;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class PlayerLookupServiceTest {
     private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
-    private static final String PANEL = "https://panel.example.com";
-    private PlayerLookupService service;
-    private PlayerRepository playerRepository;
-    private TicketRepository ticketRepository;
-    private PlayerService playerService;
-    private AccountLinkingService accountLinkingService;
-    private PunishmentTypeService punishmentTypeService;
-    private PlayerStatusCalculator statusCalculator;
-    private IssuerNameResolver issuerNameResolver;
-    private Server server;
 
-    @BeforeEach
-    void setUp() {
-        playerRepository = mock(PlayerRepository.class);
-        playerService = mock(PlayerService.class);
-        accountLinkingService = mock(AccountLinkingService.class);
-        punishmentTypeService = mock(PunishmentTypeService.class);
-        issuerNameResolver = mock(IssuerNameResolver.class);
-        statusCalculator = new PlayerStatusCalculator(
-            punishmentTypeService, mock(OffenderThresholdSettingsService.class), Clock.fixed(NOW, ZoneOffset.UTC));
-        PublicUrls urls = new PublicUrls(new InstanceProperties(PANEL, null, null, null, null, null),
-            mock(InstanceContext.class), 8080);
-        ticketRepository = mock(TicketRepository.class);
-        service = new PlayerLookupService(
-            playerRepository,
-            ticketRepository,
-            punishmentTypeService,
-            mock(MojangApiService.class),
-            statusCalculator,
-            issuerNameResolver,
-            playerService,
-            accountLinkingService,
-            urls,
-            new MinecraftPunishmentViews(statusCalculator,
-                new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), urls), TestMuteChannelRules.enforcing(statusCalculator)),
-            Clock.fixed(NOW, ZoneOffset.UTC)
-        );
-        server = TestServers.server("Demo", "admin@example.com");
-    }
+    private final PlayerLookupFixture fixture = new PlayerLookupFixture();
+    private final PlayerLookupService service = fixture.service;
+    private final PlayerRepository playerRepository = fixture.playerRepository;
+    private final PunishmentTypeService punishmentTypeService = fixture.punishmentTypeService;
+    private final Server server = fixture.server;
 
     @Test
     void getPlayerByUuidLowercasesUuidBeforeQueryingPlayerRepository() {
@@ -129,7 +89,7 @@ class PlayerLookupServiceTest {
             .data(new HashMap<>())
             .build();
 
-        PlayerAccountView profile = service.toPlayerProfile(server, player, PunishmentTypeLookup.ofLiveTypes(Map.of()), 3, 2);
+        PlayerAccountView profile = service.toPlayerProfile(server, player, TestPunishmentTypes.lookupOf(List.of()), 3, 2);
 
         assertEquals(List.of("punishment-5", "punishment-4", "punishment-3"),
             profile.punishments().stream().map(PunishmentView::id).toList());
@@ -150,7 +110,7 @@ class PlayerLookupServiceTest {
                 new UsernameEntry("Current", Instant.ofEpochMilli(3_000L))))
             .punishments(List.of(punishment("punishment-1", 4_000L)))
             .build();
-        when(playerService.findBestByUsername(any(), any(), any(PlayerParts[].class))).thenReturn(Optional.of(player));
+        fixture.findsByName(player);
         when(punishmentTypeService.getPunishmentTypeName(server, 1)).thenReturn("Griefing (deleted)");
 
         PlayerLookupView data = ((PlayerLookupResult.Found) service.lookupPlayer(server, "Current", false)).data();
@@ -168,23 +128,15 @@ class PlayerLookupServiceTest {
             .usernames(List.of(new UsernameEntry("Current", Instant.ofEpochMilli(1_000L))))
             .punishments(List.of())
             .build();
-        Ticket report = Ticket.builder()
-            .id("CHAT-1")
-            .type(TicketCategory.CHAT)
-            .subject("Chat report")
-            .status(TicketStatus.OPEN)
-            .created(Instant.ofEpochMilli(3_000L))
-            .updatedAt(Instant.ofEpochMilli(4_000L))
-            .build();
-        Ticket support = Ticket.builder()
+        TicketSummary support = TicketSummary.builder()
             .id("SUPPORT-1")
             .type(TicketCategory.SUPPORT)
             .status(TicketStatus.CLOSED)
-            .created(Instant.ofEpochMilli(2_000L))
+            .createdAt(Instant.ofEpochMilli(2_000L))
             .updatedAt(Instant.ofEpochMilli(2_500L))
             .build();
-        when(playerService.findBestByUsername(any(), any(), any(PlayerParts[].class))).thenReturn(Optional.of(player));
-        when(ticketRepository.findByPlayer(uuid.toString())).thenReturn(List.of(report, support));
+        fixture.findsByName(player);
+        when(fixture.ticketRepository.findByPlayer(uuid.toString())).thenReturn(List.of(PlayerLookupFixture.chatReport(), support));
 
         PlayerLookupView data = ((PlayerLookupResult.Found) service.lookupPlayer(server, "Current", false)).data();
 
@@ -208,7 +160,7 @@ class PlayerLookupServiceTest {
                 PlayerDataKeys.LAST_LOGIN, recentLogin,
                 PlayerDataKeys.LAST_LOGOUT, NOW.minusSeconds(3_600))))
             .build();
-        when(playerService.findBestByUsername(any(), any(), any(PlayerParts[].class))).thenReturn(Optional.of(player));
+        fixture.findsByName(player);
 
         PlayerLookupView data = ((PlayerLookupResult.Found) service.lookupPlayer(server, "Current", false)).data();
 
@@ -226,13 +178,83 @@ class PlayerLookupServiceTest {
             .usernames(List.of(new UsernameEntry("Current", Instant.ofEpochMilli(1_000L))))
             .punishments(List.of(staffIssued))
             .build();
-        when(playerService.findBestByUsername(any(), any(), any(PlayerParts[].class))).thenReturn(Optional.of(player));
-        when(issuerNameResolver.resolveForPunishments(server, player.getPunishments()))
+        fixture.findsByName(player);
+        when(fixture.issuerNameResolver.resolveForPunishments(server, player.getPunishments()))
             .thenReturn(Map.of("staff-1", "Moderator"));
 
         PlayerLookupView data = ((PlayerLookupResult.Found) service.lookupPlayer(server, "Current", false)).data();
 
         assertEquals("Moderator", data.recentPunishments().getFirst().issuer());
+    }
+
+    @Test
+    void aRenamedPlayerIsLookedUpWithPunishmentsAndTicketsByTheNewName() {
+        renamedTo("NewName", PlayerLookupFixture.everyKindOfPlayer());
+
+        PlayerLookupResult.Found found = (PlayerLookupResult.Found) service.lookupPlayer(server, "NewName", true);
+
+        assertEquals("Player found", found.message());
+        assertEquals("Current", found.data().currentUsername());
+        assertEquals(4, found.data().punishmentStats().totalPunishments());
+        assertEquals(List.of("CHAT-1"), found.data().recentTickets().stream().map(PlayerLookupView.RecentTicket::id).toList());
+    }
+
+    @Test
+    void aRenamedPlayerIsFetchedWithPunishmentsAndNotesByTheNewName() {
+        renamedTo("NewName", PlayerLookupFixture.everyKindOfPlayer());
+
+        PlayerFetchResult.Found found = (PlayerFetchResult.Found) service.getPlayerByUsername(server, "NewName", true);
+
+        assertEquals("Player found", found.message());
+        assertEquals("player-id", found.player().id());
+        assertEquals(4, found.player().punishments().size());
+        assertEquals(List.of("note-1"), found.player().notes().stream().map(PlayerNoteView::id).toList());
+    }
+
+    @Test
+    void aRenamedPlayersProfileIsFoundByTheNewName() {
+        renamedTo("NewName", PlayerLookupFixture.everyKindOfPlayer());
+
+        PlayerProfileResult.Found found = (PlayerProfileResult.Found) service.lookupProfile(server, "NewName", true, null, null);
+
+        assertEquals("player-id", found.profile().id());
+        assertEquals(4, found.profile().punishments().size());
+        assertEquals(List.of("note-1"), found.profile().notes().stream().map(PlayerNoteView::id).toList());
+    }
+
+    @Test
+    void anUnknownUuidStillGivesTheBlankMojangView() {
+        String uuid = PlayerLookupFixture.PLAYER_UUID.toString();
+        when(fixture.mojang.lookupByUuid(uuid))
+            .thenReturn(Optional.of(new MojangProfile("Fresh", PlayerLookupFixture.PLAYER_UUID)));
+
+        PlayerLookupResult.Found looked = (PlayerLookupResult.Found) service.lookupPlayer(server, uuid, true);
+        PlayerFetchResult.Found fetched = (PlayerFetchResult.Found) service.getPlayerByMinecraftUuid(server, uuid, true);
+
+        assertEquals(PlayerLookupView.unknown(uuid, "Fresh"), looked.data());
+        assertEquals("Player found via Mojang", fetched.message());
+        assertInstanceOf(PlayerProfileResult.NotFound.class, service.lookupProfile(server, uuid, true, null, null));
+    }
+
+    @Test
+    void mojangIsNotAskedWhenItIsOffOrThePlayerIsStored() {
+        assertInstanceOf(PlayerLookupResult.NotFound.class, service.lookupPlayer(server, "Unknown", false));
+        assertInstanceOf(PlayerFetchResult.NotFound.class, service.getPlayerByUsername(server, "Unknown", false));
+        assertInstanceOf(PlayerProfileResult.NotFound.class, service.lookupProfile(server, "Unknown", false, null, null));
+
+        fixture.stores(PlayerLookupFixture.everyKindOfPlayer());
+        assertInstanceOf(PlayerLookupResult.Found.class, service.lookupPlayer(server, "Current", true));
+
+        verifyNoInteractions(fixture.mojang);
+    }
+
+    private void renamedTo(String newName, Player player) {
+        fixture.stores(player);
+        when(fixture.playerService.findBestByUsername(eq(newName), any(PlayerParts[].class))).thenReturn(Optional.empty());
+        when(playerRepository.findByMinecraftUuid(eq(PlayerLookupFixture.PLAYER_UUID.toString()), any(PlayerParts[].class)))
+            .thenReturn(Optional.of(player));
+        when(fixture.mojang.lookupByUsername(newName))
+            .thenReturn(Optional.of(new MojangProfile(newName, PlayerLookupFixture.PLAYER_UUID)));
     }
 
     @Test
@@ -243,7 +265,7 @@ class PlayerLookupServiceTest {
         Player second = Player.builder().id("second").minecraftUuid(UUID.randomUUID()).build();
         when(playerRepository.findByMinecraftUuid(uuid.toString(), PlayerParts.LINKS))
             .thenReturn(Optional.of(player));
-        when(accountLinkingService.linkableAddresses("self")).thenReturn(List.of("203.0.113.7"));
+        when(fixture.accountLinkingService.linkableAddresses("self")).thenReturn(List.of("203.0.113.7"));
         when(playerRepository.findRecentByIps(List.of("203.0.113.7"), "self", 20))
             .thenReturn(new AddressSharers(List.of(first, second), true));
         when(playerRepository.findByIds(List.of("second"), PlayerLookupFixture.PROFILE_PARTS)).thenReturn(List.of(second));
@@ -265,7 +287,7 @@ class PlayerLookupServiceTest {
             .data(new HashMap<>(Map.of(PlayerDataKeys.LINKED_ACCOUNTS, List.of(storedUuid.toString())))).build();
         Player stored = Player.builder().id("stored").minecraftUuid(storedUuid).build();
         when(playerRepository.findByMinecraftUuid(uuid.toString(), PlayerParts.LINKS)).thenReturn(Optional.of(player));
-        when(accountLinkingService.linkableAddresses("self")).thenReturn(List.of());
+        when(fixture.accountLinkingService.linkableAddresses("self")).thenReturn(List.of());
         when(playerRepository.findByMinecraftUuids(List.of(storedUuid.toString()))).thenReturn(List.of(stored));
         when(playerRepository.findByIds(List.of("stored"), PlayerLookupFixture.PROFILE_PARTS)).thenReturn(List.of(stored));
 

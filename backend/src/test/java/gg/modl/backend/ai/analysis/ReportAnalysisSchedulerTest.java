@@ -27,7 +27,7 @@ import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketMedia;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.JooqTicketMediaRepository;
-import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.service.TicketMediaDetached;
 import gg.modl.backend.voice.service.VoiceClipSettled;
 import java.nio.file.Path;
@@ -46,19 +46,19 @@ class ReportAnalysisSchedulerTest {
     private static final Duration PAST_THE_WAIT = AnalysisRound.VOICE_WAIT.plusMinutes(1);
 
     private final AITicketAnalysisService analysis = mock(AITicketAnalysisService.class);
+    private final ReportAnalysisAttempts attempts = new ReportAnalysisAttempts();
     private final InstanceContext instance = mock(InstanceContext.class);
 
     @TempDir
     Path dataDirectory;
 
     @SqlContractTest
-    void onlyOpenChatReportsWithVoiceAndNoAnalysisPastTheWaitAreAnalysedEachOnce(DialectTarget target) {
+    void everyOpenReportWithoutAnAnalysisPastTheWaitIsTriedAgain(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory.resolve(UUID.randomUUID().toString()))) {
             Fixture fixture = new Fixture(harness);
             fixture.report("CHAT-100001", TicketCategory.CHAT, TicketStatus.OPEN, null, NOW, true);
             fixture.report("CHAT-100002", TicketCategory.CHAT, TicketStatus.CLOSED, null, NOW, true);
             fixture.report("CHAT-100003", TicketCategory.CHAT, TicketStatus.OPEN, analysed(), NOW, true);
-            fixture.report("PLAYER-100004", TicketCategory.PLAYER, TicketStatus.OPEN, null, NOW, true);
             fixture.report("CHAT-100005", TicketCategory.CHAT, TicketStatus.OPEN, null, NOW, false);
             fixture.report("CHAT-100006", TicketCategory.CHAT, TicketStatus.OPEN, null, NOW.plus(Duration.ofMinutes(5)), true);
             ReportAnalysisScheduler scheduler = fixture.scheduler();
@@ -66,38 +66,79 @@ class ReportAnalysisSchedulerTest {
             harness.database().clock().advance(PAST_THE_WAIT);
             scheduler.sweep();
 
-            verify(analysis).analyzeTicketAsync(SERVER, "CHAT-100001");
-            verify(analysis, times(1)).analyzeTicketAsync(any(), anyString());
-
-            clearInvocations(analysis);
-            harness.database().clock().advance(Duration.ofMinutes(5));
-            scheduler.sweep();
-
-            verify(analysis).analyzeTicketAsync(SERVER, "CHAT-100006");
-            verify(analysis, never()).analyzeTicketAsync(SERVER, "CHAT-100001");
-            verify(analysis, times(1)).analyzeTicketAsync(any(), anyString());
+            verify(analysis).retryAsync(SERVER, "CHAT-100001");
+            verify(analysis).retryAsync(SERVER, "CHAT-100005");
+            verify(analysis, times(2)).retryAsync(any(), anyString());
         }
     }
 
     @SqlContractTest
-    void aPassPagesThroughMoreReportsThanOnePage(DialectTarget target) {
+    void aReportIsTriedUntilItIsSettledOrFailedThreeTimesOrIsTooOld(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory.resolve(UUID.randomUUID().toString()))) {
             Fixture fixture = new Fixture(harness);
-            int reports = ReportAnalysisScheduler.SWEEP_PAGE + 1;
-            IntStream.range(0, reports).forEach(index -> fixture.report("CHAT-" + (200_000 + index), TicketCategory.CHAT, TicketStatus.OPEN,
-                null, NOW, true));
+            for (String report : List.of("CHAT-100001", "CHAT-100002", "CHAT-100003")) {
+                fixture.report(report, TicketCategory.CHAT, TicketStatus.OPEN, null, NOW, false);
+            }
+            ReportAnalysisScheduler scheduler = fixture.scheduler();
+            harness.database().clock().advance(PAST_THE_WAIT);
+            attempts.record("CHAT-100001", AnalysisAttempt.SETTLED);
+
+            for (int pass = 0; pass < ReportAnalysisAttempts.MAX_FAILURES + 1; pass++) {
+                scheduler.sweep();
+                attempts.record("CHAT-100002", AnalysisAttempt.FAILED);
+                attempts.record("CHAT-100003", AnalysisAttempt.DEFERRED);
+            }
+
+            verify(analysis, never()).retryAsync(SERVER, "CHAT-100001");
+            verify(analysis, times(ReportAnalysisAttempts.MAX_FAILURES)).retryAsync(SERVER, "CHAT-100002");
+            verify(analysis, times(ReportAnalysisAttempts.MAX_FAILURES + 1)).retryAsync(SERVER, "CHAT-100003");
+
+            clearInvocations(analysis);
+            harness.database().clock().advance(ReportAnalysisScheduler.SWEEP_WINDOW);
+            scheduler.sweep();
+
+            verify(analysis, never()).retryAsync(any(), anyString());
+        }
+    }
+
+    @SqlContractTest
+    void aPassSkipsWholePagesOfSettledReportsAndStartsOnlyAFew(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory.resolve(UUID.randomUUID().toString()))) {
+            Fixture fixture = new Fixture(harness);
+            int settled = ReportAnalysisScheduler.SWEEP_PAGE + 1;
+            IntStream.range(0, settled + ReportAnalysisScheduler.MAX_RETRIES_PER_SWEEP + 1).forEach(index -> {
+                String report = "CHAT-" + (200_000 + index);
+                fixture.report(report, TicketCategory.CHAT, TicketStatus.OPEN, null, NOW, false);
+                if (index < settled) {
+                    attempts.record(report, AnalysisAttempt.SETTLED);
+                }
+            });
 
             harness.database().clock().advance(PAST_THE_WAIT);
             fixture.scheduler().sweep();
 
-            verify(analysis, times(reports)).analyzeTicketAsync(any(), anyString());
+            verify(analysis, times(ReportAnalysisScheduler.MAX_RETRIES_PER_SWEEP)).retryAsync(any(), anyString());
+        }
+    }
+
+    @SqlContractTest
+    void nothingStartsWhileAnalysisAcceptsNoWork(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory.resolve(UUID.randomUUID().toString()))) {
+            Fixture fixture = new Fixture(harness);
+            fixture.report("CHAT-100001", TicketCategory.CHAT, TicketStatus.OPEN, null, NOW, false);
+            when(analysis.acceptsWork(SERVER)).thenReturn(false);
+
+            harness.database().clock().advance(PAST_THE_WAIT);
+            fixture.scheduler().sweep();
+
+            verify(analysis, never()).retryAsync(any(), anyString());
         }
     }
 
     @Test
     void aVoiceClipThatSettlesOrIsDeletedFollowsUpItsReports() {
         ReportFollowUp followUp = mock(ReportFollowUp.class);
-        ReportAnalysisScheduler scheduler = new ReportAnalysisScheduler(analysis, followUp, instance, mock(TicketMediaRepository.class),
+        ReportAnalysisScheduler scheduler = new ReportAnalysisScheduler(analysis, followUp, instance, mock(TicketRepository.class), attempts,
             mock(ScheduledDatabaseJobs.class), new ImmediateUnitOfWork(), Clock.systemUTC());
 
         scheduler.clipSettled(new VoiceClipSettled("clip"));
@@ -110,7 +151,7 @@ class ReportAnalysisSchedulerTest {
     }
 
     private static AIAnalysisResult analysed() {
-        return AIAnalysisResult.builder().analysis("none").createdAt(NOW).rawResponse("{}").build();
+        return AIAnalysisResult.builder().analysis("none").createdAt(NOW).build();
     }
 
     private final class Fixture {
@@ -121,6 +162,7 @@ class ReportAnalysisSchedulerTest {
             this.harness = harness;
             this.media = new JooqTicketMediaRepository(harness.database().dsl(), harness.database().insertIfAbsent());
             when(instance.instance()).thenReturn(SERVER);
+            when(analysis.acceptsWork(SERVER)).thenReturn(true);
         }
 
         private void report(String id, TicketCategory category, TicketStatus status, AIAnalysisResult existing, Instant created,
@@ -138,7 +180,7 @@ class ReportAnalysisSchedulerTest {
         }
 
         private ReportAnalysisScheduler scheduler() {
-            return new ReportAnalysisScheduler(analysis, mock(ReportFollowUp.class), instance, media, mock(ScheduledDatabaseJobs.class),
+            return new ReportAnalysisScheduler(analysis, mock(ReportFollowUp.class), instance, harness.tickets(), attempts, mock(ScheduledDatabaseJobs.class),
                 harness.database().unitOfWork(), harness.database().clock());
         }
     }

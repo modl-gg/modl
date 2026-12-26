@@ -173,7 +173,10 @@ class HostedImportEndToEndTest {
         assertThat(outcome.imported(ImportSubject.ARTICLES)).isEqualTo(2);
         assertThat(outcome.issueCounts()).containsEntry(IssueCode.STAFF_NOT_RESTORED, 1L)
             .containsEntry(IssueCode.COMMAND_REDACTED, 1L)
-            .containsEntry(IssueCode.ARTICLE_ORPHANED, 1L);
+            .containsEntry(IssueCode.ARTICLE_ORPHANED, 1L)
+            .containsEntry(IssueCode.RECORD_REJECTED, skippedChat + 2L);
+        assertThat(outcome.skipped(ImportSubject.REPLAYS)).isEqualTo(1);
+        assertThat(outcome.skipped(ImportSubject.FILES)).isEqualTo(1);
         assertThat(outcome.tables().get(PLAYERS.getName())).hasSize(EndToEndArchive.PLAYERS);
         assertThat(outcome.tables().get(CHAT_LOGS.getName())).hasSize(EndToEndArchive.CHAT_LINES);
         assertThat(outcome.tables().get(STORAGE_FILES.getName())).hasSize(EndToEndArchive.OBJECTS);
@@ -366,6 +369,7 @@ class HostedImportEndToEndTest {
             try (InputStream stored = bean(ObjectStorage.class).read("modl_instance/" + EndToEndArchive.EVIDENCE)) {
                 assertThat(new String(stored.readAllBytes(), StandardCharsets.UTF_8)).isEqualTo(EndToEndArchive.EVIDENCE_CONTENT);
             }
+            assertThat(bean(ObjectStorage.class).exists("modl_instance/" + EndToEndArchive.DAMAGED_REPLAY)).isFalse();
             return new Outcome(tally.counts(), issueCounts, bean(UnitOfWork.class).read(this::importedTables),
                 server().getServerName(), killer.kills());
         }

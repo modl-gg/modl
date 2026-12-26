@@ -42,7 +42,7 @@ class SetupClaimContractTest {
             assertThat(stored.getAdminEmail()).isEqualTo(owners.getFirst());
             assertThat(stored.getPublicUrl()).isEqualTo(PANEL);
             assertThat(kit.server().getAdminEmail()).isEqualTo(owners.getFirst());
-            assertThat(kit.secretsRepository().findSetupCode().orElseThrow().getSetupCodeHash()).isNull();
+            assertThat(kit.secretsRepository().find().orElseThrow().getSetupCodeHash()).isNull();
             verify(wizard.file(), times(1)).delete();
         }
     }
@@ -58,7 +58,7 @@ class SetupClaimContractTest {
                 .isInstanceOf(ConflictException.class);
 
             assertThat(kit.instanceRepository().find().orElseThrow().getAdminEmail()).isEqualTo("first@example.com");
-            assertThat(kit.secretsRepository().findSetupCode().orElseThrow().getSetupCodeHash()).isNotNull();
+            assertThat(kit.secretsRepository().find().orElseThrow().getSetupCodeHash()).isNotNull();
             verify(wizard.file(), never()).delete();
         }
     }

@@ -145,9 +145,14 @@ public class ReleaseHttpClient {
 
     URI redirectTarget(URI from, @Nullable String location) throws IOException {
         if (location == null || location.isBlank()) {
-            throw new IOException("A redirect from " + from + " has no location");
+            throw new IOException("A redirect from " + origin(from) + " has no location");
         }
-        URI target = from.resolve(location.trim());
+        URI target;
+        try {
+            target = from.resolve(location.trim());
+        } catch (IllegalArgumentException malformed) {
+            throw new IOException("A redirect from " + origin(from) + " does not lead to a valid address");
+        }
         if (HTTPS.equals(from.getScheme()) && !HTTPS.equals(target.getScheme())) {
             throw new IOException("Refused a redirect from https to " + target.getScheme());
         }
@@ -159,7 +164,7 @@ public class ReleaseHttpClient {
         String host = host(uri);
         boolean allowed = configuredHosts.contains(host) || GITHUB.equals(host) || host.endsWith(GITHUB_CONTENT_SUFFIX);
         if (!allowed || !("http".equals(uri.getScheme()) || HTTPS.equals(uri.getScheme())) || uri.getRawUserInfo() != null) {
-            throw new IOException("Refused to contact " + uri.getScheme() + "://" + host);
+            throw new IOException("Refused to contact " + origin(uri));
         }
         if (!HTTPS.equals(uri.getScheme()) && !configuredHosts.contains(host)) {
             throw new IOException("Refused plain http to " + host);
@@ -225,6 +230,10 @@ public class ReleaseHttpClient {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    private static String origin(URI uri) {
+        return uri.getScheme() + "://" + host(uri);
     }
 
     private static String host(URI uri) {

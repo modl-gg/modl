@@ -24,7 +24,7 @@ import gg.modl.backend.update.check.CheckPolicy;
 import gg.modl.backend.update.check.OfferedRelease;
 import gg.modl.backend.update.check.ReleaseChecker;
 import gg.modl.backend.update.check.ReleaseEnvelopes;
-import gg.modl.backend.update.compat.CompatibilityOverview;
+import gg.modl.backend.update.compat.RefusedServers;
 import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.deployment.LauncherProtocol;
 import gg.modl.backend.update.install.InstallState;
@@ -108,7 +108,7 @@ class UpdateStatusServiceTest {
     private UpdateStatusService service(DeploymentProfile profile) {
         return new UpdateStatusService(mock(InstanceStateRepository.class), unitOfWork, mock(ReleaseChecker.class),
             mock(CheckPolicy.class), offered, installer, mock(UpdateFiles.class), mock(UpdateProperties.class), profile,
-            new UpdatePlanner(profile, BUILD, () -> 21), BUILD, instance(), mock(CompatibilityOverview.class),
+            new UpdatePlanner(profile, BUILD, () -> 21), BUILD, instance(), mock(RefusedServers.class),
             mock(PanelActionAuditor.class));
     }
 
@@ -159,6 +159,17 @@ class UpdateStatusServiceTest {
         }
     }
 
+    @Test
+    void aReleaseFoundThroughAMirrorLinksToItsPageOnGitHub() throws Exception {
+        UpdateProperties mirror = new UpdateProperties(null, null, null, "https://mirror.example/modl", null);
+        SignedRelease release = SignedRelease.verify(signer.envelope(TestReleases.manifest("3.0.1")), signer.keys());
+
+        UpdateStatus status = statusService(checkPolicy(null, true), true, mirror, Optional.of(release)).status();
+
+        assertThat(status.release()).isNotNull().extracting(UpdateStatus.OfferedUpdate::releaseUrl)
+            .isEqualTo("https://github.com/modl-gg/modl/releases/tag/v3.0.1");
+    }
+
     private static CheckPolicy checkPolicy(@Nullable Boolean configured, boolean keys) {
         ReleaseEnvelopes envelopes = mock(ReleaseEnvelopes.class);
         when(envelopes.hasKeys()).thenReturn(keys);
@@ -166,15 +177,20 @@ class UpdateStatusServiceTest {
     }
 
     private UpdateStatusService statusService(CheckPolicy policy, boolean storedChecks) {
+        return statusService(policy, storedChecks, UpdateProperties.defaults(), Optional.empty());
+    }
+
+    private UpdateStatusService statusService(CheckPolicy policy, boolean storedChecks, UpdateProperties properties,
+                                              Optional<SignedRelease> release) {
         InstanceStateRepository repository = mock(InstanceStateRepository.class);
         when(repository.find()).thenReturn(Optional.of(state(storedChecks, false)));
-        when(offered.newerThan(any(), any())).thenReturn(Optional.empty());
+        when(offered.newerThan(any(), any())).thenReturn(release);
         when(installer.state()).thenReturn(InstallState.IDLE);
         DeploymentProfile profile = new DeploymentProfile.Docker();
         return new UpdateStatusService(repository, new ImmediateUnitOfWork(), mock(ReleaseChecker.class), policy,
-            offered, installer, mock(UpdateFiles.class), UpdateProperties.defaults(), profile,
+            offered, installer, mock(UpdateFiles.class), properties, profile,
             new UpdatePlanner(profile, BUILD, () -> 21), BUILD, mock(InstanceContext.class),
-            mock(CompatibilityOverview.class), mock(PanelActionAuditor.class));
+            mock(RefusedServers.class), mock(PanelActionAuditor.class));
     }
 
     private UpdateStatusService settingsService(InstanceStateRepository repository, PanelActionAuditor auditor) {
@@ -182,7 +198,7 @@ class UpdateStatusServiceTest {
         return new UpdateStatusService(repository, new ImmediateUnitOfWork(), mock(ReleaseChecker.class), mock(CheckPolicy.class),
             offered, installer, mock(UpdateFiles.class), mock(UpdateProperties.class), profile,
             new UpdatePlanner(profile, BUILD, () -> 21), BUILD, mock(InstanceContext.class),
-            mock(CompatibilityOverview.class), auditor);
+            mock(RefusedServers.class), auditor);
     }
 
     private static InstanceState state(boolean checksEnabled, boolean includePrereleases) {

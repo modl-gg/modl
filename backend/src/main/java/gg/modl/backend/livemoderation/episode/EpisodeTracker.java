@@ -16,6 +16,7 @@ public class EpisodeTracker {
     static final int CAPACITY = 10_000;
     static final Duration DEBOUNCE = Duration.ofSeconds(20);
     static final int MAX_SIGNALS = 20;
+    static final Duration RETRY_AFTER_NO_ANSWER = Duration.ofSeconds(60);
 
     private final Map<String, PlayerEpisodes> players = RecentlyUsed.atMost(CAPACITY);
 
@@ -62,12 +63,20 @@ public class EpisodeTracker {
         return new DueEpisodes(opening, heldBack);
     }
 
-    public synchronized void finished(String playerId, Instant now, int severity) {
+    public synchronized void defer(EpisodeCandidate candidate, Instant now) {
+        PlayerEpisodes episodes = players.get(candidate.playerId());
+        if (episodes != null) {
+            episodes.putBack(candidate.signals(), now);
+        }
+    }
+
+    public synchronized void finished(String playerId, Instant now, int severity, boolean answered) {
         PlayerEpisodes episodes = players.get(playerId);
         if (episodes != null) {
             episodes.inFlight = false;
             episodes.lastEscalatedAt = now;
             episodes.lastSeverity = severity;
+            episodes.lastAnswered = answered;
         }
     }
 
@@ -103,6 +112,7 @@ public class EpisodeTracker {
         private boolean inFlight;
         private @Nullable Instant lastEscalatedAt;
         private int lastSeverity;
+        private boolean lastAnswered;
 
         private PlayerEpisodes(String playerId) {
             this.playerId = playerId;
@@ -137,8 +147,25 @@ public class EpisodeTracker {
             return candidate;
         }
 
+        private void putBack(List<LiveSignal> deferred, Instant now) {
+            List<LiveSignal> newer = pending;
+            pending = new ArrayList<>(deferred);
+            for (LiveSignal signal : newer) {
+                if (hasRoomFor(signal.alertKinds())) {
+                    pending.add(signal);
+                }
+            }
+            firstSignalAt = now;
+            inFlight = false;
+        }
+
+        private Duration pause(EpisodePacing pacing) {
+            boolean retriesSooner = !lastAnswered && pacing.cooldown().compareTo(RETRY_AFTER_NO_ANSWER) > 0;
+            return retriesSooner ? RETRY_AFTER_NO_ANSWER : pacing.cooldown();
+        }
+
         private boolean holdsBack(int severity, Set<LiveAlertKind> alertKinds, Instant at, EpisodePacing pacing) {
-            boolean coolsDown = lastEscalatedAt != null && lastEscalatedAt.plus(pacing.cooldown()).isAfter(at) && severity <= lastSeverity;
+            boolean coolsDown = lastEscalatedAt != null && lastEscalatedAt.plus(pause(pacing)).isAfter(at) && severity <= lastSeverity;
             return coolsDown && !pacing.owesAlert(playerId, alertKinds);
         }
     }

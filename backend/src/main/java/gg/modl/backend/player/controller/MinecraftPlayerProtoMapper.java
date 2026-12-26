@@ -11,7 +11,6 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptiona
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalString;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
-import com.google.protobuf.Struct;
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
@@ -29,7 +28,6 @@ import gg.modl.backend.player.dto.response.PlayerJoinResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
 import gg.modl.backend.player.dto.response.PlayerLookupView;
 import gg.modl.backend.player.dto.response.PlayerNoteView;
-import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
 import gg.modl.backend.player.dto.response.PunishmentStanding;
 import gg.modl.backend.player.dto.response.PunishmentView;
@@ -56,11 +54,7 @@ import gg.modl.proto.modl.v1.PunishmentListEntry;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import gg.modl.proto.modl.v1.ReportsResponse;
 import gg.modl.proto.modl.v1.SimpleResponse;
-import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import gg.modl.proto.modl.v1.UsernameEntry;
-import java.time.Instant;
-import java.util.List;
-import java.util.function.Consumer;
 
 public final class MinecraftPlayerProtoMapper {
     private MinecraftPlayerProtoMapper() {
@@ -74,19 +68,8 @@ public final class MinecraftPlayerProtoMapper {
         result.pendingStatWipes().stream()
             .map(MinecraftPlayerProtoMapper::toPendingStatWipe)
             .forEach(response::addPendingStatWipes);
-        Instant firstSeen = result.firstSeen();
-        if (firstSeen != null) {
-            response.setFirstSeenAt(firstSeen.toEpochMilli());
-        }
+        setOptionalEpochMillis(response::setFirstSeenAt, result.firstSeen());
         return response.build();
-    }
-
-    private static void addNotifications(List<PlayerNotificationView> notifications, Consumer<SyncPlayerNotification> typed,
-                                         Consumer<Struct> legacy) {
-        for (PlayerNotificationView notification : notifications) {
-            typed.accept(PlayerNotificationProto.of(notification));
-            legacy.accept(legacyStruct(notification.asMap()));
-        }
     }
 
     static PlayerJoinResponse toPlayerJoinResponse(PlayerJoinResult result) {
@@ -94,12 +77,11 @@ public final class MinecraftPlayerProtoMapper {
         result.activePunishments().stream()
             .map(SimplePunishmentProto::of)
             .forEach(response::addActivePunishments);
-        @SuppressWarnings("deprecation")
-        Consumer<Struct> legacyNotifications = response::addPendingNotifications;
-        addNotifications(result.pendingNotifications(), response::addPlayerNotifications, legacyNotifications);
-        if (result.sessionStartedAt() != null) {
-            response.setSessionStartedAt(result.sessionStartedAt().toEpochMilli());
-        }
+        result.pendingNotifications().stream()
+            .map(PlayerNotificationProto::of)
+            .forEach(response::addPlayerNotifications);
+        setOptionalEpochMillis(response::setSessionStartedAt, result.sessionStartedAt());
+        setOptionalEpochMillis(response::setFirstSeenAt, result.firstSeenAt());
         return response.build();
     }
 
@@ -359,6 +341,8 @@ public final class MinecraftPlayerProtoMapper {
         builder.setData(legacyStruct(punishment.releasedData()));
         builder.addAllChannels(MuteChannelProtos.of(punishment.standing().mute().channels()));
         setOptionalBoolean(builder::setVoiceMute, punishment.standing().mute().voiceChoice());
+        setOptionalString(builder::setEffectiveCategory,
+            PunishmentDataView.ofMap(punishment.data()).enforcementCategory().displayName());
 
         return builder.build();
     }

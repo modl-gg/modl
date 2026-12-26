@@ -27,7 +27,7 @@ import gg.modl.proto.modl.v1.VoiceClipResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.Resource;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -54,8 +54,8 @@ public class PanelVoiceClipController {
 
     @GetMapping("/file")
     @RequiresPanelPermission(rule = PanelAccessRule.PLAYER_VIEW_WITH_PERMISSION, value = PermissionService.VOICE_LISTEN)
-    public ResponseEntity<Resource> file(@PathVariable String clipId, @RequestParam(defaultValue = "false") boolean download,
-                                         HttpServletRequest request) {
+    public ResponseEntity<InputStreamResource> file(@PathVariable String clipId, @RequestParam(defaultValue = "false") boolean download,
+                                                    HttpServletRequest request) {
         return MediaFileResponses.serve(clips.file(RequestUtil.getRequestServer(request), RequestUtil.getSessionEmail(request),
             clipId, download ? MediaAccessKind.DOWNLOAD : MediaAccessKind.PLAY), VoiceClipService.FILE_NAME);
     }

@@ -36,7 +36,6 @@ public class AccountSecurityService {
             totp.isPresent() ? totpRepository.countRecoveryCodes(email) : 0,
             accountFactors.passkeyCount(email),
             settings.secondFactorRequired(),
-            verified,
             secondFactorPolicy.state(email, verified),
             EmailChangeProof.forFactors(totp.isPresent(), hasPassword));
     }

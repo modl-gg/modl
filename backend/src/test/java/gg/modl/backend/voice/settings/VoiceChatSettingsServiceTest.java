@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.AuditActors;
 import gg.modl.backend.log.service.PanelActionAuditor;
@@ -20,12 +21,17 @@ import gg.modl.backend.player.service.MuteRuleChangePublisher;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.SettingsFailures;
 import gg.modl.backend.settings.data.SettingsFieldGroup;
+import gg.modl.backend.settings.data.SettingsType;
+import gg.modl.backend.settings.service.SettingsDocumentService.RawSettingsState;
+import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import java.time.Instant;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,8 +50,9 @@ class VoiceChatSettingsServiceTest {
     private final MuteRuleChangePublisher muteRuleChanges = mock(MuteRuleChangePublisher.class);
     private final LiveVoiceActivity liveVoice = mock(LiveVoiceActivity.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    private final ScheduledDatabaseJobs jobs = mock(ScheduledDatabaseJobs.class);
     private final VoiceChatSettingsService service = new VoiceChatSettingsService(store, auditor, auditActors,
-        muteRuleChanges, liveVoice, events, new MutableClock(NOW));
+        muteRuleChanges, liveVoice, events, new MutableClock(NOW), jobs);
     private VoiceChatSettings stored = VoiceChatSettings.DEFAULTS;
 
     @BeforeEach
@@ -91,6 +98,44 @@ class VoiceChatSettingsServiceTest {
         verify(events).publishEvent(published.capture());
         assertThat(published.getValue().settings().getVoice().getProcessingActive()).isTrue();
         assertThat(published.getValue().settings().getVoice().getEvidenceEnabled()).isFalse();
+    }
+
+    @Test
+    void theSettingsAreLoadedOnceTheStartHasCommittedOnTheDatabaseLane() {
+        service.loadOnCommit();
+
+        verify(store, never()).versioned();
+        ArgumentCaptor<Runnable> load = ArgumentCaptor.forClass(Runnable.class);
+        verify(jobs).run(anyString(), load.capture());
+        load.getValue().run();
+        verify(store).versioned();
+    }
+
+    @Test
+    void aSettingAnOlderDocumentDoesNotNameReadsAsItsDefault() {
+        SettingsDocumentService documents = mock(SettingsDocumentService.class);
+        when(documents.getRawState(SettingsType.VOICE_CHAT.id()))
+            .thenReturn(new RawSettingsState(Map.of("evidenceEnabled", true), 1, NOW, true));
+
+        VoiceChatSettings read = new VoiceChatSettingsStore(documents, new ImmediateUnitOfWork()).versioned().data();
+
+        assertThat(read.evidenceEnabled()).isTrue();
+        assertThat(read.bufferEveryone()).isTrue();
+    }
+
+    @Test
+    void aPrivacyContactIsMeasuredInCharactersAndNeverCutInsideOne() {
+        String longest = "\uD83D\uDE00".repeat(VoiceChatSettings.PRIVACY_CONTACT_MAX_LENGTH);
+
+        VersionedSettings<VoiceChatSettings> saved = service.update(server, ACTOR, SettingsFieldGroup.DATA_FLOW, 0,
+            VoiceChatSettingsChange.builder().privacyContact(longest).build());
+        assertThat(saved.data().privacyContact()).isEqualTo(longest);
+
+        assertThatThrownBy(() -> service.update(server, ACTOR, SettingsFieldGroup.DATA_FLOW, 0,
+            VoiceChatSettingsChange.builder().privacyContact("a" + longest).build())).isInstanceOf(ValidationException.class);
+        VoiceChatSettings tooLong = VoiceChatSettingsChange.builder().privacyContact("a" + longest).build()
+            .appliedTo(VoiceChatSettings.DEFAULTS, null, 0);
+        assertThat(tooLong.normalized().privacyContact()).isEqualTo("a" + longest.substring(2));
     }
 
     @Test

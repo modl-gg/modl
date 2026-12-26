@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -16,6 +17,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.jooq.Tables;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.instance.setup.SetupCodeService;
@@ -70,6 +72,40 @@ class InstanceBootstrapperTest {
         order.verify(secretsService).ensureInitialized();
         order.verify(provisioningService).provision(any());
         order.verify(apiKeySettingsService).ensureInstanceKey(any());
+    }
+
+    @Test
+    void aNewInstanceReceivesItsContentInTheUnitThatCreatesIt() {
+        deleteInstanceRow();
+        doAnswer(call -> {
+            assertThat(UnitFrame.routesToWriter()).isTrue();
+            return null;
+        }).when(provisioningService).seedContent(any());
+
+        start(InstanceTestKit.unconfigured());
+
+        verify(provisioningService, atLeastOnce()).seedContent(
+            argThat(server -> InstanceProperties.DEFAULT_SERVER_NAME.equals(server.getServerName())));
+        assertThat(stored().getServerName()).isEqualTo(InstanceProperties.DEFAULT_SERVER_NAME);
+    }
+
+    @Test
+    void aFailureWhileSeedingTheContentLeavesNoInstance() {
+        deleteInstanceRow();
+        doThrow(new IllegalStateException("disk full")).when(provisioningService).seedContent(any());
+
+        assertThatThrownBy(() -> start(InstanceTestKit.unconfigured())).isInstanceOf(IllegalStateException.class);
+
+        assertThat(kit.instanceRepository().find()).isEmpty();
+        verify(provisioningService, never()).provision(any());
+    }
+
+    @Test
+    void anExistingInstanceNeverReceivesTheContentAgain() {
+        start(InstanceTestKit.unconfigured());
+
+        verify(provisioningService).provision(any());
+        verify(provisioningService, never()).seedContent(any());
     }
 
     @Test
@@ -163,6 +199,10 @@ class InstanceBootstrapperTest {
         start(withOwner(OWNER));
 
         verify(staffService, never()).offboardPreviousAdminEmail(any(), any());
+    }
+
+    private void deleteInstanceRow() {
+        kit.write(() -> kit.database().dsl().deleteFrom(Tables.INSTANCE).execute());
     }
 
     private Server stored() {

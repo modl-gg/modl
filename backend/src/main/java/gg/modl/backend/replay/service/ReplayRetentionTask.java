@@ -1,10 +1,10 @@
 package gg.modl.backend.replay.service;
 
-import gg.modl.backend.infrastructure.scheduling.KeysetDrainer;
 import gg.modl.backend.media.MediaKind;
-import gg.modl.backend.media.deletion.MediaDeletionService;
+import gg.modl.backend.media.retention.ExpiringMedia;
+import gg.modl.backend.media.retention.MediaCursor;
+import gg.modl.backend.media.retention.MediaRetentionSweep;
 import gg.modl.backend.replay.data.ReplayDocument;
-import gg.modl.backend.replay.repository.ReplayCursor;
 import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.retention.service.RetentionTask;
 import gg.modl.backend.server.data.Server;
@@ -13,7 +13,6 @@ import gg.modl.backend.settings.service.ReplayRetentionSettingsService;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -21,13 +20,9 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class ReplayRetentionTask implements RetentionTask {
-    static final int PAGE_SIZE = 200;
-    static final Duration ABANDONED_UPLOAD_AGE = Duration.ofDays(1);
-    private static final int UNTIL_EXHAUSTED = Integer.MAX_VALUE;
-
     private final ReplayRetentionSettingsService replayRetentionSettingsService;
     private final ReplayRepository replayRepository;
-    private final MediaDeletionService mediaDeletionService;
+    private final MediaRetentionSweep sweep;
 
     @Override
     public String subject() {
@@ -36,32 +31,34 @@ public class ReplayRetentionTask implements RetentionTask {
 
     @Override
     public long purge(Server server, Instant now) {
-        long abandoned = drain(server, now.minus(ABANDONED_UPLOAD_AGE), replayRepository::findAbandonedUploads);
+        ExpiringReplays replays = new ExpiringReplays(replayRepository);
+        long unusable = sweep.removeUnusable(server, replays, now);
         ReplayRetentionSettings settings = replayRetentionSettingsService.getReplayRetentionSettings(server);
         if (!settings.isEnabled()) {
-            return abandoned;
+            return unusable;
         }
-        Instant cutoff = now.minus(Duration.ofDays(settings.getDays()));
-        return abandoned
-            + drain(server, cutoff, replayRepository::findExpiredWithStorageKey)
-            + drain(server, cutoff, replayRepository::findExpiredWithMissingStorageKey);
+        return unusable + sweep.removeExpired(server, replays, now.minus(Duration.ofDays(settings.getDays())));
     }
 
-    private long drain(Server server, Instant cutoff, ExpiredReplayFinder finder) {
-        return KeysetDrainer.drain(UNTIL_EXHAUSTED, PAGE_SIZE,
-            (cursor, limit) -> finder.find(cutoff, cursor, limit),
-            ReplayRetentionTask::cursorAfter,
-            page -> mediaDeletionService.deleteUnheld(server, MediaKind.REPLAY,
-                page.stream().map(ReplayDocument::getId).filter(Objects::nonNull).toList()));
-    }
+    private record ExpiringReplays(ReplayRepository replays) implements ExpiringMedia<ReplayDocument> {
+        @Override
+        public MediaKind kind() {
+            return MediaKind.REPLAY;
+        }
 
-    private static ReplayCursor cursorAfter(List<ReplayDocument> page) {
-        ReplayDocument last = page.getLast();
-        return new ReplayCursor(last.getCreatedAt(), last.getId());
-    }
+        @Override
+        public List<ReplayDocument> unusable(Instant cutoff, @Nullable MediaCursor after, int limit) {
+            return replays.findUnusable(cutoff, after, limit);
+        }
 
-    @FunctionalInterface
-    private interface ExpiredReplayFinder {
-        List<ReplayDocument> find(Instant cutoff, @Nullable ReplayCursor after, int limit);
+        @Override
+        public List<ReplayDocument> completed(Instant cutoff, @Nullable MediaCursor after, int limit) {
+            return replays.findCompletedBefore(cutoff, after, limit);
+        }
+
+        @Override
+        public MediaCursor cursorOf(ReplayDocument replay) {
+            return new MediaCursor(replay.getCreatedAt(), replay.getId());
+        }
     }
 }

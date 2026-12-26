@@ -1,10 +1,12 @@
 package gg.modl.backend.update.launcher;
 
+import gg.modl.backend.infrastructure.util.FailureDescriptions;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.deployment.LauncherProtocol;
 import gg.modl.backend.update.install.VerifiedArtifacts;
 import gg.modl.update.ArtifactKind;
 import gg.modl.update.ArtifactMismatchException;
+import gg.modl.update.InstalledUpdateNotice;
 import gg.modl.update.ReleaseKeys;
 import gg.modl.update.ReleaseTrust;
 import gg.modl.update.ReleaseVersion;
@@ -13,6 +15,7 @@ import gg.modl.update.StartPlanner;
 import gg.modl.update.TransactionKind;
 import gg.modl.update.UnrecoverableUpdate;
 import gg.modl.update.UpdateFiles;
+import gg.modl.update.UpdatePhase;
 import gg.modl.update.UpdateState;
 import gg.modl.update.UpdateStateException;
 import gg.modl.update.UpdateTransaction;
@@ -84,12 +87,12 @@ public final class UpdateLauncher {
         } catch (UpdateStateException e) {
             return IN_PROCESS;
         }
-        String artifact = plan.artifact();
-        if (artifact == null) {
+        if (plan.usesBase()) {
             return IN_PROCESS;
         }
-        try (VerifiedCopy copy = VerifiedArtifacts.copy(files, artifact, ArtifactKind.SERVER, trust)) {
-            return runner.run(command.apply(copy.file()), null).code();
+        announceInstalledUpdate(plan);
+        try (PreparedStart start = prepared(plan)) {
+            return runner.run(command.apply(start.jar()), null).code();
         } catch (IOException e) {
             out.println("modl cannot run the command: " + unusable(plan.version(), e));
             return FAILURE;
@@ -108,11 +111,13 @@ public final class UpdateLauncher {
                     recordStranded(plan);
                     return FAILURE;
                 }
-                Optional<ChildExit> exit = launch(plan);
-                if (exit.isEmpty()) {
+                announceInstalledUpdate(plan);
+                Optional<PreparedStart> start = prepare(plan);
+                if (start.isEmpty()) {
                     continue;
                 }
-                Optional<Integer> finished = afterExit(plan, exit.get());
+                StartPlan started = start.get().plan();
+                Optional<Integer> finished = afterExit(started, launch(start.get()));
                 if (finished.isPresent()) {
                     return finished.get();
                 }
@@ -144,10 +149,6 @@ public final class UpdateLauncher {
         if (plan.deletePending()) {
             files.deletePending();
         }
-        UpdateTransaction write = plan.pendingToWrite();
-        if (write != null) {
-            files.replacePending(write);
-        }
         removeVersionsNotInUse(files.readState());
         return plan;
     }
@@ -159,20 +160,58 @@ public final class UpdateLauncher {
         }
     }
 
-    private Optional<ChildExit> launch(StartPlan plan) throws IOException, InterruptedException {
-        String artifact = plan.artifact();
-        if (artifact == null) {
-            return Optional.of(runner.run(command.apply(baseJar), deadlineFor(plan)));
+    private void announceInstalledUpdate(StartPlan plan) {
+        if (plan.target() == StartPlan.Target.COMMITTED) {
+            out.println(InstalledUpdateNotice.text(plan.version(), base, files.committedFile()));
         }
-        VerifiedCopy copy;
+    }
+
+    private Optional<PreparedStart> prepare(StartPlan plan) throws IOException {
         try {
-            copy = VerifiedArtifacts.copy(files, artifact, ArtifactKind.SERVER, trust);
+            return Optional.of(prepared(plan));
         } catch (ArtifactMismatchException | NoSuchFileException unusable) {
             rollBackUnusable(plan, unusable);
             return Optional.empty();
+        } catch (IOException unprepared) {
+            if (plan.target() != StartPlan.Target.PENDING) {
+                throw unprepared;
+            }
+            return Optional.of(currentVersionInstead(plan, unprepared));
         }
-        try (copy) {
-            return Optional.of(runner.run(command.apply(copy.file()), deadlineFor(plan)));
+    }
+
+    private PreparedStart prepared(StartPlan plan) throws IOException {
+        if (plan.usesBase()) {
+            return new PreparedStart(plan, baseJar, null);
+        }
+        VerifiedCopy copy = VerifiedArtifacts.copy(files, plan, ArtifactKind.SERVER, trust);
+        return new PreparedStart(plan, copy.file(), copy);
+    }
+
+    private PreparedStart currentVersionInstead(StartPlan plan, IOException problem) throws IOException {
+        String unprepared = "The update to modl " + plan.version() + " cannot be prepared (" + FailureDescriptions.describe(problem) + ").";
+        UpdateState state = files.readState();
+        UpdateTransaction pending = state.pending();
+        if (pending == null || pending.phase() != UpdatePhase.STAGED) {
+            throw new IOException(unprepared + " It is unfinished, so no other version may start; fix this and start modl again.", problem);
+        }
+        StartPlan current = StartPlanner.forCommand(base, TransactionKind.JAR, state);
+        out.println(unprepared + " Starting modl " + current.version() + "; modl tries the update again on the next start.");
+        try {
+            return prepared(current);
+        } catch (IOException unusable) {
+            throw new IOException(unusable(current.version(), unusable), unusable);
+        }
+    }
+
+    private ChildExit launch(PreparedStart start) throws IOException, InterruptedException {
+        try (start) {
+            StartPlan plan = start.plan();
+            UpdateTransaction attempt = plan.pendingToWrite();
+            if (attempt != null) {
+                files.replacePending(attempt);
+            }
+            return runner.run(command.apply(start.jar()), deadlineFor(plan));
         }
     }
 
@@ -230,13 +269,22 @@ public final class UpdateLauncher {
         if (plan.target() != StartPlan.Target.PENDING || pending == null || !pending.rollbackAllowed()) {
             throw new IOException(unusable(plan.version(), problem), problem);
         }
-        out.println("The downloaded modl " + plan.version() + " is unusable (" + problem.getMessage() + "); returning to modl "
+        out.println("The downloaded modl " + plan.version() + " is unusable (" + FailureDescriptions.describe(problem) + "); returning to modl "
             + pending.from());
         files.updatePending(pending.id(), UpdateTransaction::rollingBack);
     }
 
     private String unusable(ReleaseVersion version, IOException problem) {
-        return "modl " + version + " in " + files.root() + " is unusable (" + problem.getMessage() + "). Replace "
+        return "modl " + version + " in " + files.root() + " is unusable (" + FailureDescriptions.describe(problem) + "). Replace "
             + baseJar.getFileName() + " with modl " + version + " or newer.";
+    }
+
+    private record PreparedStart(StartPlan plan, Path jar, @Nullable VerifiedCopy copy) implements AutoCloseable {
+        @Override
+        public void close() {
+            if (copy != null) {
+                copy.close();
+            }
+        }
     }
 }

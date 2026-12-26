@@ -1,6 +1,5 @@
 package gg.modl.backend.storage.controller;
 
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.longValue;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
 
@@ -16,14 +15,14 @@ final class StorageProtoMapper {
     private StorageProtoMapper() {
     }
 
-    static MediaConfigResponse toMediaConfigResponse(Map<String, Object> supportedTypes,
-                                                     Map<String, Object> fileSizeLimits,
+    static MediaConfigResponse toMediaConfigResponse(Map<String, List<String>> supportedTypes,
+                                                     Map<String, Long> fileSizeLimits,
                                                      String publicBaseUrl) {
         MediaConfigResponse.Builder builder = MediaConfigResponse.newBuilder()
-            .setStorageConfigured(true)
-            .setPublicBaseUrl(stringValue(publicBaseUrl));
-        supportedTypes.forEach((key, value) -> builder.putSupportedTypes(key, toMediaSupportedTypes(value)));
-        fileSizeLimits.forEach((key, value) -> builder.putFileSizeLimits(key, longValue(value)));
+            .setPublicBaseUrl(stringValue(publicBaseUrl))
+            .putAllFileSizeLimits(fileSizeLimits);
+        supportedTypes.forEach((key, types) ->
+            builder.putSupportedTypes(key, MediaSupportedTypes.newBuilder().addAllTypes(types).build()));
         return builder.build();
     }
 
@@ -49,13 +48,5 @@ final class StorageProtoMapper {
             .setSize(model.size())
             .setContentType(stringValue(model.contentType()))
             .build();
-    }
-
-    private static MediaSupportedTypes toMediaSupportedTypes(Object value) {
-        MediaSupportedTypes.Builder builder = MediaSupportedTypes.newBuilder();
-        if (value instanceof List<?> types) {
-            types.forEach(type -> builder.addTypes(stringValue(type)));
-        }
-        return builder.build();
     }
 }

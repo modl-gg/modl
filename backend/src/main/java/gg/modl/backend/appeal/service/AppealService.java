@@ -7,6 +7,7 @@ import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.player.data.punishment.GeneratedNotes;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.repository.PunishmentPatch;
 import gg.modl.backend.player.repository.PunishmentRecord;
@@ -72,10 +73,6 @@ public class AppealService {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public List<TicketResponse> getAppealsByPunishment(Server server, String punishmentId) {
-        return ticketResponseAssembler.toTicketResponses(server, ticketRepository.findAppealsByPunishmentId(punishmentId));
-    }
-
     public Optional<Ticket> getAppealRaw(Server server, String appealId) {
         return ticketRepository.findById(appealId).filter(ticket -> ticket.getType() == TicketCategory.APPEAL);
     }
@@ -94,7 +91,7 @@ public class AppealService {
         TicketInputLimits.requireText("reason", request.reason());
         TicketInputLimits.requireText("evidence", request.evidence());
         TicketInputLimits.requireForm("additionalData", request.additionalData());
-        TicketInputLimits.requireForm("fieldLabels", request.fieldLabels());
+        TicketInputLimits.requireLabels("fieldLabels", request.fieldLabels());
         TicketInputLimits.requireAttachments(request.attachments());
     }
 
@@ -160,7 +157,7 @@ public class AppealService {
 
         Ticket saved = ticketInserter.insertNew(server, TicketCategory.APPEAL.getTicketPrefix(), appeal);
         punishmentMutationService.linkAppealToPunishment(server, playerUuid, punishmentId, saved.getId(),
-            punishmentNote("opened appeal (#" + saved.getId() + ")", SYSTEM_ISSUER, now));
+            punishmentNote(GeneratedNotes.appealOpened(saved.getId()), SYSTEM_ISSUER, now));
         openedAnnouncer.opened(server, saved);
         return saved;
     }

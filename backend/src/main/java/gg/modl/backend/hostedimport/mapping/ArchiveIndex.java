@@ -23,13 +23,11 @@ public record ArchiveIndex(
     SourcePlayerIndex sourcePlayers,
     PunishmentKeepers punishmentKeepers,
     Set<Integer> referencedOrdinals,
-    Map<Integer, Long> enforcedPunishmentsByOrdinal,
     List<String> ticketIds,
     Map<String, StorageFileRecord> storageFiles,
     ImportedKeyPlan keyPlan,
     RetentionFacts retention,
-    ImportTally analysisTally,
-    Instant analysedAt
+    ImportTally analysisTally
 ) {
     public Optional<ArchiveDocument> setting(String type) {
         return Optional.ofNullable(settingsByType.get(type));
@@ -59,7 +57,8 @@ public record ArchiveIndex(
         long chatBytes,
         long commandBytes,
         long auditBytes,
-        long replayBytes
+        long replayBytes,
+        long otherBytes
     ) {
     }
 }

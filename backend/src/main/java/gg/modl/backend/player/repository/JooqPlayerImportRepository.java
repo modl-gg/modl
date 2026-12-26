@@ -8,7 +8,6 @@ import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.DuplicateRowException;
 import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.GeneratedIdInsert;
-import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.InsertIfAbsent;
 import gg.modl.backend.database.JsonColumns;
 import gg.modl.backend.database.TextLimits;
@@ -35,6 +34,7 @@ public class JooqPlayerImportRepository implements PlayerImportRepository {
     private final UnitOfWork unitOfWork;
     private final JsonColumns json;
     private final PunishmentRepository punishmentRepository;
+    private final PlayerHeaders headers;
     private final PlayerWriter writer;
     private final ImportedPlayerRows importedRows;
 
@@ -44,6 +44,7 @@ public class JooqPlayerImportRepository implements PlayerImportRepository {
         this.unitOfWork = unitOfWork;
         this.json = json;
         this.punishmentRepository = punishmentRepository;
+        this.headers = new PlayerHeaders(dsl);
         this.writer = new PlayerWriter(insertIfAbsent, upserts, childRows);
         this.importedRows = new ImportedPlayerRows(dsl, upserts);
     }
@@ -92,11 +93,7 @@ public class JooqPlayerImportRepository implements PlayerImportRepository {
                 idsByUuid.put(uuid, id);
                 created++;
             } else {
-                importedRows.mergeHeader(id, PlayerRows.header(id, player, json, snapshot.createdAt()));
-                String imported = PlayerRows.currentUsername(player);
-                if (imported != null) {
-                    importedRows.nameUnknownPlayer(id, imported);
-                }
+                mergeExisting(id, player, snapshot.createdAt());
                 merged++;
             }
             PlayerRows.usernames(id, player.getUsernames(), snapshot.createdAt()).forEach(importedRows::mergeUsername);
@@ -120,6 +117,14 @@ public class JooqPlayerImportRepository implements PlayerImportRepository {
             }
         }
         return new SnapshotImportResult(idsByUuid, created, merged, renamed, inserted);
+    }
+
+    private void mergeExisting(String id, Player player, Instant createdAt) {
+        importedRows.mergeHeader(id, PlayerRows.header(id, player, json, createdAt));
+        String imported = PlayerRows.currentUsername(player);
+        if (imported != null) {
+            importedRows.nameUnknownPlayer(id, imported);
+        }
     }
 
     private static Punishment renamedCopy(Punishment source, String id) {
@@ -154,10 +159,7 @@ public class JooqPlayerImportRepository implements PlayerImportRepository {
                 idsByUuid.put(uuid, id);
                 created++;
             } else {
-                String imported = PlayerRows.currentUsername(player);
-                if (imported != null) {
-                    importedRows.nameUnknownPlayer(id, imported);
-                }
+                mergeExisting(id, player, now);
             }
             PlayerRows.usernames(id, player.getUsernames(), now).forEach(importedRows::mergeUsername);
             PlayerRows.addresses(id, player.getIpAddresses(), now).forEach(row -> importedRows.mergeAddress(row, retention));
@@ -214,15 +216,6 @@ public class JooqPlayerImportRepository implements PlayerImportRepository {
     }
 
     private Map<String, String> existingIds(List<Player> players) {
-        List<String> uuids = players.stream().map(player -> player.getMinecraftUuid().toString()).toList();
-        Map<String, String> ids = new HashMap<>();
-        for (List<String> chunk : InClauseChunks.<String>of(uuids)) {
-            dsl.select(PLAYERS.MINECRAFT_UUID, PLAYERS.ID)
-                .from(PLAYERS)
-                .where(PLAYERS.MINECRAFT_UUID.in(chunk))
-                .fetch()
-                .forEach(row -> ids.put(row.value1(), row.value2()));
-        }
-        return ids;
+        return headers.idsByUuid(players.stream().map(player -> player.getMinecraftUuid().toString()).toList());
     }
 }

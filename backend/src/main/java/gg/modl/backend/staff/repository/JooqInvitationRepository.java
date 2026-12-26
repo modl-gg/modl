@@ -15,6 +15,7 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -44,11 +45,6 @@ public class JooqInvitationRepository implements InvitationRepository {
             .orderBy(INVITATIONS.CREATED_AT, INVITATIONS.ID)
             .fetch()
             .map(JooqInvitationRepository::toInvitation);
-    }
-
-    @Override
-    public long countActive(Instant now) {
-        return dsl.fetchCount(INVITATIONS, isActive(now));
     }
 
     @Override
@@ -85,11 +81,13 @@ public class JooqInvitationRepository implements InvitationRepository {
     }
 
     @Override
-    public boolean rotateToken(String id, String expectedTokenHash, String tokenHash, Instant newExpiresAt, Instant updatedAt) {
+    public boolean rotateToken(String id, String expectedTokenHash, String tokenHash, Instant newExpiresAt, Instant updatedAt,
+                               @Nullable String invitedById) {
         return unitOfWork.write(() -> dsl.update(INVITATIONS)
             .set(INVITATIONS.TOKEN_HASH, TextLimits.require(INVITATIONS.TOKEN_HASH, tokenHash))
             .set(INVITATIONS.EXPIRES_AT, newExpiresAt)
             .set(INVITATIONS.UPDATED_AT, updatedAt)
+            .set(INVITATIONS.INVITED_BY_ID, TextLimits.requireIfPresent(INVITATIONS.INVITED_BY_ID, invitedById))
             .where(hasId(id).and(hasTokenHash(expectedTokenHash)))
             .execute() == 1);
     }
@@ -111,6 +109,7 @@ public class JooqInvitationRepository implements InvitationRepository {
         row.setId(TextLimits.require(INVITATIONS.ID, invitation.getId() != null ? invitation.getId() : EntityIds.next()));
         row.setEmail(TextLimits.require(INVITATIONS.EMAIL, EmailAddressUtil.requireNormalized(invitation.getEmail())));
         row.setRoleId(TextLimits.require(INVITATIONS.ROLE_ID, invitation.getRoleId()));
+        row.setInvitedById(TextLimits.requireIfPresent(INVITATIONS.INVITED_BY_ID, invitation.getInvitedById()));
         row.setTokenHash(TextLimits.require(INVITATIONS.TOKEN_HASH, invitation.getTokenHash()));
         row.setExpiresAt(invitation.getExpiresAt());
         row.setCreatedAt(invitation.getCreatedAt());
@@ -123,6 +122,7 @@ public class JooqInvitationRepository implements InvitationRepository {
             .id(row.getId())
             .email(row.getEmail())
             .roleId(row.getRoleId())
+            .invitedById(row.getInvitedById())
             .tokenHash(row.getTokenHash())
             .expiresAt(row.getExpiresAt())
             .createdAt(row.getCreatedAt())

@@ -34,6 +34,7 @@ class InvitationRepositoryContractTest {
         try (SqlTestDatabase database = start(target)) {
             InvitationRepository invitations = StaffPorts.on(database).invitations();
             Invitation stored = invitation(null, "helper@example.com", "hash", EXPIRES);
+            stored.setInvitedById("sender");
 
             invitations.insert(stored);
 
@@ -64,7 +65,7 @@ class InvitationRepositoryContractTest {
             invitations.insert(invitation("ends-now", "now@example.com", "hash-now", NOW));
 
             assertThat(invitations.findActive(NOW)).extracting(Invitation::getId).containsExactly("a", "b");
-            assertThat(invitations.countActive(NOW)).isEqualTo(2);
+            assertThat(invitations.findActive(EXPIRES)).isEmpty();
             assertThat(invitations.existsActiveByEmail("b@example.com", NOW)).isTrue();
             assertThat(invitations.existsActiveByEmail("B@EXAMPLE.COM", NOW)).isTrue();
             assertThat(invitations.existsActiveByEmail("now@example.com", NOW)).isFalse();
@@ -123,8 +124,8 @@ class InvitationRepositoryContractTest {
             invitations.insert(invitation("a", "a@example.com", "old", EXPIRES));
             Instant later = NOW.plusSeconds(10);
 
-            assertThat(invitations.rotateToken("a", "stale", "new", EXPIRES, later)).isFalse();
-            assertThat(invitations.rotateToken("a", "old", "new", EXPIRES.plusSeconds(60), later)).isTrue();
+            assertThat(invitations.rotateToken("a", "stale", "new", EXPIRES, later, "sender")).isFalse();
+            assertThat(invitations.rotateToken("a", "old", "new", EXPIRES.plusSeconds(60), later, "sender")).isTrue();
 
             assertThat(invitations.consumeActive("old", NOW)).isEmpty();
             assertThat(invitations.findById("a")).get().satisfies(found -> {
@@ -132,6 +133,7 @@ class InvitationRepositoryContractTest {
                 assertThat(found.getExpiresAt()).isEqualTo(EXPIRES.plusSeconds(60));
                 assertThat(found.getUpdatedAt()).isEqualTo(later);
                 assertThat(found.getCreatedAt()).isEqualTo(NOW);
+                assertThat(found.getInvitedById()).isEqualTo("sender");
             });
         }
     }
@@ -156,7 +158,7 @@ class InvitationRepositoryContractTest {
             assertThat(invitations.deleteById("i".repeat(37))).isFalse();
             assertThat(invitations.existsActiveByEmail("e".repeat(255), NOW)).isFalse();
             assertThat(invitations.consumeActive("h".repeat(256), NOW)).isEmpty();
-            assertThat(invitations.rotateToken("i".repeat(37), "old", "new", EXPIRES, NOW)).isFalse();
+            assertThat(invitations.rotateToken("i".repeat(37), "old", "new", EXPIRES, NOW, null)).isFalse();
         }
     }
 

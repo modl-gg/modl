@@ -7,6 +7,7 @@ import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
+import gg.modl.backend.infrastructure.util.TextValues;
 import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.BeginHostedImportUploadRequest;
 import gg.modl.proto.modl.v1.HostedImportActionRequest;
@@ -47,7 +48,7 @@ public class PanelHostedImportController {
     @PostMapping("/upload")
     public HostedImportState beginUpload(@RequestBody BeginHostedImportUploadRequest body, HttpServletRequest request) {
         Server server = RequestUtil.getRequestServer(request);
-        service.beginUpload(server, new ImportRequests.BeginUpload(body.getSizeBytes(), blankToNull(body.getFileName()),
+        service.beginUpload(server, new ImportRequests.BeginUpload(body.getSizeBytes(), TextValues.blankToNull(body.getFileName()),
             body.hasExpectedSha256() ? body.getExpectedSha256() : null));
         return state(request);
     }
@@ -130,10 +131,5 @@ public class PanelHostedImportController {
         } catch (NumberFormatException e) {
             throw new HostedImportException(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "Unknown page cursor");
         }
-    }
-
-    @Nullable
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
     }
 }

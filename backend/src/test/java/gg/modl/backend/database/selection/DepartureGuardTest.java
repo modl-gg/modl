@@ -148,6 +148,31 @@ class DepartureGuardTest {
     }
 
     @Test
+    void aConfiguredDatabaseFinishesTheMoveThatWaitedForItsRestart() throws IOException {
+        file.write(PanelDatabaseChoice.initial().copying(MYSQL.location(), TOKEN).movedTo(MYSQL));
+        mark(TOKEN);
+
+        guard(configuredSelection(), null).beforeMigration(flyway());
+
+        assertThat(database.dsl().fetchCount(DATABASE_DEPARTURE)).isZero();
+        assertThat(file.read()).isEmpty();
+        assertThat(file.path().resolveSibling(DatabaseChoiceFile.SUPERSEDED_FILE_NAME)).exists();
+    }
+
+    @Test
+    void aConfiguredDatabaseWithTheMarkOfAnotherMoveRefusesAndKeepsTheChoice() throws IOException {
+        file.write(PanelDatabaseChoice.initial().copying(MYSQL.location(), TOKEN).movedTo(MYSQL));
+        mark("other-move");
+
+        assertThatThrownBy(() -> guard(configuredSelection(), null).beforeMigration(flyway()))
+            .isInstanceOf(StartRefusedException.class)
+            .hasMessageContaining(DepartureGuard.REOPEN_SWITCH + "=other-move");
+
+        assertThat(file.read()).isPresent();
+        assertThat(database.dsl().fetchCount(DATABASE_DEPARTURE)).isEqualTo(1);
+    }
+
+    @Test
     void anUnmarkedDatabaseStartsAsBefore() {
         guard(selection(), null).beforeMigration(flyway());
 
@@ -160,7 +185,15 @@ class DepartureGuardTest {
     }
 
     private DatabaseSelection selection() {
-        return DatabaseSelection.resolve(SqlDatabaseProperties.builtIn(), dataDirectory,
+        return selection(SqlDatabaseProperties.builtIn());
+    }
+
+    private DatabaseSelection configuredSelection() {
+        return selection(new SqlDatabaseProperties("jdbc:mysql://db:3306/modl", "modl", "secret", null, null));
+    }
+
+    private DatabaseSelection selection(SqlDatabaseProperties configured) {
+        return DatabaseSelection.resolve(configured, dataDirectory,
             (target, token) -> PendingTargetCheck.Result.READY, ArrivalWait.atStart(AttemptProgress.NONE), new OperatorNotice());
     }
 

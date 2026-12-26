@@ -49,7 +49,6 @@ class ServerTimestampServiceTest {
 
         Instant timestamp = kit.server().getStaffPermissionsUpdatedAt();
         RealtimeOutboundEvent event = published(1).getFirst();
-        assertThat(event.serverId()).isEqualTo("instance");
         assertThat(event.topic()).isEqualTo(Topic.TOPIC_MINECRAFT_PERMISSIONS);
         assertThat(event.envelope().getEventId()).isEqualTo("instance::staffPermissionsUpdatedAt::" + timestamp);
         assertThat(event.envelope().getPayloadCase()).isEqualTo(RealtimeEnvelope.PayloadCase.PERMISSION_INVALIDATED);

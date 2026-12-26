@@ -72,7 +72,7 @@ class AutomatedJudgementDecisionsTest {
         harness.store(automated);
 
         harness.mutations.addModification(server, PLAYER_UUID, ID,
-            new AddModificationRequest("MANUAL_PARDON", "Moderator", "staff-1", null, "false positive", null),
+            new AddModificationRequest(PunishmentModificationType.MANUAL_PARDON, "Moderator", "staff-1", null, "false positive", null),
             PunishmentShortening.grantedBy(() -> permission -> true));
 
         assertThat(harness.published).containsExactly(decided(JudgementOutcome.PARDONED));
@@ -111,7 +111,7 @@ class AutomatedJudgementDecisionsTest {
         harness.store(automated());
 
         harness.mutations.addModification(server, PLAYER_UUID, ID,
-            new AddModificationRequest("MANUAL_DURATION_CHANGE", "Moderator", "staff-1", 1_000L, "shorter", null),
+            new AddModificationRequest(PunishmentModificationType.MANUAL_DURATION_CHANGE, "Moderator", "staff-1", 1_000L, "shorter", null),
             PunishmentShortening.grantedBy(() -> permission -> true));
 
         assertThat(harness.published).isEmpty();

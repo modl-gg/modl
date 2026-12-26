@@ -10,6 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ReplayRetentionSettings {
+    public static final RetentionPeriod PERIOD = new RetentionPeriod(1, 365);
+
     private boolean enabled;
     private int days;
 

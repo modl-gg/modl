@@ -2,12 +2,11 @@ package gg.modl.backend.homepage.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.addAll;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.nullToEmpty;
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
 
 import gg.modl.backend.homepage.data.HomepageCard;
 import gg.modl.backend.homepage.service.HomepageCardService;
-import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
+import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticleSummary;
 import gg.modl.proto.modl.v1.HomepageCardResponse;
 import gg.modl.proto.modl.v1.PublicHomepageCardsResponse;
 import java.util.List;
@@ -29,19 +28,9 @@ public class HomepageProtoMapper {
             .setTitle(nullToEmpty(card.getTitle()))
             .setDescription(nullToEmpty(card.getDescription()))
             .setIcon(nullToEmpty(card.getIcon()))
-            .setIconColor(nullToEmpty(card.getIconColor()))
             .setActionType(nullToEmpty(card.getActionType()))
             .setActionUrl(nullToEmpty(card.getActionUrl()))
-            .setCategoryId(nullToEmpty(card.getCategoryId()))
-            .setBackgroundColor(nullToEmpty(card.getBackgroundColor()))
-            .setOrdinal(card.getOrdinal())
-            .setIsEnabled(card.isEnabled());
-        if (card.getCreatedAt() != null) {
-            builder.setCreatedAt(toTimestamp(card.getCreatedAt()));
-        }
-        if (card.getUpdatedAt() != null) {
-            builder.setUpdatedAt(toTimestamp(card.getUpdatedAt()));
-        }
+            .setOrdinal(card.getOrdinal());
         KnowledgebaseCategory category = enriched.category();
         if (category != null) {
             HomepageCardResponse.EmbeddedCategory.Builder embedded =
@@ -56,12 +45,12 @@ public class HomepageProtoMapper {
         return builder.build();
     }
 
-    private HomepageCardResponse.ArticleStub toArticleStub(KnowledgebaseArticle article) {
+    private HomepageCardResponse.ArticleStub toArticleStub(KnowledgebaseArticleSummary article) {
         return HomepageCardResponse.ArticleStub.newBuilder()
-            .setId(nullToEmpty(article.getId()))
-            .setTitle(nullToEmpty(article.getTitle()))
-            .setSlug(nullToEmpty(article.getSlug()))
-            .setOrdinal(article.getOrdinal())
+            .setId(article.id())
+            .setTitle(article.title())
+            .setSlug(article.slug())
+            .setOrdinal(article.ordinal())
             .build();
     }
 }

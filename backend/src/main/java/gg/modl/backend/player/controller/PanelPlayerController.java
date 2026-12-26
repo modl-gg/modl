@@ -1,15 +1,14 @@
 package gg.modl.backend.player.controller;
 
-import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.dto.request.AddModificationRequest;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.dto.request.ReportReplyRequest;
 import gg.modl.backend.player.dto.response.LinkedAccountResponse;
 import gg.modl.backend.player.dto.response.PunishmentPreviewView;
-import gg.modl.backend.player.dto.response.PunishmentResponse;
 import gg.modl.backend.player.service.AccountLinkingService;
 import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.dto.response.LinkedBanView;
+import gg.modl.backend.player.service.PlayerService;
 import gg.modl.backend.player.service.PunishmentEvidenceService;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
@@ -23,7 +22,6 @@ import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.server.data.Server;
-import gg.modl.proto.modl.v1.ActivePunishmentsResponse;
 import gg.modl.proto.modl.v1.ConfirmAutomatedPunishmentRequest;
 import gg.modl.proto.modl.v1.CreatePlayerNoteRequest;
 import gg.modl.proto.modl.v1.ModifyPunishmentTicketsRequest;
@@ -75,12 +73,10 @@ public class PanelPlayerController {
 
     @GetMapping
     public ResponseEntity<PlayerSearchResultsResponse> searchPlayers(
-        @RequestParam @Size(min = 2) String search,
-        HttpServletRequest request
+        @RequestParam @Size(min = 2) String search
     ) {
-        Server server = RequestUtil.getRequestServer(request);
         return ResponseEntity.ok(PanelPlayerProtoMapper.toPlayerSearchResults(
-            playerService.searchPlayers(server, search)));
+            playerService.searchPlayers(search)));
     }
 
     @GetMapping("/{uuid}")
@@ -119,9 +115,7 @@ public class PanelPlayerController {
         CreatePunishmentRequest punishment = PanelPlayerProtoMapper.fromCreatePunishment(createRequest);
         PunishmentIssuer issuer = issuerNameResolver.panelIssuer(server, email);
         ReportReplyRequest reportReply = PanelPlayerProtoMapper.reportReplyOf(createRequest, issuer);
-        punishmentLifecycleService.validatePunishmentPermission(
-            server, email, punishment.typeOrdinal(), punishment.attachedTicketIds(), reportReply);
-        punishmentLifecycleService.createPanelPunishment(server, uuid, issuer, punishment, reportReply);
+        punishmentLifecycleService.createPanelPunishment(server, uuid, email, issuer, punishment, reportReply);
         return ResponseEntity.ok(SUCCESS);
     }
 
@@ -159,20 +153,6 @@ public class PanelPlayerController {
         punishmentMutationService.confirmAutomated(server, uuid, punishmentId, sessionIssuer(server, request),
             confirmRequest.hasReason() ? confirmRequest.getReason() : null);
         return ResponseEntity.ok(SUCCESS);
-    }
-
-    @GetMapping("/{uuid}/punishments/active")
-    public ResponseEntity<ActivePunishmentsResponse> getActivePunishments(
-        @PathVariable UUID uuid,
-        HttpServletRequest request
-    ) {
-        Server server = RequestUtil.getRequestServer(request);
-        List<PunishmentResponse> punishments = punishmentQueryService.getActivePunishments(
-            server,
-            uuid
-        );
-
-        return ResponseEntity.ok(PanelPlayerProtoMapper.toActivePunishments(punishments));
     }
 
     @GetMapping("/{uuid}/punishments/preview")
@@ -313,8 +293,7 @@ public class PanelPlayerController {
 
         return ResponseEntity.ok(PanelPlayerProtoMapper.toFindAndLinkResult(
             result.success(),
-            result.message(),
-            result.linkedAccountsFound()
+            result.message()
         ));
     }
 

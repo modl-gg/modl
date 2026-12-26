@@ -13,6 +13,7 @@ public final class StorageKeyUtils {
     private static final Pattern DISALLOWED_CHARACTERS = Pattern.compile("[^a-zA-Z0-9._-]");
     private static final Pattern LEADING_DOTS = Pattern.compile("^\\.+");
     private static final int MAX_SEGMENT_LENGTH = 128;
+    private static final int MAX_EXTENSION_LENGTH = 16;
     private static final String UNCATEGORIZED = "other";
 
     private StorageKeyUtils() {
@@ -98,7 +99,18 @@ public final class StorageKeyUtils {
             basename = basename.substring(slashIndex + 1);
         }
 
-        return sanitizeAllowed(basename, "upload.bin");
+        String sanitized = allowedCharacters(basename);
+        if (sanitized.isBlank()) {
+            return "upload.bin";
+        }
+        String extension = shortExtensionOf(sanitized);
+        String base = sanitized.substring(0, sanitized.length() - extension.length());
+        return withoutDeviceName(capped(base, MAX_SEGMENT_LENGTH - extension.length()) + extension);
+    }
+
+    private static String shortExtensionOf(String fileName) {
+        int dotIndex = fileName.lastIndexOf('.');
+        return dotIndex > 0 && fileName.length() - dotIndex <= MAX_EXTENSION_LENGTH ? fileName.substring(dotIndex) : "";
     }
 
     private static String sanitizeSegment(String value, String fallback) {
@@ -106,15 +118,19 @@ public final class StorageKeyUtils {
             return fallback;
         }
 
-        return sanitizeAllowed(value, fallback);
+        String sanitized = allowedCharacters(value);
+        return sanitized.isBlank() ? fallback : withoutDeviceName(capped(sanitized, MAX_SEGMENT_LENGTH));
     }
 
-    private static String sanitizeAllowed(String value, String fallback) {
-        String sanitized = LEADING_DOTS.matcher(DISALLOWED_CHARACTERS.matcher(value).replaceAll("_")).replaceFirst("");
-        if (sanitized.isBlank()) {
-            return fallback;
-        }
-        String bounded = sanitized.length() > MAX_SEGMENT_LENGTH ? sanitized.substring(0, MAX_SEGMENT_LENGTH) : sanitized;
-        return StorageKeySegments.isWindowsDeviceName(bounded) ? "_" + bounded : bounded;
+    private static String allowedCharacters(String value) {
+        return LEADING_DOTS.matcher(DISALLOWED_CHARACTERS.matcher(value).replaceAll("_")).replaceFirst("");
+    }
+
+    private static String capped(String value, int maxLength) {
+        return value.length() > maxLength ? value.substring(0, maxLength) : value;
+    }
+
+    private static String withoutDeviceName(String segment) {
+        return StorageKeySegments.isWindowsDeviceName(segment) ? "_" + segment : segment;
     }
 }

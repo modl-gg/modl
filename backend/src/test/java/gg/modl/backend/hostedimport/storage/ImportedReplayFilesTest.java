@@ -16,12 +16,10 @@ import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.hostedimport.storage.ImportedKeyPlan.PlannedObject;
 import gg.modl.backend.media.upload.MediaValidationGate;
 import gg.modl.backend.replay.service.ReplayFileValidator;
-import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ConfirmedStorageTotal;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.UploadLimits;
-import gg.modl.backend.storage.service.StorageDeletionService;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -42,35 +40,31 @@ class ImportedReplayFilesTest {
     private static final byte[] NOT_A_REPLAY = {1, 2, 3, 4, 5, 6, 7};
 
     private final ObjectStorage storage = mock(ObjectStorage.class);
-    private final StorageDeletionService deletions = mock(StorageDeletionService.class);
-    private final Server server = mock(Server.class);
     private final MediaValidationGate gate = new MediaValidationGate();
     private final ImportedFileWriter writer = new ImportedFileWriter(storage, mock(UploadLimits.class), mock(ConfirmedStorageTotal.class));
-    private final ImportedReplayFiles files = new ImportedReplayFiles(writer, new ReplayFileValidator(), gate, deletions);
+    private final ImportedReplayFiles files = new ImportedReplayFiles(writer, new ReplayFileValidator(), gate);
 
     @Test
     void aReplayThatPassesItsScanIsReadOnceAndReportsItsVersion() {
         PlannedObject planned = stored(KEY, REPLAY);
 
-        assertThat(files.check(server, planned)).isEqualTo(new ReplayFileVerdict.Kept(3));
+        assertThat(files.check(planned)).isEqualTo(new ReplayFileVerdict.Kept(3));
         verify(storage, times(1)).read(KEY);
-        verify(deletions, never()).delete(any(), any());
     }
 
     @Test
-    void aReplayThatFailsItsScanIsDeleted() {
+    void aReplayThatFailsItsScanIsRefusedWithItsKeyAndNothingIsDeleted() {
         PlannedObject planned = stored(KEY, NOT_A_REPLAY);
 
-        assertThat(files.check(server, planned)).isEqualTo(new ReplayFileVerdict.Refused(true));
-        verify(deletions).delete(server, List.of(KEY));
+        assertThat(files.check(planned)).isEqualTo(new ReplayFileVerdict.Refused(KEY));
+        verify(storage, never()).delete(any());
     }
 
     @Test
-    void aFileOutsideTheReplayFolderThatFailsTheScanIsRefusedButNeverDeleted() {
+    void aFileOutsideTheReplayFolderThatFailsTheScanIsRefusedWithoutAKey() {
         PlannedObject attachment = stored(ATTACHMENT_KEY, NOT_A_REPLAY);
 
-        assertThat(files.check(server, attachment)).isEqualTo(new ReplayFileVerdict.Refused(false));
-        verify(deletions, never()).delete(any(), any());
+        assertThat(files.check(attachment)).isEqualTo(new ReplayFileVerdict.Refused(null));
     }
 
     @Test
@@ -78,7 +72,7 @@ class ImportedReplayFilesTest {
         PlannedObject planned = planned(KEY, REPLAY);
         when(storage.stat(KEY)).thenReturn(Optional.empty());
 
-        assertThat(files.check(server, planned)).isEqualTo(new ReplayFileVerdict.Missing());
+        assertThat(files.check(planned)).isEqualTo(new ReplayFileVerdict.Missing());
         verify(storage, never()).read(KEY);
     }
 
@@ -87,26 +81,25 @@ class ImportedReplayFilesTest {
         PlannedObject planned = planned(KEY, REPLAY);
         when(storage.stat(KEY)).thenReturn(Optional.of(new StoredObject(KEY, REPLAY.length + 1L, "application/octet-stream", Instant.EPOCH)));
 
-        assertThat(files.check(server, planned)).isEqualTo(new ReplayFileVerdict.Missing());
+        assertThat(files.check(planned)).isEqualTo(new ReplayFileVerdict.Missing());
         verify(storage, never()).read(KEY);
     }
 
     @Test
-    void aConflictingObjectIsMissingEvenWhenItPassesTheScanAndIsNeverDeleted() {
+    void aConflictingObjectIsMissingEvenWhenItPassesTheScan() {
         byte[] other = LegacyReplays.minimal(4);
         PlannedObject planned = new PlannedObject(new StoredObjectRecord("replays/r1.modlreplay", other.length, "application/octet-stream",
             sha256(LegacyReplays.minimal(2))), KEY, "application/octet-stream");
         serve(KEY, other);
 
-        assertThat(files.check(server, planned)).isEqualTo(new ReplayFileVerdict.Missing());
-        verify(deletions, never()).delete(any(), any());
+        assertThat(files.check(planned)).isEqualTo(new ReplayFileVerdict.Missing());
     }
 
     @Test
     void anImportScanWaitsForTheValidationGateAndReleasesIt() throws Exception {
         PlannedObject planned = stored(KEY, REPLAY);
         List<MediaValidationGate.Permit> held = List.of(gate.tryEnter().orElseThrow(), gate.tryEnter().orElseThrow());
-        CompletableFuture<ReplayFileVerdict> waiting = CompletableFuture.supplyAsync(() -> files.check(server, planned));
+        CompletableFuture<ReplayFileVerdict> waiting = CompletableFuture.supplyAsync(() -> files.check(planned));
 
         Thread.sleep(100);
         assertThat(waiting).isNotDone();
@@ -123,7 +116,7 @@ class ImportedReplayFilesTest {
         when(storage.stat(KEY)).thenReturn(Optional.of(new StoredObject(KEY, REPLAY.length, "application/octet-stream", Instant.EPOCH)));
         when(storage.read(KEY)).thenThrow(new UncheckedIOException(new IOException("connection reset")));
 
-        assertThatThrownBy(() -> files.check(server, planned))
+        assertThatThrownBy(() -> files.check(planned))
             .isInstanceOfSatisfying(ImportFailure.class, failure -> assertThat(failure.reason()).isEqualTo(ImportReason.STORAGE_UNAVAILABLE));
     }
 

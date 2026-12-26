@@ -8,11 +8,13 @@ import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
 import gg.modl.backend.ai.capability.EndpointInput;
 import gg.modl.backend.ai.capability.EndpointValues;
 import gg.modl.backend.ai.capability.EndpointVerification;
+import gg.modl.backend.ai.capability.RecordedScope;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
 import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.http.AiScopeResolver;
 import gg.modl.backend.database.StaleClientVersionException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.util.TextValues;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.log.service.AuditActors;
 import gg.modl.backend.settings.acknowledgement.AcceptedAcknowledgements;
@@ -31,7 +33,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -111,14 +112,17 @@ public class TranscriptionSettingsService {
         String acknowledgedBy = acknowledger(actorEmail, input.acknowledgements());
         Instant now = clock.instant();
         EndpointInput endpoint = input.endpoint();
-        mutate(actorEmail, current -> {
+        UnaryOperator<TranscriptionSettings> save = current -> {
             EndpointValues values = endpoints.saved(provider, current.connection(provider.id()), endpoint);
             StoredTranscriptionConnection saved = current.connection(provider.id()).orElse(StoredTranscriptionConnection.EMPTY);
             TranscriptionSettings next = acknowledged(current, input.acknowledgements(), acknowledgedBy, now)
                 .withConnection(provider.id(), saved.withValues(values.baseUrl(), values.apiKey(), values.model(), languages));
             return input.activate() ? activated(next, provider) : next;
-        }, change -> change.describeConnection(provider));
-        recordScopeOf(provider);
+        };
+        Optional<RecordedScope> scope = resolver.effective(provider, save.apply(store.current())).connection()
+            .flatMap(connection -> scopes.resolve(connection.baseUrl()));
+        mutate(actorEmail, current -> CapabilityScopes.withRecordedScope(save.apply(current), provider.id(), scope),
+            change -> change.describeConnection(provider));
         return view();
     }
 
@@ -132,7 +136,7 @@ public class TranscriptionSettingsService {
     }
 
     public TranscriptionSettingsView updateSettings(String actorEmail, TranscriptionSettingsUpdate update) {
-        Optional<TranscriptionProviderDefinition> activating = Optional.ofNullable(blankToNull(update.activeProvider()))
+        Optional<TranscriptionProviderDefinition> activating = Optional.ofNullable(TextValues.blankToNull(update.activeProvider()))
             .map(endpoints::provider);
         if (update.activeProvider() != null) {
             endpoints.requireUnmanaged();
@@ -177,22 +181,18 @@ public class TranscriptionSettingsService {
             TranscriptionCredentialRules.languages(draft.languages()));
     }
 
-    public void recordVerified(TranscriptionConnection used, Optional<AiResolvedScope> scope) {
+    public boolean recordVerified(TranscriptionConnection used, boolean scored, Optional<AiResolvedScope> scope) {
         long now = clock.millis();
         String providerId = used.provider().id();
-        store.update(current -> {
+        TranscriptionSettings stored = store.update(current -> {
             Optional<TranscriptionConnection> effective = resolver.effective(used.provider(), current).connection();
             if (effective.isEmpty() || !effective.get().fingerprint().equals(used.fingerprint())) {
                 return current;
             }
             return CapabilityScopes.withConnectScope(current.withVerification(providerId,
-                new EndpointVerification(used.fingerprint(), now)), providerId, used.baseUrl(), scope);
+                new EndpointVerification(used.fingerprint(), now), scored), providerId, used.baseUrl(), scope);
         });
-    }
-
-    private void recordScopeOf(TranscriptionProviderDefinition provider) {
-        resolver.effective(provider, store.current()).connection()
-            .ifPresent(connection -> scopes.recordAfterSave(provider.id(), connection.baseUrl(), store::update));
+        return resolver.resolve(stored).ready().filter(active -> active.fingerprint().equals(used.fingerprint())).isPresent();
     }
 
     private static boolean trainingAcknowledged(TranscriptionSettings settings, TranscriptionProviderDefinition provider) {
@@ -250,10 +250,5 @@ public class TranscriptionSettingsService {
             .flatMap(verification -> verification.verifiedFor(Optional.of(connection.fingerprint()))).orElse(null);
         return new TranscriptionSettingsView.ConnectionInfo(connection.provider().id(), baseUrl.toString(),
             connection.apiKey() != null, connection.model(), connection.languages(), verifiedAt, scope);
-    }
-
-    @Nullable
-    private static String blankToNull(@Nullable String value) {
-        return value == null || value.isBlank() ? null : value;
     }
 }

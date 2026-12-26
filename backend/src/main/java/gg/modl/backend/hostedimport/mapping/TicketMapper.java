@@ -21,6 +21,7 @@ import gg.modl.backend.ticket.data.TicketPriority;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketAttachmentLimits;
+import gg.modl.backend.ticket.service.TicketDataKeys;
 import gg.modl.backend.ticket.service.TicketMessages;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -40,10 +41,6 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 public final class TicketMapper {
-    private static final String IMPORTED_ORIGINAL = "importedOriginal";
-    private static final String PUNISHMENT_ID = "punishmentId";
-    private static final String LINKED_PUNISHMENT_ID = "linkedPunishmentId";
-    private static final String PLAYER_UUID = "playerUuid";
     private static final String HOSTED_STAFF_NOTE_TYPE = "staff-note";
     private static final int REPLY_ID_LIMIT = 36;
     private static final int REPLAY_ID_LIMIT = 64;
@@ -89,7 +86,7 @@ public final class TicketMapper {
             .orElseGet(LinkedHashMap::new);
         mapPunishmentReferences(data);
         if (!originals.isEmpty()) {
-            data.put(IMPORTED_ORIGINAL, originals);
+            data.put(TicketDataKeys.IMPORTED_ORIGINAL, originals);
         }
         String replayId = replayId(source);
         Ticket ticket = Ticket.builder()
@@ -124,12 +121,12 @@ public final class TicketMapper {
     }
 
     private void mapPunishmentReferences(Map<String, Object> data) {
-        String scope = data.get(PLAYER_UUID) instanceof String uuid ? uuid(uuid) : null;
-        if (data.get(PUNISHMENT_ID) instanceof String punishmentId) {
-            data.put(PUNISHMENT_ID, context.punishmentIds().reference(punishmentId, scope));
+        String scope = data.get(TicketDataKeys.PLAYER_UUID) instanceof String uuid ? uuid(uuid) : null;
+        if (data.get(TicketDataKeys.PUNISHMENT_ID) instanceof String punishmentId) {
+            data.put(TicketDataKeys.PUNISHMENT_ID, context.punishmentIds().reference(punishmentId, scope));
         }
-        if (data.get(LINKED_PUNISHMENT_ID) instanceof String linked) {
-            data.put(LINKED_PUNISHMENT_ID, context.punishmentIds().reference(linked, null));
+        if (data.get(TicketDataKeys.LINKED_PUNISHMENT_ID) instanceof String linked) {
+            data.put(TicketDataKeys.LINKED_PUNISHMENT_ID, context.punishmentIds().reference(linked, null));
         }
     }
 
@@ -259,7 +256,6 @@ public final class TicketMapper {
             .analysis(Objects.requireNonNullElse(fit.textIfPresent(source.string("analysis")), ""))
             .suggestedAction(action)
             .createdAt(Objects.requireNonNullElse(source.instant("createdAt"), context.exportTime()))
-            .rawResponse(Objects.requireNonNullElse(fit.textIfPresent(source.string("rawResponse")), ""))
             .confidence(storedConfidence)
             .wasAppliedAutomatically(source.bool("wasAppliedAutomatically"))
             .appliedBy(fit.cutIfPresent(source.text("appliedBy"), 254))

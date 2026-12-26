@@ -1,5 +1,6 @@
 package gg.modl.backend.settings.service;
 
+import gg.modl.backend.settings.data.SettingsType;
 import java.util.Map;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -21,28 +22,32 @@ public final class SettingsCodec<T> {
     private static final JavaType DOCUMENT_TYPE =
         DOCUMENT_MAPPER.getTypeFactory().constructMapType(Map.class, String.class, Object.class);
 
+    private final String name;
     private final JavaType type;
     private final Supplier<T> defaults;
     private final UnaryOperator<Object> completion;
 
-    private SettingsCodec(JavaType type, Supplier<T> defaults, UnaryOperator<Object> completion) {
+    private SettingsCodec(String name, JavaType type, Supplier<T> defaults, UnaryOperator<Object> completion) {
+        this.name = name;
         this.type = type;
         this.defaults = defaults;
         this.completion = completion;
     }
 
-    public static <T> SettingsCodec<T> of(Class<T> type, Supplier<T> defaults) {
-        return new SettingsCodec<>(DOCUMENT_MAPPER.getTypeFactory().constructType(type), defaults, UnaryOperator.identity());
+    public static <T> SettingsCodec<T> withoutDefaults(Class<T> type, Supplier<T> defaults) {
+        return new SettingsCodec<>(nameOf(type), DOCUMENT_MAPPER.getTypeFactory().constructType(type), defaults,
+            UnaryOperator.identity());
     }
 
-    public static <T> SettingsCodec<T> of(TypeReference<T> type, Supplier<T> defaults) {
-        return new SettingsCodec<>(DOCUMENT_MAPPER.getTypeFactory().constructType(type), defaults, UnaryOperator.identity());
+    public static <T> SettingsCodec<T> of(SettingsType document, TypeReference<T> type, Supplier<T> defaults) {
+        return new SettingsCodec<>(document.id(), DOCUMENT_MAPPER.getTypeFactory().constructType(type), defaults,
+            UnaryOperator.identity());
     }
 
     public static <T> SettingsCodec<T> withDefaults(Class<T> type, Supplier<T> defaults) {
         JavaType documentType = DOCUMENT_MAPPER.getTypeFactory().constructType(type);
         SettingsDocumentShape shape = SettingsDocumentShape.of(documentType, DOCUMENT_MAPPER.serializationConfig());
-        return new SettingsCodec<>(documentType, defaults,
+        return new SettingsCodec<>(nameOf(type), documentType, defaults,
             data -> data instanceof Map<?, ?> stored ? shape.storedOverDefaults(toDocument(defaults.get()), stored) : data);
     }
 
@@ -74,7 +79,7 @@ public final class SettingsCodec<T> {
             return DOCUMENT_MAPPER.convertValue(completion.apply(data), type);
         } catch (JacksonException exception) {
             announceUnreadable(exception);
-            throw new UnreadableSettingsException(settingsName());
+            throw new UnreadableSettingsException(name);
         }
     }
 
@@ -83,13 +88,13 @@ public final class SettingsCodec<T> {
     }
 
     private void announceUnreadable(JacksonException exception) {
-        if (UnreadableSettingsNotice.announceOnce(type.toString(), settingsName())) {
+        if (UnreadableSettingsNotice.announceOnce(name)) {
             log.warn("Failed to decode settings of type {}, using defaults: {}", type, exception.getMessage());
         }
     }
 
-    private String settingsName() {
-        String name = type.getRawClass().getSimpleName();
+    private static String nameOf(Class<?> type) {
+        String name = type.getSimpleName();
         return name.endsWith(SETTINGS_SUFFIX) && name.length() > SETTINGS_SUFFIX.length()
             ? name.substring(0, name.length() - SETTINGS_SUFFIX.length())
             : name;

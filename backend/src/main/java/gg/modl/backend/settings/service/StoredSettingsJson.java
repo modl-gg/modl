@@ -29,7 +29,7 @@ final class StoredSettingsJson {
     }
 
     private static void announceUnreadable(String type, String reason) {
-        if (UnreadableSettingsNotice.announceOnce(type, type)) {
+        if (UnreadableSettingsNotice.announceOnce(type)) {
             log.warn("The stored {} settings are not valid JSON of the expected shape ({}), so they show their defaults",
                 type, reason);
         }

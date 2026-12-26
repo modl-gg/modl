@@ -1,7 +1,8 @@
 package gg.modl.backend.voice.settings;
 
-import gg.modl.backend.database.DatabaseUnavailableException;
+import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.log.service.AuditActors;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.network.FeatureSettingsChanged;
@@ -17,14 +18,12 @@ import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.voice.settings.VoiceNumberSetting;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class VoiceChatSettingsService implements FeatureSettingsContributor, VoiceMutePolicy {
     private static final String EVIDENCE_ACKNOWLEDGEMENT = "voice evidence";
@@ -36,6 +35,7 @@ public class VoiceChatSettingsService implements FeatureSettingsContributor, Voi
     private final LiveVoiceActivity liveVoice;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final ScheduledDatabaseJobs jobs;
 
     public VersionedSettings<VoiceChatSettings> view() {
         return store.versioned();
@@ -74,11 +74,7 @@ public class VoiceChatSettingsService implements FeatureSettingsContributor, Voi
 
     @EventListener(InstanceCommittedEvent.class)
     public void loadOnCommit() {
-        try {
-            store.versioned();
-        } catch (DatabaseUnavailableException e) {
-            log.debug("Skipped loading the voice chat settings while the database is unavailable", e);
-        }
+        jobs.run("Loading the voice chat settings", store::versioned);
     }
 
     private void recordChange(Server server, @Nullable String actorEmail, SettingsWrite<VoiceChatSettings> write) {
@@ -114,7 +110,7 @@ public class VoiceChatSettingsService implements FeatureSettingsContributor, Voi
         requireAccepted(VoiceNumberSetting.MEMORY_SHARE_MB, change.memoryShareMb());
         requireAccepted(VoiceNumberSetting.CLIP_SECONDS, change.clipSeconds());
         String contact = change.privacyContact();
-        if (contact != null && contact.strip().length() > VoiceChatSettings.PRIVACY_CONTACT_MAX_LENGTH) {
+        if (contact != null && TextLimits.exceeds(contact.strip(), VoiceChatSettings.PRIVACY_CONTACT_MAX_LENGTH)) {
             throw new ValidationException("The privacy contact must have at most "
                 + VoiceChatSettings.PRIVACY_CONTACT_MAX_LENGTH + " characters");
         }

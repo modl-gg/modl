@@ -86,7 +86,6 @@ public final class PlayerMapper {
         context.issues().imported(ImportSubject.PLAYERS);
         return Optional.of(new MappedPlayer(
             new PlayerSnapshot(player, createdAt(data, notes, mappedPunishments)),
-            linkedUuids(data, playerUuid),
             notifications(data, id)));
     }
 
@@ -194,19 +193,6 @@ public final class PlayerMapper {
         return data;
     }
 
-    private List<String> linkedUuids(ArchiveDocument data, String playerUuid) {
-        List<String> linked = new ArrayList<>();
-        for (@Nullable Object value : data.list(PlayerDataKeys.LINKED_ACCOUNTS)) {
-            UUID uuid = ArchiveDocument.uuidOf(value);
-            if (uuid == null) {
-                context.issues().report(IssueCode.REFERENCE_DANGLING, playerUuid);
-            } else if (!uuid.toString().equals(playerUuid) && !linked.contains(uuid.toString())) {
-                linked.add(uuid.toString());
-            }
-        }
-        return linked;
-    }
-
     private List<PlayerNotification> notifications(ArchiveDocument data, String playerId) {
         List<PlayerNotification> notifications = new ArrayList<>();
         Set<String> used = new HashSet<>();
@@ -286,9 +272,9 @@ public final class PlayerMapper {
         return second != null && second.isAfter(first) ? second : first;
     }
 
-    public record MappedPlayer(PlayerSnapshot snapshot, List<String> linkedUuids, List<PlayerNotification> notifications) {
+    public record MappedPlayer(PlayerSnapshot snapshot, List<PlayerNotification> notifications) {
         public int rows() {
-            return ImportUnits.rowCount(snapshot.player()) + notifications.size() + linkedUuids.size();
+            return ImportUnits.rowCount(snapshot.player()) + notifications.size();
         }
     }
 }

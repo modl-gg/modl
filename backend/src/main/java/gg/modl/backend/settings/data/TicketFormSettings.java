@@ -54,7 +54,6 @@ public class TicketFormSettings {
         private List<String> options = new ArrayList<>();
         private int order;
         private String sectionId;
-        private String goToSection;
         @Builder.Default
         private Map<String, String> optionSectionMapping = new HashMap<>();
     }

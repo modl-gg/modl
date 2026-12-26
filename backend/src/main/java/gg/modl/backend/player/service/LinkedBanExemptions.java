@@ -1,7 +1,9 @@
 package gg.modl.backend.player.service;
 
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
+import gg.modl.backend.player.data.punishment.PunishmentState;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
@@ -23,7 +25,7 @@ final class LinkedBanExemptions {
     static LinkedBanExemptions of(List<Punishment> linkedBans, PlayerStatusCalculator statusCalculator) {
         return new LinkedBanExemptions(linkedBans.stream()
             .filter(linkedBan -> linkedBan.getTypeOrdinal() == Punishment.LINKED_BAN_TYPE_ORDINAL)
-            .filter(linkedBan -> statusCalculator.isPunishmentActiveOrUnstarted(linkedBan) || endedByStaff(linkedBan))
+            .filter(linkedBan -> statusCalculator.isPunishmentActiveOrUnstarted(linkedBan) || decidedByStaff(linkedBan))
             .map(linkedBan -> linkedBan.data().linkedBanId())
             .filter(Objects::nonNull)
             .collect(Collectors.toUnmodifiableSet()));
@@ -33,9 +35,12 @@ final class LinkedBanExemptions {
         return exemptParentIds.contains(parentId);
     }
 
-    private static boolean endedByStaff(Punishment linkedBan) {
-        return linkedBan.getModifications().stream()
-            .map(modification -> PunishmentModificationType.fromName(modification.type()))
-            .anyMatch(STAFF_ENDINGS::contains);
+    private static boolean decidedByStaff(Punishment linkedBan) {
+        List<PunishmentModification> modifications = linkedBan.getModifications();
+        PunishmentModification durationChange = PunishmentState.latestDurationChange(modifications);
+        return (durationChange != null && !PunishmentEntries.isBySystem(durationChange))
+            || modifications.stream()
+                .map(modification -> PunishmentModificationType.fromName(modification.type()))
+                .anyMatch(STAFF_ENDINGS::contains);
     }
 }

@@ -146,7 +146,7 @@ class SqlDatabasePropertiesTest {
 
     @Test
     void blankValuesBecomeNull() {
-        SqlDatabaseProperties database = new SqlDatabaseProperties("  ", " ", "\t", null, new SqlDatabaseProperties.Sqlite(" "));
+        SqlDatabaseProperties database = new SqlDatabaseProperties("  ", " ", "", null, new SqlDatabaseProperties.Sqlite(" "));
 
         assertNull(database.url());
         assertNull(database.username());
@@ -156,13 +156,13 @@ class SqlDatabasePropertiesTest {
     }
 
     @Test
-    void valuesAreTrimmed() {
+    void valuesAreTrimmedExceptThePassword() {
         SqlDatabaseProperties database = new SqlDatabaseProperties(" jdbc:mysql://db.example.com/modl ", " modl ", " secret ", null,
             new SqlDatabaseProperties.Sqlite(" /var/lib/modl/native "));
 
         assertEquals("jdbc:mysql://db.example.com/modl", database.url());
         assertEquals("modl", database.username());
-        assertEquals("secret", database.password());
+        assertEquals(" secret ", database.password());
         assertEquals(Optional.of("/var/lib/modl/native"), database.sqlite().configuredNativeDir());
     }
 

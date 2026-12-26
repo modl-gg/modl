@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import gg.modl.backend.settings.data.WebhookSettings;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class DiscordEmbedTest {
@@ -23,7 +24,7 @@ class DiscordEmbedTest {
 
         DiscordEmbed embed = DiscordEmbed.fromTemplate(template,
             Map.of("title", "{{ticketUrl}} {{priority}}", "priority", "High", "ticketUrl", "https://panel.example.com"),
-            DiscordEmbedLimits.TOTAL);
+            Set.of(), DiscordEmbedLimits.TOTAL);
 
         assertThat(embed.content().title()).isEqualTo("{{ticketUrl}} {{priority}}");
         assertThat(embed.content().description()).isEqualTo("{{unknown}} High");
@@ -32,7 +33,7 @@ class DiscordEmbedTest {
     @Test
     void valuesWithReplacementCharactersAreInsertedAsWritten() {
         DiscordEmbed embed = DiscordEmbed.fromTemplate(template("{{reason}}", ""),
-            Map.of("reason", "cost $5 \\ refund"), DiscordEmbedLimits.TOTAL);
+            Map.of("reason", "cost $5 \\ refund"), Set.of(), DiscordEmbedLimits.TOTAL);
 
         assertThat(embed.content().title()).isEqualTo("cost $5 \\ refund");
     }
@@ -40,7 +41,7 @@ class DiscordEmbedTest {
     private static int colorOf(String color) {
         WebhookSettings.EmbedTemplate template = template("Event", "");
         template.setColor(color);
-        return DiscordEmbed.fromTemplate(template, Map.of(), DiscordEmbedLimits.TOTAL).color();
+        return DiscordEmbed.fromTemplate(template, Map.of(), Set.of(), DiscordEmbedLimits.TOTAL).color();
     }
 
     private static WebhookSettings.EmbedTemplate template(String title, String description) {

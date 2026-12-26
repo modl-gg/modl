@@ -1,5 +1,6 @@
 package gg.modl.backend.email;
 
+import gg.modl.backend.content.CappedText;
 import jakarta.mail.AuthenticationFailedException;
 import jakarta.mail.SendFailedException;
 import java.net.ConnectException;
@@ -13,6 +14,8 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javax.net.ssl.SSLException;
 import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailSendException;
@@ -35,6 +38,13 @@ final class MailFailures {
 
     static String detail(Exception failure) {
         return detail(causeChain(failure));
+    }
+
+    static String detailFor(Exception failure, EmailMessage message) {
+        String masked = Pattern.compile(Pattern.quote(message.to()), Pattern.CASE_INSENSITIVE)
+            .matcher(rootMessage(causeChain(failure)))
+            .replaceAll(Matcher.quoteReplacement(EmailAddressUtil.mask(message.to())));
+        return CappedText.of(masked, MAX_DETAIL_LENGTH);
     }
 
     private static Optional<MailDeliveryOutcome> typedOutcome(List<Throwable> chain) {
@@ -61,10 +71,13 @@ final class MailFailures {
     }
 
     private static String detail(List<Throwable> chain) {
+        return CappedText.of(rootMessage(chain), MAX_DETAIL_LENGTH);
+    }
+
+    private static String rootMessage(List<Throwable> chain) {
         Throwable root = chain.getLast();
         String message = root.getMessage() == null ? root.getClass().getSimpleName() : root.getMessage();
-        String singleLine = message.replaceAll("[\\r\\n]+", " ").trim();
-        return singleLine.length() <= MAX_DETAIL_LENGTH ? singleLine : singleLine.substring(0, MAX_DETAIL_LENGTH);
+        return message.replaceAll("[\\r\\n]+", " ").trim();
     }
 
     private static List<Throwable> causeChain(Throwable failure) {

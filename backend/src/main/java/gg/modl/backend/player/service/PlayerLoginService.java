@@ -48,7 +48,8 @@ public class PlayerLoginService {
                 deliveredPunishments.pendingStatWipes(standing.player(), login.username()), standing.firstSeen());
         }
         Player enforced = loginEnforcement.enforce(server, login, Presence.NONE, now).player();
-        Delivered delivered = startRefusingBan(server, login, enforced, deliveredPunishments.of(server, enforced.getPunishments()));
+        Delivered delivered = startOnArrival(server, login, enforced,
+            deliveredPunishments.of(server, enforced.getPunishments()), ResolvedCategory.BAN);
         return new LoginCheckResult(delivered.views(), deliveredPunishments.pendingStatWipes(delivered.player(), login.username()),
             standing.firstSeen());
     }
@@ -61,10 +62,12 @@ public class PlayerLoginService {
         List<SimplePunishmentView> views = deliveredPunishments.of(server, enforced.player().getPunishments());
         if (DeliveredPunishments.refusal(views).isPresent()) {
             playerPresence.withdrawRefusedLogin(server, playerId, login.playerUuid().toString(), now);
-            Delivered delivered = startRefusingBan(server, login, enforced.player(), views);
-            return new PlayerJoinResult(created, delivered.views(), List.of(), null);
+            Delivered delivered = startOnArrival(server, login, enforced.player(), views, ResolvedCategory.BAN);
+            return new PlayerJoinResult(created, delivered.views(), List.of(), null, null);
         }
-        return new PlayerJoinResult(created, views, pendingNotifications(playerId, login.playerUuid().toString()), now);
+        Delivered delivered = startOnArrival(server, login, enforced.player(), views, ResolvedCategory.MUTE);
+        return new PlayerJoinResult(created, delivered.views(), pendingNotifications(playerId, login.playerUuid().toString()), now,
+            playerRepository.firstSeenAt(playerId).orElse(null));
     }
 
     public void disconnect(Server server, String minecraftUuid, @Nullable Instant sessionStartedAt) {
@@ -90,12 +93,16 @@ public class PlayerLoginService {
                 && statusCalculator.isPunishmentActiveOrUnstarted(punishment));
     }
 
-    private Delivered startRefusingBan(Server server, MinecraftLogin login, Player player, List<SimplePunishmentView> views) {
-        Optional<SimplePunishmentView> refusal = DeliveredPunishments.refusal(views);
-        if (refusal.isEmpty() || refusal.get().started()) {
+    private Delivered startOnArrival(Server server, MinecraftLogin login, Player player, List<SimplePunishmentView> views,
+                                     ResolvedCategory category) {
+        List<String> unstarted = views.stream()
+            .filter(view -> category.name().equals(view.category()) && !view.started())
+            .map(SimplePunishmentView::id)
+            .toList();
+        if (unstarted.isEmpty()) {
             return new Delivered(player, views);
         }
-        punishmentLifecycleService.acknowledgePunishment(server, login.playerUuid(), refusal.get().id(), true);
+        unstarted.forEach(id -> punishmentLifecycleService.acknowledgePunishment(server, login.playerUuid(), id, true));
         Player current = loginEnforcement.standing(player.getId(), login.playerUuid(), login.username());
         return new Delivered(current, deliveredPunishments.of(server, current.getPunishments()));
     }

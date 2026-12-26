@@ -80,11 +80,12 @@ public class PanelLoginLinkService {
         String minecraftUuid = token.getMinecraftUuid();
         return minecraftUuid != null
             && permissionService.isAuthorizedEmail(server, token.getIdentityEmail())
-            && minecraftStaffService.isAssignedTo(server, token.getIdentityEmail(), minecraftUuid);
+            && minecraftStaffService.isConfirmedAccountOf(server, token.getIdentityEmail(), minecraftUuid);
     }
 
     private Optional<String> linkedIdentity(Server server, String minecraftUuid) {
         return minecraftStaffService.findMinecraftAssignee(server, minecraftUuid)
+            .filter(Staff::isMinecraftLinkConfirmed)
             .map(Staff::getEmail)
             .filter(email -> permissionService.isAuthorizedEmail(server, email));
     }

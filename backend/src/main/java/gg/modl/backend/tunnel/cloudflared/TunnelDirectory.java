@@ -2,6 +2,7 @@ package gg.modl.backend.tunnel.cloudflared;
 
 import gg.modl.backend.backup.FileTrees;
 import java.io.IOException;
+import java.nio.file.DirectoryIteratorException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,6 +38,8 @@ public record TunnelDirectory(Path root) {
                     delete(entry);
                 }
             }
+        } catch (DirectoryIteratorException unreadable) {
+            throw unreadable.getCause();
         }
     }
 

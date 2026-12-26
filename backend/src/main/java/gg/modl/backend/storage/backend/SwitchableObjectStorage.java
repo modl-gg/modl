@@ -134,11 +134,10 @@ public class SwitchableObjectStorage implements ObjectStorage, StorageLocation, 
         Set<String> failed = new LinkedHashSet<>();
         int keptInOldCopies = 0;
         for (ObjectStorage storage : current.deletionOrder()) {
-            Set<String> notDeleted = storage.deleteAll(keys);
             if (live.contains(storage)) {
-                failed.addAll(notDeleted);
+                failed.addAll(deleteFromLive(storage, keys));
             } else {
-                keptInOldCopies += notDeleted.size();
+                keptInOldCopies += deleteFromOldCopy(storage, keys);
             }
         }
         keys.forEach(locatedHolders::invalidate);
@@ -147,6 +146,27 @@ public class SwitchableObjectStorage implements ObjectStorage, StorageLocation, 
                 keptInOldCopies);
         }
         return failed;
+    }
+
+    private static Collection<String> deleteFromLive(ObjectStorage storage, Collection<String> keys) {
+        try {
+            return storage.deleteAll(keys);
+        } catch (StorageUnreachableException e) {
+            log.warn("{} file(s) could not be deleted because the file storage did not answer: {}", keys.size(), e.toString());
+            return keys;
+        }
+    }
+
+    private int deleteFromOldCopy(ObjectStorage storage, Collection<String> keys) {
+        if (!unanswered.answers(storage)) {
+            return keys.size();
+        }
+        try {
+            return storage.deleteAll(keys).size();
+        } catch (StorageUnreachableException e) {
+            unanswered.pause(storage, e);
+            return keys.size();
+        }
     }
 
     @Override

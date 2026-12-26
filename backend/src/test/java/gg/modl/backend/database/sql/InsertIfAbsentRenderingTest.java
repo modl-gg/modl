@@ -22,6 +22,7 @@ import gg.modl.backend.database.WritePause;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
 import gg.modl.backend.database.jooq.tables.records.SettingsRecord;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -157,7 +158,7 @@ class InsertIfAbsentRenderingTest {
             return new MockResult[] {new MockResult(1)};
         });
         DataSource dataSource = new SingleConnectionDataSource(connection, true);
-        ConstraintViolations violations = new ConstraintViolations(dialect, new DiskFullNotice(new OperatorNotice()));
+        ConstraintViolations violations = new ConstraintViolations(dialect, new DiskFullNotice(new OperatorNotice(), Clock.systemUTC()));
         DSLContext dsl = DSL.using(JooqConfiguration.configuration(dataSource, dialect, statementDeadline, violations));
         UnitOfWork unitOfWork = new TransactionalUnitOfWork(new DataSourceTransactionManager(dataSource), violations,
             ReadLanes.of(dialect), mock(ReportExecutor.class), WriteAttemptHook.NONE, new WritePause());

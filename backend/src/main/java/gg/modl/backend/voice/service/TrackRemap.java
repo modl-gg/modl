@@ -1,33 +1,30 @@
 package gg.modl.backend.voice.service;
 
-import gg.modl.backend.voice.data.VoiceClipSpeaker;
-import java.util.HashMap;
-import java.util.List;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
 public record TrackRemap(Map<Integer, Integer> kept, Set<Integer> removed) {
+    static final int REMOVED = -1;
+
     public TrackRemap {
-        kept = new TreeMap<>(kept);
-        removed = new TreeSet<>(removed);
+        kept = Collections.unmodifiableMap(new TreeMap<>(kept));
+        removed = Collections.unmodifiableSet(new TreeSet<>(removed));
     }
 
-    public static TrackRemap between(List<VoiceClipSpeaker> before, List<VoiceClipSpeaker> after) {
-        Map<String, Integer> afterIndexes = new HashMap<>();
-        after.forEach(speaker -> afterIndexes.put(speaker.speakerUuid(), speaker.trackIndex()));
-        Map<Integer, Integer> kept = new TreeMap<>();
+    static TrackRemap ofKept(int[] kept) {
+        Map<Integer, Integer> moved = new TreeMap<>();
         Set<Integer> removed = new TreeSet<>();
-        for (VoiceClipSpeaker speaker : before) {
-            Integer next = afterIndexes.get(speaker.speakerUuid());
-            if (next == null) {
-                removed.add(speaker.trackIndex());
+        for (int index = 0; index < kept.length; index++) {
+            if (kept[index] == REMOVED) {
+                removed.add(index);
             } else {
-                kept.put(speaker.trackIndex(), next);
+                moved.put(index, kept[index]);
             }
         }
-        return new TrackRemap(kept, removed);
+        return new TrackRemap(moved, removed);
     }
 
     public boolean identity() {

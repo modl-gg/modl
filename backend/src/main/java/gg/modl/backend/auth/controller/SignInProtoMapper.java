@@ -23,9 +23,9 @@ import gg.modl.proto.modl.v1.RecoveryCodesResponse;
 import gg.modl.proto.modl.v1.SignInSettingsResponse;
 import gg.modl.proto.modl.v1.StaffSecurityListResponse;
 import gg.modl.proto.modl.v1.TotpEnrollmentResponse;
-import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 public final class SignInProtoMapper {
     private SignInProtoMapper() {
@@ -95,7 +95,6 @@ public final class SignInProtoMapper {
             .setRecoveryCodesRemaining(security.recoveryCodesRemaining())
             .setPasskeyCount(security.passkeyCount())
             .setSecondFactorRequired(security.secondFactorRequired())
-            .setSessionVerified(security.sessionVerified())
             .setState(toProto(security.state()))
             .setEmailChangeProof(toProto(security.emailChangeProof()));
         setOptionalTimestamp(response::setTotpEnabledAt, security.totpEnabledAt());
@@ -126,7 +125,6 @@ public final class SignInProtoMapper {
             .setMethod(toProto(overview.settings().method()))
             .setSecondFactorRequired(overview.settings().secondFactorRequired())
             .setVersion(overview.version())
-            .setAccountCount(overview.accountCount())
             .setWithoutPasswordCount(overview.withoutPasswordCount())
             .setWithoutSecondFactorCount(overview.withoutSecondFactorCount())
             .build();

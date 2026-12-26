@@ -10,7 +10,6 @@ import gg.modl.backend.transcription.audio.SpeechRequest;
 import gg.modl.backend.transcription.audio.SpeechSpans;
 import gg.modl.backend.transcription.audio.TranscriptionAudioPreparer;
 import gg.modl.backend.transcription.protocol.TranscriptSegments;
-import gg.modl.backend.transcription.protocol.TranscriptSegments.Segment;
 import gg.modl.backend.transcription.protocol.TranscriptionAudio;
 import gg.modl.backend.transcription.protocol.TranscriptionClients;
 import gg.modl.backend.transcription.protocol.TranscriptionRequest;
@@ -21,7 +20,6 @@ import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
 import gg.modl.backend.transcription.usage.TranscriptionLane;
 import gg.modl.backend.transcription.usage.TranscriptionUsage;
 import gg.modl.voice.format.TimeSpan;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -47,50 +45,41 @@ public class LiveSpeechTranscriber {
         }
         TranscriptionConnection connection = usable.get();
         List<TimeSpan> spans = SpeechSpans.merged(speech.spans());
-        List<SpeechRequest> requests;
+        Optional<SpeechRequest> prepared;
         try {
             byte[] audio = speech.oggOpus().toByteArray();
-            requests = SpeechTranscripts.requests(connection.provider(), audio, 0, audio.length, speech.plugin(), spans);
+            prepared = SpeechTranscripts.request(audio, 0, audio.length, speech.plugin(), spans);
         } catch (AudioFormatException invalid) {
             log.debug("Live speech could not be prepared for transcription");
             return Optional.empty();
         }
-        if (requests.isEmpty()) {
+        if (prepared.isEmpty()) {
             return Optional.empty();
         }
-        UsageGuard.Admission admission = usage.admit(TranscriptionLane.LIVE, connection.provider(),
-            requests.stream().map(SpeechRequest::durationMs).toList());
+        SpeechRequest request = prepared.get();
+        UsageGuard.Admission admission = usage.admit(TranscriptionLane.LIVE, connection.provider(), request.durationMs());
         Optional<UsageGuard.Admitted> granted = admission.granted();
         if (granted.isEmpty()) {
             log.debug("Live transcription skipped: refusal {}", admission.refusal());
             return Optional.empty();
         }
         try (UsageGuard.Admitted admitted = granted.get()) {
-            return transcribe(connection, speech, spans, requests, admitted);
+            return transcribe(connection, speech, spans, request, admitted);
         }
     }
 
     private Optional<LiveTranscription> transcribe(TranscriptionConnection connection, LiveSpeech speech, List<TimeSpan> spans,
-                                                   List<SpeechRequest> requests, UsageGuard.Admitted admitted) {
+                                                   SpeechRequest request, UsageGuard.Admitted admitted) {
         TranscriptionProviderDefinition provider = connection.provider();
         List<String> hints = hintSource.hints(connection, List.of(speech.speakerName()), speech.serverName());
-        List<Segment> segments = new ArrayList<>();
-        String language = null;
-        long billedSeconds = 0;
+        UsageUnit.AudioSeconds charge = TranscriptionUsage.requestCharge(provider, request.durationMs());
+        TranscriptSegments answer;
         try {
-            for (int part = 0; part < requests.size(); part++) {
-                SpeechRequest request = requests.get(part);
-                TranscriptionAudio audio = preparer.prepare(provider, request.oggOpus(), request.durationMs(), REQUEST_NAME + "-" + part);
-                TranscriptSegments result = clients.forProtocol(provider.protocol())
-                    .transcribe(connection, new TranscriptionRequest(audio, hints), AiDeadline.after(TranscriptionTimeouts.RESPONSE));
-                UsageUnit.AudioSeconds charge = TranscriptionUsage.requestCharge(provider, request.durationMs());
-                admitted.spent(charge);
-                billedSeconds += charge.seconds();
-                segments.addAll(SpeechTranscripts.onClipTimeline(result, request.offsets()));
-                language = language == null ? result.language() : language;
-            }
+            TranscriptionAudio audio = preparer.prepare(provider, request.oggOpus(), request.durationMs(), REQUEST_NAME);
+            answer = clients.forProtocol(provider.protocol())
+                .transcribe(connection, new TranscriptionRequest(audio, hints), AiDeadline.after(TranscriptionTimeouts.RESPONSE));
         } catch (AiCallFailedException failed) {
-            admitted.failed(failed.failure().kind());
+            admitted.failed(failed.failure().kind(), charge);
             log.info("Live transcription failed: provider {}, kind {}", provider.id(), failed.failure().kind());
             return Optional.empty();
         } catch (AudioDecodeException failed) {
@@ -99,6 +88,7 @@ public class LiveSpeechTranscriber {
             return Optional.empty();
         }
         admitted.succeeded();
-        return Optional.of(new LiveTranscription(SpeechTranscripts.of(connection, segments, spans, hints, language), billedSeconds));
+        return Optional.of(new LiveTranscription(SpeechTranscripts.of(connection, answer, request.offsets(), spans, hints),
+            charge.seconds()));
     }
 }

@@ -7,9 +7,9 @@ import gg.modl.backend.livemoderation.settings.LiveVoiceScope;
 import gg.modl.backend.status.StatusContributor;
 import gg.modl.backend.status.StatusFact;
 import gg.modl.backend.status.StatusItem;
-import gg.modl.backend.status.StatusSection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -21,8 +21,8 @@ public class LiveVoiceStatusFacts implements StatusContributor {
     private final SegmentQueue queue;
 
     @Override
-    public StatusSection section() {
-        return StatusSection.VOICE;
+    public Set<StatusItem> items() {
+        return Set.of(StatusItem.VOICE_LIVE);
     }
 
     @Override

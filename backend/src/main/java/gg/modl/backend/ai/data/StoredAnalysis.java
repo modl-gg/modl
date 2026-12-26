@@ -9,7 +9,6 @@ public record StoredAnalysis(
     String analysis,
     @Nullable StoredAction suggestedAction,
     Instant createdAt,
-    @Nullable String rawResponse,
     @Nullable Double confidence,
     boolean wasAppliedAutomatically,
     @Nullable String appliedBy,
@@ -26,7 +25,6 @@ public record StoredAnalysis(
             result.getAnalysis(),
             action == null ? null : new StoredAction(action.getPunishmentTypeId(), action.getSeverity()),
             result.getCreatedAt(),
-            result.getRawResponse(),
             result.getConfidence(),
             result.isWasAppliedAutomatically(),
             result.getAppliedBy(),
@@ -45,7 +43,6 @@ public record StoredAnalysis(
                 ? null
                 : new AIAnalysisResult.SuggestedAction(suggestedAction.punishmentTypeId(), suggestedAction.severity()))
             .createdAt(createdAt)
-            .rawResponse(rawResponse)
             .confidence(confidence)
             .wasAppliedAutomatically(wasAppliedAutomatically)
             .appliedBy(appliedBy)

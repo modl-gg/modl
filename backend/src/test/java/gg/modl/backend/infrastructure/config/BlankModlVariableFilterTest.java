@@ -1,7 +1,9 @@
 package gg.modl.backend.infrastructure.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -31,5 +33,13 @@ class BlankModlVariableFilterTest {
         assertEquals("9090", environment.resolvePlaceholders("${MODL_PORT:8080}"));
         assertEquals("", environment.getProperty("OTHER_VARIABLE"));
         assertNull(environment.getProperty("MODL_API_KEY"));
+    }
+
+    @Test
+    void onlyABlankTextOfAModlVariableCountsAsUnset() {
+        assertTrue(BlankModlVariableFilter.isBlankModlVariable("MODL_DATABASE_URL", " "));
+        assertFalse(BlankModlVariableFilter.isBlankModlVariable("MODL_DATABASE_URL", "jdbc:postgresql://db/modl"));
+        assertFalse(BlankModlVariableFilter.isBlankModlVariable("MODL_DATABASE_URL", null));
+        assertFalse(BlankModlVariableFilter.isBlankModlVariable("DATABASE_URL", ""));
     }
 }

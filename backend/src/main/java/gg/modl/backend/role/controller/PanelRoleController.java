@@ -14,7 +14,6 @@ import gg.modl.backend.role.service.RoleService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.PanelRoleListResponse;
 import gg.modl.proto.modl.v1.PermissionsResponse;
-import gg.modl.proto.modl.v1.RoleDetailResponse;
 import gg.modl.proto.modl.v1.RoleMutationResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -54,19 +53,6 @@ public class PanelRoleController {
         List<Permission> permissions = permissionService.getGrantablePermissions(server);
         Map<String, String> categories = permissionService.getPermissionCategories();
         return ResponseEntity.ok(PanelRoleProtoMapper.toPermissionsResponse(permissions, categories));
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<RoleDetailResponse> getRoleById(
-        @PathVariable String id,
-        HttpServletRequest request
-    ) {
-        Server server = RequestUtil.getRequestServer(request);
-
-        return roleService.getRoleById(server, id)
-            .map(PanelRoleProtoMapper::toRoleDetailResponse)
-            .map(ResponseEntity::ok)
-            .orElseThrow(RoleService::roleNotFound);
     }
 
     @PostMapping

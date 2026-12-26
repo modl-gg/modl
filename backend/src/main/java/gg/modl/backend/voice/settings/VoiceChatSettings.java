@@ -1,5 +1,6 @@
 package gg.modl.backend.voice.settings;
 
+import gg.modl.backend.content.CappedText;
 import gg.modl.backend.voice.data.VoiceClipReason;
 import gg.modl.voice.settings.VoiceNumberSetting;
 import org.jspecify.annotations.Nullable;
@@ -33,13 +34,10 @@ public record VoiceChatSettings(
     public VoiceChatSettings normalized() {
         int window = VoiceNumberSetting.WINDOW_SECONDS.bounded(windowSeconds);
         int clip = Math.min(window, VoiceNumberSetting.CLIP_SECONDS.bounded(clipSeconds));
-        String contact = privacyContact.length() > PRIVACY_CONTACT_MAX_LENGTH
-            ? privacyContact.substring(0, PRIVACY_CONTACT_MAX_LENGTH)
-            : privacyContact;
         return new VoiceChatSettings(voiceMutes, evidenceEnabled, bufferEveryone, window, contextSpeakers,
             VoiceNumberSetting.MAX_CONTEXT_SPEAKERS.bounded(maxContextSpeakers),
-            VoiceNumberSetting.MEMORY_SHARE_MB.bounded(memoryShareMb), clip, contact, evidenceChoiceMadeAt,
-            evidenceAcknowledgement);
+            VoiceNumberSetting.MEMORY_SHARE_MB.bounded(memoryShareMb), clip,
+            CappedText.of(privacyContact, PRIVACY_CONTACT_MAX_LENGTH), evidenceChoiceMadeAt, evidenceAcknowledgement);
     }
 
     public int contextSpeakerLimit(VoiceClipReason reason) {

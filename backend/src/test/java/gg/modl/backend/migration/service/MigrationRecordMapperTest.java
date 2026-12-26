@@ -2,10 +2,6 @@ package gg.modl.backend.migration.service;
 
 import static gg.modl.backend.database.jooq.Tables.PLAYER_NOTES;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_USERNAMES;
-import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
-import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_EVIDENCE;
-import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_MODIFICATIONS;
-import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_NOTES;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -17,102 +13,258 @@ import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
-import gg.modl.backend.player.data.punishment.PunishmentEvidence;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
-import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.PunishmentState;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.proto.fixtures.PluginImportFile;
 import java.math.BigInteger;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.json.JsonMapper;
 
 class MigrationRecordMapperTest {
-    private static final Instant IMPORTED_AT = Instant.parse("2026-01-01T00:00:00Z");
+    private static final Instant IMPORTED_AT = Instant.parse("2026-01-15T10:00:00Z");
     private static final String ISSUED = "2025-03-01T10:00:00Z";
-    private static final String PLAYER = "11111111-2222-3333-4444-555555555555";
+    private static final UUID PLAYER = UUID.fromString("11111111-2222-3333-4444-555555555555");
     private static final Map<Integer, PunishmentType> TYPES = Map.of(
-        1, PunishmentType.builder().ordinal(1).name("Mute").build(),
-        2, PunishmentType.builder().ordinal(2).name("Ban").build(),
+        0, PunishmentType.builder().ordinal(0).name("Kick").build(),
+        1, PunishmentType.builder().ordinal(1).name("Manual Mute").build(),
+        2, PunishmentType.builder().ordinal(2).name("Manual Ban").build(),
         20, PunishmentType.builder().ordinal(20).name("Bad Name").permanentUntilUsernameChange(true).build());
 
     private final MigrationRecordMapper mapper = new MigrationRecordMapper(new MigrationValidator());
 
     @Test
-    void aPlayerNoteKeepsItsNamedKind() {
-        Player imported = map(PLAYER, Map.of("notes", List.of(
-            Map.of("text", "stop spamming", "date", ISSUED, "issuerName", "Mod", "kind", "warning"),
-            Map.of("text", "WARNING: kept as typed", "date", ISSUED, "issuerName", "Mod", "kind", "NOTE"))));
+    void thePlayerThePluginExportsIsReadWhole() {
+        Player player = exported(0);
 
-        assertThat(imported.getNotes()).extracting(NoteEntry::getKind, NoteEntry::getText).containsExactly(
-            tuple(PlayerNoteKind.WARNING, "stop spamming"),
-            tuple(PlayerNoteKind.NOTE, "WARNING: kept as typed"));
+        assertThat(player.getMinecraftUuid()).isEqualTo(UUID.fromString("dfc1d5fe-106e-47b2-93b0-f2a9b0dc1f86"));
+        assertThat(player.getUsernames()).containsExactly(
+            new UsernameEntry("FormerName", Instant.parse("2024-02-01T09:00:00Z")),
+            new UsernameEntry("FormerName", Instant.parse("2024-05-20T18:30:00Z")),
+            new UsernameEntry("CurrentName", Instant.parse("2025-06-10T12:00:00Z")));
+        assertThat(player.getIpAddresses())
+            .extracting(IPEntry::getIpAddress, IPEntry::getFirstLogin, IPEntry::getLastLogin, IPEntry::getLoginCount)
+            .containsExactly(
+                tuple("203.0.113.7", Instant.parse("2024-02-01T09:00:00Z"), Instant.parse("2024-05-20T18:30:00Z"), 2L),
+                tuple("198.51.100.20", Instant.parse("2025-06-10T12:00:00Z"), Instant.parse("2025-06-10T12:00:00Z"), 1L));
+        assertThat(player.getNotes())
+            .extracting(NoteEntry::getId, NoteEntry::getKind, NoteEntry::getText, NoteEntry::getIssuerName, NoteEntry::getDate)
+            .containsExactly(
+                tuple("litebans-warning-4", PlayerNoteKind.WARNING, "Stop spamming", "Moderator", Instant.parse("2024-03-01T10:00:00Z")),
+                tuple("litebans-note-5", PlayerNoteKind.NOTE, "Asked about the shop rules", "Moderator",
+                    Instant.parse("2024-03-02T10:00:00Z")));
+        assertThat(player.data().firstJoin()).isEqualTo(Instant.parse("2024-02-01T09:00:00Z"));
     }
 
     @Test
-    void aPlayerNoteWithoutAKindIsReadTheWayHostedStoredWarnings() {
-        Player imported = map(PLAYER, Map.of("notes", List.of(
-            Map.of("text", "WARNING: stop spamming", "date", ISSUED, "issuerName", "Mod"),
-            Map.of("text", "watch this player", "date", ISSUED, "issuerName", "Mod", "kind", "unknown"))));
+    void thePunishmentsThePluginExportsAreReadWhole() {
+        List<Punishment> punishments = exported(0).getPunishments();
 
-        assertThat(imported.getNotes()).extracting(NoteEntry::getKind, NoteEntry::getText).containsExactly(
-            tuple(PlayerNoteKind.WARNING, "stop spamming"),
-            tuple(PlayerNoteKind.NOTE, "watch this player"));
+        assertThat(punishments).extracting(Punishment::getId, Punishment::getTypeOrdinal, Punishment::getIssuerName,
+                Punishment::getIssuerKind, Punishment::enforcementCategory)
+            .containsExactly(
+                tuple("litebans-ban-1", 2, "Console", PunishmentIssuerKind.CONSOLE, ResolvedCategory.BAN),
+                tuple("litebans-mute-2", 1, "Moderator", PunishmentIssuerKind.STAFF, ResolvedCategory.MUTE),
+                tuple("litebans-kick-3", 0, "Unknown", PunishmentIssuerKind.UNKNOWN, ResolvedCategory.NONE));
+        Punishment ban = punishments.getFirst();
+        assertThat(ban.getIssued()).isEqualTo(Instant.parse("2025-07-01T20:15:00Z"));
+        assertThat(ban.getStarted()).isEqualTo(Instant.parse("2025-07-01T20:15:00Z"));
+        assertThat(ban.getModifications()).isEmpty();
+        assertThat(ban.data().altBlocking()).isTrue();
+        assertThat(ban.data().asMap()).containsAllEntriesOf(Map.of("reason", "Cheating", "duration", 0L,
+            "importedFrom", "litebans", "importDate", "2026-01-15T10:00:00Z"));
+        assertThat(PunishmentState.activeUntil(ban)).isEqualTo(PunishmentState.MAX);
+
+        Punishment mute = punishments.get(1);
+        assertThat(mute.data().duration()).isEqualTo(604_800_000L);
+        assertThat(mute.data().altBlocking()).isFalse();
+        assertThat(mute.data().status()).isEqualTo("Pardoned");
+        assertThat(mute.getModifications())
+            .extracting(PunishmentModification::type, PunishmentModification::date, PunishmentModification::issuerName,
+                PunishmentModification::reason)
+            .containsExactly(tuple("MANUAL_PARDON", Instant.parse("2024-04-03T08:00:00Z"), "Admin", "Appeal accepted"));
+        assertThat(PunishmentState.activeUntil(mute)).isEqualTo(PunishmentState.INACTIVE);
+
+        assertThat(punishments.get(2).data().reason()).isNull();
+        assertThat(punishments).allSatisfy(punishment -> assertThat(punishment.getNotes()).isEmpty());
     }
 
     @Test
-    void anIssuerIdLongerThanItsColumnIsDroppedAndTheRecordIsKept() {
-        String overlong = "i".repeat(Stream.of(PUNISHMENTS.ISSUER_ID, PUNISHMENT_MODIFICATIONS.ISSUER_ID, PUNISHMENT_NOTES.ISSUER_ID,
-            PLAYER_NOTES.ISSUER_ID).mapToInt(TextLimits::limit).max().orElseThrow() + 16);
-        Map<String, Object> issuer = Map.of("issuerName", "Mod", "issuerId", overlong, "date", ISSUED);
-        Player imported = map(PLAYER, Map.of(
-            "notes", List.of(merged(issuer, Map.of("text", "watch this player"))),
-            "punishments", List.of(Map.of("typeOrdinal", 2, "issued", ISSUED, "issuerName", "Mod", "issuerId", overlong,
-                "reason", "Cheating",
-                "modifications", List.of(merged(issuer, Map.of("type", "MANUAL_PARDON"))),
-                "notes", List.of(merged(issuer, Map.of("text", "informant is Alex")))))));
+    void aPlayerWithoutHistoryKeepsTheOneNameItHas() {
+        Player player = exported(1);
 
-        assertThat(imported.getNotes()).extracting(NoteEntry::getIssuerName, NoteEntry::getIssuerId).containsExactly(tuple("Mod", null));
-        Punishment punishment = imported.getPunishments().getFirst();
+        assertThat(player.getUsernames()).extracting(UsernameEntry::username).containsExactly("SecondPlayer");
+        assertThat(player.getIpAddresses()).isEmpty();
+        assertThat(player.getNotes()).isEmpty();
+        assertThat(player.getPunishments()).isEmpty();
+        assertThat(player.data().firstJoin()).isEqualTo(Instant.parse("2025-01-05T16:20:00Z"));
+    }
+
+    @Test
+    void theFirstJoinIsTheEarliestDateTheFileKnows() {
+        assertThat(firstJoin(Map.of("ipList", List.of(Map.of("ipAddress", "203.0.113.7", "firstLogin", "2024-01-01T00:00:00Z")),
+            "usernames", List.of(Map.of("username", "Name", "date", ISSUED))))).isEqualTo(Instant.parse("2024-01-01T00:00:00Z"));
+        assertThat(firstJoin(Map.of("notes", List.of(note("NOTE", "watch this player"))))).isEqualTo(Instant.parse(ISSUED));
+        assertThat(firstJoin(Map.of("punishments", List.of(ban(Map.of()))))).isEqualTo(Instant.parse(ISSUED));
+    }
+
+    @Test
+    void aFileWithoutAnEarlierDateSetsNoFirstJoin() {
+        assertThat(firstJoin(Map.of())).isNull();
+        assertThat(firstJoin(Map.of("ipList", List.of(Map.of("ipAddress", "203.0.113.7", "logins", List.of()))))).isNull();
+        assertThat(firstJoin(Map.of("usernames", List.of(Map.of("username", "Name", "date", IMPORTED_AT.toString()))))).isNull();
+    }
+
+    @Test
+    void anAddressWithoutADateIsSeenOnceAtTheImport() {
+        assertThat(address(Map.of("ipAddress", "203.0.113.7", "logins", List.of())))
+            .extracting(IPEntry::getFirstLogin, IPEntry::getLastLogin, IPEntry::getLoginCount)
+            .containsExactly(IMPORTED_AT, IMPORTED_AT, 1L);
+    }
+
+    @Test
+    void theCountedLoginsWinOverTheListedOnes() {
+        IPEntry address = address(Map.of("ipAddress", "203.0.113.7", "firstLogin", "2025-01-01T00:00:00Z",
+            "lastLogin", "2025-03-01T00:00:00Z", "loginCount", 40, "logins", List.of("2025-01-01T00:00:00Z", "2025-03-01T00:00:00Z")));
+
+        assertThat(address.getLoginCount()).isEqualTo(40L);
+        assertThat(address.getFirstLogin()).isEqualTo(Instant.parse("2025-01-01T00:00:00Z"));
+        assertThat(address.getLastLogin()).isEqualTo(Instant.parse("2025-03-01T00:00:00Z"));
+    }
+
+    @Test
+    void anUnusableLoginCountFallsBackToTheListedLogins() {
+        List<String> logins = List.of("2025-03-01T00:00:00Z", "2025-01-01T00:00:00Z", "2025-02-15T00:00:00Z");
+
+        for (Object unusable : List.of(0, -4, 1.5, "7")) {
+            IPEntry address = address(Map.of("ipAddress", "203.0.113.7", "loginCount", unusable, "logins", logins));
+            assertThat(address.getLoginCount()).isEqualTo(3L);
+            assertThat(address.getFirstLogin()).isEqualTo(Instant.parse("2025-01-01T00:00:00Z"));
+            assertThat(address.getLastLogin()).isEqualTo(Instant.parse("2025-03-01T00:00:00Z"));
+        }
+    }
+
+    @Test
+    void anEntryThatIsNoAddressLiteralIsLeftOut() {
+        assertThat(map(Map.of("ipList", List.of(Map.of("ipAddress", "play.example.com", "firstLogin", ISSUED)))).getIpAddresses())
+            .isEmpty();
+    }
+
+    @Test
+    void usernamesAreOrderedByDateAndFittedToTheColumn() {
+        int limit = TextLimits.limit(PLAYER_USERNAMES.USERNAME);
+        Player player = map(Map.of("usernames", List.of(
+            Map.of("username", "n".repeat(limit + 10), "date", "2025-02-01T00:00:00Z"),
+            Map.of("username", "Older", "date", "2025-01-01T00:00:00Z"))));
+
+        assertThat(player.getUsernames()).extracting(UsernameEntry::username).containsExactly("Older", "n".repeat(limit));
+    }
+
+    @Test
+    void aNoteOfAnUnknownKindStaysAPlainNoteWithItsWholeText() {
+        Player player = map(Map.of("notes", List.of(note("REMINDER", "WARNING: kept as typed"), note("WARNING", "stop spamming"))));
+
+        assertThat(player.getNotes()).extracting(NoteEntry::getKind, NoteEntry::getText).containsExactly(
+            tuple(PlayerNoteKind.NOTE, "WARNING: kept as typed"),
+            tuple(PlayerNoteKind.WARNING, "stop spamming"));
+    }
+
+    @Test
+    void aNoteIdLongerThanItsColumnIsReplacedByAStableOne() {
+        String overlong = "n".repeat(TextLimits.limit(PLAYER_NOTES.ID) + 1);
+        Map<String, Object> source = Map.of("notes", List.of(merged(note("NOTE", "watch this player"), Map.of("id", overlong))));
+
+        String id = map(source).getNotes().getFirst().getId();
+
+        assertThat(id).hasSizeLessThanOrEqualTo(TextLimits.limit(PLAYER_NOTES.ID)).isEqualTo(map(source).getNotes().getFirst().getId());
+    }
+
+    @Test
+    void aBanInactiveAtTheSourceWithoutARemovalIsImportedPardoned() {
+        Punishment imported = punishment(Map.of("data", Map.of("active", false)));
+
+        assertThat(imported.getModifications()).extracting(PunishmentModification::type, PunishmentModification::date)
+            .containsExactly(tuple("SYSTEM_PARDON", Instant.parse(ISSUED)));
+        assertThat(imported.isPardoned()).isTrue();
+        assertThat(PunishmentState.activeUntil(imported)).isEqualTo(PunishmentState.INACTIVE);
+    }
+
+    @Test
+    void anEnormousDurationSaturatesInsteadOfWrapping() {
+        Punishment imported = punishment(Map.of("started", ISSUED, "duration", BigInteger.TWO.pow(70)));
+
+        assertThat(imported.data().duration()).isEqualTo(Long.MAX_VALUE);
+        assertThat(PunishmentState.activeUntil(imported)).isEqualTo(PunishmentState.MAX);
+    }
+
+    @Test
+    void anOverlongReasonIsCut() {
+        assertThat(punishment(Map.of("reason", "r".repeat(1500))).data().reason()).isEqualTo("r".repeat(1000));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 6, 20, 999})
+    void aPunishmentOutsideTheBuiltInTypesIsLeftOut(int typeOrdinal) {
+        assertThat(map(Map.of("punishments", List.of(ban(Map.of("typeOrdinal", typeOrdinal))))).getPunishments()).isEmpty();
+    }
+
+    @Test
+    void onlyTheFieldsThePluginWritesAreRead() {
+        Player player = map(Map.of(
+            "data", Map.of("isOnline", true, "linkedAccounts", List.of(UUID.randomUUID().toString()), "totalPlaytimeSeconds", 50),
+            "ipAddresses", List.of(Map.of("ipAddress", "203.0.113.7", "firstLogin", ISSUED)),
+            "punishments", List.of(ban(Map.of(
+                "issuerId", "staff-1",
+                "attachedTicketIds", List.of("BUG-1"),
+                "evidence", List.of("a screenshot"),
+                "notes", List.of(Map.of("text", "Spamming the chat", "date", ISSUED)),
+                "data", Map.of("blockedName", "BadName", "statWipeCompleted", true, "wipeAfterExpiry", true))))));
+
+        assertThat(player.data().isOnline()).isFalse();
+        assertThat(player.data().linkedAccountUuids()).isEmpty();
+        assertThat(player.data().totalPlaytimeSeconds()).isNull();
+        assertThat(player.getIpAddresses()).isEmpty();
+        Punishment punishment = player.getPunishments().getFirst();
         assertThat(punishment.getIssuerId()).isNull();
-        assertThat(punishment.getModifications()).extracting(PunishmentModification::issuerId).containsExactly((String) null);
-        assertThat(punishment.getNotes()).extracting(PunishmentNote::issuerId).containsExactly((String) null);
+        assertThat(punishment.getAttachedTicketIds()).isEmpty();
+        assertThat(punishment.getEvidence()).isEmpty();
+        assertThat(punishment.data().reason()).isNull();
+        assertThat(punishment.data().asMap()).containsOnlyKeys("enforcementCategory");
     }
 
-    @Test
-    void anIssuerIdThatFitsItsColumnIsKept() {
-        String id = "s".repeat(TextLimits.limit(PLAYER_NOTES.ISSUER_ID));
-        Player imported = map(PLAYER, Map.of("notes", List.of(
-            Map.of("text", "watch this player", "date", ISSUED, "issuerId", id))));
-
-        assertThat(imported.getNotes()).extracting(NoteEntry::getIssuerId).containsExactly(id);
+    private Player exported(int index) {
+        Map<?, ?> file = JsonMapper.shared().readValue(PluginImportFile.json(), Map.class);
+        Map<?, ?> player = (Map<?, ?>) ((List<?>) file.get("players")).get(index);
+        return mapper.toPlayer(UUID.fromString((String) player.get("minecraftUuid")), player, TYPES, IMPORTED_AT);
     }
 
-    @Test
-    void anEvidenceUploaderIdLongerThanItsColumnIsDroppedAndOneThatFitsIsKept() {
-        int limit = TextLimits.limit(PUNISHMENT_EVIDENCE.UPLOADED_BY_ID);
-        String fits = "u".repeat(limit);
-        Punishment imported = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "evidence", List.of(
-            Map.of("text", "too long", "uploadedById", "u".repeat(limit + 1)),
-            Map.of("text", "fits", "uploadedById", fits))));
-
-        assertThat(imported.getEvidence()).extracting(PunishmentEvidence::uploadedById).containsExactly(null, fits);
+    private Instant firstJoin(Map<String, Object> source) {
+        return map(source).data().firstJoin();
     }
 
-    @Test
-    void aReasonKeptOnlyInTheDataIsCappedLikeATopLevelReason() {
-        String nested = "r".repeat(1500);
-        Punishment imported = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "data", Map.of("reason", nested)));
+    private IPEntry address(Map<String, Object> source) {
+        return map(Map.of("ipList", List.of(source))).getIpAddresses().getFirst();
+    }
 
-        assertThat(imported.data().reason()).isEqualTo("r".repeat(1000));
+    private Punishment punishment(Map<String, Object> fields) {
+        return map(Map.of("punishments", List.of(ban(fields)))).getPunishments().getFirst();
+    }
+
+    private static Map<String, Object> ban(Map<String, Object> fields) {
+        return merged(Map.of("_id", "litebans-ban-1", "typeOrdinal", 2, "issued", ISSUED), fields);
+    }
+
+    private static Map<String, Object> note(String kind, String text) {
+        return Map.of("id", "litebans-note-1", "kind", kind, "text", text, "date", ISSUED, "issuerName", "Mod");
     }
 
     private static Map<String, Object> merged(Map<String, Object> first, Map<String, Object> second) {
@@ -121,234 +273,7 @@ class MigrationRecordMapperTest {
         return result;
     }
 
-    @Test
-    void everyPunishmentGetsAResolvedCategory() {
-        assertThat(punishment(Map.of("typeOrdinal", 2, "issued", ISSUED)).enforcementCategory()).isEqualTo(ResolvedCategory.BAN);
-        assertThat(punishment(Map.of("typeOrdinal", "1", "issued", ISSUED)).enforcementCategory()).isEqualTo(ResolvedCategory.MUTE);
-        assertThat(punishment(Map.of("typeOrdinal", 999, "issued", ISSUED, "data", Map.of("enforcementCategory", "BAN")))
-            .enforcementCategory()).isEqualTo(ResolvedCategory.NONE);
-    }
-
-    @Test
-    void theIssuerKindFollowsTheImportedIssuer() {
-        assertThat(punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "issuerName", "Console")).getIssuerKind())
-            .isEqualTo(PunishmentIssuerKind.CONSOLE);
-        assertThat(punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "issuerName", "Mod")).getIssuerKind())
-            .isEqualTo(PunishmentIssuerKind.STAFF);
-        Punishment withoutIssuer = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED));
-        assertThat(withoutIssuer.getIssuerKind()).isEqualTo(PunishmentIssuerKind.UNKNOWN);
-        assertThat(withoutIssuer.getIssuerName()).isEqualTo("Unknown");
-    }
-
-    @Test
-    void aCompletedStatWipeWithoutATimeGetsTheImportTime() {
-        Punishment imported = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "data", Map.of("statWipeCompleted", true)));
-
-        assertThat(imported.data().statWipeCompletedAt()).isEqualTo(IMPORTED_AT);
-    }
-
-    @Test
-    void aPunishmentInactiveAtTheSourceIsImportedPardoned() {
-        Punishment imported = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "data", Map.of("active", false)));
-
-        assertThat(imported.isPardoned()).isTrue();
-        assertThat(PunishmentState.activeUntil(imported)).isEqualTo(PunishmentState.INACTIVE);
-    }
-
-    @Test
-    void aManualPardonFromThePluginKeepsItsIssuerAndReasonAndMarksThePunishmentPardoned() {
-        Punishment imported = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "data", Map.of("active", false),
-            "modifications", List.of(Map.of("type", "MANUAL_PARDON", "date", "2025-03-02T10:00:00Z",
-                "issuerName", "Admin", "reason", "Appeal accepted"))));
-
-        assertThat(imported.getModifications()).singleElement().satisfies(modification -> {
-            assertThat(modification.type()).isEqualTo("MANUAL_PARDON");
-            assertThat(modification.issuerName()).isEqualTo("Admin");
-            assertThat(modification.reason()).isEqualTo("Appeal accepted");
-        });
-        assertThat(imported.data().status()).isEqualTo("Pardoned");
-        assertThat(PunishmentState.activeUntil(imported)).isEqualTo(PunishmentState.INACTIVE);
-    }
-
-    @Test
-    void anImportedAltBlockingBanKeepsAltBlocking() {
-        Punishment imported = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "data", Map.of("altBlocking", true)));
-
-        assertThat(imported.data().altBlocking()).isTrue();
-    }
-
-    @Test
-    void anImportedRollbackIsNotTurnedIntoAPardon() {
-        Punishment imported = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "data", Map.of("active", false),
-            "modifications", List.of(Map.of("type", "ROLLBACK", "date", ISSUED))));
-
-        assertThat(imported.getModifications()).singleElement()
-            .satisfies(modification -> assertThat(modification.type()).isEqualTo("ROLLBACK"));
-        assertThat(imported.isPardoned()).isFalse();
-        assertThat(PunishmentState.activeUntil(imported)).isEqualTo(PunishmentState.INACTIVE);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"REMOVE", "REVOKE"})
-    void aLegacyRemovalArrivesAsAPardonThatEndsEnforcement(String legacyType) {
-        Punishment imported = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED,
-            "modifications", List.of(Map.of("type", legacyType, "date", ISSUED))));
-
-        assertThat(imported.getModifications()).singleElement()
-            .satisfies(modification -> assertThat(modification.type()).isEqualTo("MANUAL_PARDON"));
-        assertThat(imported.isPardoned()).isTrue();
-        assertThat(PunishmentState.activeUntil(imported)).isEqualTo(PunishmentState.INACTIVE);
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {0, 1, 2})
-    void aLegacyReasonKeptOnlyInTheFirstNoteBecomesTheReason(int typeOrdinal) {
-        Punishment imported = punishment(withNotes(typeOrdinal,
-            List.of(note("Spamming the chat", ISSUED), note("informant is Alex", ISSUED))));
-
-        assertThat(imported.data().reason()).isEqualTo("Spamming the chat");
-        assertThat(imported.getNotes()).extracting(PunishmentNote::text).containsExactly("informant is Alex");
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {3, 4, 5, 6, 18})
-    void theNoteOfAnyOtherTypeStaysANote(int typeOrdinal) {
-        assertThat(punishment(withNotes(typeOrdinal, List.of(note("informant is Alex", ISSUED)))).data().reason()).isNull();
-    }
-
-    @Test
-    void aStaffNoteWrittenAfterTheIssueIsNotTakenForAReason() {
-        Map<String, Object> source = withNotes(2, List.of(note("informant is Alex", "2025-03-02T10:00:00Z")));
-
-        assertThat(punishment(source).data().reason()).isNull();
-    }
-
-    @Test
-    void aStaffNoteBehindTheGeneratedIssueNoteIsNotTakenForAReason() {
-        Map<String, Object> source = withNotes(2, List.of(note("issued permanent ban", ISSUED), note("informant is Alex", ISSUED)));
-
-        assertThat(punishment(source).data().reason()).isNull();
-    }
-
-    @Test
-    void aStoredReasonWinsOverTheFirstNote() {
-        Punishment imported = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED,
-            "data", Map.of("reason", "Cheating"), "notes", List.of(note("informant is Alex", ISSUED))));
-
-        assertThat(imported.data().reason()).isEqualTo("Cheating");
-        assertThat(imported.getNotes()).extracting(PunishmentNote::text).containsExactly("informant is Alex");
-    }
-
-    @Test
-    void aFirstNoteThatRepeatsTheStoredReasonIsNotImportedTwice() {
-        Punishment imported = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED,
-            "data", Map.of("reason", "Cheating"), "notes", List.of(note("Cheating", ISSUED), note("informant is Alex", ISSUED))));
-
-        assertThat(imported.data().reason()).isEqualTo("Cheating");
-        assertThat(imported.getNotes()).extracting(PunishmentNote::text).containsExactly("informant is Alex");
-    }
-
-    @Test
-    void theRestoredReasonDoesNotChangeTheDerivedIdOfAReimport() {
-        Map<String, Object> withoutNotes = Map.of("typeOrdinal", 2, "issued", ISSUED);
-
-        assertThat(punishment(withNotes(2, List.of(note("Cheating", ISSUED)))).getId()).isEqualTo(punishment(withoutNotes).getId());
-    }
-
-    private static Map<String, Object> withNotes(int typeOrdinal, List<Map<String, Object>> notes) {
-        return Map.of("typeOrdinal", typeOrdinal, "issued", ISSUED, "notes", notes);
-    }
-
-    private static Map<String, Object> note(String text, String date) {
-        return Map.of("text", text, "date", date, "issuerName", "Mod");
-    }
-
-    @Test
-    void anEnormousDurationSaturatesInsteadOfWrapping() {
-        Punishment imported = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "started", ISSUED,
-            "duration", BigInteger.TWO.pow(70)));
-
-        assertThat(imported.data().duration()).isEqualTo(Long.MAX_VALUE);
-        assertThat(PunishmentState.activeUntil(imported)).isEqualTo(PunishmentState.MAX);
-    }
-
-    @Test
-    void aBlankIdIsDerivedStablyPerPlayer() {
-        Map<String, Object> source = Map.of("typeOrdinal", 2, "issued", ISSUED, "id", " ");
-
-        String first = punishment(source).getId();
-
-        assertThat(punishment(source).getId()).isEqualTo(first);
-        assertThat(map(UUID.randomUUID().toString(), Map.of("punishments", List.of(source))).getPunishments().getFirst().getId())
-            .isNotEqualTo(first);
-    }
-
-    @Test
-    void ipLoginsBecomeFirstSeenLastSeenAndCount() {
-        Player player = map(PLAYER, Map.of("ipList", List.of(Map.of(
-            "ipAddress", "203.0.113.7",
-            "firstLogin", "2025-02-01T00:00:00Z",
-            "logins", List.of("2025-03-01T00:00:00Z", "2025-01-01T00:00:00Z", "2025-02-15T00:00:00Z")))));
-
-        IPEntry address = player.getIpAddresses().getFirst();
-        assertThat(address.getFirstLogin()).isEqualTo(Instant.parse("2025-01-01T00:00:00Z"));
-        assertThat(address.getLastLogin()).isEqualTo(Instant.parse("2025-03-01T00:00:00Z"));
-        assertThat(address.getLoginCount()).isEqualTo(3L);
-    }
-
-    @Test
-    void usernamesAreOrderedByDateAndFittedToTheColumn() {
-        int limit = TextLimits.limit(PLAYER_USERNAMES.USERNAME);
-        Player player = map(PLAYER, Map.of("usernames", List.of(
-            Map.of("username", "n".repeat(limit + 10), "date", "2025-02-01T00:00:00Z"),
-            Map.of("username", "Older", "date", "2025-01-01T00:00:00Z"))));
-
-        assertThat(player.getUsernames()).extracting(UsernameEntry::username).containsExactly("Older", "n".repeat(limit));
-    }
-
-    @Test
-    void anIdentityRestrictionLosesAltBlockingAndWipeAndKeepsItsTerms() {
-        Punishment restriction = punishment(Map.of("typeOrdinal", 20, "issued", ISSUED, "data",
-            Map.of("altBlocking", true, "wipeAfterExpiry", true, "blockedName", "BadName", "duration", 5000)));
-        Punishment ban = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "data",
-            Map.of("altBlocking", true, "wipeAfterExpiry", true)));
-
-        assertThat(restriction.data().altBlocking()).isFalse();
-        assertThat(restriction.data().wipeAfterExpiry()).isFalse();
-        assertThat(restriction.data().blockedName()).isEqualTo("BadName");
-        assertThat(restriction.data().duration()).isEqualTo(5000L);
-        assertThat(restriction.enforcementCategory()).isEqualTo(ResolvedCategory.BAN);
-        assertThat(ban.data().altBlocking()).isTrue();
-        assertThat(ban.data().wipeAfterExpiry()).isTrue();
-    }
-
-    @Test
-    void aBlockedIdentityIsKeptOnlyForTheRestrictionTheTypeEnforces() {
-        Punishment restriction = punishment(Map.of("typeOrdinal", 20, "issued", ISSUED, "data",
-            Map.of("blockedName", "BadName", "blockedSkin", "0a1b2c")));
-        Punishment ban = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "data",
-            Map.of("blockedName", "BadName", "blockedSkin", "0a1b2c")));
-
-        assertThat(restriction.data().blockedName()).isEqualTo("BadName");
-        assertThat(restriction.data().blockedSkin()).isNull();
-        assertThat(ban.data().blockedName()).isNull();
-        assertThat(ban.data().blockedSkin()).isNull();
-    }
-
-    @Test
-    void aFileCannotPutPlayersOnlineOrLinkAccounts() {
-        Player player = map(PLAYER, Map.of("data", Map.of(
-            "isOnline", true, "linkedAccounts", List.of(UUID.randomUUID().toString()))));
-
-        assertThat(player.data().isOnline()).isFalse();
-        assertThat(player.data().linkedAccountUuids()).isEmpty();
-    }
-
-    private Punishment punishment(Map<String, Object> source) {
-        return map(PLAYER, Map.of("punishments", List.of(source))).getPunishments().getFirst();
-    }
-
-    private Player map(String uuid, Map<String, Object> source) {
-        return mapper.toPlayer(uuid, source, TYPES, IMPORTED_AT);
+    private Player map(Map<String, Object> source) {
+        return mapper.toPlayer(PLAYER, source, TYPES, IMPORTED_AT);
     }
 }

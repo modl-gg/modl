@@ -1,402 +1,228 @@
 package gg.modl.backend.player.service;
 
-import gg.modl.backend.instance.InstanceContext;
-import gg.modl.backend.instance.InstanceProperties;
-import gg.modl.backend.instance.PublicUrls;
-import gg.modl.backend.player.data.punishment.PunishmentEvidence;
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
-import gg.modl.backend.storage.ObjectStorage;
-import gg.modl.backend.storage.StoredObjectRoute;
-import gg.modl.backend.storage.service.StoredMediaLinks;
-import gg.modl.backend.support.TestServers;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
+import static gg.modl.backend.player.PunishmentStore.BAN;
+import static gg.modl.backend.player.PunishmentStore.KICK;
+import static gg.modl.backend.player.service.LifecycleHarness.NOW;
+import static gg.modl.backend.player.service.LifecycleHarness.PLAYER_ID;
+import static gg.modl.backend.player.service.LifecycleHarness.PLAYER_UUID;
+import static gg.modl.backend.player.service.PunishmentTypesFixture.CHAT_MUTE;
+import static gg.modl.backend.player.service.PunishmentTypesFixture.CONFIGURED;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.player.data.Player;
-import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentData;
+import gg.modl.backend.player.data.punishment.PunishmentEvidence;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentStatus;
-import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.AppealEligibility;
-import gg.modl.backend.player.dto.response.AppealInfoView;
+import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentResponse;
-import gg.modl.backend.player.dto.response.PunishmentSearchResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.repository.PlayerRepository;
-import gg.modl.backend.player.repository.PunishmentRecord;
-import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.repository.PunishmentSearchRow;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.PunishmentType;
-import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
-import gg.modl.backend.settings.service.PunishmentTypeService;
-import gg.modl.backend.storage.service.EvidenceUploadTokenService;
+import gg.modl.backend.storage.StoredObjectRoute;
+import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
-import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketStatus;
-import gg.modl.backend.ticket.repository.TicketRepository;
-import java.time.Clock;
+import gg.modl.backend.ticket.repository.TicketSummary;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class PunishmentQueryServiceTest {
-    private static final String PANEL = "https://panel.example.com";
+    private final Server server = TestServers.server("server", "admin@example.com");
+    private final LifecycleHarness harness = new LifecycleHarness();
+    private final PunishmentQueries queries = new PunishmentQueries(harness);
+    private final PunishmentQueryService service = queries.service;
 
     @Test
     void publicAppealEligibilityReturnsPlayerUuidAndLatestExistingAppealDetails() {
-        PlayerRepository playerRepository = mock(PlayerRepository.class);
-        PunishmentRepository punishmentRepository = mock(PunishmentRepository.class);
-        PlayerStatusCalculator statusCalculator = mock(PlayerStatusCalculator.class);
-        PunishmentTypeService punishmentTypeService = mock(PunishmentTypeService.class);
-        TicketRepository ticketRepository = mock(TicketRepository.class);
-        PunishmentQueryService service = new PunishmentQueryService(
-            Clock.systemUTC(),
-            playerRepository,
-            punishmentRepository,
-            statusCalculator,
-            punishmentTypeService,
-            mock(OffenderThresholdSettingsService.class),
-            mock(EvidenceUploadTokenService.class),
-            mock(IssuerNameResolver.class),
-            ticketRepository,
-            new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
-        );
-        Server server = TestServers.server("server", "admin@example.com");
-        UUID playerUuid = UUID.randomUUID();
-        Instant issued = Instant.ofEpochMilli(1_700_000_000_000L);
-        Instant started = Instant.ofEpochMilli(1_700_000_001_000L);
-        Punishment punishment = new Punishment();
-        punishment.setId("punishment-1");
-        punishment.setTypeOrdinal(2);
-        punishment.setIssued(issued);
-        punishment.setStarted(started);
-        punishment.setModifications(new ArrayList<>());
-        punishment.setNotes(new ArrayList<>());
-        punishment.setEvidence(new ArrayList<>());
-        punishment.setAttachedTicketIds(new ArrayList<>());
-        punishment.replaceData(Map.of());
-        Ticket olderAppeal = Ticket.builder()
-            .id("APPEAL-111111")
-            .created(Instant.ofEpochMilli(1_700_000_002_000L))
-            .status(TicketStatus.OPEN)
-            .appealWorkflowStatus(AppealWorkflowStatus.OPEN)
-            .build();
-        Ticket latestAppeal = Ticket.builder()
-            .id("APPEAL-222222")
-            .created(Instant.ofEpochMilli(1_700_000_003_000L))
-            .status(TicketStatus.OPEN)
-            .appealWorkflowStatus(AppealWorkflowStatus.REJECTED)
-            .build();
-        PunishmentType punishmentType = new PunishmentType();
+        harness.store(ban("PUNISH01", NOW.minusSeconds(60)));
+        when(harness.types.types().isAppealable(server, BAN)).thenReturn(true);
+        TicketSummary older = appeal("APPEAL-111111", NOW.minusSeconds(40), AppealWorkflowStatus.OPEN);
+        TicketSummary latest = appeal("APPEAL-222222", NOW.minusSeconds(20), AppealWorkflowStatus.REJECTED);
+        when(queries.tickets.findAppealSummariesByPunishmentId("PUNISH01")).thenReturn(List.of(older, latest));
 
-        when(punishmentRepository.findById("punishment-1")).thenReturn(Optional.of(
-            new PunishmentRecord("player0000000001", playerUuid.toString(), "Steve", punishment, 0)));
-        when(statusCalculator.getEffectiveCategory(punishment)).thenReturn(ResolvedCategory.BAN);
-        when(statusCalculator.isPunishmentActive(punishment)).thenReturn(true);
-        when(statusCalculator.getEffectiveExpiry(punishment)).thenReturn(null);
-        when(punishmentTypeService.getPunishmentTypeName(server, 2)).thenReturn("Ban");
-        when(punishmentTypeService.isAppealable(server, 2)).thenReturn(true);
-        when(punishmentTypeService.getPunishmentTypeByOrdinal(server, 2)).thenReturn(Optional.of(punishmentType));
-        when(ticketRepository.findAppealsByPunishmentId("punishment-1")).thenReturn(List.of(olderAppeal, latestAppeal));
+        AppealEligibility result = service.getPublicPunishmentWithAppealEligibility(server, "PUNISH01").orElseThrow();
 
-        AppealEligibility result = service.getPublicPunishmentWithAppealEligibility(server, "punishment-1").orElseThrow();
-
-        assertTrue(result instanceof AppealEligibility.Eligible);
-        AppealInfoView info = ((AppealEligibility.Eligible) result).info();
-        assertEquals(playerUuid.toString(), info.playerUuid());
-        assertTrue(info.existingAppeal() != null);
-        Map<String, Object> existingAppeal = info.existingAppeal();
-        assertEquals("APPEAL-222222", existingAppeal.get("id"));
-        assertEquals(latestAppeal.getCreated(), existingAppeal.get("submittedDate"));
-        assertEquals("open", existingAppeal.get("status"));
-        assertEquals("rejected", existingAppeal.get("appealWorkflowStatus"));
-        assertEquals(false, existingAppeal.get("locked"));
+        assertThat(result).isInstanceOfSatisfying(AppealEligibility.Eligible.class, eligible -> {
+            assertThat(eligible.info().playerUuid()).isEqualTo(PLAYER_UUID.toString());
+            assertThat(eligible.info().existingAppeal()).isEqualTo(Map.of(
+                "id", "APPEAL-222222",
+                "submittedDate", latest.getCreatedAt(),
+                "status", "open",
+                "appealWorkflowStatus", "rejected",
+                "locked", false));
+        });
     }
 
     @Test
     void theMinecraftDetailCarriesTheServerComputedAccountState() {
-        Instant now = Instant.parse("2026-01-01T00:00:00Z");
-        PunishmentRepository punishmentRepository = mock(PunishmentRepository.class);
-        PunishmentTypeService punishmentTypeService = mock(PunishmentTypeService.class);
-        PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(punishmentTypeService,
-            mock(OffenderThresholdSettingsService.class), Clock.fixed(now, ZoneOffset.UTC));
-        PunishmentQueryService service = new PunishmentQueryService(
-            Clock.fixed(now, ZoneOffset.UTC),
-            mock(PlayerRepository.class),
-            punishmentRepository,
-            statusCalculator,
-            punishmentTypeService,
-            mock(OffenderThresholdSettingsService.class),
-            mock(EvidenceUploadTokenService.class),
-            mock(IssuerNameResolver.class),
-            mock(TicketRepository.class),
-            new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
-        );
-        Server server = TestServers.server("server", "admin@example.com");
-        Punishment expiredBan = detailPunishment("EXPIRED1", 2, now.minus(Duration.ofHours(2)));
+        Instant twoHoursAgo = NOW.minus(Duration.ofHours(2));
+        Punishment expiredBan = ban("EXPIRED1", twoHoursAgo);
         expiredBan.data().setDuration(60_000L);
-        Punishment runningBan = detailPunishment("RUNNING1", 2, now.minus(Duration.ofMinutes(1)));
+        Punishment runningBan = ban("RUNNING1", NOW.minus(Duration.ofMinutes(1)));
         runningBan.data().setDuration(Duration.ofHours(1).toMillis());
-        Punishment kick = detailPunishment("KICKED01", Punishment.KICK_TYPE_ORDINAL, now.minus(Duration.ofHours(2)));
-        for (Punishment punishment : List.of(expiredBan, runningBan, kick)) {
-            when(punishmentRepository.findById(punishment.getId())).thenReturn(Optional.of(
-                new PunishmentRecord("player0000000001", UUID.randomUUID().toString(), "Steve", punishment, 0)));
-        }
+        harness.store(expiredBan);
+        harness.store(runningBan);
+        harness.store(punishment("KICKED01", KICK, twoHoursAgo));
 
         PunishmentView expired = service.getMinecraftPunishmentById(server, "EXPIRED1").orElseThrow();
-        PunishmentView running = service.getMinecraftPunishmentById(server, "RUNNING1").orElseThrow();
-        PunishmentView kicked = service.getMinecraftPunishmentById(server, "KICKED01").orElseThrow();
 
-        assertEquals(false, expired.standing().active());
-        assertEquals(now.minus(Duration.ofHours(2)).plusMillis(60_000L), expired.standing().expires());
-        assertEquals(true, running.standing().active());
-        assertEquals(false, kicked.standing().active());
+        assertThat(expired.standing().active()).isFalse();
+        assertThat(expired.standing().expires()).isEqualTo(twoHoursAgo.plusMillis(60_000L));
+        assertThat(service.getMinecraftPunishmentById(server, "RUNNING1").orElseThrow().standing().active()).isTrue();
+        assertThat(service.getMinecraftPunishmentById(server, "KICKED01").orElseThrow().standing().active()).isFalse();
     }
 
     @Test
     void aQueuedPunishmentTellsThePanelItHasNotStartedAlthoughItsStatusDoesNotSaySo() {
-        Instant now = Instant.parse("2026-01-01T00:00:00Z");
-        PunishmentRepository punishmentRepository = mock(PunishmentRepository.class);
-        PunishmentTypeService punishmentTypeService = mock(PunishmentTypeService.class);
-        PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(punishmentTypeService,
-            mock(OffenderThresholdSettingsService.class), Clock.fixed(now, ZoneOffset.UTC));
-        PunishmentQueryService service = new PunishmentQueryService(
-            Clock.fixed(now, ZoneOffset.UTC),
-            mock(PlayerRepository.class),
-            punishmentRepository,
-            statusCalculator,
-            punishmentTypeService,
-            mock(OffenderThresholdSettingsService.class),
-            mock(EvidenceUploadTokenService.class),
-            mock(IssuerNameResolver.class),
-            mock(TicketRepository.class),
-            new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
-        );
-        Server server = TestServers.server("server", "admin@example.com");
-        Punishment queued = detailPunishment("QUEUED01", 2, now.minus(Duration.ofHours(1)));
-        queued.data().setDuration(Duration.ofDays(7).toMillis());
+        Punishment queued = ban("QUEUED01", NOW.minus(Duration.ofHours(1)));
         queued.data().setStatus(PunishmentStatus.UNSTARTED);
-        Punishment running = detailPunishment("RUNNING1", 2, now.minus(Duration.ofHours(1)));
-        running.data().setDuration(Duration.ofDays(7).toMillis());
-        for (Punishment punishment : List.of(queued, running)) {
-            when(punishmentRepository.findById(punishment.getId())).thenReturn(Optional.of(
-                new PunishmentRecord("player0000000001", UUID.randomUUID().toString(), "Steve", punishment, 0)));
-        }
+        harness.store(queued);
+        harness.store(ban("RUNNING1", NOW.minus(Duration.ofHours(1))));
 
         PunishmentResponse queuedResponse = service.getPunishmentById(server, "QUEUED01");
-        PunishmentResponse runningResponse = service.getPunishmentById(server, "RUNNING1");
 
-        assertTrue(queuedResponse.unstarted());
-        assertNotEquals(PunishmentStatus.UNSTARTED, queuedResponse.status());
-        assertFalse(runningResponse.unstarted());
+        assertThat(queuedResponse.unstarted()).isTrue();
+        assertThat(queuedResponse.status()).isNotEqualTo(PunishmentStatus.UNSTARTED);
+        assertThat(service.getPunishmentById(server, "RUNNING1").unstarted()).isFalse();
     }
 
     @Test
     void thePanelPunishmentTellsWhetherItWasIssuedSilently() {
-        Instant now = Instant.parse("2026-01-01T00:00:00Z");
-        PunishmentRepository punishmentRepository = mock(PunishmentRepository.class);
-        PunishmentTypeService punishmentTypeService = mock(PunishmentTypeService.class);
-        PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(punishmentTypeService,
-            mock(OffenderThresholdSettingsService.class), Clock.fixed(now, ZoneOffset.UTC));
-        PunishmentQueryService service = new PunishmentQueryService(
-            Clock.fixed(now, ZoneOffset.UTC),
-            mock(PlayerRepository.class),
-            punishmentRepository,
-            statusCalculator,
-            punishmentTypeService,
-            mock(OffenderThresholdSettingsService.class),
-            mock(EvidenceUploadTokenService.class),
-            mock(IssuerNameResolver.class),
-            mock(TicketRepository.class),
-            new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
-        );
-        Server server = TestServers.server("server", "admin@example.com");
-        Punishment silent = detailPunishment("SILENT01", 2, now.minus(Duration.ofHours(1)));
+        Punishment silent = ban("SILENT01", NOW);
         silent.replaceData(new HashMap<>(Map.of(PunishmentData.SILENT, true)));
-        Punishment announced = detailPunishment("PUBLIC01", 2, now.minus(Duration.ofHours(1)));
+        Punishment announced = ban("PUBLIC01", NOW);
         announced.replaceData(new HashMap<>(Map.of(PunishmentData.SILENT, false)));
-        Punishment unmarked = detailPunishment("UNMARKED", 2, now.minus(Duration.ofHours(1)));
-        for (Punishment punishment : List.of(silent, announced, unmarked)) {
-            when(punishmentRepository.findById(punishment.getId())).thenReturn(Optional.of(
-                new PunishmentRecord("player0000000001", UUID.randomUUID().toString(), "Steve", punishment, 0)));
-        }
+        harness.store(silent);
+        harness.store(announced);
+        harness.store(ban("UNMARKED", NOW));
 
-        assertTrue(service.getPunishmentById(server, "SILENT01").silent());
-        assertFalse(service.getPunishmentById(server, "PUBLIC01").silent());
-        assertFalse(service.getPunishmentById(server, "UNMARKED").silent());
+        assertThat(service.getPunishmentById(server, "SILENT01").silent()).isTrue();
+        assertThat(service.getPunishmentById(server, "PUBLIC01").silent()).isFalse();
+        assertThat(service.getPunishmentById(server, "UNMARKED").silent()).isFalse();
     }
 
     @Test
     void theMinecraftDetailCarriesAbsoluteLinksToUploadedEvidence() {
-        Instant now = Instant.parse("2026-01-01T00:00:00Z");
-        PunishmentRepository punishmentRepository = mock(PunishmentRepository.class);
-        PunishmentTypeService punishmentTypeService = mock(PunishmentTypeService.class);
-        PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(punishmentTypeService,
-            mock(OffenderThresholdSettingsService.class), Clock.fixed(now, ZoneOffset.UTC));
-        PunishmentQueryService service = new PunishmentQueryService(
-            Clock.fixed(now, ZoneOffset.UTC),
-            mock(PlayerRepository.class),
-            punishmentRepository,
-            statusCalculator,
-            punishmentTypeService,
-            mock(OffenderThresholdSettingsService.class),
-            mock(EvidenceUploadTokenService.class),
-            mock(IssuerNameResolver.class),
-            mock(TicketRepository.class),
-            new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
-        );
-        Punishment ban = detailPunishment("EVIDENCE", 2, now.minus(Duration.ofMinutes(1)));
+        Punishment ban = ban("EVIDENCE", NOW);
         String uploaded = StoredObjectRoute.of("modl_instance/evidence/EVIDENCE/clip.png");
         String external = "https://videos.example.org/clip";
         ban.setEvidence(new ArrayList<>(List.of(
-            new PunishmentEvidence(null, uploaded, "file", "Console", null, now, "clip.png", "image/png", 10L),
-            new PunishmentEvidence(null, external, "url", "Console", null, now, null, null, null))));
-        when(punishmentRepository.findById("EVIDENCE")).thenReturn(Optional.of(
-            new PunishmentRecord("player0000000001", UUID.randomUUID().toString(), "Steve", ban, 0)));
+            new PunishmentEvidence(null, uploaded, "file", "Console", null, NOW, "clip.png", "image/png", 10L),
+            new PunishmentEvidence(null, external, "url", "Console", null, NOW, null, null, null))));
+        harness.store(ban);
 
-        PunishmentView view = service.getMinecraftPunishmentById(
-            TestServers.server("server", "admin@example.com"), "EVIDENCE").orElseThrow();
+        PunishmentView view = service.getMinecraftPunishmentById(server, "EVIDENCE").orElseThrow();
 
-        assertEquals(PANEL + uploaded, view.evidence().get(0).url());
-        assertEquals(external, view.evidence().get(1).url());
+        assertThat(view.evidence().get(0).url()).isEqualTo(PunishmentQueries.PANEL + uploaded);
+        assertThat(view.evidence().get(1).url()).isEqualTo(external);
+    }
+
+    @Test
+    void anUploadTokenBelongsToThePlayerAndTheStaffMember() {
+        harness.store(ban("PUNISH01", NOW));
+        when(queries.uploadTokens.createToken(server, "PUNISH01", PLAYER_UUID.toString(), null, "staff-1")).thenReturn("token");
+
+        assertThat(service.createEvidenceUploadToken(server, "PUNISH01", "Mod", "staff-1")).contains("token");
+        assertThat(service.createEvidenceUploadToken(server, "UNKNOWN1", "Mod", "staff-1")).isEmpty();
     }
 
     @Test
     void aPunishmentWithAnUnknownIssuerIsFoundAsUnknownAndNotAsConsole() {
-        PunishmentRepository punishmentRepository = mock(PunishmentRepository.class);
-        PlayerStatusCalculator statusCalculator = mock(PlayerStatusCalculator.class);
-        PunishmentQueryService service = new PunishmentQueryService(
-            Clock.systemUTC(),
-            mock(PlayerRepository.class),
-            punishmentRepository,
-            statusCalculator,
-            mock(PunishmentTypeService.class),
-            mock(OffenderThresholdSettingsService.class),
-            mock(EvidenceUploadTokenService.class),
-            mock(IssuerNameResolver.class),
-            mock(TicketRepository.class),
-            new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
-        );
-        PunishmentSearchRow imported = new PunishmentSearchRow("IMPORTED", "Steve", 2, PunishmentIssuerKind.UNKNOWN, null, null,
+        PunishmentSearchRow imported = new PunishmentSearchRow("IMPORTED", "Steve", BAN, PunishmentIssuerKind.UNKNOWN, null, null,
             "Cheating", Instant.EPOCH, Instant.MAX);
-        when(punishmentRepository.findRecentSearchRows(anyInt())).thenReturn(List.of(imported));
-        when(punishmentRepository.findSearchRow(any())).thenReturn(Optional.empty());
-        Server server = TestServers.server("server", "admin@example.com");
+        when(harness.punishments.findRecentSearchRows(anyInt())).thenReturn(List.of(imported));
 
-        assertTrue(service.searchPunishments(server, "console", false).isEmpty());
-        assertEquals(1, service.searchPunishments(server, "unknown", false).size());
-    }
-
-    private static MinecraftPunishmentViews punishmentViews(PlayerStatusCalculator statusCalculator) {
-        return new MinecraftPunishmentViews(statusCalculator, evidenceLinks(), TestMuteChannelRules.enforcing(statusCalculator));
-    }
-
-    private static MinecraftEvidenceLinks evidenceLinks() {
-        PublicUrls urls = new PublicUrls(new InstanceProperties(PANEL, null, null, null, null, null),
-            mock(InstanceContext.class), 8080);
-        return new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), urls);
-    }
-
-    private static Punishment detailPunishment(String id, int typeOrdinal, Instant startedAt) {
-        Punishment punishment = new Punishment();
-        punishment.setId(id);
-        punishment.setTypeOrdinal(typeOrdinal);
-        punishment.setIssued(startedAt);
-        punishment.setStarted(startedAt);
-        punishment.setModifications(new ArrayList<>());
-        punishment.setNotes(new ArrayList<>());
-        punishment.setEvidence(new ArrayList<>());
-        punishment.setAttachedTicketIds(new ArrayList<>());
-        punishment.replaceData(new HashMap<>());
-        return punishment;
+        assertThat(service.searchPunishments(server, "console", false)).isEmpty();
+        assertThat(service.searchPunishments(server, "unknown", false)).hasSize(1);
     }
 
     @Test
     void previewPunishmentLowercasesUuidBeforeQueryingPlayerRepository() {
-        PlayerRepository playerRepository = mock(PlayerRepository.class);
-        PunishmentQueryService service = new PunishmentQueryService(
-            Clock.systemUTC(),
-            playerRepository,
-            mock(PunishmentRepository.class),
-            mock(PlayerStatusCalculator.class),
-            mock(PunishmentTypeService.class),
-            mock(OffenderThresholdSettingsService.class),
-            mock(EvidenceUploadTokenService.class),
-            mock(IssuerNameResolver.class),
-            mock(TicketRepository.class),
-            new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(mock(PlayerStatusCalculator.class)), TestMuteChannelRules.enforcing(mock(PlayerStatusCalculator.class))
-        );
-        Server server = TestServers.server("server", "admin@example.com");
-        when(playerRepository.findByMinecraftUuid("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"))
-            .thenReturn(Optional.empty());
+        service.previewPunishment(server, "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE", KICK);
 
-        service.previewPunishment(server, "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE", 1);
+        verify(harness.players).findByMinecraftUuid("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+    }
 
-        verify(playerRepository).findByMinecraftUuid("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+    @ParameterizedTest
+    @ValueSource(ints = {CONFIGURED, CHAT_MUTE, BAN})
+    void thePreviewedPointsAreTheOnesThePunishmentCountsOnceIssued(int ordinal) {
+        Punishment earlierBan = counting("EARLIER1", CONFIGURED, "low");
+        Punishment earlierMute = counting("EARLIER2", CHAT_MUTE, "severe");
+        when(harness.punishments.findByPlayer(PLAYER_ID)).thenReturn(List.of(earlierBan, earlierMute));
+
+        PunishmentPreviewView preview = service.previewPunishment(server, PLAYER_UUID.toString(), ordinal);
+
+        for (PunishmentPreviewView.Severity previewed : List.of(preview.lenient(), preview.regular(), preview.aggravated())) {
+            PlayerStatusCalculator.PlayerStatus afterwards = harness.statusCalculator.calculateStatus(server,
+                List.of(earlierBan, earlierMute, counting("ISSUED01", ordinal, previewed.severity())));
+            assertThat(previewed.newGameplayPoints()).isEqualTo(afterwards.gameplayPoints());
+            assertThat(previewed.newSocialPoints()).isEqualTo(afterwards.socialPoints());
+            assertThat(previewed.newGameplayStatus()).isEqualTo(afterwards.gameplay().displayName());
+            assertThat(previewed.newSocialStatus()).isEqualTo(afterwards.social().displayName());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({CONFIGURED + ", 10, 0", CHAT_MUTE + ", 0, 3", BAN + ", 0, 0"})
+    void aTypeAddsPointsOnlyToItsOwnCategory(int ordinal, int gameplay, int social) {
+        PunishmentPreviewView.Severity severe =
+            service.previewPunishment(server, PLAYER_UUID.toString(), ordinal).aggravated();
+
+        assertThat(severe.points()).isEqualTo(gameplay + social);
+        assertThat(severe.newGameplayPoints()).isEqualTo(gameplay);
+        assertThat(severe.newSocialPoints()).isEqualTo(social);
     }
 
     @Test
     void searchFindsAnOldBanByItsExactIdAndByItsPlayerName() {
-        PlayerRepository playerRepository = mock(PlayerRepository.class);
-        PunishmentRepository punishmentRepository = mock(PunishmentRepository.class);
-        PlayerStatusCalculator statusCalculator = mock(PlayerStatusCalculator.class);
-        PunishmentQueryService service = new PunishmentQueryService(
-            Clock.systemUTC(),
-            playerRepository,
-            punishmentRepository,
-            statusCalculator,
-            mock(PunishmentTypeService.class),
-            mock(OffenderThresholdSettingsService.class),
-            mock(EvidenceUploadTokenService.class),
-            mock(IssuerNameResolver.class),
-            mock(TicketRepository.class),
-            new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
-        );
-        Server server = TestServers.server("server", "admin@example.com");
-        Player steve = Player.builder()
-            .id("player0000000001")
-            .minecraftUuid(UUID.randomUUID())
-            .usernames(new ArrayList<>(List.of(new UsernameEntry("Steve", null))))
-            .build();
-        PunishmentSearchRow oldBan = new PunishmentSearchRow("OLDBANAA", "Steve", 2, PunishmentIssuerKind.CONSOLE, "Console", null,
+        PunishmentSearchRow oldBan = new PunishmentSearchRow("OLDBANAA", "Steve", BAN, PunishmentIssuerKind.CONSOLE, "Console", null,
             "Cheating", Instant.EPOCH, Instant.MAX);
-        when(punishmentRepository.findRecentSearchRows(anyInt())).thenReturn(List.of());
-        when(punishmentRepository.findSearchRow(any())).thenReturn(Optional.empty());
-        when(punishmentRepository.findSearchRow("OLDBANAA")).thenReturn(Optional.of(oldBan));
-        when(playerRepository.findByUsernameIgnoreCase("steve")).thenReturn(Optional.of(steve));
-        when(punishmentRepository.findSearchRowsOfPlayer(steve.getId())).thenReturn(List.of(oldBan));
+        when(harness.punishments.findSearchRow("OLDBANAA")).thenReturn(Optional.of(oldBan));
+        when(harness.players.findByUsernameIgnoreCase("steve")).thenReturn(Optional.of(harness.player));
+        when(harness.punishments.findSearchRowsOfPlayer(PLAYER_ID)).thenReturn(List.of(oldBan));
 
         for (String query : List.of("OLDBANAA", "steve")) {
-            List<PunishmentSearchResult> results = service.searchPunishments(server, query, true);
-
-            assertEquals(1, results.size());
-            assertEquals("OLDBANAA", results.getFirst().id());
-            assertEquals("Steve", results.getFirst().playerName());
-            assertEquals("Active", results.getFirst().status());
+            assertThat(service.searchPunishments(server, query, true)).singleElement().satisfies(result -> {
+                assertThat(result.id()).isEqualTo("OLDBANAA");
+                assertThat(result.playerName()).isEqualTo("Steve");
+                assertThat(result.status()).isEqualTo("Active");
+            });
         }
+    }
+
+    private static TicketSummary appeal(String id, Instant createdAt, AppealWorkflowStatus workflowStatus) {
+        return TicketSummary.builder().id(id).createdAt(createdAt).status(TicketStatus.OPEN).appealWorkflowStatus(workflowStatus)
+            .build();
+    }
+
+    private static Punishment counting(String id, int ordinal, String severity) {
+        Punishment punishment = punishment(id, ordinal, NOW.minusSeconds(60));
+        punishment.replaceData(new HashMap<>(Map.of(PunishmentData.SEVERITY, severity)));
+        return punishment;
+    }
+
+    private static Punishment ban(String id, Instant startedAt) {
+        Punishment ban = punishment(id, BAN, startedAt);
+        ban.data().setDuration(Duration.ofDays(7).toMillis());
+        return ban;
+    }
+
+    private static Punishment punishment(String id, int ordinal, Instant startedAt) {
+        return new Punishment(id, ordinal, "Mod", null, PunishmentIssuerKind.STAFF, startedAt, startedAt,
+            new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new HashMap<>());
     }
 }

@@ -2,16 +2,21 @@ package gg.modl.backend.appeal.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.addAll;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
+import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.structToMap;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
+import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.valuesToObjects;
 
+import gg.modl.backend.appeal.dto.request.CreateAppealRequest;
 import gg.modl.backend.infrastructure.proto.PublicDataRedactor;
 import gg.modl.backend.ticket.controller.PanelTicketProtoMapper;
+import gg.modl.backend.ticket.controller.PublicTicketProtoMapper;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.proto.modl.v1.AddPublicAppealReplyResponse;
 import gg.modl.proto.modl.v1.CreatePublicAppealResponse;
 import gg.modl.proto.modl.v1.PublicAppealResponse;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 
 final class PublicAppealProtoMapper {
     private PublicAppealProtoMapper() {
@@ -32,8 +37,21 @@ final class PublicAppealProtoMapper {
         if (appeal.date() != null) {
             builder.setCreated(toTimestamp(appeal.date()));
         }
-        addAll(appeal.messages(), PanelTicketProtoMapper::toAnonymousTicketReply, builder::addMessages);
+        addAll(appeal.messages(), PanelTicketProtoMapper::toTicketReply, builder::addMessages);
         return builder.build();
+    }
+
+    static CreateAppealRequest fromCreateAppealRequest(gg.modl.proto.modl.v1.CreateAppealRequest request) {
+        return new CreateAppealRequest(
+            request.getPunishmentId(),
+            request.getPlayerUuid(),
+            request.getEmail(),
+            request.hasReason() ? request.getReason() : null,
+            request.hasEvidence() ? request.getEvidence() : null,
+            request.hasAdditionalData() ? structToMap(request.getAdditionalData()) : null,
+            valuesToObjects(request.getAttachmentsList()),
+            request.getFieldLabelsMap().isEmpty() ? null : Map.copyOf(request.getFieldLabelsMap())
+        );
     }
 
     static CreatePublicAppealResponse toCreateAppealResponse(TicketResponse appeal) {
@@ -62,7 +80,7 @@ final class PublicAppealProtoMapper {
         return AddPublicAppealReplyResponse.newBuilder()
             .setSuccess(true)
             .setMessage("Reply added successfully")
-            .setReply(PanelTicketProtoMapper.toAnonymousPublicTicketReply(reply))
+            .setReply(PublicTicketProtoMapper.toPublicReply(reply))
             .build();
     }
 }

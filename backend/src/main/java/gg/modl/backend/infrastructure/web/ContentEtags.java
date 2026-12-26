@@ -1,10 +1,10 @@
 package gg.modl.backend.infrastructure.web;
 
+import gg.modl.backend.infrastructure.util.DigestUtils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,7 +35,7 @@ final class ContentEtags implements Function<Resource, String> {
 
     private static String digest(Resource resource) {
         try (InputStream input = resource.getInputStream()) {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            MessageDigest digest = DigestUtils.sha256();
             byte[] buffer = new byte[16 * 1024];
             int read;
             while ((read = input.read(buffer)) >= 0) {
@@ -44,8 +44,6 @@ final class ContentEtags implements Function<Resource, String> {
             return "\"" + HexFormat.of().formatHex(digest.digest()).substring(0, TAG_HEX_LENGTH) + "\"";
         } catch (IOException e) {
             throw new UncheckedIOException(e);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is not available", e);
         }
     }
 }

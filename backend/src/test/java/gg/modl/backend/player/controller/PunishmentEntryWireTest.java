@@ -1,19 +1,26 @@
 package gg.modl.backend.player.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.protobuf.Descriptors.FieldDescriptor;
 import com.google.protobuf.Message;
 import com.google.protobuf.Struct;
 import com.google.protobuf.Value;
+import gg.modl.backend.player.data.punishment.MuteChannels;
+import gg.modl.backend.player.data.punishment.MuteStanding;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
+import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
+import gg.modl.backend.player.dto.response.PunishmentStanding;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.service.TestPunishmentViews;
+import gg.modl.proto.modl.v1.MuteChannel;
 import gg.modl.proto.modl.v1.PunishmentDetailResponse;
 import gg.modl.proto.modl.v1.PunishmentListEntry;
 import gg.modl.proto.modl.v1.PunishmentResponse;
@@ -108,6 +115,37 @@ class PunishmentEntryWireTest {
         assertEquals(List.of(MODIFICATION), recent.getModificationsList());
         assertEquals(List.of(NOTE), recent.getNotesList());
         assertEquals(List.of(EVIDENCE), recent.getEvidenceList());
+    }
+
+    @Test
+    void theDetailAndTheRecentListCarryTheKindAndTheChannelsOfAMute() {
+        Punishment stored = storedPunishment();
+        stored.data().setEnforcementCategory(ResolvedCategory.MUTE);
+        PunishmentView muted = TestPunishmentViews.of(stored, List.of(), ISSUERS, new PunishmentStanding(
+            true, null, false, new MuteStanding(new MuteChannels(true, true), true)));
+
+        PunishmentDetailResponse.PunishmentDetailEntry detail = MinecraftPunishmentProtoMapper.toPunishmentDetail(muted);
+        RecentPunishmentsResponse.RecentPunishment recent = MinecraftPunishmentProtoMapper.toRecentPunishment(muted);
+
+        assertEquals("MUTE", detail.getEffectiveCategory());
+        assertEquals(List.of(MuteChannel.MUTE_CHANNEL_CHAT, MuteChannel.MUTE_CHANNEL_VOICE), detail.getChannelsList());
+        assertTrue(detail.getVoiceMute());
+        assertEquals("MUTE", recent.getEffectiveCategory());
+        assertEquals(List.of(MuteChannel.MUTE_CHANNEL_CHAT, MuteChannel.MUTE_CHANNEL_VOICE), recent.getChannelsList());
+        assertTrue(recent.getVoiceMute());
+    }
+
+    @Test
+    void aPunishmentWithoutAKindOrAVoiceChoiceLeavesBothOut() {
+        PunishmentDetailResponse.PunishmentDetailEntry detail = MinecraftPunishmentProtoMapper.toPunishmentDetail(view());
+        RecentPunishmentsResponse.RecentPunishment recent = MinecraftPunishmentProtoMapper.toRecentPunishment(view());
+
+        assertFalse(detail.hasEffectiveCategory());
+        assertFalse(detail.hasVoiceMute());
+        assertEquals(List.of(), detail.getChannelsList());
+        assertFalse(recent.hasEffectiveCategory());
+        assertFalse(recent.hasVoiceMute());
+        assertEquals(List.of(), recent.getChannelsList());
     }
 
     @Test

@@ -2,6 +2,7 @@ package gg.modl.backend.player.repository;
 
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 
+import gg.modl.backend.database.Keyset;
 import java.util.List;
 import org.jooq.Condition;
 import org.jooq.Field;
@@ -33,8 +34,8 @@ final class PunishmentListOrder {
             return DSL.noCondition();
         }
         return ascending
-            ? DSL.row(key, PUNISHMENTS.ID).gt(cursor.key(), cursor.id())
-            : DSL.row(key, PUNISHMENTS.ID).lt(cursor.key(), cursor.id());
+            ? Keyset.after(key, cursor.key(), PUNISHMENTS.ID, cursor.id())
+            : Keyset.before(key, cursor.key(), PUNISHMENTS.ID, cursor.id());
     }
 
     static List<SortField<?>> orderBy(Field<Long> key, boolean ascending) {

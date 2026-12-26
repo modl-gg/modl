@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -16,12 +17,16 @@ import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.instance.InstanceContext;
+import gg.modl.backend.player.data.punishment.PunishmentEvidence;
+import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.EvidenceFileAttachments;
+import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PunishmentEvidenceService;
 import gg.modl.backend.player.service.PunishmentRealtimePublisher;
+import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageContractFixture;
 import gg.modl.backend.storage.StorageLimitPolicy;
@@ -40,14 +45,16 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 
 class EvidenceSubmissionContractTest {
     private static final String PUNISHMENT = "PUN12345";
     private static final String KEY = "modl_instance/evidence/" + PUNISHMENT + "/file.png";
     private static final String URL = "/v1/storage/objects/" + KEY;
+    private static final String PLAYER = "11111111-2222-3333-4444-555555555555";
     private static final String SUBMITTED = "submitted";
     private static final SubmitEvidenceRequest SUBMISSION =
-        new SubmitEvidenceRequest(List.of(new EvidenceItemRequest(URL, "file.png", "image/png", 42L)));
+        new SubmitEvidenceRequest(List.of(new EvidenceItemRequest(URL, "file.png")));
 
     @TempDir
     Path directory;
@@ -59,7 +66,7 @@ class EvidenceSubmissionContractTest {
     void aSubmissionAttachesTheFileAndInvalidatesTheToken(DialectTarget target) {
         try (StorageContractFixture storage = start(target, new RetryInjection())) {
             EvidenceUploadService service = service(storage);
-            String token = tokens.createToken(storage.server(), PUNISHMENT, "11111111-2222-3333-4444-555555555555", "Moderator");
+            String token = tokens.createToken(storage.server(), PUNISHMENT, PLAYER, "Moderator", null);
             givenThePunishmentExists();
 
             service.submitEvidence(token, SUBMISSION);
@@ -72,10 +79,31 @@ class EvidenceSubmissionContractTest {
     }
 
     @SqlContractTest
+    void evidenceOfAStaffLinkCarriesTheirIdAndEvidenceOfAConsoleLinkItsName(DialectTarget target) {
+        try (StorageContractFixture storage = start(target, WriteAttemptHook.NONE)) {
+            EvidenceUploadService service = service(storage);
+            givenThePunishmentExists();
+
+            service.submitEvidence(tokens.createToken(storage.server(), PUNISHMENT, PLAYER, null, "staff-1"), SUBMISSION);
+            service.submitEvidence(tokens.createToken(storage.server(), PUNISHMENT, PLAYER, "Console", null), SUBMISSION);
+
+            ArgumentCaptor<List<PunishmentEvidence>> evidence = ArgumentCaptor.captor();
+            ArgumentCaptor<PunishmentNote> notes = ArgumentCaptor.captor();
+            verify(punishments, times(2)).appendEvidence(eq(PUNISHMENT), evidence.capture(), notes.capture());
+            assertThat(evidence.getAllValues()).extracting(items -> items.getFirst().uploadedById())
+                .containsExactly("staff-1", null);
+            assertThat(evidence.getAllValues()).extracting(items -> items.getFirst().uploadedBy())
+                .containsExactly(null, "Console");
+            assertThat(notes.getAllValues()).extracting(PunishmentNote::issuerId).containsExactly("staff-1", null);
+            assertThat(notes.getAllValues()).extracting(PunishmentNote::issuerName).containsExactly(null, "Console");
+        }
+    }
+
+    @SqlContractTest
     void aMissingPunishmentLeavesTheFileUnattachedAndTheTokenValid(DialectTarget target) {
         try (StorageContractFixture storage = start(target, WriteAttemptHook.NONE)) {
             EvidenceUploadService service = service(storage);
-            String token = tokens.createToken(storage.server(), PUNISHMENT, "11111111-2222-3333-4444-555555555555", "Moderator");
+            String token = tokens.createToken(storage.server(), PUNISHMENT, PLAYER, "Moderator", null);
 
             assertThatThrownBy(() -> service.submitEvidence(token, SUBMISSION)).isInstanceOf(ResourceNotFoundException.class);
 
@@ -88,7 +116,7 @@ class EvidenceSubmissionContractTest {
     void aFileRemovedDuringTheSubmissionRollsTheWholeSubmissionBackWithoutRetrying(DialectTarget target) {
         try (StorageContractFixture storage = start(target, WriteAttemptHook.NONE)) {
             EvidenceUploadService service = service(storage);
-            String token = tokens.createToken(storage.server(), PUNISHMENT, "11111111-2222-3333-4444-555555555555", "Moderator");
+            String token = tokens.createToken(storage.server(), PUNISHMENT, PLAYER, "Moderator", null);
             givenThePunishmentExists();
             doAnswer(invocation -> {
                 storage.files().deleteByKeys(List.of(KEY));
@@ -110,7 +138,7 @@ class EvidenceSubmissionContractTest {
         try (StorageContractFixture storage = start(target, WriteAttemptHook.NONE);
              ExecutorService submitters = Executors.newFixedThreadPool(2)) {
             EvidenceUploadService service = service(storage);
-            String token = tokens.createToken(storage.server(), PUNISHMENT, "11111111-2222-3333-4444-555555555555", "Moderator");
+            String token = tokens.createToken(storage.server(), PUNISHMENT, PLAYER, "Moderator", null);
             givenThePunishmentExists();
             Callable<String> submit = () -> {
                 try {
@@ -155,7 +183,8 @@ class EvidenceSubmissionContractTest {
             storage.database().clock(), punishments, new EvidenceFileAttachments(resolver, storage.files()),
             mock(PunishmentRealtimePublisher.class));
         return new EvidenceUploadService(tokens, new EvidenceUploadAllowance(new BucketPool()),
-            mock(PlayerRepository.class), instance, new MediaValidationService(mock(StorageLimitPolicy.class)), punishmentEvidence, storage.metadata(),
+            mock(PlayerRepository.class), new IssuerNameResolver(mock(StaffRepository.class)), instance,
+            new MediaValidationService(mock(StorageLimitPolicy.class)), punishmentEvidence, storage.metadata(),
             mock(UploadOrchestrationService.class), resolver, objectStorage, storage.database().unitOfWork());
     }
 }

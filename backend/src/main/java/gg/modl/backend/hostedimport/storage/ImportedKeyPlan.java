@@ -3,18 +3,15 @@ package gg.modl.backend.hostedimport.storage;
 import gg.modl.backend.hostedimport.archive.ArchiveManifest;
 import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.hostedimport.model.IssueLog;
+import gg.modl.backend.infrastructure.util.DigestUtils;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.local.ObjectKeyPaths;
 import gg.modl.backend.storage.service.MediaValidationService;
 import gg.modl.backend.storage.service.StorageKeyUtils;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -67,10 +64,6 @@ public final class ImportedKeyPlan {
         return Optional.ofNullable(byOriginalKey.get(originalKey));
     }
 
-    public boolean isExported(String originalKey) {
-        return byOriginalKey.containsKey(originalKey);
-    }
-
     public List<PlannedObject> objects() {
         return List.copyOf(byOriginalKey.values());
     }
@@ -121,7 +114,7 @@ public final class ImportedKeyPlan {
         if (folder.toString().equals(StorageNamespace.NAME)) {
             folder.append('/').append(IMPORTED_SEGMENT);
         }
-        String name = DERIVED_NAME_PREFIX + hex(originalKey).substring(0, DERIVED_HEX) + safeExtension(segments[segments.length - 1]);
+        String name = DERIVED_NAME_PREFIX + DigestUtils.sha256Hex(originalKey).substring(0, DERIVED_HEX) + safeExtension(segments[segments.length - 1]);
         return folder + "/" + name;
     }
 
@@ -145,14 +138,6 @@ public final class ImportedKeyPlan {
             .map(known -> known.allows(type))
             .orElseGet(() -> Arrays.stream(MediaCategory.values()).anyMatch(candidate -> candidate.allows(type)));
         return allowed ? type : StoredObject.DEFAULT_CONTENT_TYPE;
-    }
-
-    private static String hex(String value) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is unavailable", e);
-        }
     }
 
     public record PlannedObject(ArchiveManifest.StoredObjectRecord source, String localKey, String contentType) {

@@ -30,7 +30,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class ReplayConfirmationService {
     static final Duration VALIDATION_LEASE = ClaimedUploadConfirmer.VALIDATION_LEASE;
-    private static final String REPLAY_CONTENT_TYPE = "application/octet-stream";
 
     private final ClaimedUploadConfirmer<ReplayUpload, Integer> confirmer;
 
@@ -40,7 +39,7 @@ public class ReplayConfirmationService {
                                      Clock clock) {
         this.confirmer = ClaimedUploadConfirmer.<ReplayUpload, Integer>builder()
             .label("Replay")
-            .contentType(REPLAY_CONTENT_TYPE)
+            .contentType(ReplayService.CONTENT_TYPE)
             .uploads(new ReplayUploads(replayRepository))
             .validator((upload, file, size) -> toCheck(fileValidator.check(file)))
             .objectStorage(objectStorage)
@@ -67,8 +66,7 @@ public class ReplayConfirmationService {
 
     record ReplayUpload(String mediaId, MediaStatus status, @Nullable String storageKey) implements PendingUpload {
         static ReplayUpload of(ReplayDocument replay) {
-            return new ReplayUpload(replay.getId(), MediaStatus.fromId(replay.getStatus()).orElse(MediaStatus.FAILED),
-                replay.getStorageKey());
+            return new ReplayUpload(replay.getId(), replay.getStatus(), replay.getStorageKey());
         }
     }
 

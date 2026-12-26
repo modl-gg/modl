@@ -122,7 +122,6 @@ class AnalysisRoundTest {
         return AIAnalysisResult.builder()
             .analysis("fine")
             .createdAt(CREATED.plusSeconds(30))
-            .rawResponse("{}")
             .transcribedTracks(transcribedTracks)
             .revised(revised)
             .build();

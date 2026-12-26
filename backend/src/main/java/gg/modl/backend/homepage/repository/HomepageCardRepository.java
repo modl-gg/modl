@@ -15,8 +15,6 @@ public interface HomepageCardRepository {
 
     Optional<HomepageCard> findById(String id);
 
-    int findMaxOrdinal();
-
     Optional<HomepageCard> update(String id, HomepageCardPatch patch);
 
     boolean deleteById(String id);

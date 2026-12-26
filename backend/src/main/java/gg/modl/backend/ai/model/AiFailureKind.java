@@ -34,6 +34,15 @@ public enum AiFailureKind {
         return breakerEffect;
     }
 
+    public boolean answered() {
+        return switch (this) {
+            case INVALID_RESPONSE, TRUNCATED, REFUSED, FILTERED -> true;
+            case AUTH, PERMISSION, QUOTA, RATE_LIMITED, MODEL_NOT_FOUND, INVALID_REQUEST, CONNECT, TLS, TIMEOUT, BLOCKED_ADDRESS,
+                 REDIRECT, RESPONSE_TOO_LARGE, PROVIDER_ERROR, LIST_UNSUPPORTED, BUSY, HOURLY_BUDGET, DAILY_BUDGET, REPORTER_LIMIT ->
+                false;
+        };
+    }
+
     public enum BreakerEffect {
         OPEN_NOW,
         COUNT,

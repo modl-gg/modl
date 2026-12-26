@@ -38,11 +38,7 @@ public class VoiceTranscriptService {
 
     public TranscriptView read(Server server, @Nullable String actorEmail, String clipId) {
         VoiceClip clip = requireClip(clipId);
-        ClipTranscription transcription = transcripts.of(clipId);
-        if (!transcription.transcripts().isEmpty()) {
-            accessLog.record(server, actorEmail, MediaKind.VOICE, clipId, MediaAccessKind.TRANSCRIPT);
-        }
-        return new TranscriptView(transcription, clip.trackCount(), available());
+        return view(server, actorEmail, clip);
     }
 
     public TranscriptView transcribe(Server server, String actorEmail, String clipId, boolean allTracks) {
@@ -51,7 +47,15 @@ public class VoiceTranscriptService {
         PunishmentIssuer issuer = issuerNames.panelIssuer(server, actorEmail);
         String requester = issuer.id();
         jobs.requestManual(clipId, requester == null ? OWNER_REQUESTER : requester, allTracks);
-        return new TranscriptView(transcripts.of(clipId), clip.trackCount(), available());
+        return view(server, actorEmail, clip);
+    }
+
+    private TranscriptView view(Server server, @Nullable String actorEmail, VoiceClip clip) {
+        ClipTranscription transcription = transcripts.of(clip.id());
+        if (!transcription.transcripts().isEmpty()) {
+            accessLog.record(server, actorEmail, MediaKind.VOICE, clip.id(), MediaAccessKind.TRANSCRIPT);
+        }
+        return new TranscriptView(transcription, clip.trackCount(), available());
     }
 
     public record TranscriptView(ClipTranscription transcription, int trackCount, boolean transcriptionAvailable) {
@@ -62,12 +66,9 @@ public class VoiceTranscriptService {
     }
 
     private void requireReply(Server server, String actorEmail) {
-        RoleAuthorization.PerformerAuthority performer = roleAuthorization.panelPerformer(server, actorEmail);
-        boolean permitted = performer.identified() && new PanelPrincipalPermissions(server, performer.roleId(), performer.superAdmin(),
-            permissionService).has(PermissionService.TICKET_REPLY_ALL);
-        if (!permitted) {
-            throw new ForbiddenException(NOT_PERMITTED);
-        }
+        PanelPrincipalPermissions.identified(server, roleAuthorization.panelPerformer(server, actorEmail), permissionService)
+            .filter(performer -> performer.has(PermissionService.TICKET_REPLY_ALL))
+            .orElseThrow(() -> new ForbiddenException(NOT_PERMITTED));
     }
 
     private VoiceClip requireClip(String clipId) {

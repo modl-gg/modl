@@ -1,14 +1,12 @@
 package gg.modl.backend.minecraft;
 
-import gg.modl.backend.support.ApplicationJson;
-import gg.modl.backend.support.TestServers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.same;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -32,8 +30,11 @@ import gg.modl.backend.settings.data.PunishmentPoints;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.VoiceScope;
 import gg.modl.backend.settings.service.PunishmentTypeService;
+import gg.modl.backend.support.ApplicationJson;
+import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.PunishmentTypesResponse;
 import java.util.List;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -115,14 +116,32 @@ class MinecraftPunishmentTypeV3ControllerTest {
         assertFalse(type.getPermanentUntilSkinChange());
         assertTrue(type.getPermanentUntilUsernameChange());
         assertEquals(2, type.getPoints().getFieldsOrThrow("regular").getNumberValue());
-        assertEquals("hours", type.getDurations()
-            .getFieldsOrThrow("regular")
-            .getStructValue()
-            .getFieldsOrThrow("first")
-            .getStructValue()
-            .getFieldsOrThrow("unit")
-            .getStringValue());
+        assertEquals("hours", firstOffenseUnit(type, "regular"));
         verify(punishmentTypeService).getPunishmentTypes(same(server));
+    }
+
+    @Test
+    void v3PunishmentTypesCarryOnlyTheDurationsInEffect() throws Exception {
+        DurationDetail hour = new DurationDetail(1, "hours", "mute");
+        DurationDetail week = new DurationDetail(7, "days", "mute");
+        PunishmentType perSeverity = muteType("Spam", 8, null).toBuilder()
+            .singleSeverityPunishment(false).singleSeverityDurations(offenseDurations(week)).build();
+        PunishmentType singleSeverity = muteType("Chat Abuse", 7, null).toBuilder()
+            .singleSeverityPunishment(true).singleSeverityDurations(new OffenseLevelDurations(hour, week, week)).build();
+        when(punishmentTypeService.getPunishmentTypes(server)).thenReturn(List.of(perSeverity, singleSeverity));
+
+        MvcResult result = v3MockMvc.perform(get(RESTMappingV3.PREFIX_MINECRAFT + "/punishments/types")
+                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        PunishmentTypesResponse response = PunishmentTypesResponse.parseFrom(result.getResponse().getContentAsByteArray());
+        assertEquals(Set.of("low", "regular", "severe"), response.getData(0).getDurations().getFieldsMap().keySet());
+        assertEquals("minutes", firstOffenseUnit(response.getData(0), "low"));
+        assertEquals(Set.of("regular"), response.getData(1).getDurations().getFieldsMap().keySet());
+        assertEquals("hours", firstOffenseUnit(response.getData(1), "regular"));
+        assertEquals(1, response.getData(1).getDurations().getFieldsOrThrow("regular").getStructValue()
+            .getFieldsOrThrow("first").getStructValue().getFieldsOrThrow("value").getNumberValue());
     }
 
     @Test
@@ -171,6 +190,16 @@ class MinecraftPunishmentTypeV3ControllerTest {
         JsonNode json = ApplicationJson.MAPPER.readTree(result.getResponse().getContentAsString());
         assertEquals(200, json.get("status").asInt());
         assertEquals("Kick", json.get("data").get(0).get("name").asString());
+    }
+
+    private static String firstOffenseUnit(PunishmentTypesResponse.PunishmentTypeData type, String severity) {
+        return type.getDurations()
+            .getFieldsOrThrow(severity)
+            .getStructValue()
+            .getFieldsOrThrow("first")
+            .getStructValue()
+            .getFieldsOrThrow("unit")
+            .getStringValue();
     }
 
     private static PunishmentType muteType(String name, int ordinal, @Nullable VoiceScope scope) {

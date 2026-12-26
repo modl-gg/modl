@@ -1,7 +1,6 @@
 package gg.modl.backend.ai.capability;
 
 import gg.modl.backend.ai.model.AiFailureKind;
-import gg.modl.backend.ai.usage.AiCircuitBreaker;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;

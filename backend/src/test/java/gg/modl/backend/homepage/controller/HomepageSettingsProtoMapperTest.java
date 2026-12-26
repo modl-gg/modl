@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.homepage.data.FooterLink;
 import gg.modl.backend.homepage.data.FooterLinkKind;
+import gg.modl.backend.homepage.data.HomepageCard;
 import gg.modl.backend.homepage.data.HomepageCardAction;
 import gg.modl.backend.homepage.data.HomepageCardEdit;
 import gg.modl.backend.homepage.data.HomepageLayout;
 import gg.modl.backend.homepage.data.PublishedHomepage;
+import gg.modl.backend.homepage.service.HomepageCardService;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.proto.modl.v1.HomepageCardActionType;
 import gg.modl.proto.modl.v1.HomepageCardDraft;
@@ -103,15 +105,20 @@ class HomepageSettingsProtoMapperTest {
     }
 
     @Test
-    void cardsSentInsideTheSettingsAreUsedOnlyWithoutACardUpdate() {
-        UpdateHomepageSettingsRequest older = UpdateHomepageSettingsRequest.newBuilder()
-            .setSettings(HomepageSettings.newBuilder().addCards(HomepageCardDraft.newBuilder().setTitle("Vote").setActionUrl("/vote")
-                .setActionType(HomepageCardActionType.HOMEPAGE_CARD_ACTION_TYPE_LINK)))
-            .build();
+    void theEnvelopeCarriesTheCardsBesideTheSettings() {
+        HomepageCard card = HomepageCard.builder().id("c1").title("Rules").actionType("category_dropdown").categoryId("k1")
+            .isEnabled(true).build();
 
-        assertThat(HomepageSettingsProtoMapper.cardsOf(older)).containsExactly(
-            new HomepageCardEdit(null, "Vote", "", "", HomepageCardAction.LINK, "/vote", "", false));
-        assertThat(HomepageSettingsProtoMapper.cardsOf(older.toBuilder()
-            .setCardsUpdate(HomepageCardsUpdate.getDefaultInstance()).build())).isEmpty();
+        HomepageSettingsEnvelope envelope = HomepageSettingsProtoMapper.toEnvelope(new VersionedSettings<>(SETTINGS, 2, null),
+            List.of(new HomepageCardService.EnrichedCard(card, new HomepageCardService.EmbeddedCategory("k1", "Server rules", "rules"))));
+
+        assertThat(envelope.getCardsList()).singleElement().satisfies(draft -> {
+            assertThat(draft.getId()).isEqualTo("c1");
+            assertThat(draft.getTitle()).isEqualTo("Rules");
+            assertThat(draft.getActionType()).isEqualTo(HomepageCardActionType.HOMEPAGE_CARD_ACTION_TYPE_CATEGORY);
+            assertThat(draft.getCategoryId()).isEqualTo("k1");
+            assertThat(draft.getCategoryName()).isEqualTo("Server rules");
+            assertThat(draft.getEnabled()).isTrue();
+        });
     }
 }

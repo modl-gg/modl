@@ -2,7 +2,9 @@ package gg.modl.backend.replay.service;
 
 import static gg.modl.backend.database.jooq.Tables.REPLAYS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -11,12 +13,15 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
 import gg.modl.backend.replay.data.ReplayLabelLimits;
@@ -48,6 +53,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ReplayServiceTest {
     private static final Instant NOW = Instant.parse("2026-05-18T11:00:00Z");
+    private static final String ACTOR = "mod@example.com";
     private static final long MAX_REPLAY_BYTES = 10L * 1024 * 1024;
     private static final String TARGET_UUID = "3f8c9c5a-6b6e-4f2c-9b7f-1a2b3c4d5e6f";
     private static final String UPLOAD_URL = "/v1/storage/objects/" + StorageNamespace.KEY_PREFIX + "replays/x.modlreplay?sig=1";
@@ -61,6 +67,9 @@ class ReplayServiceTest {
     @Mock
     private StorageLimitPolicy storageLimitPolicy;
 
+    @Mock
+    private PanelActionAuditor auditor;
+
     private static final Instant UPLOAD_DEADLINE = Instant.parse("2026-05-18T12:00:00Z");
 
     private final Server server = TestServers.server("server", "admin@example.com");
@@ -68,7 +77,7 @@ class ReplayServiceTest {
 
     @BeforeEach
     void setUp() {
-        replayService = new ReplayService(replayRepository, objectStorage, storageLimitPolicy, new ImmediateUnitOfWork(),
+        replayService = new ReplayService(replayRepository, objectStorage, storageLimitPolicy, auditor, new ImmediateUnitOfWork(),
             new MutableClock(NOW));
         lenient().when(storageLimitPolicy.maxUploadBytes(MediaCategory.REPLAY)).thenReturn(MAX_REPLAY_BYTES);
         lenient().when(storageLimitPolicy.uploadDeadline()).thenReturn(UPLOAD_DEADLINE);
@@ -108,41 +117,76 @@ class ReplayServiceTest {
         verify(storageLimitPolicy).reserve(saved.getStorageKey(), 2048L, Instant.parse("2026-05-18T12:00:00Z"));
         assertEquals(TARGET_UUID, saved.getTargetUuid());
         assertEquals("TargetName", saved.getTargetName());
-        assertEquals(ReplayDocument.STATUS_PENDING, saved.getStatus());
+        assertEquals(MediaStatus.PENDING, saved.getStatus());
         assertEquals(NOW, saved.getCreatedAt());
         assertTrue(saved.getStorageKey().contains("/replays/"));
         assertEquals(UPLOAD_URL, response.uploadUrl());
     }
 
     @Test
+    void anUploadThatCannotBeRecordedReleasesItsReservation() {
+        when(objectStorage.presignUpload(anyString(), anyString(), eq(2048L)))
+            .thenReturn(new UploadTarget(UPLOAD_URL, "PUT", Map.of(), UPLOAD_DEADLINE));
+        IllegalStateException failure = new IllegalStateException("insert failed");
+        doThrow(failure).when(replayRepository).insert(any());
+
+        assertSame(failure, assertThrows(IllegalStateException.class,
+            () -> replayService.initUpload(server, "1.21.4", 2048L, TARGET_UUID, "Target")));
+
+        ArgumentCaptor<String> reserved = ArgumentCaptor.forClass(String.class);
+        verify(storageLimitPolicy).reserve(reserved.capture(), eq(2048L), eq(UPLOAD_DEADLINE));
+        verify(storageLimitPolicy).cancel(reserved.getValue());
+    }
+
+    @Test
+    void anUploadThatCannotBePresignedReleasesItsReservation() {
+        when(objectStorage.presignUpload(anyString(), anyString(), eq(2048L))).thenThrow(new IllegalStateException("no bucket"));
+
+        assertThrows(IllegalStateException.class, () -> replayService.initUpload(server, "1.21.4", 2048L, TARGET_UUID, "Target"));
+
+        verify(storageLimitPolicy).cancel(anyString());
+        verifyNoInteractions(replayRepository);
+    }
+
+    @Test
     void labelsAreSavedOnlyOnCompleteReplays() {
         when(replayRepository.findById("replay-1")).thenReturn(Optional.of(pendingReplay()));
 
-        assertEquals(ReplayService.SubmitLabelsResult.NOT_FOUND, replayService.submitLabels("replay-1", labels(1)));
-        verify(replayRepository, never()).labelIfUnlabeled(anyString(), any());
+        assertFalse(replayService.submitLabels(server, ACTOR, "replay-1", labels(1)));
+        verify(replayRepository, never()).saveLabels(anyString(), any());
+        verifyNoInteractions(auditor);
     }
 
     @Test
-    void labelsOnACompleteReplayAreStored() {
-        when(replayRepository.findById("replay-1")).thenReturn(Optional.of(completeReplay()));
-        when(replayRepository.labelIfUnlabeled("replay-1", labels(ReplayLabelLimits.MAX_PLAYERS))).thenReturn(true);
+    void everyLabelSubmissionIsSavedAndAuditedWithTheLabelledPlayer() {
+        ReplayDocument replay = completeReplay();
+        replay.setTargetName("Target");
+        when(replayRepository.findById("replay-1")).thenReturn(Optional.of(replay));
+        when(replayRepository.saveLabels(eq("replay-1"), any())).thenReturn(true);
 
-        assertEquals(ReplayService.SubmitLabelsResult.OK, replayService.submitLabels("replay-1", labels(ReplayLabelLimits.MAX_PLAYERS)));
+        assertTrue(replayService.submitLabels(server, ACTOR, "replay-1", labels(ReplayLabelLimits.MAX_PLAYERS)));
+        assertTrue(replayService.submitLabels(server, ACTOR, "replay-1", labels(1)));
+
+        verify(replayRepository).saveLabels("replay-1", labels(ReplayLabelLimits.MAX_PLAYERS));
+        verify(replayRepository).saveLabels("replay-1", labels(1));
+        verify(auditor, times(2)).recordModerationAction(server, ACTOR, "Labelled the replay of Target");
     }
 
     @Test
-    void aSecondLabelSubmissionIsRefusedAsAlreadyLabeled() {
+    void labelsWhoseAuditEntryFailsAreNotReportedAsSaved() {
         when(replayRepository.findById("replay-1")).thenReturn(Optional.of(completeReplay()));
-        when(replayRepository.labelIfUnlabeled("replay-1", labels(1))).thenReturn(false);
+        when(replayRepository.saveLabels(eq("replay-1"), any())).thenReturn(true);
+        doThrow(new IllegalStateException("audit down")).when(auditor)
+            .recordModerationAction(server, ACTOR, "Labelled the replay of replay-1");
 
-        assertEquals(ReplayService.SubmitLabelsResult.ALREADY_LABELED, replayService.submitLabels("replay-1", labels(1)));
+        assertThrows(IllegalStateException.class, () -> replayService.submitLabels(server, ACTOR, "replay-1", labels(1)));
     }
 
     @Test
     void labelsForAnOverlongReplayIdMatchNothing() {
         String overlong = "x".repeat(TextLimits.limit(REPLAYS.ID) + 1);
 
-        assertEquals(ReplayService.SubmitLabelsResult.NOT_FOUND, replayService.submitLabels(overlong, labels(1)));
+        assertFalse(replayService.submitLabels(server, ACTOR, overlong, labels(1)));
         verifyNoInteractions(replayRepository);
     }
 
@@ -154,7 +198,8 @@ class ReplayServiceTest {
 
         PanelReplayView view = replayService.getPanelReplay("replay-1").orElseThrow();
 
-        assertEquals(ReplayDocument.STATUS_PENDING, view.status());
+        assertEquals(MediaStatus.PENDING, view.status());
+        assertEquals(List.of(), view.labels());
         assertNull(view.replayUrl());
     }
 
@@ -162,18 +207,20 @@ class ReplayServiceTest {
     void aCompleteReplayIsViewableWithItsFileUrl() {
         ReplayDocument complete = completeReplay();
         complete.setCreatedAt(NOW);
+        complete.setLabels(labels(1));
         when(replayRepository.findById("replay-1")).thenReturn(Optional.of(complete));
 
         PanelReplayView view = replayService.getPanelReplay("replay-1").orElseThrow();
 
-        assertEquals(ReplayDocument.STATUS_COMPLETE, view.status());
+        assertEquals(MediaStatus.COMPLETE, view.status());
+        assertEquals(labels(1), view.labels());
         assertEquals(ReplayService.panelFileUrl("replay-1"), view.replayUrl());
     }
 
     @Test
     void aFailedReplayIsNotViewable() {
         ReplayDocument failed = pendingReplay();
-        failed.setStatus(ReplayDocument.STATUS_FAILED);
+        failed.setStatus(MediaStatus.FAILED);
         when(replayRepository.findById("replay-1")).thenReturn(Optional.of(failed));
 
         assertTrue(replayService.getPanelReplay("replay-1").isEmpty());
@@ -203,7 +250,7 @@ class ReplayServiceTest {
 
     private static ReplayDocument completeReplay() {
         ReplayDocument replay = pendingReplay();
-        replay.setStatus(ReplayDocument.STATUS_COMPLETE);
+        replay.setStatus(MediaStatus.COMPLETE);
         return replay;
     }
 
@@ -222,7 +269,7 @@ class ReplayServiceTest {
         replay.setId("replay-1");
         replay.setStorageKey(StorageNamespace.KEY_PREFIX + "replays/replay-1.modlreplay");
         replay.setFileSize(2048L);
-        replay.setStatus(ReplayDocument.STATUS_PENDING);
+        replay.setStatus(MediaStatus.PENDING);
         return replay;
     }
 }

@@ -32,10 +32,15 @@ import gg.modl.proto.modl.v1.VoicePlugin;
 import gg.modl.proto.modl.v1.VoicePluginKind;
 import gg.modl.proto.modl.v1.VoiceTrackRole;
 import gg.modl.proto.modl.v1.VoiceTrackSummary;
+import gg.modl.proto.modl.v1.VoiceTranscriptSegment;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 
 final class VoiceClipProtoMapper {
+    private static final Comparator<VoiceTranscriptSegment> SPOKEN_ORDER = Comparator.comparingInt(VoiceTranscriptSegment::getStartMs)
+        .thenComparingInt(VoiceTranscriptSegment::getTrackIndex)
+        .thenComparingInt(VoiceTranscriptSegment::getSegmentIndex);
+
     private VoiceClipProtoMapper() {
     }
 
@@ -68,10 +73,10 @@ final class VoiceClipProtoMapper {
         return response.build();
     }
 
-    static SharedVoiceClipResponse toShared(SharedVoiceClip shared, Optional<VoiceTranscript> targetTranscript) {
+    static SharedVoiceClipResponse toShared(SharedVoiceClip shared, List<VoiceTranscript> targetTranscripts) {
         VoiceClip clip = shared.clip();
         return SharedVoiceClipResponse.newBuilder()
-            .addAllTranscript(targetTranscript.map(VoiceTranscriptProtoMapper::segments).orElse(List.of()))
+            .addAllTranscript(inSpokenOrder(targetTranscripts))
             .setTargetName(shared.targetName())
             .setServerName(clip.serverName())
             .setCreatedAt(toTimestamp(clip.createdAt()))
@@ -79,6 +84,13 @@ final class VoiceClipProtoMapper {
             .setFileSize(shared.fileSize())
             .setFileUrl(shared.fileUrl())
             .build();
+    }
+
+    private static List<VoiceTranscriptSegment> inSpokenOrder(List<VoiceTranscript> transcripts) {
+        return transcripts.stream()
+            .flatMap(transcript -> VoiceTranscriptProtoMapper.segments(transcript).stream())
+            .sorted(SPOKEN_ORDER)
+            .toList();
     }
 
     static VoiceDataExportResponse toExport(VoiceDataExport export, String archiveUrl) {
@@ -95,8 +107,6 @@ final class VoiceClipProtoMapper {
             .setRewrittenClips(purge.rewrittenClips())
             .setPreservedClips(purge.preservedClips())
             .setFailedClips(purge.failedClips())
-            .setDeletedVoiceLogs(purge.deletedVoiceLogs())
-            .setDeletedWatchEntries(purge.deletedWatchEntries())
             .build();
     }
 
@@ -125,7 +135,6 @@ final class VoiceClipProtoMapper {
             .setVerdict(verdictOf(label.verdict()))
             .setNotes(label.notes())
             .setLabelledBy(label.labelledBy())
-            .setLabelledAt(toTimestamp(label.labelledAt()))
             .build();
     }
 

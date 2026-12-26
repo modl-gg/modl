@@ -22,6 +22,7 @@ import org.jspecify.annotations.Nullable;
 public class CloudflaredSupervisor {
     static final Duration STOP_JOIN = CloudflaredLauncher.STOP_GRACE.multipliedBy(2).plusSeconds(2);
     static final Duration READER_JOIN = Duration.ofSeconds(2);
+    static final String UNEXPECTED_ERROR = "an unexpected error, see the panel log";
 
     private final BinarySource binaries;
     private final CloudflaredLauncher launcher;
@@ -106,12 +107,14 @@ public class CloudflaredSupervisor {
                 process = started;
             }
         } catch (TunnelUnavailableException e) {
-            if (running) {
-                log.debug("Cloudflare Tunnel cannot start", e);
-                announce(watch.unavailable(e.reason()), e.reason());
-            }
+            log.debug("Cloudflare Tunnel cannot start", e);
+            cannotStart(e.reason());
             return false;
         } catch (CancellationException stopping) {
+            return false;
+        } catch (RuntimeException e) {
+            log.warn("Cloudflare Tunnel cannot start", e);
+            cannotStart(UNEXPECTED_ERROR);
             return false;
         }
         watch.launched(clock.instant());
@@ -128,6 +131,12 @@ public class CloudflaredSupervisor {
         }
         log.info("cloudflared exited with code {}", started.isAlive() ? "unknown" : String.valueOf(started.exitValue()));
         return watch.exited(clock.instant());
+    }
+
+    private void cannotStart(String reason) {
+        if (running) {
+            announce(watch.unavailable(reason), reason);
+        }
     }
 
     private void awaitExit(Process started) {

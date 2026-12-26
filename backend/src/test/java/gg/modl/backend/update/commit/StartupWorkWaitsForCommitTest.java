@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.sql.DatabaseWorkExecutor;
+import gg.modl.backend.databasemove.service.DatabaseMoveService;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
+import gg.modl.backend.livemoderation.ingest.LiveChatIngest;
+import gg.modl.backend.livemoderation.voice.LiveVoiceIngest;
 import gg.modl.backend.update.state.InstanceStateRepository;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -25,14 +28,17 @@ class StartupWorkWaitsForCommitTest {
     private static final String ROOT_PACKAGE = "gg.modl.backend";
     private static final Set<Class<?>> MAY_RUN_ON_READY = Set.of(UpdateCommit.class);
     private static final Set<Class<?>> DATABASE_ACCESS = Set.of(UnitOfWork.class, DatabaseWorkExecutor.class, DSLContext.class);
+    private static final Set<Class<?>> GUARDS_ITS_OWN_COMMITTED_WORK = Set.of(DatabaseMoveService.class, LiveChatIngest.class,
+        LiveVoiceIngest.class);
     private static final String REPOSITORY_SUFFIX = "Repository";
+    private static final String SETTINGS_STORE_SUFFIX = "SettingsStore";
 
     @Test
     void onlyTheCommitListensForTheReadyEvent() throws ClassNotFoundException {
         List<String> early = new ArrayList<>();
         for (Class<?> type : backendClasses()) {
             for (Method method : type.getDeclaredMethods()) {
-                if (listensForReady(method) && !MAY_RUN_ON_READY.contains(type)) {
+                if (listensFor(method, ApplicationReadyEvent.class) && !MAY_RUN_ON_READY.contains(type)) {
                     early.add(type.getName() + "#" + method.getName());
                 }
             }
@@ -54,6 +60,20 @@ class StartupWorkWaitsForCommitTest {
     }
 
     @Test
+    void databaseWorkAfterTheCommitGoesThroughScheduledDatabaseJobs() throws ClassNotFoundException {
+        List<Class<?>> direct = new ArrayList<>();
+        for (Class<?> type : backendClasses()) {
+            if (listensFor(type, InstanceCommittedEvent.class) && (touchesDatabaseDirectly(type) || takesSettingsStore(type))
+                && !takesScheduledDatabaseJobs(type)) {
+                direct.add(type);
+            }
+        }
+
+        assertThat(direct).as("one failing listener must not end a start that has already committed")
+            .containsExactlyInAnyOrderElementsOf(GUARDS_ITS_OWN_COMMITTED_WORK);
+    }
+
+    @Test
     void theRuleRecognizesEveryDirectDatabaseDependency() {
         assertThat(touchesDatabaseDirectly(TakesUnitOfWork.class)).isTrue();
         assertThat(touchesDatabaseDirectly(TakesRepositoryPort.class)).isTrue();
@@ -64,14 +84,18 @@ class StartupWorkWaitsForCommitTest {
         assertThat(takesScheduledDatabaseJobs(TakesUnitOfWork.class)).isFalse();
     }
 
-    private static boolean listensForReady(Method method) {
+    private static boolean listensFor(Class<?> type, Class<?> event) {
+        return Arrays.stream(type.getDeclaredMethods()).anyMatch(method -> listensFor(method, event));
+    }
+
+    private static boolean listensFor(Method method, Class<?> event) {
         EventListener listener = method.getAnnotation(EventListener.class);
         if (listener == null) {
             return false;
         }
-        boolean declared = Arrays.asList(listener.value()).contains(ApplicationReadyEvent.class)
-            || Arrays.asList(listener.classes()).contains(ApplicationReadyEvent.class);
-        boolean parameter = method.getParameterCount() == 1 && method.getParameterTypes()[0] == ApplicationReadyEvent.class;
+        boolean declared = Arrays.asList(listener.value()).contains(event)
+            || Arrays.asList(listener.classes()).contains(event);
+        boolean parameter = method.getParameterCount() == 1 && method.getParameterTypes()[0] == event;
         return declared || parameter;
     }
 
@@ -85,6 +109,10 @@ class StartupWorkWaitsForCommitTest {
 
     private static boolean takesScheduledDatabaseJobs(Class<?> type) {
         return constructorParameters(type).anyMatch(ScheduledDatabaseJobs.class::equals);
+    }
+
+    private static boolean takesSettingsStore(Class<?> type) {
+        return constructorParameters(type).anyMatch(parameter -> parameter.getSimpleName().endsWith(SETTINGS_STORE_SUFFIX));
     }
 
     private static boolean isRepositoryPort(Class<?> parameter) {

@@ -1,7 +1,7 @@
 package gg.modl.backend.replay.settings;
 
-import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.network.FeatureSettingsChanged;
 import gg.modl.backend.network.FeatureSettingsContributor;
@@ -14,14 +14,12 @@ import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class ReplaySettingsService implements FeatureSettingsContributor {
     private static final FieldChanges<ReplaySettings> CHANGES = FieldChanges.<ReplaySettings>summarizedAs("Changed replay settings: ")
@@ -39,6 +37,7 @@ public class ReplaySettingsService implements FeatureSettingsContributor {
     private final PanelActionAuditor auditor;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final ScheduledDatabaseJobs jobs;
 
     public VersionedSettings<ReplaySettings> view() {
         return store.versioned();
@@ -63,11 +62,7 @@ public class ReplaySettingsService implements FeatureSettingsContributor {
 
     @EventListener(InstanceCommittedEvent.class)
     public void loadOnCommit() {
-        try {
-            store.versioned();
-        } catch (DatabaseUnavailableException e) {
-            log.debug("Skipped loading the replay settings while the database is unavailable", e);
-        }
+        jobs.run("Loading the replay settings", store::versioned);
     }
 
     private static void requireValid(ReplaySettings requested) {

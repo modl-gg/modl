@@ -96,6 +96,11 @@ final class PunishmentTypesFixture {
         live.replaceAll(type -> type.getOrdinal() == ordinal ? type.toBuilder().voiceScope(scope).build() : type);
     }
 
+    void stopMuting(int ordinal) {
+        PunishmentDurations bans = new PunishmentDurations(banDurations(1), banDurations(3), banDurations(7));
+        live.replaceAll(type -> type.getOrdinal() == ordinal ? type.toBuilder().durations(bans).build() : type);
+    }
+
     void delete(int ordinal) {
         live.removeIf(type -> type.getOrdinal() == ordinal);
         deleted.add(ordinal);

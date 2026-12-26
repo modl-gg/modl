@@ -16,10 +16,12 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 final class S3BucketVersioning {
     private static final int NOT_IMPLEMENTED_STATUS = 501;
     private static final String NOT_IMPLEMENTED_CODE = "NotImplemented";
+    private static final int FIRST_CLIENT_ERROR_STATUS = 400;
+    private static final int FIRST_SERVER_ERROR_STATUS = 500;
     private static final int FORBIDDEN_STATUS = 403;
     private static final String ACCESS_DENIED_CODE = "AccessDenied";
     private static final int READ_ATTEMPTS = 2;
-    static final Duration DENIED_RECHECK = Duration.ofHours(1);
+    static final Duration RECHECK = Duration.ofHours(1);
 
     private final S3Client client;
     private final String bucket;
@@ -51,26 +53,32 @@ final class S3BucketVersioning {
             return cached.state();
         }
         try {
-            BucketVersioningStatus status = client.getBucketVersioning(GetBucketVersioningRequest.builder().bucket(bucket).build()).status();
+            BucketVersioningStatus status = client.getBucketVersioning(GetBucketVersioningRequest.builder()
+                .bucket(bucket)
+                .overrideConfiguration(S3Requests.METADATA)
+                .build()).status();
             boolean versioned = status == BucketVersioningStatus.ENABLED || status == BucketVersioningStatus.SUSPENDED;
-            return remember(versioned ? State.VERSIONED : State.UNVERSIONED);
+            return versioned ? remember(State.VERSIONED, null) : rememberUntilRecheck(State.UNVERSIONED);
         } catch (S3Exception e) {
-            if (isNotImplemented(e)) {
-                return remember(State.UNVERSIONED);
-            }
             if (S3Errors.isMissingBucket(e)) {
                 return State.UNVERSIONED;
             }
             if (isAccessDenied(e)) {
-                known.set(new Known(State.DENIED, clock.instant().plus(DENIED_RECHECK)));
-                return State.DENIED;
+                return rememberUntilRecheck(State.DENIED);
+            }
+            if (hasNoVersioning(e)) {
+                return rememberUntilRecheck(State.UNVERSIONED);
             }
             throw e;
         }
     }
 
-    private State remember(State state) {
-        known.set(new Known(state, null));
+    private State rememberUntilRecheck(State state) {
+        return remember(state, clock.instant().plus(RECHECK));
+    }
+
+    private State remember(State state, @Nullable Instant recheckAt) {
+        known.set(new Known(state, recheckAt));
         return state;
     }
 
@@ -78,8 +86,11 @@ final class S3BucketVersioning {
         return exception.statusCode() == FORBIDDEN_STATUS || ACCESS_DENIED_CODE.equals(S3Errors.errorCode(exception));
     }
 
-    private static boolean isNotImplemented(S3Exception exception) {
-        return exception.statusCode() == NOT_IMPLEMENTED_STATUS || NOT_IMPLEMENTED_CODE.equals(S3Errors.errorCode(exception));
+    private static boolean hasNoVersioning(S3Exception exception) {
+        int status = exception.statusCode();
+        boolean rejected = status >= FIRST_CLIENT_ERROR_STATUS && status < FIRST_SERVER_ERROR_STATUS
+            && !S3Errors.isUnanswered(exception);
+        return rejected || exception.statusCode() == NOT_IMPLEMENTED_STATUS || NOT_IMPLEMENTED_CODE.equals(S3Errors.errorCode(exception));
     }
 
     private record Known(State state, @Nullable Instant recheckAt) {

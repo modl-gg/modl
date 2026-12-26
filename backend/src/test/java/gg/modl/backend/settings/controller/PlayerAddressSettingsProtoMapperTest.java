@@ -20,7 +20,6 @@ class PlayerAddressSettingsProtoMapperTest {
         PlayerAddressSettingsResponse response = PlayerAddressSettingsProtoMapper.toResponse(new PlayerAddressSettingsView(
             null, List.of(), false, true, 10, AddressForwardingNotice.NONE));
 
-        assertThat(response.getKeylessProvidersList()).containsExactly(IpLookupProvider.PROXYCHECK_KEYLESS.id());
         assertThat(response.getProvidersList()).contains(IpLookupProvider.PROXYCHECK_KEYLESS.id());
         assertThat(response.hasProvider()).isFalse();
         assertThat(response.getLookupsActive()).isFalse();

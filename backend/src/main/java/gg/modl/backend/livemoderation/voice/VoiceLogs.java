@@ -11,11 +11,16 @@ import gg.modl.backend.log.repository.VoiceLogRepository;
 import gg.modl.backend.log.repository.VoiceLogRow;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.transcription.transcript.TranscriptLine;
+import gg.modl.backend.voice.data.VoiceClip;
+import gg.modl.backend.voice.repository.VoiceClipRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -27,6 +32,7 @@ public class VoiceLogs {
 
     private final VoiceLogRepository logs;
     private final PlayerRepository players;
+    private final VoiceClipRepository clips;
     private final Sequencer sequencer;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
@@ -60,8 +66,19 @@ public class VoiceLogs {
 
     public List<VoiceLogRow> recentOf(String minecraftUuid) {
         return unitOfWork.read(() -> players.findIdByMinecraftUuid(UuidUtils.normalize(minecraftUuid))
-            .map(playerId -> logs.findRecentByPlayer(playerId, MAX_LISTED))
+            .map(playerId -> withExistingClips(logs.findRecentByPlayer(playerId, MAX_LISTED)))
             .orElse(List.of()));
+    }
+
+    private List<VoiceLogRow> withExistingClips(List<VoiceLogRow> rows) {
+        Set<String> clipIds = rows.stream().flatMap(row -> Stream.ofNullable(row.segmentClipId())).collect(Collectors.toUnmodifiableSet());
+        Set<String> existing = clips.findByIds(clipIds).stream()
+            .filter(VoiceClip::isComplete)
+            .map(VoiceClip::id)
+            .collect(Collectors.toUnmodifiableSet());
+        return rows.stream()
+            .map(row -> row.segmentClipId() == null || existing.contains(row.segmentClipId()) ? row : row.withoutClip())
+            .toList();
     }
 
     private static String requiredId(Map<String, String> playerIds, String uuid) {

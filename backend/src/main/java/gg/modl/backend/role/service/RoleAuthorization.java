@@ -21,10 +21,8 @@ public class RoleAuthorization {
     public static final String SUPER_ADMIN_ROLE_ID = "super-admin";
 
     public static final String SUPER_ADMIN_ROLE_NAME = "Super Admin";
-    private static final String NO_AUTHORITY_MESSAGE = "You do not have authority to perform this action";
-    private static final String NO_GRANT_AUTHORITY_MESSAGE = "You do not have authority to grant this role";
-    private static final String HIGHER_AUTHORITY_MESSAGE = "You do not have authority over a role at or above your own level";
-    private static final String PROTECTED_ADMIN_MESSAGE = "Cannot modify the server administrator";
+    static final String NO_AUTHORITY_MESSAGE = "You do not have authority to perform this action";
+    static final String HIGHER_AUTHORITY_MESSAGE = "You do not have authority over a role at or above your own level";
     private static final String UNKNOWN_ROLE_MESSAGE = "Unknown staff role";
 
     private final PermissionService permissionService;
@@ -32,6 +30,10 @@ public class RoleAuthorization {
     private final StaffLookupCache staffLookupCache;
 
     public record PerformerAuthority(@Nullable String email, @Nullable String roleId, boolean superAdmin, boolean identified) {
+        public static PerformerAuthority owner(@Nullable String email) {
+            return new PerformerAuthority(email, null, true, true);
+        }
+
         public static PerformerAuthority unidentified() {
             return new PerformerAuthority(null, null, false, false);
         }
@@ -46,7 +48,7 @@ public class RoleAuthorization {
             return PerformerAuthority.unidentified();
         }
         if (isSuperAdminEmail(server, sessionEmail)) {
-            return new PerformerAuthority(sessionEmail, null, true, true);
+            return PerformerAuthority.owner(sessionEmail);
         }
         return new PerformerAuthority(sessionEmail, panelRoleId(server, sessionEmail), false, true);
     }
@@ -61,10 +63,10 @@ public class RoleAuthorization {
     }
 
     public PerformerAuthority minecraftIssuerPerformer(Server server, MinecraftIssuer issuer) {
-        return issuer.isConsole() ? PerformerAuthority.unidentified() : minecraftPerformer(server, issuer.staffId());
+        return issuer.isConsole() ? PerformerAuthority.unidentified() : staffPerformer(server, issuer.staffId());
     }
 
-    public PerformerAuthority minecraftPerformer(Server server, @Nullable String actingStaffId) {
+    public PerformerAuthority staffPerformer(Server server, @Nullable String actingStaffId) {
         if (actingStaffId == null || actingStaffId.isBlank()) {
             return PerformerAuthority.unidentified();
         }
@@ -101,55 +103,35 @@ public class RoleAuthorization {
         }
     }
 
+    public StaffRights rightsOf(Server server, PerformerAuthority performer) {
+        return new StaffRights(server, performer, permissionService.getRolesByRank(server),
+            permissionService.getGrantablePermissionIds(server));
+    }
+
     public void assertCanAssignMinecraftPlayer(Server server, PerformerAuthority performer, Staff target) {
-        if (performer.superAdmin()) {
-            return;
-        }
-        assertCanActOnStaff(server, performer, target);
+        rightsOf(server, performer).requireAssignMinecraftPlayer(target);
     }
 
     public void assertCanActOnStaff(Server server, PerformerAuthority performer, Staff target) {
-        if (isSuperAdminEmail(server, target.getEmail())) {
-            throw new ForbiddenException(PROTECTED_ADMIN_MESSAGE);
-        }
-        if (performer.superAdmin()) {
-            return;
-        }
-        StaffRole performerRole = requirePerformerRole(server, performer);
-        StaffRole targetRole = permissionService.getRoleById(server, target.getRoleId())
-            .orElseThrow(() -> new ForbiddenException(HIGHER_AUTHORITY_MESSAGE));
-        assertHigherAuthority(performerRole, targetRole);
+        rightsOf(server, performer).requireActOn(target);
     }
 
     public StaffRole assertGrantableRole(Server server, PerformerAuthority performer, String targetRoleName) {
-        return assertGrantable(server, performer, permissionService.getRoleByName(server, targetRoleName)
-            .orElseThrow(() -> new ValidationException(UNKNOWN_ROLE_MESSAGE)));
+        return assertGrantable(server, performer, permissionService.getRoleByName(server, targetRoleName));
     }
 
     public StaffRole assertGrantableRoleId(Server server, PerformerAuthority performer, @Nullable String targetRoleId) {
-        return assertGrantable(server, performer, permissionService.getRoleById(server, targetRoleId)
-            .orElseThrow(() -> new ValidationException(UNKNOWN_ROLE_MESSAGE)));
+        return assertGrantable(server, performer, permissionService.getRoleById(server, targetRoleId));
+    }
+
+    private StaffRole assertGrantable(Server server, PerformerAuthority performer, Optional<StaffRole> requestedRole) {
+        StaffRole role = requestedRole.orElseThrow(() -> new ValidationException(UNKNOWN_ROLE_MESSAGE));
+        rightsOf(server, performer).requireGrant(role);
+        return role;
     }
 
     public void assertCanRevokeInvitation(Server server, PerformerAuthority performer, String invitedRoleId) {
-        if (performer.superAdmin()) {
-            return;
-        }
-        StaffRole performerRole = requirePerformerRole(server, performer);
-        permissionService.getRoleById(server, invitedRoleId)
-            .ifPresent(invitedRole -> assertHigherAuthority(performerRole, invitedRole));
-    }
-
-    private StaffRole assertGrantable(Server server, PerformerAuthority performer, StaffRole targetRole) {
-        if (isSuperAdminRole(targetRole)) {
-            throw new ForbiddenException(NO_GRANT_AUTHORITY_MESSAGE);
-        }
-        if (performer.superAdmin()) {
-            return targetRole;
-        }
-        StaffRole performerRole = requirePerformerRole(server, performer);
-        assertHigherAuthority(performerRole, targetRole);
-        return targetRole;
+        rightsOf(server, performer).requireRevokeInvitation(invitedRoleId);
     }
 
     public StaffRole requirePerformerRole(Server server, PerformerAuthority performer) {
@@ -161,9 +143,13 @@ public class RoleAuthorization {
     }
 
     public void assertHigherAuthority(StaffRole performer, StaffRole target) {
-        if (performer.getOrder() >= target.getOrder()) {
+        if (!outranks(performer, target)) {
             throw new ForbiddenException(HIGHER_AUTHORITY_MESSAGE);
         }
+    }
+
+    static boolean outranks(StaffRole performer, StaffRole target) {
+        return performer.getOrder() < target.getOrder();
     }
 
     public static boolean roleGrants(StaffRole role, String permission) {
@@ -202,10 +188,9 @@ public class RoleAuthorization {
     }
 
     public static @Nullable String effectiveRoleId(Server server, Staff staff) {
-        String roleId = staff.getRoleId();
-        if (SUPER_ADMIN_ROLE_ID.equals(roleId) && !isSuperAdminEmail(server, staff.getEmail())) {
-            return null;
+        if (isSuperAdminEmail(server, staff.getEmail())) {
+            return SUPER_ADMIN_ROLE_ID;
         }
-        return roleId;
+        return isSuperAdminRoleId(staff.getRoleId()) ? null : staff.getRoleId();
     }
 }

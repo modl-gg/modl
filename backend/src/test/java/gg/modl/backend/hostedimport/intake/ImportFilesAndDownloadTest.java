@@ -7,6 +7,7 @@ import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.infrastructure.disk.DiskSpaceFloor;
 import gg.modl.backend.infrastructure.net.PublicAddressResolver;
+import gg.modl.backend.infrastructure.retry.RetryPause;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -119,7 +120,7 @@ class ImportFilesAndDownloadTest {
             if (call == 1) {
                 return new ArchiveTransport.Response(200, OptionalLong.of(content.length), Optional.empty(), failingAfter(content, chunk));
             }
-            if (call < 6) {
+            if (call < 11) {
                 throw new IOException("Connection refused");
             }
             return new ArchiveTransport.Response(206, OptionalLong.of(content.length - from), Optional.empty(),
@@ -127,7 +128,7 @@ class ImportFilesAndDownloadTest {
         }, files, (delay, stop) -> { });
 
         assertThat(downloader.download(ID, LINK, () -> false, (done, total) -> { })).isEqualTo(content.length);
-        assertThat(calls.get()).isEqualTo(6);
+        assertThat(calls.get()).isEqualTo(11);
         assertThat(offsets.subList(1, offsets.size())).containsOnly((long) chunk);
         assertThat(Files.readAllBytes(files.pathOf(ID))).isEqualTo(content);
     }
@@ -165,7 +166,7 @@ class ImportFilesAndDownloadTest {
     }
 
     @Test
-    void attemptsWithoutProgressFailAfterFiveTriesWithAGrowingPause() {
+    void attemptsWithoutProgressFailAfterTenTriesWithAGrowingPause() {
         ImportArchiveFiles files = new ImportArchiveFiles(directory.resolve("imports"), new DiskSpaceFloor(0, 0));
         AtomicInteger calls = new AtomicInteger();
         List<Duration> pauses = new ArrayList<>();
@@ -175,8 +176,86 @@ class ImportFilesAndDownloadTest {
         }, files, (delay, stop) -> pauses.add(delay));
 
         assertReason(() -> downloader.download(ID, LINK, () -> false, (done, total) -> { }), ImportReason.LINK_UNREACHABLE);
-        assertThat(calls.get()).isEqualTo(5);
-        assertThat(pauses).containsExactly(Duration.ofSeconds(2), Duration.ofSeconds(4), Duration.ofSeconds(8), Duration.ofSeconds(16));
+        assertThat(calls.get()).isEqualTo(10);
+        assertThat(pauses).extracting(Duration::toSeconds).containsExactly(2L, 4L, 8L, 16L, 32L, 60L, 60L, 60L, 60L);
+    }
+
+    @Test
+    void aTemporaryAnswerIsTriedAgainFromTheReceivedByte() throws Exception {
+        ImportArchiveFiles files = new ImportArchiveFiles(directory.resolve("imports"), new DiskSpaceFloor(0, 0));
+        byte[] content = "abcdefgh".getBytes(StandardCharsets.UTF_8);
+        List<Long> offsets = new ArrayList<>();
+        List<AtomicBoolean> refusals = new ArrayList<>();
+        LinkDownloader downloader = new LinkDownloader((uri, from, etag) -> {
+            offsets.add(from);
+            return switch (offsets.size()) {
+                case 1 -> new ArchiveTransport.Response(200, OptionalLong.of(content.length), Optional.empty(),
+                    new ByteArrayInputStream(content, 0, 3));
+                case 2 -> refusal(503, refusals);
+                case 3 -> refusal(429, refusals);
+                case 4 -> refusal(408, refusals);
+                default -> new ArchiveTransport.Response(206, OptionalLong.of(content.length - from), Optional.empty(),
+                    new ByteArrayInputStream(content, (int) from, content.length));
+            };
+        }, files, (delay, stop) -> { });
+
+        assertThat(downloader.download(ID, LINK, () -> false, (done, total) -> { })).isEqualTo(content.length);
+        assertThat(offsets).containsExactly(0L, 3L, 3L, 3L, 3L);
+        assertThat(refusals).hasSize(3).allMatch(AtomicBoolean::get);
+        assertThat(Files.readAllBytes(files.pathOf(ID))).isEqualTo(content);
+    }
+
+    @Test
+    void aServerThatNeverRecoversIsUnreachableAndAMissingFileEndsAtOnce() {
+        ImportArchiveFiles files = new ImportArchiveFiles(directory.resolve("imports"), new DiskSpaceFloor(0, 0));
+        List<AtomicBoolean> refusals = new ArrayList<>();
+        LinkDownloader failing = new LinkDownloader((uri, from, etag) -> refusal(500, refusals), files, (delay, stop) -> { });
+        LinkDownloader missing = new LinkDownloader((uri, from, etag) -> refusal(404, refusals), files, (delay, stop) -> { });
+
+        assertReason(() -> failing.download(ID, LINK, () -> false, (done, total) -> { }), ImportReason.LINK_UNREACHABLE);
+        assertThat(refusals).hasSize(10);
+        assertReason(() -> missing.download(ID, LINK, () -> false, (done, total) -> { }), ImportReason.LINK_EXPIRED);
+        assertThat(refusals).hasSize(11);
+    }
+
+    @Test
+    void aBodyThatBreaksInsideAChunkGoesOnAtTheReceivedByte() throws Exception {
+        ImportArchiveFiles files = new ImportArchiveFiles(directory.resolve("imports"), new DiskSpaceFloor(0, 0));
+        byte[] content = "abcdefgh".getBytes(StandardCharsets.UTF_8);
+        List<Long> offsets = new ArrayList<>();
+        LinkDownloader downloader = new LinkDownloader((uri, from, etag) -> {
+            offsets.add(from);
+            return from == 0
+                ? new ArchiveTransport.Response(200, OptionalLong.of(content.length), Optional.empty(), failingAfter(content, 5))
+                : new ArchiveTransport.Response(206, OptionalLong.of(content.length - from), Optional.empty(),
+                    new ByteArrayInputStream(content, (int) from, content.length));
+        }, files, (delay, stop) -> { });
+
+        assertThat(downloader.download(ID, LINK, () -> false, (done, total) -> { })).isEqualTo(content.length);
+        assertThat(offsets).containsExactly(0L, 5L);
+        assertThat(Files.readAllBytes(files.pathOf(ID))).isEqualTo(content);
+    }
+
+    @Test
+    void onlyAFileThatIsGoneCountsAsMissing() throws Exception {
+        ImportArchiveFiles files = new ImportArchiveFiles(directory.resolve("imports"), new DiskSpaceFloor(0, 0));
+        assertReason(() -> files.size(ID), ImportReason.ARCHIVE_MISSING);
+        assertReason(() -> files.sha256(ID, () -> false), ImportReason.ARCHIVE_MISSING);
+        assertReason(() -> files.append(ID, 0, stream("a"), 1), ImportReason.ARCHIVE_MISSING);
+
+        Files.createDirectories(files.pathOf(ID));
+
+        assertReason(() -> files.sha256(ID, () -> false), ImportReason.ARCHIVE_DAMAGED);
+    }
+
+    @Test
+    void anArchiveThatCannotBeDeletedIsLeftForTheNextSweep() throws Exception {
+        ImportArchiveFiles files = new ImportArchiveFiles(directory.resolve("imports"), new DiskSpaceFloor(0, 0));
+        Files.createDirectories(files.pathOf(ID).resolve("busy"));
+
+        files.delete(ID);
+
+        assertThat(files.archives()).containsExactly(ID);
     }
 
     @Test
@@ -236,6 +315,12 @@ class ImportFilesAndDownloadTest {
 
     private static ByteArrayInputStream stream(String content) {
         return new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static ArchiveTransport.Response refusal(int status, List<AtomicBoolean> closed) {
+        AtomicBoolean bodyClosed = new AtomicBoolean();
+        closed.add(bodyClosed);
+        return new ArchiveTransport.Response(status, OptionalLong.empty(), Optional.empty(), closeRecording("", bodyClosed));
     }
 
     private static InputStream closeRecording(String content, AtomicBoolean closed) {

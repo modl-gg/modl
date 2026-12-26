@@ -16,23 +16,32 @@ final class ServerVersionCheck {
         return metadata.getDatabaseProductName() + " " + metadata.getDatabaseProductVersion();
     }
 
-    static Optional<String> problem(DatabaseDialect dialect, DatabaseMetaData metadata) throws SQLException {
+    static Optional<Problem> problem(DatabaseDialect dialect, DatabaseMetaData metadata) throws SQLException {
         String version = metadata.getDatabaseProductVersion();
         boolean mariadbServer = metadata.getDatabaseProductName().toLowerCase(Locale.ROOT).contains(MARIADB_MARKER)
             || version.toLowerCase(Locale.ROOT).contains(MARIADB_MARKER);
         if (dialect == DatabaseDialect.MYSQL && mariadbServer) {
-            return Optional.of("This is a MariaDB server; choose MariaDB");
+            return Optional.of(new Problem(Kind.WRONG_KIND, "This is a MariaDB server; choose MariaDB"));
         }
         if (dialect == DatabaseDialect.MARIADB && !mariadbServer) {
-            return Optional.of("This is not a MariaDB server; choose MySQL");
+            return Optional.of(new Problem(Kind.WRONG_KIND, "This is not a MariaDB server; choose MySQL"));
         }
         Minimum minimum = Minimum.of(dialect);
         int major = metadata.getDatabaseMajorVersion();
         int minor = metadata.getDatabaseMinorVersion();
         if (major < minimum.major() || (major == minimum.major() && minor < minimum.minor())) {
-            return Optional.of(dialect.displayName() + " " + major + "." + minor + " is older than " + minimum.text());
+            return Optional.of(new Problem(Kind.OLDER,
+                dialect.displayName() + " " + major + "." + minor + " is older than " + minimum.text()));
         }
         return Optional.empty();
+    }
+
+    enum Kind {
+        WRONG_KIND,
+        OLDER
+    }
+
+    record Problem(Kind kind, String text) {
     }
 
     private record Minimum(int major, int minor) {

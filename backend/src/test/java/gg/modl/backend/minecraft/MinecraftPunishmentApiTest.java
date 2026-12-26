@@ -1,428 +1,207 @@
 package gg.modl.backend.minecraft;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.support.ApiClient;
 import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
-import gg.modl.backend.support.TestDataProvider;
+import gg.modl.backend.support.JsonLists;
 import gg.modl.backend.support.TestDataProvider.PlayerInfo;
-import gg.modl.backend.support.TestDatabase;
+import gg.modl.backend.support.TestDataProvider;
+import gg.modl.backend.support.TestPunishment;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 @HttpIntegrationTest
 class MinecraftPunishmentApiTest {
+    private static final String PUNISHMENTS = "/v1/minecraft/punishments";
+    private static final int CHAT_ABUSE = 6;
 
     static ApiClient api;
 
-    private static String testUuid;
-    private static String testUsername;
-    private static int testTypeOrdinal;
+    private static PlayerInfo player;
+    private static int typeOrdinal;
 
     @BeforeAll
     static void setUp() {
         api = new ApiClient();
-
-        PlayerInfo player = TestDataProvider.getPlayerWithPunishments();
-        testUuid = player.uuid();
-        testUsername = player.username();
-        testTypeOrdinal = TestDataProvider.getPunishmentTypeForOfflinePlayers().ordinal();
+        player = TestDataProvider.getPlayers().getFirst();
+        typeOrdinal = TestDataProvider.getPunishmentTypeForOfflinePlayers().ordinal();
     }
 
     @Test
-    void createAndPardonPunishment() throws Exception {
-        // Create
-        var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-            "targetUuid", testUuid,
-            "console", true,
-            "issuerName", "TestBot",
-            "type_ordinal", testTypeOrdinal,
-            "reason", "API Test - auto cleanup",
-            "duration", 60,
-            "severity", "LOW",
-            "status", "ACTIVE"
-        ));
-        JsonHelper.assertStatus(createResponse, 200);
-        var createJson = JsonHelper.parseObject(createResponse.body());
-        assertTrue(createJson.has("punishmentId"), "Response should contain punishmentId");
-        String punishmentId = createJson.get("punishmentId").getAsString();
+    void aPunishmentIsStoredWithItsIssuerAndPardonedOnce() throws Exception {
+        try (TestPunishment punishment = punish(player, typeOrdinal)) {
+            JsonObject created = stored(punishment);
+            assertEquals("TestBot", created.get("issuerName").getAsString());
+            assertEquals(typeOrdinal, created.get("typeOrdinal").getAsInt());
+            assertEquals(player.uuid(), created.get("playerUuid").getAsString());
 
-        if (TestDatabase.isAvailable()) {
-            var dbPunishment = TestDatabase.getInstance().findPunishmentInPlayer(testUuid, punishmentId);
-            assertNotNull(dbPunishment, "Punishment should exist in DB after creation");
-            assertEquals("TestBot", dbPunishment.getIssuerName());
-        }
+            Map<String, Object> pardon = Map.of("console", true, "issuerName", "TestBot", "reason", "Backend test");
+            assertTrue(change(punishment, "pardon", pardon).get("success").getAsBoolean());
+            assertFalse(change(punishment, "pardon", pardon).get("success").getAsBoolean());
 
-        // Cleanup: pardon it
-        var pardonResponse = api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "reason", "API test cleanup"
-        ));
-        JsonHelper.assertStatus(pardonResponse, 200);
-
-        // DB VERIFICATION: confirm pardon modification exists
-        if (TestDatabase.isAvailable()) {
-            var dbPunishment = TestDatabase.getInstance().findPunishmentInPlayer(testUuid, punishmentId);
-            assertNotNull(dbPunishment, "Punishment should still exist in DB after pardon");
-            var modificationTypes = TestDatabase.getInstance().modificationTypesOf(dbPunishment);
-            assertTrue(modificationTypes.stream().anyMatch(type -> "PARDON".equals(type) || "MANUAL_PARDON".equals(type)),
-                "Should have a PARDON modification");
+            assertThat(JsonLists.texts(JsonLists.objects(stored(punishment), "modifications"), "type"))
+                .containsExactly("MANUAL_PARDON");
         }
     }
 
     @Test
-    void createWithLegacyEndpoint() throws Exception {
-        var response = api.minecraftPost("/v1/minecraft/punishments/create", Map.of(
-            "targetUuid", testUuid,
+    void theLegacyCreateRouteStoresThePunishmentAndAnswersNothing() throws Exception {
+        String issuer = "Bot" + UUID.randomUUID().toString().substring(0, 8);
+
+        var response = api.minecraftPost(PUNISHMENTS + "/create", Map.of(
+            "targetUuid", player.uuid(),
             "console", true,
-            "issuerName", "TestBot",
-            "type_ordinal", testTypeOrdinal,
-            "reason", "API Test legacy - auto cleanup",
-            "duration", 60,
-            "severity", "LOW",
-            "status", "ACTIVE"
-        ));
+            "issuerName", issuer,
+            "type_ordinal", typeOrdinal,
+            "reason", "Backend test punishment",
+            "duration", 60));
+
         JsonHelper.assertStatus(response, 200);
-
-        // Pardon via player pardon endpoint to clean up
-        api.minecraftPost("/v1/minecraft/players/pardon", Map.of(
-            "console", true,
-            "playerName", testUsername,
-            "issuerName", "TestBot",
-            "reason", "API test cleanup"
-        ));
+        assertThat(response.body()).isEmpty();
+        JsonObject created = JsonLists.named(
+            JsonLists.listed(api.minecraftGet(PUNISHMENTS + "/recent?hours=48"), "punishments"), "issuerName", issuer);
+        assertEquals(player.uuid(), created.get("playerUuid").getAsString());
+        JsonHelper.assertStatus(api.minecraftPost(PUNISHMENTS + "/" + created.get("id").getAsString() + "/pardon",
+            Map.of("console", true, "issuerName", issuer, "reason", "Backend test cleanup")), 200);
     }
 
     @Test
-    void getPunishmentById() throws Exception {
-        // Create one first
-        var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-            "targetUuid", testUuid,
-            "console", true,
-            "issuerName", "TestBot",
-            "type_ordinal", testTypeOrdinal,
-            "reason", "API Test - get by id",
-            "duration", 60,
-            "severity", "LOW",
-            "status", "ACTIVE"
-        ));
-        JsonHelper.assertStatus(createResponse, 200);
-        String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
-
-        // Get by ID
-        var getResponse = api.minecraftGet("/v1/minecraft/punishments/" + punishmentId);
-        JsonHelper.assertStatus(getResponse, 200);
-        var json = JsonHelper.parseObject(getResponse.body());
-        assertTrue(json.has("punishment"));
-
-        // Cleanup
-        api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "reason", "API test cleanup"
-        ));
+    void anUploadTokenIsIssuedForAPunishment() throws Exception {
+        try (TestPunishment punishment = punish(player, typeOrdinal)) {
+            assertThat(change(punishment, "upload-token", Map.of("console", true, "issuerName", "TestBot"))
+                .get("token").getAsString()).isNotBlank();
+        }
     }
 
     @Test
-    void getUploadToken() throws Exception {
-        // Create punishment
-        var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-            "targetUuid", testUuid,
-            "console", true,
-            "issuerName", "TestBot",
-            "type_ordinal", testTypeOrdinal,
-            "reason", "API Test - upload token",
-            "duration", 60,
-            "severity", "LOW",
-            "status", "ACTIVE"
-        ));
-        JsonHelper.assertStatus(createResponse, 200);
-        String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
-
-        var tokenResponse = api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/upload-token", Map.of(
-            "console", true,
-            "issuerName", "TestBot"
-        ));
-        JsonHelper.assertStatus(tokenResponse, 200);
-        var json = JsonHelper.parseObject(tokenResponse.body());
-        assertTrue(json.has("token"));
-
-        // Cleanup
-        api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "reason", "API test cleanup"
-        ));
+    void theRecentListContainsANewPunishment() throws Exception {
+        try (TestPunishment punishment = punish(player, typeOrdinal)) {
+            assertThat(JsonLists.texts(
+                JsonLists.listed(api.minecraftGet(PUNISHMENTS + "/recent?hours=48"), "punishments"), "id"))
+                .contains(punishment.id());
+        }
     }
 
     @Test
-    void getRecentPunishments() throws Exception {
-        var response = api.minecraftGet("/v1/minecraft/punishments/recent?hours=48");
+    void thePreviewNamesThePointsOfEverySeverity() throws Exception {
+        var response = api.minecraftGet(
+            PUNISHMENTS + "/preview?playerUuid=" + player.uuid() + "&typeOrdinal=" + CHAT_ABUSE);
+
         JsonHelper.assertStatus(response, 200);
-        var json = JsonHelper.parseObject(response.body());
-        assertTrue(json.has("punishments"));
+        JsonObject preview = JsonHelper.parseObject(response.body());
+        assertTrue(preview.get("success").getAsBoolean());
+        assertEquals(1, preview.getAsJsonObject("lenient").get("points").getAsInt());
+        assertEquals(1, preview.getAsJsonObject("regular").get("points").getAsInt());
+        assertEquals(2, preview.getAsJsonObject("aggravated").get("points").getAsInt());
+        assertThat(preview.getAsJsonObject("aggravated").get("durationMs").getAsLong())
+            .isGreaterThan(preview.getAsJsonObject("lenient").get("durationMs").getAsLong());
     }
 
     @Test
-    void previewPunishment() throws Exception {
-        var response = api.minecraftGet("/v1/minecraft/punishments/preview?playerUuid=" + testUuid + "&typeOrdinal=" + testTypeOrdinal);
-        JsonHelper.assertStatus(response, 200);
-        var json = JsonHelper.parseObject(response.body());
-        assertTrue(json.has("success"));
-    }
+    void anAcknowledgedPunishmentHasStarted() throws Exception {
+        try (TestPunishment punishment = punish(player, typeOrdinal)) {
+            assertFalse(hasStarted(stored(punishment)));
 
-    @Test
-    void acknowledgePunishment() throws Exception {
-        // Create punishment
-        var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-            "targetUuid", testUuid,
-            "console", true,
-            "issuerName", "TestBot",
-            "type_ordinal", testTypeOrdinal,
-            "reason", "API Test - acknowledge",
-            "duration", 60,
-            "severity", "LOW",
-            "status", "ACTIVE"
-        ));
-        JsonHelper.assertStatus(createResponse, 200);
-        String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
+            JsonHelper.assertStatus(api.minecraftPost(PUNISHMENTS + "/acknowledge", Map.of(
+                "punishmentId", punishment.id(),
+                "playerUuid", player.uuid(),
+                "success", true)), 200);
 
-        var ackResponse = api.minecraftPost("/v1/minecraft/punishments/acknowledge", Map.of(
-            "punishmentId", punishmentId,
-            "playerUuid", testUuid,
-            "executedAt", "2025-01-01T00:00:00Z",
-            "success", true
-        ));
-        JsonHelper.assertStatus(ackResponse, 200);
-
-        // Cleanup
-        api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "reason", "API test cleanup"
-        ));
-    }
-
-    @Test
-    void addNoteToPunishment() throws Exception {
-        // Create punishment
-        var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-            "targetUuid", testUuid,
-            "console", true,
-            "issuerName", "TestBot",
-            "type_ordinal", testTypeOrdinal,
-            "reason", "API Test - add note",
-            "duration", 60,
-            "severity", "LOW",
-            "status", "ACTIVE"
-        ));
-        JsonHelper.assertStatus(createResponse, 200);
-        String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
-
-        var noteResponse = api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/note", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "note", "API test note"
-        ));
-        JsonHelper.assertStatus(noteResponse, 200);
-
-        // DB VERIFICATION: confirm note exists
-        if (TestDatabase.isAvailable()) {
-            var dbPunishment = TestDatabase.getInstance().findPunishmentInPlayer(testUuid, punishmentId);
-            assertNotNull(dbPunishment, "Punishment should exist in DB");
-            assertTrue(TestDatabase.getInstance().notesOf(dbPunishment).contains("API test note"),
-                "Should contain the test note");
+            assertTrue(hasStarted(stored(punishment)));
         }
-
-        // Cleanup
-        api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "reason", "API test cleanup"
-        ));
     }
 
     @Test
-    void addEvidenceToPunishment() throws Exception {
-        // Create punishment
-        var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-            "targetUuid", testUuid,
-            "console", true,
-            "issuerName", "TestBot",
-            "type_ordinal", testTypeOrdinal,
-            "reason", "API Test - add evidence",
-            "duration", 60,
-            "severity", "LOW",
-            "status", "ACTIVE"
-        ));
-        JsonHelper.assertStatus(createResponse, 200);
-        String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
+    void aNoteIsAddedToThePunishment() throws Exception {
+        try (TestPunishment punishment = punish(player, typeOrdinal)) {
+            assertTrue(change(punishment, "note",
+                Map.of("console", true, "issuerName", "TestBot", "note", "API test note")).get("success").getAsBoolean());
 
-        var evidenceResponse = api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/evidence", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "evidenceUrl", "https://example.com/evidence.png"
-        ));
-        JsonHelper.assertStatus(evidenceResponse, 200);
-
-        // DB VERIFICATION: confirm evidence exists
-        if (TestDatabase.isAvailable()) {
-            var dbPunishment = TestDatabase.getInstance().findPunishmentInPlayer(testUuid, punishmentId);
-            assertNotNull(dbPunishment, "Punishment should exist in DB");
-            assertTrue(TestDatabase.getInstance().evidenceUrlsOf(dbPunishment).contains("https://example.com/evidence.png"),
-                "Should contain the test evidence URL");
+            assertThat(JsonLists.texts(JsonLists.objects(stored(punishment), "notes"), "text")).contains("API test note");
         }
-
-        // Cleanup
-        api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "reason", "API test cleanup"
-        ));
     }
 
     @Test
-    void updatePunishmentDuration() throws Exception {
-        // Create punishment
-        var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-            "targetUuid", testUuid,
-            "console", true,
-            "issuerName", "TestBot",
-            "type_ordinal", testTypeOrdinal,
-            "reason", "API Test - duration update",
-            "duration", 60,
-            "severity", "LOW",
-            "status", "ACTIVE"
-        ));
-        JsonHelper.assertStatus(createResponse, 200);
-        String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
+    void evidenceIsAddedToThePunishment() throws Exception {
+        String url = "https://example.com/evidence.png";
+        try (TestPunishment punishment = punish(player, typeOrdinal)) {
+            assertTrue(change(punishment, "evidence",
+                Map.of("console", true, "issuerName", "TestBot", "evidenceUrl", url)).get("success").getAsBoolean());
 
-        var durationResponse = api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/duration", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "newDuration", 120
-        ));
-        JsonHelper.assertStatus(durationResponse, 200);
-
-        // DB VERIFICATION: confirm duration change modification
-        if (TestDatabase.isAvailable()) {
-            var dbPunishment = TestDatabase.getInstance().findPunishmentInPlayer(testUuid, punishmentId);
-            assertNotNull(dbPunishment, "Punishment should exist in DB");
-            var modificationTypes = TestDatabase.getInstance().modificationTypesOf(dbPunishment);
-            assertTrue(modificationTypes.stream().anyMatch(type -> "DURATION_CHANGE".equals(type) || "MANUAL_DURATION_CHANGE".equals(type)),
-                "Should have a DURATION_CHANGE modification");
+            assertThat(JsonLists.texts(JsonLists.objects(stored(punishment), "evidence"), "url")).containsExactly(url);
         }
-
-        // Cleanup
-        api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "reason", "API test cleanup"
-        ));
     }
 
     @Test
-    void togglePunishmentOption() throws Exception {
-        // Create punishment
-        var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-            "targetUuid", testUuid,
-            "console", true,
-            "issuerName", "TestBot",
-            "type_ordinal", DefaultPunishmentTypes.MANUAL_BAN_ORDINAL,
-            "reason", "API Test - toggle option",
-            "duration", 60,
-            "severity", "LOW",
-            "status", "ACTIVE"
-        ));
-        JsonHelper.assertStatus(createResponse, 200);
-        String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
+    void aDurationChangeIsRecorded() throws Exception {
+        try (TestPunishment punishment = punish(player, typeOrdinal)) {
+            assertTrue(change(punishment, "duration",
+                Map.of("console", true, "issuerName", "TestBot", "newDuration", 120)).get("success").getAsBoolean());
 
-        var toggleResponse = api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/toggle", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "option", "ALT_BLOCKING",
-            "enabled", true
-        ));
-        JsonHelper.assertStatus(toggleResponse, 200);
-
-        // Cleanup
-        api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "reason", "API test cleanup"
-        ));
+            JsonObject recorded = JsonLists.objects(stored(punishment), "modifications").getFirst();
+            assertEquals("MANUAL_DURATION_CHANGE", recorded.get("type").getAsString());
+            assertEquals(120L, recorded.get("effectiveDuration").getAsLong());
+        }
     }
 
     @Test
-    void createPunishmentWithEachType() throws Exception {
-        var types = TestDataProvider.getPunishmentTypes().stream()
-            .filter(type -> type.ordinal() != Punishment.LINKED_BAN_TYPE_ORDINAL)
-            .toList();
-        for (var type : types) {
-            var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-                "targetUuid", testUuid,
-                "console", true,
-                "issuerName", "TestBot",
-                "type_ordinal", type.ordinal(),
-                "reason", "API Test - type " + type.name(),
-                "duration", 60,
-                "severity", "LOW",
-                "status", "ACTIVE"
-            ));
-            JsonHelper.assertStatus(createResponse, 200);
-            String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
+    void aToggledOptionIsStored() throws Exception {
+        try (TestPunishment punishment = punish(player, DefaultPunishmentTypes.MANUAL_BAN_ORDINAL)) {
+            assertTrue(change(punishment, "toggle", Map.of(
+                "console", true, "issuerName", "TestBot", "option", "ALT_BLOCKING", "enabled", true))
+                .get("success").getAsBoolean());
 
-            // DB VERIFICATION
-            if (TestDatabase.isAvailable()) {
-                var dbPunishment = TestDatabase.getInstance().findPunishmentInPlayer(testUuid, punishmentId);
-                assertNotNull(dbPunishment, "Punishment with type " + type.name() + " should exist in DB");
+            assertTrue(stored(punishment).getAsJsonObject("data").get("altBlocking").getAsBoolean());
+        }
+    }
+
+    @Test
+    void everyTypeCanBeIssuedFromTheGame() throws Exception {
+        for (var type : TestDataProvider.getPunishmentTypes()) {
+            if (type.ordinal() != Punishment.LINKED_BAN_TYPE_ORDINAL) {
+                try (TestPunishment punishment = punish(player, type.ordinal())) {
+                    assertEquals(type.ordinal(), stored(punishment).get("typeOrdinal").getAsInt(), type.name());
+                }
             }
-
-            // Cleanup
-            api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-                "console", true,
-                "issuerName", "TestBot",
-                "reason", "API test cleanup"
-            ));
         }
     }
 
     @Test
-    void createPunishmentForDifferentPlayers() throws Exception {
-        var players = TestDataProvider.getPlayers();
-        for (var player : players) {
-            var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-                "targetUuid", player.uuid(),
-                "console", true,
-                "issuerName", "TestBot",
-                "type_ordinal", testTypeOrdinal,
-                "reason", "API Test - player " + player.username(),
-                "duration", 60,
-                "severity", "LOW",
-                "status", "ACTIVE"
-            ));
-            JsonHelper.assertStatus(createResponse, 200);
-            String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
-
-            // DB VERIFICATION
-            if (TestDatabase.isAvailable()) {
-                var dbPunishment = TestDatabase.getInstance().findPunishmentInPlayer(player.uuid(), punishmentId);
-                assertNotNull(dbPunishment, "Punishment for " + player.username() + " should exist in DB");
+    void everyKnownPlayerCanBePunished() throws Exception {
+        for (PlayerInfo target : TestDataProvider.getPlayers()) {
+            try (TestPunishment punishment = punish(target, typeOrdinal)) {
+                assertEquals(target.uuid(), stored(punishment).get("playerUuid").getAsString());
             }
-
-            // Cleanup
-            api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-                "console", true,
-                "issuerName", "TestBot",
-                "reason", "API test cleanup"
-            ));
         }
+    }
+
+    private static TestPunishment punish(PlayerInfo target, int typeOrdinal) throws Exception {
+        return TestPunishment.create(api, UUID.fromString(target.uuid()), typeOrdinal);
+    }
+
+    private static JsonObject stored(TestPunishment punishment) throws Exception {
+        var response = api.minecraftGet(PUNISHMENTS + "/" + punishment.id());
+        JsonHelper.assertStatus(response, 200);
+        return JsonHelper.parseObject(response.body()).getAsJsonObject("punishment");
+    }
+
+    private static JsonObject change(TestPunishment punishment, String route, Map<String, Object> body) throws Exception {
+        var response = api.minecraftPost(PUNISHMENTS + "/" + punishment.id() + "/" + route, body);
+        JsonHelper.assertStatus(response, 200);
+        return JsonHelper.parseObject(response.body());
+    }
+
+    private static boolean hasStarted(JsonObject punishment) {
+        return punishment.has("started") && !punishment.get("started").isJsonNull();
     }
 }

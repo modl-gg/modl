@@ -58,6 +58,18 @@ class ConnectionWatchTest {
     }
 
     @Test
+    void aReconnectAfterAnInstallProblemIsAnnounced() {
+        watch.launched(START);
+        assertThat(watch.connected()).isEqualTo(Announcement.CONNECTED);
+        watch.exited(START.plusSeconds(10));
+        assertThat(watch.unavailable("no access to github.com")).isEqualTo(Announcement.UNAVAILABLE);
+        watch.launched(START.plusSeconds(20));
+
+        assertThat(watch.connected()).isEqualTo(Announcement.CONNECTED);
+        assertThat(watch.connected()).isEqualTo(Announcement.NONE);
+    }
+
+    @Test
     void anInstallProblemIsAnnouncedOncePerEpisodeWhateverItsText() {
         assertThat(watch.unavailable("connect timed out")).isEqualTo(Announcement.UNAVAILABLE);
         assertThat(watch.unavailable("Read timed out")).isEqualTo(Announcement.NONE);

@@ -10,6 +10,7 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.iplookup.model.VpnStatus;
 import gg.modl.backend.iplookup.repository.AddressVpnStatus;
 import gg.modl.backend.ticket.data.TicketStatus;
+import gg.modl.backend.ticket.repository.SubmittedTickets;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -111,6 +112,6 @@ public class JooqAnalyticsRepository implements AnalyticsRepository {
     }
 
     private static Condition submittedSince(Instant startDate) {
-        return TICKETS.STATUS.ne(TicketStatus.UNFINISHED.getId()).and(TICKETS.CREATED_AT.ge(startDate));
+        return SubmittedTickets.submitted().and(TICKETS.CREATED_AT.ge(startDate));
     }
 }

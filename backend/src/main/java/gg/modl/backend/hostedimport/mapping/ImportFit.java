@@ -1,5 +1,6 @@
 package gg.modl.backend.hostedimport.mapping;
 
+import gg.modl.backend.content.CappedText;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.hostedimport.model.IssueLog;
@@ -34,11 +35,11 @@ public final class ImportFit {
     }
 
     public String cut(String value, int limit) {
-        if (value.codePointCount(0, value.length()) <= limit) {
-            return value;
+        String cut = CappedText.of(value, limit);
+        if (cut.length() < value.length()) {
+            issues.report(IssueCode.VALUE_TRUNCATED, "");
         }
-        issues.report(IssueCode.VALUE_TRUNCATED, "");
-        return value.substring(0, value.offsetByCodePoints(0, limit));
+        return cut;
     }
 
     public @Nullable String cutIfPresent(@Nullable String value, int limit) {

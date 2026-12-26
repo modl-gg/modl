@@ -1,5 +1,6 @@
 package gg.modl.backend.instance.setup;
 
+import gg.modl.backend.infrastructure.disk.DurableFiles;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -37,7 +38,8 @@ final class SetupCodeFileRecord {
 
     void remember(WrittenCodeFile written) {
         try {
-            OwnerOnlyTextFile.write(file, written.path() + "\n" + written.contentSha256() + "\n");
+            String location = written.path() + "\n" + written.contentSha256() + "\n";
+            DurableFiles.writeOwnerOnly(file, location.getBytes(StandardCharsets.UTF_8));
         } catch (IOException | UnsupportedOperationException | SecurityException e) {
             log.warn("Could not record the setup code file location in {}: {}", file, e.getMessage());
         }

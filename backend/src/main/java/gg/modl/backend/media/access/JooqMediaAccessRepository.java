@@ -3,6 +3,7 @@ package gg.modl.backend.media.access;
 import static gg.modl.backend.database.jooq.Tables.MEDIA_ACCESS;
 
 import gg.modl.backend.database.InClauseChunks;
+import gg.modl.backend.database.Keyset;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.MediaAccessRecord;
 import gg.modl.backend.media.MediaKind;
@@ -11,7 +12,6 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
-import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Repository;
 
@@ -40,7 +40,7 @@ public class JooqMediaAccessRepository implements MediaAccessRepository {
         }
         Condition condition = MEDIA_ACCESS.MEDIA_KIND.eq(kind.id()).and(MEDIA_ACCESS.MEDIA_ID.eq(mediaId));
         if (before != null) {
-            condition = condition.and(DSL.row(MEDIA_ACCESS.ACCESSED_AT, MEDIA_ACCESS.ID).lt(before.accessedAt(), before.id()));
+            condition = condition.and(Keyset.before(MEDIA_ACCESS.ACCESSED_AT, before.accessedAt(), MEDIA_ACCESS.ID, before.id()));
         }
         return dsl.selectFrom(MEDIA_ACCESS)
             .where(condition)

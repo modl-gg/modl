@@ -36,12 +36,7 @@ final class PunishmentChildren {
 
     List<Punishment> forEnforcement(List<PunishmentsRecord> headers) {
         List<String> ids = idsOf(headers);
-        return assemble(headers, modifications(ids), notes(ids), Map.of(), Map.of());
-    }
-
-    Punishment forDerivation(PunishmentsRecord header) {
-        List<String> ids = List.of(header.getId());
-        return assemble(List.of(header), modifications(ids), Map.of(), Map.of(), Map.of()).getFirst();
+        return assemble(headers, modifications(ids), Map.of(), Map.of(), Map.of());
     }
 
     private List<Punishment> assemble(

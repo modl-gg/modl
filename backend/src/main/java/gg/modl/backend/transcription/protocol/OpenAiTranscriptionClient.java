@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
@@ -57,8 +58,7 @@ public class OpenAiTranscriptionClient implements TranscriptionClient {
     private TranscriptSegments send(TranscriptionConnection connection, TranscriptionRequest request, AiDeadline deadline,
                                     TranscriptionResponseShape shape) throws AiCallFailedException {
         AiHttpRequest http = AiHttpRequest.post(AiProviderCall.resolve(connection.baseUrl(), PATH), headers(connection),
-            new AiRequestBody.MultipartBody(parts(connection, request, shape)), AiHttpRequest.COMPLETION_LIMIT,
-            TranscriptionTimeouts.RESPONSE);
+            new AiRequestBody.MultipartBody(parts(connection, request, shape)), AiHttpRequest.COMPLETION_LIMIT);
         return parse(call.completion(http, deadline), request.audio().durationMs());
     }
 
@@ -69,23 +69,34 @@ public class OpenAiTranscriptionClient implements TranscriptionClient {
         List<AiRequestBody.Part> parts = new ArrayList<>();
         parts.add(new AiRequestBody.FilePart("file", audio.fileName(), audio.contentType(), audio.content()));
         parts.add(new AiRequestBody.TextPart("model", connection.model() == null ? "" : connection.model()));
-        boolean verbose = shape == TranscriptionResponseShape.VERBOSE_JSON_SEGMENTS;
-        parts.add(new AiRequestBody.TextPart("response_format", verbose ? "verbose_json" : "json"));
         parts.add(new AiRequestBody.TextPart("temperature", "0"));
-        if (verbose || (shape == provider.responseShape() && provider.capabilities().segmentTimestamps())) {
-            parts.add(new AiRequestBody.TextPart("timestamp_granularities[]", "segment"));
-        }
-        if (connection.languages().size() == 1) {
-            parts.add(new AiRequestBody.TextPart("language", connection.languages().getFirst()));
-        }
-        if (!request.hints().isEmpty()) {
-            if (provider.hintSupport() == TranscriptionHintSupport.PROMPT_224_TOKENS) {
-                parts.add(new AiRequestBody.TextPart("prompt", TranscriptionHintText.prompt(request.hints())));
-            } else if (provider.hintSupport() == TranscriptionHintSupport.KEYWORDS) {
-                parts.add(new AiRequestBody.TextPart("keywords", String.join(",", request.hints())));
+        switch (shape) {
+            case VERBOSE_JSON_SEGMENTS -> {
+                parts.add(new AiRequestBody.TextPart("response_format", "verbose_json"));
+                parts.add(new AiRequestBody.TextPart("timestamp_granularities[]", "segment"));
+                language(connection).ifPresent(parts::add);
             }
+            case JSON_SEGMENTS -> {
+                parts.add(new AiRequestBody.TextPart("response_format", "json"));
+                parts.add(new AiRequestBody.TextPart("timestamp_granularities", "segment"));
+            }
+            case JSON_TEXT -> {
+                parts.add(new AiRequestBody.TextPart("response_format", "json"));
+                language(connection).ifPresent(parts::add);
+            }
+            case DEEPGRAM_UTTERANCES, GEMINI_JSON ->
+                throw new IllegalArgumentException(shape + " is not a response of an OpenAI-compatible transcription");
+        }
+        if (!request.hints().isEmpty() && provider.hintSupport() == TranscriptionHintSupport.PROMPT_224_TOKENS) {
+            parts.add(new AiRequestBody.TextPart("prompt", TranscriptionHintText.prompt(request.hints())));
         }
         return parts;
+    }
+
+    private static Optional<AiRequestBody.Part> language(TranscriptionConnection connection) {
+        return connection.languages().size() == 1
+            ? Optional.of(new AiRequestBody.TextPart("language", connection.languages().getFirst()))
+            : Optional.empty();
     }
 
     static TranscriptSegments parse(JsonNode body, long durationMs) throws AiCallFailedException {

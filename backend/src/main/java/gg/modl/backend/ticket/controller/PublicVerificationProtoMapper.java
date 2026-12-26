@@ -2,11 +2,13 @@ package gg.modl.backend.ticket.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
+import gg.modl.backend.ticket.service.RecordAccessRequiredException;
 import gg.modl.backend.ticket.service.VerificationCodeSent;
 import gg.modl.proto.modl.v1.PublicTicketVerificationRequestResponse;
 import gg.modl.proto.modl.v1.PublicTicketVerificationResponse;
 import gg.modl.proto.modl.v1.TicketVerificationRequiredResponse;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 
 public final class PublicVerificationProtoMapper {
     private PublicVerificationProtoMapper() {
@@ -18,6 +20,9 @@ public final class PublicVerificationProtoMapper {
             .setEmailHint(stringValue(emailHint))
             .setTicketId(stringValue(recordId))
             .setMessage(stringValue(message))
+            .setStatus(HttpStatus.FORBIDDEN.value())
+            .setError(HttpStatus.FORBIDDEN.getReasonPhrase())
+            .setCode(RecordAccessRequiredException.CODE)
             .build();
     }
 

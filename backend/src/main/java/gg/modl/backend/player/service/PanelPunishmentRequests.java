@@ -1,6 +1,5 @@
 package gg.modl.backend.player.service;
 
-import gg.modl.backend.player.data.punishment.PunishmentDataView;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.settings.data.PunishmentType;
 import org.jspecify.annotations.Nullable;
@@ -28,9 +27,7 @@ final class PanelPunishmentRequests {
 
     @Nullable
     private static String severity(@Nullable PunishmentType type, CreatePunishmentRequest request) {
-        boolean durationRequested = request.duration() != null
-            || (request.data() != null && PunishmentDataView.ofMap(request.data()).duration() != null);
-        if (request.severity() != null || durationRequested || type == null) {
+        if (request.severity() != null || type == null || PunishmentTerms.of(request, type).duration() != null) {
             return request.severity();
         }
         return type.isSingleSeverityPunishment() && OffenseLevels.escalates(type) ? PunishmentSeverities.SINGLE : null;

@@ -23,7 +23,6 @@ import gg.modl.backend.theme.service.CustomCssService;
 import gg.modl.backend.theme.service.CustomCssService.PublishedStylesheet;
 import gg.modl.backend.theme.service.PublicThemeService;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,7 +43,6 @@ class PublicSettingsControllerTest {
         WebAuthnService passkeys = mock(WebAuthnService.class);
         when(general.getGeneralSettings(any())).thenReturn(GeneralSettings.builder().serverDisplayName("Block Party").build());
         when(forms.getTicketFormSettings(any())).thenReturn(TicketFormSettings.builder().build());
-        when(forms.buildTicketFormsResponse(any())).thenReturn(Map.of());
         when(signIn.current()).thenReturn(SignInSettings.DEFAULTS);
         when(themes.current()).thenReturn(PublicSiteTheme.DEFAULT);
         when(stylesheets.published()).thenReturn(new PublishedStylesheet(new CustomStylesheet(""), "0123456789abcdef"));

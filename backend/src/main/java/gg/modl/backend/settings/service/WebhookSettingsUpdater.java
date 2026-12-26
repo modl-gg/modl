@@ -1,5 +1,6 @@
 package gg.modl.backend.settings.service;
 
+import gg.modl.backend.infrastructure.util.TextValues;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.WebhookSettings;
@@ -41,8 +42,8 @@ public class WebhookSettingsUpdater {
     }
 
     private static Optional<String> urlChange(@Nullable String previous, @Nullable String next) {
-        String stored = blankToNull(previous);
-        String saved = blankToNull(next);
+        String stored = TextValues.blankToNull(previous);
+        String saved = TextValues.blankToNull(next);
         if (Objects.equals(stored, saved)) {
             return Optional.empty();
         }
@@ -50,9 +51,5 @@ public class WebhookSettingsUpdater {
             return Optional.of("webhook URL removed");
         }
         return Optional.of(stored == null ? "webhook URL added" : "webhook URL replaced");
-    }
-
-    private static @Nullable String blankToNull(@Nullable String value) {
-        return value == null || value.isBlank() ? null : value;
     }
 }

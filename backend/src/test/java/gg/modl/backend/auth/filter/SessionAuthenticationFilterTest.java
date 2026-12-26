@@ -197,7 +197,7 @@ class SessionAuthenticationFilterTest {
 
     private static AuthSessionData activeSession() {
         return new AuthSessionData(
-            SESSION_ID, "staff@example.com", Instant.now(), Instant.ofEpochMilli(System.currentTimeMillis() + 1000), null, null, "digest",
+            SESSION_ID, "staff@example.com", Instant.now(), Instant.ofEpochMilli(System.currentTimeMillis() + 1000),
             AuthMethod.EMAIL_CODE, false);
     }
 

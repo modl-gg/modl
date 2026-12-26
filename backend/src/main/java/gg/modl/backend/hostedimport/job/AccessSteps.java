@@ -14,17 +14,21 @@ import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.hostedimport.repository.ImportTargetRepository;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.staff.data.StaffNameKey;
 import gg.modl.backend.staff.repository.StaffInsertOutcome;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.service.ImportedStaffAccounts;
 import gg.modl.backend.staff.service.StaffLookupCache;
+import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -37,6 +41,7 @@ public class AccessSteps {
 
     private final ImportedStaffAccounts accounts;
     private final StaffRepository staffRepository;
+    private final TicketRepository tickets;
     private final ImportTargetRepository targets;
     private final PermissionService permissionService;
     private final StaffLookupCache staffLookupCache;
@@ -77,10 +82,16 @@ public class AccessSteps {
                 if (owner.getAssignedMinecraftUuid() != null) {
                     claimedMinecraft.add(owner.getAssignedMinecraftUuid());
                 }
-                plan.ownerDocument(run.choices().mergeArchivedOwner()).ifPresent(document -> ownerPreferences(owner, document, run));
+                Map<String, String> storedNames = new HashMap<>();
+                plan.ownerDocument(run.choices().mergeArchivedOwner()).ifPresent(document -> {
+                    ownerPreferences(owner, document, run);
+                    rename(document, owner, storedNames);
+                });
                 plan.candidates().stream()
                     .filter(candidate -> selected.contains(candidate.sourceId()))
-                    .forEach(candidate -> restore(candidate, claimedMinecraft, run));
+                    .forEach(candidate -> restore(candidate, claimedMinecraft, run)
+                        .ifPresent(staff -> rename(candidate, staff, storedNames)));
+                tickets.renameAssignees(storedNames);
                 unitOfWork.afterCommit(() -> {
                     permissionService.evictPermissionCache();
                     staffLookupCache.evictAll();
@@ -94,14 +105,18 @@ public class AccessSteps {
             if (ownerId == null) {
                 throw new IllegalStateException("The stored owner record has no id");
             }
-            Instant now = clock.instant();
-            staffRepository.updateProfile(ownerId, null, archived.getLanguage(), archived.getDateFormat(), now);
-            if (archived.getTicketSubscriptionSettings() != null) {
-                staffRepository.updateTicketSubscriptionSettings(ownerId, archived.getTicketSubscriptionSettings(), now);
+            staffRepository.updateProfile(ownerId, null, archived.getLanguage(), archived.getDateFormat(), clock.instant());
+        }
+
+        private static void rename(Candidate archived, Staff stored, Map<String, String> storedNames) {
+            String archivedName = StaffNameKey.of(archived.username().trim());
+            String storedName = StaffNameKey.of(stored.getUsername());
+            if (!archivedName.isEmpty() && !archivedName.equals(storedName)) {
+                storedNames.put(archivedName, storedName);
             }
         }
 
-        private void restore(Candidate candidate, Set<String> claimedMinecraft, PhaseRun run) {
+        private Optional<Staff> restore(Candidate candidate, Set<String> claimedMinecraft, PhaseRun run) {
             Staff staff = StaffRecords.toStaff(candidate, run.context().fit(), run.context().exportTime());
             String minecraft = candidate.minecraftUuid();
             if (minecraft != null) {
@@ -117,12 +132,13 @@ public class AccessSteps {
             StaffInsertOutcome outcome = accounts.insertRestored(staff);
             if (outcome != StaffInsertOutcome.INSERTED) {
                 run.issues().report(IssueCode.STAFF_NOT_RESTORED, candidate.email());
-                return;
+                return Optional.empty();
             }
             if (!Objects.equals(requested, staff.getUsername())) {
                 run.issues().report(IssueCode.STAFF_RENAMED, candidate.email());
             }
             run.issues().imported(ImportSubject.STAFF);
+            return Optional.of(staff);
         }
     }
 

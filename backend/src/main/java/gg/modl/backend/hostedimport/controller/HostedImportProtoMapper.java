@@ -18,6 +18,7 @@ import gg.modl.backend.hostedimport.model.SubjectCount;
 import gg.modl.backend.hostedimport.service.ImportPreview;
 import gg.modl.backend.hostedimport.service.ImportStateView;
 import gg.modl.backend.hostedimport.service.StaffPage;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
 import gg.modl.proto.modl.v1.HostedImportBlocker;
 import gg.modl.proto.modl.v1.HostedImportCount;
@@ -51,11 +52,9 @@ final class HostedImportProtoMapper {
     private HostedImportProtoMapper() {
     }
 
-    @SuppressWarnings("deprecation")
     static HostedImportState toState(ImportStateView view) {
         HostedImportState.Builder state = HostedImportState.newBuilder()
             .setEligible(view.eligible())
-            .addAllBlockers(view.blockers().stream().map(ImportBlocker::name).toList())
             .addAllBlockedBy(view.blockers().stream().map(HostedImportProtoMapper::toBlocker).toList())
             .setMaxChunkBytes(view.maxChunkBytes())
             .setStatus(HostedImportStatus.HOSTED_IMPORT_STATUS_NONE);
@@ -67,9 +66,7 @@ final class HostedImportProtoMapper {
             .setTotalBytes(job.sizeBytes())
             .setPhaseDone(job.phaseDone())
             .setPhaseTotal(job.phaseTotal())
-            .setReasonCode(job.reason() == null ? "" : job.reason().name())
             .setReason(job.reason() == null ? HostedImportReason.HOSTED_IMPORT_REASON_UNSPECIFIED : toProto(job.reason()))
-            .setRequiredBytes(job.requiredBytes())
             .setArchiveSha256(Objects.requireNonNullElse(job.archiveSha256(), ""))
             .setCanDiscard(job.canDiscard())
             .setCanResume(job.canResume())
@@ -91,7 +88,6 @@ final class HostedImportProtoMapper {
             .addAllCounts(counts(preview.tally()))
             .addAllIssues(issues(preview.tally()))
             .addAllRetention(preview.retention().stream().map(HostedImportProtoMapper::toProto).toList())
-            .setRequiredBytes(job.requiredBytes())
             .setAvailableBytes(preview.availableBytes())
             .setStaffTotal(preview.staff().size())
             .setArchivedOwnerMinecraftUsername(Objects.requireNonNullElse(preview.archivedOwnerMinecraftUsername(), ""))
@@ -127,7 +123,6 @@ final class HostedImportProtoMapper {
             .setImportId(job.id())
             .setStatus(toProto(job.status()))
             .setExportId(archive.exportId())
-            .setSourceVersion(archive.sourceVersion())
             .addAllCounts(counts(job.tally()))
             .addAllIssues(issues(job.tally()))
             .addAllExcludedCollections(exclusions(archive.excludedCollections()))
@@ -142,7 +137,7 @@ final class HostedImportProtoMapper {
         return switch (retention) {
             case HOSTED_IMPORT_RETENTION_KEEP_HISTORY -> RetentionChoice.KEEP_HISTORY;
             case HOSTED_IMPORT_RETENTION_STANDARD -> RetentionChoice.STANDARD;
-            case HOSTED_IMPORT_RETENTION_UNSPECIFIED, UNRECOGNIZED -> throw new IllegalArgumentException("A retention choice is required");
+            case HOSTED_IMPORT_RETENTION_UNSPECIFIED, UNRECOGNIZED -> throw new ValidationException("A retention choice is required");
         };
     }
 
@@ -158,7 +153,6 @@ final class HostedImportProtoMapper {
             .setSubject(subject.id())
             .setTotal(Math.max(count.total(), Math.max(0, count.imported()) + count.skipped()))
             .setImported(Math.max(0, count.imported()))
-            .setChanged(count.changed())
             .setSkipped(count.skipped())
             .build();
     }

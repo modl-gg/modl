@@ -77,7 +77,7 @@ public class MediaDeletionService {
                 List<String> ids = locked.stream().map(StoredMedia::id).toList();
                 detach(kind, ids);
                 long deleted = store(kind).deleteByIds(ids);
-                deleteFilesAfterCommit(server, locked, gone);
+                deleteFiles(server, locked, gone);
                 return deleted;
             });
         }
@@ -110,17 +110,17 @@ public class MediaDeletionService {
         List<String> releasedIds = released.stream().map(StoredMedia::id).toList();
         detach(kind, releasedIds);
         long removed = store.deleteByIds(releasedIds);
-        deleteFilesAfterCommit(server, released, Set.of());
+        deleteFiles(server, released, Set.of());
         return removed;
     }
 
-    private void deleteFilesAfterCommit(Server server, List<StoredMedia> media, Set<String> alreadyDeleted) {
+    private void deleteFiles(Server server, List<StoredMedia> media, Set<String> alreadyDeleted) {
         List<String> storageKeys = media.stream()
             .flatMap(stored -> stored.storageKeys().stream())
             .filter(key -> !alreadyDeleted.contains(key))
             .toList();
         if (!storageKeys.isEmpty()) {
-            unitOfWork.afterCommit(() -> storageDeletionService.delete(server, storageKeys));
+            storageDeletionService.deleteWithUnit(server, storageKeys);
         }
     }
 

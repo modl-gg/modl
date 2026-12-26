@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 public final class UsageLedger {
     private static final String POOLS = "pools";
     private static final SettingsCodec<UsageLedgerDocument> CODEC =
-        SettingsCodec.of(UsageLedgerDocument.class, () -> UsageLedgerDocument.EMPTY);
+        SettingsCodec.withoutDefaults(UsageLedgerDocument.class, () -> UsageLedgerDocument.EMPTY);
 
     private final String type;
     private final SettingsDocumentService documents;

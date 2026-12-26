@@ -21,6 +21,8 @@ import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.hostedimport.model.ImportSource;
 import gg.modl.backend.hostedimport.model.ImportStatus;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.retry.RetryPause;
+import gg.modl.backend.infrastructure.retry.UntilStored;
 import gg.modl.backend.player.config.IpHistoryPolicy;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,9 +51,10 @@ class ImportVerifierTest {
     private final ArchiveSession session = new ArchiveSession();
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final ImportNotices notices = mock(ImportNotices.class);
+    private final RetryPause pause = (delay, stop) -> { };
     private final ImportOutcomes outcomes = new ImportOutcomes(states,
-        new ConstraintViolations(DatabaseDialect.SQLITE, new DiskFullNotice(mock(OperatorNotice.class))), files, session,
-        notices, (delay, stop) -> { }, clock);
+        new ConstraintViolations(DatabaseDialect.SQLITE, new DiskFullNotice(mock(OperatorNotice.class), clock)), files, session,
+        notices, pause, new UntilStored(pause), clock);
     private final ImportVerifier verifier = new ImportVerifier(states, files, session, outcomes, new ImportWorker(),
         IpHistoryPolicy.ofDays(365), () -> true, DatabaseDialect.SQLITE, clock);
 

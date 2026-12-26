@@ -1,5 +1,6 @@
 package gg.modl.backend.instance;
 
+import gg.modl.backend.content.CappedText;
 import gg.modl.backend.infrastructure.proto.ProtoFieldRules;
 import gg.modl.proto.modl.v1.PatchGeneralSettingsRequest;
 import java.util.Optional;
@@ -28,6 +29,6 @@ public final class ServerNames {
     }
 
     private static String cut(String name) {
-        return fits(name) ? name : name.substring(0, name.offsetByCodePoints(0, MAX_LENGTH)).trim();
+        return CappedText.of(name, MAX_LENGTH).trim();
     }
 }

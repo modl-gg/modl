@@ -24,6 +24,7 @@ public class PlayerWarnings {
     public static final String REASON = "reason";
 
     private final PlayerRepository playerRepository;
+    private final PlayerNotes playerNotes;
     private final UnitOfWork unitOfWork;
     private final IssuerNameResolver issuerNameResolver;
     private final RealtimeEventPublisher realtimeEventPublisher;
@@ -35,7 +36,7 @@ public class PlayerWarnings {
         String issuer = issuerNameResolver.resolve(warning.getIssuerId(), warning.getIssuerName(), server);
         PlayerNotification notice = notice(issuer, warning.getText());
         unitOfWork.write(() -> {
-            playerRepository.addNote(player.getId(), warning);
+            playerNotes.add(server, player, warning);
             playerRepository.addNotification(player.getId(), notice);
             unitOfWork.afterCommit(() -> realtimeEventPublisher.pushPlayerNotifications(server,
                 List.of(syncProtoFactory.toPlayerNotification(

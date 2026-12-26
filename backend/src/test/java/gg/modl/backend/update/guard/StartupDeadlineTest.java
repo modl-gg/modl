@@ -3,8 +3,9 @@ package gg.modl.backend.update.guard;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -29,6 +30,9 @@ class StartupDeadlineTest {
     private static final Instant START = Instant.parse("2026-12-13T10:00:00Z");
     private static final UpdateTransaction UPDATE = UpdateTransaction.builder("t", TransactionKind.MANUAL, ReleaseVersion.parse("3.0.0"),
         ReleaseVersion.parse("3.0.1"), START).build().starting();
+
+    private static final DeploymentProfile SUPERVISED = new DeploymentProfile.SupervisedJar(LauncherProtocol.parse("version=3.0.0"));
+    private static final int TWO_TICKS_MILLIS = 2_200;
 
     @TempDir
     Path data;
@@ -67,15 +71,28 @@ class StartupDeadlineTest {
     }
 
     @Test
-    void aSupervisedStartLeavesTheDeadlineToItsSupervisor() throws Exception {
-        StartupDeadline launched = deadline(new DeploymentProfile.SupervisedJar(
-            LauncherProtocol.parse("version=3.0.0")));
+    void aSupervisedStartLeavesTheDeadlineOfAnInstalledUpdateToItsSupervisor() {
+        StartupDeadline launched = deadline(SUPERVISED);
 
         launched.begin();
-        launched.enforce(UPDATE);
-        launched.cancel();
+        clock.set(START.plus(Duration.ofMinutes(16)));
+        launched.enforce(UpdateTransaction.builder("t", TransactionKind.JAR, ReleaseVersion.parse("3.0.0"), ReleaseVersion.parse("3.0.1"),
+            START).build().starting());
 
-        verify(notice, never()).publish(anyString(), any(Object[].class));
+        verify(notice, after(TWO_TICKS_MILLIS).never()).publish(anyString(), any(Object[].class));
+        launched.cancel();
+    }
+
+    @Test
+    void aJarReplacedByHandIsReportedAlthoughItsStartIsSupervised() {
+        StartupDeadline launched = deadline(SUPERVISED);
+
+        launched.begin();
+        clock.set(START.plus(Duration.ofMinutes(16)));
+        launched.enforce(UPDATE);
+
+        verify(notice, timeout(10_000).times(1)).publish(anyString(), any(Object[].class));
+        launched.cancel();
     }
 
     private StartupDeadline deadline(DeploymentProfile profile) {

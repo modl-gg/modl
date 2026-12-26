@@ -12,8 +12,11 @@ import gg.modl.proto.modl.v1.VoiceFeatureStatus;
 import gg.modl.proto.modl.v1.VoicePlugin;
 import gg.modl.proto.modl.v1.VoicePluginKind;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -34,9 +37,41 @@ class VoiceStatusFactsTest {
             session("lobby", voice(true, false, plugin(VoicePluginKind.VOICE_PLUGIN_KIND_SIMPLE_VOICE_CHAT, "2.6.27"))));
 
         assertThat(facts.get(0).value())
-            .isEqualTo("lobby: Simple Voice Chat 2.6.27; survival: Plasmo Voice 2.1.17, mutes not enforced");
+            .isEqualTo("survival: Plasmo Voice 2.1.17, mutes not enforced; lobby: Simple Voice Chat 2.6.27");
         assertThat(facts.get(0).level()).isEqualTo(StatusLevel.WARNING);
         assertThat(facts.get(1).value()).isEqualTo("on at survival");
+    }
+
+    @Test
+    void aLongListStartsWithTheServersThatCannotEnforceMutesAndCountsTheRest() {
+        List<LiveNetworkSession> servers = new ArrayList<>();
+        for (int index = 1; index <= 11; index++) {
+            servers.add(session("server-%02d".formatted(index), simpleVoiceChat(true)));
+        }
+        servers.add(session("zone", simpleVoiceChat(false)));
+
+        List<StatusFact> facts = facts(servers.toArray(LiveNetworkSession[]::new));
+
+        String plugins = facts.get(0).value();
+        assertThat(plugins).startsWith("zone: Simple Voice Chat 2.6.27, mutes not enforced; server-01: ")
+            .hasSizeLessThanOrEqualTo(StatusFact.MAX_VALUE_LENGTH);
+        assertThat(facts.get(0).level()).isEqualTo(StatusLevel.WARNING);
+        Matcher rest = Pattern.compile(", and (\\d+) more$").matcher(plugins);
+        assertThat(rest.find()).isTrue();
+        assertThat(plugins.split("; ").length + Integer.parseInt(rest.group(1))).isEqualTo(12);
+    }
+
+    @Test
+    void theEvidenceListCountsTheServersItLeavesOut() {
+        List<LiveNetworkSession> servers = new ArrayList<>();
+        for (int index = 1; index <= 40; index++) {
+            servers.add(session("server-%02d".formatted(index), voice(true, true,
+                plugin(VoicePluginKind.VOICE_PLUGIN_KIND_PLASMO_VOICE, "2.1.17"))));
+        }
+
+        String evidence = facts(servers.toArray(LiveNetworkSession[]::new)).get(1).value();
+
+        assertThat(evidence).startsWith("on at server-01, server-02, ").endsWith(" more").hasSizeLessThanOrEqualTo(StatusFact.MAX_VALUE_LENGTH);
     }
 
     @Test
@@ -69,6 +104,11 @@ class VoiceStatusFactsTest {
     private static VoiceFeatureStatus voice(boolean mutes, boolean evidence, VoicePlugin... plugins) {
         return VoiceFeatureStatus.newBuilder().setVoiceMutesActive(mutes || plugins.length > 0).setVoiceEvidenceActive(evidence)
             .addAllDetectedVoicePlugins(List.of(plugins)).build();
+    }
+
+    private static VoiceFeatureStatus simpleVoiceChat(boolean mutes) {
+        return voice(true, false, plugin(VoicePluginKind.VOICE_PLUGIN_KIND_SIMPLE_VOICE_CHAT, "2.6.27")).toBuilder()
+            .setVoiceMutesActive(mutes).build();
     }
 
     private static VoicePlugin plugin(VoicePluginKind kind, String version) {

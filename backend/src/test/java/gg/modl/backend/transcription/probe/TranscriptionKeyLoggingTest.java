@@ -16,10 +16,13 @@ import gg.modl.backend.screening.protocol.ScreeningCall;
 import gg.modl.backend.screening.settings.ScreeningConnection;
 import gg.modl.backend.screening.settings.ScreeningKind;
 import gg.modl.backend.screening.settings.ScreeningSettingsService;
+import gg.modl.backend.screening.usage.ScreeningUsage;
 import gg.modl.backend.transcription.TranscriptionFixtures;
 import gg.modl.backend.transcription.audio.OpusToWav;
 import gg.modl.backend.transcription.audio.TranscriptionAudioPreparer;
+import gg.modl.backend.transcription.job.TranscriptionHintSource;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
+import gg.modl.backend.transcription.usage.TranscriptionUsage;
 import java.io.InputStream;
 import java.net.URI;
 import java.util.HashMap;
@@ -78,9 +81,10 @@ class TranscriptionKeyLoggingTest {
     @Test
     void noLogLineOrExceptionCarriesTheKey() throws Exception {
         TranscriptionProbeService transcription = new TranscriptionProbeService(mock(TranscriptionSettingsService.class),
-            TranscriptionFixtures.clients(scopes), new TranscriptionAudioPreparer(decoder), new TranscriptionProbeSample(), scopes);
+            TranscriptionFixtures.clients(scopes), new TranscriptionAudioPreparer(decoder), new TranscriptionProbeSample(),
+            mock(TranscriptionHintSource.class), mock(TranscriptionUsage.class), scopes);
         ScreeningProbeService screening = new ScreeningProbeService(mock(ScreeningSettingsService.class),
-            new ScreeningCall(AiProviderCallFactory.local(scopes)), scopes);
+            new ScreeningCall(AiProviderCallFactory.local(scopes)), mock(ScreeningUsage.class), scopes);
         try (LocalAiServer server = LocalAiServer.start()) {
             server.json("/v1/audio/transcriptions", 401, "{\"error\":{\"message\":\"Invalid key " + KEY + "\"}}");
             server.json("/v1/listen", 500, "{\"err_msg\":\"boom\"}");

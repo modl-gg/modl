@@ -60,4 +60,19 @@ public final class EmailAddressUtil {
 
         return normalized.charAt(0) + "***" + normalized.substring(atIndex);
     }
+
+    public static @Nullable String publicHint(@Nullable String email) {
+        String normalized = normalizeIfValid(email);
+        if (normalized == null) {
+            return null;
+        }
+        String domain = normalized.substring(normalized.lastIndexOf('@') + 1);
+        int lastDot = domain.lastIndexOf('.');
+        String lastLabel = lastDot > 0 ? domain.substring(lastDot) : "";
+        return firstCharacter(normalized) + "***@" + firstCharacter(domain) + "***" + lastLabel;
+    }
+
+    private static String firstCharacter(String text) {
+        return text.substring(0, text.offsetByCodePoints(0, 1));
+    }
 }

@@ -84,7 +84,7 @@ public class AiModelRetirementCheck {
     }
 
     static @Nullable AiModelNotice noticeFor(AiConnection connection, AiModelCatalog listed) {
-        Optional<AiModelInfo> model = listed.models().stream().filter(candidate -> candidate.id().equals(connection.model())).findFirst();
+        Optional<AiModelInfo> model = connection.chosenModel().flatMap(configured -> ListedModels.find(listed.models(), configured));
         if (model.isEmpty()) {
             return listed.complete() && !listed.models().isEmpty() ? new AiModelNotice(AiModelNotice.Warning.NOT_LISTED, null) : null;
         }

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.upload.MediaConfirmation;
 import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.media.upload.MediaValidationGate;
@@ -71,7 +72,7 @@ class ReplayConfirmationServiceTest {
     void setUp() {
         service = new ReplayConfirmationService(replayRepository, objectStorage, storageLimitPolicy, storageMetadataService, storageDeletionService,
             new ReplayFileValidator(), gate, new ImmediateUnitOfWork(), new MutableClock(NOW));
-        lenient().when(replayRepository.findById("replay-1")).thenReturn(Optional.of(replay(ReplayDocument.STATUS_PENDING)));
+        lenient().when(replayRepository.findById("replay-1")).thenReturn(Optional.of(replay(MediaStatus.PENDING)));
         lenient().when(replayRepository.claimUpload(CLAIM, NOW)).thenReturn(true);
         lenient().when(replayRepository.failUpload(CLAIM)).thenReturn(true);
         lenient().when(replayRepository.holdClaim(CLAIM)).thenReturn(true);
@@ -90,7 +91,7 @@ class ReplayConfirmationServiceTest {
 
     @Test
     void aRepeatedConfirmOfACompletedReplayIsConfirmedWithoutValidating() {
-        when(replayRepository.findById("replay-1")).thenReturn(Optional.of(replay(ReplayDocument.STATUS_COMPLETE)));
+        when(replayRepository.findById("replay-1")).thenReturn(Optional.of(replay(MediaStatus.COMPLETE)));
 
         assertEquals(MediaConfirmation.CONFIRMED, service.confirmUpload(server, "replay-1"));
         verify(replayRepository, never()).claimUpload(any(), any());
@@ -99,7 +100,7 @@ class ReplayConfirmationServiceTest {
 
     @Test
     void aConfirmOfARefusedUploadStaysRefused() {
-        when(replayRepository.findById("replay-1")).thenReturn(Optional.of(replay(ReplayDocument.STATUS_FAILED)));
+        when(replayRepository.findById("replay-1")).thenReturn(Optional.of(replay(MediaStatus.FAILED)));
 
         assertEquals(MediaConfirmation.ALREADY_FAILED, service.confirmUpload(server, "replay-1"));
         verifyNoInteractions(objectStorage);
@@ -227,7 +228,7 @@ class ReplayConfirmationServiceTest {
         };
     }
 
-    private static ReplayDocument replay(String status) {
+    private static ReplayDocument replay(MediaStatus status) {
         ReplayDocument replay = new ReplayDocument();
         replay.setId("replay-1");
         replay.setStorageKey(KEY);

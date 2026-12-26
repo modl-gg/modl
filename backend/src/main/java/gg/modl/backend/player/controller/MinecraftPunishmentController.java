@@ -7,14 +7,14 @@ import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
+import gg.modl.backend.player.data.punishment.PunishmentOperationResult;
+import gg.modl.backend.player.data.punishment.PunishmentOperationStatus;
 import gg.modl.backend.player.dto.request.CreateUploadTokenRequest;
 import gg.modl.backend.player.dto.request.MinecraftCreatePunishmentRequest;
 import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.service.MinecraftPunishmentActions;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
 import gg.modl.backend.player.service.PunishmentQueryService;
 import gg.modl.backend.player.service.StatWipeAcknowledgements;
 import gg.modl.backend.role.service.MinecraftIssuer;
@@ -24,6 +24,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
@@ -108,7 +109,7 @@ public class MinecraftPunishmentController {
 
     @GetMapping("/recent")
     public ResponseEntity<Map<String, Object>> getRecentPunishments(
-        @RequestParam(defaultValue = "48") @Min(1) @Max(8760) int hours,
+        @RequestParam(defaultValue = "48") @Min(1) @Max(RequestValidationLimits.RECENT_PUNISHMENTS_MAX_HOURS) int hours,
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
@@ -270,17 +271,11 @@ public class MinecraftPunishmentController {
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
         PunishmentOperationResult result = statWipeAcknowledgements.acknowledge(server, punishmentId,
-            RequestUtil.getMinecraftCredential(httpRequest), request.serverName()).requireApplicable();
+            RequestUtil.requireMinecraftCredential(httpRequest), request.serverName(), request.success()).requireApplicable();
 
-        if (result.status() == PunishmentOperationStatus.NO_OP) {
-            return ResponseEntity.ok(Map.of(
-                "status", 200,
-                "message", result.message()
-            ));
-        }
         return ResponseEntity.ok(Map.of(
             "status", 200,
-            "success", true,
+            "success", result.status() == PunishmentOperationStatus.SUCCESS,
             "message", result.message()
         ));
     }
@@ -312,9 +307,7 @@ public class MinecraftPunishmentController {
     public record AcknowledgeRequest(
         @NotBlank @Size(max = RequestValidationLimits.ID_MAX_LENGTH) String punishmentId,
         @NotBlank @Pattern(regexp = RegExpConstants.UUID) String playerUuid,
-        @Size(max = RequestValidationLimits.TIMESTAMP_MAX_LENGTH) String executedAt,
-        boolean success,
-        @Size(max = RequestValidationLimits.PLAYER_MODIFICATION_REASON_MAX_LENGTH) String errorMessage
+        boolean success
     ) {
     }
 
@@ -347,7 +340,7 @@ public class MinecraftPunishmentController {
         @Size(max = RequestValidationLimits.PLAYER_ISSUER_NAME_MAX_LENGTH) String issuerName,
         @Size(max = RequestValidationLimits.PLAYER_ISSUER_ID_MAX_LENGTH) String issuerId,
         @Nullable Boolean console,
-        @Min(0) @Max(RequestValidationLimits.PUNISHMENT_DURATION_MAX_MS) Long newDuration
+        @NotNull @Min(0) @Max(RequestValidationLimits.PUNISHMENT_DURATION_MAX_MS) Long newDuration
     ) {
     }
 

@@ -34,7 +34,6 @@ class MinecraftStatWipeApiTest {
 
     @Test
     void statWipeAcknowledgeOfAPunishmentStillInForceIsIgnored() throws Exception {
-        // Create a punishment with wipeAfterExpiry enabled
         var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
             "targetUuid", testUuid,
             "issuerName", "TestBot",
@@ -48,7 +47,6 @@ class MinecraftStatWipeApiTest {
         JsonHelper.assertStatus(createResponse, 200);
         String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
 
-        // Acknowledge the stat wipe
         var ackResponse = api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/stat-wipe-acknowledge", Map.of(
             "punishmentId", punishmentId,
             "serverName", "TestServer",
@@ -58,13 +56,10 @@ class MinecraftStatWipeApiTest {
         var ackJson = JsonHelper.parseObject(ackResponse.body());
         assertEquals("No stat wipe is due for this punishment", ackJson.get("message").getAsString());
 
-        if (TestDatabase.isAvailable()) {
-            var dbPunishment = TestDatabase.getInstance().findPunishmentInPlayer(testUuid, punishmentId);
-            assertNotNull(dbPunishment, "Punishment should exist in DB");
-            assertNull(dbPunishment.getStatWipeCompletedAt(), "a stat wipe of a punishment still in force is not done");
-        }
+        var dbPunishment = TestDatabase.getInstance().findPunishmentInPlayer(testUuid, punishmentId);
+        assertNotNull(dbPunishment, "Punishment should exist in DB");
+        assertNull(dbPunishment.getStatWipeCompletedAt(), "a stat wipe of a punishment still in force is not done");
 
-        // Cleanup
         api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
             "console", true,
             "issuerName", "TestBot",
@@ -84,7 +79,6 @@ class MinecraftStatWipeApiTest {
 
     @Test
     void statWipeAcknowledgeIgnoresWhenWipeDisabled() throws Exception {
-        // Create punishment WITHOUT wipeAfterExpiry
         var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
             "targetUuid", testUuid,
             "issuerName", "TestBot",
@@ -97,7 +91,6 @@ class MinecraftStatWipeApiTest {
         JsonHelper.assertStatus(createResponse, 200);
         String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
 
-        // Acknowledge should succeed but not set the flag since wipeAfterExpiry is not enabled
         var ackResponse = api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/stat-wipe-acknowledge", Map.of(
             "punishmentId", punishmentId,
             "serverName", "TestServer",
@@ -107,7 +100,6 @@ class MinecraftStatWipeApiTest {
         var ackJson = JsonHelper.parseObject(ackResponse.body());
         assertEquals("Stat wipe no longer enabled for this punishment", ackJson.get("message").getAsString());
 
-        // Cleanup
         api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
             "console", true,
             "issuerName", "TestBot",
@@ -117,7 +109,6 @@ class MinecraftStatWipeApiTest {
 
     @Test
     void toggleStatWipeThenAcknowledge() throws Exception {
-        // Create a punishment without wipeAfterExpiry
         var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
             "targetUuid", testUuid,
             "issuerName", "TestBot",
@@ -130,7 +121,6 @@ class MinecraftStatWipeApiTest {
         JsonHelper.assertStatus(createResponse, 200);
         String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
 
-        // Enable stat wipe via toggle
         var toggleResponse = api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/toggle", Map.of(
             "console", true,
             "issuerName", "TestBot",
@@ -146,14 +136,11 @@ class MinecraftStatWipeApiTest {
         ));
         JsonHelper.assertStatus(ackResponse, 200);
 
-        if (TestDatabase.isAvailable()) {
-            var dbPunishment = TestDatabase.getInstance().findPunishmentInPlayer(testUuid, punishmentId);
-            assertNotNull(dbPunishment, "Punishment should exist");
-            assertTrue(dbPunishment.getWipeAfterExpiry(), "wipeAfterExpiry should be true");
-            assertNull(dbPunishment.getStatWipeCompletedAt(), "the wipe is not due while the ban is in force");
-        }
+        var dbPunishment = TestDatabase.getInstance().findPunishmentInPlayer(testUuid, punishmentId);
+        assertNotNull(dbPunishment, "Punishment should exist");
+        assertTrue(dbPunishment.getWipeAfterExpiry(), "wipeAfterExpiry should be true");
+        assertNull(dbPunishment.getStatWipeCompletedAt(), "the wipe is not due while the ban is in force");
 
-        // Cleanup
         api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
             "console", true,
             "issuerName", "TestBot",

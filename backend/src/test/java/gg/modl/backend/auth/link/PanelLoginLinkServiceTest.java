@@ -72,6 +72,18 @@ class PanelLoginLinkServiceTest {
     }
 
     @Test
+    void anAccountOnlyAssignedByAnotherStaffMemberGetsNoLink() {
+        Staff staff = new Staff();
+        staff.setEmail(EMAIL);
+        when(minecraftStaffService.findMinecraftAssignee(server, UUID)).thenReturn(Optional.of(staff));
+        when(permissionService.isAuthorizedEmail(server, EMAIL)).thenReturn(true);
+        when(playerRepository.findByMinecraftUuid(UUID)).thenReturn(Optional.of(player(true)));
+
+        assertThat(service.issue(server, UUID)).isInstanceOf(LoginLinkIssue.NotLinked.class);
+        verify(tokenRepository, never()).insert(any());
+    }
+
+    @Test
     void offlinePlayersGetNoLink() {
         linkedAndAuthorized();
         when(playerRepository.findByMinecraftUuid(UUID)).thenReturn(Optional.of(player(false)));
@@ -84,11 +96,11 @@ class PanelLoginLinkServiceTest {
     void onlineLinkedStaffGetAHashedSingleUseTokenAndTheIssueIsAudited() {
         linkedAndAuthorized();
         when(playerRepository.findByMinecraftUuid(UUID)).thenReturn(Optional.of(player(true)));
-        when(publicUrls.loginLink(TOKEN)).thenReturn("https://panel.example.com/auth/link?token=" + TOKEN);
+        when(publicUrls.loginLink(TOKEN)).thenReturn("https://panel.example.com/auth/link#token=" + TOKEN);
 
         LoginLinkIssue issue = service.issue(server, UUID);
 
-        assertThat(issue).isEqualTo(new LoginLinkIssue.Issued("https://panel.example.com/auth/link?token=" + TOKEN, 120));
+        assertThat(issue).isEqualTo(new LoginLinkIssue.Issued("https://panel.example.com/auth/link#token=" + TOKEN, 120));
         ArgumentCaptor<PanelLoginToken> saved = ArgumentCaptor.forClass(PanelLoginToken.class);
         verify(tokenRepository).insert(saved.capture());
         assertThat(saved.getValue().getId()).isNotBlank();
@@ -101,7 +113,7 @@ class PanelLoginLinkServiceTest {
     void consumingAValidTokenNamesTheIdentityWithoutAuditingASignInYet() {
         issuedToken();
         when(permissionService.isAuthorizedEmail(server, EMAIL)).thenReturn(true);
-        when(minecraftStaffService.isAssignedTo(server, EMAIL, UUID)).thenReturn(true);
+        when(minecraftStaffService.isConfirmedAccountOf(server, EMAIL, UUID)).thenReturn(true);
 
         assertThat(service.consume(server, TOKEN)).contains(EMAIL);
         verify(auditor, never()).recordStaffAction(any(), any(), any());
@@ -111,7 +123,7 @@ class PanelLoginLinkServiceTest {
     void consumingATokenOfARemovedStaffMemberFailsWithoutAnAuditEntry() {
         issuedToken();
         when(permissionService.isAuthorizedEmail(server, EMAIL)).thenReturn(false);
-        when(minecraftStaffService.isAssignedTo(server, EMAIL, UUID)).thenReturn(true);
+        when(minecraftStaffService.isConfirmedAccountOf(server, EMAIL, UUID)).thenReturn(true);
 
         assertThat(service.consume(server, TOKEN)).isEmpty();
         verify(auditor, never()).recordStaffAction(any(), any(), any());
@@ -121,7 +133,7 @@ class PanelLoginLinkServiceTest {
     void consumingATokenAfterTheMinecraftAccountWasUnlinkedFails() {
         issuedToken();
         when(permissionService.isAuthorizedEmail(server, EMAIL)).thenReturn(true);
-        when(minecraftStaffService.isAssignedTo(server, EMAIL, UUID)).thenReturn(false);
+        when(minecraftStaffService.isConfirmedAccountOf(server, EMAIL, UUID)).thenReturn(false);
 
         assertThat(service.consume(server, TOKEN)).isEmpty();
         verify(auditor, never()).recordStaffAction(any(), any(), any());
@@ -141,6 +153,7 @@ class PanelLoginLinkServiceTest {
     private void linkedAndAuthorized() {
         Staff staff = new Staff();
         staff.setEmail(EMAIL);
+        staff.setMinecraftLinkConfirmed(true);
         when(minecraftStaffService.findMinecraftAssignee(server, UUID)).thenReturn(Optional.of(staff));
         when(permissionService.isAuthorizedEmail(server, EMAIL)).thenReturn(true);
     }

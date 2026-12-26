@@ -65,10 +65,11 @@ class MinecraftReportsV3ControllerTest {
 
     @Test
     void v3ReportsListReturnsBinaryReportsResponse() throws Exception {
-        when(ticketService.getMinecraftReports(server, "open", 25)).thenReturn(List.of(report()));
+        when(ticketService.getMinecraftReports(server, "open", "player", 25)).thenReturn(List.of(report()));
 
         MvcResult result = mockMvc.perform(get(RESTMappingV3.PREFIX_MINECRAFT + "/reports")
                 .param("status", "open")
+                .param("type", "player")
                 .param("limit", "25")
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andExpect(status().isOk())
@@ -85,12 +86,12 @@ class MinecraftReportsV3ControllerTest {
         assertEquals("https://cdn.example/replay.modlreplay", response.getReports(0).getReplayUrl());
         assertEquals(1, response.getReports(0).getAssignedToCount());
         assertEquals(1, response.getReports(0).getChatMessagesCount());
-        verify(ticketService).getMinecraftReports(same(server), eq("open"), eq(25));
+        verify(ticketService).getMinecraftReports(same(server), eq("open"), eq("player"), eq(25));
     }
 
     @Test
     void v3PlayerReportsMapsStatusAndLimit() throws Exception {
-        when(ticketService.getMinecraftReportsForPlayer(server, PLAYER_UUID, "all", 50)).thenReturn(List.of(report()));
+        when(ticketService.getMinecraftReportsForPlayer(server, PLAYER_UUID, "all", null, 50)).thenReturn(List.of(report()));
 
         MvcResult result = mockMvc.perform(get(RESTMappingV3.PREFIX_MINECRAFT + "/reports/player/" + PLAYER_UUID)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
@@ -101,7 +102,7 @@ class MinecraftReportsV3ControllerTest {
         ReportsResponse response = ReportsResponse.parseFrom(result.getResponse().getContentAsByteArray());
         assertEquals(200, response.getStatus());
         assertEquals(1, response.getReportsCount());
-        verify(ticketService).getMinecraftReportsForPlayer(same(server), eq(PLAYER_UUID), eq("all"), eq(50));
+        verify(ticketService).getMinecraftReportsForPlayer(same(server), eq(PLAYER_UUID), eq("all"), isNull(), eq(50));
     }
 
     @Test

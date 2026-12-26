@@ -3,6 +3,8 @@ package gg.modl.backend.auth.repository;
 import static gg.modl.backend.database.jooq.Tables.PASSWORD_RESET_TOKENS;
 
 import gg.modl.backend.database.ColumnLookups;
+import gg.modl.backend.database.ConcurrentUpdateException;
+import gg.modl.backend.database.InsertIfAbsent;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.jooq.tables.records.PasswordResetTokensRecord;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Repository;
 public class JooqPasswordResetTokenRepository implements PasswordResetTokenRepository {
     private final DSLContext dsl;
     private final UnitOfWork unitOfWork;
+    private final InsertIfAbsent insertIfAbsent;
 
     @Override
     public void replace(String email, String tokenHash, Instant now, Instant expiresAt) {
@@ -28,7 +31,9 @@ public class JooqPasswordResetTokenRepository implements PasswordResetTokenRepos
             expiresAt);
         unitOfWork.write(() -> {
             dsl.deleteFrom(PASSWORD_RESET_TOKENS).where(emailIs(email)).execute();
-            dsl.insertInto(PASSWORD_RESET_TOKENS).set(row).execute();
+            if (!insertIfAbsent.onPrimaryKey(PASSWORD_RESET_TOKENS).insert(row)) {
+                throw new ConcurrentUpdateException("Another reset link was created for this account at the same time");
+            }
         });
     }
 

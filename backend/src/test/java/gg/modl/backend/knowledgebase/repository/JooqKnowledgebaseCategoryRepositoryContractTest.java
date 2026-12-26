@@ -82,15 +82,13 @@ class JooqKnowledgebaseCategoryRepositoryContractTest {
     }
 
     @SqlContractTest
-    void aSlugIsTakenForEveryCategoryButItself(DialectTarget target) {
+    void aSlugIsTakenOnceACategoryHasIt(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqKnowledgebaseCategoryRepository repository = repository(database);
             database.unitOfWork().write(() -> repository.insert(category("taken", 0, NOW, true)));
 
-            assertThat(repository.existsBySlug("taken", null)).isTrue();
-            assertThat(repository.existsBySlug("taken", "taken")).isFalse();
-            assertThat(repository.existsBySlug("taken", "other")).isTrue();
-            assertThat(repository.existsBySlug("free", null)).isFalse();
+            assertThat(repository.existsBySlug("taken")).isTrue();
+            assertThat(repository.existsBySlug("free")).isFalse();
         }
     }
 
@@ -102,11 +100,10 @@ class JooqKnowledgebaseCategoryRepositoryContractTest {
             database.unitOfWork().write(() -> repository.insert(category));
 
             KnowledgebaseCategoryPatch patch = KnowledgebaseCategoryPatch.builder()
-                .name("Renamed").slug("renamed").visible(false).updatedAt(LATER).build();
+                .name("Renamed").visible(false).updatedAt(LATER).build();
             Optional<KnowledgebaseCategory> updated = database.unitOfWork().write(() -> repository.update("category", patch));
 
             category.setName("Renamed");
-            category.setSlug("renamed");
             category.setVisible(false);
             category.setUpdatedAt(LATER);
             assertThat(updated).contains(category);

@@ -15,10 +15,10 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class TicketMessages {
+    public static final String SYSTEM_TYPE = "system";
     private static final String STAFF_TYPE = "staff";
     private static final String LEGACY_STAFF_CLOSE_TYPE = "reply";
     private static final String PLAYER_TYPE = "user";
-    private static final String SYSTEM_TYPE = "system";
     private static final String SYSTEM_AUTHOR = "System";
 
     private final TicketContentService contentService;

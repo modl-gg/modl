@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -70,6 +71,16 @@ class VoiceClipLabelServiceTest {
     }
 
     @Test
+    void aLabelWhoseAuditEntryFailsIsNotStored() {
+        when(permissions.hasPermission(server, ROLE, PermissionService.PUNISHMENT_MODIFY)).thenReturn(true);
+        doThrow(new IllegalStateException("audit down")).when(auditor).recordModerationAction(any(), any(), anyString());
+
+        assertThatThrownBy(() -> service.submit(server, STAFF, "clip", ABUSIVE)).hasMessage("audit down");
+
+        verify(labels, never()).findByClip(anyString());
+    }
+
+    @Test
     void staffWithoutPunishmentModifyCannotLabel() {
         assertThatThrownBy(() -> service.submit(server, STAFF, "clip", ABUSIVE)).isInstanceOf(ForbiddenException.class);
 
@@ -96,5 +107,18 @@ class VoiceClipLabelServiceTest {
 
         verify(labels, never()).save(any());
         verify(auditor, never()).recordModerationAction(any(), any(), anyString());
+    }
+
+    @Test
+    void notesAreMeasuredInCharacters() {
+        when(permissions.hasPermission(server, ROLE, PermissionService.PUNISHMENT_MODIFY)).thenReturn(true);
+        String longest = "\uD83D\uDE00".repeat(VoiceClipLabel.MAX_NOTES);
+
+        service.submit(server, STAFF, "clip", List.of(new VoiceClipLabelService.LabelInput(0, VoiceLabelVerdict.CLEAN, longest)));
+
+        verify(labels).save(new VoiceClipLabel("clip", 0, VoiceLabelVerdict.CLEAN, longest, "Mod", NOW));
+        assertThatThrownBy(() -> service.submit(server, STAFF, "clip",
+            List.of(new VoiceClipLabelService.LabelInput(0, VoiceLabelVerdict.CLEAN, longest + "a"))))
+            .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_LABEL_INVALID);
     }
 }

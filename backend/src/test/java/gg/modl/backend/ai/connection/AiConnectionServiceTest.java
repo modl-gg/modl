@@ -19,6 +19,7 @@ import gg.modl.backend.ai.connection.AiSettingsView.ConnectionInfo;
 import gg.modl.backend.ai.http.AiAddressPolicy;
 import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.http.AiResolvedScope;
+import gg.modl.backend.ai.http.AiScopeResolver;
 import gg.modl.backend.ai.http.AiScopeResolvers;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
 import gg.modl.backend.ai.model.AiConnection;
@@ -37,6 +38,8 @@ import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Map;
@@ -44,6 +47,7 @@ import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.context.ApplicationEventPublisher;
 
 class AiConnectionServiceTest {
     private static final String OPENAI = "openai";
@@ -52,6 +56,7 @@ class AiConnectionServiceTest {
     private static final String OWNER = "owner@example.com";
 
     private final AiRuntime runtime = mock(AiRuntime.class);
+    private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final AiShapeMemory memory = new AiShapeMemory();
 
@@ -299,6 +304,57 @@ class AiConnectionServiceTest {
     }
 
     @SqlContractTest
+    void theLiveUseOfTheConnectionIsAnnouncedOnlyWhenItChanges(DialectTarget target) {
+        run(target, CapabilityEnvironment.NONE, (kit, service) -> {
+            service.saveConnection(OWNER, "custom", new AiConnectionInput("http://10.0.0.5:8000/v1", "sk", "m", true, "live", null));
+            verify(events, times(1)).publishEvent(any(AiConnectionChanged.class));
+
+            AiConnection effective = service.state().ready().orElseThrow();
+            service.updateSettings(OWNER, null, new AiLimitsWrite(0, new AiUsageLimits(30, 300, 3, 1, 2048)));
+            service.saveConnection(OWNER, "custom",
+                new AiConnectionInput(null, null, null, false, null, new AiTokenPrices(1.0, 2.0)));
+            service.recordShape(effective, effective.provider().initialShape().withoutEffortHint(), null);
+            service.recordVerified(effective, effective.provider().initialShape(), Instant.parse("2026-11-22T10:00:00Z"), Optional.empty());
+            verify(events, times(1)).publishEvent(any(AiConnectionChanged.class));
+
+            service.saveConnection(OWNER, "custom", new AiConnectionInput(null, null, null, false, "live-2", null));
+            verify(events, times(2)).publishEvent(any(AiConnectionChanged.class));
+            service.saveConnection(OWNER, "custom", new AiConnectionInput(null, "sk-2", null, false));
+            verify(events, times(3)).publishEvent(any(AiConnectionChanged.class));
+            service.saveConnection(OWNER, "custom", new AiConnectionInput("http://10.0.0.6:8000/v1", "sk-2", null, false));
+            verify(events, times(4)).publishEvent(any(AiConnectionChanged.class));
+            service.deleteConnection(OWNER, "custom");
+            verify(events, times(5)).publishEvent(any(AiConnectionChanged.class));
+        });
+    }
+
+    @SqlContractTest
+    void aTestThatLearnsWhereTheProviderRunsIsAnnounced(DialectTarget target) {
+        CapabilityEnvironment environment = new CapabilityEnvironment("ollama", null, "llama", "http://10.0.0.5:11434/v1");
+        run(target, environment, (kit, service) -> {
+            AiConnection effective = service.state().ready().orElseThrow();
+
+            service.recordVerified(effective, effective.provider().initialShape(), Instant.parse("2026-11-22T10:00:00Z"),
+                Optional.of(AiResolvedScope.LOCAL));
+            service.recordVerified(effective, effective.provider().initialShape(), Instant.parse("2026-11-22T11:00:00Z"),
+                Optional.of(AiResolvedScope.LOCAL));
+
+            verify(events, times(1)).publishEvent(any(AiConnectionChanged.class));
+        });
+    }
+
+    @SqlContractTest
+    void theConnectionAndItsScopeAreSavedInOneWrite(DialectTarget target) throws UnknownHostException {
+        AiScopeResolver local = AiScopeResolvers.resolving(new AiConnectScopes(), InetAddress.getByName("10.0.0.5"));
+        run(target, CapabilityEnvironment.NONE, local, (kit, service) -> {
+            service.saveConnection(OWNER, "custom", new AiConnectionInput("http://10.0.0.5:8000/v1", "sk", "m", true));
+
+            assertThat(kit.version(SettingsType.AI_PROVIDER.id())).isEqualTo(1);
+            assertThat(kit.stored(SettingsType.AI_PROVIDER.id()).get("scopes").toString()).contains("10.0.0.5", "LOCAL");
+        });
+    }
+
+    @SqlContractTest
     void deletingTheActiveConnectionDeactivatesIt(DialectTarget target) {
         run(target, CapabilityEnvironment.NONE, (kit, service) -> {
             service.saveConnection(OWNER, OPENAI, new AiConnectionInput(null, "sk", "m", true));
@@ -329,7 +385,7 @@ class AiConnectionServiceTest {
     void theAuditDescribesOnlyTheActorsChangeWhenTheCacheIsBehindTheRow(DialectTarget target) {
         run(target, CapabilityEnvironment.NONE, (kit, service) -> {
             service.saveConnection(OWNER, OPENAI, new AiConnectionInput(null, "sk-1", "model-a", true));
-            SettingsCodec<AiProviderSettings> codec = SettingsCodec.of(AiProviderSettings.class, () -> AiProviderSettings.EMPTY);
+            SettingsCodec<AiProviderSettings> codec = SettingsCodec.withoutDefaults(AiProviderSettings.class, () -> AiProviderSettings.EMPTY);
             kit.documents().updateLatest(SettingsType.AI_PROVIDER.id(), raw -> {
                 AiProviderSettings stored = codec.decode(raw);
                 StoredConnection saved = stored.connection(OPENAI).orElseThrow();
@@ -357,13 +413,17 @@ class AiConnectionServiceTest {
     }
 
     private void run(DialectTarget target, CapabilityEnvironment environment, KitConsumer test) {
+        run(target, environment, AiScopeResolvers.offline(new AiConnectScopes()), test);
+    }
+
+    private void run(DialectTarget target, CapabilityEnvironment environment, AiScopeResolver scopes, KitConsumer test) {
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory.resolve(String.valueOf(System.nanoTime())))) {
             CapabilityEnvironmentReader reader = mock(CapabilityEnvironmentReader.class);
             when(reader.read(AiCapability.CHAT)).thenReturn(environment);
             AiConnectionService service = new AiConnectionService(reader, new AiSettingsStore(kit.documents(), kit.unitOfWork()),
                 new AiProviderCatalog(), new AiBaseUrlPolicy(new AiAddressPolicy()), memory, runtime,
                 new CapabilitySettingsWrites(kit.unitOfWork(), auditor, kit.instanceContext()),
-                AiScopeResolvers.offline(new AiConnectScopes()));
+                scopes, events);
             test.accept(kit, service);
         }
     }

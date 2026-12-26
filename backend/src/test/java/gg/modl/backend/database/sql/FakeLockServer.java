@@ -4,6 +4,7 @@ import org.jspecify.annotations.Nullable;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -12,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.LongStream;
 import javax.sql.DataSource;
@@ -34,13 +36,33 @@ final class FakeLockServer {
     @Nullable
     private volatile Long holder;
     private final AtomicLong startedSeconds = new AtomicLong(FIRST_START_SECONDS);
+    private final AtomicInteger refused = new AtomicInteger();
     private volatile boolean uptimeHidden;
+    @Nullable
+    private volatile Refusal refusal;
+    private volatile Identity identity = new Identity("MySQL", "8.4.3", 8, 4);
 
     DataSource connections() {
         return proxy(DataSource.class, (proxy, method, arguments) -> switch (method.getName()) {
-            case "getConnection" -> connection(sessions.incrementAndGet());
+            case "getConnection" -> open();
             default -> throw new UnsupportedOperationException(method.getName());
         });
+    }
+
+    void refuseConnections(String message, @Nullable String sqlState, int attempts) {
+        refusal = new Refusal(message, sqlState, new AtomicInteger(attempts));
+    }
+
+    void identifyAs(String product, String version, int major, int minor) {
+        identity = new Identity(product, version, major, minor);
+    }
+
+    int refusedConnections() {
+        return refused.get();
+    }
+
+    long openedConnections() {
+        return sessions.get();
     }
 
     @Nullable
@@ -72,6 +94,15 @@ final class FakeLockServer {
         return blocked;
     }
 
+    private Connection open() throws SQLException {
+        Refusal current = refusal;
+        if (current != null && current.remaining().getAndDecrement() > 0) {
+            refused.incrementAndGet();
+            throw new SQLException(current.message(), current.sqlState());
+        }
+        return connection(sessions.incrementAndGet());
+    }
+
     private Connection connection(long session) {
         return proxy(Connection.class, (proxy, method, arguments) -> {
             String name = method.getName();
@@ -84,11 +115,23 @@ final class FakeLockServer {
             requireReachable(session);
             return switch (name) {
                 case "getCatalog" -> DATABASE;
+                case "getMetaData" -> metadata();
                 case "createStatement" -> statement(session, null);
                 case "prepareStatement" -> statement(session, (String) arguments[0]);
                 case "isClosed" -> false;
                 default -> throw new UnsupportedOperationException(name);
             };
+        });
+    }
+
+    private DatabaseMetaData metadata() {
+        Identity current = identity;
+        return proxy(DatabaseMetaData.class, (proxy, method, arguments) -> switch (method.getName()) {
+            case "getDatabaseProductName" -> current.product();
+            case "getDatabaseProductVersion" -> current.version();
+            case "getDatabaseMajorVersion" -> current.major();
+            case "getDatabaseMinorVersion" -> current.minor();
+            default -> throw new UnsupportedOperationException(method.getName());
         });
     }
 
@@ -172,6 +215,12 @@ final class FakeLockServer {
         if (brokenClients.contains(session)) {
             throw new SQLException("Communications link failure");
         }
+    }
+
+    private record Refusal(String message, @Nullable String sqlState, AtomicInteger remaining) {
+    }
+
+    private record Identity(String product, String version, int major, int minor) {
     }
 
     record BlockedCheck(CountDownLatch entered, CountDownLatch release) {

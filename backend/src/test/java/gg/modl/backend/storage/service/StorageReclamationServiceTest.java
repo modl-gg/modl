@@ -12,6 +12,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.backup.RestoredDatabaseMarker;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.server.data.Server;
@@ -54,6 +55,9 @@ class StorageReclamationServiceTest {
     @TempDir
     Path root;
 
+    @TempDir
+    Path dataFolder;
+
     private final Server server = TestServers.server("server", "admin@example.com");
     private StorageFileRepository storageFileRepository;
     private StorageReservationRepository reservationRepository;
@@ -74,7 +78,7 @@ class StorageReclamationServiceTest {
         when(storageFileRepository.hasAnyFile()).thenReturn(true);
         when(storageFileRepository.findByKeys(anyCollection())).thenReturn(List.of());
         when(reservationRepository.findReservedKeys(anyCollection())).thenReturn(Set.of());
-        when(reservationRepository.findSettleableKeys(any(Instant.class), anyInt())).thenReturn(List.of());
+        when(reservationRepository.findSettleableKeys(any(Instant.class), any(Instant.class), anyInt())).thenReturn(List.of());
         clock = Clock.fixed(NOW, ZoneOffset.UTC);
     }
 
@@ -193,7 +197,7 @@ class StorageReclamationServiceTest {
     @Test
     void lapsedReservationsAreSettledOneClaimAtATime() {
         ObjectStorage storage = mock(ObjectStorage.class);
-        when(reservationRepository.findSettleableKeys(eq(NOW), eq(StorageReclamationService.BATCH_SIZE)))
+        when(reservationRepository.findSettleableKeys(eq(NOW), eq(Instant.EPOCH), eq(StorageReclamationService.BATCH_SIZE)))
             .thenReturn(List.of("modl_instance/a.png", "modl_instance/b.png"));
         when(storageDeletionService.settle(server, "modl_instance/a.png")).thenReturn(StorageDeletionService.SettleOutcome.ABANDONED);
         when(storageDeletionService.settle(server, "modl_instance/b.png")).thenReturn(StorageDeletionService.SettleOutcome.CONFIRMED);
@@ -211,8 +215,8 @@ class StorageReclamationServiceTest {
             .toList());
         Set<String> undeletable = Set.copyOf(lapsed.subList(0, failing));
         List<String> attempted = new ArrayList<>();
-        when(reservationRepository.findSettleableKeys(eq(NOW), anyInt()))
-            .thenAnswer(invocation -> List.copyOf(lapsed.subList(0, Math.min(invocation.<Integer>getArgument(1), lapsed.size()))));
+        when(reservationRepository.findSettleableKeys(eq(NOW), eq(Instant.EPOCH), anyInt()))
+            .thenAnswer(invocation -> List.copyOf(lapsed.subList(0, Math.min(invocation.<Integer>getArgument(2), lapsed.size()))));
         when(storageDeletionService.settle(eq(server), any())).thenAnswer(invocation -> {
             String key = invocation.getArgument(1);
             attempted.add(key);
@@ -226,10 +230,39 @@ class StorageReclamationServiceTest {
         assertThat(attempted).hasSize(failing + 3).doesNotHaveDuplicates();
     }
 
+    @Test
+    void anObjectFromBeforeADatabaseRestoreStaysUntilTheProtectionEnds() throws IOException {
+        ObjectStorage storage = mock(ObjectStorage.class);
+        Instant restoredAt = NOW.minus(Duration.ofDays(2));
+        ListedObject before = new ListedObject("modl_instance/replays/before.modlreplay", 1L, restoredAt.minusSeconds(1));
+        ListedObject after = new ListedObject("modl_instance/replays/after.modlreplay", 1L, restoredAt);
+        when(storage.list("modl_instance/")).thenAnswer(invocation -> Stream.of(before, after));
+        when(storage.deleteAll(anyCollection())).thenReturn(Set.of());
+        new RestoredDatabaseMarker(dataFolder).begin(restoredAt);
+
+        assertThat(service(storage).sweepUnrecordedObjects(server)).isEqualTo(1);
+        verify(storage).deleteAll(List.of(after.key()));
+
+        clock = Clock.fixed(restoredAt.plus(RestoredDatabaseMarker.PROTECTION), ZoneOffset.UTC);
+
+        assertThat(service(storage).sweepUnrecordedObjects(server)).isEqualTo(2);
+        verify(storage).deleteAll(List.of(before.key(), after.key()));
+    }
+
+    @Test
+    void aReservationFromBeforeADatabaseRestoreIsNotSettled() throws IOException {
+        Instant restoredAt = NOW.minus(Duration.ofDays(2));
+        new RestoredDatabaseMarker(dataFolder).begin(restoredAt);
+
+        service(mock(ObjectStorage.class)).settleLapsedReservations(server);
+
+        verify(reservationRepository).findSettleableKeys(NOW, restoredAt, StorageReclamationService.BATCH_SIZE);
+    }
+
     private StorageReclamationService service(ObjectStorage storage) {
         return new StorageReclamationService(storage, storageFileRepository, reservationRepository, storageDeletionService,
             storageOwnership, mock(ConfirmedStorageTotal.class), instanceContext,
-            mock(ScheduledDatabaseJobs.class), clock, ORPHAN_TTL);
+            mock(ScheduledDatabaseJobs.class), new RestoredDatabaseMarker(dataFolder), clock, ORPHAN_TTL);
     }
 
     private static List<ListedObject> staleObjects(int count) {

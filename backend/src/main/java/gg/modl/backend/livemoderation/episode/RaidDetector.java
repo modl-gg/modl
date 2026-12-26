@@ -24,6 +24,7 @@ public class RaidDetector {
     static final int MAX_TRACKED = 10_000;
     static final int MAX_RAID_LINES = 64;
     static final int MAX_RAID_PLAYERS = 10_000;
+    static final int MAX_LEADS = 3;
 
     private final Map<String, Deque<Mark>> flagged = RecentlyUsed.atMost(MAX_SERVERS);
     private final Map<String, Deque<Mark>> repeats = new HashMap<>();
@@ -40,7 +41,15 @@ public class RaidDetector {
         trim(marks, now.minusSeconds(policy.flaggedWindowSeconds()));
         Set<String> players = distinctPlayers(marks);
         int scaled = Math.max(policy.flaggedFloorPlayers(), (int) Math.ceil(onlinePlayers * policy.flaggedSharePercent() / 100.0));
-        return players.size() >= scaled ? raid(server, now, RaidKind.FLAGGED_SHARE, players, null) : Optional.empty();
+        if (players.size() < scaled) {
+            return Optional.empty();
+        }
+        Raid active = active(server, now);
+        if (active != null) {
+            active.addPlayers(players);
+            return Optional.empty();
+        }
+        return Optional.of(start(server, now, RaidKind.FLAGGED_SHARE, players, null));
     }
 
     public synchronized Optional<RaidVerdict> line(String server, String playerId, String normalized, boolean qualifies, Instant now,
@@ -67,7 +76,7 @@ public class RaidDetector {
             active.join(players, normalized);
             return Optional.empty();
         }
-        return raid(server, now, RaidKind.REPEATED_LINE, players, normalized);
+        return Optional.of(start(server, now, RaidKind.REPEATED_LINE, players, normalized));
     }
 
     synchronized boolean inRaid(String server, Instant now) {
@@ -80,11 +89,14 @@ public class RaidDetector {
         if (raid == null || exempt || !raid.involves(playerId, normalizedLines)) {
             return Collapse.NONE;
         }
-        if (raid.escalated) {
-            return Collapse.COLLAPSED;
+        return raid.collapse(playerId);
+    }
+
+    public synchronized void settled(String server, String playerId, boolean ticketed) {
+        Raid raid = raids.get(server);
+        if (raid != null) {
+            raid.settled(playerId, ticketed);
         }
-        raid.escalated = true;
-        return Collapse.FIRST;
     }
 
     public synchronized void clear() {
@@ -98,13 +110,10 @@ public class RaidDetector {
         return raid != null && raid.until.isAfter(now) ? raid : null;
     }
 
-    private Optional<RaidVerdict> raid(String server, Instant now, RaidKind kind, Set<String> players, @Nullable String line) {
-        if (active(server, now) != null) {
-            return Optional.empty();
-        }
+    private RaidVerdict start(String server, Instant now, RaidKind kind, Set<String> players, @Nullable String line) {
         Instant until = now.plus(RAID_HOLD);
         raids.put(server, new Raid(players, line, until));
-        return Optional.of(new RaidVerdict(server, kind, players.size(), until));
+        return new RaidVerdict(server, kind, players.size(), until);
     }
 
     private void prune(Instant before) {
@@ -130,7 +139,8 @@ public class RaidDetector {
 
     public enum Collapse {
         NONE,
-        FIRST,
+        LEAD,
+        WAITING,
         COLLAPSED
     }
 
@@ -149,7 +159,9 @@ public class RaidDetector {
         private final Set<String> players;
         private final Set<String> lines = new HashSet<>();
         private final Instant until;
-        private boolean escalated;
+        private @Nullable String leadPlayer;
+        private int leads;
+        private boolean ticketed;
 
         private Raid(Set<String> players, @Nullable String line, Instant until) {
             this.players = new HashSet<>();
@@ -173,6 +185,28 @@ public class RaidDetector {
                     return;
                 }
                 players.add(player);
+            }
+        }
+
+        private Collapse collapse(String playerId) {
+            if (ticketed) {
+                return Collapse.COLLAPSED;
+            }
+            if (leadPlayer != null) {
+                return Collapse.WAITING;
+            }
+            if (leads == MAX_LEADS) {
+                return Collapse.COLLAPSED;
+            }
+            leadPlayer = playerId;
+            leads++;
+            return Collapse.LEAD;
+        }
+
+        private void settled(String playerId, boolean withTicket) {
+            if (playerId.equals(leadPlayer)) {
+                leadPlayer = null;
+                ticketed = withTicket;
             }
         }
 

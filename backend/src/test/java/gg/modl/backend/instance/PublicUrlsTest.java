@@ -57,6 +57,16 @@ class PublicUrlsTest {
     }
 
     @Test
+    void linksThatSignSomeoneInCarryTheTokenInTheFragmentWhereNoProxyLogsIt() {
+        server.setPublicUrl("https://panel.example.com");
+        PublicUrls urls = urls(null);
+
+        assertThat(urls.invitation("t+k/n")).isEqualTo("https://panel.example.com/accept-invitation#token=t%2Bk%2Fn");
+        assertThat(urls.loginLink("t+k/n")).isEqualTo("https://panel.example.com/auth/link#token=t%2Bk%2Fn");
+        assertThat(urls.passwordReset("t+k/n")).isEqualTo("https://panel.example.com/reset-password#token=t%2Bk%2Fn");
+    }
+
+    @Test
     void playerProfileLinksPointAtThePanelPlayerPage() {
         server.setPublicUrl("https://panel.example.com");
 

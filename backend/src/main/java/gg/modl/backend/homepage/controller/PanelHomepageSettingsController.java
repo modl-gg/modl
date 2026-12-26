@@ -7,7 +7,6 @@ import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.service.PermissionService;
-import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.proto.modl.v1.HomepageSettingsEnvelope;
 import gg.modl.proto.modl.v1.UpdateHomepageSettingsRequest;
@@ -28,19 +27,19 @@ public class PanelHomepageSettingsController {
     private final HomepageCardService cards;
 
     @GetMapping
-    public HomepageSettingsEnvelope get(HttpServletRequest request) {
-        return envelope(RequestUtil.getRequestServer(request), settings.versioned());
+    public HomepageSettingsEnvelope get() {
+        return envelope(settings.versioned());
     }
 
     @PutMapping
     public HomepageSettingsEnvelope update(@RequestBody UpdateHomepageSettingsRequest body, HttpServletRequest request) {
-        Server server = RequestUtil.getRequestServer(request);
-        VersionedSettings<HomepageLayout> saved = settings.change(server, RequestUtil.requireSessionEmail(request), body.getExpectedVersion(),
+        VersionedSettings<HomepageLayout> saved = settings.change(RequestUtil.getRequestServer(request),
+            RequestUtil.requireSessionEmail(request), body.getExpectedVersion(),
             HomepageSettingsProtoMapper.editOf(body.getSettings()), HomepageSettingsProtoMapper.cardsOf(body));
-        return envelope(server, saved);
+        return envelope(saved);
     }
 
-    private HomepageSettingsEnvelope envelope(Server server, VersionedSettings<HomepageLayout> layout) {
-        return HomepageSettingsProtoMapper.toEnvelope(layout, cards.getAllCardsEnriched(server));
+    private HomepageSettingsEnvelope envelope(VersionedSettings<HomepageLayout> layout) {
+        return HomepageSettingsProtoMapper.toEnvelope(layout, cards.getAllCardsEnriched());
     }
 }

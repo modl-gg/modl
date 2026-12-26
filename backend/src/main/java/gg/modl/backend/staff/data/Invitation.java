@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Data
 @NoArgsConstructor
@@ -16,6 +17,8 @@ public class Invitation {
     private String email;
 
     private String roleId;
+
+    private @Nullable String invitedById;
 
     private String tokenHash;
 

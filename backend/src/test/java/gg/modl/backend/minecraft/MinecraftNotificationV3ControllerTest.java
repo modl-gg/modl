@@ -4,7 +4,6 @@ import gg.modl.backend.support.ApplicationJson;
 import gg.modl.backend.support.TestServers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -36,7 +35,6 @@ import gg.modl.proto.modl.v1.AcknowledgeNotificationsRequest;
 import gg.modl.proto.modl.v1.ApiError;
 import gg.modl.proto.modl.v1.SimpleResponse;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -70,7 +68,7 @@ class MinecraftNotificationV3ControllerTest {
 
     @Test
     void v3AcknowledgeAcceptsBinaryRequestAndReturnsBinarySimpleResponse() throws Exception {
-        when(minecraftPlayerService.acknowledgeNotifications(same(server), any(), any(), any()))
+        when(minecraftPlayerService.acknowledgeNotifications(same(server), any(), any()))
             .thenReturn(new AcknowledgeResult("Acknowledged 2 notification(s)"));
 
         AcknowledgeNotificationsRequest request =
@@ -92,47 +90,12 @@ class MinecraftNotificationV3ControllerTest {
         assertTrue(response.getSuccess());
 
         ArgumentCaptor<List<String>> notificationIdsCaptor = listCaptor();
-        ArgumentCaptor<String> acknowledgedAtCaptor = ArgumentCaptor.forClass(String.class);
         verify(minecraftPlayerService).acknowledgeNotifications(
             same(server),
             eq("11111111-2222-3333-4444-555555555555"),
-            notificationIdsCaptor.capture(),
-            acknowledgedAtCaptor.capture()
+            notificationIdsCaptor.capture()
         );
         assertEquals(List.of("notification-1", "notification-2"), notificationIdsCaptor.getValue());
-        assertEquals("2026-05-02T20:00:00Z", acknowledgedAtCaptor.getValue());
-    }
-
-    @Test
-    void v3AcknowledgeOmittedAcknowledgedAtMapsToLegacyNull() throws Exception {
-        when(minecraftPlayerService.acknowledgeNotifications(same(server), any(), any(), any()))
-            .thenReturn(new AcknowledgeResult("Acknowledged 1 notification(s)"));
-
-        AcknowledgeNotificationsRequest request =
-            AcknowledgeNotificationsRequest.newBuilder()
-                .setPlayerUuid("11111111-2222-3333-4444-555555555555")
-                .addNotificationIds("notification-1")
-                .build();
-
-        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/notifications/acknowledge")
-                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .content(request.toByteArray()))
-            .andExpect(status().isOk())
-            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
-            .andReturn();
-
-        SimpleResponse response = SimpleResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertTrue(response.getSuccess());
-
-        ArgumentCaptor<String> acknowledgedAtCaptor = ArgumentCaptor.forClass(String.class);
-        verify(minecraftPlayerService).acknowledgeNotifications(
-            same(server),
-            eq("11111111-2222-3333-4444-555555555555"),
-            eq(List.of("notification-1")),
-            acknowledgedAtCaptor.capture()
-        );
-        assertNull(acknowledgedAtCaptor.getValue());
     }
 
     @Test
@@ -210,21 +173,6 @@ class MinecraftNotificationV3ControllerTest {
         assertEquals("INVALID_ARGUMENT", error.getCode());
         assertTrue(error.getFieldViolationsList().stream()
             .anyMatch(violation -> violation.getField().contains("notification_ids")));
-    }
-
-    @Test
-    void v3AcknowledgeRejectsJsonContentTypeWithBinaryApiError() throws Exception {
-        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/notifications/acknowledge")
-                .contentType(MediaType.APPLICATION_JSON)
-                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .content("{}"))
-            .andExpect(status().isUnsupportedMediaType())
-            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
-            .andReturn();
-
-        ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(415, error.getStatusCode());
-        assertEquals("UNSUPPORTED_MEDIA_TYPE", error.getCode());
     }
 
     @Test

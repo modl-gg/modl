@@ -1,5 +1,7 @@
 package gg.modl.backend.ai.http;
 
+import gg.modl.address.IpLiteral;
+import gg.modl.backend.infrastructure.net.CheckedAddressResolver.HostLookup;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
@@ -21,14 +23,14 @@ public class AiScopeResolver {
     private static final Executor LOOKUPS = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("modl-ai-scope").factory());
 
     private final AiConnectScopes scopes;
-    private final AiDnsResolver.HostLookup lookup;
+    private final HostLookup lookup;
 
     @Autowired
     public AiScopeResolver(AiConnectScopes scopes) {
-        this(scopes, AiDnsResolver.HostLookup.SYSTEM);
+        this(scopes, HostLookup.SYSTEM);
     }
 
-    AiScopeResolver(AiConnectScopes scopes, AiDnsResolver.HostLookup lookup) {
+    AiScopeResolver(AiConnectScopes scopes, HostLookup lookup) {
         this.scopes = scopes;
         this.lookup = lookup;
     }
@@ -43,7 +45,7 @@ public class AiScopeResolver {
         if (known.isPresent() || host == null) {
             return known;
         }
-        Optional<AiResolvedScope> resolved = lookup(unbracketed(host));
+        Optional<AiResolvedScope> resolved = lookup(IpLiteral.withoutBrackets(host));
         resolved.ifPresent(scope -> scopes.record(target, scope));
         return resolved;
     }
@@ -51,7 +53,7 @@ public class AiScopeResolver {
     private Optional<AiResolvedScope> lookup(String host) {
         CompletableFuture<InetAddress[]> addresses = CompletableFuture.supplyAsync(() -> {
             try {
-                return lookup.lookup(host);
+                return lookup.resolve(host);
             } catch (UnknownHostException unknown) {
                 return new InetAddress[0];
             }
@@ -71,9 +73,5 @@ public class AiScopeResolver {
             Thread.currentThread().interrupt();
             return Optional.empty();
         }
-    }
-
-    private static String unbracketed(String host) {
-        return host.startsWith("[") && host.endsWith("]") ? host.substring(1, host.length() - 1) : host;
     }
 }

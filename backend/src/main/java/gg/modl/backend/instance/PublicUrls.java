@@ -68,7 +68,7 @@ public class PublicUrls {
     }
 
     public String invitation(String token) {
-        return origin() + "/accept-invitation?token=" + encode(token);
+        return origin() + "/accept-invitation#token=" + encode(token);
     }
 
     public String replay(String replayId) {
@@ -100,7 +100,7 @@ public class PublicUrls {
     }
 
     public String loginLink(String token) {
-        return origin() + "/auth/link?token=" + encode(token);
+        return origin() + "/auth/link#token=" + encode(token);
     }
 
     public String setupPage() {

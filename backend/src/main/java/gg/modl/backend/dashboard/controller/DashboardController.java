@@ -1,6 +1,5 @@
 package gg.modl.backend.dashboard.controller;
 
-import gg.modl.backend.dashboard.dto.response.DashboardMetricsResponse;
 import gg.modl.backend.dashboard.dto.response.RecentPunishmentResponse;
 import gg.modl.backend.dashboard.dto.response.RecentTicketResponse;
 import gg.modl.backend.dashboard.service.DashboardService;
@@ -31,16 +30,6 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 public class DashboardController {
     private final DashboardService dashboardService;
-
-    @GetMapping("/metrics")
-    public ResponseEntity<gg.modl.proto.modl.v1.DashboardMetricsResponse> getMetrics(
-        @RequestParam(name = "period", defaultValue = "7d") String period,
-        HttpServletRequest request
-    ) {
-        Server server = RequestUtil.getRequestServer(request);
-        DashboardMetricsResponse metrics = dashboardService.getMetrics(server, period);
-        return ResponseEntity.ok(DashboardProtoMapper.toMetrics(metrics));
-    }
 
     @GetMapping("/recent-tickets")
     public ResponseEntity<DashboardRecentTicketsResponse> getRecentTickets(

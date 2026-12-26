@@ -7,16 +7,12 @@ import build.buf.protovalidate.Validator;
 import build.buf.protovalidate.ValidatorFactory;
 import build.buf.protovalidate.exceptions.ValidationException;
 import com.google.protobuf.Message;
-import gg.modl.backend.homepage.repository.HomepageCardRepository;
 import gg.modl.backend.instance.InstanceTestKit;
-import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticleRepository;
-import gg.modl.backend.knowledgebase.repository.KnowledgebaseCategoryRepository;
-import gg.modl.backend.role.service.RoleService;
-import gg.modl.backend.server.service.ServerProvisioningService;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
+import gg.modl.backend.settings.data.DefaultTicketForms;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.TicketFormSettings;
-import gg.modl.backend.settings.service.PunishmentTypeEditor;
 import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.settings.service.TicketFormSettingsService;
 import gg.modl.proto.modl.v1.PatchTicketFormSettingsRequest;
@@ -46,18 +42,16 @@ class ProvisionedFormsValidationTest {
 
     @Test
     void theProvisionedTicketFormsCanBeSavedUnchanged() throws ValidationException {
-        new ServerProvisioningService(kit.settingsRepository(), mock(KnowledgebaseCategoryRepository.class),
-            mock(KnowledgebaseArticleRepository.class), mock(HomepageCardRepository.class), mock(PunishmentTypeEditor.class),
-            mock(RoleService.class), kit.unitOfWork(), kit.database().jsonColumns(), kit.clock())
-            .provision(kit.server());
-        TicketFormSettings forms = SettingsCodec.of(TicketFormSettings.class, TicketFormSettings::new).decodeStrict(kit.stored("ticketForms"));
+        kit.store("ticketForms", SettingsCodec.toDocument(DefaultTicketForms.create()));
+        TicketFormSettingsService service = new TicketFormSettingsService(kit.documents(), mock(PanelActionAuditor.class));
+        TicketFormSettings forms = service.getTicketFormSettings(kit.server());
 
         assertValid(PatchTicketFormSettingsRequest.newBuilder()
             .setExpectedVersion(kit.version("ticketForms"))
             .setSettings(PanelSettingsProtoMapper.toTicketFormSettings(forms))
             .build());
         long version = kit.version("ticketForms");
-        assertThat(new TicketFormSettingsService(kit.documents()).patchTicketFormSettings(kit.server(), version, forms).version())
+        assertThat(service.patchTicketFormSettings(kit.server(), "owner@example.com", version, forms).version())
             .isGreaterThanOrEqualTo(version);
     }
 

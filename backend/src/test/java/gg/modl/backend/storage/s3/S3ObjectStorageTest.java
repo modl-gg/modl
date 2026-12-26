@@ -11,6 +11,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.util.FailureDescriptions;
 import gg.modl.backend.storage.ListedObject;
@@ -32,10 +33,13 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
+import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.SdkPlugin;
 import software.amazon.awssdk.core.exception.ApiCallTimeoutException;
 import software.amazon.awssdk.core.exception.SdkClientException;
@@ -49,6 +53,8 @@ import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse;
 import software.amazon.awssdk.services.s3.model.GetBucketVersioningRequest;
 import software.amazon.awssdk.services.s3.model.GetBucketVersioningResponse;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.ListObjectVersionsRequest;
@@ -222,7 +228,120 @@ class S3ObjectStorageTest {
         ArgumentCaptor<HeadObjectRequest> request = ArgumentCaptor.forClass(HeadObjectRequest.class);
         verify(client).headObject(request.capture());
         assertThat(request.getValue().overrideConfiguration()).hasValueSatisfying(
-            config -> assertThat(config.apiCallTimeout()).contains(S3ObjectStorage.STAT_TIMEOUT));
+            config -> assertThat(config).isEqualTo(S3Requests.STAT));
+    }
+
+    @Test
+    void everyRequestWithoutAFileBodyIsBoundedAndFileBodiesAreNot() {
+        when(client.getBucketVersioning(any(GetBucketVersioningRequest.class)))
+            .thenReturn(GetBucketVersioningResponse.builder().status(BucketVersioningStatus.ENABLED).build());
+        when(client.listObjectVersions(any(ListObjectVersionsRequest.class)))
+            .thenReturn(ListObjectVersionsResponse.builder().isTruncated(false).build());
+        when(client.listObjectsV2Paginator(any(ListObjectsV2Request.class)))
+            .thenAnswer(invocation -> new ListObjectsV2Iterable(client, invocation.getArgument(0)));
+        when(client.listObjectsV2(any(ListObjectsV2Request.class))).thenReturn(
+            ListObjectsV2Response.builder().contents(S3Object.builder().key("modl_instance/a").size(1L).build())
+                .isTruncated(true).nextContinuationToken("next").build(),
+            ListObjectsV2Response.builder().isTruncated(false).build());
+        when(client.getObjectAsBytes(any(GetObjectRequest.class)))
+            .thenReturn(ResponseBytes.fromByteArray(GetObjectResponse.builder().build(), new byte[0]));
+
+        storage.deleteAll(List.of("modl_instance/a"));
+        try (Stream<ListedObject> listed = storage.list("modl_instance/")) {
+            assertThat(listed.count()).isEqualTo(1);
+        }
+        storage.readOwnershipMarker("modl_instance");
+        storage.createOwnershipMarker("modl_instance", "owner");
+        storage.write("modl_instance/bulk/a.bin", new ByteArrayInputStream(new byte[] {1}), 1, "image/png");
+        storage.read("modl_instance/bulk/a.bin");
+
+        ArgumentCaptor<DeleteObjectsRequest> deletes = ArgumentCaptor.forClass(DeleteObjectsRequest.class);
+        verify(client).deleteObjects(deletes.capture());
+        assertThat(deletes.getValue().overrideConfiguration()).contains(S3Requests.BATCH);
+        ArgumentCaptor<ListObjectVersionsRequest> versions = ArgumentCaptor.forClass(ListObjectVersionsRequest.class);
+        verify(client).listObjectVersions(versions.capture());
+        assertThat(versions.getValue().overrideConfiguration()).contains(S3Requests.BATCH);
+        ArgumentCaptor<GetBucketVersioningRequest> versioning = ArgumentCaptor.forClass(GetBucketVersioningRequest.class);
+        verify(client).getBucketVersioning(versioning.capture());
+        assertThat(versioning.getValue().overrideConfiguration()).contains(S3Requests.METADATA);
+        ArgumentCaptor<ListObjectsV2Request> pages = ArgumentCaptor.forClass(ListObjectsV2Request.class);
+        verify(client, times(2)).listObjectsV2(pages.capture());
+        assertThat(pages.getAllValues()).allSatisfy(page -> assertThat(page.overrideConfiguration().orElseThrow().apiCallTimeout())
+            .isPresent()
+            .isEqualTo(S3Requests.METADATA.apiCallTimeout()));
+        ArgumentCaptor<GetObjectRequest> marker = ArgumentCaptor.forClass(GetObjectRequest.class);
+        verify(client).getObjectAsBytes(marker.capture());
+        assertThat(marker.getValue().overrideConfiguration()).contains(S3Requests.METADATA);
+        ArgumentCaptor<GetObjectRequest> file = ArgumentCaptor.forClass(GetObjectRequest.class);
+        verify(client).getObject(file.capture());
+        assertThat(file.getValue().overrideConfiguration()).isEmpty();
+        ArgumentCaptor<PutObjectRequest> puts = ArgumentCaptor.forClass(PutObjectRequest.class);
+        verify(client, times(2)).putObject(puts.capture(), any(RequestBody.class));
+        assertThat(puts.getAllValues().getFirst().overrideConfiguration()).contains(S3Requests.METADATA);
+        assertThat(puts.getAllValues().getLast().overrideConfiguration().orElseThrow().apiCallTimeout()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {408, 429, 500, 503})
+    void aServiceThatCannotAnswerNowIsUnreachable(int status) {
+        S3Exception busy = refusal(status, "SlowDown");
+        when(client.headObject(any(HeadObjectRequest.class))).thenThrow(busy);
+        when(client.getObject(any(GetObjectRequest.class))).thenThrow(busy);
+
+        assertThatThrownBy(() -> storage.stat("modl_instance/a")).isInstanceOf(StorageUnreachableException.class)
+            .hasMessage("The S3 service answered " + status + " SlowDown");
+        assertThatThrownBy(() -> storage.read("modl_instance/a")).isInstanceOf(StorageUnreachableException.class);
+    }
+
+    @Test
+    void aRefusalKeepsItsExceptionAndAMissingObjectStaysMissing() {
+        S3Exception denied = refusal(403, "AccessDenied");
+        when(client.headObject(any(HeadObjectRequest.class))).thenThrow(denied, refusal(404, "NoSuchKey"));
+        when(client.getObject(any(GetObjectRequest.class))).thenThrow(denied, refusal(404, "NoSuchKey"));
+
+        assertThatThrownBy(() -> storage.stat("modl_instance/a")).isSameAs(denied);
+        assertThat(storage.stat("modl_instance/a")).isEmpty();
+        assertThatThrownBy(() -> storage.read("modl_instance/a")).isSameAs(denied);
+        assertThatThrownBy(() -> storage.read("modl_instance/a")).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void aBatchTheEndpointDoesNotAnswerFailsAsUnreachableWithoutReadingTheVersioningState() {
+        when(client.deleteObjects(any(DeleteObjectsRequest.class)))
+            .thenThrow(SdkClientException.create("network down"), refusal(503, "SlowDown"));
+
+        assertThatThrownBy(() -> storage.deleteAll(List.of("modl_instance/a"))).isInstanceOf(StorageUnreachableException.class);
+        assertThatThrownBy(() -> storage.deleteAll(List.of("modl_instance/a"))).isInstanceOf(StorageUnreachableException.class);
+
+        verify(client, never()).getBucketVersioning(any(GetBucketVersioningRequest.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {400, 405})
+    void aStoreThatRejectsTheVersioningCallIsUnversionedUntilTheRecheck(int status) {
+        MutableClock clock = new MutableClock(Instant.parse("2026-12-01T00:00:00Z"));
+        S3ObjectStorage clocked = new S3ObjectStorage(client, presigner, BUCKET, "http://cdn.example.test/modl", clock, notice);
+        when(client.getBucketVersioning(any(GetBucketVersioningRequest.class))).thenThrow(refusal(status, "MethodNotAllowed"))
+            .thenReturn(GetBucketVersioningResponse.builder().status(BucketVersioningStatus.ENABLED).build());
+        when(client.listObjectVersions(any(ListObjectVersionsRequest.class)))
+            .thenReturn(ListObjectVersionsResponse.builder().isTruncated(false).build());
+
+        assertThat(clocked.deleteAll(List.of("modl_instance/a"))).isEmpty();
+        assertThat(clocked.deleteAll(List.of("modl_instance/b"))).isEmpty();
+        verify(client, times(1)).getBucketVersioning(any(GetBucketVersioningRequest.class));
+
+        clock.advance(S3BucketVersioning.RECHECK);
+        assertThat(clocked.deleteAll(List.of("modl_instance/c"))).isEmpty();
+        verify(client, times(2)).getBucketVersioning(any(GetBucketVersioningRequest.class));
+        verify(client).listObjectVersions(any(ListObjectVersionsRequest.class));
+    }
+
+    private static S3Exception refusal(int status, String code) {
+        return (S3Exception) S3Exception.builder()
+            .statusCode(status)
+            .message(code)
+            .awsErrorDetails(AwsErrorDetails.builder().errorCode(code).build())
+            .build();
     }
 
     @Test
@@ -236,7 +355,7 @@ class S3ObjectStorageTest {
 
     @Test
     void aFailedBatchReportsEveryKeyInIt() {
-        when(client.deleteObjects(any(DeleteObjectsRequest.class))).thenThrow(SdkClientException.create("network down"));
+        when(client.deleteObjects(any(DeleteObjectsRequest.class))).thenThrow(refusal(403, "AccessDenied"));
 
         assertThat(storage.deleteAll(List.of("modl_instance/a", "modl_instance/b")))
             .containsExactlyInAnyOrder("modl_instance/a", "modl_instance/b");
@@ -270,7 +389,7 @@ class S3ObjectStorageTest {
         assertThat(clocked.deleteAll(List.of("modl_instance/b"))).isEmpty();
         verify(client, times(1)).getBucketVersioning(any(GetBucketVersioningRequest.class));
 
-        clock.advance(S3BucketVersioning.DENIED_RECHECK);
+        clock.advance(S3BucketVersioning.RECHECK);
         assertThat(clocked.deleteAll(List.of("modl_instance/c"))).isEmpty();
 
         verify(client, times(2)).getBucketVersioning(any(GetBucketVersioningRequest.class));
@@ -279,11 +398,11 @@ class S3ObjectStorageTest {
     }
 
     @Test
-    void aVersioningStateThatCannotBeReachedIsNotAnnouncedAsMissingPermission() {
+    void keysWhoseVersionsCannotBeCheckedAreReportedAndNotAnnouncedAsMissingPermission() {
         when(client.getBucketVersioning(any(GetBucketVersioningRequest.class)))
             .thenThrow(SdkClientException.create("connect timed out"));
 
-        assertThat(storage.deleteAll(List.of("modl_instance/a"))).isEmpty();
+        assertThat(storage.deleteAll(List.of("modl_instance/a", "modl_instance/b"))).containsExactly("modl_instance/a", "modl_instance/b");
 
         verify(notice, never()).publish(anyString(), any(Object[].class));
         verify(client, never()).listObjectVersions(any(ListObjectVersionsRequest.class));
@@ -365,7 +484,7 @@ class S3ObjectStorageTest {
         when(client.listObjectVersions(any(ListObjectVersionsRequest.class))).thenAnswer(invocation -> {
             String key = invocation.<ListObjectVersionsRequest>getArgument(0).prefix();
             if (key.equals("modl_instance/c")) {
-                throw SdkClientException.create("network down");
+                throw refusal(403, "AccessDenied");
             }
             return ListObjectVersionsResponse.builder()
                 .versions(ObjectVersion.builder().key(key).versionId("v1").build(),

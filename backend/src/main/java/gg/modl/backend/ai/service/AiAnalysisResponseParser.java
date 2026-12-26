@@ -7,6 +7,7 @@ import gg.modl.backend.ai.analysis.ReportEvidence;
 import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.ai.data.AnalysisQuote;
 import gg.modl.backend.ai.prompt.ModerationSchema;
+import gg.modl.backend.content.CappedText;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -122,7 +123,7 @@ public class AiAnalysisResponseParser {
             evidence.line(ref.stringValue())
                 .filter(line -> EvidenceText.quotes(line.text(), quotedText.stringValue()))
                 .ifPresent(line -> valid.put(line.ref(), new Quoted(line,
-                    line.quote(EvidenceText.capped(EvidenceText.displayable(quotedText.stringValue()), MAX_QUOTE_CODE_POINTS)))));
+                    line.quote(CappedText.of(EvidenceText.displayable(quotedText.stringValue()), MAX_QUOTE_CODE_POINTS)))));
         }
         return valid;
     }
@@ -152,7 +153,7 @@ public class AiAnalysisResponseParser {
             return null;
         }
         String cleaned = EvidenceText.displayable(node.stringValue());
-        return cleaned.isEmpty() ? null : EvidenceText.capped(cleaned, MAX_ANALYSIS_CODE_POINTS);
+        return cleaned.isEmpty() ? null : CappedText.of(cleaned, MAX_ANALYSIS_CODE_POINTS);
     }
 
     @Nullable

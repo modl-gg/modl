@@ -49,7 +49,6 @@ class PanelUrlChangeNotifierTest {
         ArgumentCaptor<RealtimeOutboundEvent> captor = ArgumentCaptor.forClass(RealtimeOutboundEvent.class);
         verify(dispatcher).publish(captor.capture());
         RealtimeOutboundEvent event = captor.getValue();
-        assertEquals("server-1", event.serverId());
         assertTrue(NetworkRolePolicy.grants(ServerRole.SERVER_ROLE_CORE, event.topic()));
         assertTrue(NetworkRolePolicy.grants(ServerRole.SERVER_ROLE_MEMBER, event.topic()));
         assertEquals(RealtimeEnvelope.PayloadCase.SYNC_REQUESTED, event.envelope().getPayloadCase());

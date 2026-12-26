@@ -118,7 +118,7 @@ class PanelSessionRepositoryContractTest {
     }
 
     @SqlContractTest
-    void activeIdsAndDeletionWorkAcrossChunks(DialectTarget target) {
+    void activeIdsAreFoundAcrossChunks(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PanelSessionRepository sessions = AuthRepositories.on(database).sessions();
             List<String> ids = IntStream.range(0, InClauseChunks.CHUNK_SIZE + 2).mapToObj(index -> "session-" + index).toList();
@@ -129,9 +129,6 @@ class PanelSessionRepositoryContractTest {
 
             assertThat(sessions.findActivePublicIds(asked, NOW, false)).containsExactlyInAnyOrderElementsOf(ids);
             assertThat(sessions.findActivePublicIds(List.of(), NOW, false)).isEmpty();
-
-            assertThat(sessions.deleteByPublicIds(asked)).isEqualTo(ids.size() + 1);
-            assertThat(database.dsl().fetch(PANEL_SESSIONS).getValues(PANEL_SESSIONS.ID_HASH)).containsExactly("kept");
         }
     }
 

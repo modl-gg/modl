@@ -11,10 +11,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import gg.modl.backend.backup.InterruptedRestoreNotice;
+import gg.modl.backend.backup.RestoredDatabaseMarker;
 import gg.modl.backend.backup.UploadsRestoreMarker;
 import gg.modl.backend.database.DataDirectoryProperties;
+import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.database.backup.BackupTestData;
+import gg.modl.backend.database.selection.DatabaseChoiceFile;
+import gg.modl.backend.database.selection.DatabaseConnection;
+import gg.modl.backend.database.selection.PanelDatabaseChoice;
 import gg.modl.backend.database.sql.SqlDatabaseProperties;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.storage.local.LocalObjectStorage;
@@ -24,6 +29,10 @@ import gg.modl.backend.support.sql.ExternalDialectTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
 import gg.modl.backend.update.UpdateProperties;
+import gg.modl.update.ReleaseVersion;
+import gg.modl.update.TransactionKind;
+import gg.modl.update.UpdateFiles;
+import gg.modl.update.UpdateTransaction;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -41,7 +50,9 @@ import java.sql.Driver;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -55,6 +66,8 @@ import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ModlCliTest {
     private static final String PASSWORD_VARIABLE = "COPY_TARGET_PASSWORD";
@@ -221,10 +234,25 @@ class ModlCliTest {
         assertThat(run("backup", "--output", archive().toString(), "--with-storage")).isEqualTo(1);
     }
 
-    @Test
-    void theStorageVariableOverridesThePanelChoiceForBackups() throws IOException {
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"active\":\"S3\"}", "{\"active\":\"LOCAL\",\"migratingTo\":\"S3\"}"})
+    void aStorageVariableThatHidesFilesInTheBucketRefusesTheBackup(String storedInThePanel) throws IOException {
         addPlayers("a");
-        storeSettings("storageBackend", "{\"active\":\"S3\"}");
+        storeSettings("storageBackend", storedInThePanel);
+        ByteArrayOutputStream errors = new ByteArrayOutputStream();
+
+        int exitCode = ModlCli.run(new String[] {"backup", "--output", archive().toString(), "--with-storage"},
+            with("MODL_STORAGE", "local"), printing(new ByteArrayOutputStream()), printing(errors));
+
+        assertThat(exitCode).isEqualTo(1);
+        assertThat(errors.toString(StandardCharsets.UTF_8)).contains("Uploaded files are still in the S3 bucket chosen in the panel");
+        assertThat(archive()).doesNotExist();
+    }
+
+    @Test
+    void aStorageVariableThatHidesNothingAllowsTheBackup() throws IOException {
+        addPlayers("a");
+        storeSettings("storageBackend", "{\"active\":\"LOCAL\"}");
         environment = with("MODL_STORAGE", "local");
 
         assertThat(run("backup", "--output", archive().toString(), "--with-storage")).isZero();
@@ -280,41 +308,128 @@ class ModlCliTest {
         write(storage.resolve("instance/tickets/evidence.png"), "evidence");
         Path archive = archive();
         assertThat(run("backup", "--output", archive.toString(), "--with-storage")).isZero();
-        assumeTrue(storage.getFileSystem().supportedFileAttributeViews().contains("posix"));
-        Set<PosixFilePermission> writable = Files.getPosixFilePermissions(storage);
-        makeReadOnly(storage);
-        boolean permissionsAreEnforced = !Files.isWritable(storage);
-        Files.setPosixFilePermissions(storage, writable);
-        assumeTrue(permissionsAreEnforced, "this user can write to a read-only directory");
-        RestoreCommand restore = new RestoreCommand();
-        String[] command = {"restore", "--input", archive.toString()};
-        CliArguments arguments = CliArguments.parse(command, restore.options(), restore.flags());
-        PrintStream blockingUploads = new PrintStream(OutputStream.nullOutputStream()) {
-            @Override
-            public void println(String line) {
-                if (line.startsWith("The safety backup holds")) {
-                    makeReadOnly(storage);
-                }
-            }
-        };
-        try {
-            assertThatThrownBy(() -> restore.run(arguments,
-                new CliContext(CliSettings.resolve(environment), blockingUploads, Clock.systemUTC())))
-                .hasMessageContaining("The database was restored, but the uploaded files were not replaced");
-        } finally {
-            Files.setPosixFilePermissions(storage, writable);
-        }
+
+        assertThatThrownBy(() -> restoreWithBlockedUploads(archive, storage, Clock.systemUTC()))
+            .hasMessageContaining("The database was restored, but the uploaded files were not replaced");
 
         OperatorNotice notice = mock(OperatorNotice.class);
         new InterruptedRestoreNotice(new DataDirectoryProperties(dataDirectory.toString()), notice).afterSingletonsInstantiated();
         verify(notice).publish(eq("{}"), contains(archive.toString()));
 
-        ByteArrayOutputStream printed = new ByteArrayOutputStream();
-        restore.run(arguments, new CliContext(CliSettings.resolve(environment),
-            new PrintStream(printed, true, StandardCharsets.UTF_8), Clock.systemUTC()));
-
-        assertThat(printed.toString(StandardCharsets.UTF_8)).contains("may not match");
+        assertThat(printedBy("restore", "--input", archive.toString())).contains("may not match");
         assertThat(dataDirectory.resolve(UploadsRestoreMarker.FILE_NAME)).doesNotExist();
+    }
+
+    @Test
+    void repeatedRestoresThatFailAtTheUploadsKeepTheFirstSafetyBackup() throws IOException {
+        addPlayers("a");
+        Path storage = dataDirectory.resolve("storage");
+        write(storage.resolve("instance/tickets/evidence.png"), "evidence");
+        Path archive = archive();
+        assertThat(run("backup", "--output", archive.toString(), "--with-storage")).isZero();
+        addPlayers("only-in-the-first-safety-backup");
+        Instant firstAttempt = Instant.parse("2026-06-01T12:00:00Z");
+        List<String> afterTheFirst = new ArrayList<>();
+
+        for (int attempt = 0; attempt < 5; attempt++) {
+            Clock clock = Clock.fixed(firstAttempt.plus(Duration.ofDays(attempt)), ZoneOffset.UTC);
+            assertThatThrownBy(() -> restoreWithBlockedUploads(archive, storage, clock)).isInstanceOf(CliFailureException.class);
+            if (attempt == 0) {
+                afterTheFirst.addAll(backupNames());
+            }
+        }
+
+        assertThat(afterTheFirst).hasSize(1);
+        assertThat(backupNames()).hasSize(4).containsAll(afterTheFirst);
+    }
+
+    @Test
+    void theRestoredFileIsKeptWhenItIsTheOldestSafetyBackup() throws IOException {
+        addPlayers("a");
+        Path backups = Files.createDirectories(dataDirectory.resolve("backups"));
+        Path oldest = backups.resolve("pre-restore-20200101-040000.zip");
+        assertThat(run("backup", "--output", oldest.toString())).isZero();
+        Files.writeString(backups.resolve("pre-restore-20200102-040000.zip"), "newer");
+        Files.writeString(backups.resolve("pre-restore-20200103-040000.zip"), "newer");
+
+        assertThat(run("restore", "--input", oldest.toString())).isZero();
+
+        assertThat(oldest).exists();
+        assertThat(playerIds()).containsExactly("a");
+    }
+
+    @Test
+    void aSuccessfulRestoreCancelsAnUnfinishedUpdate() throws IOException {
+        addPlayers("a");
+        Path archive = archive();
+        assertThat(run("backup", "--output", archive.toString())).isZero();
+        UpdateFiles updates = migratingUpdate();
+
+        assertThat(printedBy("restore", "--input", archive.toString())).contains("Cancelled the unfinished update from modl 3.0.0 to 3.0.1");
+
+        assertThat(updates.readPending()).isNull();
+    }
+
+    @Test
+    void anUnfinishedUpdateIsAlsoCancelledWhenOnlyTheUploadsCouldNotBeReplaced() throws IOException {
+        addPlayers("a");
+        Path storage = dataDirectory.resolve("storage");
+        write(storage.resolve("instance/tickets/evidence.png"), "evidence");
+        Path archive = archive();
+        assertThat(run("backup", "--output", archive.toString(), "--with-storage")).isZero();
+        UpdateFiles updates = migratingUpdate();
+
+        assertThatThrownBy(() -> restoreWithBlockedUploads(archive, storage, Clock.systemUTC())).isInstanceOf(CliFailureException.class);
+
+        assertThat(updates.readPending()).isNull();
+    }
+
+    @Test
+    void aRestoreRefusedBeforeItReplacedTheDatabaseKeepsTheUnfinishedUpdate() throws IOException {
+        addPlayers("a");
+        Path archive = archive();
+        assertThat(run("backup", "--output", archive.toString())).isZero();
+        UpdateFiles updates = migratingUpdate();
+        UpdateTransaction unfinished = updates.readPending();
+        Files.writeString(dataDirectory.resolve("backups"), "not a directory");
+
+        assertThat(run("restore", "--input", archive.toString())).isEqualTo(1);
+
+        assertThat(updates.readPending()).isEqualTo(unfinished).isNotNull();
+    }
+
+    @Test
+    void aDatabaseOnlyRestoreKeepsLaterUploadsForAWhileAndAFullOneDoesNotNeedTo() throws IOException {
+        addPlayers("a");
+        write(dataDirectory.resolve("storage/instance/tickets/evidence.png"), "evidence");
+        Path archive = archive();
+        assertThat(run("backup", "--output", archive.toString(), "--with-storage")).isZero();
+        RestoredDatabaseMarker marker = new RestoredDatabaseMarker(dataDirectory);
+        String accessIsBack = "Access removed after this backup was made is back";
+        String uploadsAreKept = "Uploads made after this backup are kept for 14 days";
+
+        assertThat(printedBy("restore", "--input", archive.toString(), "--database-only")).contains(accessIsBack, uploadsAreKept);
+        assertThat(marker.protectedBefore(Instant.now())).isAfter(Instant.EPOCH);
+
+        assertThat(printedBy("restore", "--input", archive.toString())).contains(accessIsBack).doesNotContain(uploadsAreKept);
+        assertThat(marker.protectedBefore(Instant.now())).isEqualTo(Instant.EPOCH);
+    }
+
+    @Test
+    void theNextStepAfterACopyToTheBuiltInDatabaseNamesWhereTheExternalOneWasChosen() throws IOException {
+        SqlDatabaseProperties builtIn = CliSettings.resolve(environment).configuredDatabase();
+        CliSettings byVariable = CliSettings.resolve(with("modl.database.url", "jdbc:postgresql://db.example.com/modl"));
+        assertThat(byVariable.databaseChosenInPanel()).isFalse();
+        assertThat(CopyDatabaseCommand.nextStep(builtIn, byVariable)).contains("Remove MODL_DATABASE_URL");
+
+        DatabaseChoiceFile choice = new DatabaseChoiceFile(dataDirectory);
+        choice.write(new PanelDatabaseChoice(
+            new DatabaseConnection(DatabaseDialect.POSTGRESQL, "db.example.com", 5432, "modl", false, "modl", "secret"),
+            PanelDatabaseChoice.Adoption.ACTIVE, null, null, null, null, null));
+        CliSettings inThePanel = CliSettings.resolve(environment);
+
+        assertThat(inThePanel.databaseChosenInPanel()).isTrue();
+        assertThat(CopyDatabaseCommand.nextStep(builtIn, inThePanel)).contains("remove " + choice.path());
     }
 
     @Test
@@ -474,6 +589,44 @@ class ModlCliTest {
         credentials.setProperty("user", external.username());
         credentials.setProperty("password", external.password());
         return driver.connect(external.externalUrl().orElseThrow(), credentials);
+    }
+
+    private void restoreWithBlockedUploads(Path archive, Path storage, Clock clock) throws Exception {
+        assumeTrue(storage.getFileSystem().supportedFileAttributeViews().contains("posix"));
+        Set<PosixFilePermission> writable = Files.getPosixFilePermissions(storage);
+        makeReadOnly(storage);
+        boolean permissionsAreEnforced = !Files.isWritable(storage);
+        Files.setPosixFilePermissions(storage, writable);
+        assumeTrue(permissionsAreEnforced, "this user can write to a read-only directory");
+        PrintStream blockingUploads = new PrintStream(OutputStream.nullOutputStream()) {
+            @Override
+            public void println(String line) {
+                if (line.startsWith("The safety backup holds")) {
+                    makeReadOnly(storage);
+                }
+            }
+        };
+        RestoreCommand restore = new RestoreCommand();
+        String[] command = {"restore", "--input", archive.toString()};
+        try {
+            restore.run(CliArguments.parse(command, restore.options(), restore.flags()),
+                new CliContext(CliSettings.resolve(environment), blockingUploads, clock));
+        } finally {
+            Files.setPosixFilePermissions(storage, writable);
+        }
+    }
+
+    private UpdateFiles migratingUpdate() throws IOException {
+        UpdateFiles updates = new UpdateFiles(dataDirectory);
+        updates.writePending(UpdateTransaction.builder("earlier", TransactionKind.JAR, ReleaseVersion.parse("3.0.0"),
+            ReleaseVersion.parse("3.0.1"), Instant.EPOCH).build().migrating(true));
+        return updates;
+    }
+
+    private String printedBy(String... arguments) {
+        ByteArrayOutputStream printed = new ByteArrayOutputStream();
+        assertThat(ModlCli.run(arguments, environment, printing(printed), System.err)).isZero();
+        return printed.toString(StandardCharsets.UTF_8);
     }
 
     private int run(String... arguments) {

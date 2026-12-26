@@ -27,9 +27,11 @@ public class DashboardFeedAccess {
     }
 
     private void require(Server server, @Nullable String staffEmail, Predicate<PanelPrincipalPermissions> rule) {
-        RoleAuthorization.PerformerAuthority performer = roleAuthorization.panelPerformer(server, staffEmail);
-        if (!performer.identified()
-            || !rule.test(new PanelPrincipalPermissions(server, performer.roleId(), performer.superAdmin(), permissionService))) {
+        boolean allowed = PanelPrincipalPermissions
+            .identified(server, roleAuthorization.panelPerformer(server, staffEmail), permissionService)
+            .filter(rule)
+            .isPresent();
+        if (!allowed) {
             throw new ForbiddenException(NO_FEED_ACCESS);
         }
     }

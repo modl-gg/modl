@@ -90,6 +90,41 @@ class ImportedUrlsTest {
     }
 
     @Test
+    void articleAndTicketLinksOfEitherOldDomainBecomeRelative() {
+        assertThat(urls.rewriteText("read https://play.example.com/article/rules.")).isEqualTo("read /article/rules.");
+        assertThat(urls.rewriteText("https://example.modl.gg/submit-ticket/bug")).isEqualTo("/submit-ticket/bug");
+        assertThat(urls.rewriteText("https://EXAMPLE.modl.gg/article/rules")).isEqualTo("/article/rules");
+        assertThat(issues.tally().issues()).isEmpty();
+    }
+
+    @Test
+    void theBareOldDomainBecomesTheHomepage() {
+        assertThat(urls.rewriteText("https://play.example.com")).isEqualTo("/");
+        assertThat(urls.rewriteText("https://play.example.com/")).isEqualTo("/");
+        assertThat(urls.rewriteText("Visit https://play.example.com, please")).isEqualTo("Visit /, please");
+        assertThat(issues.tally().issues()).isEmpty();
+    }
+
+    @Test
+    void anUnknownPathOfTheOldDomainStaysAndIsReported() {
+        for (String link : List.of("https://play.example.com/store", "https://play.example.com//evil.test",
+            "https://play.example.com?ref=1")) {
+            issues.clear();
+
+            assertThat(urls.rewriteText(link)).isEqualTo(link);
+            assertThat(issues.tally().issues()).containsKey(IssueCode.URL_LEFT_REMOTE);
+        }
+    }
+
+    @Test
+    void aDomainThatOnlyStartsLikeTheOldOneIsNotTouchedOrReported() {
+        for (String link : List.of("https://play.example.com.evil.test/article/rules", "https://play.example.com:8443/article/rules")) {
+            assertThat(urls.rewriteText(link)).isEqualTo(link);
+        }
+        assertThat(issues.tally().issues()).isEmpty();
+    }
+
+    @Test
     void rawKeyMembersAreMappedAndUnsafeSchemesNeutralisedInUntrustedMaps() {
         Map<String, Object> rewritten = urls.rewriteUntrustedMap(Map.of("key", DOTTED, "link", "javascript:alert(1)",
             "nested", List.of(Map.of("key", "unknown"))));

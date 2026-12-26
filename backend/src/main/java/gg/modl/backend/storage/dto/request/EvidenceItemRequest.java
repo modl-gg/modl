@@ -2,7 +2,6 @@ package gg.modl.backend.storage.dto.request;
 
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 public record EvidenceItemRequest(
@@ -12,13 +11,6 @@ public record EvidenceItemRequest(
 
     @NotBlank
     @Size(max = RequestValidationLimits.FILE_NAME_MAX_LENGTH)
-    String fileName,
-
-    @NotBlank
-    @Size(max = RequestValidationLimits.CONTENT_TYPE_MAX_LENGTH)
-    String fileType,
-
-    @PositiveOrZero
-    Long fileSize
+    String fileName
 ) {
 }

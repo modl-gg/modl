@@ -1,13 +1,13 @@
 package gg.modl.backend.server.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import gg.modl.backend.homepage.data.HomepageCard;
 import gg.modl.backend.homepage.repository.HomepageCardRepository;
@@ -20,7 +20,14 @@ import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticleRepository;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseCategoryRepository;
 import gg.modl.backend.role.service.RoleService;
 import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.DefaultPunishmentTypes;
+import gg.modl.backend.settings.data.DefaultQuickResponses;
+import gg.modl.backend.settings.data.DefaultTicketForms;
+import gg.modl.backend.settings.data.DefaultTicketLabels;
+import gg.modl.backend.settings.data.QuickResponseSettings;
 import gg.modl.backend.settings.data.SettingsType;
+import gg.modl.backend.settings.data.TicketFormSettings;
+import gg.modl.backend.settings.data.TicketLabelSettings;
 import gg.modl.backend.settings.service.PunishmentTypeEditor;
 import gg.modl.backend.settings.service.SettingsCodec;
 import java.nio.file.Path;
@@ -46,6 +53,7 @@ class ServerProvisioningServiceTest {
     private HomepageCardRepository cards;
     private KnowledgebaseCategoryRepository categories;
     private KnowledgebaseArticleRepository articles;
+    private RoleService roleService;
     private ServerProvisioningService service;
 
     @BeforeEach
@@ -54,8 +62,9 @@ class ServerProvisioningServiceTest {
         cards = mock(HomepageCardRepository.class);
         categories = mock(KnowledgebaseCategoryRepository.class);
         articles = mock(KnowledgebaseArticleRepository.class);
+        roleService = mock(RoleService.class);
         service = new ServerProvisioningService(kit.settingsRepository(), categories, articles, cards, mock(PunishmentTypeEditor.class),
-            mock(RoleService.class), kit.unitOfWork(), kit.database().jsonColumns(), kit.clock());
+            roleService, kit.unitOfWork(), kit.database().jsonColumns(), kit.clock());
     }
 
     @AfterEach
@@ -77,7 +86,7 @@ class ServerProvisioningServiceTest {
 
         Map<String, Object> stored = kit.stored(SettingsType.AI_MODERATION.id());
         AIModerationSettings decoded =
-            SettingsCodec.of(AIModerationSettings.class, AIModerationSettings::defaults).decodeStrict(stored);
+            SettingsCodec.withoutDefaults(AIModerationSettings.class, AIModerationSettings::defaults).decodeStrict(stored);
 
         assertThat(decoded).isEqualTo(AIModerationSettings.defaults());
         assertThat(stored).isEqualTo(SettingsCodec.toDocument(AIModerationSettings.defaults()));
@@ -98,80 +107,97 @@ class ServerProvisioningServiceTest {
     }
 
     @Test
-    void seededCardsPointAtTheSeededCategoriesAndUseTheClock() {
-        KnowledgebaseCategory rules = KnowledgebaseCategory.builder().id("rules-id").slug("rules-policies").build();
-        when(categories.findAllOrdered()).thenReturn(List.of(rules));
-
+    void theSeededDocumentsHoldTheDefaultsOfTheirTypes() {
         service.provision(kit.server());
 
-        verify(categories, atLeastOnce()).insert(any());
+        assertThat(SettingsCodec.withoutDefaults(TicketFormSettings.class, TicketFormSettings::new)
+            .decodeStrict(kit.stored(SettingsType.TICKET_FORMS.id()))).isEqualTo(DefaultTicketForms.create());
+        assertThat(SettingsCodec.withoutDefaults(QuickResponseSettings.class, QuickResponseSettings::new)
+            .decodeStrict(kit.stored(SettingsType.QUICK_RESPONSES.id()))).isEqualTo(DefaultQuickResponses.create());
+        assertThat(SettingsCodec.withoutDefaults(TicketLabelSettings.class, TicketLabelSettings::new)
+            .decodeStrict(kit.stored(SettingsType.TICKET_LABELS.id())).getLabels())
+            .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
+            .isEqualTo(DefaultTicketLabels.create().getLabels());
+    }
+
+    @Test
+    void aStartNeverBringsBackDeletedContentButKeepsTheSuperAdminRole() {
+        service.provision(kit.server());
+
+        verifyNoInteractions(cards, categories, articles);
+        verify(roleService).ensureSuperAdminRole(kit.server());
+        verifyNoMoreInteractions(roleService);
+    }
+
+    @Test
+    void theContentIsSeededOnlyInsideAWriteUnit() {
+        assertThatThrownBy(() -> service.seedContent(kit.server())).isInstanceOf(IllegalStateException.class);
+
+        verifyNoInteractions(cards, categories, articles, roleService);
+    }
+
+    @Test
+    void theContentHoldsTheDefaultRolesOfTheDefaultPunishmentTypes() {
+        seedContent();
+
+        verify(roleService, atLeastOnce()).createDefaultRoles(kit.server(), DefaultPunishmentTypes.getAll());
+    }
+
+    @Test
+    void theCategoriesAreSeededInOrder() {
+        assertThat(seedContent()).extracting(KnowledgebaseCategory::getName, KnowledgebaseCategory::getOrdinal, KnowledgebaseCategory::isVisible)
+            .containsExactly(tuple("Rules", 0, true), tuple("Guides", 1, true), tuple("News", 2, true));
+    }
+
+    @Test
+    void theCardsLeadToThePublicFormsAndTheSeededCategories() {
+        List<String> categoryIds = seedContent().stream().map(KnowledgebaseCategory::getId).toList();
+
         ArgumentCaptor<HomepageCard> inserted = ArgumentCaptor.forClass(HomepageCard.class);
         verify(cards, atLeastOnce()).insert(inserted.capture());
-        assertThat(inserted.getAllValues()).allSatisfy(card -> {
+        List<HomepageCard> seeded = committed(inserted.getAllValues(), 6);
+        assertThat(seeded)
+            .extracting(HomepageCard::getTitle, HomepageCard::getActionType, HomepageCard::getActionUrl, HomepageCard::getCategoryId)
+            .containsExactly(
+                tuple("Appeal a punishment", "url", "/appeal", null),
+                tuple("Apply for staff", "url", "/submit-ticket/apply", null),
+                tuple("Contact staff", "url", "/submit-ticket/support", null),
+                tuple("Rules", "category_dropdown", null, categoryIds.get(0)),
+                tuple("Guides", "category_dropdown", null, categoryIds.get(1)),
+                tuple("News", "category_dropdown", null, categoryIds.get(2)));
+        assertThat(seeded).extracting(HomepageCard::getOrdinal).containsExactly(0, 1, 2, 3, 4, 5);
+        assertThat(seeded).allSatisfy(card -> {
             assertThat(card.getId()).hasSize(16);
+            assertThat(card.isEnabled()).isTrue();
+            assertThat(card.getDescription()).isNull();
             assertThat(card.getCreatedAt()).isEqualTo(kit.clock().instant());
         });
-        assertThat(inserted.getAllValues()).extracting(HomepageCard::getCategoryId).contains("rules-id");
     }
 
     @Test
-    void aCategoryCardWhoseCategoryIsMissingIsNotSeeded() {
-        KnowledgebaseCategory rules = KnowledgebaseCategory.builder().id("rules-id").slug("rules-policies").build();
-        when(categories.findAllOrdered()).thenReturn(List.of(rules));
-
+    void theQuickResponsesUsePlainSentenceCase() {
         service.provision(kit.server());
 
-        ArgumentCaptor<HomepageCard> inserted = ArgumentCaptor.forClass(HomepageCard.class);
-        verify(cards, atLeastOnce()).insert(inserted.capture());
-        assertThat(inserted.getAllValues()).extracting(HomepageCard::getTitle, HomepageCard::getCategoryId).containsOnly(
-            tuple("Appeal a punishment", null), tuple("Apply for staff", null), tuple("Contact staff", null), tuple("Rules", "rules-id"));
-    }
-
-    @Test
-    void seededCardsAndQuickResponsesUsePlainSentenceCaseWithoutFiller() {
-        when(categories.findAllOrdered()).thenReturn(List.of(
-            KnowledgebaseCategory.builder().id("rules-id").slug("rules-policies").build(),
-            KnowledgebaseCategory.builder().id("guides-id").slug("guides-troubleshooting").build(),
-            KnowledgebaseCategory.builder().id("news-id").slug("news-updates").build()));
-
-        service.provision(kit.server());
-
-        ArgumentCaptor<HomepageCard> inserted = ArgumentCaptor.forClass(HomepageCard.class);
-        verify(cards, atLeastOnce()).insert(inserted.capture());
-        List<HomepageCard> seeded = inserted.getAllValues().subList(0, 6);
-        assertThat(seeded).extracting(HomepageCard::getTitle)
-            .containsExactly("Appeal a punishment", "Apply for staff", "Contact staff", "Rules", "Guides", "News");
-        assertThat(seeded).extracting(HomepageCard::getDescription).containsOnlyNulls();
-        ArgumentCaptor<KnowledgebaseCategory> seededCategories = ArgumentCaptor.forClass(KnowledgebaseCategory.class);
-        verify(categories, atLeastOnce()).insert(seededCategories.capture());
-        assertThat(seededCategories.getAllValues().subList(0, 3)).extracting(KnowledgebaseCategory::getName)
-            .containsExactly("Rules", "Guides", "News");
-
-        List<String> names = quickResponseNames(kit.stored("quickResponses"));
-        assertThat(names).contains("Accept", "No violation", "Ask for evidence", "Pardon", "Uphold", "Chat reports")
+        assertThat(quickResponseNames(kit.stored("quickResponses")))
+            .contains("Accept", "No violation", "Ask for evidence", "Pardon", "Uphold", "Chat reports")
             .noneMatch(name -> name.contains(" - "))
             .allMatch(name -> name.equals(name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT)));
     }
 
     @Test
     void theStarterArticlesAreSeededIntoTheirDefaultCategoriesInOrder() {
-        service.provision(kit.server());
-
-        ArgumentCaptor<KnowledgebaseCategory> seededCategories = ArgumentCaptor.forClass(KnowledgebaseCategory.class);
-        verify(categories, atLeastOnce()).insert(seededCategories.capture());
         Map<String, String> slugByCategoryId = new HashMap<>();
-        seededCategories.getAllValues().forEach(category -> slugByCategoryId.put(category.getId(), category.getSlug()));
-        ArgumentCaptor<KnowledgebaseArticle> seeded = ArgumentCaptor.forClass(KnowledgebaseArticle.class);
-        verify(articles, atLeastOnce()).insert(seeded.capture());
-        List<KnowledgebaseArticle> attempts = seeded.getAllValues();
-        List<KnowledgebaseArticle> committed = attempts.subList(attempts.size() - StarterArticles.ALL.size(), attempts.size());
+        seedContent().forEach(category -> slugByCategoryId.put(category.getId(), category.getSlug()));
 
-        assertThat(committed).extracting(KnowledgebaseArticle::getSlug)
+        ArgumentCaptor<KnowledgebaseArticle> inserted = ArgumentCaptor.forClass(KnowledgebaseArticle.class);
+        verify(articles, atLeastOnce()).insert(inserted.capture());
+        List<KnowledgebaseArticle> seeded = committed(inserted.getAllValues(), StarterArticles.ALL.size());
+        assertThat(seeded).extracting(KnowledgebaseArticle::getSlug)
             .containsExactlyElementsOf(StarterArticles.ALL.stream().map(StarterArticle::slug).toList());
-        assertThat(committed).extracting(article -> slugByCategoryId.get(article.getCategoryId()))
+        assertThat(seeded).extracting(article -> slugByCategoryId.get(article.getCategoryId()))
             .containsExactlyElementsOf(StarterArticles.ALL.stream().map(StarterArticle::categorySlug).toList());
-        assertThat(committed).extracting(KnowledgebaseArticle::getOrdinal).containsExactly(0, 0, 1, 0);
-        assertThat(committed).allSatisfy(article -> {
+        assertThat(seeded).extracting(KnowledgebaseArticle::getOrdinal).containsExactly(0, 0, 1, 0);
+        assertThat(seeded).allSatisfy(article -> {
             assertThat(article.isVisible()).isTrue();
             assertThat(article.isStarter()).isTrue();
             assertThat(article.getId()).hasSize(16);
@@ -179,13 +205,15 @@ class ServerProvisioningServiceTest {
         });
     }
 
-    @Test
-    void noStarterArticleIsSeededWhenTheKnowledgebaseAlreadyHasCategories() {
-        when(categories.hasAny()).thenReturn(true);
+    private List<KnowledgebaseCategory> seedContent() {
+        kit.unitOfWork().write(() -> service.seedContent(kit.server()));
+        ArgumentCaptor<KnowledgebaseCategory> inserted = ArgumentCaptor.forClass(KnowledgebaseCategory.class);
+        verify(categories, atLeastOnce()).insert(inserted.capture());
+        return committed(inserted.getAllValues(), 3);
+    }
 
-        service.provision(kit.server());
-
-        verify(articles, never()).insert(any());
+    private static <T> List<T> committed(List<T> attempts, int perAttempt) {
+        return attempts.subList(attempts.size() - perAttempt, attempts.size());
     }
 
     private static List<String> quickResponseNames(Map<String, Object> quickResponses) {

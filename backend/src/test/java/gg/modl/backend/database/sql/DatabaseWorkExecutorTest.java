@@ -3,6 +3,7 @@ package gg.modl.backend.database.sql;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import gg.modl.backend.database.DatabaseUnavailableException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -95,6 +96,57 @@ class DatabaseWorkExecutorTest {
 
             assertThat(threads).hasSize(2).doesNotHaveDuplicates();
         }
+    }
+
+    @Test
+    void aBlockedBulkJobDelaysNoOtherJob() throws Exception {
+        try (DatabaseWorkExecutor work = new DatabaseWorkExecutor(1, 1)) {
+            CountDownLatch bulkStarted = new CountDownLatch(1);
+            CountDownLatch release = new CountDownLatch(1);
+            CompletableFuture<Void> bulk = CompletableFuture.runAsync(() -> work.runBulkJob(() -> {
+                bulkStarted.countDown();
+                awaitHeld(release);
+            }), DatabaseWorkExecutorTest::onItsOwnThread);
+            awaitHeld(bulkStarted);
+
+            CompletableFuture.runAsync(() -> work.runJob(() -> { }), DatabaseWorkExecutorTest::onItsOwnThread)
+                .get(WAIT_SECONDS, TimeUnit.SECONDS);
+
+            assertThat(bulk).isNotDone();
+            assertThat(work.inFlight()).isEqualTo(1);
+            release.countDown();
+            bulk.get(WAIT_SECONDS, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
+    void workThatABulkJobStartsRunsInPlace() {
+        try (DatabaseWorkExecutor work = new DatabaseWorkExecutor(1, 1)) {
+            List<Thread> threads = new CopyOnWriteArrayList<>();
+            Runnable record = () -> threads.add(Thread.currentThread());
+
+            work.runBulkJob(() -> {
+                record.run();
+                work.runJob(record);
+                work.runBulkJob(record);
+            });
+
+            assertThat(threads).hasSize(3).containsOnly(threads.getFirst());
+            assertThat(threads.getFirst().getName()).startsWith("modl-db-bulk-");
+        }
+    }
+
+    @Test
+    void noBulkJobStartsOnceTheExecutorStopsAccepting() {
+        try (DatabaseWorkExecutor work = new DatabaseWorkExecutor(1, 1)) {
+            work.stopAccepting();
+
+            assertThatThrownBy(() -> work.runBulkJob(() -> { })).isInstanceOf(DatabaseUnavailableException.class);
+        }
+    }
+
+    private static void onItsOwnThread(Runnable task) {
+        Thread.ofPlatform().daemon().start(task);
     }
 
     private static void awaitHeld(CountDownLatch latch) {

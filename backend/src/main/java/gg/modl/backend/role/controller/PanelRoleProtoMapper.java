@@ -9,7 +9,6 @@ import gg.modl.backend.role.dto.request.RoleRequest;
 import gg.modl.backend.role.dto.response.RoleResponse;
 import gg.modl.proto.modl.v1.PanelRoleListResponse;
 import gg.modl.proto.modl.v1.PermissionsResponse;
-import gg.modl.proto.modl.v1.RoleDetailResponse;
 import gg.modl.proto.modl.v1.RoleMutationResponse;
 import org.jspecify.annotations.Nullable;
 import java.util.List;
@@ -23,7 +22,8 @@ final class PanelRoleProtoMapper {
         return new RoleRequest(
             request.getName(),
             request.getDescription(),
-            List.copyOf(request.getPermissionsList())
+            List.copyOf(request.getPermissionsList()),
+            request.hasExpectedUpdatedAt() ? request.getExpectedUpdatedAt() : null
         );
     }
 
@@ -38,10 +38,6 @@ final class PanelRoleProtoMapper {
         PanelRoleListResponse.Builder builder = PanelRoleListResponse.newBuilder();
         roles.stream().map(PanelRoleProtoMapper::toRoleResponse).forEach(builder::addRoles);
         return builder.build();
-    }
-
-    static RoleDetailResponse toRoleDetailResponse(RoleResponse role) {
-        return RoleDetailResponse.newBuilder().setRole(toRoleResponse(role)).build();
     }
 
     static RoleMutationResponse toRoleMutationResponse(String message, @Nullable RoleResponse role) {

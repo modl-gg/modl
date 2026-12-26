@@ -6,6 +6,7 @@ import gg.modl.backend.livemoderation.episode.EpisodeTrackers;
 import gg.modl.backend.livemoderation.episode.LiveSignal;
 import gg.modl.backend.livemoderation.episode.RaidDetector;
 import gg.modl.backend.livemoderation.episode.SignalSource;
+import gg.modl.backend.livemoderation.ingest.ScreenBuffer.PendingScreen;
 import gg.modl.backend.livemoderation.outcome.LiveAlerts;
 import gg.modl.backend.livemoderation.rules.CompiledRules;
 import gg.modl.backend.livemoderation.rules.LiveRuleCompiler;
@@ -21,10 +22,7 @@ import gg.modl.backend.screening.settings.ScreeningKind;
 import gg.modl.backend.server.connection.OnlinePlayerCount;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicLong;
@@ -36,9 +34,6 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j
 public class LivePipeline {
-    static final int MAX_SCREEN_LINES_PER_PLAYER = 10;
-    static final int MAX_SCREEN_PLAYERS = 500;
-
     private final LiveModerationSettingsStore settingsStore;
     private final LiveRuleCompiler compiler;
     private final ServerChatWindow window;
@@ -51,7 +46,7 @@ public class LivePipeline {
     private final OnlinePlayerCount onlinePlayers;
     private final LiveStats stats;
     private final Clock clock;
-    private final Map<String, PendingScreen> screenBuffer = new LinkedHashMap<>();
+    private final ScreenBuffer screenBuffer = new ScreenBuffer();
     private final Queue<ScreenedWindow> screened = new ConcurrentLinkedQueue<>();
     private final AtomicLong screeningGeneration = new AtomicLong();
     private Instant nextScreenAt = Instant.EPOCH;
@@ -86,7 +81,7 @@ public class LivePipeline {
         Instant receivedAt = received.receivedAt();
         stats.add(LiveStats.Counter.LINES, 1);
         WindowLine windowLine = new WindowLine(line.chatLogId(), line.playerId(), line.username(), line.text(), line.sentAt());
-        window.append(line.serverName(), windowLine);
+        window.append(line.serverName(), windowLine, receivedAt);
         CompiledRules rules = compiler.compiled(settings.rules());
         List<ResolvedHit> flags = rules.resolve(line.ruleHits()).stream().filter(hit -> hit.severity() >= SignalSeverity.FLAG).toList();
         if (!flags.isEmpty()) {
@@ -95,8 +90,8 @@ public class LivePipeline {
         if (settings.chatMode().opensEpisodes()) {
             openEpisodes(settings, received, windowLine, flags, now);
         }
-        if (!line.blocked()) {
-            bufferForScreening(line, windowLine, receivedAt);
+        if (!line.blocked() && !screenBuffer.add(line, windowLine, receivedAt)) {
+            stats.add(LiveStats.Counter.DROPPED_LINES, 1);
         }
     }
 
@@ -140,28 +135,17 @@ public class LivePipeline {
             return;
         }
         episodesOpen = opens;
+        dispatcher.abandon(tracker);
         raids.clear();
         screenBuffer.clear();
         discardScreening();
-    }
-
-    private void bufferForScreening(StoredChatLine line, WindowLine windowLine, Instant receivedAt) {
-        PendingScreen pending = screenBuffer.get(line.playerId());
-        if (pending == null) {
-            if (screenBuffer.size() >= MAX_SCREEN_PLAYERS) {
-                return;
-            }
-            pending = new PendingScreen(line);
-            screenBuffer.put(line.playerId(), pending);
-        }
-        pending.add(windowLine, receivedAt);
     }
 
     private boolean submitScreening() {
         if (screenBuffer.isEmpty()) {
             return true;
         }
-        List<PendingScreen> pending = List.copyOf(screenBuffer.values());
+        List<PendingScreen> pending = screenBuffer.parts();
         long generation = screeningGeneration.get();
         if (!screenings.submit(() -> screen(generation, pending))) {
             return false;
@@ -177,18 +161,16 @@ public class LivePipeline {
     }
 
     private void screen(long generation, List<PendingScreen> pending) {
-        List<ScreenItem> items = pending.stream()
-            .map(screen -> new ScreenItem(screen.first().playerId(), screen.lines().stream().map(WindowLine::text).toList()))
-            .toList();
+        List<ScreenItem> items = pending.stream().map(PendingScreen::item).toList();
         try {
             ScreenOutcome outcome = screening.screen(items);
             stats.add(LiveStats.Counter.SCREENED_LINES, items.stream()
-                .filter(item -> outcome.scores().containsKey(item.subjectPlayerId()))
+                .filter(item -> outcome.scores().containsKey(item.key()))
                 .mapToLong(item -> item.lines().size())
                 .sum());
             screened.add(new ScreenedWindow(generation, pending, outcome));
         } catch (RuntimeException failed) {
-            log.warn("Live moderation could not screen {} players", items.size(), failed);
+            log.warn("Live moderation could not screen {} chat windows", items.size(), failed);
         }
     }
 
@@ -205,11 +187,10 @@ public class LivePipeline {
             ScreenOutcome outcome = done.outcome();
             for (PendingScreen screen : done.pending()) {
                 StoredChatLine first = screen.first();
-                WindowLine last = screen.lines().getLast();
-                List<LiveSignal> signals = outcome.of(first.playerId()).flagged(settings.screen()).stream()
+                List<LiveSignal> signals = outcome.of(screen.key()).flagged(settings.screen()).stream()
                     .map(category -> new LiveSignal(first.playerId(), first.minecraftUuid(), first.username(), first.serverName(),
                         SignalSource.SCREENING, outcome.kind(), null, category.getKey(), category.getValue(),
-                        SignalSeverity.ofScreening(settings, outcome.kind(), category.getValue()), last))
+                        SignalSeverity.ofScreening(settings, outcome.kind(), category.getValue()), screen.lastLine()))
                     .toList();
                 if (!signals.isEmpty()) {
                     tracker.offer(signals, now);
@@ -225,34 +206,5 @@ public class LivePipeline {
     }
 
     private record ScreenedWindow(long generation, List<PendingScreen> pending, ScreenOutcome outcome) {
-    }
-
-    private static final class PendingScreen {
-        private final StoredChatLine first;
-        private final List<WindowLine> lines = new ArrayList<>();
-        private Instant lastReceivedAt = Instant.EPOCH;
-
-        private PendingScreen(StoredChatLine first) {
-            this.first = first;
-        }
-
-        private void add(WindowLine line, Instant receivedAt) {
-            if (lines.size() < MAX_SCREEN_LINES_PER_PLAYER) {
-                lines.add(line);
-                lastReceivedAt = receivedAt;
-            }
-        }
-
-        private StoredChatLine first() {
-            return first;
-        }
-
-        private List<WindowLine> lines() {
-            return lines;
-        }
-
-        private Instant lastReceivedAt() {
-            return lastReceivedAt;
-        }
     }
 }

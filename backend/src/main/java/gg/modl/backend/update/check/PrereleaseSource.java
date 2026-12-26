@@ -1,8 +1,11 @@
 package gg.modl.backend.update.check;
 
 import gg.modl.backend.update.UpdateProperties;
+import gg.modl.backend.update.check.VersionedReleaseFile.Failed;
+import gg.modl.backend.update.check.VersionedReleaseFile.Fetched;
+import gg.modl.backend.update.check.VersionedReleaseFile.Unusable;
+import gg.modl.backend.update.check.VersionedReleaseFile.Verified;
 import gg.modl.backend.update.state.ReleaseChannelState;
-import gg.modl.update.ReleaseVerificationException;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.SignedRelease;
 import java.io.IOException;
@@ -24,13 +27,13 @@ public class PrereleaseSource {
 
     private final ReleaseHttpClient http;
     private final ReleaseEnvelopes envelopes;
-    private final UpdateProperties properties;
+    private final VersionedReleaseFile releaseFile;
     private final URI releaseList;
 
     public PrereleaseSource(ReleaseHttpClient http, ReleaseEnvelopes envelopes, UpdateProperties properties) {
         this.http = http;
         this.envelopes = envelopes;
-        this.properties = properties;
+        this.releaseFile = new VersionedReleaseFile(http, envelopes, properties);
         this.releaseList = URI.create(properties.apiUrl() + "?per_page=20");
     }
 
@@ -67,25 +70,22 @@ public class PrereleaseSource {
     }
 
     private SourceResult download(ReleaseVersion version, @Nullable String listEtag, ReleaseChannelState previous, Optional<SignedRelease> kept) {
-        URI envelope = URI.create(properties.baseUrl() + "/download/" + TAG_PREFIX + version + "/" + SignedRelease.ENVELOPE_FILE);
+        Fetched fetched;
         try {
-            ReleaseResponse response = http.get(envelope, null, SignedRelease.MAX_ENVELOPE_BYTES, false);
-            if (response.status() != ReleaseResponse.OK) {
-                return SourceResult.failed(response.isRateLimited() ? CheckOutcome.RATE_LIMITED : CheckOutcome.NETWORK_ERROR, previous,
-                    kept, response.retryAfter());
-            }
-            SignedRelease release = envelopes.verify(response.body());
-            if (!release.version().equals(version)) {
-                return SourceResult.failed(CheckOutcome.INVALID_MANIFEST, previous, kept, null);
-            }
-            return SourceResult.succeeded(new ReleaseChannelState(ReleaseEnvelopes.text(response.body()), listEtag), Optional.of(release));
+            fetched = releaseFile.fetch(version);
         } catch (IOException e) {
             log.debug("The pre-release envelope download failed", e);
             return SourceResult.failed(CheckOutcome.NETWORK_ERROR, previous, kept, null);
-        } catch (ReleaseVerificationException e) {
-            log.warn("Ignored modl pre-release {}: {}", version, e.getMessage());
-            return SourceResult.failed(CheckOutcome.of(e.reason()), previous, kept, null);
         }
+        return switch (fetched) {
+            case Verified verified -> SourceResult.succeeded(
+                new ReleaseChannelState(ReleaseEnvelopes.text(verified.release().envelope()), listEtag), Optional.of(verified.release()));
+            case Failed failed -> SourceResult.failed(failed.outcome(), previous, kept, failed.retryAfter());
+            case Unusable unusable -> {
+                log.warn("Ignored modl pre-release {}: its release file {}", version, unusable.problem());
+                yield SourceResult.failed(unusable.outcome(), previous, kept, null);
+            }
+        };
     }
 
     static Optional<ReleaseVersion> highestPublished(byte[] list) {

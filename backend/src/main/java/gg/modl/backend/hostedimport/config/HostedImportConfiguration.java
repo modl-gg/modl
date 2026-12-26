@@ -4,8 +4,8 @@ import gg.modl.backend.hostedimport.intake.HttpArchiveTransport;
 import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
 import gg.modl.backend.hostedimport.intake.LinkDownloader;
 import gg.modl.backend.hostedimport.intake.LinkPolicy;
-import gg.modl.backend.hostedimport.intake.RetryPause;
 import gg.modl.backend.infrastructure.net.PublicAddressResolver;
+import gg.modl.backend.infrastructure.retry.RetryPause;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -14,11 +14,6 @@ public class HostedImportConfiguration {
     @Bean(destroyMethod = "close")
     HttpArchiveTransport hostedImportTransport() {
         return new HttpArchiveTransport(PublicAddressResolver.usingSystemDns());
-    }
-
-    @Bean
-    RetryPause hostedImportRetryPause() {
-        return RetryPause.sleeping();
     }
 
     @Bean

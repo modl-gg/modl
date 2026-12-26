@@ -4,6 +4,7 @@ import static gg.modl.backend.storage.backend.StorageTestBackends.put;
 import static gg.modl.backend.storage.backend.StorageTestBackends.read;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.OwnershipMarker;
 import gg.modl.backend.storage.StorageNamespace;
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -326,6 +328,37 @@ class StorageTransferJobTest {
         assertThat(failed.state()).isEqualTo(StorageTransferState.FAILED);
         assertThat(failed.lastError()).contains("database briefly unavailable");
         assertThat(transfers.latest()).hasValueSatisfying(row -> assertThat(row.state()).isEqualTo(StorageTransferState.FAILED));
+    }
+
+    @Test
+    void progressThatCannotBeSavedIsNotReportedAsAFailedListing() throws InterruptedException {
+        StorageTransfer transfer = startedLongAgo();
+        transfers.failOnce();
+
+        StorageTransfer failed = run(transfer, () -> false).orElseThrow();
+
+        assertThat(failed.state()).isEqualTo(StorageTransferState.FAILED);
+        assertThat(failed.lastError()).startsWith("The copy stopped: ").contains("database busy");
+        assertThat(failed.counts().failedObjects()).isZero();
+    }
+
+    @Test
+    void aSourceThatCannotBeListedFailsTheCopyInsteadOfFinishingIt() throws InterruptedException {
+        LocalObjectStorage unreadable = new LocalObjectStorage(sourceRoot, new UploadSigner(() -> "signing-key"), CLOCK) {
+            @Override
+            public Stream<ListedObject> list(String prefix) {
+                return super.list(prefix).peek(object -> {
+                    throw new UncheckedIOException("The stored files cannot be read", new IOException("Permission denied"));
+                });
+            }
+        };
+        StorageRoute.Migrating blocked = new StorageRoute.Migrating(StorageType.LOCAL, unreadable, StorageType.LOCAL, target);
+
+        StorageTransfer failed = new StorageTransferJob(blocked, startedLongAgo(), transfers, cutoff -> false, CLOCK, () -> false,
+            sleeps::add, this::settled).run().orElseThrow();
+
+        assertThat(failed.state()).isEqualTo(StorageTransferState.FAILED);
+        assertThat(failed.lastError()).startsWith("Listing the files failed: ");
     }
 
     @Test

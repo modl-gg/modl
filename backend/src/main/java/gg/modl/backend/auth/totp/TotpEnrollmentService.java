@@ -3,7 +3,6 @@ package gg.modl.backend.auth.totp;
 import gg.modl.backend.auth.AccountAuthorization;
 import gg.modl.backend.auth.AccountOffboarding;
 import gg.modl.backend.auth.AuthFailures;
-import gg.modl.backend.auth.repository.PanelSessionRepository;
 import gg.modl.backend.auth.repository.StaffTotp;
 import gg.modl.backend.auth.repository.StaffTotpRepository;
 import gg.modl.backend.auth.session.AuthSessionData;
@@ -33,7 +32,6 @@ public class TotpEnrollmentService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final StaffTotpRepository totpRepository;
-    private final PanelSessionRepository sessionRepository;
     private final AccountOffboarding accountOffboarding;
     private final AccountFactors accountFactors;
     private final Reauthentication reauthentication;
@@ -68,6 +66,7 @@ public class TotpEnrollmentService {
     private boolean enablePending(Server server, AuthSessionData session, String code, List<String> codeHashes) {
         String email = session.getEmail();
         accountAuthorization.requireAuthorizedForUpdate(server, email);
+        boolean hadSecondFactor = accountFactors.hasSecondFactor(email);
         Instant now = clock.instant();
         StaffTotp totp = totpRepository.find(email).orElseThrow(AuthFailures::totpEnrollmentExpired);
         String pending = totp.pendingSecretAt(now).orElseThrow(AuthFailures::totpEnrollmentExpired);
@@ -76,7 +75,7 @@ public class TotpEnrollmentService {
             return false;
         }
         totpRepository.replaceRecoveryCodes(email, codeHashes, now);
-        sessionRepository.markSecondFactorVerified(session.publicId());
+        accountFactors.afterFactorAdded(session, hadSecondFactor);
         accountOffboarding.revokeOtherSignIns(server, email, session.publicId());
         panelActionAuditor.recordStaffAction(server, email,
             totp.enabled() ? "Replaced their authenticator app" : "Turned on an authenticator app");
@@ -88,6 +87,7 @@ public class TotpEnrollmentService {
         requireEnabled(email);
         reauthentication.require(server, session, SensitiveOperation.MANAGE_TOTP, proof, client);
         unitOfWork.write(() -> {
+            accountAuthorization.requireAuthorizedForUpdate(server, email);
             if (!totpRepository.isEnabled(email)) {
                 throw AuthFailures.totpNotEnabled();
             }

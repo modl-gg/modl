@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 class PanelMailSettingsControllerTest {
+    private static final String OWNER = "owner@example.com";
     private static final MailSettings SETTINGS = MailSettings.newBuilder()
         .setHost("smtp.example.com").setPort(587).setUsername("mailer").setFrom("noreply@example.com").setStarttls(true).build();
     private static final MailSettingsInput INPUT = new MailSettingsInput("smtp.example.com", 587, "mailer", "noreply@example.com", true);
@@ -37,13 +38,13 @@ class PanelMailSettingsControllerTest {
 
     @Test
     void anOmittedPasswordKeepsTheStoredOneAndAnEmptyOneClearsIt() {
-        when(mailSettingsService.save(any(), any())).thenReturn(STORED);
+        when(mailSettingsService.save(any(), any(), any())).thenReturn(STORED);
 
-        controller.updateSettings(UpdateMailSettingsRequest.newBuilder().setSettings(SETTINGS).build());
-        controller.updateSettings(UpdateMailSettingsRequest.newBuilder().setSettings(SETTINGS).setPassword("").build());
+        controller.updateSettings(UpdateMailSettingsRequest.newBuilder().setSettings(SETTINGS).build(), signedIn());
+        controller.updateSettings(UpdateMailSettingsRequest.newBuilder().setSettings(SETTINGS).setPassword("").build(), signedIn());
 
-        verify(mailSettingsService).save(INPUT, Optional.empty());
-        verify(mailSettingsService).save(INPUT, Optional.of(""));
+        verify(mailSettingsService).save(OWNER, INPUT, Optional.empty());
+        verify(mailSettingsService).save(OWNER, INPUT, Optional.of(""));
     }
 
     @Test
@@ -59,14 +60,24 @@ class PanelMailSettingsControllerTest {
 
     @Test
     void theTestMailGoesToTheSignedInOwner() {
-        when(mailSettingsService.sendTest(eq(Optional.empty()), eq(Optional.empty()), eq("owner@example.com")))
-            .thenReturn(new MailTestResult(MailDeliveryOutcome.CONNECT_FAILED, "Connection refused", "owner@example.com"));
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/panel/settings/mail/test");
-        AuthSessionData session = AuthSessionData.builder().email("owner@example.com").build();
-        request.setAttribute(RequestAttribute.SESSION, session);
+        when(mailSettingsService.sendTest(eq(Optional.empty()), eq(Optional.empty()), eq(OWNER)))
+            .thenReturn(new MailTestResult(MailDeliveryOutcome.CONNECT_FAILED, "Connection refused", OWNER));
 
-        assertThat(controller.sendTest(TestMailRequest.getDefaultInstance(), request).getOutcome())
+        assertThat(controller.sendTest(TestMailRequest.getDefaultInstance(), signedIn()).getOutcome())
             .isEqualTo(MailTestOutcome.MAIL_TEST_OUTCOME_CONNECT_FAILED);
+    }
+
+    @Test
+    void removingTheEmailServerNamesTheSignedInOwner() {
+        when(mailSettingsService.delete(OWNER)).thenReturn(new MailSettingsView(MailSettingsSource.NONE, Optional.empty()));
+
+        assertThat(controller.clearSettings(signedIn()).getSource()).isEqualTo(MailSource.MAIL_SOURCE_NONE);
+    }
+
+    private static MockHttpServletRequest signedIn() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute(RequestAttribute.SESSION, AuthSessionData.builder().email(OWNER).build());
+        return request;
     }
 
     @Test

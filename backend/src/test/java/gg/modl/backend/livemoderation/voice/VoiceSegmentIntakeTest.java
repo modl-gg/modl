@@ -31,7 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class VoiceSegmentIntakeTest {
-    private static final MinecraftCredential MEMBER = new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "key-lobby", "lobby");
+    private static final MinecraftCredential MEMBER = MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "key-lobby", "lobby");
 
     private final MutableClock clock = new MutableClock(LiveVoiceFixtures.NOW);
     private final LiveModerationSettingsStore settings = mock(LiveModerationSettingsStore.class);
@@ -47,7 +47,7 @@ class VoiceSegmentIntakeTest {
     void setUp() {
         when(settings.current()).thenReturn(LiveVoiceFixtures.settings(LiveVoiceMode.OBSERVE));
         when(speakers.mayBeHeard(SPEAKER)).thenReturn(true);
-        when(placements.placedOn(SPEAKER, "lobby")).thenReturn(true);
+        when(placements.recentlyPlacedOn(SPEAKER, "lobby")).thenReturn(true);
     }
 
     @Test
@@ -78,11 +78,22 @@ class VoiceSegmentIntakeTest {
 
     @Test
     void aSegmentOfASpeakerOnAnotherServerIsRefusedButACoreMaySendIt() {
-        when(placements.placedOn(SPEAKER, "lobby")).thenReturn(false);
+        when(placements.recentlyPlacedOn(SPEAKER, "lobby")).thenReturn(false);
 
         assertRefused(LiveVoiceFixtures.upload(), VoiceFailures.VOICE_SEGMENT_SPEAKER_REFUSED);
         assertThat(intake.accept(MinecraftCredential.internalKey(), LiveVoiceFixtures.upload().build())).isNotBlank();
-        verify(placements, never()).placedOn(eq(SPEAKER), isNull());
+        verify(placements, never()).recentlyPlacedOn(eq(SPEAKER), isNull());
+    }
+
+    @Test
+    void theLastWordsOfASpeakerWhoJustLeftAreAcceptedOnlyFromTheServerTheyLeft() {
+        MinecraftCredential survival = MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "key-survival", "survival");
+        when(placements.placedOn(SPEAKER, "lobby")).thenReturn(false);
+
+        assertThat(intake.accept(MEMBER, LiveVoiceFixtures.upload().build())).isNotBlank();
+        assertThatThrownBy(() -> intake.accept(survival, LiveVoiceFixtures.upload().build()))
+            .isInstanceOfSatisfying(BaseApplicationException.class,
+                failure -> assertThat(failure.getMachineCode()).isEqualTo(VoiceFailures.VOICE_SEGMENT_SPEAKER_REFUSED));
     }
 
     @Test

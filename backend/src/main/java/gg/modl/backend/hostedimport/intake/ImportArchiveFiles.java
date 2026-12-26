@@ -5,6 +5,7 @@ import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.infrastructure.disk.DiskSpaceFloor;
 import gg.modl.backend.infrastructure.disk.DurableFiles;
+import gg.modl.backend.infrastructure.util.DigestUtils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -15,28 +16,22 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.FileAttribute;
-import java.nio.file.attribute.PosixFilePermission;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 public class ImportArchiveFiles {
     private static final String DIRECTORY = "imports";
     private static final String SUFFIX = ".zip";
-    private static final String POSIX = "posix";
     private static final Pattern IMPORT_ID = Pattern.compile("[0-9a-f-]{36}");
-    private static final Set<PosixFilePermission> OWNER_ONLY_FILE = PosixFilePermissions.fromString("rw-------");
     private static final int BUFFER = 64 * 1024;
 
     private final Path directory;
@@ -64,16 +59,10 @@ public class ImportArchiveFiles {
         try {
             DurableFiles.createOwnerOnlyDirectories(directory);
             Files.deleteIfExists(file);
-            Files.createFile(file, ownerOnly());
+            DurableFiles.createOwnerOnlyFile(file);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-    }
-
-    private FileAttribute<?>[] ownerOnly() throws IOException {
-        return Files.getFileStore(directory).supportsFileAttributeView(POSIX)
-            ? new FileAttribute<?>[] {PosixFilePermissions.asFileAttribute(OWNER_ONLY_FILE)}
-            : new FileAttribute<?>[0];
     }
 
     public long append(String importId, long offset, InputStream body, long length) {
@@ -93,8 +82,10 @@ public class ImportArchiveFiles {
                 writeFully(channel, ByteBuffer.wrap(buffer, 0, read));
                 written += read;
             }
-            channel.force(false);
+            force(channel);
             return written;
+        } catch (NoSuchFileException e) {
+            throw new ImportFailure(ImportReason.ARCHIVE_MISSING, e);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -110,6 +101,14 @@ public class ImportArchiveFiles {
         }
     }
 
+    private void force(FileChannel channel) {
+        try {
+            channel.force(false);
+        } catch (IOException e) {
+            throw new ImportFailure(ImportReason.DISK_SPACE, e);
+        }
+    }
+
     public boolean exists(String importId) {
         return Files.isRegularFile(pathOf(importId));
     }
@@ -118,7 +117,7 @@ public class ImportArchiveFiles {
         try {
             return Files.size(pathOf(importId));
         } catch (IOException e) {
-            throw new ImportFailure(ImportReason.ARCHIVE_MISSING, e);
+            throw unreadable(e);
         }
     }
 
@@ -132,7 +131,7 @@ public class ImportArchiveFiles {
     }
 
     public String sha256(String importId, BooleanSupplier stopRequested) {
-        MessageDigest digest = newDigest();
+        MessageDigest digest = DigestUtils.sha256();
         try (InputStream input = Files.newInputStream(pathOf(importId))) {
             byte[] buffer = new byte[BUFFER];
             int read;
@@ -143,16 +142,22 @@ public class ImportArchiveFiles {
                 digest.update(buffer, 0, read);
             }
         } catch (IOException e) {
-            throw new ImportFailure(ImportReason.ARCHIVE_MISSING, e);
+            throw unreadable(e);
         }
         return HexFormat.of().formatHex(digest.digest());
     }
 
+    private static ImportFailure unreadable(IOException failure) {
+        return new ImportFailure(
+            failure instanceof NoSuchFileException ? ImportReason.ARCHIVE_MISSING : ImportReason.ARCHIVE_DAMAGED, failure);
+    }
+
     public void delete(String importId) {
+        Path file = pathOf(importId);
         try {
-            Files.deleteIfExists(pathOf(importId));
+            Files.deleteIfExists(file);
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            log.warn("The import archive {} could not be deleted", file, e);
         }
     }
 
@@ -177,7 +182,7 @@ public class ImportArchiveFiles {
         return Files.getFileStore(directory);
     }
 
-    public List<StoredArchive> archives() {
+    public List<String> archives() {
         if (!Files.isDirectory(directory)) {
             return List.of();
         }
@@ -186,31 +191,9 @@ public class ImportArchiveFiles {
                 .filter(name -> name.endsWith(SUFFIX))
                 .map(name -> name.substring(0, name.length() - SUFFIX.length()))
                 .filter(id -> IMPORT_ID.matcher(id).matches())
-                .flatMap(this::storedArchive)
                 .toList();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-    }
-
-    private Stream<StoredArchive> storedArchive(String importId) {
-        try {
-            return Stream.of(new StoredArchive(importId, Files.getLastModifiedTime(pathOf(importId)).toInstant()));
-        } catch (NoSuchFileException e) {
-            return Stream.empty();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private static MessageDigest newDigest() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is unavailable", e);
-        }
-    }
-
-    public record StoredArchive(String importId, Instant lastModified) {
     }
 }

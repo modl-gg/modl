@@ -2,6 +2,7 @@ package gg.modl.backend.cli;
 
 import gg.modl.backend.database.backup.DatabaseBackup;
 import gg.modl.backend.database.sql.LockedDatabase;
+import gg.modl.backend.instance.ProjectLinks;
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateProperties;
@@ -107,7 +108,7 @@ final class UpdateCommand implements CliCommand {
         UpdateEligibility installability = planner.installability(release);
         if (arguments.flag(CHECK)) {
             context.out().println("modl " + release.version() + " is available (this is modl " + build.version() + "): "
-                + properties.releasePage(release.version().toString()));
+                + ProjectLinks.releasePage(release.version().toString()));
             if (!installability.installable()) {
                 context.out().println(planner.howToUpdate(release, installability));
             }

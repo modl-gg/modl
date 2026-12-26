@@ -141,4 +141,19 @@ class CredentialRepositoriesContractTest {
             assertThat(database.dsl().fetchCount(PASSWORD_RESET_TOKENS)).isZero();
         }
     }
+
+    @SqlContractTest
+    void resetLinksCreatedAtOnceForOneAccountAllSucceedAndLeaveOne(DialectTarget target) throws Exception {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PasswordResetTokenRepository tokens = AuthRepositories.on(database).resetTokens();
+
+            List<Boolean> stored = SimultaneousCalls.run(SimultaneousCalls.CALLERS, caller -> {
+                tokens.replace(EMAIL, "token-" + caller, NOW, LATER);
+                return true;
+            });
+
+            assertThat(stored).hasSize(SimultaneousCalls.CALLERS);
+            assertThat(database.dsl().fetchCount(PASSWORD_RESET_TOKENS)).isEqualTo(1);
+        }
+    }
 }

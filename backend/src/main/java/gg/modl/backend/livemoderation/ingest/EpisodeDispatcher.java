@@ -48,19 +48,25 @@ public class EpisodeDispatcher {
         List<EpisodeCandidate> opening = due.opening().stream().sorted(STRONGEST_FIRST).toList();
         Map<String, List<PendingEscalation>> byServer = new LinkedHashMap<>();
         for (EpisodeCandidate candidate : opening) {
-            try {
-                Optional<PendingEscalation> pending = episodes.route(settings, candidate, now);
-                if (pending.isPresent()) {
-                    byServer.computeIfAbsent(candidate.serverName(), ignored -> new ArrayList<>()).add(pending.get());
-                    continue;
-                }
-            } catch (RuntimeException failed) {
-                log.warn("Live moderation could not record an episode for player {}", candidate.playerId(), failed);
+            switch (route(settings, candidate, now)) {
+                case EpisodeRoute.Escalate(PendingEscalation pending) ->
+                    byServer.computeIfAbsent(candidate.serverName(), ignored -> new ArrayList<>()).add(pending);
+                case EpisodeRoute.Ended(EpisodeEnd end) -> finish(tracker, candidate, end);
+                case EpisodeRoute.Deferred() -> tracker.defer(candidate, now);
             }
-            finished(tracker, candidate);
         }
-        byServer.values().forEach(window -> dispatch(tracker, window));
+        int concurrentCalls = settings.escalation().limits().concurrentCalls();
+        byServer.values().forEach(window -> dispatch(tracker, window, concurrentCalls));
         discardClips(due.heldBack());
+    }
+
+    private EpisodeRoute route(LiveModerationSettings settings, EpisodeCandidate candidate, Instant now) {
+        try {
+            return episodes.route(settings, candidate, now);
+        } catch (RuntimeException failed) {
+            log.warn("Live moderation could not record an episode for player {}", candidate.playerId(), failed);
+            return new EpisodeRoute.Ended(EpisodeEnd.UNANSWERED);
+        }
     }
 
     public void abandon(EpisodeTracker tracker) {
@@ -74,12 +80,11 @@ public class EpisodeDispatcher {
         }
     }
 
-    private void dispatch(EpisodeTracker tracker, List<PendingEscalation> serverWindow) {
+    private void dispatch(EpisodeTracker tracker, List<PendingEscalation> serverWindow, int concurrentCalls) {
         for (int from = 0; from < serverWindow.size(); from += LiveEscalator.MAX_EPISODES_PER_CALL) {
             List<PendingEscalation> batch = List.copyOf(
                 serverWindow.subList(from, Math.min(serverWindow.size(), from + LiveEscalator.MAX_EPISODES_PER_CALL)));
-            int concurrent = batch.getFirst().settings().escalation().limits().concurrentCalls();
-            if (!escalations.submit(concurrent, () -> escalate(tracker, batch))) {
+            if (!escalations.submit(concurrentCalls, () -> escalate(tracker, batch))) {
                 concludeAll(tracker, batch, Collections.nCopies(batch.size(), Optional.empty()));
             }
         }
@@ -99,17 +104,24 @@ public class EpisodeDispatcher {
     private void concludeAll(EpisodeTracker tracker, List<PendingEscalation> batch, List<Optional<LiveVerdict>> verdicts) {
         for (int index = 0; index < batch.size(); index++) {
             PendingEscalation pending = batch.get(index);
-            try {
-                episodes.conclude(pending, verdicts.get(index));
-            } catch (RuntimeException failed) {
-                log.warn("Live moderation could not record an episode for player {}", pending.candidate().playerId(), failed);
-            } finally {
-                finished(tracker, pending.candidate());
-            }
+            finish(tracker, pending.candidate(), conclude(pending, verdicts.get(index)));
         }
     }
 
-    private void finished(EpisodeTracker tracker, EpisodeCandidate candidate) {
-        tracker.finished(candidate.playerId(), clock.instant(), candidate.severity());
+    private EpisodeEnd conclude(PendingEscalation pending, Optional<LiveVerdict> verdict) {
+        try {
+            return episodes.conclude(pending, verdict);
+        } catch (RuntimeException failed) {
+            log.warn("Live moderation could not record an episode for player {}", pending.candidate().playerId(), failed);
+            return EpisodeEnd.UNANSWERED;
+        }
+    }
+
+    private void finish(EpisodeTracker tracker, EpisodeCandidate candidate, EpisodeEnd end) {
+        if (end != EpisodeEnd.RECORDED) {
+            discardClips(List.of(candidate));
+        }
+        tracker.finished(candidate.playerId(), clock.instant(), candidate.severity(), end != EpisodeEnd.UNANSWERED);
+        episodes.settleRaid(candidate, end);
     }
 }

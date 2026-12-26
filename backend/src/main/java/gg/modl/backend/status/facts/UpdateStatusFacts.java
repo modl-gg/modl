@@ -3,12 +3,12 @@ package gg.modl.backend.status.facts;
 import gg.modl.backend.status.StatusContributor;
 import gg.modl.backend.status.StatusFact;
 import gg.modl.backend.status.StatusItem;
-import gg.modl.backend.status.StatusSection;
 import gg.modl.backend.update.api.UpdateStatus;
 import gg.modl.backend.update.api.UpdateStatusService;
 import gg.modl.update.FailedUpdate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -19,8 +19,8 @@ public class UpdateStatusFacts implements StatusContributor {
     private final UpdateStatusService updates;
 
     @Override
-    public StatusSection section() {
-        return StatusSection.UPDATES;
+    public Set<StatusItem> items() {
+        return Set.of(StatusItem.UPDATE_CHECKS, StatusItem.UPDATE_AVAILABLE, StatusItem.UPDATE_LAST_FAILURE);
     }
 
     @Override

@@ -35,10 +35,7 @@ public class ImportJobFileIntake implements ImportFileIntake {
 
     @Override
     public boolean keepReceiving(String jobId) {
-        unitOfWork.write(() -> {
-            importJobRepository.refreshLease(jobId, ImportState.RECEIVING, clock.instant());
-        });
-        return isReceiving(jobId);
+        return unitOfWork.write(() -> importJobRepository.refreshLease(jobId, ImportState.RECEIVING, clock.instant()));
     }
 
     @Override
@@ -59,15 +56,17 @@ public class ImportJobFileIntake implements ImportFileIntake {
     }
 
     @Override
-    public boolean reopen(String jobId) {
-        return unitOfWork.write(() ->
-            importJobRepository.transition(jobId, ImportState.RECEIVING, ImportState.UPLOADING, clock.instant()));
+    public void reopen(String jobId) {
+        unitOfWork.write(() -> {
+            importJobRepository.transition(jobId, ImportState.RECEIVING, ImportState.UPLOADING, clock.instant());
+        });
     }
 
     @Override
-    public boolean refuse(String jobId, ImportEnding ending) {
-        return unitOfWork.write(() ->
-            importJobRepository.end(jobId, Set.of(ImportState.UPLOADING), new ImportEnd(ending, null, clock.instant())));
+    public void refuse(String jobId, ImportEnding ending) {
+        unitOfWork.write(() -> {
+            importJobRepository.end(jobId, Set.of(ImportState.UPLOADING), new ImportEnd(ending, null, clock.instant()));
+        });
     }
 
     private boolean isIn(String jobId, ImportState state) {

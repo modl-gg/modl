@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.infrastructure.web.ClientNetworkResolver;
-import gg.modl.backend.infrastructure.web.ClientNetworks;
 import gg.modl.backend.instance.InstanceProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -19,11 +18,19 @@ class SetupClientResolverTest {
     }
 
     @Test
-    void anUntrustedForwardedRequestIsUnidentified() {
+    void anUntrustedForwardedRequestFromAPrivatePeerIsUnidentified() {
         MockHttpServletRequest request = request("127.0.0.1");
         request.addHeader("X-Forwarded-For", "203.0.113.7");
 
         assertThat(resolver(UNTRUSTED).resolve(request)).isEqualTo(SetupClient.unidentified());
+    }
+
+    @Test
+    void aPublicPeerWithAnUntrustedForwardedHeaderIsIdentifiedByItsOwnAddress() {
+        MockHttpServletRequest request = request("203.0.113.7");
+        request.addHeader("X-Forwarded-For", "198.51.100.9");
+
+        assertThat(resolver(UNTRUSTED).resolve(request)).isEqualTo(SetupClient.identifiedBy("203.0.113.7"));
     }
 
     @Test
@@ -36,10 +43,11 @@ class SetupClientResolverTest {
 
     @Test
     void ipv6ClientsCountPerSlash64Network() {
-        assertThat(ClientNetworks.keyOf("2001:db8:1:2::1"))
-            .isEqualTo(ClientNetworks.keyOf("2001:db8:1:2:ffff:ffff:ffff:ffff"))
-            .isNotEqualTo(ClientNetworks.keyOf("2001:db8:1:3::1"))
-            .isEqualTo("20010db800010002::/64");
+        SetupClientResolver resolver = resolver(UNTRUSTED);
+
+        assertThat(resolver.resolve(request("2001:db8:1:2::1")))
+            .isEqualTo(resolver.resolve(request("2001:db8:1:2:ffff:ffff:ffff:ffff")))
+            .isNotEqualTo(resolver.resolve(request("2001:db8:1:3::1")));
     }
 
     private static SetupClientResolver resolver(InstanceProperties properties) {

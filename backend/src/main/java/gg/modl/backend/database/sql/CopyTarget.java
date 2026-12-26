@@ -50,7 +50,7 @@ public final class CopyTarget implements AutoCloseable {
         DatabaseAccess access = locked.access();
         try (Connection connection = ConnectionCheck.connect(database)) {
             DatabaseMetaData metadata = connection.getMetaData();
-            Optional<String> unsupported = ServerVersionCheck.problem(dialect, metadata);
+            Optional<String> unsupported = ServerVersionCheck.problem(dialect, metadata).map(ServerVersionCheck.Problem::text);
             List<String> missing = unsupported.isPresent() ? List.of() : new PrivilegeProbe(access.statements(), dialect).missing(connection);
             List<DurabilityWarning> warnings = new DurabilityAdvisor(dialect, access.queries(connection, dialect), new OperatorNotice())
                 .warnings();

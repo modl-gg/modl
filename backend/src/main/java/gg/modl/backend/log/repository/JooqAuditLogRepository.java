@@ -13,9 +13,9 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -49,21 +49,17 @@ public class JooqAuditLogRepository implements AuditLogRepository {
     }
 
     @Override
-    public List<AuditLog> findRecent(int limit) {
-        return newestFirst(DSL.noCondition(), limit);
+    public List<AuditLog> findNewest(@Nullable Long before, int limit) {
+        return dsl.selectFrom(AUDIT_LOGS)
+            .where(before == null ? DSL.noCondition() : AUDIT_LOGS.ID.lt(before))
+            .orderBy(AUDIT_LOGS.ID.desc())
+            .limit(limit)
+            .fetch(this::toAuditLog);
     }
 
     @Override
     public long deleteOldestBatch(Instant createdBefore, int batchSize) {
         return retention.deleteOldestBatch(createdBefore, batchSize);
-    }
-
-    private List<AuditLog> newestFirst(Condition condition, int limit) {
-        return dsl.selectFrom(AUDIT_LOGS)
-            .where(condition)
-            .orderBy(AUDIT_LOGS.ID.desc())
-            .limit(limit)
-            .fetch(this::toAuditLog);
     }
 
     private AuditLog toAuditLog(AuditLogsRecord row) {

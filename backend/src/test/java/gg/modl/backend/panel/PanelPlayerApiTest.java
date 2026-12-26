@@ -1,21 +1,25 @@
 package gg.modl.backend.panel;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.google.gson.JsonObject;
 import gg.modl.backend.support.ApiClient;
+import gg.modl.backend.support.ControllerRoutes;
 import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
+import gg.modl.backend.support.JsonLists;
 import gg.modl.backend.support.TestDataProvider;
 import gg.modl.backend.support.TestDataProvider.PlayerInfo;
-import gg.modl.backend.support.TestDatabase;
+import gg.modl.backend.support.TestPunishment;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 @HttpIntegrationTest
 class PanelPlayerApiTest {
+    private static final String PLAYERS = "/v1/panel/players";
 
     static ApiClient api;
 
@@ -27,7 +31,7 @@ class PanelPlayerApiTest {
     static void setUp() {
         api = new ApiClient();
 
-        PlayerInfo player = TestDataProvider.getPlayers().get(0);
+        PlayerInfo player = TestDataProvider.getPlayers().getFirst();
         testUuid = player.uuid();
         testUsername = player.username();
         testTypeOrdinal = TestDataProvider.getPunishmentTypeForOfflinePlayers().ordinal();
@@ -35,219 +39,116 @@ class PanelPlayerApiTest {
 
     @Test
     void searchPlayers() throws Exception {
-        var response = api.panelGet("/v1/panel/players?search=" + testUsername);
-        JsonHelper.assertStatus(response, 200);
-        var arr = JsonHelper.parseArrayField(response.body(), "items");
-        assertNotNull(arr);
+        var response = api.panelGet(PLAYERS + "?search=" + testUsername);
+
+        assertThat(JsonLists.texts(JsonLists.listed(response, "items"), "uuid")).contains(testUuid);
     }
 
     @Test
     void getPlayerByUuid() throws Exception {
-        var response = api.panelGet("/v1/panel/players/" + testUuid);
-        JsonHelper.assertStatus(response, 200);
+        assertEquals(testUuid, player().get("minecraftUuid").getAsString());
     }
 
     @Test
     void playerWriteRoutesOutsideLoginsAndImportsDoNotExist() throws Exception {
-        String unknownUuid = "00000000-0000-4000-8000-000000000000";
-        assertTrue(api.panelPost("/v1/panel/players", Map.of(
-            "minecraftUuid", unknownUuid,
-            "username", "ApiTestPlayer"
-        )).statusCode() >= 400);
-        assertTrue(api.panelPost("/v1/panel/players/" + testUuid + "/usernames", Map.of(
-            "username", "TAlias"
-        )).statusCode() >= 400);
-        assertTrue(api.panelPost("/v1/panel/players/" + testUuid + "/ips", Map.of(
-            "ipAddress", "203.0.113.7"
-        )).statusCode() >= 400);
+        assertThat(ControllerRoutes.linesUnder(PLAYERS))
+            .contains("GET " + PLAYERS)
+            .doesNotContain("POST " + PLAYERS, "POST " + PLAYERS + "/{uuid}/usernames", "POST " + PLAYERS + "/{uuid}/ips",
+                "GET " + PLAYERS + "/{uuid}/punishments/active");
     }
 
     @Test
     void addNote() throws Exception {
-        var response = api.panelPost("/v1/panel/players/" + testUuid + "/notes", Map.of(
-            "text", "Panel API test note",
-            "issuerName", "TestBot"
-        ));
-        JsonHelper.assertStatus(response, 200);
+        JsonHelper.assertStatus(api.panelPost(PLAYERS + "/" + testUuid + "/notes", Map.of("text", "Panel API test note")), 200);
 
-        // DB VERIFICATION: confirm note exists
-        if (TestDatabase.isAvailable()) {
-            var dbPlayer = TestDatabase.getInstance().findPlayerByUuid(testUuid);
-            assertNotNull(dbPlayer, "Player should exist in DB");
-            assertTrue(TestDatabase.getInstance().notesOf(dbPlayer).contains("Panel API test note"),
-                "Should contain the panel test note");
-        }
-    }
-
-    @Test
-    void getActivePunishments() throws Exception {
-        var response = api.panelGet("/v1/panel/players/" + testUuid + "/punishments/active");
-        JsonHelper.assertStatus(response, 200);
+        assertThat(JsonLists.texts(JsonLists.objects(player(), "notes"), "text")).contains("Panel API test note");
     }
 
     @Test
     void searchPunishments() throws Exception {
-        var response = api.panelGet("/v1/panel/players/punishments/search?q=test&activeOnly=false");
-        JsonHelper.assertStatus(response, 200);
-        var body = JsonHelper.parseObject(response.body());
-        assertTrue(!body.has("results") || body.get("results").isJsonArray());
+        try (TestPunishment punishment = punish()) {
+            var response = api.panelGet(PLAYERS + "/punishments/search?q=" + punishment.id() + "&activeOnly=false");
+
+            assertThat(JsonLists.texts(JsonLists.listed(response, "results"), "id")).containsExactly(punishment.id());
+        }
     }
 
     @Test
     void getLinkedAccounts() throws Exception {
-        var response = api.panelGet("/v1/panel/players/" + testUuid + "/linked");
-        JsonHelper.assertStatus(response, 200);
+        assertThat(JsonLists.texts(JsonLists.listed(api.panelGet(PLAYERS + "/" + testUuid + "/linked"), "linkedAccounts"), "minecraftUuid"))
+            .doesNotContain(testUuid);
     }
 
     @Test
     void findLinked() throws Exception {
-        var response = api.panelPost("/v1/panel/players/" + testUuid + "/find-linked", Map.of());
-        JsonHelper.assertStatus(response, 200);
+        JsonHelper.assertStatus(api.panelPost(PLAYERS + "/" + testUuid + "/find-linked", Map.of()), 200);
     }
 
     @Test
     void createPunishmentFromPanel() throws Exception {
-        var response = api.panelPost("/v1/panel/players/" + testUuid + "/punishments", Map.of(
-            "typeOrdinal", testTypeOrdinal,
-            "reason", "Panel API test - auto cleanup",
-            "duration", 60,
-            "severity", "LOW",
-            "issuerName", "TestBot"
-        ));
-        JsonHelper.assertStatus(response, 200);
+        String reason = "Panel API test " + UUID.randomUUID();
 
-        // Cleanup via minecraft pardon
-        api.minecraftPost("/v1/minecraft/players/pardon", Map.of(
-            "console", true,
-            "playerName", testUsername,
-            "issuerName", "TestBot",
-            "reason", "Panel API test cleanup"
-        ));
+        JsonHelper.assertStatus(api.panelPost(PLAYERS + "/" + testUuid + "/punishments", Map.of(
+            "typeOrdinal", testTypeOrdinal,
+            "reason", reason,
+            "duration", 60,
+            "severity", "LOW")), 200);
+
+        JsonObject created = JsonLists.named(JsonLists.objects(player(), "punishments"), "reason", reason);
+        assertEquals(testTypeOrdinal, created.get("typeOrdinal").getAsInt());
+        JsonHelper.assertStatus(api.panelPost("/v1/panel/audit/punishments/" + created.get("id").getAsString() + "/rollback",
+            Map.of("reason", "test cleanup")), 200);
     }
 
     @Test
     void addPunishmentNote() throws Exception {
-        // Create a punishment first
-        var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-            "targetUuid", testUuid,
-            "issuerName", "TestBot",
-            "console", true, "type_ordinal", testTypeOrdinal,
-            "reason", "Panel API test - punishment note",
-            "duration", 60,
-            "severity", "LOW",
-            "status", "ACTIVE"
-        ));
-        JsonHelper.assertStatus(createResponse, 200);
-        String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
+        try (TestPunishment punishment = punish()) {
+            JsonHelper.assertStatus(api.panelPost(PLAYERS + "/" + testUuid + "/punishments/" + punishment.id() + "/notes",
+                Map.of("text", "Panel test note")), 200);
 
-        var response = api.panelPost("/v1/panel/players/" + testUuid + "/punishments/" + punishmentId + "/notes", Map.of(
-            "text", "Panel test note",
-            "issuerName", "TestBot"
-        ));
-        JsonHelper.assertStatus(response, 200);
-
-        // DB VERIFICATION: confirm note on punishment
-        if (TestDatabase.isAvailable()) {
-            var dbPunishment = TestDatabase.getInstance().findPunishmentInPlayer(testUuid, punishmentId);
-            assertNotNull(dbPunishment, "Punishment should exist in DB");
-            assertTrue(TestDatabase.getInstance().notesOf(dbPunishment).contains("Panel test note"),
-                "Should contain the panel test note");
+            assertThat(JsonLists.texts(JsonLists.objects(punishment(punishment.id()), "notes"), "text")).contains("Panel test note");
         }
-
-        // Cleanup
-        api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "reason", "cleanup"
-        ));
     }
 
     @Test
     void getPunishmentById() throws Exception {
-        // Create a punishment first
-        var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-            "targetUuid", testUuid,
-            "issuerName", "TestBot",
-            "console", true, "type_ordinal", testTypeOrdinal,
-            "reason", "Panel API test - get by id",
-            "duration", 60,
-            "severity", "LOW",
-            "status", "ACTIVE"
-        ));
-        JsonHelper.assertStatus(createResponse, 200);
-        String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
-
-        var response = api.panelGet("/v1/panel/players/punishments/" + punishmentId);
-        JsonHelper.assertStatus(response, 200);
-
-        // Cleanup
-        api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "reason", "cleanup"
-        ));
+        try (TestPunishment punishment = punish()) {
+            assertEquals(punishment.id(), punishment(punishment.id()).get("id").getAsString());
+        }
     }
 
     @Test
     void addEvidence() throws Exception {
-        var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-            "targetUuid", testUuid,
-            "issuerName", "TestBot",
-            "console", true, "type_ordinal", testTypeOrdinal,
-            "reason", "Panel API test - evidence",
-            "duration", 60,
-            "severity", "LOW",
-            "status", "ACTIVE"
-        ));
-        JsonHelper.assertStatus(createResponse, 200);
-        String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
+        String url = "https://example.com/evidence.png";
+        try (TestPunishment punishment = punish()) {
+            JsonHelper.assertStatus(api.panelPost(PLAYERS + "/" + testUuid + "/punishments/" + punishment.id() + "/evidence",
+                Map.of("url", url, "type", "LINK")), 200);
 
-        var response = api.panelPost("/v1/panel/players/" + testUuid + "/punishments/" + punishmentId + "/evidence", Map.of(
-            "url", "https://example.com/evidence.png",
-            "type", "LINK",
-            "issuerName", "TestBot"
-        ));
-        JsonHelper.assertStatus(response, 200);
-
-        // DB VERIFICATION: confirm evidence added
-        if (TestDatabase.isAvailable()) {
-            var dbPunishment = TestDatabase.getInstance().findPunishmentInPlayer(testUuid, punishmentId);
-            assertNotNull(dbPunishment, "Punishment should exist in DB");
-            var evidence = TestDatabase.getInstance().evidenceUrlsOf(dbPunishment);
-            assertFalse(evidence.isEmpty(), "Evidence list should not be empty");
+            assertThat(JsonLists.texts(JsonLists.objects(punishment(punishment.id()), "evidence"), "url")).containsExactly(url);
         }
-
-        // Cleanup
-        api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "reason", "cleanup"
-        ));
     }
 
     @Test
     void getLinkedBans() throws Exception {
-        var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
-            "targetUuid", testUuid,
-            "issuerName", "TestBot",
-            "console", true, "type_ordinal", testTypeOrdinal,
-            "reason", "Panel API test - linked bans",
-            "duration", 60,
-            "severity", "LOW",
-            "status", "ACTIVE"
-        ));
-        JsonHelper.assertStatus(createResponse, 200);
-        String punishmentId = JsonHelper.parseObject(createResponse.body()).get("punishmentId").getAsString();
+        try (TestPunishment punishment = punish()) {
+            assertThat(JsonLists.listed(api.panelGet(PLAYERS + "/punishments/" + punishment.id() + "/linked-bans"), "linkedBans"))
+                .isEmpty();
+        }
+    }
 
-        var response = api.panelGet("/v1/panel/players/punishments/" + punishmentId + "/linked-bans");
+    private static TestPunishment punish() throws Exception {
+        return TestPunishment.create(api, UUID.fromString(testUuid), testTypeOrdinal);
+    }
+
+    private static JsonObject player() throws Exception {
+        var response = api.panelGet(PLAYERS + "/" + testUuid);
         JsonHelper.assertStatus(response, 200);
+        return JsonHelper.parseObject(response.body());
+    }
 
-        // Cleanup
-        api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(
-            "console", true,
-            "issuerName", "TestBot",
-            "reason", "cleanup"
-        ));
+    private static JsonObject punishment(String id) throws Exception {
+        var response = api.panelGet(PLAYERS + "/punishments/" + id);
+        JsonHelper.assertStatus(response, 200);
+        return JsonHelper.parseObject(response.body());
     }
 }
-

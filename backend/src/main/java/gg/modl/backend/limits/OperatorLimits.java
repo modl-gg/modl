@@ -38,7 +38,7 @@ public class OperatorLimits implements UploadLimits, IpHistoryPolicy, Notificati
         this.environment = environment;
         this.unitOfWork = unitOfWork;
         this.document = new CachedSettingsDocument<>(SettingsType.OPERATOR_LIMITS,
-            SettingsCodec.of(StoredOperatorLimits.class, () -> StoredOperatorLimits.EMPTY), documents, unitOfWork);
+            SettingsCodec.withoutDefaults(StoredOperatorLimits.class, () -> StoredOperatorLimits.EMPTY), documents, unitOfWork);
         this.auditor = auditor;
     }
 

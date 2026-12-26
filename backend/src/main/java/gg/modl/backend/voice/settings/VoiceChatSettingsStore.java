@@ -20,7 +20,7 @@ public class VoiceChatSettingsStore {
 
     public VoiceChatSettingsStore(SettingsDocumentService documents, UnitOfWork unitOfWork) {
         this.settings = new CachedSettingsDocument<>(SettingsType.VOICE_CHAT,
-            SettingsCodec.of(VoiceChatSettings.class, () -> VoiceChatSettings.DEFAULTS), documents, unitOfWork);
+            SettingsCodec.withDefaults(VoiceChatSettings.class, () -> VoiceChatSettings.DEFAULTS), documents, unitOfWork);
         this.unitOfWork = unitOfWork;
     }
 

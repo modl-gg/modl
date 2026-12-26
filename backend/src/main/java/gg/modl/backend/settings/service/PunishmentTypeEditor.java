@@ -3,17 +3,18 @@ package gg.modl.backend.settings.service;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.player.service.MuteRuleChangePublisher;
+import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.server.service.ServerTimestampService;
 import gg.modl.backend.settings.data.CustomPunishmentCategory;
-import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.DurationDetail;
 import gg.modl.backend.settings.data.PunishmentCategory;
 import gg.modl.backend.settings.data.PunishmentType;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Function;
+import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -33,6 +34,8 @@ public class PunishmentTypeEditor {
     private final UnitOfWork unitOfWork;
     private final AIModerationSettingsService aiModerationSettings;
     private final MuteRuleChangePublisher muteRuleChanges;
+    private final PermissionService permissionService;
+    private final PanelActionAuditor auditor;
 
     public void seedDefaultTypes(Server server) {
         unitOfWork.write(() -> {
@@ -40,24 +43,25 @@ public class PunishmentTypeEditor {
         });
     }
 
-    public List<PunishmentType> resetToDefaults(Server server) {
-        return replace(server, current -> DefaultPunishmentTypes.getAll()).after();
-    }
-
-    public PunishmentType createPunishmentType(Server server, PunishmentType newType) {
+    public PunishmentType createPunishmentType(Server server, @Nullable String actorEmail, PunishmentType newType) {
         String name = newType.getName();
         if (name == null || name.isBlank()) {
             throw new ValidationException("A punishment type name is required");
         }
         PunishmentType unnumbered = withEnforceableDurations(newType.toBuilder().id(null).ordinal(null).customizable(true)
             .category(customCategory(newType.getCategory())).build()).withVoiceScopeOnlyForMutes();
-        return replace(server, current -> {
-            PunishmentTypeNames.requireUnused(current, name, null);
-            return Stream.concat(current.stream(), Stream.of(unnumbered)).toList();
-        }).after().getLast();
+        return unitOfWork.write(() -> {
+            PunishmentTypeChange change = catalog.replace(current -> {
+                PunishmentTypeNames.requireUnused(current, name, null);
+                return Stream.concat(current.stream(), Stream.of(unnumbered)).toList();
+            });
+            settle(server, change);
+            auditor.recordStaffAction(server, actorEmail, "Created punishment type " + name);
+            return change.after().getLast();
+        });
     }
 
-    public PunishmentType updatePunishmentType(Server server, int ordinal, PunishmentType requested) {
+    public PunishmentType updatePunishmentType(Server server, @Nullable String actorEmail, int ordinal, PunishmentType requested) {
         if (ordinal == PunishmentCategory.MIN_CORE_ORDINAL || ordinal == PunishmentCategory.MAX_CORE_ORDINAL) {
             throw new ValidationException("Kick and Blacklist punishment types cannot be configured", NOT_CONFIGURABLE);
         }
@@ -67,26 +71,26 @@ public class PunishmentTypeEditor {
                 .toList());
             PunishmentType saved = change.current(ordinal).orElseThrow(PunishmentTypeEditor::notFound);
             settle(server, change);
+            if (change.written()) {
+                auditor.recordStaffAction(server, actorEmail, "Changed punishment type " + saved.getName());
+            }
             return saved;
         });
     }
 
-    public boolean deletePunishmentType(Server server, int ordinal) {
+    public boolean deletePunishmentType(Server server, @Nullable String actorEmail, int ordinal) {
         if (ordinal <= PunishmentCategory.MAX_CORE_ORDINAL) {
             throw new ValidationException("Cannot delete core administrative punishment types", CORE_NOT_DELETABLE);
         }
-        return replace(server, current -> current.stream()
-            .filter(type -> !Objects.equals(type.getOrdinal(), ordinal))
-            .toList())
-            .previous(ordinal)
-            .isPresent();
-    }
-
-    private PunishmentTypeChange replace(Server server, Function<List<PunishmentType>, List<PunishmentType>> change) {
         return unitOfWork.write(() -> {
-            PunishmentTypeChange replaced = catalog.replace(change);
-            settle(server, replaced);
-            return replaced;
+            PunishmentTypeChange change = catalog.replace(current -> current.stream()
+                .filter(type -> !Objects.equals(type.getOrdinal(), ordinal))
+                .toList());
+            settle(server, change);
+            Optional<PunishmentType> deleted = change.previous(ordinal);
+            deleted.ifPresent(type ->
+                auditor.recordStaffAction(server, actorEmail, "Deleted punishment type " + type.getName()));
+            return deleted.isPresent();
         });
     }
 
@@ -96,6 +100,9 @@ public class PunishmentTypeEditor {
             serverTimestampService.updatePunishmentTypesTimestamp(server);
             if (change.changesVoiceScope()) {
                 muteRuleChanges.afterCommit(server);
+            }
+            if (change.addsOrRemovesTypes()) {
+                unitOfWork.afterCommit(permissionService::evictPermissionCache);
             }
         }
     }
@@ -145,8 +152,9 @@ public class PunishmentTypeEditor {
     }
 
     private static PunishmentType withEnforceableDurations(PunishmentType type) {
-        if (!type.durationsInEffect().stream().allMatch(DurationDetail::hasEnforceableLength)) {
-            throw new ValidationException("A mute or ban needs a duration of at least 1", DURATION_INVALID);
+        if (!type.restrictsIdentity() && !type.hasLengthForEveryLevel(DurationDetail::hasEnforceableLength)) {
+            throw new ValidationException(
+                "A punishment type needs a mute or ban length of at least 1 for every severity and offense level", DURATION_INVALID);
         }
         return type;
     }

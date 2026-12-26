@@ -11,4 +11,8 @@ public record AiModelCatalog(List<AiModelInfo> models, boolean stale, @Nullable 
     public AiModelCatalog {
         models = List.copyOf(models);
     }
+
+    static AiModelCatalog failed(AiFailureKind failure) {
+        return new AiModelCatalog(List.of(), false, null, failure, false);
+    }
 }

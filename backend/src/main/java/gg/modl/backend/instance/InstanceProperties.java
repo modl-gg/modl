@@ -1,5 +1,6 @@
 package gg.modl.backend.instance;
 
+import gg.modl.backend.infrastructure.util.TextValues;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -18,11 +19,11 @@ public record InstanceProperties(
     public static final int MAX_API_KEY_LENGTH = 255;
 
     public InstanceProperties {
-        publicUrl = trimToNull(publicUrl);
-        adminEmail = trimToNull(adminEmail);
+        publicUrl = TextValues.trimmedOrNull(publicUrl);
+        adminEmail = TextValues.trimmedOrNull(adminEmail);
         serverName = ServerNames.normalize(serverName).orElse(null);
-        apiKey = trimToNull(apiKey);
-        internalApiKey = trimToNull(internalApiKey);
+        apiKey = TextValues.trimmedOrNull(apiKey);
+        internalApiKey = TextValues.trimmedOrNull(internalApiKey);
         trustProxyHeaders = Boolean.TRUE.equals(trustProxyHeaders);
     }
 
@@ -67,14 +68,5 @@ public record InstanceProperties(
 
     private static String redacted(@Nullable String secret) {
         return secret == null ? "none" : "redacted";
-    }
-
-    @Nullable
-    private static String trimToNull(@Nullable String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 }

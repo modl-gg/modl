@@ -28,13 +28,13 @@ public class PanelApiKeyController {
     @PostMapping("/generate")
     public ApiKeyGenerateResponse generateApiKey(HttpServletRequest request) {
         Server server = RequestUtil.getRequestServer(request);
-        String apiKey = apiKeySettingsService.generateApiKey(server);
+        String apiKey = apiKeySettingsService.generateApiKey(server, RequestUtil.requireSessionEmail(request));
         return PanelSettingsProtoMapper.toApiKeyGenerateResponse("API key generated successfully", apiKey);
     }
 
     @GetMapping("/reveal")
     public ResponseEntity<ApiKeyRevealResponse> revealApiKey(HttpServletRequest request) {
-        String apiKey = apiKeySettingsService.revealApiKey(RequestUtil.getRequestServer(request));
+        String apiKey = apiKeySettingsService.revealApiKey(RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request));
         if (apiKey == null) {
             throw new ResourceNotFoundException("No API key has been generated");
         }

@@ -4,6 +4,7 @@ import gg.modl.backend.staff.data.Invitation;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 public interface InvitationRepository {
     void insert(Invitation invitation);
@@ -11,8 +12,6 @@ public interface InvitationRepository {
     Optional<Invitation> findById(String id);
 
     List<Invitation> findActive(Instant now);
-
-    long countActive(Instant now);
 
     boolean existsActiveByEmail(String email, Instant now);
 
@@ -22,5 +21,6 @@ public interface InvitationRepository {
 
     boolean deleteById(String id);
 
-    boolean rotateToken(String id, String expectedTokenHash, String tokenHash, Instant newExpiresAt, Instant updatedAt);
+    boolean rotateToken(String id, String expectedTokenHash, String tokenHash, Instant newExpiresAt, Instant updatedAt,
+                        @Nullable String invitedById);
 }

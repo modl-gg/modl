@@ -5,11 +5,9 @@ import gg.modl.backend.infrastructure.util.PaginationHelper;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
 import gg.modl.backend.ticket.dto.response.PlayerTicketResponse;
 import gg.modl.backend.ticket.dto.response.TicketListItemResponse;
-import gg.modl.backend.ticket.repository.TicketCounts;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.repository.TicketSearchFilter;
 import gg.modl.backend.ticket.repository.TicketSearchPage;
@@ -17,7 +15,6 @@ import gg.modl.backend.ticket.repository.TicketSortOption;
 import gg.modl.backend.ticket.repository.TicketSummary;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -42,14 +39,16 @@ public class TicketSearchService {
         return new PaginatedTicketsResponse(
             ticketItems,
             new PaginatedTicketsResponse.PaginationInfo(
-                page,
+                searchPage.page(),
                 totalPages,
                 limit,
                 searchPage.total(),
-                page < totalPages,
-                page > 1
+                searchPage.page() < totalPages,
+                searchPage.page() > 1
             ),
-            new PaginatedTicketsResponse.FiltersInfo(search, status, types)
+            new PaginatedTicketsResponse.FiltersInfo(search, status, types),
+            searchPage.counts().open(),
+            searchPage.counts().closed()
         );
     }
 
@@ -93,14 +92,6 @@ public class TicketSearchService {
         );
     }
 
-    public Map<String, Long> getTicketCounts(Server server, @Nullable String search, @Nullable List<String> types,
-                                             @Nullable String author, @Nullable List<String> labels,
-                                             @Nullable List<String> assignees, @Nullable List<String> media,
-                                             boolean automodOnly) {
-        TicketCounts counts = ticketRepository.count(filter(search, null, types, author, labels, assignees, media, automodOnly));
-        return Map.of("open", counts.open(), "closed", counts.closed());
-    }
-
     public List<PlayerTicketResponse> getTicketsByPlayer(Server server, String playerUuid) {
         return ticketRepository.findByPlayer(UuidUtils.normalize(playerUuid))
             .stream()
@@ -108,13 +99,13 @@ public class TicketSearchService {
             .toList();
     }
 
-    private PlayerTicketResponse toPlayerTicketResponse(Ticket ticket) {
+    private PlayerTicketResponse toPlayerTicketResponse(TicketSummary ticket) {
         return new PlayerTicketResponse(
             ticket.getId(),
             ticket.getSubject(),
             ticket.getStatus().getId(),
             ticket.getType().getId(),
-            ticket.getCreated(),
+            ticket.getCreatedAt(),
             ticket.getCreatorName(),
             ticket.getCreatorUuid(),
             ticket.getReportedPlayer(),

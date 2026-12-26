@@ -3,11 +3,14 @@ package gg.modl.backend.ai.service;
 import gg.modl.backend.ai.analysis.AutomatedActionRule;
 import gg.modl.backend.ai.analysis.ModerationVerdict;
 import gg.modl.backend.ai.data.AIAnalysisResult;
+import gg.modl.backend.ai.decision.PunishedOffences;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
+import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.repository.PlayerPunishmentLock;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.service.PunishmentDurationCap;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
 import gg.modl.backend.server.data.Server;
@@ -21,11 +24,13 @@ import gg.modl.backend.ticket.repository.TicketHeaderPatch;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.service.ReportCloser;
 import gg.modl.backend.ticket.service.TicketMessages;
+import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -46,7 +51,9 @@ public class AiAnalysisWriter {
     private final PunishmentTypeService punishmentTypeService;
     private final PlayerRepository playerRepository;
     private final PlayerPunishmentLock playerPunishmentLock;
+    private final PunishedOffences punishedOffences;
     private final ReportCloser reportCloser;
+    private final TicketPanelInvalidation panelInvalidation;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -57,21 +64,40 @@ public class AiAnalysisWriter {
     public void record(Server server, String ticketId, ModerationVerdict verdict, @Nullable Instant replacing) {
         try {
             unitOfWork.write(() -> store(server, ticketId, verdict, replacing, true));
-        } catch (BaseApplicationException | IllegalStateException | IllegalArgumentException refused) {
-            log.info("The automated action for ticket {} was refused; keeping the AI suggestion for human review", ticketId);
-            unitOfWork.write(() -> store(server, ticketId, verdict, replacing, false));
+        } catch (BaseApplicationException refused) {
+            log.info("The automated action for ticket {} was refused ({}: {}); the AI suggestion is kept for human review", ticketId,
+                refused.getMachineCode(), refused.getMessage());
+            keepSuggestion(server, ticketId, verdict, replacing);
+        } catch (IllegalStateException | IllegalArgumentException failed) {
+            log.warn("The automated action for ticket {} failed; the AI suggestion is kept for human review", ticketId, failed);
+            keepSuggestion(server, ticketId, verdict, replacing);
         }
+    }
+
+    private void keepSuggestion(Server server, String ticketId, ModerationVerdict verdict, @Nullable Instant replacing) {
+        unitOfWork.write(() -> store(server, ticketId, verdict, replacing, false));
     }
 
     public boolean accepts(Server server, AIModerationSettings settings, AIAnalysisResult.SuggestedAction suggestion) {
         return eligibility.accepts(server, settings, suggestion.getPunishmentTypeId(), suggestion.getSeverity());
     }
 
-    public String applyAndClose(Server server, Ticket ticket, AIAnalysisResult analysis, AIAnalysisResult.SuggestedAction suggestion,
-                                UUID playerUuid, PunishmentIssuer issuer) {
+    public String applySuggestion(Server server, Ticket ticket, AIAnalysisResult analysis, AIAnalysisResult.SuggestedAction suggestion,
+                                  UUID playerUuid, PunishmentIssuer issuer, String actingEmail) {
+        lockPlayer(playerUuid);
+        return applyAndClose(server, ticket, analysis, suggestion, issuer,
+            request -> punishmentLifecycleService.createSuggestedPunishment(server, playerUuid, actingEmail, request));
+    }
+
+    private Optional<Player> lockPlayer(UUID playerUuid) {
+        Optional<Player> player = playerRepository.findByMinecraftUuid(playerUuid.toString());
+        player.ifPresent(found -> playerPunishmentLock.lock(found.getId()));
+        return player;
+    }
+
+    private String applyAndClose(Server server, Ticket ticket, AIAnalysisResult analysis, AIAnalysisResult.SuggestedAction suggestion,
+                                 PunishmentIssuer issuer, Function<CreatePunishmentRequest, String> issue) {
         String reason = analysis.getAnalysis();
-        playerRepository.findByMinecraftUuid(playerUuid.toString())
-            .ifPresent(player -> playerPunishmentLock.lock(player.getId()));
         Instant now = clock.instant();
         String ticketId = ticket.getId();
         ticketRepository.updateHeader(ticketId, ticket.getVersion(), TicketHeaderPatch.builder()
@@ -79,7 +105,7 @@ public class AiAnalysisWriter {
             .aiAnalysis(analysis)
             .build());
         reportCloser.closeForAction(server, ticketId, TicketMessages.systemReply(issuer.name(), CLOSING_REPLY, "Close", now));
-        String punishmentId = punishmentLifecycleService.createAiPunishment(server, playerUuid, new CreatePunishmentRequest(
+        String punishmentId = issue.apply(new CreatePunishmentRequest(
             issuer.name(), issuer.id(), issuer.kind(), suggestion.getPunishmentTypeId(), null, null, List.of(ticket.getId()),
             suggestion.getSeverity(), null, null, reason, null));
         recordPunishment(ticketId, analysis, punishmentId);
@@ -122,15 +148,22 @@ public class AiAnalysisWriter {
         Optional<AIAnalysisResult.SuggestedAction> automated = mayAct && target.isPresent()
             ? automatedAction(server, ticket, verdict)
             : Optional.empty();
-        if (automated.isPresent()) {
-            applyAndClose(server, ticket, analysis.appliedAutomaticallyBy(AI_MODERATOR), automated.get(), target.get(),
-                PunishmentIssuer.automated(AI_MODERATOR));
+        if (automated.isPresent() && !alreadyPunished(target.get(), ticket, verdict)) {
+            applyAndClose(server, ticket, analysis.appliedAutomaticallyBy(AI_MODERATOR), automated.get(),
+                PunishmentIssuer.automated(AI_MODERATOR), request -> punishmentLifecycleService.createAutomatedPunishment(server,
+                    target.get(), request, PunishmentDurationCap.NONE));
             return;
         }
         ticketRepository.updateHeader(ticket.getId(), ticket.getVersion(), TicketHeaderPatch.builder()
             .updatedAt(clock.instant())
             .aiAnalysis(analysis)
             .build());
+        panelInvalidation.afterCommit(server, ticketId);
+    }
+
+    private boolean alreadyPunished(UUID target, Ticket ticket, ModerationVerdict verdict) {
+        Instant offenceAt = verdict.newestSubjectQuoteAt().or(() -> Optional.ofNullable(ticket.getCreated())).orElseGet(clock::instant);
+        return lockPlayer(target).filter(player -> punishedOffences.covers(player.getId(), offenceAt)).isPresent();
     }
 
     private static boolean replaces(@Nullable AIAnalysisResult existing, @Nullable Instant replacing) {

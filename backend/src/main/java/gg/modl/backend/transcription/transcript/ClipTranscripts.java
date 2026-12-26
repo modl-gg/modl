@@ -6,11 +6,13 @@ import gg.modl.backend.transcription.job.TranscriptionJobRepository;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -26,16 +28,22 @@ public class ClipTranscripts {
         return unitOfWork.read(() -> new ClipTranscription(clipId, transcripts.findByClip(clipId), jobs.findByClip(clipId)));
     }
 
-    public Optional<VoiceTranscript> sharedTargetTranscript(String clipId) {
+    public List<VoiceTranscript> sharedTargetTranscripts(String clipId) {
         return unitOfWork.read(() -> {
-            Optional<Integer> target = clips.speakers(clipId).stream()
-                .filter(speaker -> speaker.role() == VoiceSpeakerRole.TARGET)
-                .map(VoiceClipSpeaker::trackIndex)
-                .findFirst();
-            return target.flatMap(index -> transcripts.findByClip(clipId).stream()
-                .filter(transcript -> transcript.trackIndex() == index)
-                .findFirst()
-                .map(transcript -> transcript.onTrack(0)));
+            Map<Integer, VoiceTranscript> byTrack = transcripts.findByClip(clipId).stream()
+                .collect(Collectors.toMap(VoiceTranscript::trackIndex, Function.identity()));
+            List<VoiceTranscript> shared = new ArrayList<>();
+            int sharedIndex = 0;
+            for (VoiceClipSpeaker speaker : clips.speakers(clipId)) {
+                if (speaker.role() == VoiceSpeakerRole.TARGET) {
+                    VoiceTranscript transcript = byTrack.get(speaker.trackIndex());
+                    if (transcript != null) {
+                        shared.add(transcript.onTrack(sharedIndex));
+                    }
+                    sharedIndex++;
+                }
+            }
+            return shared;
         });
     }
 

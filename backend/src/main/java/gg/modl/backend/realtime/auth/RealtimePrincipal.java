@@ -35,10 +35,6 @@ public record RealtimePrincipal(
             serverName, pluginVersion);
     }
 
-    public String serverId() {
-        return server.getId();
-    }
-
     public boolean isMinecraft() {
         return clientKind == RealtimeClientKind.MINECRAFT;
     }

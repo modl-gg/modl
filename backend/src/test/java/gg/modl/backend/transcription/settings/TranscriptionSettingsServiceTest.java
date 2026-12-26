@@ -10,12 +10,15 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.ai.capability.CapabilityEnvironmentReader;
 import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
+import gg.modl.backend.ai.capability.RecordedScope;
 import gg.modl.backend.ai.http.AiAddressPolicy;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
 import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.http.AiResolvedScope;
+import gg.modl.backend.ai.http.AiScopeResolver;
 import gg.modl.backend.ai.http.AiScopeResolvers;
 import gg.modl.backend.ai.model.AiConnectionState.Readiness;
+import gg.modl.backend.ai.model.AiConnections;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceTestKit;
@@ -29,8 +32,10 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.transcription.provider.TranscriptionConnection;
 import gg.modl.backend.transcription.provider.TranscriptionProviderCatalog;
+import java.net.InetAddress;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -137,7 +142,7 @@ class TranscriptionSettingsServiceTest {
             .withProperty("modl.transcription.provider", "speaches")
             .withProperty("modl.transcription.model", "tiny");
         run(target, environment, (kit, service) -> {
-            service.recordVerified(service.state().ready().orElseThrow(), Optional.of(AiResolvedScope.LOCAL));
+            service.recordVerified(service.state().ready().orElseThrow(), true, Optional.of(AiResolvedScope.LOCAL));
 
             assertThat(service.view().connections()).singleElement()
                 .satisfies(info -> assertThat(info.verifiedAt()).isNotNull());
@@ -158,6 +163,22 @@ class TranscriptionSettingsServiceTest {
             service.saveConnection(OWNER, "speaches", new TranscriptionConnectionInput(null, null, null, List.of("en"), false));
 
             verify(listener, times(1)).transcriptionConnectionChanged();
+        }
+    }
+
+    @SqlContractTest
+    void aListenerOfTheSaveAlreadySeesTheScopeOfTheNewAddress(DialectTarget target) {
+        when(actors.account(any(), any())).thenReturn(AuditActor.named("Admin"));
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory.resolve("instance"))) {
+            TranscriptionSettingsStore store = new TranscriptionSettingsStore(kit.documents(), kit.unitOfWork());
+            List<Optional<AiResolvedScope>> seen = new ArrayList<>();
+            TranscriptionSettingsService service = service(kit, new MockEnvironment(),
+                List.of(() -> seen.add(store.current().scope("speaches").map(RecordedScope::scope))),
+                AiScopeResolvers.resolving(new AiConnectScopes(), InetAddress.getLoopbackAddress()));
+
+            service.saveConnection(OWNER, "speaches", new TranscriptionConnectionInput(null, null, "tiny", List.of(), true));
+
+            assertThat(seen).containsExactly(Optional.of(AiResolvedScope.LOCAL));
         }
     }
 
@@ -232,14 +253,44 @@ class TranscriptionSettingsServiceTest {
             TranscriptionConnection tested = service.state().ready().orElseThrow();
             service.saveConnection(OWNER, "speaches", new TranscriptionConnectionInput(null, null, "small", List.of(), false));
 
-            service.recordVerified(tested, Optional.empty());
+            assertThat(service.recordVerified(tested, true, Optional.empty())).isFalse();
             assertThat(service.view().connections().getFirst().verifiedAt()).isNull();
 
-            service.recordVerified(service.state().ready().orElseThrow(), Optional.empty());
+            assertThat(service.recordVerified(service.state().ready().orElseThrow(), true, Optional.empty())).isTrue();
             assertThat(service.view().connections().getFirst().verifiedAt()).isNotNull();
 
             service.saveConnection(OWNER, "speaches", new TranscriptionConnectionInput(null, null, "tiny", List.of(), false));
             assertThat(service.view().connections().getFirst().verifiedAt()).isNull();
+        });
+    }
+
+    @SqlContractTest
+    void aConnectionThatIsNotActiveIsVerifiedWithoutBeingReportedAsTheOneInUse(DialectTarget target) {
+        run(target, new MockEnvironment(), (kit, service) -> {
+            service.saveConnection(OWNER, "speaches", new TranscriptionConnectionInput(null, null, "tiny", List.of(), true));
+            service.saveConnection(OWNER, "groq", new TranscriptionConnectionInput(null, "gsk-secret-value", "whisper", List.of(), false));
+            TranscriptionConnection inactive = service.draft(new TranscriptionDraft("groq", null, null, "whisper", List.of()), true);
+
+            assertThat(service.recordVerified(inactive, true, Optional.empty())).isFalse();
+            assertThat(service.view().connections()).filteredOn(info -> info.verifiedAt() != null).hasSize(1);
+        });
+    }
+
+    @SqlContractTest
+    void aTestWithoutSpeechScoresTurnsActionsFromVoiceOffUntilOneWithScores(DialectTarget target) {
+        run(target, new MockEnvironment(), (kit, service) -> {
+            service.saveConnection(OWNER, "speaches", new TranscriptionConnectionInput(null, null, "tiny", List.of(), true));
+            TranscriptionConnection active = service.state().ready().orElseThrow();
+            TranscriptionVoiceReportReadiness readiness = new TranscriptionVoiceReportReadiness(service, mock(AiConnections.class));
+            assertThat(readiness.voiceActionsSupported()).isTrue();
+
+            service.recordVerified(active, false, Optional.empty());
+            assertThat(readiness.voiceActionsSupported()).isFalse();
+            assertThat(new TranscriptionVoiceReportReadiness(service(kit, new MockEnvironment()), mock(AiConnections.class))
+                .voiceActionsSupported()).isFalse();
+
+            service.recordVerified(active, true, Optional.empty());
+            assertThat(readiness.voiceActionsSupported()).isTrue();
         });
     }
 
@@ -276,10 +327,15 @@ class TranscriptionSettingsServiceTest {
 
     private TranscriptionSettingsService service(InstanceTestKit kit, MockEnvironment environment,
                                                  List<TranscriptionSettingsListener> listeners) {
+        return service(kit, environment, listeners, AiScopeResolvers.offline(new AiConnectScopes()));
+    }
+
+    private TranscriptionSettingsService service(InstanceTestKit kit, MockEnvironment environment,
+                                                 List<TranscriptionSettingsListener> listeners, AiScopeResolver scopeResolver) {
         return new TranscriptionSettingsService(new TranscriptionSettingsStore(kit.documents(), kit.unitOfWork()),
             new TranscriptionProviderCatalog(), new AiBaseUrlPolicy(new AiAddressPolicy()), new CapabilityEnvironmentReader(environment),
             new CapabilitySettingsWrites(kit.unitOfWork(), auditor, kit.instanceContext()), actors, kit.instanceContext(),
-            AiScopeResolvers.offline(new AiConnectScopes()), listeners, Clock.systemUTC());
+            scopeResolver, listeners, Clock.systemUTC());
     }
 
     private static AcknowledgementInput training(String provider) {

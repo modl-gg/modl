@@ -1,12 +1,14 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.player.dto.request.CreateEvidenceRequest;
 import gg.modl.backend.player.dto.request.CreateNoteRequest;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
-import org.jspecify.annotations.Nullable;
 import java.util.Collection;
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 final class PunishmentCreationLimits {
     private static final String INVALID_ARGUMENT = "INVALID_ARGUMENT";
@@ -14,7 +16,9 @@ final class PunishmentCreationLimits {
     private PunishmentCreationLimits() {
     }
 
-    static void require(CreatePunishmentRequest request) {
+    static void require(CreatePunishmentRequest request, PunishmentTerms terms) {
+        requireData(request.data());
+        requireTerms(terms);
         requireCount("notes", request.notes(), RequestValidationLimits.PLAYER_PUNISHMENT_NOTES_MAX_ENTRIES);
         requireCount("evidence", request.evidence(), RequestValidationLimits.PLAYER_PUNISHMENT_EVIDENCE_MAX_ENTRIES);
         requireCount("attachedTicketIds", request.attachedTicketIds(), RequestValidationLimits.PLAYER_PUNISHMENT_TICKETS_MAX_ENTRIES);
@@ -37,6 +41,22 @@ final class PunishmentCreationLimits {
         }
     }
 
+    static void requireData(@Nullable Map<String, Object> data) {
+        if (data != null && data.size() > RequestValidationLimits.PLAYER_PUNISHMENT_DATA_MAX_ENTRIES) {
+            throw new ValidationException("data must contain no more than "
+                + RequestValidationLimits.PLAYER_PUNISHMENT_DATA_MAX_ENTRIES + " entries", INVALID_ARGUMENT);
+        }
+    }
+
+    private static void requireTerms(PunishmentTerms terms) {
+        if (TextLimits.exceeds(terms.reason(), RequestValidationLimits.PLAYER_PUNISHMENT_REASON_MAX_LENGTH)) {
+            throw new ValidationException("reason must be at most "
+                + RequestValidationLimits.PLAYER_PUNISHMENT_REASON_MAX_LENGTH + " characters", INVALID_ARGUMENT);
+        }
+        PunishmentDurationLimit.require(terms.duration());
+        PunishmentSeverities.requireAccepted(terms.severity());
+    }
+
     private static void requireCount(String field, @Nullable Collection<?> values, int max) {
         if (values != null && values.size() > max) {
             throw new ValidationException("A punishment can be created with at most " + max + " " + field, INVALID_ARGUMENT);
@@ -44,7 +64,7 @@ final class PunishmentCreationLimits {
     }
 
     private static void requireLength(String field, @Nullable String value, int max) {
-        if (value != null && value.codePointCount(0, value.length()) > max) {
+        if (TextLimits.exceeds(value, max)) {
             throw new ValidationException("The " + field + " must be at most " + max + " characters", INVALID_ARGUMENT);
         }
     }

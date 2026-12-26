@@ -11,6 +11,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import gg.modl.backend.database.DuplicateRowException;
 import gg.modl.backend.database.ReferenceViolationException;
 import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.staff.data.MinecraftAssignment;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
@@ -47,17 +48,9 @@ class StaffRepositoryContractTest {
                 .roleId("moderator")
                 .assignedMinecraftUuid(UUID)
                 .assignedMinecraftUsername("ModMc")
+                .minecraftLinkConfirmed(true)
                 .language("de")
                 .dateFormat("DD/MM/YYYY")
-                .ticketSubscriptionSettings(Staff.TicketSubscriptionSettings.builder()
-                    .enabled(false)
-                    .frequency("daily")
-                    .emailNotifications(Staff.NotificationSettings.builder()
-                        .enabled(true)
-                        .ticketReplies(true)
-                        .subscribedTypes(List.of("a.b$c", "état"))
-                        .build())
-                    .build())
                 .twoFactorTokenHash("token-hash")
                 .twoFactorTokenIp("127.0.0.1")
                 .twoFactorTokenCreatedAt(NOW.toEpochMilli())
@@ -87,7 +80,7 @@ class StaffRepositoryContractTest {
             assertThat(staff.findById(stored.getId())).get().satisfies(found -> {
                 assertThat(found.getLanguage()).isEqualTo("en");
                 assertThat(found.getDateFormat()).isEqualTo(Staff.DEFAULT_DATE_FORMAT);
-                assertThat(found.getTicketSubscriptionSettings()).isNull();
+                assertThat(found.isMinecraftLinkConfirmed()).isFalse();
                 assertThat(found.getTwoFactorTokenHash()).isNull();
                 assertThat(found.isTwoFactorPendingDelivery()).isFalse();
                 assertThat(found.getLastSeen()).isNull();
@@ -103,7 +96,7 @@ class StaffRepositoryContractTest {
 
             assertThat(staff.insert(member("a@example.com", "other"))).isEqualTo(StaffInsertOutcome.EMAIL_TAKEN);
             assertThat(staff.insert(member("b@example.com", "alice"))).isEqualTo(StaffInsertOutcome.USERNAME_TAKEN);
-            assertThat(staff.countAll()).isEqualTo(1);
+            assertThat(staff.findAll()).hasSize(1);
         }
     }
 
@@ -137,7 +130,7 @@ class StaffRepositoryContractTest {
             assertThat(staff.insert(sameId)).isEqualTo(StaffInsertOutcome.CONFLICT);
             assertThat(staff.insert(sameUuid)).isEqualTo(StaffInsertOutcome.CONFLICT);
             assertThat(staff.insert(sameToken)).isEqualTo(StaffInsertOutcome.CONFLICT);
-            assertThat(staff.countAll()).isEqualTo(1);
+            assertThat(staff.findAll()).hasSize(1);
         }
     }
 
@@ -166,7 +159,7 @@ class StaffRepositoryContractTest {
 
             assertThat(outcomes).containsOnly(StaffInsertOutcome.INSERTED, StaffInsertOutcome.EMAIL_TAKEN)
                 .containsOnlyOnce(StaffInsertOutcome.INSERTED);
-            assertThat(staff.countAll()).isEqualTo(1);
+            assertThat(staff.findAll()).hasSize(1);
         }
     }
 
@@ -214,7 +207,7 @@ class StaffRepositoryContractTest {
             assertThat(staff.existsByUsername("Zoë")).isFalse();
             assertThatThrownBy(() -> database.unitOfWork().write(() -> staff.updateProfile("two", "BOB", null, null, NOW)))
                 .isInstanceOf(DuplicateRowException.class);
-            assertThat(staff.countAll()).isEqualTo(2);
+            assertThat(staff.findAll()).hasSize(2);
         }
     }
 
@@ -245,7 +238,6 @@ class StaffRepositoryContractTest {
             assertThat(staff.findById("i".repeat(64))).isEmpty();
             assertThat(staff.findUsernamesByIds(List.of("i".repeat(64)))).isEmpty();
             staff.subscribe("wide@example.com", "t".repeat(65), NOW);
-            assertThat(staff.unsubscribe("wide@example.com", "t".repeat(65))).isFalse();
             assertThat(staff.markSubscriptionRead("wide@example.com", "t".repeat(65), NOW)).isFalse();
             assertThat(staff.findSubscriptions("wide@example.com")).isEmpty();
         }
@@ -289,7 +281,6 @@ class StaffRepositoryContractTest {
             Staff original = member("id", "a@example.com", "alice");
             original.setAssignedMinecraftUuid(UUID);
             original.setAssignedMinecraftUsername("AliceMc");
-            original.setTicketSubscriptionSettings(Staff.TicketSubscriptionSettings.builder().frequency("daily").build());
             original.setTwoFactorTokenHash("hash");
             original.setLastSeen(NOW.plusSeconds(3));
             staff.insert(original);
@@ -312,9 +303,11 @@ class StaffRepositoryContractTest {
             expected.setUpdatedAt(NOW.plusSeconds(3));
             assertThat(staff.findById("id")).contains(expected);
 
-            assertThat(staff.updateMinecraftAssignment("id", OTHER_UUID, "AliciaMc", NOW.plusSeconds(4))).isTrue();
+            assertThat(staff.updateMinecraftAssignment("id", new MinecraftAssignment(OTHER_UUID, "AliciaMc", true),
+                NOW.plusSeconds(4))).isTrue();
             expected.setAssignedMinecraftUuid(OTHER_UUID);
             expected.setAssignedMinecraftUsername("AliciaMc");
+            expected.setMinecraftLinkConfirmed(true);
             expected.setUpdatedAt(NOW.plusSeconds(4));
             assertThat(staff.findById("id")).contains(expected);
         }
@@ -358,8 +351,8 @@ class StaffRepositoryContractTest {
             assertThat(staff.updateRole("missing", "admin", NOW)).isFalse();
             assertThat(staff.updateProfile("missing", "name", null, null, NOW)).isFalse();
             assertThat(staff.updateEmail("missing", "a@example.com", NOW)).isFalse();
-            assertThat(staff.updateMinecraftAssignment("missing", UUID, "Mc", NOW)).isFalse();
-            assertThat(staff.countAll()).isZero();
+            assertThat(staff.updateMinecraftAssignment("missing", new MinecraftAssignment(UUID, "Mc", false), NOW)).isFalse();
+            assertThat(staff.findAll()).isEmpty();
         }
     }
 
@@ -373,7 +366,7 @@ class StaffRepositoryContractTest {
             Staff challenger = member("challenger", "b@example.com", "b");
             staff.insert(challenger);
 
-            assertThatThrownBy(() -> staff.updateMinecraftAssignment("challenger", UUID, "Mc", NOW))
+            assertThatThrownBy(() -> staff.updateMinecraftAssignment("challenger", new MinecraftAssignment(UUID, "Mc", false), NOW))
                 .isInstanceOf(DuplicateRowException.class);
             assertThat(staff.findByAssignedMinecraftUuid(UUID.toUpperCase(Locale.ROOT))).get().extracting(Staff::getId).isEqualTo("holder");
             assertThat(staff.findByAssignedMinecraftUuidExcludingId(UUID, "holder")).isEmpty();
@@ -394,7 +387,7 @@ class StaffRepositoryContractTest {
 
             assertThat(staff.insert(first)).isEqualTo(StaffInsertOutcome.INSERTED);
             assertThat(staff.insert(second)).isEqualTo(StaffInsertOutcome.INSERTED);
-            assertThat(staff.updateMinecraftAssignment("second", "", "", NOW)).isTrue();
+            assertThat(staff.updateMinecraftAssignment("second", new MinecraftAssignment("", "", false), NOW)).isTrue();
 
             assertThat(database.dsl().select(STAFF.ASSIGNED_MINECRAFT_UUID).from(STAFF).fetch(STAFF.ASSIGNED_MINECRAFT_UUID))
                 .containsExactly(null, null);
@@ -450,7 +443,7 @@ class StaffRepositoryContractTest {
             assertThat(staff.countByRoleId()).containsExactlyInAnyOrderEntriesOf(Map.of("helper", 2, "admin", 1));
             assertThat(staff.countByRoleId("helper")).isEqualTo(2);
             assertThat(staff.countByRoleId("ghost")).isZero();
-            assertThat(staff.countAll()).isEqualTo(4);
+            assertThat(staff.findAll()).hasSize(4);
         }
     }
 
@@ -577,13 +570,12 @@ class StaffRepositoryContractTest {
 
             assertThat(database.dsl().fetchCount(STAFF_TICKET_SUBSCRIPTIONS)).isZero();
             assertThat(staff.markSubscriptionRead("owner@example.com", "T-1", NOW)).isFalse();
-            assertThat(staff.unsubscribe("owner@example.com", "T-1")).isFalse();
             assertThat(staff.findSubscriptions("owner@example.com")).isEmpty();
         }
     }
 
     @SqlContractTest
-    void readingMarksOnlyThatSubscriptionAndUnsubscribingDeletesIt(DialectTarget target) {
+    void readingMarksOnlyThatSubscription(DialectTarget target) {
         try (SqlTestDatabase database = start(target)) {
             StaffRepository staff = StaffPorts.on(database).staff();
             staff.insert(member("a", "a@example.com", "a"));
@@ -599,12 +591,7 @@ class StaffRepositoryContractTest {
             assertThat(staff.findSubscriptions("a@example.com")).containsExactly(
                 new TicketSubscription("T-1", NOW, NOW.plusSeconds(5)),
                 new TicketSubscription("T-2", NOW, null));
-            assertThat(staff.unsubscribe("a@example.com", "T-1")).isTrue();
-            assertThat(staff.unsubscribe("a@example.com", "T-1")).isFalse();
-            assertThat(staff.markSubscriptionRead("a@example.com", "T-1", NOW)).isFalse();
-            assertThat(staff.findSubscriptions("a@example.com")).extracting(TicketSubscription::ticketId).containsExactly("T-2");
             assertThat(staff.findSubscriptions("b@example.com")).containsExactly(new TicketSubscription("T-1", NOW, null));
-            assertThat(database.dsl().fetchCount(STAFF_TICKET_SUBSCRIPTIONS)).isEqualTo(2);
         }
     }
 

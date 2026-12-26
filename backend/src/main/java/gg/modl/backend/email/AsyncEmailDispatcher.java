@@ -6,6 +6,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.mail.MailException;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -26,16 +27,18 @@ public class AsyncEmailDispatcher {
         try {
             emailExecutor.execute(() -> send(message));
         } catch (RejectedExecutionException rejected) {
-            log.warn("The email queue is full, so the email to {} goes to the console instead",
-                EmailAddressUtil.mask(message.to()));
-            consoleEmailSender.send(message);
+            boolean onTheConsole = consoleEmailSender.send(message);
+            log.warn("Could not email {}: the email queue is full. {}",
+                EmailAddressUtil.mask(message.to()), ConsoleEmailSender.outcome(onTheConsole));
         }
     }
 
     private void send(EmailMessage message) {
         try {
             emailSender.send(message);
-        } catch (MessagingException | UnsupportedEncodingException | RuntimeException e) {
+        } catch (MessagingException | MailException e) {
+            log.error("Failed to send email to {}: {}", EmailAddressUtil.mask(message.to()), MailFailures.detailFor(e, message));
+        } catch (UnsupportedEncodingException | RuntimeException e) {
             log.error("Failed to send email to {}", EmailAddressUtil.mask(message.to()), e);
         }
     }

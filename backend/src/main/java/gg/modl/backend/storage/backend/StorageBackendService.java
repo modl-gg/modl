@@ -5,6 +5,7 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.PanelLocations;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.maintenance.MaintenanceConflicts;
@@ -54,6 +55,7 @@ public class StorageBackendService implements StorageOrigins {
     static final String REMOVING_OLD_COPIES_CODE = "STORAGE_REMOVING_OLD_COPIES";
     static final String DATABASE_MOVING_CODE = MaintenanceConflicts.STORAGE_DATABASE_MOVING;
     private static final int KEPT_TRANSFERS = 10;
+    static final String INTERRUPTED_TRANSFER = "The copy stopped before its progress could be saved";
     private static final String MANAGED_MESSAGE =
         "Storage is set by MODL_STORAGE and the MODL_S3_* variables and cannot be changed from the panel";
 
@@ -70,6 +72,7 @@ public class StorageBackendService implements StorageOrigins {
     private final UnitOfWork unitOfWork;
     private final PanelActionAuditor auditor;
     private final OperatorNotice notice;
+    private final ScheduledDatabaseJobs databaseJobs;
     private final Clock clock;
     private final TransferWakeup wakeup = new TransferWakeup();
     private final ExecutorService worker = Executors.newSingleThreadExecutor(StorageBackendService::workerThread);
@@ -81,7 +84,8 @@ public class StorageBackendService implements StorageOrigins {
                                  SwitchableObjectStorage storage, StorageTransferRepository transfers,
                                  StorageReservationRepository reservations, S3ConnectionTester tester,
                                  StorageOwnerMarker ownerMarker, OldCopyRemoval oldCopyRemoval, MaintenanceOperations maintenance,
-                                 UnitOfWork unitOfWork, PanelActionAuditor auditor, OperatorNotice notice, Clock clock) {
+                                 UnitOfWork unitOfWork, PanelActionAuditor auditor, OperatorNotice notice,
+                                 ScheduledDatabaseJobs databaseJobs, Clock clock) {
         this.environment = environment;
         this.settings = settings;
         this.backends = backends;
@@ -95,18 +99,27 @@ public class StorageBackendService implements StorageOrigins {
         this.unitOfWork = unitOfWork;
         this.auditor = auditor;
         this.notice = notice;
+        this.databaseJobs = databaseJobs;
         this.clock = clock;
     }
 
-    public StorageBackendView view() {
+    public synchronized StorageBackendView view() {
         StorageBackendSettings stored = settings.current();
         if (isManaged()) {
             return new StorageBackendView(environment.configuredType().orElseThrow(), true, environment.s3(), Optional.empty(),
-                transfers.latest(), stored.oldCopies().stream().map(StorageBackendAddress::kind).toList(), false);
+                Optional.empty(), stored.oldCopies().stream().map(StorageBackendAddress::kind).toList(), false);
         }
         StorageType writesTo = stored.migrationTarget().orElse(stored.active());
-        return new StorageBackendView(writesTo, false, stored.s3(), stored.migrationTarget(), transfers.latest(),
+        return new StorageBackendView(writesTo, false, stored.s3(), stored.migrationTarget(), latestTransfer(),
             stored.oldCopies().stream().map(StorageBackendAddress::kind).toList(), oldCopyRemoval.isRemovingOldCopies());
+    }
+
+    private Optional<StorageTransfer> latestTransfer() {
+        boolean copyStopped = storage.route() instanceof StorageRoute.Migrating && !jobAlive();
+        return transfers.latest().map(latest -> copyStopped && latest.isRunning()
+            ? latest.progressed(latest.counts(), INTERRUPTED_TRANSFER, latest.updatedAt())
+                .finished(StorageTransferState.FAILED, latest.updatedAt())
+            : latest);
     }
 
     public boolean isManaged() {
@@ -144,14 +157,17 @@ public class StorageBackendService implements StorageOrigins {
             if (!current.equals(before)) {
                 throw changedMeanwhile();
             }
+            if (oldCopyRemoval.isRemovingOldCopies()) {
+                throw removingOldCopies();
+            }
             StorageBackendSettings saved = unitOfWork.write(() -> {
                 StorageBackendSettings written = settings.update(stored -> stored.withS3(connection));
                 auditor.recordStaffAction(server, actorEmail, "Saved the S3 storage connection (bucket " + connection.bucket() + ")");
                 return written;
             });
-            if (current.usesS3()) {
-                storage.use(StorageRoutes.initial(environment, saved, backends));
-            }
+            storage.use(saved.usesS3()
+                ? StorageRoutes.initial(environment, saved, backends)
+                : storage.route().withRetiredCopies(StorageRoutes.oldCopies(saved, backends)));
             storage.recognizeFormerUrls(StorageRoutes.formerUrlParsers(saved));
             backends.retireUnused(storage.route());
         }
@@ -211,7 +227,7 @@ public class StorageBackendService implements StorageOrigins {
 
     private void requireMovable(StorageBackendSettings before) {
         if (oldCopyRemoval.isRemovingOldCopies()) {
-            throw new ConflictException("Wait until the old copies are removed", REMOVING_OLD_COPIES_CODE);
+            throw removingOldCopies();
         }
         boolean movingBack = before.migrationTarget().isPresent();
         if (!movingBack && !before.hasRoomForAnotherOldCopy()) {
@@ -245,12 +261,11 @@ public class StorageBackendService implements StorageOrigins {
 
     public StorageBackendView removeOldCopies(Server server, String actorEmail) {
         requireUnmanaged();
-        maintenance.startDurable(MaintenanceKind.STORAGE_MOVE, this::startOldCopyRemoval);
-        auditor.recordStaffAction(server, actorEmail, "Started removing the old copies of the uploaded files");
+        maintenance.startDurable(MaintenanceKind.STORAGE_MOVE, () -> startOldCopyRemoval(server, actorEmail));
         return view();
     }
 
-    private synchronized StorageBackendSettings startOldCopyRemoval() {
+    private synchronized StorageBackendSettings startOldCopyRemoval(Server server, String actorEmail) {
         StorageBackendSettings current = settings.current();
         if (current.migrationTarget().isPresent()) {
             throw new ConflictException("Wait until the running file copy finishes", TRANSFER_RUNNING_CODE);
@@ -261,12 +276,24 @@ public class StorageBackendService implements StorageOrigins {
         if (!oldCopyRemoval.start()) {
             throw new ConflictException("The old copies are already being removed", REMOVING_OLD_COPIES_CODE);
         }
-        worker.execute(() -> removeEach(current));
+        try {
+            unitOfWork.write(() -> {
+                auditor.recordStaffAction(server, actorEmail, "Started removing the old copies of the uploaded files");
+                unitOfWork.afterCommit(() -> worker.execute(() -> removeEach(current)));
+            });
+        } catch (RuntimeException e) {
+            oldCopyRemoval.finish();
+            throw e;
+        }
         return current;
     }
 
     @EventListener(InstanceCommittedEvent.class)
     public void resumeAfterStart() {
+        databaseJobs.run("Resuming the uploaded files", this::resume);
+    }
+
+    private void resume() {
         StorageRoute route = storage.route();
         if (route instanceof StorageRoute.Stable stable && !stable.fallbacks().isEmpty()) {
             worker.execute(() -> keepOnlyFallbacksWithFiles(stable));
@@ -375,7 +402,7 @@ public class StorageBackendService implements StorageOrigins {
                 if (stopping) {
                     return;
                 }
-                OldCopyRemoval.Outcome outcome = oldCopyRemoval.remove(backends.backend(address));
+                OldCopyRemoval.Outcome outcome = oldCopyRemoval.remove(address.kind(), backends.backend(address), storage.route());
                 if (outcome.complete()) {
                     forgetOldCopy(address);
                     notice.publish("Removed the old copies in {} storage ({} file(s)).", describe(address.kind()), outcome.removed());
@@ -447,6 +474,10 @@ public class StorageBackendService implements StorageOrigins {
         if (isManaged()) {
             throw new ConflictException(MANAGED_MESSAGE, MANAGED_CODE);
         }
+    }
+
+    private static ConflictException removingOldCopies() {
+        return new ConflictException("Wait until the old copies are removed", REMOVING_OLD_COPIES_CODE);
     }
 
     private static ConflictException changedMeanwhile() {

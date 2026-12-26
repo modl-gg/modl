@@ -9,9 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class TestDataProvider {
-    private static final String DEFAULT_UUID = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
-    private static final String DEFAULT_USERNAME = "Notch";
-    private static final int DEFAULT_TYPE_ORDINAL = 14;
     private static final String DEFAULT_CATEGORY = "BAN";
     private static final int MAX_PLAYERS = 20;
     private static final String PUNISHMENT_TYPES_SETTINGS = "punishmentTypes";
@@ -49,32 +46,14 @@ public final class TestDataProvider {
         if (initialized) {
             return;
         }
-        loadDefaults();
-        if (TestDatabase.isAvailable()) {
-            loadFromDatabase(TestDatabase.getInstance());
-        }
+        load(TestDatabase.getInstance());
         initialized = true;
     }
 
-    private static void loadDefaults() {
-        PlayerInfo player = new PlayerInfo(DEFAULT_UUID, DEFAULT_USERNAME);
-        players = List.of(player);
-        playerWithPunishments = player;
-        punishmentTypes = List.of(new PunishmentTypeInfo(DEFAULT_TYPE_ORDINAL, "Default", DEFAULT_CATEGORY));
-    }
-
-    private static void loadFromDatabase(TestDatabase database) {
-        List<PlayerInfo> storedPlayers = database.players(MAX_PLAYERS).stream().map(TestDataProvider::toPlayerInfo).toList();
-        if (!storedPlayers.isEmpty()) {
-            players = storedPlayers;
-        }
-        playerWithPunishments = database.anyPunishedPlayer().map(TestDataProvider::toPlayerInfo).orElse(players.getFirst());
-        List<PunishmentTypeInfo> storedTypes = database.settingsJson(PUNISHMENT_TYPES_SETTINGS)
-            .map(TestDataProvider::toPunishmentTypes)
-            .orElse(List.of());
-        if (!storedTypes.isEmpty()) {
-            punishmentTypes = storedTypes;
-        }
+    private static void load(TestDatabase database) {
+        players = database.players(MAX_PLAYERS).stream().map(TestDataProvider::toPlayerInfo).toList();
+        playerWithPunishments = database.anyPunishedPlayer().map(TestDataProvider::toPlayerInfo).orElseThrow();
+        punishmentTypes = database.settingsJson(PUNISHMENT_TYPES_SETTINGS).map(TestDataProvider::toPunishmentTypes).orElseThrow();
     }
 
     private static PlayerInfo toPlayerInfo(PlayersRecord player) {

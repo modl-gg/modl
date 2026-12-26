@@ -6,17 +6,21 @@ import gg.modl.backend.database.TextLimits;
 import java.util.function.Predicate;
 import org.jooq.TableField;
 
-final class KnowledgebaseSlugs {
+public final class KnowledgebaseSlugs {
     private static final Slugify SLUGIFY = Slugify.builder().build();
 
     private KnowledgebaseSlugs() {
     }
 
-    static String unused(String text, String fallback, TableField<?, String> column, Predicate<String> taken) {
+    public static String base(String text, String fallback, TableField<?, String> column) {
         String slugified = SLUGIFY.slugify(text);
-        String base = slugified.isBlank() ? fallback : slugified;
+        return fitted(slugified.isBlank() ? fallback : slugified, "", TextLimits.limit(column));
+    }
+
+    static String unused(String text, String fallback, TableField<?, String> column, Predicate<String> taken) {
+        String base = base(text, fallback, column);
         int limit = TextLimits.limit(column);
-        String slug = fitted(base, "", limit);
+        String slug = base;
         for (int suffix = 1; taken.test(slug); suffix++) {
             slug = fitted(base, "-" + suffix, limit);
         }

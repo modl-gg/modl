@@ -23,7 +23,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class NegotiatingAiCompleter implements AiCompleter {
-    static final int MAX_SENDS = 7;
     static final int MAX_RETRIES = 2;
     private static final List<Duration> RETRY_DELAYS = List.of(Duration.ofSeconds(2), Duration.ofSeconds(5));
     private static final double JITTER = 0.2;
@@ -55,13 +54,13 @@ public class NegotiatingAiCompleter implements AiCompleter {
         AiProtocolClient client = clients.forProtocol(connection.provider().protocol());
         AiRequestShape shape = start;
         Negotiation negotiation = new Negotiation();
-        for (int sends = 1; ; sends++) {
+        while (true) {
             Optional<AiFailureKind> refused = gate.admit();
             if (refused.isPresent()) {
                 return new AiOutcome.Failed(AiCallFailure.of(refused.get()), shape);
             }
             AiOutcome outcome = client.complete(connection, request, shape, deadline);
-            if (!(outcome instanceof AiOutcome.Failed failed) || sends == MAX_SENDS) {
+            if (!(outcome instanceof AiOutcome.Failed failed)) {
                 return outcome;
             }
             AiCallFailure failure = failed.failure();

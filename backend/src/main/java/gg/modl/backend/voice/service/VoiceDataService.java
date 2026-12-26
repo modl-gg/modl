@@ -69,13 +69,15 @@ public class VoiceDataService {
 
     public void writeArchive(String playerUuid, OutputStream out) {
         List<IndexedClip> index = new ArrayList<>();
-        try (ZipOutputStream zip = new ZipOutputStream(out)) {
+        try {
+            ZipOutputStream zip = new ZipOutputStream(out);
             forEachInvolvedPage(playerUuid, page -> writePage(zip, playerUuid, page, index));
             LiveVoiceRecords.Exported live = liveRecords.export(playerUuid);
             if (!live.isEmpty()) {
                 writeJson(zip, LIVE_FILE, live);
             }
             writeJson(zip, INDEX_FILE, new ExportIndex(playerUuid, index));
+            zip.close();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -96,8 +98,7 @@ public class VoiceDataService {
                 + tally.failed + " failed, " + live.voiceLogs() + " voice log lines and " + live.watchEntries()
                 + " watch entries deleted): " + reason);
         }
-        return new VoiceDataPurge(tally.deleted, tally.rewritten, tally.preserved, tally.failed, live.voiceLogs(),
-            live.watchEntries());
+        return new VoiceDataPurge(tally.deleted, tally.rewritten, tally.preserved, tally.failed);
     }
 
     private void forEachInvolvedPage(String playerUuid, Consumer<List<VoiceClip>> handler) {
@@ -119,13 +120,19 @@ public class VoiceDataService {
             } else if (clip.targetUuid().equals(uuid)) {
                 deleted.add(clip.id());
             } else if (!speaks(speakers.getOrDefault(clip.id(), List.of()), uuid)) {
-                tally.count(unitOfWork.write(() -> clips.forgetRequester(clip.id(), uuid)));
+                tally.count(unitOfWork.write(() -> forgetRequester(clip.id(), uuid)));
             } else {
-                tally.count(rewriter.rewrite(server, clip, archive -> VoiceArchives.without(archive, uuid), Marks.forgetting(uuid))
-                    == Outcome.REWRITTEN);
+                tally.count(rewriter.rewrite(server, clip, archive -> VoiceArchives.without(archive, uuid), Marks.forgetting(uuid)));
             }
         }
         deleteUnlessPreserved(server, deleted, tally);
+    }
+
+    private Outcome forgetRequester(String clipId, String uuid) {
+        if (clips.lockById(clipId).filter(VoiceClip::preserved).isPresent()) {
+            return Outcome.PRESERVED;
+        }
+        return clips.forgetRequester(clipId, uuid) ? Outcome.REWRITTEN : Outcome.FAILED;
     }
 
     private void deleteUnlessPreserved(Server server, List<String> clipIds, PurgeTally tally) {
@@ -232,11 +239,11 @@ public class VoiceDataService {
         private int preserved;
         private int failed;
 
-        private void count(boolean changed) {
-            if (changed) {
-                rewritten++;
-            } else {
-                failed++;
+        private void count(Outcome outcome) {
+            switch (outcome) {
+                case REWRITTEN -> rewritten++;
+                case PRESERVED -> preserved++;
+                case UNCHANGED, FAILED -> failed++;
             }
         }
     }
@@ -265,7 +272,6 @@ public class VoiceDataService {
     public record VoiceDataExport(String playerUuid, String token, Instant expiresAt) {
     }
 
-    public record VoiceDataPurge(int deletedClips, int rewrittenClips, int preservedClips, int failedClips, int deletedVoiceLogs,
-                                 int deletedWatchEntries) {
+    public record VoiceDataPurge(int deletedClips, int rewrittenClips, int preservedClips, int failedClips) {
     }
 }

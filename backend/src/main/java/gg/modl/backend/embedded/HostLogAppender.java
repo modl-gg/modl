@@ -42,11 +42,15 @@ final class HostLogAppender extends AppenderBase<ILoggingEvent> {
 
     @Override
     public void stop() {
+        if (!isStarted()) {
+            return;
+        }
         super.stop();
         ScheduledExecutorService scheduler = summaryScheduler;
         if (scheduler != null) {
             scheduler.shutdownNow();
         }
+        reportProblems();
     }
 
     @Override

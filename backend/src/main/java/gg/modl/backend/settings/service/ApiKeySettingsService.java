@@ -1,11 +1,13 @@
 package gg.modl.backend.settings.service;
 
+import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.InstanceService;
 import gg.modl.backend.instance.PanelLocations;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -22,17 +24,23 @@ public class ApiKeySettingsService {
     private final InstanceProperties instanceProperties;
     private final InstanceService instanceService;
     private final OperatorNotice operatorNotice;
+    private final UnitOfWork unitOfWork;
+    private final PanelActionAuditor auditor;
 
     public ApiKeySettingsService(
         IdGenerator idGenerator,
         InstanceProperties instanceProperties,
         InstanceService instanceService,
-        OperatorNotice operatorNotice
+        OperatorNotice operatorNotice,
+        UnitOfWork unitOfWork,
+        PanelActionAuditor auditor
     ) {
         this.idGenerator = idGenerator;
         this.instanceProperties = instanceProperties;
         this.instanceService = instanceService;
         this.operatorNotice = operatorNotice;
+        this.unitOfWork = unitOfWork;
+        this.auditor = auditor;
     }
 
     public void ensureInstanceKey(Server server) {
@@ -48,12 +56,15 @@ public class ApiKeySettingsService {
         return instanceProperties.configuredApiKey().isPresent();
     }
 
-    public String generateApiKey(Server server) {
+    public String generateApiKey(Server server, String actorEmail) {
         if (isManagedByConfig()) {
             throw new ConflictException(MANAGED_BY_CONFIG_MESSAGE, MANAGED_CODE);
         }
         String apiKey = generateSecureApiKey();
-        instanceService.changeApiKey(apiKey);
+        unitOfWork.write(() -> {
+            instanceService.changeApiKey(apiKey);
+            auditor.recordStaffAction(server, actorEmail, "Replaced the instance API key");
+        });
         return apiKey;
     }
 
@@ -62,8 +73,12 @@ public class ApiKeySettingsService {
     }
 
     @Nullable
-    public String revealApiKey(Server server) {
-        return isPresent(server.getApiKey()) ? server.getApiKey() : null;
+    public String revealApiKey(Server server, String actorEmail) {
+        if (!isPresent(server.getApiKey())) {
+            return null;
+        }
+        auditor.recordStaffAction(server, actorEmail, "Viewed the instance API key");
+        return server.getApiKey();
     }
 
     private void generateAndAnnounce() {

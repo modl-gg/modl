@@ -6,8 +6,8 @@ import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.ticket.repository.TicketMediaRepository;
-import gg.modl.backend.ticket.repository.TicketMediaRepository.OpenReport;
+import gg.modl.backend.ticket.repository.OpenReport;
+import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.service.ReportTicketCreated;
 import gg.modl.backend.ticket.service.TicketMediaAttached;
 import gg.modl.backend.ticket.service.TicketMediaDetached;
@@ -17,7 +17,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -28,16 +27,16 @@ import org.springframework.stereotype.Component;
 public class ReportAnalysisScheduler {
     static final Duration SWEEP_WINDOW = Duration.ofHours(1);
     static final int SWEEP_PAGE = 100;
-    static final int SWEEP_MAX_PAGES = 10;
+    static final int MAX_RETRIES_PER_SWEEP = 8;
 
     private final AITicketAnalysisService analysis;
     private final ReportFollowUp followUp;
     private final InstanceContext instanceContext;
-    private final TicketMediaRepository ticketMedia;
+    private final TicketRepository tickets;
+    private final ReportAnalysisAttempts attempts;
     private final ScheduledDatabaseJobs scheduled;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
-    private final AtomicReference<OpenReport> swept = new AtomicReference<>();
 
     @EventListener
     public void reportCreated(ReportTicketCreated created) {
@@ -69,27 +68,36 @@ public class ReportAnalysisScheduler {
     }
 
     @Scheduled(fixedDelayString = "PT1M", initialDelayString = "PT2M")
-    public void sweepVoiceDeadlines() {
-        scheduled.run("voice report analysis deadlines", this::sweep);
+    public void sweepUnanalysedReports() {
+        scheduled.run("open reports without an analysis", this::sweep);
     }
 
     void sweep() {
-        Instant due = clock.instant().minus(AnalysisRound.VOICE_WAIT);
-        OpenReport floor = OpenReport.startingAt(due.minus(SWEEP_WINDOW));
-        OpenReport previous = swept.get();
-        OpenReport cursor = previous == null || previous.compareTo(floor) < 0 ? floor : previous;
         Server server = instanceContext.instance();
-        for (int page = 0; page < SWEEP_MAX_PAGES; page++) {
-            OpenReport after = cursor;
-            List<OpenReport> waiting = unitOfWork.read(() -> ticketMedia.findOpenChatReportsWithoutAnalysis(MediaKind.VOICE, after, due,
-                SWEEP_PAGE));
-            waiting.forEach(report -> analysis.analyzeTicketAsync(server, report.id()));
-            if (waiting.size() < SWEEP_PAGE) {
-                swept.set(OpenReport.startingAt(due));
-                return;
-            }
-            cursor = waiting.getLast();
+        if (!analysis.acceptsWork(server)) {
+            return;
         }
-        swept.set(cursor);
+        Instant due = clock.instant().minus(AnalysisRound.VOICE_WAIT);
+        OpenReport after = OpenReport.startingAt(due.minus(SWEEP_WINDOW));
+        int retried = 0;
+        List<OpenReport> page;
+        do {
+            page = openReports(after, due);
+            for (OpenReport report : page) {
+                if (!attempts.mayTry(report.id())) {
+                    continue;
+                }
+                analysis.retryAsync(server, report.id());
+                retried++;
+                if (retried == MAX_RETRIES_PER_SWEEP) {
+                    return;
+                }
+            }
+            after = page.isEmpty() ? after : page.getLast();
+        } while (page.size() == SWEEP_PAGE);
+    }
+
+    private List<OpenReport> openReports(OpenReport after, Instant due) {
+        return unitOfWork.read(() -> tickets.findOpenReportsWithoutAnalysis(after, due, SWEEP_PAGE));
     }
 }

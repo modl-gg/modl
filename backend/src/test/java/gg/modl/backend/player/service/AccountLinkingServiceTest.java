@@ -68,25 +68,25 @@ class AccountLinkingServiceTest {
     }
 
     @Test
-    void findAndLinkAccountsLinksTheCandidatesAndCountsThem() {
+    void findAndLinkAccountsLinksTheCandidates() {
         sharedAccountLimit(10);
         Player player = Player.builder().id("player-1").minecraftUuid(playerUuid).build();
         List<LinkCandidate> candidates = List.of(LinkCandidate.unverified("player-2"));
         when(playerRepository.findByMinecraftUuid(playerUuid.toString())).thenReturn(Optional.of(player));
-        when(playerRepository.addressShares("player-1")).thenReturn(List.of(new AddressShare(HOME, 2, VpnStatus.UNKNOWN)));
+        when(playerRepository.addressShares("player-1", 10)).thenReturn(List.of(new AddressShare(HOME, false, VpnStatus.UNKNOWN)));
         when(playerRepository.findLinkCandidates("player-1", List.of(HOME), 1000)).thenReturn(candidates);
         when(playerRepository.link("player-1", candidates, NOW)).thenReturn(1);
 
         AccountLinkingService.LinkingResult result = accountLinkingService.findAndLinkAccounts(server, playerUuid);
 
         assertTrue(result.success());
-        assertEquals(1, result.linkedAccountsFound());
+        verify(playerRepository).link("player-1", candidates, NOW);
     }
 
     @Test
     void steadyStateOpensNoWrite() {
         sharedAccountLimit(10);
-        when(playerRepository.addressShares("player-1")).thenReturn(List.of(new AddressShare(HOME, 2, VpnStatus.NO)));
+        when(playerRepository.addressShares("player-1", 10)).thenReturn(List.of(new AddressShare(HOME, false, VpnStatus.NO)));
         when(playerRepository.findLinkCandidates("player-1", List.of(HOME), 1000)).thenReturn(List.of());
 
         assertEquals(0, accountLinkingService.linkNewMatches("player-1", NOW));
@@ -97,15 +97,15 @@ class AccountLinkingServiceTest {
     @Test
     void privateLoopbackLinkLocalAndCarrierGradeNatAddressesNeverLink() {
         sharedAccountLimit(10);
-        when(playerRepository.addressShares("player-1")).thenReturn(List.of(
-            new AddressShare("127.0.0.1", 2, VpnStatus.UNKNOWN),
-            new AddressShare("10.0.0.4", 2, VpnStatus.UNKNOWN),
-            new AddressShare("172.17.0.2", 2, VpnStatus.UNKNOWN),
-            new AddressShare("192.168.1.20", 2, VpnStatus.UNKNOWN),
-            new AddressShare("169.254.3.3", 2, VpnStatus.UNKNOWN),
-            new AddressShare("100.64.0.9", 2, VpnStatus.UNKNOWN),
-            new AddressShare("fd00::1", 2, VpnStatus.UNKNOWN),
-            new AddressShare("::1", 2, VpnStatus.UNKNOWN)));
+        when(playerRepository.addressShares("player-1", 10)).thenReturn(List.of(
+            new AddressShare("127.0.0.1", false, VpnStatus.UNKNOWN),
+            new AddressShare("10.0.0.4", false, VpnStatus.UNKNOWN),
+            new AddressShare("172.17.0.2", false, VpnStatus.UNKNOWN),
+            new AddressShare("192.168.1.20", false, VpnStatus.UNKNOWN),
+            new AddressShare("169.254.3.3", false, VpnStatus.UNKNOWN),
+            new AddressShare("100.64.0.9", false, VpnStatus.UNKNOWN),
+            new AddressShare("fd00::1", false, VpnStatus.UNKNOWN),
+            new AddressShare("::1", false, VpnStatus.UNKNOWN)));
 
         assertEquals(0, accountLinkingService.linkNewMatches("player-1", NOW));
 
@@ -116,7 +116,7 @@ class AccountLinkingServiceTest {
     @Test
     void aVpnAddressNeverLinks() {
         sharedAccountLimit(10);
-        when(playerRepository.addressShares("player-1")).thenReturn(List.of(new AddressShare(HOME, 2, VpnStatus.YES)));
+        when(playerRepository.addressShares("player-1", 10)).thenReturn(List.of(new AddressShare(HOME, false, VpnStatus.YES)));
 
         assertEquals(0, accountLinkingService.linkNewMatches("player-1", NOW));
 
@@ -126,9 +126,9 @@ class AccountLinkingServiceTest {
     @Test
     void anAddressSharedByMoreAccountsThanTheLimitIsPausedAndTheOwnerIsTold() {
         sharedAccountLimit(3);
-        when(playerRepository.addressShares("player-1")).thenReturn(List.of(
-            new AddressShare(HOME, 4, VpnStatus.NO),
-            new AddressShare(OFFICE, 3, VpnStatus.NO)));
+        when(playerRepository.addressShares("player-1", 3)).thenReturn(List.of(
+            new AddressShare(HOME, true, VpnStatus.NO),
+            new AddressShare(OFFICE, false, VpnStatus.NO)));
         when(playerRepository.findLinkCandidates("player-1", List.of(OFFICE), 1000)).thenReturn(List.of());
 
         accountLinkingService.linkNewMatches("player-1", NOW);
@@ -140,12 +140,12 @@ class AccountLinkingServiceTest {
     @Test
     void linkableAddressesApplyTheLinkingRuleWithoutTellingTheOwner() {
         sharedAccountLimit(3);
-        when(playerRepository.addressShares("player-1")).thenReturn(List.of(
-            new AddressShare("127.0.0.1", 2, VpnStatus.UNKNOWN),
-            new AddressShare("192.168.1.20", 2, VpnStatus.NO),
-            new AddressShare("203.0.113.9", 2, VpnStatus.YES),
-            new AddressShare(HOME, 4, VpnStatus.NO),
-            new AddressShare(OFFICE, 3, VpnStatus.UNKNOWN)));
+        when(playerRepository.addressShares("player-1", 3)).thenReturn(List.of(
+            new AddressShare("127.0.0.1", false, VpnStatus.UNKNOWN),
+            new AddressShare("192.168.1.20", false, VpnStatus.NO),
+            new AddressShare("203.0.113.9", false, VpnStatus.YES),
+            new AddressShare(HOME, true, VpnStatus.NO),
+            new AddressShare(OFFICE, false, VpnStatus.UNKNOWN)));
 
         assertEquals(List.of(OFFICE), accountLinkingService.linkableAddresses("player-1"));
 
@@ -157,13 +157,13 @@ class AccountLinkingServiceTest {
     void aClearedAddressRelinksEveryAccountUsingItWhileUnderTheLimit() {
         sharedAccountLimit(3);
         when(playerRepository.findPlayerIdsByAddress(HOME, 4)).thenReturn(List.of("player-1", "player-2"));
-        when(playerRepository.addressShares(anyString())).thenReturn(List.of(new AddressShare(HOME, 2, VpnStatus.NO)));
+        when(playerRepository.addressShares(anyString(), anyInt())).thenReturn(List.of(new AddressShare(HOME, false, VpnStatus.NO)));
         when(playerRepository.findLinkCandidates(anyString(), any(), anyInt())).thenReturn(List.of());
 
         accountLinkingService.linkAddressSharers(HOME, NOW);
 
-        verify(playerRepository).addressShares("player-1");
-        verify(playerRepository).addressShares("player-2");
+        verify(playerRepository).addressShares("player-1", 3);
+        verify(playerRepository).addressShares("player-2", 3);
     }
 
     @Test
@@ -173,7 +173,7 @@ class AccountLinkingServiceTest {
 
         accountLinkingService.linkAddressSharers(HOME, NOW);
 
-        verify(playerRepository, never()).addressShares(anyString());
+        verify(playerRepository, never()).addressShares(anyString(), anyInt());
     }
 
     @Test
@@ -197,6 +197,6 @@ class AccountLinkingServiceTest {
 
         List<LinkedAccountResponse> accounts = accountLinkingService.getLinkedAccounts(server, playerUuid);
 
-        assertEquals(List.of(new LinkedAccountResponse(linkedUuid.toString(), "Alt", 2, 1, null)), accounts);
+        assertEquals(List.of(new LinkedAccountResponse(linkedUuid.toString(), "Alt", 2, 1)), accounts);
     }
 }

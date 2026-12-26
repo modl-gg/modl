@@ -43,7 +43,6 @@ import org.junit.jupiter.api.Test;
 class PlayerAccountWireTest {
     private static final String UUID = PlayerLookupFixture.PLAYER_UUID.toString();
     private static final Instant NOW = PlayerLookupFixture.NOW;
-    private static final Set<String> ACCOUNT_FIELDS_NEVER_SENT = Set.of("pending_notifications");
     private static final Set<String> PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS =
         Set.of("player_uuid", "player_username", "duration", "silent");
     private static final Set<String> PUNISHMENT_FIELDS_ONLY_FOR_MUTES_WITH_A_VOICE_CHOICE = Set.of("voice_mute");
@@ -52,9 +51,6 @@ class PlayerAccountWireTest {
             .flatMap(Set::stream)
             .collect(Collectors.toUnmodifiableSet());
     private static final Set<String> ADDRESS_FIELDS_NEVER_SENT = Set.of("ip_address", "vpn_status");
-    private static final Set<String> LOOKUP_FIELDS_NEVER_SENT =
-        Set.of("current_server", "ip_address", "country", "tickets_url");
-    private static final Set<String> STATS_FIELDS_NEVER_SENT = Set.of("status", "points");
 
     private final PlayerLookupFixture fixture = new PlayerLookupFixture();
     private final Player player = PlayerLookupFixture.everyKindOfPlayer();
@@ -69,7 +65,7 @@ class PlayerAccountWireTest {
 
         assertEquals(expectedProfile(), response);
         assertEveryFieldSet(response, Set.of());
-        assertEveryFieldSet(response.getProfile(), ACCOUNT_FIELDS_NEVER_SENT);
+        assertEveryFieldSet(response.getProfile(), Set.of());
         assertEveryFieldSet(response.getProfile().getUsernames(0), Set.of());
         assertEveryFieldSet(response.getProfile().getNotes(0), Set.of());
         assertEveryFieldSet(response.getProfile().getIpAddresses(0), ADDRESS_FIELDS_NEVER_SENT);
@@ -86,8 +82,8 @@ class PlayerAccountWireTest {
             (PlayerLookupResult.Found) fixture.service.lookupPlayer(fixture.server, "Current", false));
 
         assertEquals(expectedLookup(), response.getData());
-        assertEveryFieldSet(response.getData(), LOOKUP_FIELDS_NEVER_SENT);
-        assertEveryFieldSet(response.getData().getPunishmentStats(), STATS_FIELDS_NEVER_SENT);
+        assertEveryFieldSet(response.getData(), Set.of());
+        assertEveryFieldSet(response.getData().getPunishmentStats(), Set.of());
         assertEveryFieldSetAcross(response.getData().getRecentPunishmentsList(), Set.of());
         assertEveryFieldSet(response.getData().getRecentTickets(0), Set.of());
     }

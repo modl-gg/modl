@@ -192,10 +192,9 @@ public final class ManifestReader {
             require(totals.storageObjects() == objects.size() && totals.storageBytes() == storageBytes
                 && totals.collectionBytes() == collectionBytes
                 && totals.uncompressedBytes() == server.size() + collectionBytes + storageBytes);
-            RawSource raw = source != null ? source : new RawSource(null, null, null, null, null, null);
+            RawSource raw = source != null ? source : new RawSource(null, null, null, null);
             return new ArchiveManifest(exportId, instant(createdAt),
-                new ArchiveManifest.Source(Objects.requireNonNullElse(raw.backendVersion(), "unknown"), raw.serverName(),
-                    raw.subdomain(), raw.panelDomain(), raw.defaultPanelDomain()),
+                new ArchiveManifest.Source(raw.serverName(), raw.subdomain(), raw.panelDomain(), raw.defaultPanelDomain()),
                 new ArchiveManifest.EntryRecord(serverPath, server.size(), serverSha256),
                 checked,
                 excluded.stream().filter(Objects::nonNull)
@@ -233,8 +232,8 @@ public final class ManifestReader {
         }
     }
 
-    private record RawSource(@Nullable String backendVersion, @Nullable String serverId, @Nullable String serverName,
-                             @Nullable String subdomain, @Nullable String panelDomain, @Nullable String defaultPanelDomain) {
+    private record RawSource(@Nullable String serverName, @Nullable String subdomain, @Nullable String panelDomain,
+                             @Nullable String defaultPanelDomain) {
     }
 
     private record RawEntry(@Nullable String path, long size, @Nullable String sha256) {

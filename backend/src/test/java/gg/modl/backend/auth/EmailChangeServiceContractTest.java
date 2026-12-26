@@ -6,12 +6,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.auth.data.AuthCodePurpose;
 import gg.modl.backend.auth.password.PasswordHasher;
 import gg.modl.backend.auth.password.PasswordVerification;
 import gg.modl.backend.auth.repository.AuthRepositories;
@@ -34,26 +36,30 @@ import gg.modl.backend.email.EmailService;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.infrastructure.exception.TooManyRequestsException;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeCodec;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.util.IdGenerator;
-import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.InstanceService;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.service.MinecraftAccountAssignments;
 import gg.modl.backend.staff.service.StaffProfileService;
+import gg.modl.backend.support.CommittedAudits;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Optional;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 class EmailChangeServiceContractTest {
     private static final String CURRENT = "owner@example.com";
@@ -66,6 +72,7 @@ class EmailChangeServiceContractTest {
     private final StaffProfileService staffProfileService = mock(StaffProfileService.class);
     private final InstanceService instanceService = mock(InstanceService.class);
     private final EmailService emailService = mock(EmailService.class);
+    private CommittedAudits audits;
 
     @TempDir
     Path dataDirectory;
@@ -82,6 +89,7 @@ class EmailChangeServiceContractTest {
             assertThat(sessions.findAllSessionsForEmail(server, CURRENT)).isEmpty();
             assertThat(sessions.findAllSessionsForEmail(server, NEXT)).hasSize(1);
             assertThat(sessions.authenticate(server, issued.session().getId(), issued.sessionKey())).isPresent();
+            assertThat(audits.entries()).containsExactly(new CommittedAudits.Entry(CURRENT, "Changed their account email"));
         }
     }
 
@@ -118,7 +126,8 @@ class EmailChangeServiceContractTest {
             assertThat(sessions.findAllSessionsForEmail(server, CURRENT)).hasSize(1);
             assertThat(sessions.findAllSessionsForEmail(server, NEXT)).isEmpty();
             assertThat(database.dsl().fetchCount(PANEL_SESSIONS)).isEqualTo(1);
-            verify(authService).verifyCode(server, NEXT, CODE);
+            assertThat(audits.entries()).isEmpty();
+            verify(authService).verifyCode(server, NEXT, AuthCodePurpose.EMAIL_CHANGE, CODE);
         }
     }
 
@@ -148,7 +157,9 @@ class EmailChangeServiceContractTest {
             when(reauthentication.emailChangeProof(CURRENT)).thenReturn(EmailChangeProof.PASSWORD);
             service.sendChangeCode(server, CURRENT, NEXT);
 
-            verify(authService, times(2)).sendEmailChangeCode(server, NEXT);
+            InOrder codes = inOrder(authService);
+            codes.verify(authService).sendEmailChangeApprovalCode(server, CURRENT);
+            codes.verify(authService, times(2)).sendEmailChangeCode(server, NEXT);
             verify(authService, times(1)).sendEmailChangeApprovalCode(server, CURRENT);
         }
     }
@@ -191,7 +202,7 @@ class EmailChangeServiceContractTest {
                 CredentialProof.NONE, SignInClient.unidentified())).isInstanceOf(ForbiddenException.class);
 
             assertThat(sessions.findAllSessionsForEmail(server, CURRENT)).hasSize(1);
-            verify(authService, never()).verifyCode(server, NEXT, CODE);
+            verify(authService, never()).verifyCode(server, NEXT, AuthCodePurpose.EMAIL_CHANGE, CODE);
             verify(instanceService, never()).changeAdminEmail(NEXT);
         }
     }
@@ -223,6 +234,20 @@ class EmailChangeServiceContractTest {
         }
     }
 
+    @SqlContractTest
+    void aRefusedApprovalCodeSendsNothingToTheNewAddress(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Reauthentication reauthentication = mock(Reauthentication.class);
+            when(reauthentication.emailChangeProof(CURRENT)).thenReturn(EmailChangeProof.CURRENT_ADDRESS_CODE);
+            doThrow(AuthFailures.tooManyAttempts(Duration.ofMinutes(1))).when(authService).sendEmailChangeApprovalCode(server, CURRENT);
+
+            assertThatThrownBy(() -> service(database, sessions(database), reauthentication).sendChangeCode(server, CURRENT, NEXT))
+                .isInstanceOf(TooManyRequestsException.class);
+
+            verify(authService, never()).sendEmailChangeCode(server, NEXT);
+        }
+    }
+
     private String sentCode(String address) {
         ArgumentCaptor<String> consoleLine = ArgumentCaptor.forClass(String.class);
         verify(emailService).send(eq(address), any(), consoleLine.capture());
@@ -240,8 +265,8 @@ class EmailChangeServiceContractTest {
 
     private void givenAVerifiedOwner() {
         when(permissionService.isSuperAdmin(server, CURRENT)).thenReturn(true);
-        when(authService.matchesCode(NEXT, CODE)).thenReturn(true);
-        when(authService.verifyCode(server, NEXT, CODE)).thenReturn(true);
+        when(authService.matchesCode(NEXT, AuthCodePurpose.EMAIL_CHANGE, CODE)).thenReturn(true);
+        when(authService.verifyCode(server, NEXT, AuthCodePurpose.EMAIL_CHANGE, CODE)).thenReturn(true);
         when(staffProfileService.applyStaffEmailChange(server, CURRENT, NEXT)).thenReturn(Optional.empty());
     }
 
@@ -271,9 +296,10 @@ class EmailChangeServiceContractTest {
         SignInCompletion completion = new SignInCompletion(sessions, mock(AccountAuthorization.class), repositories.passwords(), factors,
             settings, new SecondFactorChallenges(new IdGenerator()), mock(SecondFactorVerifier.class),
             new CredentialAttempts(new BucketPool()), mock(PanelActionAuditor.class), database.unitOfWork());
+        audits = CommittedAudits.in(database.unitOfWork());
         return new EmailChangeService(permissionService, codes, staffProfileService, instanceService,
             instanceProperties, offboarding, completion, emailService,
-            reauthentication, database.unitOfWork());
+            reauthentication, audits.auditor(), database.unitOfWork());
     }
 
     private static SessionService sessions(SqlTestDatabase database) {

@@ -1,6 +1,7 @@
 package gg.modl.backend.instance.setup;
 
 import gg.modl.backend.database.DataDirectoryProperties;
+import gg.modl.backend.infrastructure.disk.DurableFiles;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -36,7 +37,7 @@ public class SetupCodeFile {
     public Optional<String> write(String content) {
         retireEarlierLocation();
         try {
-            OwnerOnlyTextFile.write(path, content);
+            DurableFiles.writeOwnerOnly(path, content.getBytes(StandardCharsets.UTF_8));
         } catch (IOException | UnsupportedOperationException | SecurityException e) {
             log.warn("Could not write the setup code file {}: {}", path, e.getMessage());
             return Optional.empty();

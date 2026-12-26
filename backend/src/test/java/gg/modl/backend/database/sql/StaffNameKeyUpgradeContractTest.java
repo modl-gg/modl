@@ -9,12 +9,6 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
-import java.util.ArrayList;
-import java.util.List;
 import org.junit.jupiter.api.io.TempDir;
 
 class StaffNameKeyUpgradeContractTest {
@@ -33,7 +27,7 @@ class StaffNameKeyUpgradeContractTest {
     void issuerAndAuthorKeysFoldOnlyAsciiLetters(DialectTarget target) throws Exception {
         steps = MigrationSteps.on(target, TestDialects.freshDatabase(target), new DataDirectoryProperties(directory.toString()));
         steps.migrateTo(BEFORE);
-        execute(
+        steps.execute(
             "INSERT INTO modl_players (id, minecraft_uuid, username, username_lower, created_at) "
                 + "VALUES ('player-1', 'uuid-1', 'Player', 'player', " + CREATED + ")",
             punishment("punish-1", "'" + UNICODE_NAME + "'", "'" + UNICODE_LOWERED + "'"),
@@ -48,9 +42,9 @@ class StaffNameKeyUpgradeContractTest {
         assertThat(steps.migrateTo(AFTER)).isEqualTo(AFTER);
 
         String unicodeKey = StaffNameKey.of(UNICODE_NAME);
-        assertThat(rows("SELECT id, issuer_name_lower FROM modl_punishments ORDER BY id"))
+        assertThat(steps.rows("SELECT id, issuer_name_lower FROM modl_punishments ORDER BY id"))
             .containsExactly("punish-1|" + unicodeKey, "punish-2|bob", "punish-3|null");
-        assertThat(rows("SELECT id, author_name_lower FROM modl_ticket_replies ORDER BY seq"))
+        assertThat(steps.rows("SELECT id, author_name_lower FROM modl_ticket_replies ORDER BY seq"))
             .containsExactly("reply-1|" + unicodeKey, "reply-2|eve", "reply-3|null");
     }
 
@@ -63,27 +57,5 @@ class StaffNameKeyUpgradeContractTest {
     private static String reply(int seq, String authorName, String authorNameLower) {
         return "INSERT INTO modl_ticket_replies (ticket_id, seq, id, author_name, author_name_lower, is_staff, created_at) VALUES ('ticket-1', "
             + seq + ", 'reply-" + seq + "', " + authorName + ", " + authorNameLower + ", TRUE, " + CREATED + ")";
-    }
-
-    private void execute(String... statements) throws SQLException {
-        try (Connection connection = steps.connections().getConnection(); Statement statement = connection.createStatement()) {
-            for (String sql : statements) {
-                statement.execute(sql);
-            }
-            if (!connection.getAutoCommit()) {
-                connection.commit();
-            }
-        }
-    }
-
-    private List<String> rows(String sql) throws SQLException {
-        List<String> rows = new ArrayList<>();
-        try (Connection connection = steps.connections().getConnection(); Statement statement = connection.createStatement();
-             ResultSet result = statement.executeQuery(sql)) {
-            while (result.next()) {
-                rows.add(result.getString(1) + "|" + result.getString(2));
-            }
-        }
-        return rows;
     }
 }

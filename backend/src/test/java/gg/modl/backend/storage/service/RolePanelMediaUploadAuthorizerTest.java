@@ -85,14 +85,6 @@ class RolePanelMediaUploadAuthorizerTest {
         assertPresignDenied("ticket");
     }
 
-    @Test
-    void settingsModifiersMayUploadServerIcons() {
-        staffHolding(PermissionService.ADMIN_SETTINGS_MODIFY);
-
-        assertPresignPermitted("server-icon");
-        assertConfirmPermitted(StorageNamespace.KEY_PREFIX + "server-icon/upload.png");
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {"evidence", "article", "server-icon", "replay"})
     void ticketHandlersMayNotUploadOtherCategories(String uploadType) {
@@ -111,19 +103,20 @@ class RolePanelMediaUploadAuthorizerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"evidence", "ticket", "appeal", "article", "server-icon"})
+    @ValueSource(strings = {"evidence", "ticket", "appeal", "article"})
     void superAdminMayUploadEveryPanelCategory(String uploadType) {
         superAdmin();
 
         assertPresignPermitted(uploadType);
     }
 
-    @Test
-    void replaysAreNeverUploadedThroughThePanel() {
+    @ParameterizedTest
+    @ValueSource(strings = {"replay", "voice", "server-icon"})
+    void replaysVoiceClipsAndServerIconsAreNeverUploadedThroughTheMediaRoutes(String uploadType) {
         superAdmin();
 
-        assertPresignDenied("replay");
-        assertConfirmDenied(StorageNamespace.KEY_PREFIX + "replay/upload.bin");
+        assertPresignDenied(uploadType);
+        assertConfirmDenied(StorageNamespace.KEY_PREFIX + uploadType + "/upload.bin");
     }
 
     @Test

@@ -24,7 +24,7 @@ class TunnelEnvironmentTest {
 
         assertThat(environment.getProperty("server.address")).isEqualTo("0.0.0.0");
         assertThat(environment.getProperty("modl.instance.trust-proxy-headers")).isEqualTo("false");
-        assertThat(environment.containsProperty("server.request.header.forwarded.strategy")).isFalse();
+        assertThat(environment.getProperty("server.request.header.forwarded.strategy")).isEqualTo("none");
     }
 
     @Test

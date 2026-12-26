@@ -47,6 +47,23 @@ class AdaptiveConcurrencyTest {
     }
 
     @Test
+    void aRecoveredLimitLetsEveryWaitingCallIn() throws Exception {
+        AdaptiveConcurrency.Permit first = limiter.tryAcquire(2).orElseThrow();
+        AdaptiveConcurrency.Permit second = limiter.tryAcquire(2).orElseThrow();
+        CompletableFuture<Optional<AdaptiveConcurrency.Permit>> oneWaiting = waitForPermit(2);
+        CompletableFuture<Optional<AdaptiveConcurrency.Permit>> otherWaiting = waitForPermit(2);
+        awaitWaiting(2);
+
+        limiter.backOff(2);
+        second.close();
+        limiter.recover(2);
+        first.close();
+
+        assertThat(oneWaiting.get(5, TimeUnit.SECONDS)).isPresent();
+        assertThat(otherWaiting.get(5, TimeUnit.SECONDS)).isPresent();
+    }
+
+    @Test
     void theQueueIsCapped() throws Exception {
         AdaptiveConcurrency.Permit held = limiter.tryAcquire(1).orElseThrow();
         List<CompletableFuture<Boolean>> queued = new ArrayList<>();
@@ -66,6 +83,11 @@ class AdaptiveConcurrencyTest {
         for (CompletableFuture<Boolean> call : queued) {
             assertThat(call.get(10, TimeUnit.SECONDS)).isTrue();
         }
+    }
+
+    private CompletableFuture<Optional<AdaptiveConcurrency.Permit>> waitForPermit(int configured) {
+        return CompletableFuture.supplyAsync(() -> limiter.acquire(configured, Duration.ofSeconds(30)),
+            runnable -> Thread.ofVirtual().start(runnable));
     }
 
     private boolean acquireAndRelease() {

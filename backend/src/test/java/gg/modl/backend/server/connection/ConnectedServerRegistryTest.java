@@ -144,6 +144,26 @@ class ConnectedServerRegistryTest {
         });
     }
 
+    @Test
+    void onlyTheSameServerOnTheHubIsLive() {
+        live.add(new LiveNetworkSession("lobby-instance", "lobby", ServerRole.SERVER_ROLE_MEMBER, "lobby", "3.0.0", 0, START, List.of(),
+            null));
+
+        assertThat(registry.isLive("lobby-instance", "lobby", ServerRole.SERVER_ROLE_MEMBER)).isTrue();
+        assertThat(registry.isLive("other-instance", "lobby", ServerRole.SERVER_ROLE_MEMBER)).isFalse();
+        assertThat(registry.isLive("lobby-instance", "survival", ServerRole.SERVER_ROLE_MEMBER)).isFalse();
+        assertThat(registry.isLive("lobby-instance", null, ServerRole.SERVER_ROLE_MEMBER)).isFalse();
+        assertThat(registry.isLive("lobby-instance", "lobby", ServerRole.SERVER_ROLE_CORE)).isFalse();
+    }
+
+    @Test
+    void reportedTextIsCutBetweenCharacters() {
+        registry.recordHeartbeat(new ServerHeartbeat("paper", "\uD83E\uDD80".repeat(200), 0));
+
+        assertThat(registry.reported()).extracting(ConnectedServer::name)
+            .containsExactly("\uD83E\uDD80".repeat(ReportedText.MAX_LENGTH));
+    }
+
     private static LiveNetworkSession hubSession(String instanceId) {
         return new LiveNetworkSession(instanceId, instanceId, ServerRole.SERVER_ROLE_CORE, null, "3.0.0", 0, START, List.of(), null);
     }

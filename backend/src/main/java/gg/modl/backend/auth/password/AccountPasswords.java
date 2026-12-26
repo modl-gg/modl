@@ -1,7 +1,6 @@
 package gg.modl.backend.auth.password;
 
 import gg.modl.backend.auth.AuthFailures;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -20,9 +19,5 @@ public class AccountPasswords {
             throw AuthFailures.passwordRequired();
         }
         return prepare(rawPassword);
-    }
-
-    public Optional<PreparedPassword> prepareIfPresent(@Nullable String rawPassword) {
-        return rawPassword == null || rawPassword.isEmpty() ? Optional.empty() : Optional.of(prepare(rawPassword));
     }
 }

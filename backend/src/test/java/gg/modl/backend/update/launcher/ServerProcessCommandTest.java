@@ -27,12 +27,23 @@ class ServerProcessCommandTest {
     @Test
     void theChildDoesNotTakeTheOptionVariablesAgainBecauseItsArgumentsCarryThem() {
         Map<String, String> environment = new HashMap<>(Map.of("JAVA_TOOL_OPTIONS", "-agentlib:jdwp=address=5005",
-            "JDK_JAVA_OPTIONS", "-Dfrom.jdk=1", "PATH", "/usr/bin"));
+            "JDK_JAVA_OPTIONS", "-Dfrom.jdk=1", "_JAVA_OPTIONS", "-Xmx1g", "MODL_SERVER_JAVA_OPTIONS", " ", "PATH", "/usr/bin"));
 
         ServerProcessCommand.prepareEnvironment(environment, "version=3.0.0");
 
-        assertThat(ServerProcessCommand.OPTION_VARIABLES).containsExactly("JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS");
         assertThat(environment).containsOnly(Map.entry("PATH", "/usr/bin"),
+            Map.entry(LauncherProtocol.ENVIRONMENT, "version=3.0.0"));
+    }
+
+    @Test
+    void optionsMeantForTheServerOnlyReachItsJavaLauncherUnchanged() {
+        String options = "-agentlib:jdwp=transport=dt_socket,server=y,address=5005 '-Dnote=with spaces'";
+        Map<String, String> environment = new HashMap<>(Map.of("JDK_JAVA_OPTIONS", "-Dfrom.supervisor=1",
+            "MODL_SERVER_JAVA_OPTIONS", options));
+
+        ServerProcessCommand.prepareEnvironment(environment, "version=3.0.0");
+
+        assertThat(environment).containsOnly(Map.entry("JDK_JAVA_OPTIONS", options),
             Map.entry(LauncherProtocol.ENVIRONMENT, "version=3.0.0"));
     }
 

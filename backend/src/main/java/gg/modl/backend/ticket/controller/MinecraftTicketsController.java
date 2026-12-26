@@ -21,7 +21,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -34,7 +33,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Validated
-@Slf4j
 @RestController
 @RequestMapping(RESTMappingV1.MINECRAFT_TICKETS)
 @RequiredArgsConstructor
@@ -50,7 +48,8 @@ public class MinecraftTicketsController {
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
         MinecraftCreateTicketRequest request = memberRequestPolicy.admitTicket(httpRequest, submitted);
-        Ticket ticket = minecraftTicketService.createMinecraftTicket(server, request);
+        Ticket ticket = minecraftTicketService.createMinecraftTicket(
+            server, request, List.of(), memberRequestPolicy.member(httpRequest));
         return ResponseEntity.ok(new MinecraftV1Response.TicketCreated(
             200, true, ticket.getId(), "Ticket created successfully", minecraftTicketService.publicUrl(ticket)));
     }
@@ -141,5 +140,4 @@ public class MinecraftTicketsController {
 
         return ResponseEntity.ok(new MinecraftV1Response.TicketLookupList(200, ticketList));
     }
-
 }

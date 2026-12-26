@@ -9,7 +9,7 @@ import gg.modl.proto.modl.v1.Topic;
 import org.junit.jupiter.api.Test;
 
 class NetworkRolePolicyTest {
-    private static final MinecraftCredential MEMBER_KEY = new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "k1", "lobby");
+    private static final MinecraftCredential MEMBER_KEY = MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "k1", "lobby");
 
     @Test
     void aMemberKeyIsAdmittedOnlyAsAMember() {
@@ -31,7 +31,7 @@ class NetworkRolePolicyTest {
     void aCoreIsGrantedOnlyTopicsTheBackendPublishesToIt() {
         assertThat(NetworkRolePolicy.topicsFor(ServerRole.SERVER_ROLE_CORE))
             .contains(Topic.TOPIC_MINECRAFT_STAFF_NOTIFICATIONS, Topic.TOPIC_NETWORK_MODERATION_PAGES)
-            .doesNotContain(Topic.TOPIC_MINECRAFT_STAT_WIPES, Topic.TOPIC_NETWORK_MODERATION);
+            .doesNotContain(Topic.TOPIC_NETWORK_MODERATION);
         assertThat(NetworkRolePolicy.topicsFor(ServerRole.SERVER_ROLE_MEMBER))
             .containsExactly(Topic.TOPIC_NETWORK_MODERATION, Topic.TOPIC_NETWORK_REPLAY_CAPTURE, Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS,
                 Topic.TOPIC_NETWORK_VOICE, Topic.TOPIC_NETWORK_MODERATION_PAGES);

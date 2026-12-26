@@ -19,7 +19,7 @@ class MediaAttachRuleTest {
     private static final String TARGET = "00000000-0000-4000-8000-000000000001";
     private static final String OTHER = "00000000-0000-4000-8000-000000000002";
     private static final AttachCandidate.Summary SUMMARY = new AttachCandidate.Summary("Target", 2_000, 1, Instant.EPOCH);
-    private static final MinecraftCredential MEMBER_KEY = new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby");
+    private static final MinecraftCredential MEMBER_KEY = MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby");
     private static final MemberScope MEMBER = new MemberScope(MEMBER_KEY, false);
 
     private final Map<String, AttachCandidate> clips = Map.of(

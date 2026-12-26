@@ -5,18 +5,17 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.emptyToNul
 import com.google.protobuf.Empty;
 import gg.modl.backend.infrastructure.authorization.MemberAccessible;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
-import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
+import gg.modl.backend.player.data.punishment.PunishmentOperationResult;
+import gg.modl.backend.player.data.punishment.PunishmentOperationStatus;
 import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.service.MinecraftPunishmentActions;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
-import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
 import gg.modl.backend.player.service.PunishmentQueryService;
 import gg.modl.backend.player.service.StatWipeAcknowledgements;
 import gg.modl.backend.role.service.MinecraftIssuer;
@@ -64,7 +63,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @Validated
 public class MinecraftPunishmentV3Controller {
-    private static final int RECENT_PUNISHMENTS_MAX_HOURS = 8760;
     private static final int OK_STATUS = 200;
     private static final String PUNISHMENT_NOT_FOUND = "Punishment not found";
 
@@ -87,10 +85,9 @@ public class MinecraftPunishmentV3Controller {
 
     @GetMapping(value = "/recent", produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE)
     public ResponseEntity<RecentPunishmentsResponse> getRecentPunishments(
-        @RequestParam(defaultValue = "48") @Min(1) @Max(RECENT_PUNISHMENTS_MAX_HOURS) int hours,
+        @RequestParam(defaultValue = "48") @Min(1) @Max(RequestValidationLimits.RECENT_PUNISHMENTS_MAX_HOURS) int hours,
         HttpServletRequest httpRequest
     ) {
-        validateRecentHours(hours);
         Server server = RequestUtil.getRequestServer(httpRequest);
         RecentPunishmentsResponse.Builder response = RecentPunishmentsResponse.newBuilder()
             .setStatus(OK_STATUS);
@@ -126,7 +123,6 @@ public class MinecraftPunishmentV3Controller {
         @RequestBody @Valid CreatePunishmentRequest request,
         HttpServletRequest httpRequest
     ) {
-        validateCreatePunishmentData(request);
         Server server = RequestUtil.getRequestServer(httpRequest);
         String punishmentId = punishmentLifecycleService.createMinecraftPunishment(
             server,
@@ -149,7 +145,6 @@ public class MinecraftPunishmentV3Controller {
         @RequestBody @Valid CreatePunishmentRequest request,
         HttpServletRequest httpRequest
     ) {
-        validateCreatePunishmentData(request);
         Server server = RequestUtil.getRequestServer(httpRequest);
         punishmentLifecycleService.createMinecraftPunishment(server, MinecraftPunishmentProtoMapper.toLegacyCreatePunishmentRequest(request));
         return ResponseEntity.ok(Empty.getDefaultInstance());
@@ -191,7 +186,8 @@ public class MinecraftPunishmentV3Controller {
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
         PunishmentOperationResult result = statWipeAcknowledgements.acknowledge(server, punishmentId,
-                RequestUtil.getMinecraftCredential(httpRequest), request.hasServerName() ? request.getServerName() : null)
+                RequestUtil.requireMinecraftCredential(httpRequest),
+                request.hasServerName() ? request.getServerName() : null, request.getSuccess())
             .requireApplicable();
 
         return ResponseEntity.ok(StatWipeAcknowledgeResponse.newBuilder()
@@ -313,18 +309,15 @@ public class MinecraftPunishmentV3Controller {
     )
     public ResponseEntity<EvidenceUploadTokenResponse> createUploadToken(
         @PathVariable String punishmentId,
-        @RequestBody(required = false) @Valid CreateEvidenceUploadTokenRequest request,
+        @RequestBody @Valid CreateEvidenceUploadTokenRequest request,
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        CreateEvidenceUploadTokenRequest effectiveRequest = request != null
-            ? request
-            : CreateEvidenceUploadTokenRequest.getDefaultInstance();
         String token = punishmentActions.createEvidenceUploadToken(
             server,
             punishmentId,
-            emptyToNull(effectiveRequest.getIssuerName()),
-            issuerOf(effectiveRequest.getIssuerId(), effectiveRequest.getConsole())
+            emptyToNull(request.getIssuerName()),
+            issuerOf(request.getIssuerId(), request.getConsole())
         ).orElseThrow(() -> new ResourceNotFoundException(PUNISHMENT_NOT_FOUND));
 
         return ResponseEntity.ok(EvidenceUploadTokenResponse.newBuilder()
@@ -392,19 +385,5 @@ public class MinecraftPunishmentV3Controller {
 
     private static MinecraftIssuer issuerOf(String issuerId, boolean console) {
         return MinecraftIssuer.of(emptyToNull(issuerId), console);
-    }
-
-    private void validateRecentHours(int hours) {
-        if (hours < 1 || hours > RECENT_PUNISHMENTS_MAX_HOURS) {
-            throw new ValidationException("hours must be between 1 and " + RECENT_PUNISHMENTS_MAX_HOURS);
-        }
-    }
-
-    private void validateCreatePunishmentData(CreatePunishmentRequest request) {
-        if (request.hasData()
-            && request.getData().getFieldsCount() > RequestValidationLimits.PLAYER_PUNISHMENT_DATA_MAX_ENTRIES) {
-            throw new ValidationException("data must contain no more than "
-                + RequestValidationLimits.PLAYER_PUNISHMENT_DATA_MAX_ENTRIES + " entries");
-        }
     }
 }

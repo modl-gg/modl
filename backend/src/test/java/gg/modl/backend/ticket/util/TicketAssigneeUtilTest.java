@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -11,43 +12,36 @@ import org.junit.jupiter.api.Test;
 class TicketAssigneeUtilTest {
 
     @Test
-    void anAssignmentIsSplitTrimmedLowercasedAndDeduplicated() {
-        assertEquals(List.of("bob", "amy"), TicketAssigneeUtil.normalizeAssignment(" Bob,amy, BOB "));
+    void namesAreTrimmedLowercasedAndDeduplicated() {
+        assertEquals(List.of("bob", "amy"), TicketAssigneeUtil.normalizeCollection(List.of(" Bob", "amy", " ", "BOB ")));
     }
 
     @Test
-    void noneClearsTheAssignment() {
-        assertEquals(List.of(), TicketAssigneeUtil.normalizeAssignment("none"));
-        assertEquals(List.of(), TicketAssigneeUtil.normalizeAssignment("NONE"));
+    void aNameIsNeverSplitOrReadAsACommand() {
+        assertEquals(List.of("smith, amy", "none"), TicketAssigneeUtil.normalizeCollection(List.of("Smith, Amy", "none")));
     }
 
     @Test
-    void theAssigneeLimitIsKeptWhole() {
-        List<String> atLimit = staff(TicketAssigneeUtil.MAX_ASSIGNEES);
-
-        assertEquals(atLimit, TicketAssigneeUtil.normalizeAssignment(String.join(",", atLimit)));
-        assertEquals(atLimit, TicketAssigneeUtil.normalizeCollection(atLimit));
+    void noNamesClearTheAssignment() {
+        assertEquals(List.of(), TicketAssigneeUtil.normalizeCollection(List.of()));
+        assertEquals(List.of(), TicketAssigneeUtil.normalizeCollection(null));
     }
 
     @Test
     void duplicatesDoNotCountAgainstTheAssigneeLimit() {
         List<String> atLimit = staff(TicketAssigneeUtil.MAX_ASSIGNEES);
-        String withDuplicate = String.join(",", atLimit) + ",STAFF0";
+        List<String> withDuplicate = new ArrayList<>(atLimit);
+        withDuplicate.add("STAFF0");
 
-        assertEquals(atLimit, TicketAssigneeUtil.normalizeAssignment(withDuplicate));
+        assertEquals(atLimit, TicketAssigneeUtil.normalizeCollection(withDuplicate));
     }
 
     @Test
     void anAssignmentOverTheLimitIsRefusedInsteadOfCut() {
-        List<String> overLimit = staff(TicketAssigneeUtil.MAX_ASSIGNEES + 1);
+        ValidationException refused = assertThrows(ValidationException.class,
+            () -> TicketAssigneeUtil.normalizeCollection(staff(TicketAssigneeUtil.MAX_ASSIGNEES + 1)));
 
-        ValidationException csv = assertThrows(ValidationException.class,
-            () -> TicketAssigneeUtil.normalizeAssignment(String.join(",", overLimit)));
-        ValidationException collection = assertThrows(ValidationException.class,
-            () -> TicketAssigneeUtil.normalizeCollection(overLimit));
-
-        assertEquals(TicketAssigneeUtil.TOO_MANY_ASSIGNEES, csv.getMachineCode());
-        assertEquals(TicketAssigneeUtil.TOO_MANY_ASSIGNEES, collection.getMachineCode());
+        assertEquals(TicketAssigneeUtil.TOO_MANY_ASSIGNEES, refused.getMachineCode());
     }
 
     private static List<String> staff(int count) {

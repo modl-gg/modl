@@ -6,16 +6,31 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.storage.StorageProperties;
 import gg.modl.backend.storage.StorageType;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class StorageBackendSettingsTest {
+    @Test
+    void aManagedTypeDoesNotHideFilesInTheBucketChosenInThePanel() {
+        StorageBackendSettings inTheBucket =
+            new StorageBackendSettings(StorageType.S3, null, StorageProperties.S3.EMPTY, List.of(), List.of());
+        StorageBackendSettings leavingTheFolder =
+            new StorageBackendSettings(StorageType.LOCAL, StorageType.S3, StorageProperties.S3.EMPTY, List.of(), List.of());
+
+        assertThat(inTheBucket.holdsEveryUploadInTheLocalFolder(Optional.of(StorageType.LOCAL))).isFalse();
+        assertThat(leavingTheFolder.holdsEveryUploadInTheLocalFolder(Optional.of(StorageType.LOCAL))).isFalse();
+        assertThat(StorageBackendSettings.DEFAULTS.holdsEveryUploadInTheLocalFolder(Optional.of(StorageType.LOCAL))).isTrue();
+        assertThat(StorageBackendSettings.DEFAULTS.holdsEveryUploadInTheLocalFolder(Optional.of(StorageType.S3))).isFalse();
+    }
+
     private static final String SECRET_KEY = "s3-secret-value-91b2";
     private static final StorageProperties.S3 CONNECTION = new StorageProperties.S3("https://s3.example.com", "eu-1", "modl", "AKID",
         SECRET_KEY, null);
 
     @Test
     void aFreshInstallationStoresEverythingLocally() {
-        assertThat(StorageBackendSettings.DEFAULTS.holdsEveryUploadInTheLocalFolder()).isTrue();
+        assertThat(StorageBackendSettings.DEFAULTS.holdsEveryUploadInTheLocalFolder(Optional.empty())).isTrue();
         assertThat(StorageBackendSettings.DEFAULTS.usesS3()).isFalse();
     }
 
@@ -23,8 +38,7 @@ class StorageBackendSettingsTest {
     void aMoveInProgressMeansTheLocalFolderIsIncomplete() {
         StorageBackendSettings moving = StorageBackendSettings.DEFAULTS.withS3(CONNECTION).migrating(StorageType.LOCAL, StorageType.S3);
 
-        assertThat(moving.holdsEveryUploadInTheLocalFolder()).isFalse();
-        assertThat(moving.usesLocalFolder()).isTrue();
+        assertThat(moving.holdsEveryUploadInTheLocalFolder(Optional.empty())).isFalse();
         assertThat(moving.usesS3()).isTrue();
     }
 
@@ -53,6 +67,27 @@ class StorageBackendSettingsTest {
         StorageBackendSettings moved = new StorageBackendSettings(StorageType.S3, StorageType.LOCAL, CONNECTION, null, null).migrated(null);
 
         assertThat(moved.withoutOldCopy(new StorageBackendAddress(StorageType.S3, CONNECTION)).oldCopies()).isEmpty();
+    }
+
+    @Test
+    void aBucketWithAnotherRegionTextIsTheSameBucketAndLeavesNoOldCopy() {
+        StorageProperties.S3 otherRegionText = new StorageProperties.S3("https://s3.example.com", "auto", "modl", "AKID", SECRET_KEY, null);
+        StorageBackendSettings onLocal = new StorageBackendSettings(StorageType.S3, StorageType.LOCAL, CONNECTION, null, null).migrated(null);
+
+        StorageBackendSettings backOnS3 = onLocal.withS3(otherRegionText).migrating(StorageType.LOCAL, StorageType.S3).migrated(null);
+
+        assertThat(backOnS3.oldCopies()).containsExactly(new StorageBackendAddress(StorageType.LOCAL, null));
+    }
+
+    @Test
+    void newKeysReachTheOldCopyInTheSameBucketOnly() {
+        StorageProperties.S3 otherBucket = new StorageProperties.S3("https://s3.example.com", "eu-1", "archive", "AKID", SECRET_KEY, null);
+        StorageBackendSettings settings = new StorageBackendSettings(StorageType.LOCAL, null, CONNECTION, null, List.of(
+            new StorageBackendAddress(StorageType.S3, CONNECTION), new StorageBackendAddress(StorageType.S3, otherBucket)));
+        StorageProperties.S3 rotated = CONNECTION.withSecretKey("rotated");
+
+        assertThat(settings.withS3(rotated).oldCopies()).containsExactly(new StorageBackendAddress(StorageType.S3, rotated),
+            new StorageBackendAddress(StorageType.S3, otherBucket));
     }
 
     @Test

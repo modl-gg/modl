@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class StorageKeyUtilsTest {
+    private static final int UUID_LENGTH = 36;
 
     static Stream<Arguments> categoryFolders() {
         return Arrays.stream(MediaCategory.values())
@@ -93,6 +94,26 @@ class StorageKeyUtilsTest {
 
         assertThat(key).startsWith("modl_instance/evidence/_nul/").endsWith("-_CON.png");
         assertThat(StorageKeyUtils.buildKey("aux", "file.png", null)).startsWith("modl_instance/_aux/");
+    }
+
+    @Test
+    void aLongFileNameKeepsItsExtension() {
+        String longName = "a".repeat(200) + ".mp4";
+
+        String inRecord = StorageKeyUtils.extractFileName(StorageKeyUtils.buildKey("ticket", longName, "T-1"));
+
+        assertThat(inRecord).hasSize(UUID_LENGTH + 1 + 128).endsWith("a.mp4");
+        assertThat(StorageKeyUtils.buildKey("article", longName, null)).endsWith(".mp4");
+    }
+
+    @Test
+    void aLongFileNameWithoutAShortExtensionIsOnlyCut() {
+        String withoutDot = StorageKeyUtils.extractFileName(StorageKeyUtils.buildKey("ticket", "b".repeat(200), "T-1"));
+        String withLongEnding = StorageKeyUtils.extractFileName(
+            StorageKeyUtils.buildKey("ticket", "c".repeat(120) + "." + "d".repeat(80), "T-1"));
+
+        assertThat(withoutDot).hasSize(UUID_LENGTH + 1 + 128).endsWith("b".repeat(128));
+        assertThat(withLongEnding).hasSize(UUID_LENGTH + 1 + 128).endsWith("." + "d".repeat(7));
     }
 
     @Test

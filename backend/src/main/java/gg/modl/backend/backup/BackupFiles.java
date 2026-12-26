@@ -12,9 +12,13 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -29,11 +33,17 @@ public final class BackupFiles {
     private final Path directory;
     private final Clock clock;
     private final ZoneId zone;
+    private final ArchiveDeletion deletion;
 
     public BackupFiles(Path directory, Clock clock, ZoneId zone) {
+        this(directory, clock, zone, Files::deleteIfExists);
+    }
+
+    BackupFiles(Path directory, Clock clock, ZoneId zone, ArchiveDeletion deletion) {
         this.directory = directory.toAbsolutePath().normalize();
         this.clock = clock;
         this.zone = zone;
+        this.deletion = deletion;
     }
 
     public static BackupFiles inServerTime(Path directory, Clock clock) {
@@ -64,9 +74,60 @@ public final class BackupFiles {
         }
     }
 
-    public void prune(String prefix, int retained) throws IOException {
-        for (Path expired : archives(prefix).stream().skip(retained).toList()) {
-            Files.deleteIfExists(expired);
+    public Optional<Instant> newestTime(String prefix) throws IOException {
+        return archives(prefix).stream()
+            .flatMap(archive -> writtenAt(archive, prefix).stream())
+            .findFirst();
+    }
+
+    public List<NotRemoved> prune(String prefix, int retained, Set<Path> protectedArchives) {
+        List<Path> expired;
+        try {
+            expired = removable(prefix, retained, protectedArchives);
+        } catch (IOException e) {
+            return List.of(new NotRemoved("Could not list the older backups in " + directory + ", so none was removed", e));
+        }
+        List<NotRemoved> notRemoved = new ArrayList<>();
+        for (Path archive : expired) {
+            try {
+                delete(archive);
+            } catch (IOException e) {
+                notRemoved.add(new NotRemoved("Could not remove the older backup " + archive + "; delete it by hand", e));
+            }
+        }
+        return List.copyOf(notRemoved);
+    }
+
+    List<Path> removable(String prefix, int retained, Set<Path> protectedArchives) throws IOException {
+        List<Path> removable = new ArrayList<>();
+        for (Path archive : archives(prefix).stream().skip(retained).toList()) {
+            if (!isAnyOf(protectedArchives, archive)) {
+                removable.add(archive);
+            }
+        }
+        return List.copyOf(removable);
+    }
+
+    void delete(Path archive) throws IOException {
+        deletion.delete(archive);
+    }
+
+    private static boolean isAnyOf(Set<Path> protectedArchives, Path archive) throws IOException {
+        for (Path kept : protectedArchives) {
+            if (kept.equals(archive) || (Files.exists(kept) && Files.isSameFile(kept, archive))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Optional<Instant> writtenAt(Path archive, String prefix) {
+        String name = archive.getFileName().toString();
+        try {
+            String timestamp = name.substring(prefix.length(), name.length() - ARCHIVE_SUFFIX.length());
+            return Optional.of(LocalDateTime.parse(timestamp, TIMESTAMP).atZone(zone).toInstant());
+        } catch (DateTimeParseException e) {
+            return Optional.empty();
         }
     }
 
@@ -111,5 +172,8 @@ public final class BackupFiles {
         return name.startsWith(prefix) && name.endsWith(ARCHIVE_SUFFIX)
             && TIMESTAMP_NAME.matcher(name.substring(prefix.length(), name.length() - ARCHIVE_SUFFIX.length())).matches()
             && Files.isRegularFile(path);
+    }
+
+    public record NotRemoved(String description, IOException cause) {
     }
 }

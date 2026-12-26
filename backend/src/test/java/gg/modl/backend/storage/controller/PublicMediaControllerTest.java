@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -20,6 +21,7 @@ import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.RecordUploadLimitExceededException;
 import gg.modl.backend.storage.StorageLimitExceededException;
 import gg.modl.backend.storage.TemporaryUploadLimitExceededException;
 import gg.modl.backend.storage.dto.response.PresignUploadResponse;
@@ -29,6 +31,7 @@ import gg.modl.backend.storage.service.MediaValidationService;
 import gg.modl.backend.storage.service.UploadOrchestrationService;
 import gg.modl.backend.support.TestServers;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -66,6 +69,26 @@ class PublicMediaControllerTest {
                 new JacksonJsonHttpMessageConverter())
             .defaultRequest(post("/").requestAttr(RequestAttribute.SERVER, server))
             .build();
+    }
+
+    @Test
+    void theConfigNamesTheTypesAndTheLimitsOfAnonymousFiles() throws Exception {
+        when(validation.supportedTypes()).thenReturn(Map.of("ticket", List.of("image/png", "video/mp4")));
+        when(validation.publicSizeLimits()).thenReturn(Map.of("ticket", 64L * 1024 * 1024));
+
+        mockMvc.perform(get(RESTMappingV1.PUBLIC_MEDIA + "/config"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.supportedTypes.ticket.types[0]").value("image/png"))
+            .andExpect(jsonPath("$.supportedTypes.ticket.types[1]").value("video/mp4"))
+            .andExpect(jsonPath("$.fileSizeLimits.ticket").value(String.valueOf(64L * 1024 * 1024)));
+    }
+
+    @Test
+    void aFullRecordAnswersWithItsOwnCodeAndMessage() throws Exception {
+        when(uploads.presign(any())).thenThrow(new RecordUploadLimitExceededException());
+
+        expectError(presign(TICKET_PRESIGN_BODY), 400, RecordUploadLimitExceededException.CODE)
+            .andExpect(jsonPath("$.message").value("This ticket or appeal cannot take more files."));
     }
 
     @Test

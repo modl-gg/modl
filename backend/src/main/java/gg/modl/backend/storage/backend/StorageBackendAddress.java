@@ -20,6 +20,10 @@ public record StorageBackendAddress(StorageType kind, StorageProperties.@Nullabl
         return kind == StorageType.LOCAL || connection().sameBucket(other.connection());
     }
 
+    StorageBackendAddress reachedThrough(StorageProperties.S3 connection) {
+        return kind == StorageType.S3 && connection().sameBucket(connection) ? of(StorageType.S3, connection) : this;
+    }
+
     StorageProperties.S3 connection() {
         return s3 == null ? StorageProperties.S3.EMPTY : s3;
     }

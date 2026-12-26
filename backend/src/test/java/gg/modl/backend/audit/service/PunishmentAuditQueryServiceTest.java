@@ -13,6 +13,7 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
+import gg.modl.backend.player.repository.IssuerCount;
 import gg.modl.backend.player.repository.IssuerMatch;
 import gg.modl.backend.player.repository.PunishmentListCursor;
 import gg.modl.backend.player.repository.PunishmentListPage;
@@ -36,6 +37,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -126,6 +128,21 @@ class PunishmentAuditQueryServiceTest {
             new AuditPunishmentTypeResponse(21, "Spam (deleted)", 0, 2));
     }
 
+    @Test
+    void theStaffFilterNamesEveryStaffIssuerOnceUnderTheCurrentName() {
+        when(punishments.countByIssuer(Instant.EPOCH)).thenReturn(List.of(
+            new IssuerCount(PunishmentIssuerKind.STAFF, "renamed", "OldName", 4),
+            new IssuerCount(PunishmentIssuerKind.STAFF, null, "newname", 1),
+            new IssuerCount(PunishmentIssuerKind.STAFF, "removed", "Bob", 2),
+            new IssuerCount(PunishmentIssuerKind.STAFF, null, "alice", 1),
+            new IssuerCount(PunishmentIssuerKind.STAFF, "nameless", null, 1),
+            new IssuerCount(PunishmentIssuerKind.CONSOLE, null, "Console", 9),
+            new IssuerCount(PunishmentIssuerKind.AUTOMATED, null, "Automod", 3)));
+        when(issuers.batchResolve(Set.of("renamed", "removed", "nameless"), server)).thenReturn(Map.of("renamed", "NewName"));
+
+        assertThat(service.getPunishmentStaff(server)).containsExactly("alice", "Bob", "NewName");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"ISSUED:d:nocolon", "ISSUED:d:abc:id", "ISSUED:d:9223372036854775808:id", "ISSUED:d::id", "ISSUED:d:5:",
         "5:id", "DURATION:d:5:id", "ISSUED:a:5:id"})
@@ -142,6 +159,6 @@ class PunishmentAuditQueryServiceTest {
     }
 
     private static StaffResponse staffNamed(String id) {
-        return new StaffResponse(id, "alice@example.com", "Alice", "Moderator", StaffResponse.Kind.ACTIVE, null, null, NOW);
+        return new StaffResponse(id, "alice@example.com", "Alice", "Moderator", StaffResponse.Kind.ACTIVE, null, null, NOW, List.of());
     }
 }

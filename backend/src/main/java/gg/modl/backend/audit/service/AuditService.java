@@ -1,5 +1,6 @@
 package gg.modl.backend.audit.service;
 
+import gg.modl.backend.audit.data.AuditLevel;
 import gg.modl.backend.audit.data.AuditLog;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ValidationException;
@@ -8,7 +9,6 @@ import gg.modl.backend.log.repository.AuditLogRepository;
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
-import gg.modl.backend.player.repository.IssuerMatch;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.IssuerNameResolver;
@@ -18,8 +18,6 @@ import gg.modl.backend.player.service.PunishmentMutationService;
 import gg.modl.backend.player.service.PunishmentShortening;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeService;
-import gg.modl.backend.staff.dto.response.StaffResponse;
-import gg.modl.backend.staff.service.StaffService;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
@@ -39,9 +37,7 @@ public class AuditService {
     static final int BULK_WRITE_UNIT_SIZE = 50;
     static final int BULK_TYPES_MAX = 64;
 
-    private static final String MODERATION_LEVEL = "moderation";
     private static final String DEFAULT_ROLLBACK_REASON = "Admin rollback";
-    private static final String DEFAULT_BULK_ROLLBACK_REASON = "Bulk rollback";
     private static final String UNKNOWN_PLAYER = "Unknown";
     private static final long PERMANENT_DURATION = -1L;
     private static final Comparator<PunishmentRecord> PARENTS_BEFORE_LINKED_BANS = Comparator
@@ -52,57 +48,34 @@ public class AuditService {
     private final PunishmentRepository punishmentRepository;
     private final AuditLogRepository auditLogRepository;
     private final PunishmentTypeService punishmentTypeService;
-    private final StaffService staffService;
     private final PunishmentLifecycleService punishmentLifecycleService;
     private final PunishmentMutationService punishmentMutationService;
     private final IssuerNameResolver issuerNameResolver;
     private final Clock clock;
 
-    public boolean rollbackPunishment(Server server, String punishmentId, String reason, PunishmentIssuer performer) {
+    public boolean rollbackPunishment(Server server, String punishmentId, @Nullable String reason, PunishmentIssuer performer) {
         requireShortReason(reason);
-        Rollback rollback = new Rollback(
-            server, performer, reason, Objects.requireNonNullElse(reason, DEFAULT_ROLLBACK_REASON));
+        String recordedReason = reason == null || reason.isBlank() ? DEFAULT_ROLLBACK_REASON : reason;
         return unitOfWork.write(() -> {
             PunishmentRecord target = punishmentRepository.findById(punishmentId).orElse(null);
             if (target == null) {
                 return false;
             }
-            if (!rollBack(rollback, target)) {
+            if (!rollBack(server, target.punishment(), performer, recordedReason)) {
                 throw new ValidationException("This punishment cannot be rolled back");
             }
-            Punishment punishment = target.punishment();
-            String issuer = issuerNameResolver.label(punishment, server);
-            recordRollback(rollback, target, "Rolled back " + typeNameOf(server, target) + " for " + playerNameOf(target),
-                issuer, false);
+            recordModeration(server, target, performer.name(), clock.instant(),
+                "Rolled back " + typeNameOf(server, target) + " for " + playerNameOf(target),
+                Map.of(
+                    AuditMetadata.STAFF_USERNAME, issuerNameResolver.label(target.punishment(), server),
+                    AuditMetadata.ROLLBACK_REASON, recordedReason));
             return true;
         });
     }
 
-    public int rollbackAllPunishmentsByStaff(Server server, String staffUsername, String reason, PunishmentIssuer performer) {
-        return rollbackByIssuer(server, staffUsername, null, null, reason, performer);
-    }
-
-    public int rollbackPunishmentsByDateRange(Server server, String staffUsername, Instant startDate, Instant endDate,
-                                              String reason, PunishmentIssuer performer) {
-        return rollbackByIssuer(server, staffUsername, startDate, endDate, reason, performer);
-    }
-
-    private int rollbackByIssuer(Server server, String staffUsername, @Nullable Instant from, @Nullable Instant until,
-                                 String reason, PunishmentIssuer performer) {
-        requireShortReason(reason);
-        String staffId = staffService.getStaffByUsername(server, staffUsername).map(StaffResponse::id).orElse(null);
-        IssuerMatch issuer = new IssuerMatch(staffUsername, staffId);
-        Rollback rollback = new Rollback(
-            server, performer, reason, Objects.requireNonNullElse(reason, DEFAULT_BULK_ROLLBACK_REASON));
-        return applyByIds(afterId -> punishmentRepository.pageIdsByIssuer(issuer, from, until, afterId, BULK_PAGE_SIZE), target -> {
-            if (!rollBack(rollback, target)) {
-                return false;
-            }
-            String description = "Bulk rollback: " + typeNameOf(server, target) + " for " + playerNameOf(target)
-                + " (issued by " + staffUsername + ")";
-            recordRollback(rollback, target, description, staffUsername, true);
-            return true;
-        });
+    private boolean rollBack(Server server, Punishment punishment, PunishmentIssuer performer, String reason) {
+        return !punishment.hasRollback()
+            && punishmentLifecycleService.rollbackPunishment(server, punishment.getId(), performer, reason).success();
     }
 
     public int bulkPardonByType(Server server, List<Integer> typeOrdinals, String reason, PunishmentIssuer performer) {
@@ -131,7 +104,8 @@ public class AuditService {
             AuditMetadata.BULK_DURATION_CHANGE, true);
         return applyToTypesInBulkPhases(typeOrdinals, (target, now) -> {
             if (!punishmentMutationService.changeDuration(
-                    server, target.punishment().getId(), effectiveDuration, performer.name(), performer.id(), shortening).success()) {
+                    server, target.punishment().getId(), effectiveDuration, performer.name(), performer.id(), shortening,
+                    reason).success()) {
                 return false;
             }
             String description = "Bulk duration change: " + typeNameOf(server, target) + " for " + playerNameOf(target);
@@ -188,21 +162,6 @@ public class AuditService {
         return affected;
     }
 
-    private boolean rollBack(Rollback rollback, PunishmentRecord target) {
-        if (target.punishment().hasRollback()) {
-            return false;
-        }
-        return punishmentLifecycleService.rollbackPunishment(
-            rollback.server(), target.punishment().getId(), rollback.performer(), rollback.reason()).success();
-    }
-
-    private void recordRollback(Rollback rollback, PunishmentRecord target, String description, String issuer, boolean bulk) {
-        recordModeration(rollback.server(), target, rollback.performer().name(), clock.instant(), description, Map.of(
-            AuditMetadata.STAFF_USERNAME, issuer,
-            AuditMetadata.ROLLBACK_REASON, rollback.auditedReason(),
-            AuditMetadata.BULK_ROLLBACK, bulk));
-    }
-
     private void recordModeration(
         Server server, PunishmentRecord target, String performer, Instant at, String description, Map<String, Object> details) {
         Map<String, Object> metadata = new HashMap<>(details);
@@ -212,7 +171,7 @@ public class AuditService {
         metadata.put(AuditMetadata.PUNISHMENT_TYPE, typeNameOf(server, target));
         auditLogRepository.insert(AuditLog.builder()
             .created(at)
-            .level(MODERATION_LEVEL)
+            .level(AuditLevel.MODERATION.storedName())
             .source(AuditActor.displayNameFor(performer))
             .description(description)
             .metadata(metadata)
@@ -225,9 +184,6 @@ public class AuditService {
 
     private static String playerNameOf(PunishmentRecord target) {
         return Objects.requireNonNullElse(target.playerUsername(), UNKNOWN_PLAYER);
-    }
-
-    private record Rollback(Server server, PunishmentIssuer performer, @Nullable String reason, String auditedReason) {
     }
 
     @FunctionalInterface

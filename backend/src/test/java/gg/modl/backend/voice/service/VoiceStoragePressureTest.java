@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -46,9 +47,17 @@ import gg.modl.backend.voice.settings.VoiceChatSettings;
 import gg.modl.backend.voice.settings.VoiceChatSettingsStore;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -64,6 +73,7 @@ class VoiceStoragePressureTest {
     private MediaDeletionService deletion;
     private OperatorNotice notice;
     private VoiceStoragePressure pressure;
+    private boolean pruned;
 
     @BeforeEach
     void setUp() {
@@ -79,26 +89,26 @@ class VoiceStoragePressureTest {
 
     @Test
     void aFullLimitRemovesTheOldestUnheldClipsUntilTheUploadFits() {
-        storageFullOnce(700);
+        storageFullUntilPruned(700);
         when(clips.findOldestComplete(isNull(), eq(VoiceStoragePressure.PAGE_SIZE)))
             .thenReturn(List.of(clip("oldest", 400), clip("held", 400), clip("next", 400), clip("newest", 400)));
         when(deletion.heldAmong(server, MediaKind.VOICE, List.of("oldest", "held", "next", "newest"))).thenReturn(Set.of("held"));
-        when(deletion.deleteUnheld(server, MediaKind.VOICE, List.of("oldest", "next"))).thenReturn(2L);
+        when(deletion.deleteUnheld(server, MediaKind.VOICE, List.of("oldest", "next"))).thenAnswer(call -> freed(2L));
 
         pressure.reserve(server, KEY, 700);
 
         verify(deletion, times(1)).deleteUnheld(any(), any(), anyList());
         verify(deletion).deleteUnheld(server, MediaKind.VOICE, List.of("oldest", "next"));
-        verify(limits, times(2)).reserve(eq(KEY), eq(700L), any());
+        verify(limits, times(3)).reserve(eq(KEY), eq(700L), any());
         verify(notice).publish(anyString(), any(), any());
     }
 
     @Test
     void aShortageLargerThanTheUploadIsClearedCompletely() {
-        storageFullOnce(1_000);
+        storageFullUntilPruned(1_000);
         when(clips.findOldestComplete(isNull(), eq(VoiceStoragePressure.PAGE_SIZE)))
             .thenReturn(List.of(clip("a", 400), clip("b", 400), clip("c", 400), clip("d", 400)));
-        when(deletion.deleteUnheld(server, MediaKind.VOICE, List.of("a", "b", "c"))).thenReturn(3L);
+        when(deletion.deleteUnheld(server, MediaKind.VOICE, List.of("a", "b", "c"))).thenAnswer(call -> freed(3L));
 
         pressure.reserve(server, KEY, 100);
 
@@ -164,7 +174,7 @@ class VoiceStoragePressureTest {
         when(voiceChat.versioned()).thenReturn(new VersionedSettings<>(evidenceOn(), 1L, NOW));
         VoiceClipService service = new VoiceClipService(clips, grants, voiceChat, mock(VoiceExemptionService.class), pressure, limits,
             mock(ObjectStorage.class), mock(TicketEvidenceService.class), new ImmediateUnitOfWork(), clock);
-        MinecraftCredential member = new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby");
+        MinecraftCredential member = MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby");
 
         assertThatThrownBy(() -> service.initUpload(server, member, new VoiceClipUpload(VoiceTestClips.TARGET, 8L * 1024 * 1024,
             2_000, 2, "1.21.11", "lobby", "made-up", VoiceClipReason.REPORT, VoicePluginName.SIMPLE_VOICE_CHAT, "2.6.27")))
@@ -175,8 +185,146 @@ class VoiceStoragePressureTest {
         verify(clips, never()).insert(any());
     }
 
-    private void storageFullOnce(long shortageBytes) {
-        doThrow(StorageLimitExceededException.totalLimit("full", shortageBytes)).doNothing().when(limits).reserve(eq(KEY), anyLong(), any());
+    @Test
+    void clipsThatAnotherCallerRemovedAreChosenAgain() {
+        storageFullUntilPruned(400);
+        when(clips.findOldestComplete(isNull(), eq(VoiceStoragePressure.PAGE_SIZE)))
+            .thenReturn(List.of(clip("gone", 400)), List.of(clip("next", 400)));
+        when(deletion.deleteUnheld(server, MediaKind.VOICE, List.of("gone"))).thenReturn(0L);
+        when(deletion.deleteUnheld(server, MediaKind.VOICE, List.of("next"))).thenAnswer(call -> freed(1L));
+
+        pressure.reserve(server, KEY, 400);
+
+        verify(deletion).deleteUnheld(server, MediaKind.VOICE, List.of("next"));
+        verify(notice, times(1)).publish(anyString(), any(), any());
+    }
+
+    @Test
+    void spaceThatAnotherUploadTookIsFreedOnceMore() {
+        FullStorage storage = new FullStorage(clip("a", 400), clip("b", 400), clip("c", 400));
+        storage.afterNextRemoval(() -> storage.take(400));
+
+        pressure.reserve(server, KEY, 400);
+
+        assertThat(storage.remaining()).containsExactly("c");
+    }
+
+    @Test
+    void theRefusalStandsWhenTheFreedSpaceIsTakenEveryTime() {
+        when(clips.findOldestComplete(isNull(), eq(VoiceStoragePressure.PAGE_SIZE))).thenReturn(List.of(clip("a", 400)));
+        when(deletion.deleteUnheld(server, MediaKind.VOICE, List.of("a"))).thenReturn(1L);
+        doThrow(StorageLimitExceededException.totalLimit("full", 400)).when(limits).reserve(eq(KEY), anyLong(), any());
+
+        assertThatThrownBy(() -> pressure.reserve(server, KEY, 400)).isInstanceOf(StorageLimitExceededException.class);
+
+        verify(deletion, times(VoiceStoragePressure.MAX_PRUNE_ROUNDS)).deleteUnheld(any(), any(), anyList());
+    }
+
+    @Test
+    void twoUploadsAtOnceBothFitAndRemoveNoMoreThanTheyNeed() throws Exception {
+        FullStorage storage = new FullStorage(clip("a", 400), clip("b", 400), clip("c", 400));
+        storage.refuseTogether(2);
+        ExecutorService uploads = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> first = uploads.submit(() -> pressure.reserve(server, KEY, 400));
+            Future<?> second = uploads.submit(() -> pressure.reserve(server, KEY, 400));
+
+            first.get(30, TimeUnit.SECONDS);
+            second.get(30, TimeUnit.SECONDS);
+        } finally {
+            uploads.shutdownNow();
+        }
+
+        assertThat(storage.remaining()).containsExactly("c");
+    }
+
+    private void storageFullUntilPruned(long shortageBytes) {
+        doAnswer(call -> {
+            if (!pruned) {
+                throw StorageLimitExceededException.totalLimit("full", shortageBytes);
+            }
+            return null;
+        }).when(limits).reserve(eq(KEY), anyLong(), any());
+    }
+
+    private long freed(long removed) {
+        pruned = true;
+        return removed;
+    }
+
+    private final class FullStorage {
+        private final List<VoiceClip> stored;
+        private final AtomicInteger refusals = new AtomicInteger();
+        private long freeBytes;
+        private @Nullable CyclicBarrier together;
+        private Runnable afterRemoval = () -> {
+        };
+
+        FullStorage(VoiceClip... stored) {
+            this.stored = new ArrayList<>(List.of(stored));
+            when(clips.findOldestComplete(isNull(), eq(VoiceStoragePressure.PAGE_SIZE))).thenAnswer(call -> snapshot());
+            when(deletion.deleteUnheld(any(), any(), anyList())).thenAnswer(call -> remove(call.getArgument(2)));
+            doAnswer(call -> {
+                admit(call.getArgument(1));
+                return null;
+            }).when(limits).reserve(eq(KEY), anyLong(), any());
+        }
+
+        void refuseTogether(int callers) {
+            together = new CyclicBarrier(callers);
+        }
+
+        void afterNextRemoval(Runnable action) {
+            afterRemoval = action;
+        }
+
+        synchronized void take(long bytes) {
+            freeBytes -= bytes;
+        }
+
+        synchronized List<String> remaining() {
+            return stored.stream().map(VoiceClip::id).toList();
+        }
+
+        private synchronized List<VoiceClip> snapshot() {
+            return List.copyOf(stored);
+        }
+
+        private long remove(List<String> clipIds) {
+            long removed = removeStored(clipIds);
+            Runnable action = afterRemoval;
+            afterRemoval = () -> {
+            };
+            action.run();
+            return removed;
+        }
+
+        private synchronized long removeStored(List<String> clipIds) {
+            List<VoiceClip> gone = stored.stream().filter(clip -> clipIds.contains(clip.id())).toList();
+            stored.removeAll(gone);
+            freeBytes += gone.stream().mapToLong(VoiceClip::fileSize).sum();
+            return gone.size();
+        }
+
+        private void admit(long bytes) throws Exception {
+            long shortage = takeOrMeasureShortage(bytes);
+            if (shortage == 0) {
+                return;
+            }
+            CyclicBarrier barrier = together;
+            if (barrier != null && refusals.incrementAndGet() <= barrier.getParties()) {
+                barrier.await(30, TimeUnit.SECONDS);
+            }
+            throw StorageLimitExceededException.totalLimit("full", shortage);
+        }
+
+        private synchronized long takeOrMeasureShortage(long bytes) {
+            if (freeBytes >= bytes) {
+                freeBytes -= bytes;
+                return 0;
+            }
+            return bytes - freeBytes;
+        }
     }
 
     private static VoiceChatSettings evidenceOn() {

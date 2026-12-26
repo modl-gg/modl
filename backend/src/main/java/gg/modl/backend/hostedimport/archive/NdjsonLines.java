@@ -5,7 +5,6 @@ import gg.modl.backend.hostedimport.model.ImportReason;
 import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.util.Arrays;
 import java.util.Map;
 
@@ -74,23 +73,11 @@ public final class NdjsonLines {
         return lineLength;
     }
 
-    public boolean isOversized() {
-        return oversized;
-    }
-
     public Map<String, @Nullable Object> decode() {
         if (oversized) {
             throw new UnreadableDocumentException("line too long", true);
         }
         return ExtendedJsonDecoder.decodeLine(line, lineLength);
-    }
-
-    public void skipTo(long targetLine) {
-        while (lineNumber < targetLine) {
-            if (!next()) {
-                throw new ImportFailure(ImportReason.ARCHIVE_MISSING);
-            }
-        }
     }
 
     private boolean startsWithBom() {
@@ -121,7 +108,7 @@ public final class NdjsonLines {
             chunkPosition = 0;
             return true;
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            throw new ImportFailure(ImportReason.ARCHIVE_DAMAGED, e);
         }
     }
 }

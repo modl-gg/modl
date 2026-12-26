@@ -45,11 +45,6 @@ public class JooqWebAuthnCredentialRepository implements WebAuthnCredentialRepos
     }
 
     @Override
-    public boolean existsByEmail(String email) {
-        return dsl.fetchExists(WEBAUTHN_CREDENTIALS, emailIs(email));
-    }
-
-    @Override
     public int countByEmail(String email) {
         return dsl.fetchCount(WEBAUTHN_CREDENTIALS, emailIs(email));
     }

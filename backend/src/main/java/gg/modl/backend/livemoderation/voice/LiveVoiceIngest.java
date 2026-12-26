@@ -7,9 +7,9 @@ import gg.modl.backend.transcription.usage.TranscriptionUsage;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
-import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -35,8 +35,7 @@ public class LiveVoiceIngest {
     private final AtomicBoolean running = new AtomicBoolean();
     private final AtomicInteger inFlight = new AtomicInteger();
     private final Semaphore finished = new Semaphore(0);
-    private final ThreadPoolExecutor workers = new ThreadPoolExecutor(0, MAX_WORKERS, 60, TimeUnit.SECONDS, new SynchronousQueue<>(),
-        Thread.ofPlatform().daemon().name(WORKER_NAME).factory(), new ThreadPoolExecutor.AbortPolicy());
+    private final ThreadPoolExecutor workers = workerPool();
     private volatile @Nullable Thread dispatcher;
     private int workerLimit;
 
@@ -47,6 +46,13 @@ public class LiveVoiceIngest {
         this.queue = queue;
         this.usage = usage;
         this.stats = stats;
+    }
+
+    private static ThreadPoolExecutor workerPool() {
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(MAX_WORKERS, MAX_WORKERS, 60, TimeUnit.SECONDS, new LinkedBlockingQueue<>(),
+            Thread.ofPlatform().daemon().name(WORKER_NAME).factory(), new ThreadPoolExecutor.AbortPolicy());
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
     }
 
     @EventListener

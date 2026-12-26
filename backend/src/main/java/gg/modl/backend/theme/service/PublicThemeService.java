@@ -37,7 +37,7 @@ public class PublicThemeService {
     public PublicThemeService(SettingsDocumentService documents, UnitOfWork unitOfWork, PanelActionAuditor auditor,
                               StorageOrigins storageOrigins, StoredMediaLinks mediaLinks) {
         this.document = new CachedSettingsDocument<>(SettingsType.PUBLIC_THEME,
-            SettingsCodec.of(PublicSiteTheme.class, () -> PublicSiteTheme.DEFAULT), documents, unitOfWork);
+            SettingsCodec.withoutDefaults(PublicSiteTheme.class, () -> PublicSiteTheme.DEFAULT), documents, unitOfWork);
         this.auditor = auditor;
         this.unitOfWork = unitOfWork;
         this.storageOrigins = storageOrigins;

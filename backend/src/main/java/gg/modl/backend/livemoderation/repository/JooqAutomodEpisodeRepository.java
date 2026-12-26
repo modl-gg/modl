@@ -104,6 +104,7 @@ public class JooqAutomodEpisodeRepository implements AutomodEpisodeRepository {
         }
         dsl.update(AUTOMOD_TICKETS)
             .set(AUTOMOD_TICKETS.DROPPED_EPISODES, AUTOMOD_TICKETS.DROPPED_EPISODES.plus(1))
+            .set(AUTOMOD_TICKETS.LAST_EPISODE_AT, at)
             .where(ColumnLookups.matches(AUTOMOD_TICKETS.TICKET_ID, ticketId))
             .execute();
         return false;
@@ -164,6 +165,12 @@ public class JooqAutomodEpisodeRepository implements AutomodEpisodeRepository {
     }
 
     @Override
+    public boolean hasPending(String ticketId) {
+        return dsl.fetchExists(AUTOMOD_EPISODES, ColumnLookups.matches(AUTOMOD_EPISODES.TICKET_ID, ticketId)
+            .and(AUTOMOD_EPISODES.DECISION.eq(EpisodeDecision.PENDING.name())));
+    }
+
+    @Override
     public boolean decide(String episodeId, EpisodeDecision decision, @Nullable String decidedBy, Instant decidedAt,
                           @Nullable String punishmentId) {
         UnitFrame.requireWrite();
@@ -177,16 +184,6 @@ public class JooqAutomodEpisodeRepository implements AutomodEpisodeRepository {
             .where(ColumnLookups.matches(AUTOMOD_EPISODES.ID, episodeId))
             .and(AUTOMOD_EPISODES.DECISION.eq(EpisodeDecision.PENDING.name()))
             .execute() == 1;
-    }
-
-    @Override
-    public void updateVerdict(String episodeId, AIAnalysisResult verdict) {
-        UnitFrame.requireWrite();
-        dsl.update(AUTOMOD_EPISODES)
-            .set(AUTOMOD_EPISODES.VERDICT_JSON, JSON.write(StoredAnalysis.of(verdict)))
-            .set(AUTOMOD_EPISODES.VERSION, AUTOMOD_EPISODES.VERSION.plus(1))
-            .where(ColumnLookups.matches(AUTOMOD_EPISODES.ID, episodeId))
-            .execute();
     }
 
     @Override

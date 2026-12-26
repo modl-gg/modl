@@ -10,7 +10,7 @@ import gg.modl.backend.replay.share.ReplayShareService;
 import gg.modl.proto.modl.v1.SharedReplayResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.Resource;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,7 +32,7 @@ public class PublicSharedReplayController {
     }
 
     @GetMapping("/file")
-    public ResponseEntity<Resource> sharedReplayFile(@PathVariable String token) {
+    public ResponseEntity<InputStreamResource> sharedReplayFile(@PathVariable String token) {
         return shareService.openFile(token)
             .map(file -> MediaFileResponses.serve(file, ReplayService.REPLAY_FILE_NAME))
             .orElseThrow(PublicSharedReplayController::notFound);

@@ -1,5 +1,6 @@
 package gg.modl.backend.network;
 
+import gg.modl.proto.modl.v1.Topic;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -14,12 +15,15 @@ public class NetworkSessionRegistry implements LiveNetworkView {
     private final ConcurrentMap<String, NetworkSession> sessions = new ConcurrentHashMap<>();
 
     synchronized Registration register(NetworkSession session) {
+        if (session.isEnded()) {
+            return Registration.refused(Outcome.CLOSED);
+        }
         List<NetworkSession> replaced = session.isMember() ? liveMembersNamed(session.name()) : List.of();
         if (session.isMember() && liveMemberCount() - replaced.size() >= NetworkLimits.MAX_MEMBERS) {
-            return Registration.REFUSED;
+            return Registration.refused(Outcome.FULL);
         }
         sessions.put(session.connectionId(), session);
-        return new Registration(true, replaced);
+        return new Registration(Outcome.ADMITTED, replaced);
     }
 
     synchronized Optional<NetworkSession> remove(String connectionId) {
@@ -44,6 +48,10 @@ public class NetworkSessionRegistry implements LiveNetworkView {
 
     Optional<NetworkSession> memberNamed(String serverName) {
         return members().stream().filter(member -> member.isNamed(serverName)).findFirst();
+    }
+
+    Optional<NetworkSession> memberNamed(String serverName, Topic topic) {
+        return memberNamed(serverName).filter(member -> member.subscribedTo(topic));
     }
 
     List<NetworkSession> usingKey(String keyId) {
@@ -80,7 +88,11 @@ public class NetworkSessionRegistry implements LiveNetworkView {
         return sessions.values().stream().filter(NetworkSession::isMember).filter(member -> !member.isEnded()).count();
     }
 
-    record Registration(boolean admitted, List<NetworkSession> replaced) {
-        static final Registration REFUSED = new Registration(false, List.of());
+    enum Outcome { ADMITTED, FULL, CLOSED }
+
+    record Registration(Outcome outcome, List<NetworkSession> replaced) {
+        private static Registration refused(Outcome outcome) {
+            return new Registration(outcome, List.of());
+        }
     }
 }

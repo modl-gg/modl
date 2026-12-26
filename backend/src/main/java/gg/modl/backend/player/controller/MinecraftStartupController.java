@@ -5,10 +5,10 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV2;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.network.NetworkRolePolicy;
+import gg.modl.backend.player.dto.response.StartupView;
 import gg.modl.backend.player.service.MinecraftStartupService;
 import gg.modl.backend.server.connection.ServerStartupReport;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
@@ -25,17 +25,17 @@ public class MinecraftStartupController {
 
     @PostMapping("/startup")
     @MemberAccessible
-    public ResponseEntity<Map<String, Object>> startup(@RequestBody(required = false) @Nullable StartupRequest body,
-                                                       HttpServletRequest httpRequest) {
+    public ResponseEntity<StartupView> startup(@RequestBody(required = false) @Nullable StartupRequest body,
+                                               HttpServletRequest httpRequest) {
         StartupRequest request = body == null ? StartupRequest.EMPTY : body;
-        MinecraftCredential credential = RequestUtil.getMinecraftCredential(httpRequest);
+        MinecraftCredential credential = RequestUtil.requireMinecraftCredential(httpRequest);
         return ResponseEntity.ok(minecraftStartupService.handleStartup(credential, ServerStartupReport.of(
             request.pluginVersion(), request.platformType(), request.serverVersion(), NetworkRolePolicy.requestedRole(request.serverRole()),
-            credential.keyName())));
+            credential.keyName()), request.serverInstanceId()));
     }
 
     public record StartupRequest(@Nullable String pluginVersion, @Nullable String platformType, @Nullable String serverVersion,
-                                 @Nullable String serverRole) {
-        static final StartupRequest EMPTY = new StartupRequest(null, null, null, null);
+                                 @Nullable String serverRole, @Nullable String serverInstanceId) {
+        static final StartupRequest EMPTY = new StartupRequest(null, null, null, null, null);
     }
 }

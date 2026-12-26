@@ -125,8 +125,8 @@ public class PermissionService {
         new Permission(TICKET_VIEW_ALL_NOTES, "View Staff Notes", "View internal staff notes on tickets (granted on its own)", "ticket"),
         new Permission(TICKET_REPLY_ALL, "Reply to All Tickets", "Reply to all ticket types, without adding internal staff notes", "ticket"),
         new Permission(TICKET_REPLY_ALL_NOTES, "Add Staff Notes", "Add internal staff notes to tickets (granted on its own)", "ticket"),
-        new Permission(APPEAL_MODIFY, "Modify Appeals", "Reply to and update appeals", "ticket"),
-        new Permission(TICKET_CLOSE_ALL, "Close/Reopen All Tickets", "Close and reopen all ticket types (includes all sub-permissions)", "ticket"),
+        new Permission(APPEAL_MODIFY, "Modify Appeals", "Decide appeals, with the matching punishment permission", "ticket"),
+        new Permission(TICKET_CLOSE_ALL, "Close/Reopen All Tickets", "Close, reopen, and lock tickets, and apply AI suggestions", "ticket"),
         new Permission(TICKET_MANAGE, "Manage Tickets", "Advanced ticket management (includes all sub-permissions)", "ticket"),
         new Permission(TICKET_MANAGE_TAGS, "Manage Tags", "Add and remove tags from tickets", "ticket", TICKET_MANAGE),
         new Permission(TICKET_MANAGE_HIDE, "Hide Tickets", "Hide tickets from public view", "ticket", TICKET_MANAGE),
@@ -254,18 +254,15 @@ public class PermissionService {
 
         String trimmedRole = roleId.trim();
         String cacheKey = server.getId() + ":" + trimmedRole + ":prefix:" + prefix;
-        return permissionCache.get(cacheKey, () -> computeHasPermissionWithPrefix(trimmedRole, prefix));
+        return permissionCache.get(cacheKey, () -> computeHasPermissionWithPrefix(server, trimmedRole, prefix));
     }
 
-    private boolean computeHasPermissionWithPrefix(String roleId, String prefix) {
-        StaffRole role = staffRoleRepository.findById(roleId).orElse(null);
-        if (role == null) {
-            return false;
-        }
-        if (RoleAuthorization.isSuperAdminRole(role)) {
-            return true;
-        }
-        return role.getPermissions().stream().anyMatch(p -> p.startsWith(prefix));
+    private boolean computeHasPermissionWithPrefix(Server server, String roleId, String prefix) {
+        return staffRoleRepository.findById(roleId)
+            .map(role -> getGrantablePermissionIds(server).stream()
+                .filter(permissionId -> permissionId.startsWith(prefix))
+                .anyMatch(permissionId -> RoleAuthorization.roleGrants(role, permissionId)))
+            .orElse(false);
     }
 
     public void evictPermissionCache() {
@@ -288,6 +285,10 @@ public class PermissionService {
         return staffRoleRepository.findById(roleId.trim());
     }
 
+    public List<StaffRole> getRolesByRank(Server server) {
+        return staffRoleRepository.findAllOrdered();
+    }
+
     public Map<String, StaffRole> getRolesByIds(Server server, Collection<String> roleIds) {
         Set<String> ids = roleIds.stream()
             .filter(id -> id != null && !id.isBlank())
@@ -303,10 +304,6 @@ public class PermissionService {
         Map<String, String> names = new LinkedHashMap<>();
         getRolesByIds(server, roleIds).forEach((id, role) -> names.put(id, role.getName()));
         return names;
-    }
-
-    public String assignedRoleName(Server server, Staff staff) {
-        return resolveRoleName(server, staff.getRoleId());
     }
 
     public String effectiveRoleName(Server server, Staff staff) {

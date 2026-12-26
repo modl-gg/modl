@@ -45,16 +45,13 @@ public final class InProcessServer {
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
 
     private final ConfigurableApplicationContext context;
-    private final RetryInjection retryInjection;
     private final SkippableBuckets rateLimits;
     private final String baseUrl;
     private final String sessionToken;
     private final String sessionKey;
 
-    private InProcessServer(ConfigurableApplicationContext context, RetryInjection retryInjection, SkippableBuckets rateLimits,
-                            String baseUrl, OwnerSession session) {
+    private InProcessServer(ConfigurableApplicationContext context, SkippableBuckets rateLimits, String baseUrl, OwnerSession session) {
         this.context = context;
-        this.retryInjection = retryInjection;
         this.rateLimits = rateLimits;
         this.baseUrl = baseUrl;
         this.sessionToken = session.token();
@@ -89,10 +86,6 @@ public final class InProcessServer {
         rateLimits.skip(duration);
     }
 
-    public int injectedRetries() {
-        return retryInjection.injected();
-    }
-
     public void forgetImportJobs() {
         context.getBean(UnitOfWork.class).write(() -> {
             dsl().deleteFrom(IMPORT_JOBS).execute();
@@ -114,14 +107,21 @@ public final class InProcessServer {
             ConfigurableApplicationContext context = application.run();
             String baseUrl = "http://127.0.0.1:" + context.getEnvironment().getRequiredProperty("local.server.port");
             OwnerSession session = claim(baseUrl, directory.resolve(SETUP_CODE_FILE));
-            InProcessServer server = new InProcessServer(context, retryInjection, rateLimits, baseUrl, session);
+            InProcessServer server = new InProcessServer(context, rateLimits, baseUrl, session);
             new InProcessFixture(new ApiClient(baseUrl, API_KEY, session.token(), session.key(), rateLimits::skip)).seed();
+            requireInjectedRetries(retryInjection);
             return server;
         } catch (IOException e) {
             throw new IllegalStateException("The in-process test server could not start", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while starting the in-process test server", e);
+        }
+    }
+
+    private static void requireInjectedRetries(RetryInjection retryInjection) {
+        if (retryInjection.injected() == 0) {
+            throw new IllegalStateException("The in-process test server ran no write unit twice, so its retry injection is not wired");
         }
     }
 

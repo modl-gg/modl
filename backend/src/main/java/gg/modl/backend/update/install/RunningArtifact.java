@@ -17,12 +17,4 @@ public record RunningArtifact(@Nullable String relativePath) {
         }
         return new RunningArtifact(files.relativeArtifact(build.version(), kind.get()));
     }
-
-    public Optional<String> path() {
-        return Optional.ofNullable(relativePath);
-    }
-
-    public boolean runs(@Nullable String artifact) {
-        return relativePath == null ? artifact == null : relativePath.equals(artifact);
-    }
 }

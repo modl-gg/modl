@@ -9,8 +9,6 @@ import java.util.Set;
 public interface WebAuthnCredentialRepository {
     boolean insertIfAbsent(WebAuthnCredential credential);
 
-    boolean existsByEmail(String email);
-
     int countByEmail(String email);
 
     Set<String> findEmails();

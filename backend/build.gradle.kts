@@ -5,7 +5,9 @@ import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModlRepositories
 import gg.modl.build.ModuleHost
 import gg.modl.build.VerifyJarEntries
+import gg.modl.build.VerifyLibraryLicenses
 import gg.modl.build.VerifyVersionsEqual
+import gg.modl.build.buildSwitch
 import gg.modl.build.modlArtifact
 import gg.modl.build.release.releasePolicy
 import gg.modl.build.resolvedVersionOf
@@ -72,7 +74,6 @@ dependencies {
     jooqCodegenMigrator(libs.sqlite.jdbc)
 
     implementation(libs.bucket4j.core)
-    implementation(libs.dotenv.java)
     implementation(libs.httpclient5)
     implementation(libs.concentus)
 
@@ -296,8 +297,6 @@ val testDatabaseSelection = TestDatabaseSelection.of(
 )
 val repositoryFilesOfTests = providers.fileContents(testResources.file("repository-files.txt")).asText.get()
     .lines().filter { it.isNotBlank() }.map { repositoryRoot.file(it) }
-val testServerFiles = generateSequence(layout.projectDirectory.asFile) { it.parentFile }.map { it.resolve(".env.test") }.toList()
-val testsUseAnotherServer = providers.environmentVariable("MODL_BASE_URL").getOrElse("").isNotBlank() || testServerFiles.any { it.isFile }
 val testForks = TestForks.of(providers)
 
 fun Test.runOn(dialect: String, httpDialect: String = "") {
@@ -319,11 +318,6 @@ fun Test.runTaggedTests(tag: String) {
 tasks.withType<Test>().configureEach {
     inputs.dir("src").withPropertyName("sourcesReadByTests").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(repositoryFilesOfTests).withPropertyName("repositoryFilesReadByTests").withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.property("anotherServer", testsUseAnotherServer)
-    if (testsUseAnotherServer) {
-        outputs.upToDateWhen { false }
-        outputs.doNotCacheIf("the HTTP tests use a server that Gradle does not know") { true }
-    }
     testLogging {
         events("failed", "skipped")
         exceptionFormat = TestExceptionFormat.FULL
@@ -393,11 +387,8 @@ tasks.check {
     if (testDatabaseSelection.complete) dependsOn(sqliteFullSizeTest)
 }
 
-fun booleanFlag(name: String): Boolean =
-    providers.gradleProperty(name).map { it.isEmpty() || it.toBoolean() }.getOrElse(false)
-
-val skipPanel = booleanFlag("modl.skipPanel")
-val panelPrebuilt = booleanFlag("modl.panelPrebuilt")
+val skipPanel = providers.buildSwitch("modl.skipPanel").get()
+val panelPrebuilt = providers.buildSwitch("modl.panelPrebuilt").get()
 
 val panelDist = repositoryRoot.dir("panel/dist")
 val npmExecutable = if (providers.systemProperty("os.name").get().lowercase().contains("windows")) "npm.cmd" else "npm"
@@ -488,7 +479,7 @@ val packedProjectLibraries = embeddedRuntimeClasspath.map { classpath ->
     }.files
 }
 
-val panelEntry = "static/index.html"
+val panelEntries = listOf("static/index.html", "static/third-party-licenses.md")
 val embeddedServiceEntries = listOf("META-INF/services/org.apache.juli.logging.Log")
 
 val verifyServerJar = tasks.register<VerifyJarEntries>("verifyServerJar") {
@@ -496,7 +487,7 @@ val verifyServerJar = tasks.register<VerifyJarEntries>("verifyServerJar") {
     description = "Fails when the plain server jar lacks the panel, the legal notices, or the service files the embedded server depends on"
     archive = tasks.jar.flatMap { it.archiveFile }
     requiredEntries.addAll(embeddedServiceEntries)
-    if (!skipPanel) requiredEntries.add(panelEntry)
+    if (!skipPanel) requiredEntries.addAll(panelEntries)
     requireLegalNotices(repositoryRoot)
     requiredManifestAttributes.put(nativeAccessAttribute.first, nativeAccessAttribute.second)
     report = layout.buildDirectory.file("verify-jar/server-jar.txt")
@@ -506,10 +497,18 @@ val verifyServerBootJar = tasks.register<VerifyJarEntries>("verifyServerBootJar"
     group = "verification"
     description = "Fails when the standalone server jar lacks the panel, the legal notices, or the native access manifest attribute"
     archive = tasks.bootJar.flatMap { it.archiveFile }
-    if (!skipPanel) requiredEntries.add("BOOT-INF/classes/$panelEntry")
+    if (!skipPanel) requiredEntries.addAll(panelEntries.map { "BOOT-INF/classes/$it" })
     requireLegalNotices(repositoryRoot)
     requiredManifestAttributes.put(nativeAccessAttribute.first, nativeAccessAttribute.second)
     report = layout.buildDirectory.file("verify-jar/server-boot-jar.txt")
+}
+
+val verifyLibraryLicenses = tasks.register<VerifyLibraryLicenses>("verifyLibraryLicenses") {
+    group = "verification"
+    description = "Fails when a library of the server has neither a license file in its jar nor a text in ${LegalNotices.LICENSE_TEXTS}"
+    librariesOf(embeddedRuntimeClasspath)
+    licenseTexts = LegalNotices.licenseTexts(repositoryRoot)
+    report = layout.buildDirectory.file("verify-licenses/server-libraries.txt")
 }
 
 tasks.jar {
@@ -521,7 +520,7 @@ tasks.bootJar {
 }
 
 tasks.check {
-    dependsOn(verifyServerJar, verifyServerBootJar, verifyMigrationParity, verifyJooqVersion)
+    dependsOn(verifyServerJar, verifyServerBootJar, verifyLibraryLicenses, verifyMigrationParity, verifyJooqVersion)
 }
 
 val generateReleaseBuild = tasks.register<WriteProperties>("generateReleaseBuild") {

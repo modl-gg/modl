@@ -50,6 +50,8 @@ class TranscriptionClientsTest {
             assertThat(transcript.segments().getFirst().endMs()).isEqualTo(1_500);
             assertThat(transcript.segments().getFirst().noSpeechProb()).isEqualTo(0.01);
             assertThat(transcript.language()).isEqualTo("english");
+            assertThat(transcript.segmented()).isTrue();
+            assertThat(transcript.scored()).isTrue();
         }
     }
 
@@ -72,6 +74,8 @@ class TranscriptionClientsTest {
                 assertThat(segment.text()).isEqualTo("plain words");
                 assertThat(segment.endMs()).isEqualTo(4_000);
             });
+            assertThat(transcript.segmented()).isFalse();
+            assertThat(transcript.scored()).isFalse();
 
             transcribe(connection);
 
@@ -133,6 +137,36 @@ class TranscriptionClientsTest {
     }
 
     @Test
+    void aDeepgramModelWithoutKeytermsGetsNone() throws Exception {
+        try (LocalAiServer server = LocalAiServer.start()) {
+            server.json("/v1/listen", 200, "{\"results\":{\"utterances\":[{\"start\":0.5,\"end\":1.0,\"transcript\":\"good game\"}]}}");
+
+            transcribe(TranscriptionFixtures.connection("deepgram", server, "dg-secret", "nova-2", List.of()));
+
+            assertThat(server.requests().getFirst().uri().getRawQuery()).contains("model=nova-2").doesNotContain("keyterm");
+        }
+    }
+
+    @Test
+    void mistralIsAskedForSegmentsWithoutTheLanguageItRefusesBesideThem() throws Exception {
+        try (LocalAiServer server = LocalAiServer.start()) {
+            server.json("/v1/audio/transcriptions", 200, "{\"text\":\"hello\",\"language\":null,\"segments\":["
+                + "{\"start\":0.5,\"end\":1.5,\"text\":\"hello\"}]}");
+
+            TranscriptSegments transcript = transcribe(TranscriptionFixtures.connection("mistral", server, "ms-secret",
+                "voxtral-mini-latest", List.of("en")));
+
+            String body = server.requests().getFirst().body();
+            assertThat(field(body, "response_format")).isEqualTo("json");
+            assertThat(field(body, "timestamp_granularities")).isEqualTo("segment");
+            assertThat(body).doesNotContain("name=\"language\"").doesNotContain("timestamp_granularities[]");
+            assertThat(transcript.segments()).singleElement().satisfies(segment -> assertThat(segment.startMs()).isEqualTo(500));
+            assertThat(transcript.segmented()).isTrue();
+            assertThat(transcript.scored()).isFalse();
+        }
+    }
+
+    @Test
     void geminiGetsInlineAudioAndAnInstructionThatMustBeEchoed() throws Exception {
         try (LocalAiServer server = LocalAiServer.start()) {
             server.on("/v1/models/gemini-2.5-flash:generateContent", exchange -> {
@@ -178,6 +212,15 @@ class TranscriptionClientsTest {
             assertThat(segment.endMs()).isEqualTo(5_000);
             assertThat(segment.text()).hasSize(TranscriptSegments.MAX_SEGMENT_CHARS);
         });
+    }
+
+    @Test
+    void aLongSegmentIsNeverCutInsideACharacter() throws Exception {
+        String emoji = "\uD83D\uDE00";
+        TranscriptSegments transcript = OpenAiTranscriptionClient.parse(AiJson.parse("{\"text\":\"a"
+            + emoji.repeat(TranscriptSegments.MAX_SEGMENT_CHARS) + "\"}").orElseThrow(), 4_000);
+
+        assertThat(transcript.text()).isEqualTo("a" + emoji.repeat(TranscriptSegments.MAX_SEGMENT_CHARS - 1));
     }
 
     @Test

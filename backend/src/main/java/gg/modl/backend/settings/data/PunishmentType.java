@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -104,28 +105,13 @@ public class PunishmentType {
     }
 
     public int getPointsForSeverity(@Nullable String severity) {
-        if (customPoints != null) {
-            return customPoints;
-        }
-        if (singleSeverityPoints != null) {
+        if (isSingleSeverityPunishment() && singleSeverityPoints != null) {
             return singleSeverityPoints;
         }
         if (points != null) {
             return points.getForSeverity(severity);
         }
-        return 0;
-    }
-
-    public long getDurationMillis(String severity, String offenseLevel) {
-        if (isSingleSeverityPunishment() && singleSeverityDurations != null) {
-            DurationDetail detail = singleSeverityDurations.getForOffenseLevel(offenseLevel);
-            return detail != null ? detail.toMilliseconds() : 0L;
-        }
-        if (durations != null) {
-            DurationDetail detail = durations.getDuration(severity, offenseLevel);
-            return detail != null ? detail.toMilliseconds() : 0L;
-        }
-        return 0L;
+        return customPoints != null ? customPoints : 0;
     }
 
     public List<DurationDetail> durationsInEffect() {
@@ -184,8 +170,17 @@ public class PunishmentType {
         if (PunishmentCategory.isCoreOrdinal(ordinal) || restrictsIdentity()) {
             return false;
         }
-        return isKick() || OffenseLevelDurations.OFFENSE_LEVELS.stream()
-            .allMatch(level -> PunishmentDurationResolver.resolveDetail(this, SeverityLevel.normalize(severity), level) != null);
+        return isKick() || hasLengthForEveryLevel(SeverityLevel.normalize(severity), detail -> true);
+    }
+
+    public boolean hasLengthForEveryLevel(Predicate<DurationDetail> accepted) {
+        return SeverityLevel.LEVELS.stream().allMatch(severity -> hasLengthForEveryLevel(severity, accepted));
+    }
+
+    private boolean hasLengthForEveryLevel(String severity, Predicate<DurationDetail> accepted) {
+        return OffenseLevelDurations.OFFENSE_LEVELS.stream()
+            .map(level -> PunishmentDurationResolver.resolveDetail(this, severity, level))
+            .allMatch(detail -> detail != null && accepted.test(detail));
     }
 
     public boolean restrictsIdentity() {

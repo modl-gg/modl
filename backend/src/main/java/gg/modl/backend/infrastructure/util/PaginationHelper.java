@@ -6,10 +6,6 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class PaginationHelper {
 
-    public int normalizeLimit(int limit, int maxLimit) {
-        return Math.min(maxLimit, Math.max(1, limit));
-    }
-
     public <T> PageResult<T> paginate(List<T> items, int page, int limit) {
         int totalCount = items.size();
         int safeLimit = Math.max(0, limit);

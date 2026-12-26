@@ -11,6 +11,7 @@ import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.SimplePunishment;
 import gg.modl.proto.modl.v1.SyncModifiedPunishment;
 import gg.modl.proto.modl.v1.SyncPendingPunishment;
+import gg.modl.proto.modl.v1.SyncPunishmentOutcome;
 import gg.modl.proto.modl.v1.SyncPunishmentWithModifications;
 import gg.modl.proto.modl.v1.SyncRequestReason;
 import gg.modl.proto.modl.v1.Topic;
@@ -71,7 +72,9 @@ class RealtimeEventPublisherFramingTest {
         return SyncModifiedPunishment.newBuilder()
             .setMinecraftUuid("00000000-0000-0000-0000-000000000001")
             .setUsername("x".repeat(paddingBytes))
-            .setPunishment(SyncPunishmentWithModifications.newBuilder().setId(id))
+            .setPunishment(SyncPunishmentWithModifications.newBuilder()
+                .setId(id)
+                .setOutcome(SyncPunishmentOutcome.newBuilder().setExpiration(Long.MAX_VALUE)))
             .build();
     }
 

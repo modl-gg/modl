@@ -23,6 +23,7 @@ import gg.modl.proto.modl.v1.SyncMuteChannels;
 import gg.modl.proto.modl.v1.SyncPendingPunishment;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import gg.modl.proto.modl.v1.SyncPunishmentModification;
+import gg.modl.proto.modl.v1.SyncPunishmentOutcome;
 import gg.modl.proto.modl.v1.SyncPunishmentWithModifications;
 import gg.modl.proto.modl.v1.SyncResponse;
 import gg.modl.proto.modl.v1.SyncStaff2faVerification;
@@ -80,12 +81,6 @@ public class SyncProtoFactory {
             .setUsername(stringValue(entry.username()));
         if (entry.ban() != null) {
             inForce.setBan(SimplePunishmentProto.of(entry.ban()));
-        }
-        if (entry.mute() != null) {
-            inForce.setMute(SimplePunishmentProto.of(entry.mute()));
-        }
-        if (entry.voiceMute() != null) {
-            inForce.setVoiceMute(SimplePunishmentProto.of(entry.voiceMute()));
         }
         entry.mutes().forEach(mute -> inForce.addMutes(SimplePunishmentProto.of(mute)));
         return inForce.build();
@@ -153,16 +148,19 @@ public class SyncProtoFactory {
     }
 
     private SyncPunishmentWithModifications toPunishmentWithModifications(SimplePunishmentView punishment) {
-        SyncPunishmentWithModifications.Builder builder = SyncPunishmentWithModifications.newBuilder();
-        if (punishment == null) {
-            return builder.build();
-        }
-
-        builder.setId(stringValue(punishment.id()));
+        SyncPunishmentWithModifications.Builder builder = SyncPunishmentWithModifications.newBuilder()
+            .setId(stringValue(punishment.id()))
+            .setOutcome(toOutcome(punishment));
         punishment.modifications().stream()
             .map(this::toPunishmentModification)
             .forEach(builder::addModifications);
         return builder.build();
+    }
+
+    private static SyncPunishmentOutcome toOutcome(SimplePunishmentView punishment) {
+        SyncPunishmentOutcome.Builder outcome = SyncPunishmentOutcome.newBuilder().setEnded(punishment.ended());
+        setOptionalLong(outcome::setExpiration, punishment.expiration());
+        return outcome.build();
     }
 
     private SyncPunishmentModification toPunishmentModification(SimplePunishmentView.Modification modification) {

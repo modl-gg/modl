@@ -48,8 +48,7 @@ class MinecraftPlayerApiTest {
 
     private static PlayerJoinResponse logInTestPlayer() throws Exception {
         HttpResponse<byte[]> response = api.minecraftPostProto("/v3/minecraft/players/join", loginRequest());
-        assertTrue(response.statusCode() == 200 || response.statusCode() == 201,
-            "Expected 200 or 201 but got " + response.statusCode());
+        assertEquals(200, response.statusCode());
         return PlayerJoinResponse.parseFrom(response.body());
     }
 
@@ -66,12 +65,10 @@ class MinecraftPlayerApiTest {
         PlayerJoinResponse joined = logInTestPlayer();
 
         assertTrue(joined.hasSessionStartedAt());
-        if (TestDatabase.isAvailable()) {
-            var dbPlayer = TestDatabase.getInstance().findPlayerByUuid(testUuid);
-            assertNotNull(dbPlayer, "Player should exist in DB after joining");
-            assertTrue(TestDatabase.getInstance().usernamesOf(dbPlayer).contains(testUsername),
-                "Usernames should contain " + testUsername);
-        }
+        var dbPlayer = TestDatabase.getInstance().findPlayerByUuid(testUuid);
+        assertNotNull(dbPlayer, "Player should exist in DB after joining");
+        assertTrue(TestDatabase.getInstance().usernamesOf(dbPlayer).contains(testUsername),
+            "Usernames should contain " + testUsername);
     }
 
     @Test
@@ -135,12 +132,10 @@ class MinecraftPlayerApiTest {
         ));
         JsonHelper.assertStatus(response, 200);
 
-        if (TestDatabase.isAvailable()) {
-            var dbPlayer = TestDatabase.getInstance().findPlayerByUuid(testUuid);
-            assertNotNull(dbPlayer, "Player should exist in DB");
-            assertTrue(TestDatabase.getInstance().notesOf(dbPlayer).contains("API test note - safe to ignore"),
-                "Should contain the test note");
-        }
+        var dbPlayer = TestDatabase.getInstance().findPlayerByUuid(testUuid);
+        assertNotNull(dbPlayer, "Player should exist in DB");
+        assertTrue(TestDatabase.getInstance().notesOf(dbPlayer).contains("API test note - safe to ignore"),
+            "Should contain the test note");
     }
 
     @Test
@@ -161,7 +156,6 @@ class MinecraftPlayerApiTest {
 
     @Test
     void pardonByName() throws Exception {
-        // This may or may not find active punishments, both 200 outcomes are fine
         var response = api.minecraftPost("/v1/minecraft/players/pardon", Map.of(
             "console", true,
             "playerName", testUsername,

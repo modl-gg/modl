@@ -51,9 +51,6 @@ public enum TicketChange {
         if (request.hidden() != null) {
             changes.add(VISIBILITY);
         }
-        if (request.tags() != null) {
-            changes.add(TAGS);
-        }
         if (request.newNote() != null) {
             changes.add(NOTE);
         }
@@ -65,7 +62,7 @@ public enum TicketChange {
         if (request.locked() != null) {
             changes.add(STATUS);
         }
-        if (request.assignTo() != null) {
+        if (request.assignees() != null) {
             changes.add(ASSIGNMENT);
         }
         if (request.hidden() != null) {

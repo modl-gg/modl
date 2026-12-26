@@ -13,11 +13,11 @@ import gg.modl.backend.transcription.transcript.TranscriptLine;
 import gg.modl.chat.rules.ChatRuleEngine;
 import gg.modl.chat.rules.RuleHit;
 import gg.modl.chat.rules.RuleKind;
-import gg.modl.chat.rules.RuleVerdict;
 import gg.modl.chat.rules.SpeakerContext;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -48,8 +48,7 @@ public class SpeechScreen {
         ChatRuleEngine engine = compiler.compiled(settings.rules()).engine();
         List<SpokenFlag> flags = new ArrayList<>();
         for (int index = 0; index < lines.size(); index++) {
-            RuleVerdict verdict = engine.evaluate(SpeakerContext.withoutHistory(clock.millis()), lines.get(index).text());
-            for (RuleHit hit : verdict.hits()) {
+            for (RuleHit hit : hits(engine, lines.get(index).text())) {
                 int severity = new ResolvedHit(hit.kind(), hit.ruleId(), hit.action(), hit.outcomeTarget()).severity();
                 if (TEXT_RULES.contains(hit.kind()) && severity >= SignalSeverity.FLAG) {
                     flags.add(new SpokenFlag(index, SignalSource.RULES, ScreeningKind.NONE, hit.outcomeTarget(), null, 1.0, severity));
@@ -57,5 +56,11 @@ public class SpeechScreen {
             }
         }
         return flags;
+    }
+
+    private Set<RuleHit> hits(ChatRuleEngine engine, String text) {
+        Set<RuleHit> hits = new LinkedHashSet<>();
+        SpokenWindows.of(text).forEach(window -> hits.addAll(engine.evaluate(SpeakerContext.withoutHistory(clock.millis()), window).hits()));
+        return hits;
     }
 }

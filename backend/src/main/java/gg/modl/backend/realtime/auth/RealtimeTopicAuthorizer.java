@@ -44,7 +44,6 @@ public class RealtimeTopicAuthorizer {
                     .map(RealtimeTopicAuthorizer::readsAnySettings)
                     .orElse(false);
                 case TOPIC_PANEL_AUDIT -> hasPanelPermission(principal, PermissionService.ADMIN_AUDIT_VIEW_LOGS);
-                case TOPIC_PANEL_DASHBOARD -> hasPanelPermission(principal, PermissionService.ADMIN_AUDIT_VIEW_DASHBOARD);
                 default -> false;
             };
         }

@@ -1,7 +1,6 @@
 package gg.modl.backend.hostedimport.job;
 
 import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
 import gg.modl.backend.hostedimport.model.ImportJob;
 import gg.modl.backend.hostedimport.model.ImportStatus;
 import gg.modl.backend.instance.InstanceService;
@@ -21,7 +20,6 @@ public class ImportCompletion {
     private final PanelActionAuditor auditor;
     private final InstanceService instanceService;
     private final ImportStates states;
-    private final ImportArchiveFiles files;
     private final ArchiveSession session;
     private final ConfirmedStorageTotal confirmedStorageTotal;
     private final ImportNotices notices;
@@ -34,7 +32,6 @@ public class ImportCompletion {
                 instanceService.updateSetupStep(SetupStep.IMPORT, SetupStepStatus.DONE);
                 auditor.recordStaffAction(server, server.getAdminEmail(), auditAction);
                 unitOfWork.afterCommit(() -> {
-                    files.delete(importId);
                     session.forget();
                     confirmedStorageTotal.resync();
                     notices.finished(finished.tally());

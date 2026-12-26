@@ -4,7 +4,6 @@ import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
-import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
@@ -15,9 +14,9 @@ import gg.modl.backend.staff.dto.response.InviteResultResponse;
 import gg.modl.backend.staff.service.InvitationService;
 import gg.modl.backend.staff.service.MinecraftStaffService;
 import gg.modl.backend.staff.service.StaffService;
-import gg.modl.proto.modl.v1.PanelResource;
 import gg.modl.proto.modl.v1.PanelStaffListResponse;
 import gg.modl.proto.modl.v1.StaffMutationResponse;
+import gg.modl.proto.modl.v1.UpdateStaffRoleRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -40,18 +39,19 @@ public class PanelStaffController {
     private final MinecraftStaffService minecraftStaffService;
     private final InvitationService invitationService;
     private final RoleAuthorization roleAuthorization;
-    private final RealtimeEventPublisher realtimeEventPublisher;
 
     @GetMapping
     public ResponseEntity<PanelStaffListResponse> getAllStaff(HttpServletRequest request) {
         Server server = RequestUtil.getRequestServer(request);
-        return ResponseEntity.ok(PanelStaffProtoMapper.toStaffListResponse(staffService.getAllStaff(server)));
+        RoleAuthorization.PerformerAuthority performer =
+            roleAuthorization.panelPerformer(server, RequestUtil.getSessionEmail(request));
+        return ResponseEntity.ok(PanelStaffProtoMapper.toStaffListResponse(staffService.getStaffForPanel(server, performer)));
     }
 
     @PatchMapping("/{id}/role")
     public ResponseEntity<StaffMutationResponse> updateStaffRole(
         @PathVariable String id,
-        @RequestBody gg.modl.proto.modl.v1.UpdateStaffRoleRequest roleRequest,
+        @RequestBody UpdateStaffRoleRequest roleRequest,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
@@ -59,11 +59,7 @@ public class PanelStaffController {
             roleAuthorization.panelPerformer(server, RequestUtil.getSessionEmail(request));
 
         return staffService.updateStaffRole(server, id, roleRequest.getRole(), performer)
-            .map(staff -> {
-                invalidateStaff(server);
-                return ResponseEntity.ok(
-                    PanelStaffProtoMapper.toStaffMutationResponse("Role updated successfully.", staff));
-            })
+            .map(staff -> ResponseEntity.ok(PanelStaffProtoMapper.toStaffMutationResponse("Role updated successfully.", staff)))
             .orElseThrow(StaffFailures::staffNotFound);
     }
 
@@ -76,13 +72,10 @@ public class PanelStaffController {
         RoleAuthorization.PerformerAuthority performer =
             roleAuthorization.panelPerformer(server, RequestUtil.getSessionEmail(request));
 
-        boolean deleted = staffService.deleteStaff(server, id, performer);
-        if (deleted) {
-            invalidateStaff(server);
-            return ResponseEntity.ok(
-                PanelStaffProtoMapper.toStaffMutationResponse("Removed successfully.", null));
+        if (!staffService.deleteStaff(server, id, performer)) {
+            throw StaffFailures.staffNotFound();
         }
-        throw StaffFailures.staffNotFound();
+        return ResponseEntity.ok(PanelStaffProtoMapper.toStaffMutationResponse("Removed successfully.", null));
     }
 
     @PostMapping("/invite")
@@ -97,7 +90,6 @@ public class PanelStaffController {
         InviteStaffRequest mappedRequest = PanelStaffProtoMapper.toInviteStaffRequest(inviteRequest);
         InviteResultResponse result = invitationService.sendInvitations(server, mappedRequest, performer);
 
-        invalidateStaff(server);
         HttpStatus status = result.failed().isEmpty() ? HttpStatus.CREATED : HttpStatus.MULTI_STATUS;
         return ResponseEntity.status(status).body(PanelStaffProtoMapper.toInviteResultResponse(result));
     }
@@ -112,10 +104,7 @@ public class PanelStaffController {
             roleAuthorization.panelPerformer(server, RequestUtil.requireSessionEmail(request));
 
         return invitationService.resendInvitation(server, id, performer)
-            .map(result -> {
-                invalidateStaff(server);
-                return ResponseEntity.ok(PanelStaffProtoMapper.toInviteResultResponse(result));
-            })
+            .map(result -> ResponseEntity.ok(PanelStaffProtoMapper.toInviteResultResponse(result)))
             .orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
     }
 
@@ -131,18 +120,11 @@ public class PanelStaffController {
 
         boolean clearing = !assignRequest.hasMinecraftUuid() && !assignRequest.hasMinecraftUsername();
         AssignMinecraftPlayerRequest mappedRequest = PanelStaffProtoMapper.toAssignMinecraftPlayerRequest(assignRequest);
+        String message = clearing
+            ? "Minecraft player assignment cleared successfully"
+            : "Minecraft player assigned successfully";
         return minecraftStaffService.assignMinecraftPlayer(server, email, mappedRequest, performer)
-            .map(staff -> {
-                invalidateStaff(server);
-                String message = clearing
-                    ? "Minecraft player assignment cleared successfully"
-                    : "Minecraft player assigned successfully";
-                return ResponseEntity.ok(PanelStaffProtoMapper.toStaffMutationResponse(message, staff));
-            })
+            .map(staff -> ResponseEntity.ok(PanelStaffProtoMapper.toStaffMutationResponse(message, staff)))
             .orElseThrow(StaffFailures::staffNotFound);
-    }
-
-    private void invalidateStaff(Server server) {
-        realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_STAFF);
     }
 }

@@ -52,7 +52,7 @@ public class AIModerationSettings {
     }
 
     @Data
-    @Builder
+    @Builder(toBuilder = true)
     @NoArgsConstructor
     @AllArgsConstructor
     public static class AIPunishmentConfig {

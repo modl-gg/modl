@@ -1,6 +1,11 @@
 package gg.modl.backend.livemoderation.watch;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
@@ -58,6 +63,25 @@ class WatchLimitsContractTest {
         }
     }
 
+    @SqlContractTest
+    void aWatchChangesOnlyTogetherWithItsAuditEntry(DialectTarget target) {
+        try (Fixture fixture = Fixture.start(target, dataDirectory)) {
+            PunishmentIssuer alice = PunishmentIssuer.staff("Alice", "staff-alice");
+            String player = PlayerFixtures.uuid("Player0").toString();
+            doThrow(new IllegalStateException("no audit entry")).when(fixture.audit).recordStaffAction(any(), any(), anyString());
+
+            assertThatThrownBy(() -> fixture.add(alice, 0)).isInstanceOf(IllegalStateException.class);
+            assertThat(fixture.watches.countActive(fixture.now())).isZero();
+            assertThat(fixture.watches.countAddsSince("staff-alice", fixture.now())).isZero();
+
+            doNothing().when(fixture.audit).recordStaffAction(any(), any(), anyString());
+            fixture.add(alice, 0);
+            doThrow(new IllegalStateException("no audit entry")).when(fixture.audit).recordStaffAction(any(), any(), anyString());
+            assertThatThrownBy(() -> fixture.service.remove(fixture.kit.server(), "Alice", player)).isInstanceOf(IllegalStateException.class);
+            assertThat(fixture.watches.countActive(fixture.now())).isEqualTo(1);
+        }
+    }
+
     private static void assertOneAddRefusedOthersWith(List<Outcome<WatchEntry>> outcomes, String code) {
         assertThat(outcomes).filteredOn(Outcome::succeeded).hasSize(1);
         assertThat(outcomes).filteredOn(outcome -> !outcome.succeeded())
@@ -66,7 +90,8 @@ class WatchLimitsContractTest {
                 refused -> assertThat(refused.getMachineCode()).isEqualTo(code)));
     }
 
-    private record Fixture(InstanceTestKit kit, JooqLiveWatchRepository watches, WatchService service) implements AutoCloseable {
+    private record Fixture(InstanceTestKit kit, JooqLiveWatchRepository watches, LogService audit, WatchService service)
+        implements AutoCloseable {
         static Fixture start(DialectTarget target, Path dataDirectory) {
             InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory);
             PlayerRepositories repositories = PlayerRepositories.on(kit.database());
@@ -74,8 +99,9 @@ class WatchLimitsContractTest {
                 PlayerFixtures.login(repositories.players(), "Player" + caller, null, kit.clock().instant());
             }
             JooqLiveWatchRepository watches = new JooqLiveWatchRepository(kit.database().dsl(), kit.database().upserts());
-            return new Fixture(kit, watches, new WatchService(kit.instanceRepository(), watches, repositories.players(),
-                mock(MinecraftIssuerAuthorizer.class), mock(IssuerNameResolver.class), mock(LogService.class), kit.unitOfWork(), kit.clock()));
+            LogService audit = mock(LogService.class);
+            return new Fixture(kit, watches, audit, new WatchService(kit.instanceRepository(), watches, repositories.players(),
+                mock(MinecraftIssuerAuthorizer.class), mock(IssuerNameResolver.class), audit, kit.unitOfWork(), kit.clock()));
         }
 
         Instant now() {

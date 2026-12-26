@@ -77,6 +77,12 @@ public class RealtimeCodec {
         return toMessage(baseEnvelope().setReconnectAdvice(advice).build());
     }
 
+    public BinaryMessage resyncAdvice() {
+        return toMessage(baseEnvelope()
+            .setReconnectAdvice(ReconnectAdvice.newBuilder().setAction(ReconnectAction.RECONNECT_ACTION_RESYNC))
+            .build());
+    }
+
     private RealtimeEnvelope buildOutboundEnvelope(RealtimeEnvelope envelope) {
         RealtimeEnvelope.Builder builder = envelope.toBuilder();
         if (builder.getEventId().isBlank()) {

@@ -26,6 +26,7 @@ public class V1SecurityConfig {
     private static final String ACTUATOR = "/actuator";
     private static final String ACTUATOR_HEALTH = ACTUATOR + "/health";
 
+    private final DatabaseFailureFilter databaseFailureFilter;
     private final SessionAuthenticationFilter sessionAuthenticationFilter;
     private final ApiKeyFilter apiKeyFilter;
     private final PanelPermissionFilter panelPermissionFilter;
@@ -78,6 +79,7 @@ public class V1SecurityConfig {
             .addFilterAfter(accountRateLimitFilter, SessionAuthenticationFilter.class)
             .addFilterAfter(panelPermissionFilter, AccountRateLimitFilter.class)
             .addFilterBefore(originCsrfFilter, SessionAuthenticationFilter.class)
+            .addFilterBefore(databaseFailureFilter, OriginCsrfFilter.class)
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .build();

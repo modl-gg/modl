@@ -18,32 +18,24 @@ public interface ShareableMedia {
 
     void lockForShare(String mediaId);
 
-    default Optional<PublicFile> preparePublicFile(Server server, ShareSubject subject) {
-        return Optional.empty();
-    }
+    PublicFile preparePublicFile(Server server, ShareSubject subject);
 
-    default PublicFileState adoptPublicFile(String mediaId, PublicFile file) {
-        return PublicFileState.IN_PLACE;
-    }
+    PublicFileState adoptPublicFile(Server server, String mediaId, PublicFile file);
 
-    default Optional<String> releasePublicFile(String mediaId) {
-        return Optional.empty();
-    }
+    Optional<String> releasePublicFile(String mediaId);
 
-    default List<String> mediaWithPublicFiles(@Nullable String afterId, int limit) {
-        return List.of();
-    }
+    List<String> mediaWithPublicFiles(@Nullable String afterId, int limit);
 
     record ShareSubject(String mediaId, String description) {
     }
 
-    record PublicFile(String storageKey, boolean written, @Nullable String replacedKey) {
+    record PublicFile(String storageKey, long size, boolean written, @Nullable String replacedKey) {
         public static PublicFile existing(String storageKey) {
-            return new PublicFile(storageKey, false, null);
+            return new PublicFile(storageKey, 0L, false, null);
         }
 
-        public static PublicFile written(String storageKey, @Nullable String replacedKey) {
-            return new PublicFile(storageKey, true, replacedKey);
+        public static PublicFile written(String storageKey, long size, @Nullable String replacedKey) {
+            return new PublicFile(storageKey, size, true, replacedKey);
         }
     }
 

@@ -1,37 +1,33 @@
 package gg.modl.backend.ticket.controller;
 
-import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.error;
-import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.fieldViolation;
-import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.isBlank;
-import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.validationError;
-
 import gg.modl.backend.infrastructure.authorization.MemberAccessible;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
-import gg.modl.backend.infrastructure.validation.RegExpConstants;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.serverkey.service.MemberRequestPolicy;
 import gg.modl.backend.ticket.data.Ticket;
-import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.dto.response.MinecraftPlayerTicketView;
 import gg.modl.backend.ticket.dto.response.MinecraftTicketListItemView;
 import gg.modl.backend.ticket.dto.response.MinecraftTicketLookupView;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
-import gg.modl.proto.modl.v1.FieldViolation;
+import gg.modl.proto.modl.v1.ClaimTicketResponse;
 import gg.modl.proto.modl.v1.MinecraftClaimTicketRequest;
 import gg.modl.proto.modl.v1.MinecraftCreateTicketRequest;
+import gg.modl.proto.modl.v1.MinecraftCreateTicketResponse;
+import gg.modl.proto.modl.v1.MinecraftTicketDetailResponse;
 import gg.modl.proto.modl.v1.MinecraftTicketsByIdsRequest;
 import gg.modl.proto.modl.v1.TicketsResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import java.util.ArrayList;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,6 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping(RESTMappingV3.PREFIX_MINECRAFT + "/tickets")
 @RequiredArgsConstructor
+@Validated
 public class MinecraftTicketsV3Controller {
     private final MinecraftTicketService minecraftTicketService;
     private final MemberRequestPolicy memberRequestPolicy;
@@ -52,15 +49,10 @@ public class MinecraftTicketsV3Controller {
         produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
     )
     @MemberAccessible
-    public ResponseEntity<?> createTicket(
+    public ResponseEntity<MinecraftCreateTicketResponse> createTicket(
         @RequestBody @Valid MinecraftCreateTicketRequest request,
         HttpServletRequest httpRequest
     ) {
-        List<FieldViolation> violations = validateCreateTicketRequest(request);
-        if (!violations.isEmpty()) {
-            return validationError(violations);
-        }
-
         Server server = RequestUtil.getRequestServer(httpRequest);
         Ticket ticket = minecraftTicketService.createMinecraftTicket(
             server,
@@ -83,15 +75,10 @@ public class MinecraftTicketsV3Controller {
         consumes = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE,
         produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
     )
-    public ResponseEntity<?> createUnfinishedTicket(
+    public ResponseEntity<MinecraftCreateTicketResponse> createUnfinishedTicket(
         @RequestBody @Valid MinecraftCreateTicketRequest request,
         HttpServletRequest httpRequest
     ) {
-        List<FieldViolation> violations = validateCreateTicketRequest(request);
-        if (!violations.isEmpty()) {
-            return validationError(violations);
-        }
-
         Server server = RequestUtil.getRequestServer(httpRequest);
         Ticket ticket = minecraftTicketService.createUnfinishedMinecraftTicket(
             server,
@@ -108,16 +95,15 @@ public class MinecraftTicketsV3Controller {
     }
 
     @GetMapping(produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE)
-    public ResponseEntity<?> getAllTickets(
+    public ResponseEntity<TicketsResponse> getAllTickets(
         @RequestParam(required = false) @Nullable String status,
         @RequestParam(required = false) @Nullable String type,
-        @RequestParam(defaultValue = "50") int limit,
+        @RequestParam(defaultValue = "50")
+        @Min(RequestValidationLimits.PAGINATION_LIMIT_MIN)
+        @Max(RequestValidationLimits.PAGINATION_LIMIT_MAX)
+        int limit,
         HttpServletRequest httpRequest
     ) {
-        if (limit < RequestValidationLimits.PAGINATION_LIMIT_MIN || limit > RequestValidationLimits.PAGINATION_LIMIT_MAX) {
-            return error(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "Invalid data provided.");
-        }
-
         Server server = RequestUtil.getRequestServer(httpRequest);
         List<MinecraftTicketListItemView> tickets = minecraftTicketService.getMinecraftTickets(server, status, type, limit)
             .stream()
@@ -148,15 +134,13 @@ public class MinecraftTicketsV3Controller {
         value = "/{id}",
         produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
     )
-    public ResponseEntity<?> getTicket(
+    public ResponseEntity<MinecraftTicketDetailResponse> getTicket(
         @PathVariable String id,
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        Ticket ticket = minecraftTicketService.getMinecraftTicket(server, id).orElse(null);
-        if (ticket == null) {
-            return error(HttpStatus.NOT_FOUND, "NOT_FOUND", MinecraftTicketRefusals.TICKET_NOT_FOUND);
-        }
+        Ticket ticket = minecraftTicketService.getMinecraftTicket(server, id)
+            .orElseThrow(MinecraftTicketRefusals::ticketNotFound);
 
         return ResponseEntity.ok(MinecraftTicketProtoMapper.toTicketDetailResponse(
             200,
@@ -169,16 +153,11 @@ public class MinecraftTicketsV3Controller {
         consumes = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE,
         produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
     )
-    public ResponseEntity<?> claimTicket(
+    public ResponseEntity<ClaimTicketResponse> claimTicket(
         @PathVariable String id,
         @RequestBody @Valid MinecraftClaimTicketRequest request,
         HttpServletRequest httpRequest
     ) {
-        List<FieldViolation> violations = validateClaimTicketRequest(request);
-        if (!violations.isEmpty()) {
-            return validationError(violations);
-        }
-
         Server server = RequestUtil.getRequestServer(httpRequest);
         MinecraftTicketService.MinecraftTicketClaimResult result = minecraftTicketService.claimMinecraftTicket(
             server,
@@ -187,9 +166,8 @@ public class MinecraftTicketsV3Controller {
         );
 
         return switch (result.status()) {
-            case NOT_FOUND -> error(HttpStatus.NOT_FOUND, "NOT_FOUND", MinecraftTicketRefusals.TICKET_NOT_FOUND);
-            case ALREADY_LINKED -> error(HttpStatus.CONFLICT, MinecraftTicketRefusals.ALREADY_LINKED_CODE,
-                MinecraftTicketRefusals.ALREADY_LINKED);
+            case NOT_FOUND -> throw MinecraftTicketRefusals.ticketNotFound();
+            case ALREADY_LINKED -> throw MinecraftTicketRefusals.alreadyLinked();
             case SUCCESS -> ResponseEntity.ok(MinecraftTicketProtoMapper.toClaimTicketSuccess(
                 "Ticket successfully linked to your account",
                 id,
@@ -204,108 +182,20 @@ public class MinecraftTicketsV3Controller {
         consumes = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE,
         produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
     )
-    public ResponseEntity<?> getTicketsByIds(
+    public ResponseEntity<TicketsResponse> getTicketsByIds(
         @RequestBody(required = false) @Valid @Nullable MinecraftTicketsByIdsRequest request,
         HttpServletRequest httpRequest
     ) {
-        MinecraftTicketsByIdsRequest effectiveRequest = request != null
-            ? request
-            : MinecraftTicketsByIdsRequest.getDefaultInstance();
-        if (effectiveRequest.getIdsCount() == 0) {
+        if (request == null || request.getIdsCount() == 0) {
             return ResponseEntity.ok(MinecraftTicketProtoMapper.toLookupTicketsResponse(200, List.of()));
-        }
-        if (!isValidTicketIdsRequest(effectiveRequest)) {
-            return error(HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "Invalid data provided.");
         }
 
         Server server = RequestUtil.getRequestServer(httpRequest);
-        List<MinecraftTicketLookupView> tickets = minecraftTicketService.getMinecraftTicketsByIds(server, effectiveRequest.getIdsList())
+        List<MinecraftTicketLookupView> tickets = minecraftTicketService.getMinecraftTicketsByIds(server, request.getIdsList())
             .stream()
             .map(minecraftTicketService::toTicketLookupItem)
             .toList();
 
         return ResponseEntity.ok(MinecraftTicketProtoMapper.toLookupTicketsResponse(200, tickets));
     }
-
-    private static boolean isValidTicketIdsRequest(MinecraftTicketsByIdsRequest request) {
-        if (request.getIdsCount() > RequestValidationLimits.TICKET_IDS_MAX_ENTRIES) {
-            return false;
-        }
-        return request.getIdsList().stream()
-            .allMatch(id -> id != null && !id.isBlank() && id.length() <= RequestValidationLimits.ID_MAX_LENGTH);
-    }
-
-    private static List<FieldViolation> validateCreateTicketRequest(MinecraftCreateTicketRequest request) {
-        List<FieldViolation> violations = new ArrayList<>();
-        if (request.hasCreatorUuid() && !request.getCreatorUuid().matches(RegExpConstants.UUID)) {
-            violations.add(fieldViolation("creator_uuid", "creator_uuid must be a valid UUID"));
-        }
-        if (isInvalidPlayerName(request.hasCreatorName(), request.getCreatorName())) {
-            violations.add(fieldViolation("creator_name", "creator_name must be a valid Minecraft username"));
-        }
-        if (isBlank(request.getType()) || !isKnownTicketType(request.getType())) {
-            violations.add(fieldViolation("type", "type must be a known ticket category"));
-        }
-        if (request.hasSubject() && request.getSubject().length() > RequestValidationLimits.TICKET_SUBJECT_MAX_LENGTH) {
-            violations.add(fieldViolation("subject", "subject is too long"));
-        }
-        if (request.hasDescription() && request.getDescription().length() > RequestValidationLimits.TICKET_DESCRIPTION_MAX_LENGTH) {
-            violations.add(fieldViolation("description", "description is too long"));
-        }
-        if (request.hasReportedPlayerUuid() && !request.getReportedPlayerUuid().matches(RegExpConstants.UUID)) {
-            violations.add(fieldViolation("reported_player_uuid", "reported_player_uuid must be a valid UUID"));
-        }
-        if (isInvalidPlayerName(request.hasReportedPlayerName(), request.getReportedPlayerName())) {
-            violations.add(fieldViolation("reported_player_name", "reported_player_name must be a valid Minecraft username"));
-        }
-        if (request.getChatMessagesCount() > RequestValidationLimits.MC_TICKET_CHAT_MESSAGES_MAX_ENTRIES) {
-            violations.add(fieldViolation("chat_messages", "too many chat messages"));
-        }
-        for (int i = 0; i < request.getChatMessagesCount(); i++) {
-            if (request.getChatMessages(i).length() > RequestValidationLimits.CHAT_LOG_MESSAGE_MAX_LENGTH) {
-                violations.add(fieldViolation("chat_messages[" + i + "]", "chat message is too long"));
-            }
-        }
-        if (request.getTagsCount() > RequestValidationLimits.TICKET_TAGS_MAX_ENTRIES) {
-            violations.add(fieldViolation("tags", "too many tags"));
-        }
-        for (int i = 0; i < request.getTagsCount(); i++) {
-            String tag = request.getTags(i);
-            if (tag.isBlank() || tag.length() > RequestValidationLimits.TICKET_TAG_MAX_LENGTH) {
-                violations.add(fieldViolation("tags[" + i + "]", "tag is invalid"));
-            }
-        }
-        if (request.hasCreatedServer()
-            && request.getCreatedServer().length() > RequestValidationLimits.MC_CREATE_TICKET_SERVER_MAX_LENGTH) {
-            violations.add(fieldViolation("created_server", "created_server is too long"));
-        }
-        if (request.hasReplayUrl()
-            && request.getReplayUrl().length() > RequestValidationLimits.MC_CREATE_TICKET_REPLAY_URL_MAX_LENGTH) {
-            violations.add(fieldViolation("replay_url", "replay_url is too long"));
-        }
-        return violations;
-    }
-
-    private static List<FieldViolation> validateClaimTicketRequest(MinecraftClaimTicketRequest request) {
-        List<FieldViolation> violations = new ArrayList<>();
-        if (isBlank(request.getPlayerUuid()) || !request.getPlayerUuid().matches(RegExpConstants.UUID)) {
-            violations.add(fieldViolation("player_uuid", "player_uuid must be a valid UUID"));
-        }
-        if (isInvalidPlayerName(true, request.getPlayerName())) {
-            violations.add(fieldViolation("player_name", "player_name must be a valid Minecraft username"));
-        }
-        if (request.getAccessKey().length() > RequestValidationLimits.TICKET_ACCESS_KEY_MAX_LENGTH) {
-            violations.add(fieldViolation("access_key", "access_key is too long"));
-        }
-        return violations;
-    }
-
-    private static boolean isKnownTicketType(String type) {
-        return TicketCategory.find(type).isPresent();
-    }
-
-    private static boolean isInvalidPlayerName(boolean present, String name) {
-        return present && !name.matches(RegExpConstants.MINECRAFT_USERNAME);
-    }
-
 }

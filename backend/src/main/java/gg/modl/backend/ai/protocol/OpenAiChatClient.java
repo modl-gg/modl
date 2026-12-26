@@ -6,17 +6,12 @@ import gg.modl.backend.ai.model.AiCompletionRequest;
 import gg.modl.backend.ai.model.AiConnection;
 import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.model.AiFailureKind;
-import gg.modl.backend.ai.model.AiModelInfo;
 import gg.modl.backend.ai.model.AiModelListing;
 import gg.modl.backend.ai.model.AiOutcome;
 import gg.modl.backend.ai.model.AiProtocol;
 import gg.modl.backend.ai.model.AiProtocolClient;
 import gg.modl.backend.ai.model.AiRequestShape;
 import gg.modl.backend.ai.model.OpenAiChatDialect;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -43,7 +38,8 @@ public class OpenAiChatClient implements AiProtocolClient {
     public AiOutcome complete(AiConnection connection, AiCompletionRequest request, AiRequestShape shape, AiDeadline deadline) {
         try {
             JsonNode response = call.completion(AiHttpRequest.postJson(AiProviderCall.resolve(connection.baseUrl(), "/chat/completions"),
-                headers(connection), AiJson.write(body(connection, request, shape)), AiHttpRequest.COMPLETION_LIMIT), deadline);
+                OpenAiModels.headers(connection.apiKey()), AiJson.write(body(connection, request, shape)),
+                AiHttpRequest.COMPLETION_LIMIT), deadline);
             return new AiOutcome.Completed(content(response), shape,
                 AiJson.usage(response.path("usage"), "prompt_tokens", "completion_tokens"));
         } catch (AiCallFailedException failed) {
@@ -56,22 +52,10 @@ public class OpenAiChatClient implements AiProtocolClient {
         try {
             String keyCheckPath = connection.provider().dialect().keyCheckPath();
             if (keyCheckPath != null) {
-                call.completion(AiHttpRequest.get(AiProviderCall.resolve(connection.baseUrl(), keyCheckPath), headers(connection),
-                    AiHttpRequest.COMPLETION_LIMIT), deadline);
+                call.completion(AiHttpRequest.get(AiProviderCall.resolve(connection.baseUrl(), keyCheckPath),
+                    OpenAiModels.headers(connection.apiKey()), AiHttpRequest.COMPLETION_LIMIT), deadline);
             }
-            JsonNode page = call.listing(AiHttpRequest.get(AiProviderCall.resolve(connection.baseUrl(), "/models"), headers(connection),
-                AiHttpRequest.MODEL_PAGE_LIMIT), deadline);
-            List<AiModelInfo> models = new ArrayList<>();
-            for (JsonNode entry : page.path("data").values()) {
-                if (models.size() >= AiProviderCall.MAX_MODELS) {
-                    return new AiModelListing(models, null, false);
-                }
-                String id = AiJson.text(entry, "id");
-                if (id != null && !id.isBlank()) {
-                    models.add(model(id, entry));
-                }
-            }
-            return new AiModelListing(models, null, true);
+            return OpenAiModels.list(call, connection.baseUrl(), connection.apiKey(), deadline);
         } catch (AiCallFailedException failed) {
             return AiModelListing.failed(failed.failure().kind());
         }
@@ -149,23 +133,5 @@ public class OpenAiChatClient implements AiProtocolClient {
             throw new AiCallFailedException(AiCallFailure.retryable(AiFailureKind.PROVIDER_ERROR));
         }
         throw new AiCallFailedException(AiFailureKind.INVALID_RESPONSE);
-    }
-
-    private static AiModelInfo model(String id, JsonNode entry) {
-        JsonNode modalities = entry.path("architecture").path("output_modalities");
-        if (!modalities.isArray()) {
-            modalities = entry.path("output_modalities");
-        }
-        boolean textOutput = !modalities.isArray() || AiJson.arrayContains(modalities, "text");
-        JsonNode parameters = entry.path("supported_parameters");
-        Boolean structured = parameters.isArray() ? AiJson.arrayContains(parameters, "structured_outputs") : null;
-        var retiresAt = AiJson.instant(entry.path("shutdown_date")).or(() -> AiJson.instant(entry.path("expiration_date"))).orElse(null);
-        return new AiModelInfo(id, AiJson.text(entry, "name"), textOutput, false, retiresAt, structured, null);
-    }
-
-    private static Map<String, String> headers(AiConnection connection) {
-        Map<String, String> headers = new HashMap<>();
-        connection.key().ifPresent(key -> headers.put("Authorization", "Bearer " + key));
-        return headers;
     }
 }

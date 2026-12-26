@@ -4,7 +4,6 @@ import gg.modl.backend.ai.capability.CapabilityDigest;
 import gg.modl.backend.ai.capability.UsageGuard;
 import gg.modl.backend.ai.capability.UsageUnit;
 import gg.modl.backend.ai.capability.UsageWindow;
-import gg.modl.backend.livemoderation.budget.UsageWindowEnds;
 import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.model.AiFailureKind;
@@ -27,7 +26,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -76,73 +74,73 @@ public class LiveScreening {
     public ScreenOutcome screen(List<ScreenItem> items) {
         Optional<ScreeningConnection> connection = usable();
         if (connection.isEmpty() || items.isEmpty()) {
-            return ScreenOutcome.rulesOnly(false);
+            return ScreenOutcome.RULES_ONLY;
         }
         ScreeningConnection active = connection.get();
         Instant now = clock.instant();
         Map<String, ScreenScores> scores = new LinkedHashMap<>();
         List<ScreenItem> uncached = new ArrayList<>();
         for (ScreenItem item : items) {
-            cache.find(cacheKey(active, item), now).ifPresentOrElse(found -> scores.put(item.subjectPlayerId(), found),
+            cache.find(cacheKey(active, item), now).ifPresentOrElse(found -> scores.put(item.key(), found),
                 () -> uncached.add(item));
         }
         AiDeadline window = AiDeadline.after(WINDOW_BUDGET);
         int chunkSize = Math.max(1, ScreeningCall.maxItemsPerCall(active.kind()));
-        boolean limited = false;
         for (int start = 0; start < uncached.size() && !window.expired(); start += chunkSize) {
             ChunkResult result = screenChunk(active, uncached.subList(start, Math.min(uncached.size(), start + chunkSize)), now);
             scores.putAll(result.scores());
-            if (result.refusal() != null) {
-                limited = result.refusal() == AiFailureKind.DAILY_BUDGET;
+            if (result.refused()) {
                 break;
             }
         }
-        return new ScreenOutcome(active.kind(), scores, limited);
+        return new ScreenOutcome(active.kind(), scores);
     }
 
     private ChunkResult screenChunk(ScreeningConnection connection, List<ScreenItem> chunk, Instant now) {
-        Map<String, ScreenItem> bySubject = new LinkedHashMap<>();
-        chunk.forEach(item -> bySubject.put(item.subjectPlayerId(), item));
+        Map<String, ScreenItem> byKey = new LinkedHashMap<>();
+        chunk.forEach(item -> byKey.put(item.key(), item));
         long lines = chunk.stream().mapToLong(item -> item.lines().size()).sum();
         long tokens = chunk.stream().mapToLong(item -> item.joined().length() / CHARACTERS_PER_TOKEN + TOKENS_PER_ITEM).sum();
-        UsageGuard.Admission admission = usage.admit(new UsageUnit.ScreenedLines(lines, tokens, 1));
+        UsageUnit.ScreenedLines charge = new UsageUnit.ScreenedLines(lines, tokens, 1);
+        UsageGuard.Admission admission = usage.admit(charge);
         if (admission.granted().isEmpty()) {
-            AiFailureKind refusal = admission.refusal();
-            if (refusal == AiFailureKind.DAILY_BUDGET) {
-                notices.screeningLimited(nextDay(now));
+            if (admission.refusal() == AiFailureKind.DAILY_BUDGET) {
+                notices.screeningLimited(UsageWindow.DAY.endOf(now));
             }
-            return new ChunkResult(Map.of(), refusal == null ? AiFailureKind.RATE_LIMITED : refusal);
+            return new ChunkResult(Map.of(), true);
         }
         stats.add(LiveStats.Counter.SCREENED_TOKENS, tokens);
         Map<String, ScreenScores> scored = new LinkedHashMap<>();
         try (UsageGuard.Admitted admitted = admission.granted().get()) {
             try {
-                Map<String, ScreenScores> fresh = call(connection, bySubject);
+                Map<String, ScreenScores> fresh = call(connection, byKey);
                 admitted.succeeded();
-                bySubject.forEach((subject, item) -> {
-                    ScreenScores found = fresh.get(subject);
+                byKey.forEach((key, item) -> {
+                    ScreenScores found = fresh.get(key);
                     if (found != null) {
-                        scored.put(subject, found);
+                        scored.put(key, found);
                         cache.put(cacheKey(connection, item), found, now);
                     }
                 });
             } catch (AiCallFailedException failed) {
                 log.info("Live screening failed: kind {}", failed.failure().kind());
-                admitted.failed(failed.failure().kind());
+                admitted.failed(failed.failure().kind(), charge);
             }
         }
-        return new ChunkResult(scored, null);
+        return new ChunkResult(scored, false);
     }
 
     private Map<String, ScreenScores> call(ScreeningConnection connection, Map<String, ScreenItem> items) throws AiCallFailedException {
         AiDeadline deadline = AiDeadline.after(DEADLINE);
         Map<String, ScreenScores> scored = new LinkedHashMap<>();
         if (connection.kind() == ScreeningKind.MODERATION_API) {
-            List<String> subjects = List.copyOf(items.keySet());
+            List<String> keys = List.copyOf(items.keySet());
             List<Map<String, Double>> results = call.moderate(connection, items.values().stream().map(ScreenItem::joined).toList(),
                 deadline);
-            for (int index = 0; index < subjects.size(); index++) {
-                scored.put(subjects.get(index), new ScreenScores(results.get(index)));
+            for (int index = 0; index < keys.size(); index++) {
+                if (!results.get(index).isEmpty()) {
+                    scored.put(keys.get(index), new ScreenScores(results.get(index)));
+                }
             }
             return scored;
         }
@@ -151,7 +149,7 @@ public class LiveScreening {
         int next = 1;
         for (ScreenItem item : items.values()) {
             String handle = "i" + next++;
-            handles.put(handle, item.subjectPlayerId());
+            handles.put(handle, item.key());
             byHandle.put(handle, item.lines());
         }
         call.guard(connection, byHandle, ScreeningCatalog.categories(ScreeningKind.GUARD_MODEL), deadline)
@@ -173,14 +171,10 @@ public class LiveScreening {
         return ready;
     }
 
-    private static Instant nextDay(Instant now) {
-        return UsageWindowEnds.endOf(UsageWindow.DAY, now);
-    }
-
     private static String cacheKey(ScreeningConnection connection, ScreenItem item) {
         return CapabilityDigest.of(connection.kind().name(), connection.fingerprint(), item.joined());
     }
 
-    private record ChunkResult(Map<String, ScreenScores> scores, @Nullable AiFailureKind refusal) {
+    private record ChunkResult(Map<String, ScreenScores> scores, boolean refused) {
     }
 }

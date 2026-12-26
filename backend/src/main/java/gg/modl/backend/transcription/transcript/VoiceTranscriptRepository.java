@@ -11,6 +11,8 @@ public interface VoiceTranscriptRepository {
 
     Map<String, List<VoiceTranscript>> findByClips(Collection<String> clipIds);
 
+    Map<String, Map<Integer, Boolean>> transcribedTracks(Collection<String> clipIds);
+
     int deleteTracks(String clipId, Collection<Integer> trackIndexes);
 
     void moveTrack(String clipId, int fromIndex, int toIndex);

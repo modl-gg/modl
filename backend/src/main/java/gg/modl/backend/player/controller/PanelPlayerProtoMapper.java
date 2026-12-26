@@ -5,6 +5,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.nullToEmpt
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalBoolean;
 
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
 import gg.modl.backend.iplookup.model.VpnStatus;
 import gg.modl.backend.player.data.IPEntry;
@@ -12,6 +13,7 @@ import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
+import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.dto.response.LinkedAccountResponse;
 import gg.modl.backend.player.dto.response.PlayerDetailResponse;
@@ -29,7 +31,6 @@ import gg.modl.backend.player.dto.response.PunishmentResponse;
 import gg.modl.backend.player.dto.response.LinkedBanView;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.replay.dto.PlayerReplayResponse;
-import gg.modl.proto.modl.v1.ActivePunishmentsResponse;
 import gg.modl.proto.modl.v1.BackendNoteEntry;
 import gg.modl.proto.modl.v1.PanelAddEvidenceRequest;
 import gg.modl.proto.modl.v1.PanelAddModificationRequest;
@@ -59,15 +60,12 @@ final class PanelPlayerProtoMapper {
     }
 
     static gg.modl.proto.modl.v1.PlayerSearchResult toPlayerSearchResult(PlayerSearchResult result) {
-        gg.modl.proto.modl.v1.PlayerSearchResult.Builder builder = gg.modl.proto.modl.v1.PlayerSearchResult.newBuilder()
+        return gg.modl.proto.modl.v1.PlayerSearchResult.newBuilder()
             .setUuid(nullToEmpty(result.uuid()))
             .setUsername(nullToEmpty(result.username()))
             .setStatus(nullToEmpty(result.status()))
-            .setIsOnline(result.isOnline());
-        if (result.lastOnline() != null) {
-            builder.setLastOnline(epochString(result.lastOnline()));
-        }
-        return builder.build();
+            .setIsOnline(result.isOnline())
+            .build();
     }
 
     static gg.modl.proto.modl.v1.PlayerDetailResponse toPlayerDetail(PlayerDetailResponse detail) {
@@ -94,12 +92,6 @@ final class PanelPlayerProtoMapper {
         if (detail.lastServer() != null) {
             builder.setLastServer(detail.lastServer());
         }
-        return builder.build();
-    }
-
-    static ActivePunishmentsResponse toActivePunishments(List<PunishmentResponse> punishments) {
-        ActivePunishmentsResponse.Builder builder = ActivePunishmentsResponse.newBuilder();
-        punishments.forEach(punishment -> builder.addItems(toPunishment(punishment)));
         return builder.build();
     }
 
@@ -199,11 +191,10 @@ final class PanelPlayerProtoMapper {
         return builder.build();
     }
 
-    static PanelFindAndLinkAccountsResponse toFindAndLinkResult(boolean success, String message, int linkedAccountsFound) {
+    static PanelFindAndLinkAccountsResponse toFindAndLinkResult(boolean success, String message) {
         return PanelFindAndLinkAccountsResponse.newBuilder()
             .setSuccess(success)
             .setMessage(nullToEmpty(message))
-            .setLinkedAccountsFound(linkedAccountsFound)
             .build();
     }
 
@@ -254,8 +245,12 @@ final class PanelPlayerProtoMapper {
     }
 
     static AddModificationRequest fromAddModification(PanelAddModificationRequest request, PunishmentIssuer issuer) {
+        PunishmentModificationType type = PunishmentModificationType.fromName(request.getType());
+        if (type == null) {
+            throw new ValidationException("Unknown modification type", "INVALID_ARGUMENT");
+        }
         return new AddModificationRequest(
-            request.getType(),
+            type,
             issuer.name(),
             issuer.id(),
             request.hasEffectiveDuration() ? request.getEffectiveDuration() : null,
@@ -296,9 +291,8 @@ final class PanelPlayerProtoMapper {
             .setTargetName(nullToEmpty(replay.targetName()))
             .setMcVersion(nullToEmpty(replay.mcVersion()))
             .setFileSize(replay.fileSize())
-            .setStatus(nullToEmpty(replay.status()))
-            .setReplayUrl(nullToEmpty(replay.replayUrl()))
-            .setMatchSource(replay.matchSource() != null ? replay.matchSource().name() : "");
+            .setStatus(replay.status().id())
+            .setReplayUrl(nullToEmpty(replay.replayUrl()));
         if (replay.createdAt() != null) {
             builder.setCreatedAt(replay.createdAt().toEpochMilli());
         }
@@ -306,15 +300,12 @@ final class PanelPlayerProtoMapper {
     }
 
     private static gg.modl.proto.modl.v1.LinkedAccountResponse toLinkedAccount(LinkedAccountResponse account) {
-        gg.modl.proto.modl.v1.LinkedAccountResponse.Builder builder = gg.modl.proto.modl.v1.LinkedAccountResponse.newBuilder()
+        return gg.modl.proto.modl.v1.LinkedAccountResponse.newBuilder()
             .setMinecraftUuid(nullToEmpty(account.minecraftUuid()))
             .setUsername(nullToEmpty(account.username()))
             .setActiveBans(account.activeBans())
-            .setActiveMutes(account.activeMutes());
-        if (account.lastLinkedUpdate() != null) {
-            builder.setLastLinkedUpdate(epochString(account.lastLinkedUpdate()));
-        }
-        return builder.build();
+            .setActiveMutes(account.activeMutes())
+            .build();
     }
 
     private static gg.modl.proto.modl.v1.UsernameEntry toUsernameEntry(UsernameEntry username) {

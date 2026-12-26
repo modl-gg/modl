@@ -43,15 +43,7 @@ public class MinecraftIssuerAuthorizer {
     }
 
     private PanelPrincipalPermissions principalOf(Server server, MinecraftIssuer issuer) {
-        RoleAuthorization.PerformerAuthority performer = identifiedPerformer(server, issuer);
-        return new PanelPrincipalPermissions(server, performer.roleId(), performer.superAdmin(), permissionService);
-    }
-
-    private RoleAuthorization.PerformerAuthority identifiedPerformer(Server server, MinecraftIssuer issuer) {
-        RoleAuthorization.PerformerAuthority performer = roleAuthorization.minecraftPerformer(server, issuer.staffId());
-        if (!performer.identified()) {
-            throw new ForbiddenException(NOT_PERMITTED);
-        }
-        return performer;
+        return PanelPrincipalPermissions.identified(server, roleAuthorization.staffPerformer(server, issuer.staffId()), permissionService)
+            .orElseThrow(() -> new ForbiddenException(NOT_PERMITTED));
     }
 }

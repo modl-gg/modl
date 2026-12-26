@@ -1,6 +1,5 @@
 package gg.modl.backend.livemoderation.repository;
 
-import gg.modl.backend.ai.data.AIAnalysisResult;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -29,10 +28,10 @@ public interface AutomodEpisodeRepository {
 
     Optional<AutomodEpisodeRow> findByPunishment(String punishmentId);
 
+    boolean hasPending(String ticketId);
+
     boolean decide(String episodeId, EpisodeDecision decision, @Nullable String decidedBy, Instant decidedAt,
                    @Nullable String punishmentId);
-
-    void updateVerdict(String episodeId, AIAnalysisResult verdict);
 
     int markUnreviewedWithoutAction(String ticketId, Instant at);
 

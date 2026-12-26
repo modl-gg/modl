@@ -1,6 +1,7 @@
 package gg.modl.backend.migration.service;
 
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.migration.data.ImportEnd;
 import gg.modl.backend.migration.data.ImportEnding;
 import gg.modl.backend.migration.data.ImportState;
@@ -13,10 +14,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.Nullable;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -31,26 +30,20 @@ public class ImportJobRecovery {
     private final ImportWorkerLauncher workerLauncher;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
-    private final AtomicReference<@Nullable InterruptedImport> waitingForServer = new AtomicReference<>();
+    private final ScheduledDatabaseJobs databaseJobs;
 
     @EventListener(InstanceCommittedEvent.class)
     public void recover() {
-        prepareResume();
-        resumeProcessing();
+        databaseJobs.run("Resuming the plugin import", this::recoverInterruptedJob);
     }
 
-    void prepareResume() {
+    private void recoverInterruptedJob() {
         Optional<InterruptedImport> resumable = importJobRepository.findActive().flatMap(this::recover);
-        resumable.ifPresent(waitingForServer::set);
         deleteLeftovers(resumable);
-    }
-
-    void resumeProcessing() {
-        InterruptedImport resumable = waitingForServer.getAndSet(null);
-        if (resumable != null) {
-            workerLauncher.launch(resumable.jobId(), resumable.file());
-            log.info("Import job {} was interrupted by a restart and is being processed again", resumable.jobId());
-        }
+        resumable.ifPresent(interrupted -> {
+            workerLauncher.launch(interrupted.jobId(), interrupted.file());
+            log.info("Import job {} was interrupted by a restart and is being processed again", interrupted.jobId());
+        });
     }
 
     private Optional<InterruptedImport> recover(MigrationStatus job) {
@@ -75,15 +68,17 @@ public class ImportJobRecovery {
 
     private Optional<InterruptedImport> resumeOnce(String jobId) {
         Optional<Path> file = claimAcceptedFile(jobId);
-        unitOfWork.write(() -> {
-            if (file.isPresent()) {
-                importJobRepository.beginProcessing(jobId, ImportState.PROCESSING, clock.instant());
-            } else {
-                importJobRepository.end(jobId, Set.of(ImportState.PROCESSING),
-                    new ImportEnd(ImportEnding.INTERRUPTED, INTERRUPTED_MESSAGE, clock.instant()));
-            }
-        });
-        return file.map(claimed -> new InterruptedImport(jobId, claimed));
+        boolean processing = unitOfWork.write(() -> beginOrEnd(jobId, file.isPresent()));
+        return file.filter(claimed -> processing).map(claimed -> new InterruptedImport(jobId, claimed));
+    }
+
+    private boolean beginOrEnd(String jobId, boolean hasFile) {
+        if (hasFile) {
+            return importJobRepository.beginProcessing(jobId, ImportState.PROCESSING, clock.instant());
+        }
+        importJobRepository.end(jobId, Set.of(ImportState.PROCESSING),
+            new ImportEnd(ImportEnding.INTERRUPTED, INTERRUPTED_MESSAGE, clock.instant()));
+        return false;
     }
 
     private Optional<Path> claimAcceptedFile(String jobId) {

@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -16,6 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.infrastructure.retry.UntilStored;
 import gg.modl.backend.migration.data.ImportEnding;
 import gg.modl.backend.migration.data.ImportedCounts;
 import gg.modl.backend.migration.validation.MigrationValidator;
@@ -39,6 +41,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,9 +64,10 @@ class MigrationProcessorStreamingTest {
     private final MutableClock clock = new MutableClock(NOW);
     private final ImmediateUnitOfWork unitOfWork = new ImmediateUnitOfWork();
     private final ImportedPunishmentEnforcement importedEnforcement = mock(ImportedPunishmentEnforcement.class);
+    private final AtomicInteger pauses = new AtomicInteger();
     private final MigrationProcessor processor = new MigrationProcessor(
         importRepository, processingJobs, new MigrationValidator(), recordMapper, punishmentTypeService, clock,
-        unitOfWork, importedEnforcement);
+        unitOfWork, importedEnforcement, new UntilStored((delay, stopRequested) -> pauses.incrementAndGet()));
 
     @TempDir
     Path directory;
@@ -71,8 +75,8 @@ class MigrationProcessorStreamingTest {
     @BeforeEach
     void setUp() {
         when(processingJobs.addressRetention(JOB_ID)).thenReturn(ImportedAddressRetention.KEPT);
-        when(recordMapper.toPlayer(anyString(), anyMap(), anyMap(), eq(NOW)))
-            .thenAnswer(invocation -> Player.builder().minecraftUuid(UUID.fromString(invocation.getArgument(0))).build());
+        when(recordMapper.toPlayer(any(UUID.class), anyMap(), anyMap(), eq(NOW)))
+            .thenAnswer(invocation -> Player.builder().minecraftUuid(invocation.<UUID>getArgument(0)).build());
         when(importRepository.importBatch(anyList(), eq(NOW), eq(ImportedAddressRetention.KEPT))).thenAnswer(invocation -> {
             List<Player> players = invocation.getArgument(0);
             return new ImportBatchResult(players.size(), 0, 0, List.of());
@@ -337,14 +341,67 @@ class MigrationProcessorStreamingTest {
         assertTrue(Files.exists(file));
     }
 
+    @Test
+    void aFinishedImportIsStoredOnceTheDatabaseAnswersAgain() throws Exception {
+        Path file = players(1);
+        when(processingJobs.shouldContinue(JOB_ID)).thenReturn(true);
+        when(processingJobs.hasEnded(JOB_ID)).thenReturn(true);
+        doThrow(new IllegalStateException("the database is away")).doNothing()
+            .when(processingJobs).complete(server, JOB_ID, new ImportedCounts(1, 0, null));
+
+        processor.processFile(server, JOB_ID, file);
+
+        verify(processingJobs, times(2)).complete(server, JOB_ID, new ImportedCounts(1, 0, null));
+        assertEquals(1, pauses.get());
+        assertFalse(Files.exists(file));
+    }
+
+    @Test
+    void aFailureIsStoredOnceTheDatabaseAnswersAgain() throws Exception {
+        Path file = Files.writeString(directory.resolve("empty.json"), "[]");
+        when(processingJobs.shouldContinue(JOB_ID)).thenReturn(true);
+        when(processingJobs.hasEnded(JOB_ID)).thenReturn(true);
+        doThrow(new IllegalStateException("the database is away")).doNothing()
+            .when(processingJobs).fail(eq(JOB_ID), eq(ImportEnding.INVALID_FILE), anyString(), any());
+
+        processor.processFile(server, JOB_ID, file);
+
+        verify(processingJobs, times(2)).fail(eq(JOB_ID), eq(ImportEnding.INVALID_FILE), anyString(), any());
+        assertFalse(Files.exists(file));
+    }
+
+    @Test
+    void aShutdownWhileTheResultCannotBeStoredKeepsTheFile() throws Exception {
+        Path file = players(1);
+        when(processingJobs.shouldContinue(JOB_ID)).thenReturn(true);
+        when(processingJobs.isShuttingDown()).thenReturn(false, true);
+        doThrow(new IllegalStateException("the database is away")).when(processingJobs).complete(any(), anyString(), any());
+
+        processor.processFile(server, JOB_ID, file);
+
+        verify(processingJobs).complete(server, JOB_ID, new ImportedCounts(1, 0, null));
+        assertTrue(Files.exists(file));
+    }
+
+    @Test
+    void aJobWhoseChoicesCannotBeReadEndsAsFailed() throws Exception {
+        Path file = players(1);
+        when(processingJobs.addressRetention(JOB_ID)).thenThrow(new IllegalStateException("the database is away"));
+
+        processor.processFile(server, JOB_ID, file);
+
+        verify(processingJobs).fail(JOB_ID, ImportEnding.IMPORT_FAILED, "Migration failed: the database is away", ImportedCounts.NONE);
+        verifyNoInteractions(importRepository);
+    }
+
     private void everyPlayerHasThreeHundredPunishments() {
         doAnswer(invocation -> Player.builder()
-            .minecraftUuid(UUID.fromString(invocation.getArgument(0)))
+            .minecraftUuid(invocation.<UUID>getArgument(0))
             .punishments(IntStream.range(0, 300)
                 .mapToObj(index -> new Punishment())
                 .collect(Collectors.toCollection(ArrayList::new)))
             .build())
-            .when(recordMapper).toPlayer(anyString(), anyMap(), anyMap(), eq(NOW));
+            .when(recordMapper).toPlayer(any(UUID.class), anyMap(), anyMap(), eq(NOW));
     }
 
     private List<ImportedCounts> reported(int times) {

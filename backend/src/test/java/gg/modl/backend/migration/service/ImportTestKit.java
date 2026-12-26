@@ -6,8 +6,10 @@ import static gg.modl.backend.database.jooq.Tables.PLAYER_IPS;
 import static org.mockito.Mockito.mock;
 
 import gg.modl.backend.database.WriteAttemptHook;
+import gg.modl.backend.database.sql.DatabaseWorkExecutor;
 import gg.modl.backend.infrastructure.disk.DiskSpaceFloor;
 import gg.modl.backend.infrastructure.scheduling.BulkWorkPause;
+import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.log.repository.JooqAuditLogRepository;
 import gg.modl.backend.log.service.LogService;
@@ -23,6 +25,7 @@ import gg.modl.backend.migration.data.ImportedCounts;
 import gg.modl.backend.migration.data.IpHistoryRetention;
 import gg.modl.backend.migration.data.MigrationStatus;
 import gg.modl.backend.migration.data.ScopedPunishments;
+import gg.modl.backend.migration.repository.ImportJobRepository;
 import gg.modl.backend.migration.repository.JooqImportJobRepository;
 import gg.modl.backend.player.config.IpHistoryPolicy;
 import gg.modl.backend.player.repository.ImportedAddressRetention;
@@ -166,8 +169,16 @@ final class ImportTestKit implements AutoCloseable {
         return new ImportUploadReceiver(receiving, files, new DiskSpaceFloor(0, 0), MAX_BYTES, clock());
     }
 
+    ScheduledDatabaseJobs databaseJobs() {
+        return new ScheduledDatabaseJobs(instance.database().bean(DatabaseWorkExecutor.class), () -> true, BulkWorkPause.NEVER);
+    }
+
     ImportJobRecovery recovery() {
-        return new ImportJobRecovery(jobs, files, launcher, instance.unitOfWork(), clock());
+        return recovery(jobs);
+    }
+
+    ImportJobRecovery recovery(ImportJobRepository repository) {
+        return new ImportJobRecovery(repository, files, launcher, instance.unitOfWork(), clock(), databaseJobs());
     }
 
     String startJob() {
@@ -200,7 +211,7 @@ final class ImportTestKit implements AutoCloseable {
     }
 
     void completeKeeping() {
-        service.end(readyServer, jobs.findActive().orElseThrow().getId(), ImportEnding.CANCELLED, null, null);
+        service.end(readyServer, jobs.findActive().orElseThrow().getId(), ImportEnding.CANCELLED, null);
         clock().advance(Duration.ofSeconds(1));
         String jobId = startJob(IpHistoryRetention.KEEP);
         service.reportExport(jobId, true, new ExportCounts(3, 4, 1, 2));

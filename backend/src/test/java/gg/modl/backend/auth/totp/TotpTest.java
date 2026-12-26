@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.api.Test;
 
 class TotpTest {
     private static final byte[] RFC_SECRET = "12345678901234567890".getBytes(StandardCharsets.US_ASCII);
@@ -36,10 +36,17 @@ class TotpTest {
 
     @Test
     void theHighestMatchingStepWinsSoAReplayGuardCannotBeSteppedBackwards() {
-        Instant now = Instant.ofEpochSecond(59);
-        String code = Totp.codeAt(RFC_SECRET, Totp.stepAt(now));
+        long earlier = 910_737;
+        long later = 910_738;
+        assertThat(Totp.codeAt(RFC_SECRET, earlier)).isEqualTo("911617");
+        assertThat(Totp.codeAt(RFC_SECRET, later)).isEqualTo("911617");
 
-        assertThat(Totp.matchingStep(RFC_SECRET, code, now)).hasValue(Totp.stepAt(now));
-        assertThat(Totp.matchingStep(RFC_SECRET, "abcdef", now)).isEmpty();
+        assertThat(Totp.matchingStep(RFC_SECRET, "911617", Instant.ofEpochSecond(earlier * 30))).hasValue(later);
+        assertThat(Totp.matchingStep(RFC_SECRET, "911617", Instant.ofEpochSecond(later * 30))).hasValue(later);
+    }
+
+    @Test
+    void aCodeWithoutDigitsMatchesNothing() {
+        assertThat(Totp.matchingStep(RFC_SECRET, "abcdef", Instant.ofEpochSecond(59))).isEmpty();
     }
 }

@@ -1,12 +1,15 @@
 package gg.modl.backend.ai.connection;
 
 import gg.modl.backend.ai.capability.AiCapability;
+import gg.modl.backend.ai.capability.CapabilityDigest;
 import gg.modl.backend.ai.capability.CapabilityEndpoints;
 import gg.modl.backend.ai.capability.CapabilityEnvironmentReader;
 import gg.modl.backend.ai.capability.CapabilityScopes;
 import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
+import gg.modl.backend.ai.capability.CapabilitySettingsWrites.UseWatch;
 import gg.modl.backend.ai.capability.EndpointInput;
 import gg.modl.backend.ai.capability.EndpointValues;
+import gg.modl.backend.ai.capability.RecordedScope;
 import gg.modl.backend.ai.connection.AiProviderSettings.StoredConnection;
 import gg.modl.backend.ai.connection.AiSettingsView.ConnectionInfo;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
@@ -22,14 +25,17 @@ import gg.modl.backend.ai.protocol.AiShapeMemory;
 import gg.modl.backend.ai.provider.AiProviderCatalog;
 import gg.modl.backend.database.StaleClientVersionException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.util.TextValues;
 import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -48,10 +54,11 @@ public class AiConnectionService implements AiConnections {
     private final AiRuntime runtime;
     private final CapabilitySettingsWrites writes;
     private final CapabilityScopes scopes;
+    private final ApplicationEventPublisher events;
 
     public AiConnectionService(CapabilityEnvironmentReader environment, AiSettingsStore store, AiProviderCatalog catalog,
                                AiBaseUrlPolicy baseUrlPolicy, AiShapeMemory shapeMemory, AiRuntime runtime, CapabilitySettingsWrites writes,
-                               AiScopeResolver scopes) {
+                               AiScopeResolver scopes, ApplicationEventPublisher events) {
         this.store = store;
         this.catalog = catalog;
         this.resolver = new AiConnectionResolver(environment.read(AiCapability.CHAT), catalog, baseUrlPolicy);
@@ -60,6 +67,7 @@ public class AiConnectionService implements AiConnections {
         this.runtime = runtime;
         this.writes = writes;
         this.scopes = new CapabilityScopes(scopes);
+        this.events = events;
     }
 
     @Override
@@ -96,12 +104,16 @@ public class AiConnectionService implements AiConnections {
         String liveModel = input.liveModel() == null ? null : endpoints.validatedModel(provider, input.liveModel().trim());
         requireValidPrices(input.livePrices());
         EndpointInput endpoint = new EndpointInput(input.baseUrl(), input.apiKey(), input.model());
-        mutate(actorEmail, current -> {
+        UnaryOperator<AiProviderSettings> connecting = current -> {
             EndpointValues values = endpoints.saved(provider, current.connection(provider.id()), endpoint);
-            AiProviderSettings saved = withLive(withSavedConnection(current, provider, values), provider, input, liveModel);
+            return withLive(withSavedConnection(current, provider, values), provider, input, liveModel);
+        };
+        Optional<RecordedScope> scope = resolver.effective(provider, connecting.apply(store.current())).connection()
+            .flatMap(connection -> scopes.resolve(connection.baseUrl()));
+        mutate(actorEmail, current -> {
+            AiProviderSettings saved = CapabilityScopes.withRecordedScope(connecting.apply(current), provider.id(), scope);
             return input.activate() ? activated(saved, provider) : saved;
         }, change -> change.describeConnection(provider));
-        recordScopeOf(provider);
         return view();
     }
 
@@ -115,7 +127,7 @@ public class AiConnectionService implements AiConnections {
     }
 
     public AiSettingsView updateSettings(String actorEmail, @Nullable String activeProvider, @Nullable AiLimitsWrite limitsUpdate) {
-        Optional<AiProviderDefinition> activating = Optional.ofNullable(blankToNull(activeProvider)).map(endpoints::provider);
+        Optional<AiProviderDefinition> activating = Optional.ofNullable(TextValues.blankToNull(activeProvider)).map(endpoints::provider);
         if (activeProvider != null) {
             endpoints.requireUnmanaged();
         }
@@ -145,13 +157,13 @@ public class AiConnectionService implements AiConnections {
     }
 
     public void recordVerified(AiConnection used, AiRequestShape shape, Instant verifiedAt, Optional<AiResolvedScope> scope) {
-        store.update(current -> {
+        writes.writeUnaudited(store::change, current -> {
             if (effectiveIn(current, used).isEmpty()) {
                 return current;
             }
             return CapabilityScopes.withConnectScope(shaped(current, used, shape, verifiedAt), used.provider().id(), used.baseUrl(),
                 scope);
-        });
+        }, List.of(liveUseWatch()));
     }
 
     private AiProviderSettings shaped(AiProviderSettings current, AiConnection used, AiRequestShape shape, @Nullable Instant verifiedAt) {
@@ -169,11 +181,6 @@ public class AiConnectionService implements AiConnections {
         return resolver.resolve(current).connection().filter(effective -> effective.fingerprint().equals(used.fingerprint()));
     }
 
-    private void recordScopeOf(AiProviderDefinition provider) {
-        resolver.effective(provider, store.current()).connection()
-            .ifPresent(connection -> scopes.recordAfterSave(provider.id(), connection.baseUrl(), store::update));
-    }
-
     private static AiProviderSettings withLive(AiProviderSettings current, AiProviderDefinition provider, AiConnectionInput input,
                                                @Nullable String liveModel) {
         if (input.liveModel() == null && input.livePrices() == null) {
@@ -181,7 +188,7 @@ public class AiConnectionService implements AiConnections {
         }
         StoredConnection saved = current.connection(provider.id()).orElse(StoredConnection.EMPTY);
         return current.withConnection(provider.id(), saved.withLive(
-            input.liveModel() == null ? saved.liveModel() : blankToNull(liveModel),
+            input.liveModel() == null ? saved.liveModel() : TextValues.blankToNull(liveModel),
             input.livePrices() == null ? saved.livePrices() : input.livePrices()));
     }
 
@@ -224,7 +231,21 @@ public class AiConnectionService implements AiConnections {
     private void mutate(String actorEmail, UnaryOperator<AiProviderSettings> change,
                         Function<AiSettingsChange, Optional<String>> audit) {
         writes.write(store::change, actorEmail, change, (before, after) -> audit.apply(new AiSettingsChange(before, after)),
-            settings -> resolver.resolve(settings).ready().map(AiConnection::fingerprint), runtime::reset);
+            List.of(new UseWatch<>(settings -> resolver.resolve(settings).ready().map(AiConnection::fingerprint), runtime::reset),
+                liveUseWatch()));
+    }
+
+    private UseWatch<AiProviderSettings> liveUseWatch() {
+        return new UseWatch<>(this::liveUse, () -> events.publishEvent(new AiConnectionChanged()));
+    }
+
+    private Optional<String> liveUse(AiProviderSettings settings) {
+        return resolver.resolve(settings).ready().map(connection -> {
+            String providerId = connection.provider().id();
+            return CapabilityDigest.of(providerId, connection.baseUrl().toString(), Objects.requireNonNullElse(connection.apiKey(), ""),
+                settings.connection(providerId).map(StoredConnection::liveModel).orElse(""),
+                settings.scope(providerId).flatMap(scope -> scope.forUrl(connection.baseUrl())).map(AiResolvedScope::name).orElse(""));
+        });
     }
 
     private ConnectionInfo info(AiConnection connection, AiProviderSettings stored) {
@@ -236,10 +257,5 @@ public class AiConnectionService implements AiConnections {
         return new ConnectionInfo(connection.provider().id(), baseUrl.toString(), connection.apiKey() != null,
             connection.model(), shape == null ? null : shape.outputMode(), verifiedAt, saved.liveModel(),
             saved.livePrices(), scope);
-    }
-
-    @Nullable
-    private static String blankToNull(@Nullable String value) {
-        return value == null || value.isBlank() ? null : value;
     }
 }

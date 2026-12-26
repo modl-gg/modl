@@ -34,7 +34,6 @@ class TicketNoteVisibilityTest {
 
         assertThat(shown.notes()).isEmpty();
         assertThat(shown.messages()).isEqualTo(ticketWithNote().messages());
-        assertThat(visibility.visibleTo(server, EMAIL, List.of(ticketWithNote()))).allSatisfy(ticket -> assertThat(ticket.notes()).isEmpty());
     }
 
     @Test

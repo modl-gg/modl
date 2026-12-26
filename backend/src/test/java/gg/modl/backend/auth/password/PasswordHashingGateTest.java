@@ -90,7 +90,11 @@ class PasswordHashingGateTest {
 
     @Test
     void largeHostsGetTwoPermitsAndSmallHostsOne() {
-        assertThat(PasswordHashingGate.permitsFor(Runtime.getRuntime())).isBetween(1, 2);
+        long twoGibibytes = 2L * 1024 * 1024 * 1024;
+
+        assertThat(PasswordHashingGate.permitsFor(4, twoGibibytes)).isEqualTo(2);
+        assertThat(PasswordHashingGate.permitsFor(3, twoGibibytes)).isEqualTo(1);
+        assertThat(PasswordHashingGate.permitsFor(4, twoGibibytes - 1)).isEqualTo(1);
     }
 
     private static Object await(CountDownLatch latch) {

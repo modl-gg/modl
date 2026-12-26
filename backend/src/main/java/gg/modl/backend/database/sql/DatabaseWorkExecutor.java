@@ -17,13 +17,16 @@ import java.util.function.Supplier;
 
 public final class DatabaseWorkExecutor implements ReportExecutor, InFlightUnits, AutoCloseable {
     public static final int JOB_THREADS = 2;
+    private static final int BULK_THREADS = 1;
 
     private final Lane reports;
     private final Lane jobs;
+    private final Lane bulk;
 
     public DatabaseWorkExecutor(int reportThreads, int jobThreads) {
         this.reports = new Lane(reportThreads, "modl-db-report-");
         this.jobs = new Lane(jobThreads, "modl-db-job-");
+        this.bulk = new Lane(BULK_THREADS, "modl-db-bulk-");
     }
 
     @Override
@@ -32,14 +35,22 @@ public final class DatabaseWorkExecutor implements ReportExecutor, InFlightUnits
     }
 
     public void runJob(Runnable job) {
+        runOn(jobs, job);
+    }
+
+    public void runBulkJob(Runnable job) {
+        runOn(bulk, job);
+    }
+
+    private void runOn(Lane lane, Runnable job) {
         if (reports.runsCurrentThread()) {
             throw new IllegalStateException("A report cannot start a database job");
         }
-        if (jobs.runsCurrentThread()) {
+        if (jobs.runsCurrentThread() || bulk.runsCurrentThread()) {
             job.run();
             return;
         }
-        jobs.call(() -> {
+        lane.call(() -> {
             job.run();
             return null;
         });
@@ -47,22 +58,20 @@ public final class DatabaseWorkExecutor implements ReportExecutor, InFlightUnits
 
     @Override
     public int inFlight() {
-        return reports.inFlight() + jobs.inFlight();
-    }
-
-    public boolean isAccepting() {
-        return !reports.pool.isShutdown() && !jobs.pool.isShutdown();
+        return reports.inFlight() + jobs.inFlight() + bulk.inFlight();
     }
 
     public void stopAccepting() {
         reports.pool.shutdown();
         jobs.pool.shutdown();
+        bulk.pool.shutdown();
     }
 
     @Override
     public void close() {
         reports.pool.shutdownNow();
         jobs.pool.shutdownNow();
+        bulk.pool.shutdownNow();
     }
 
     private static <T> T await(Future<T> future) {

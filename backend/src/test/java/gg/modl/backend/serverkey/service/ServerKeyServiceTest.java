@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -25,6 +26,7 @@ import gg.modl.backend.serverkey.ServerKeyErrors;
 import gg.modl.backend.serverkey.ServerKeyRevokedEvent;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.serverkey.repository.ServerKeyRepository;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import java.time.Instant;
@@ -42,9 +44,12 @@ class ServerKeyServiceTest {
     private final ServerKeyRepository repository = mock(ServerKeyRepository.class);
     private final InstanceRepository instance = mock(InstanceRepository.class);
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
-    private final DeferredUnitOfWork unitOfWork = new DeferredUnitOfWork();
+    private final ImmediateUnitOfWork unitOfWork = new ImmediateUnitOfWork();
     private final List<Object> events = new ArrayList<>();
-    private final ApplicationEventPublisher publisher = events::add;
+    private final ApplicationEventPublisher publisher = event -> {
+        assertThat(unitOfWork.insideWrite()).isFalse();
+        events.add(event);
+    };
     private final ServerKeyService service = new ServerKeyService(repository, instance, new ServerKeySecrets(), unitOfWork,
         publisher, auditor, new MutableClock(NOW));
 
@@ -74,12 +79,14 @@ class ServerKeyServiceTest {
     @Test
     void theAuditEntryIsWrittenInTheUnitAndEventsWaitForTheCommit() {
         when(repository.insertIfAbsent(any())).thenReturn(true);
+        doAnswer(call -> {
+            assertThat(unitOfWork.insideWrite()).isTrue();
+            return null;
+        }).when(auditor).recordStaffAction(any(), any(), any());
 
         CreatedServerKey created = service.create(SERVER, "lobby", ServerKeyScope.BEHIND_PROXY, false, "owner@example.com");
 
-        assertThat(events).isEmpty();
         verify(auditor).recordStaffAction(eq(SERVER), eq("owner@example.com"), anyString());
-        unitOfWork.commit();
         assertThat(events).containsExactly(new ServerKeyChangedEvent(created.key()));
     }
 
@@ -149,7 +156,6 @@ class ServerKeyServiceTest {
 
         assertThat(changed.allowProxyCommands()).isTrue();
         verify(repository).setAllowProxyCommands("k1", true);
-        unitOfWork.commit();
         assertThat(events).containsExactly(new ServerKeyChangedEvent(changed));
     }
 
@@ -170,8 +176,6 @@ class ServerKeyServiceTest {
         service.revoke(SERVER, "k1", "owner@example.com");
 
         verify(repository).delete("k1");
-        assertThat(events).isEmpty();
-        unitOfWork.commit();
         assertThat(events).containsExactly(new ServerKeyRevokedEvent(key));
     }
 

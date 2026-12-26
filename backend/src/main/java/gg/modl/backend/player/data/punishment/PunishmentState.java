@@ -61,6 +61,11 @@ public final class PunishmentState {
     }
 
     @Nullable
+    public static Long currentLength(Punishment punishment) {
+        return timed(currentDuration(punishment, latestDurationChange(punishment.getModifications())));
+    }
+
+    @Nullable
     private static Long currentDuration(Punishment punishment, @Nullable PunishmentModification durationChange) {
         return durationChange != null ? durationChange.effectiveDuration() : punishment.data().duration();
     }
@@ -92,7 +97,7 @@ public final class PunishmentState {
     }
 
     @Nullable
-    private static PunishmentModification latestDurationChange(List<PunishmentModification> modifications) {
+    public static PunishmentModification latestDurationChange(List<PunishmentModification> modifications) {
         PunishmentModification latest = null;
         for (PunishmentModification modification : modifications) {
             if (PunishmentModificationType.isDurationChange(modification.type())) {

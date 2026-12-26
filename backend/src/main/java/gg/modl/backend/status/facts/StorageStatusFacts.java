@@ -7,7 +7,6 @@ import gg.modl.backend.limits.OperatorLimits;
 import gg.modl.backend.status.StatusContributor;
 import gg.modl.backend.status.StatusFact;
 import gg.modl.backend.status.StatusItem;
-import gg.modl.backend.status.StatusSection;
 import gg.modl.backend.storage.ConfirmedStorageTotal;
 import gg.modl.backend.storage.StorageType;
 import gg.modl.backend.storage.backend.StorageBackendService;
@@ -19,6 +18,7 @@ import java.nio.file.FileStore;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -34,8 +34,8 @@ public class StorageStatusFacts implements StatusContributor {
     private final StorageOwnership ownership;
 
     @Override
-    public StatusSection section() {
-        return StatusSection.STORAGE;
+    public Set<StatusItem> items() {
+        return Set.of(StatusItem.STORAGE_BACKEND, StatusItem.STORAGE_USED, StatusItem.STORAGE_TRANSFER, StatusItem.DISK_FREE);
     }
 
     @Override

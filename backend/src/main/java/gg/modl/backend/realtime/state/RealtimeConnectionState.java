@@ -18,6 +18,7 @@ public class RealtimeConnectionState {
     private final Clock clock;
     private final Instant connectedAt;
     private final Set<Topic> subscriptions = EnumSet.noneOf(Topic.class);
+    private final Set<Topic> requestedTopics = EnumSet.noneOf(Topic.class);
     private final RealtimeOutbox outbox;
     private final RealtimeFrameAssembler inboundFrames = new RealtimeFrameAssembler();
     private final AtomicLong outboundHeartbeatSequence = new AtomicLong();
@@ -92,10 +93,16 @@ public class RealtimeConnectionState {
         return authenticated != null ? authenticated.clientKind() : null;
     }
 
-    @Nullable
-    public String getServerId() {
-        RealtimePrincipal authenticated = principal;
-        return authenticated != null ? authenticated.serverId() : null;
+    public void request(Set<Topic> topics) {
+        synchronized (subscriptions) {
+            requestedTopics.addAll(topics);
+        }
+    }
+
+    public Set<Topic> requestedTopics() {
+        synchronized (subscriptions) {
+            return Set.copyOf(requestedTopics);
+        }
     }
 
     public Set<Topic> getSubscriptions() {

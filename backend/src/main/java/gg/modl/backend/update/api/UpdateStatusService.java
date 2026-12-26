@@ -3,6 +3,7 @@ package gg.modl.backend.update.api;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.instance.InstanceContext;
+import gg.modl.backend.instance.ProjectLinks;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.update.ReleaseBuild;
@@ -14,7 +15,7 @@ import gg.modl.backend.update.check.CheckPolicy;
 import gg.modl.backend.update.check.DockerCommands;
 import gg.modl.backend.update.check.OfferedRelease;
 import gg.modl.backend.update.check.ReleaseChecker;
-import gg.modl.backend.update.compat.CompatibilityOverview;
+import gg.modl.backend.update.compat.RefusedServers;
 import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.install.InstallCommand;
 import gg.modl.update.UpdateEligibility;
@@ -49,7 +50,7 @@ public class UpdateStatusService {
     private final UpdatePlanner planner;
     private final ReleaseBuild build;
     private final InstanceContext instance;
-    private final CompatibilityOverview compatibility;
+    private final RefusedServers refusedServers;
     private final PanelActionAuditor auditor;
 
     public UpdateStatus status() {
@@ -69,7 +70,7 @@ public class UpdateStatusService {
             state.lastCheckOutcome() == null ? null : CheckOutcome.fromStored(state.lastCheckOutcome()),
             installer.state(),
             lastFailure(),
-            compatibility.refusedServers(),
+            refusedServers.current(),
             properties.backsUpBeforeUpdating());
     }
 
@@ -123,7 +124,7 @@ public class UpdateStatusService {
 
     private OfferedUpdate describe(SignedRelease release) {
         ReleaseVersion version = release.version();
-        return new OfferedUpdate(release, properties.releasePage(version.toString()), planner.installability(release),
+        return new OfferedUpdate(release, ProjectLinks.releasePage(version.toString()), planner.installability(release),
             planner.requiresPluginUpdate(release), DockerCommands.imageReference(release).orElse(null));
     }
 

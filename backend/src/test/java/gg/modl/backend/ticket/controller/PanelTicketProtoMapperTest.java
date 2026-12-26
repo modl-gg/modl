@@ -10,6 +10,7 @@ import build.buf.protovalidate.ValidatorFactory;
 import build.buf.protovalidate.exceptions.ValidationException;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
+import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
 import gg.modl.backend.ticket.dto.response.PlayerTicketResponse;
 import gg.modl.proto.modl.v1.PlayerTicketItem;
 import gg.modl.proto.modl.v1.PlayerTicketsResponse;
@@ -18,6 +19,7 @@ import gg.modl.proto.modl.v1.TicketAssignees;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class PanelTicketProtoMapperTest {
@@ -47,26 +49,25 @@ class PanelTicketProtoMapperTest {
     }
 
     @Test
-    void publicRepliesCarryNoCreatorIdentifierWhilePanelRepliesDo() {
+    void aVisitorSeesTheReplyWithItsAttachments() {
         TicketReply reply = TicketReply.builder()
             .id("reply-1")
             .name("Reporter")
             .content("hello")
             .type("player")
             .created(CREATED)
+            .attachments(List.of(Map.of("url", "/v1/storage/objects/a.png")))
             .creatorIdentifier("browser-1")
             .build();
 
-        assertEquals("browser-1", PanelTicketProtoMapper.toPublicTicketReply(reply).getCreatorIdentifier());
-        assertEquals("browser-1", PanelTicketProtoMapper.toTicketReply(reply).getCreatorIdentifier());
+        PublicTicketReply shown = PublicTicketProtoMapper.toPublicReply(reply);
 
-        PublicTicketReply anonymousPublic = PanelTicketProtoMapper.toAnonymousPublicTicketReply(reply);
-        gg.modl.proto.modl.v1.TicketReply anonymous = PanelTicketProtoMapper.toAnonymousTicketReply(reply);
-        assertEquals("", anonymousPublic.getCreatorIdentifier());
-        assertEquals("", anonymous.getCreatorIdentifier());
-        assertEquals("hello", anonymousPublic.getContent());
-        assertEquals("hello", anonymous.getContent());
-        assertEquals("browser-1", reply.getCreatorIdentifier());
+        assertEquals("reply-1", shown.getId());
+        assertEquals("Reporter", shown.getName());
+        assertEquals("hello", shown.getContent());
+        assertEquals(1_700_000_000L, shown.getCreated().getSeconds());
+        assertEquals("/v1/storage/objects/a.png", shown.getAttachments(0).getFieldsOrThrow("url").getStringValue());
+        assertFalse(shown.toString().contains("browser-1"));
     }
 
     @Test
@@ -108,6 +109,29 @@ class PanelTicketProtoMapperTest {
                 .setAssignees(TicketAssignees.newBuilder().addNames("amy").addNames("bob")).build(), "amy");
 
         assertEquals(List.of("amy", "bob"), command.assignedTo());
+    }
+
+    @Test
+    void aBulkUpdateTellsNoChangeFromUnassignAll() {
+        gg.modl.proto.modl.v1.BulkTicketUpdateRequest locked =
+            gg.modl.proto.modl.v1.BulkTicketUpdateRequest.newBuilder().addTicketIds("A-1").setLocked(true).build();
+        TicketAssignees names = TicketAssignees.newBuilder().addNames("Smith, Amy").addNames("bob").build();
+
+        assertNull(PanelTicketProtoMapper.fromBulkTicketUpdateRequest(locked).assignees());
+        assertEquals(List.of(), PanelTicketProtoMapper.fromBulkTicketUpdateRequest(
+            locked.toBuilder().setAssignees(TicketAssignees.getDefaultInstance()).build()).assignees());
+        assertEquals(List.of("Smith, Amy", "bob"), PanelTicketProtoMapper.fromBulkTicketUpdateRequest(
+            locked.toBuilder().setAssignees(names).build()).assignees());
+    }
+
+    @Test
+    void aSearchPageCarriesTheCounts() {
+        gg.modl.proto.modl.v1.PaginatedTicketsResponse page = PanelTicketProtoMapper.toPaginatedTicketsResponse(
+            new PaginatedTicketsResponse(List.of(), new PaginatedTicketsResponse.PaginationInfo(1, 1, 10, 0, false, false),
+                new PaginatedTicketsResponse.FiltersInfo(null, "closed", null), 7, 3));
+
+        assertEquals(7, page.getOpen());
+        assertEquals(3, page.getClosed());
     }
 
     @Test

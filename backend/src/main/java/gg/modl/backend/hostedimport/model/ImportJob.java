@@ -18,7 +18,6 @@ public record ImportJob(
     long receivedBytes,
     @Nullable String expectedSha256,
     @Nullable String archiveSha256,
-    long requiredBytes,
     long phaseDone,
     long phaseTotal,
     @Nullable ArchiveSummary archive,
@@ -31,7 +30,7 @@ public record ImportJob(
     public static ImportJob started(String id, ImportSource source, @Nullable String fileName, long sizeBytes,
                                     @Nullable String expectedSha256, Instant now) {
         ImportStatus status = source == ImportSource.UPLOAD ? ImportStatus.RECEIVING : ImportStatus.DOWNLOADING;
-        return new ImportJob(id, status, source, ImportPhase.VERIFY, 0, null, fileName, sizeBytes, 0, expectedSha256, null, 0,
+        return new ImportJob(id, status, source, ImportPhase.VERIFY, 0, null, fileName, sizeBytes, 0, expectedSha256, null,
             0, 0, null, ImportTally.EMPTY, null, null, now, PhaseOrder.TICKETS_FIRST);
     }
 

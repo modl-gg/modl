@@ -2,6 +2,7 @@ package gg.modl.backend.auth.totp;
 
 import static gg.modl.backend.auth.CredentialServices.MOD;
 import static gg.modl.backend.auth.CredentialServices.OTHER;
+import static gg.modl.backend.auth.CredentialServices.OWNER;
 import static gg.modl.backend.auth.CredentialServices.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -17,8 +18,10 @@ import gg.modl.backend.auth.settings.SignInMethod;
 import gg.modl.backend.auth.signin.CredentialProof;
 import gg.modl.backend.auth.signin.SignInClient;
 import gg.modl.backend.infrastructure.exception.UnauthorizedException;
+import gg.modl.backend.instance.ParallelCalls;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.support.sql.DialectTarget;
+import gg.modl.backend.support.sql.ExternalDialectTest;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import java.nio.file.Path;
@@ -280,6 +283,58 @@ class TotpEnrollmentServiceContractTest {
             assertRefused(() -> services.enrollment().regenerateRecoveryCodes(services.server(), session, CredentialProof.NONE, CLIENT),
                 AuthFailures.TOTP_NOT_ENABLED);
         }
+    }
+
+    @SqlContractTest
+    void anUnverifiedSessionOfAnAccountThatAlreadyHasAPasskeyStaysUnverified(DialectTarget target) {
+        try (CredentialServices services = CredentialServices.start(target, dataDirectory)) {
+            AuthSessionData session = modSession(services, AuthMethod.EMAIL_CODE);
+            services.addPasskey(MOD);
+
+            enable(services, session);
+
+            assertThat(services.factors().totpEnabled(MOD)).isTrue();
+            assertThat(sessionsOf(services, MOD)).singleElement().extracting(PanelSession::secondFactorVerified).isEqualTo(false);
+        }
+    }
+
+    @ExternalDialectTest
+    void theLastTwoFactorsOfAStaffMemberCannotBothBeRemovedAtOnce(DialectTarget target) throws Exception {
+        try (CredentialServices services = CredentialServices.start(target, dataDirectory)) {
+            services.addStaff(MOD);
+
+            assertOneFactorSurvives(services, MOD);
+        }
+    }
+
+    @ExternalDialectTest
+    void theLastTwoFactorsOfAnOwnerWithoutAStaffRecordCannotBothBeRemovedAtOnce(DialectTarget target) throws Exception {
+        try (CredentialServices services = CredentialServices.start(target, dataDirectory)) {
+            assertOneFactorSurvives(services, OWNER);
+        }
+    }
+
+    private static void assertOneFactorSurvives(CredentialServices services, String email) throws Exception {
+        AuthSessionData session = services.addSession(email, "session", AuthMethod.PASSKEY, true);
+        services.addTotp(email);
+        services.addPasskey(email);
+        services.store(SignInMethod.EMAIL_CODE, true);
+        String passkeyId = services.passkeys().listCredentials(services.server(), email).getFirst().id();
+
+        List<ParallelCalls.Outcome<Boolean>> outcomes = ParallelCalls.run(2, caller -> {
+            if (caller == 0) {
+                services.enrollment().disable(services.server(), session, CredentialProof.NONE, CLIENT);
+                return true;
+            }
+            return services.passkeys().deleteCredential(services.server(), session, passkeyId, CredentialProof.NONE, CLIENT);
+        });
+
+        assertThat(outcomes).filteredOn(ParallelCalls.Outcome::succeeded).hasSize(1);
+        assertThat(outcomes).filteredOn(outcome -> !outcome.succeeded()).singleElement()
+            .satisfies(refused -> assertRefused(() -> {
+                throw refused.failure();
+            }, AuthFailures.LAST_SECOND_FACTOR));
+        assertThat(services.factors().hasSecondFactor(email)).isTrue();
     }
 
     private static AuthSessionData modSession(CredentialServices services, AuthMethod method) {

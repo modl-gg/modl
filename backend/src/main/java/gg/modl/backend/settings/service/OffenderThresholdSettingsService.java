@@ -2,6 +2,7 @@ package gg.modl.backend.settings.service;
 
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.OffenderThresholdSettings;
 import gg.modl.backend.settings.data.SettingsType;
@@ -19,11 +20,20 @@ public class OffenderThresholdSettingsService {
     private static final int MIN_POINT_EXPIRY_MONTHS = 1;
     private static final int MAX_POINT_EXPIRY_MONTHS = 60;
 
+    private static final FieldChanges<OffenderThresholdSettings> CHANGES =
+        FieldChanges.<OffenderThresholdSettings>summarizedAs("Changed the offender thresholds: ")
+            .compare("social", OffenderThresholdSettings::getSocial)
+            .compare("gameplay", OffenderThresholdSettings::getGameplay)
+            .build();
+
     private final VersionedSettingsSupport<OffenderThresholdSettings> support;
     private final UnitOfWork unitOfWork;
     private final SettingsCache<OffenderThresholdSettings> thresholdCache;
+    private final PanelActionAuditor auditor;
 
-    public OffenderThresholdSettingsService(SettingsDocumentService settingsDocumentService, UnitOfWork unitOfWork, Clock clock) {
+    public OffenderThresholdSettingsService(SettingsDocumentService settingsDocumentService, UnitOfWork unitOfWork, Clock clock,
+                                            PanelActionAuditor auditor) {
+        this.auditor = auditor;
         this.unitOfWork = unitOfWork;
         this.thresholdCache = new SettingsCache<>(clock);
         this.support = VersionedSettingsSupport.of(
@@ -41,36 +51,28 @@ public class OffenderThresholdSettingsService {
 
     public VersionedSettings<OffenderThresholdSettings> replaceThresholdSettings(
         Server server,
+        String actorEmail,
         long expectedVersion,
         OffenderThresholdSettings settings
     ) {
         OffenderThresholdSettings replacement =
             new OffenderThresholdSettings(accepted(settings.getSocial()), accepted(settings.getGameplay()));
-        return unitOfWork.write(() -> {
-            VersionedSettings<OffenderThresholdSettings> saved =
-                support.save(server, expectedVersion, codec().encode(replacement));
+        return support.change(server, expectedVersion, current -> codec().encode(replacement), write -> {
             unitOfWork.afterCommit(thresholdCache::invalidate);
-            return saved;
-        });
+            CHANGES.summary(write.before(), write.after().data())
+                .ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary));
+        }).after();
     }
 
     private OffenderThresholdSettings mapToThresholdSettings(Map<String, Object> data) {
-        return completed(codec().decode(data));
-    }
-
-    private OffenderThresholdSettings completed(OffenderThresholdSettings mapped) {
-        if (mapped.getSocial() == null || mapped.getGameplay() == null) {
-            return OffenderThresholdSettings.defaults();
-        }
-        return normalizeSettings(mapped);
+        return normalizeSettings(codec().decode(data));
     }
 
     private SettingsCodec<OffenderThresholdSettings> codec() {
-        return SettingsCodec.of(OffenderThresholdSettings.class, OffenderThresholdSettings::defaults);
+        return SettingsCodec.withoutDefaults(OffenderThresholdSettings.class, OffenderThresholdSettings::defaults);
     }
 
-    private OffenderThresholdSettings normalizeSettings(OffenderThresholdSettings settings) {
-        OffenderThresholdSettings normalized = settings != null ? settings : OffenderThresholdSettings.defaults();
+    private OffenderThresholdSettings normalizeSettings(OffenderThresholdSettings normalized) {
         if (normalized.getSocial() == null) {
             normalized.setSocial(OffenderThresholdSettings.defaults().getSocial());
         }

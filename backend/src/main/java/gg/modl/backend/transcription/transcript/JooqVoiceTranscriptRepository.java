@@ -9,12 +9,14 @@ import gg.modl.backend.database.Upserts;
 import gg.modl.backend.database.jooq.tables.records.VoiceTranscriptsRecord;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
 import org.jooq.Field;
+import org.jooq.Record3;
 import org.springframework.stereotype.Repository;
 import tools.jackson.core.type.TypeReference;
 
@@ -68,14 +70,30 @@ public class JooqVoiceTranscriptRepository implements VoiceTranscriptRepository 
 
     @Override
     public Map<String, List<VoiceTranscript>> findByClips(Collection<String> clipIds) {
-        List<String> matchable = clipIds.stream().distinct().filter(id -> TextLimits.canMatch(VOICE_TRANSCRIPTS.CLIP_ID, id)).toList();
-        List<VoiceTranscript> found = InClauseChunks.collect(matchable, chunk -> dsl.selectFrom(VOICE_TRANSCRIPTS)
+        List<VoiceTranscript> found = InClauseChunks.collect(matchable(clipIds), chunk -> dsl.selectFrom(VOICE_TRANSCRIPTS)
             .where(VOICE_TRANSCRIPTS.CLIP_ID.in(chunk))
             .orderBy(VOICE_TRANSCRIPTS.CLIP_ID, VOICE_TRANSCRIPTS.TRACK_INDEX)
             .fetch(this::toTranscript));
         Map<String, List<VoiceTranscript>> byClip = new LinkedHashMap<>();
         found.forEach(transcript -> byClip.computeIfAbsent(transcript.clipId(), ignored -> new ArrayList<>()).add(transcript));
         return byClip;
+    }
+
+    @Override
+    public Map<String, Map<Integer, Boolean>> transcribedTracks(Collection<String> clipIds) {
+        List<Record3<String, Integer, Boolean>> tracks = InClauseChunks.collect(matchable(clipIds), chunk -> dsl
+            .select(VOICE_TRANSCRIPTS.CLIP_ID, VOICE_TRANSCRIPTS.TRACK_INDEX, VOICE_TRANSCRIPTS.FULL_TRACK)
+            .from(VOICE_TRANSCRIPTS)
+            .where(VOICE_TRANSCRIPTS.CLIP_ID.in(chunk))
+            .fetch());
+        Map<String, Map<Integer, Boolean>> byClip = new LinkedHashMap<>();
+        tracks.forEach(row -> byClip.computeIfAbsent(row.value1(), ignored -> new HashMap<>())
+            .put(row.value2(), Boolean.TRUE.equals(row.value3())));
+        return byClip;
+    }
+
+    private static List<String> matchable(Collection<String> clipIds) {
+        return clipIds.stream().distinct().filter(id -> TextLimits.canMatch(VOICE_TRANSCRIPTS.CLIP_ID, id)).toList();
     }
 
     @Override

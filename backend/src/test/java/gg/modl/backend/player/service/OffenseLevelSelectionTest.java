@@ -10,7 +10,6 @@ import static gg.modl.backend.player.service.PunishmentTypesFixture.NAME_RESTRIC
 import static gg.modl.backend.player.service.PunishmentTypesFixture.SINGLE;
 import static gg.modl.backend.player.service.PunishmentTypesFixture.ZERO_LENGTH;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
@@ -19,16 +18,11 @@ import gg.modl.backend.player.data.punishment.PunishmentStatus;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.dto.request.MinecraftCreatePunishmentRequest;
 import gg.modl.backend.player.dto.response.PunishmentPreviewView;
-import gg.modl.backend.player.dto.response.PunishmentSeverityPreviewView;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.DurationDetail;
 import gg.modl.backend.settings.data.OffenseLevelDurations;
 import gg.modl.backend.settings.data.PunishmentType;
-import gg.modl.backend.storage.ObjectStorage;
-import gg.modl.backend.storage.service.EvidenceUploadTokenService;
-import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.support.TestServers;
-import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +40,7 @@ class OffenseLevelSelectionTest {
     private static final PunishmentIssuer STAFF = PunishmentIssuer.staff("Staff", "staff-1");
 
     private final LifecycleHarness harness = new LifecycleHarness();
+    private final PunishmentQueryService queries = new PunishmentQueries(harness).service;
     private final Server server = TestServers.server("server", "admin@example.com");
 
     @ParameterizedTest
@@ -111,28 +106,28 @@ class OffenseLevelSelectionTest {
     @CsvSource({"0, first", "1, medium", "3, habitual"})
     void theBackendPreviewAgreesWithTheStoredDurationAtTheHistoryLevel(int priorOffenses, String level) {
         givenPriorOffenses(priorOffenses);
-        PunishmentQueryService queries = queries();
         PunishmentPreviewView multi = queries.previewPunishment(server, PLAYER_UUID.toString(), CONFIGURED);
         PunishmentPreviewView single = queries.previewPunishment(server, PLAYER_UUID.toString(), SINGLE);
 
-        assertStoredMatches(multi.getLenient(), CONFIGURED, "lenient", level);
-        assertStoredMatches(multi.getRegular(), CONFIGURED, "regular", level);
-        assertStoredMatches(multi.getAggravated(), CONFIGURED, "severe", level);
-        assertStoredMatches(single.getSingleSeverity(), SINGLE, "single", level);
+        assertStoredMatches(multi.lenient(), CONFIGURED, "lenient", level);
+        assertStoredMatches(multi.regular(), CONFIGURED, "regular", level);
+        assertStoredMatches(multi.aggravated(), CONFIGURED, "severe", level);
+        assertStoredMatches(single.singleSeverity(), SINGLE, "single", level);
     }
 
     @ParameterizedTest
-    @CsvSource({"panel", "minecraft", "ai"})
+    @ValueSource(strings = {"panel", "minecraft", "suggested", "automated"})
     void everyRouteWithoutALevelOrSeverityLetsHistoryDecide(String route) {
         givenPriorOffenses(1);
         CreatePunishmentRequest request = new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, CONFIGURED, null, null, null, null,
             null, null, "Rule broken", null);
 
         switch (route) {
-            case "panel" -> harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, STAFF, request);
+            case "panel" -> harness.issueFromPanel(server, STAFF, request);
             case "minecraft" -> harness.lifecycle.createMinecraftPunishment(server, new MinecraftCreatePunishmentRequest(
                 PLAYER_UUID.toString(), "Mod", null, CONFIGURED, "Rule broken", null, null, null, null, null, null, true));
-            default -> harness.lifecycle.createAiPunishment(server, PLAYER_UUID, request);
+            case "suggested" -> harness.lifecycle.createSuggestedPunishment(server, PLAYER_UUID, LifecycleHarness.ACTING_EMAIL, request);
+            default -> harness.lifecycle.createAutomatedPunishment(server, PLAYER_UUID, request, PunishmentDurationCap.NONE);
         }
 
         assertThat(harness.inserted().data().offenseLevel()).isEqualTo("medium");
@@ -154,45 +149,51 @@ class OffenseLevelSelectionTest {
     @ValueSource(strings = {"first", "low", "medium", "habitual"})
     void thePreviewOfAPickedLevelShowsWhatIsStoredAndStillReportsTheHistoryLevel(String picked) {
         givenPriorOffenses(1);
-        PunishmentQueryService queries = queries();
         PunishmentPreviewView multi = queries.previewPunishment(server, PLAYER_UUID.toString(), CONFIGURED, picked);
         PunishmentPreviewView single = queries.previewPunishment(server, PLAYER_UUID.toString(), SINGLE, picked);
 
         assertThat(createFromPanel(CONFIGURED, "lenient", picked, null).data().duration())
-            .isEqualTo(multi.getLenient().getDurationMs());
+            .isEqualTo(multi.lenient().durationMs());
         assertThat(createFromPanel(CONFIGURED, "regular", picked, null).data().duration())
-            .isEqualTo(multi.getRegular().getDurationMs());
+            .isEqualTo(multi.regular().durationMs());
         assertThat(createFromPanel(CONFIGURED, "severe", picked, null).data().duration())
-            .isEqualTo(multi.getAggravated().getDurationMs());
+            .isEqualTo(multi.aggravated().durationMs());
         assertThat(createFromPanel(SINGLE, "single", picked, null).data().duration())
-            .isEqualTo(single.getSingleSeverity().getDurationMs());
-        assertThat(single.getOffenderStatus()).isEqualTo("medium");
-        assertThat(multi.getOffenderStatus()).isEqualTo("medium");
+            .isEqualTo(single.singleSeverity().durationMs());
+        assertThat(single.offenderStatus()).isEqualTo("medium");
+        assertThat(multi.offenderStatus()).isEqualTo("medium");
     }
 
     @Test
     void aConfiguredLengthOfZeroIsPreviewedAsThePermanentPunishmentItBecomes() {
-        PunishmentPreviewView preview = queries().previewPunishment(server, PLAYER_UUID.toString(), ZERO_LENGTH);
+        PunishmentPreviewView preview = queries.previewPunishment(server, PLAYER_UUID.toString(), ZERO_LENGTH);
 
-        assertThat(preview.getRegular().isPermanent()).isTrue();
-        assertThat(preview.getRegular().getDurationFormatted()).isEqualTo("Permanent");
+        assertThat(preview.regular().permanent()).isTrue();
+        assertThat(preview.regular().durationFormatted()).isEqualTo("Permanent");
         assertThat(createFromPanel(ZERO_LENGTH, "regular", null, null).data().duration()).isNull();
     }
 
-    @Test
-    void anIdentityRestrictionIsPreviewedAsABanWithoutATimer() {
-        PunishmentPreviewView preview = queries().previewPunishment(server, PLAYER_UUID.toString(), NAME_RESTRICTED);
+    @ParameterizedTest
+    @ValueSource(strings = {"first", "habitual"})
+    void anIdentityRestrictionIsABanWithoutATimerAtEveryLevel(String level) {
+        PunishmentPreviewView preview = queries.previewPunishment(server, PLAYER_UUID.toString(), NAME_RESTRICTED, level);
 
-        assertThat(preview.getSingleSeverity().isPermanent()).isTrue();
-        assertThat(preview.getSingleSeverity().getPunishmentType()).isEqualTo("ban");
-        assertThat(preview.getSingleSeverity().getDurationMs()).isEqualTo(PERMANENT);
+        assertThat(preview.singleSeverity().permanent()).isTrue();
+        assertThat(preview.singleSeverity().punishmentType()).isEqualTo("ban");
+        assertThat(preview.singleSeverity().durationMs()).isEqualTo(PERMANENT);
+        assertThat(createFromPanel(NAME_RESTRICTED, "regular", level, null).data().duration()).isNull();
     }
 
-    private PunishmentQueryService queries() {
-        return new PunishmentQueryService(harness.clock, harness.players, harness.punishments, harness.statusCalculator,
-            harness.types.types(), harness.types.thresholds(), mock(EvidenceUploadTokenService.class), harness.issuers,
-            mock(TicketRepository.class), new StoredMediaLinks(mock(ObjectStorage.class)),
-            mock(MinecraftPunishmentViews.class), TestMuteChannelRules.enforcing(harness.statusCalculator));
+    @Test
+    void aKickHasNoLengthAndIsNotPermanent() {
+        harness.player.data().setOnline(true);
+
+        PunishmentPreviewView preview = queries.previewPunishment(server, PLAYER_UUID.toString(), Punishment.KICK_TYPE_ORDINAL);
+
+        assertThat(preview.regular().punishmentType()).isEqualTo("kick");
+        assertThat(preview.regular().permanent()).isFalse();
+        assertThat(preview.regular().durationMs()).isZero();
+        assertThat(createFromPanel(Punishment.KICK_TYPE_ORDINAL, "regular", null, null).data().duration()).isNull();
     }
 
     @Test
@@ -217,7 +218,7 @@ class OffenseLevelSelectionTest {
     void theOldDetailPageSpellingInTheDataStructIsHonoured() {
         givenPriorOffenses(3);
 
-        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, STAFF, new CreatePunishmentRequest("Staff", null, PunishmentIssuerKind.STAFF, SINGLE,
+        harness.issueFromPanel(server, STAFF, new CreatePunishmentRequest("Staff", null, PunishmentIssuerKind.STAFF, SINGLE,
             null, null, null, null, null, Map.of("status", "first"), "Bad skin", null));
 
         assertThat(harness.inserted().data().offenseLevel()).isEqualTo("first");
@@ -262,13 +263,13 @@ class OffenseLevelSelectionTest {
         assertThat(created.data().duration()).isNull();
     }
 
-    private void assertStoredMatches(PunishmentSeverityPreviewView preview, int ordinal, String severity, String level) {
-        assertThat(createFromPanel(ordinal, severity, null, null).data().duration()).isEqualTo(preview.getDurationMs());
-        assertThat(createFromPanel(ordinal, severity, level, null).data().duration()).isEqualTo(preview.getDurationMs());
+    private void assertStoredMatches(PunishmentPreviewView.Severity preview, int ordinal, String severity, String level) {
+        assertThat(createFromPanel(ordinal, severity, null, null).data().duration()).isEqualTo(preview.durationMs());
+        assertThat(createFromPanel(ordinal, severity, level, null).data().duration()).isEqualTo(preview.durationMs());
     }
 
     private Punishment createFromPanel(int ordinal, @Nullable String severity, @Nullable String status, @Nullable Long duration) {
-        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, STAFF, new CreatePunishmentRequest(
+        harness.issueFromPanel(server, STAFF, new CreatePunishmentRequest(
             "Staff", null, PunishmentIssuerKind.STAFF, ordinal, null, null, null, severity, status, null, "Rule broken", duration));
         return harness.inserted();
     }

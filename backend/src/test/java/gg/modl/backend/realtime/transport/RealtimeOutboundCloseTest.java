@@ -4,28 +4,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import gg.modl.backend.realtime.config.RealtimeProperties;
-import gg.modl.backend.realtime.lifecycle.RealtimeConnectionCleanup;
-import gg.modl.backend.realtime.metrics.RealtimeMetrics;
-import gg.modl.backend.realtime.rate.PluginInboundBudget;
-import gg.modl.backend.realtime.rate.RealtimeMessageRateLimiter;
-import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
+import gg.modl.backend.realtime.support.RealtimeSockets;
+import gg.modl.backend.realtime.support.RealtimeTestGraph;
 import gg.modl.proto.modl.v1.RealtimeCloseCode;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
@@ -98,14 +91,14 @@ class RealtimeOutboundCloseTest {
 
     @Test
     void aConnectionThatFindsNoFreeOutboundWorkerIsClosedAsOverloadedOnceOffTheCallerThread() throws Exception {
-        RealtimeProperties properties = new RealtimeProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
         List<Runnable> closes = new ArrayList<>();
-        RealtimeSessionOperations operations = operations(registry, properties, new RealtimeOutboundExecutor(task -> {
-            throw new RejectedExecutionException("saturated");
-        }, closes::add));
-        WebSocketSession session = session("overloaded");
-        RealtimeConnectionState state = registry.register(session);
+        RealtimeTestGraph graph = RealtimeTestGraph.create(new RealtimeProperties(), Clock.systemUTC(),
+            new RealtimeOutboundExecutor(task -> {
+                throw new RejectedExecutionException("saturated");
+            }, closes::add));
+        RealtimeSessionOperations operations = graph.operations();
+        WebSocketSession session = RealtimeSockets.open("overloaded");
+        RealtimeConnectionState state = graph.registry().register(session);
 
         assertFalse(operations.deliver(session, state, message()));
         assertFalse(operations.deliver(session, state, message()));
@@ -122,11 +115,12 @@ class RealtimeOutboundCloseTest {
     void sendThenCloseOnAFullOutboxClosesOnceOffTheCallerThread() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
         properties.setOutboxMaxMessages(1);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
         List<Runnable> scheduled = new ArrayList<>();
-        RealtimeSessionOperations operations = operations(registry, properties, new RealtimeOutboundExecutor(scheduled::add, scheduled::add));
-        WebSocketSession session = session("full-outbox");
-        RealtimeConnectionState state = registry.register(session);
+        RealtimeTestGraph graph = RealtimeTestGraph.create(properties, Clock.systemUTC(),
+            new RealtimeOutboundExecutor(scheduled::add, scheduled::add));
+        RealtimeSessionOperations operations = graph.operations();
+        WebSocketSession session = RealtimeSockets.open("full-outbox");
+        RealtimeConnectionState state = graph.registry().register(session);
         CloseStatus requested = RealtimeCloseStatuses.of(RealtimeCloseCode.REALTIME_CLOSE_CODE_PROTOCOL_VIOLATION, "bad frame");
 
         assertTrue(operations.deliver(session, state, message()));
@@ -144,11 +138,12 @@ class RealtimeOutboundCloseTest {
     void theFirstDecidedCloseCodeIsKeptWhenAnotherCloseRunsBeforeIt() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
         properties.setOutboxMaxMessages(1);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
         List<Runnable> scheduled = new ArrayList<>();
-        RealtimeSessionOperations operations = operations(registry, properties, new RealtimeOutboundExecutor(scheduled::add, scheduled::add));
-        WebSocketSession session = session("full-then-timed-out");
-        RealtimeConnectionState state = registry.register(session);
+        RealtimeTestGraph graph = RealtimeTestGraph.create(properties, Clock.systemUTC(),
+            new RealtimeOutboundExecutor(scheduled::add, scheduled::add));
+        RealtimeSessionOperations operations = graph.operations();
+        WebSocketSession session = RealtimeSockets.open("full-then-timed-out");
+        RealtimeConnectionState state = graph.registry().register(session);
 
         assertTrue(operations.deliver(session, state, message()));
         assertFalse(operations.deliver(session, state, message()));
@@ -157,23 +152,8 @@ class RealtimeOutboundCloseTest {
         verify(session).close(RealtimeSessionOperations.SLOW_CONSUMER);
     }
 
-    private static RealtimeSessionOperations operations(RealtimeConnectionRegistry registry, RealtimeProperties properties,
-                                                        RealtimeOutboundExecutor executor) {
-        RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties, Clock.systemUTC()), new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        return new RealtimeSessionOperations(registry, cleanup, metrics, executor);
-    }
-
     private static BinaryMessage message() {
         return new BinaryMessage(Arrays.copyOf(new byte[] {1}, 16));
-    }
-
-    private static WebSocketSession session(String id) {
-        WebSocketSession session = mock(WebSocketSession.class);
-        when(session.getId()).thenReturn(id);
-        when(session.isOpen()).thenReturn(true);
-        when(session.getAttributes()).thenReturn(new ConcurrentHashMap<>());
-        return session;
     }
 
     private static void awaitQuietly(CountDownLatch latch) {

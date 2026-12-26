@@ -25,6 +25,8 @@ import java.io.ByteArrayInputStream;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,6 +61,19 @@ class StorageOwnershipTest {
 
         assertThat(storage.readOwnershipMarker(NAMESPACE)).isPresent();
         assertThat(ownership(secrets).verify().isOwned()).isTrue();
+    }
+
+    @Test
+    void theStartDoesNotWaitForTheClaim() {
+        List<Runnable> submitted = new ArrayList<>();
+        StorageOwnership ownership = new StorageOwnership(() -> storage, new StorageOwnerMarker(secrets), notice, submitted::add);
+
+        ownership.claimAfterCommit();
+
+        assertThat(storage.readOwnershipMarker(NAMESPACE)).isEmpty();
+        assertThat(submitted).hasSize(1);
+        submitted.getFirst().run();
+        assertThat(storage.readOwnershipMarker(NAMESPACE)).isPresent();
     }
 
     @Test
@@ -125,7 +140,7 @@ class StorageOwnershipTest {
         ObjectStorage configured = new LocalObjectStorage(configuredRoot, new UploadSigner(() -> "signing-key"), Clock.systemUTC());
         storage.write(NAMESPACE + "/tickets/T-1/a.png", new ByteArrayInputStream(new byte[] {1}), 1, "image/png");
         StorageOwnership ownership = new StorageOwnership(
-            SwitchableStorageFixtures.readingAlsoFrom(StorageType.S3, configured, storage), new StorageOwnerMarker(secrets), notice);
+            SwitchableStorageFixtures.readingAlsoFrom(StorageType.S3, configured, storage), new StorageOwnerMarker(secrets), notice, Runnable::run);
 
         ownership.claimAfterCommit();
 
@@ -165,6 +180,6 @@ class StorageOwnershipTest {
     }
 
     private StorageOwnership ownership(InstanceSecretsService instanceSecrets) {
-        return new StorageOwnership(() -> storage, new StorageOwnerMarker(instanceSecrets), notice);
+        return new StorageOwnership(() -> storage, new StorageOwnerMarker(instanceSecrets), notice, Runnable::run);
     }
 }

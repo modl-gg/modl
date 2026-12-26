@@ -24,6 +24,6 @@ public record AuthRepositories(
             new JooqMinecraftLinkCodeRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent()),
             new JooqStaffCredentialRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.upserts()),
             new JooqStaffTotpRepository(database.dsl(), database.unitOfWork(), database.upserts()),
-            new JooqPasswordResetTokenRepository(database.dsl(), database.unitOfWork()));
+            new JooqPasswordResetTokenRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent()));
     }
 }

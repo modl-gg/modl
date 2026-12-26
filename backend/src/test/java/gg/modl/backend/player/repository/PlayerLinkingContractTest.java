@@ -13,6 +13,8 @@ import gg.modl.backend.iplookup.model.IpLookupProvider;
 import gg.modl.backend.iplookup.model.VpnStatus;
 import gg.modl.backend.iplookup.repository.JooqIpLookupRepository;
 import gg.modl.backend.player.data.Player;
+import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
@@ -113,7 +115,7 @@ class PlayerLinkingContractTest {
     }
 
     @SqlContractTest
-    void addressSharesCountAccountsAndCarryTheVpnStatus(DialectTarget target) {
+    void addressSharesMarkCrowdedAddressesAndCarryTheVpnStatus(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PlayerRepository players = PlayerRepositories.on(database).players();
             String player = login(players, "player", HOME, NOW);
@@ -123,10 +125,51 @@ class PlayerLinkingContractTest {
             login(players, "parent", HOME, NOW);
             lookups(database).save(lookup(OFFICE, VpnStatus.NO));
 
-            assertThat(players.addressShares(player)).containsExactly(
-                new AddressShare(VPN, 1, VpnStatus.YES),
-                new AddressShare(HOME, 3, VpnStatus.UNKNOWN),
-                new AddressShare(OFFICE, 1, VpnStatus.NO));
+            assertThat(players.addressShares(player, 3)).containsExactly(
+                new AddressShare(VPN, false, VpnStatus.YES),
+                new AddressShare(HOME, false, VpnStatus.UNKNOWN),
+                new AddressShare(OFFICE, false, VpnStatus.NO));
+            assertThat(players.addressShares(player, 2)).containsExactly(
+                new AddressShare(VPN, false, VpnStatus.YES),
+                new AddressShare(HOME, true, VpnStatus.UNKNOWN),
+                new AddressShare(OFFICE, false, VpnStatus.NO));
+        }
+    }
+
+    @SqlContractTest
+    void aLinkedBanAppliesUpToTheLimitOfTheSharedAddress(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PlayerRepositories repositories = PlayerRepositories.on(database);
+            PlayerRepository players = repositories.players();
+            String player = login(players, "player", HOME, NOW);
+            Punishment ban = altBlockingBan(repositories, login(players, "banned", HOME, NOW));
+            login(players, "third", HOME, NOW);
+            lookups(database).save(lookup(HOME, VpnStatus.NO));
+            players.link(player, players.findLinkCandidates(player, List.of(HOME), LIMIT), NOW);
+
+            assertThat(repositories.punishments().findActiveAltBlockingBansAmongLinked(player, 3, NOW))
+                .extracting(found -> found.punishment().getId()).containsExactly(ban.getId());
+            assertThat(repositories.punishments().findActiveAltBlockingBansAmongLinked(player, 2, NOW)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void aBanAtTheLoginAddressCountsTheJoiningPlayerOnce(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PlayerRepositories repositories = PlayerRepositories.on(database);
+            PlayerRepository players = repositories.players();
+            PunishmentRepository punishments = repositories.punishments();
+            String known = login(players, "known", HOME, NOW);
+            Punishment ban = altBlockingBan(repositories, login(players, "banned", HOME, NOW));
+            login(players, "third", HOME, NOW);
+            lookups(database).save(lookup(HOME, VpnStatus.NO));
+
+            assertThat(punishments.findActiveAltBlockingBansAtAddress(HOME, known, 3, NOW))
+                .extracting(found -> found.punishment().getId()).containsExactly(ban.getId());
+            assertThat(punishments.findActiveAltBlockingBansAtAddress(HOME, known, 2, NOW)).isEmpty();
+            assertThat(punishments.findActiveAltBlockingBansAtAddress(HOME, null, 4, NOW))
+                .extracting(found -> found.punishment().getId()).containsExactly(ban.getId());
+            assertThat(punishments.findActiveAltBlockingBansAtAddress(HOME, null, 3, NOW)).isEmpty();
         }
     }
 
@@ -139,9 +182,9 @@ class PlayerLinkingContractTest {
             String sibling = login(players, "sibling", VPN, NOW);
             lookups(database).save(lookup(VPN, VpnStatus.NO));
 
-            assertThat(players.addressShares(player)).containsExactly(
-                new AddressShare(VPN, 2, VpnStatus.NO),
-                new AddressShare(OFFICE, 1, VpnStatus.YES));
+            assertThat(players.addressShares(player, 2)).containsExactly(
+                new AddressShare(VPN, false, VpnStatus.NO),
+                new AddressShare(OFFICE, false, VpnStatus.YES));
             assertThat(players.findLinkCandidates(player, List.of(VPN), LIMIT))
                 .containsExactly(new LinkCandidate(sibling, true));
         }
@@ -231,6 +274,12 @@ class PlayerLinkingContractTest {
             assertThat(newlyLinked).isEqualTo(1);
             assertThat(database.dsl().fetchCount(PLAYER_LINKS)).isEqualTo(2);
         }
+    }
+
+    private static Punishment altBlockingBan(PlayerRepositories repositories, String playerId) {
+        Punishment ban = PlayerFixtures.punishment(2, ResolvedCategory.BAN, NOW, NOW, null);
+        ban.data().setAltBlocking(true);
+        return PlayerFixtures.insert(repositories.punishments(), playerId, ban);
     }
 
     private static JooqIpLookupRepository lookups(SqlTestDatabase database) {

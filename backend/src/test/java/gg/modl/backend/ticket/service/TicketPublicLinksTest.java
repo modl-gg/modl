@@ -51,31 +51,26 @@ class TicketPublicLinksTest {
 
     @Test
     void anAttachedReplayFollowsTheCurrentAddress() {
+        List<TicketMediaView> attached = List.of(view("r-1", MediaStatus.COMPLETE));
         server.setPublicUrl("http://192.168.1.20:8080");
-        Ticket ticket = Ticket.builder().id("T-1").build();
+        assertThat(links.replay(attached)).isEqualTo("http://192.168.1.20:8080/replay?id=r-1");
 
         server.setPublicUrl("https://panel.example.com");
 
-        assertThat(links.replay(ticket, List.of(view("r-1", MediaStatus.COMPLETE)))).isEqualTo("https://panel.example.com/replay?id=r-1");
-    }
-
-    @Test
-    void aLegacyLinkIsKeptAsStored() {
-        Ticket external = Ticket.builder().id("T-3").replayUrl("https://cdn.example/replay.modlreplay").build();
-
-        assertThat(links.replay(external, List.of())).isEqualTo("https://cdn.example/replay.modlreplay");
+        assertThat(links.replay(attached)).isEqualTo("https://panel.example.com/replay?id=r-1");
     }
 
     @Test
     void aTicketWithoutAReplayHasNoReplayLink() {
-        assertThat(links.replay(Ticket.builder().id("T-4").build(), List.of())).isNull();
-        assertThat(links.replay(Ticket.builder().id("T-5").build(), List.of(view("r-failed", MediaStatus.FAILED)))).isNull();
+        assertThat(links.replay(List.of())).isNull();
+        assertThat(links.replay(List.of(view("r-failed", MediaStatus.FAILED)))).isNull();
     }
 
     @Test
     void onlyATicketSomeoneCanOpenHasAPublicLink() {
         server.setPublicUrl("https://panel.example.com");
         Ticket website = Ticket.builder().id("T-6").publicAccessKey("key").build();
+        Ticket hidden = Ticket.builder().id("T-8").publicAccessKey("key").hidden(true).build();
         Ticket automated = Ticket.builder().id("T-7").publicAccessKey("key")
             .data(Map.of(Ticket.AUTOMATED_SOURCE, "Anti-cheat")).build();
 
@@ -83,6 +78,8 @@ class TicketPublicLinksTest {
         assertThat(links.path(website)).startsWith("/ticket/T-6");
         assertThat(links.of(automated)).isNull();
         assertThat(links.path(automated)).isNull();
+        assertThat(links.of(hidden)).isNull();
+        assertThat(links.path(hidden)).isNull();
     }
 
     @Test
@@ -90,18 +87,16 @@ class TicketPublicLinksTest {
         server.setPublicUrl("https://panel.example.com");
         Ticket withReplay = Ticket.builder().id("T-1").build();
         Ticket voiceOnly = Ticket.builder().id("T-2").build();
-        Ticket legacy = Ticket.builder().id("T-3").replayUrl("https://cdn.example/old.modlreplay").build();
-        Ticket failed = Ticket.builder().id("T-4").build();
-        Ticket missing = Ticket.builder().id("T-5").build();
-        List<String> ids = List.of("T-1", "T-2", "T-3", "T-4", "T-5");
+        Ticket failed = Ticket.builder().id("T-3").build();
+        Ticket missing = Ticket.builder().id("T-4").build();
+        List<String> ids = List.of("T-1", "T-2", "T-3", "T-4");
         when(ticketMedia.listByTickets(ids, EnumSet.of(MediaKind.REPLAY))).thenReturn(Map.of(
             "T-1", List.of(new TicketMedia("T-1", MediaKind.REPLAY, "r-1", NOW)),
-            "T-4", List.of(new TicketMedia("T-4", MediaKind.REPLAY, "r-failed", NOW)),
-            "T-5", List.of(new TicketMedia("T-5", MediaKind.REPLAY, "r-gone", NOW))));
+            "T-3", List.of(new TicketMedia("T-3", MediaKind.REPLAY, "r-failed", NOW)),
+            "T-4", List.of(new TicketMedia("T-4", MediaKind.REPLAY, "r-gone", NOW))));
 
-        assertThat(links.replays(List.of(withReplay, voiceOnly, legacy, failed, missing))).isEqualTo(Map.of(
-            "T-1", "https://panel.example.com/replay?id=r-1",
-            "T-3", "https://cdn.example/old.modlreplay"));
+        assertThat(links.replays(List.of(withReplay, voiceOnly, failed, missing))).isEqualTo(Map.of(
+            "T-1", "https://panel.example.com/replay?id=r-1"));
         verify(ticketMedia).listByTickets(ids, EnumSet.of(MediaKind.REPLAY));
     }
 

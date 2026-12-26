@@ -17,10 +17,7 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,10 +58,10 @@ class PasswordSchemaUpgradeContractTest {
         assertThat(steps.migrateTo(PASSWORDS)).isEqualTo(PASSWORDS);
 
         assertThat(baselineRows()).isEqualTo(before);
-        assertThat(rows("SELECT auth_method FROM modl_panel_sessions")).containsExactly("EMAIL_CODE", "EMAIL_CODE");
-        assertThat(rows("SELECT count(*) FROM modl_panel_sessions WHERE second_factor_verified = FALSE")).containsExactly("2");
+        assertThat(steps.rows("SELECT auth_method FROM modl_panel_sessions")).containsExactly("EMAIL_CODE", "EMAIL_CODE");
+        assertThat(steps.rows("SELECT count(*) FROM modl_panel_sessions WHERE second_factor_verified = FALSE")).containsExactly("2");
         for (String table : CREDENTIAL_TABLES) {
-            assertThat(rows("SELECT count(*) FROM " + table)).as(table).containsExactly("0");
+            assertThat(steps.rows("SELECT count(*) FROM " + table)).as(table).containsExactly("0");
         }
     }
 
@@ -109,7 +106,7 @@ class PasswordSchemaUpgradeContractTest {
 
     private void seedBaseline() throws SQLException {
         String times = CREATED + ", " + EXPIRES;
-        execute(
+        steps.execute(
             "INSERT INTO modl_panel_sessions (id_hash, email, session_key_hash, ip_address, created_at, expires_at) "
                 + "VALUES ('session-1', '" + EMAIL + "', 'key-1', '127.0.0.1', " + times + ")",
             "INSERT INTO modl_panel_sessions (id_hash, email, session_key_hash, created_at, expires_at) "
@@ -126,7 +123,7 @@ class PasswordSchemaUpgradeContractTest {
     }
 
     private void seedCredentials() throws SQLException {
-        execute(
+        steps.execute(
             "INSERT INTO modl_staff_credentials (email, password_hash, created_at, updated_at) "
                 + "VALUES ('" + EMAIL + "', 'password-hash', " + CREATED + ", " + CREATED + ")",
             "INSERT INTO modl_staff_totp (email, totp_secret, last_used_step, enabled_at, updated_at) "
@@ -139,34 +136,7 @@ class PasswordSchemaUpgradeContractTest {
     private List<List<String>> baselineRows() throws SQLException {
         List<List<String>> rows = new ArrayList<>();
         for (String query : BASELINE_ROWS) {
-            rows.add(rows(query));
-        }
-        return rows;
-    }
-
-    private void execute(String... statements) throws SQLException {
-        try (Connection connection = steps.connections().getConnection(); Statement statement = connection.createStatement()) {
-            for (String sql : statements) {
-                statement.execute(sql);
-            }
-            if (!connection.getAutoCommit()) {
-                connection.commit();
-            }
-        }
-    }
-
-    private List<String> rows(String sql) throws SQLException {
-        List<String> rows = new ArrayList<>();
-        try (Connection connection = steps.connections().getConnection(); Statement statement = connection.createStatement();
-             ResultSet result = statement.executeQuery(sql)) {
-            int columns = result.getMetaData().getColumnCount();
-            while (result.next()) {
-                List<String> values = new ArrayList<>();
-                for (int column = 1; column <= columns; column++) {
-                    values.add(result.getString(column));
-                }
-                rows.add(String.join("|", values));
-            }
+            rows.add(steps.rows(query));
         }
         return rows;
     }

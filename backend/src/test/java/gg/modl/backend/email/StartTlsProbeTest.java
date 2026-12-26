@@ -3,6 +3,7 @@ package gg.modl.backend.email;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.email.StartTlsProbe.Support;
+import gg.modl.backend.support.ClosedPort;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -131,12 +132,9 @@ class StartTlsProbeTest {
 
     @Test
     void aPortWithoutAServerIsUnknown() throws IOException {
-        int closedPort;
-        try (ServerSocket unused = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-            closedPort = unused.getLocalPort();
+        try (ClosedPort closed = new ClosedPort()) {
+            assertThat(probe.probe("127.0.0.1", closed.port())).isEqualTo(Support.UNKNOWN);
         }
-
-        assertThat(probe.probe(InetAddress.getLoopbackAddress().getHostAddress(), closedPort)).isEqualTo(Support.UNKNOWN);
     }
 
     private Session conversation(String greeting, String... ehloReply) {

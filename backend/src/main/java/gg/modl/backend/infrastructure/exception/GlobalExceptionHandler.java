@@ -9,6 +9,7 @@ import gg.modl.backend.database.StaleClientVersionException;
 import gg.modl.backend.database.UnstorableTextException;
 import gg.modl.backend.database.ValueTooLongException;
 import gg.modl.backend.infrastructure.filter.RequestBodyTooLargeException;
+import gg.modl.backend.infrastructure.proto.ProtoFieldViolation;
 import gg.modl.backend.infrastructure.proto.ProtoValidationException;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.ticket.controller.PublicVerificationProtoMapper;
@@ -20,11 +21,14 @@ import gg.modl.proto.modl.v1.TicketVerificationRequiredResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.catalina.connector.ClientAbortException;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +41,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
@@ -50,6 +55,9 @@ public class GlobalExceptionHandler {
     private static final String CONFLICT_MESSAGE = "The request conflicts with an existing record.";
     private static final String DATABASE_BUSY_CODE = "DATABASE_BUSY";
     private static final long MILLIS_PER_SECOND = 1000;
+    private static final int NAMED_VIOLATIONS = 3;
+    private static final int MAX_CAUSE_DEPTH = 10;
+
     private final ProtobufErrorResponseWriter protobufErrorResponseWriter;
 
     @ExceptionHandler(RecordAccessRequiredException.class)
@@ -143,12 +151,6 @@ public class GlobalExceptionHandler {
         return respond(request, HttpStatus.SERVICE_UNAVAILABLE, ex.code(), ex.userMessage());
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<?> handleIllegalArgument(IllegalArgumentException ex, HttpServletRequest request) {
-        log.warn("Unhandled IllegalArgumentException for {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
-        return respond(request, HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "Invalid argument");
-    }
-
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<?> handleMissingParam(
         MissingServletRequestParameterException ex,
@@ -177,6 +179,17 @@ public class GlobalExceptionHandler {
             .map(error -> error.getField() + " " + error.getDefaultMessage())
             .sorted()
             .collect(Collectors.joining("; "));
+        return invalidDataMessage(details);
+    }
+
+    private static String fieldErrorMessage(List<ProtoFieldViolation> violations) {
+        return invalidDataMessage(violations.stream()
+            .limit(NAMED_VIOLATIONS)
+            .map(violation -> (violation.fieldPath() + " " + violation.message()).strip())
+            .collect(Collectors.joining("; ")));
+    }
+
+    private static String invalidDataMessage(String details) {
         return details.isEmpty() ? INVALID_DATA_MESSAGE : "Invalid data provided: " + details + ".";
     }
 
@@ -256,15 +269,24 @@ public class GlobalExceptionHandler {
                 .map(violation -> FieldViolation.newBuilder()
                     .setField(violation.fieldPath())
                     .setMessage(violation.message())
+                    .setCode(violation.ruleId())
                     .build())
                 .forEach(error::addFieldViolations);
             return protobufError(HttpStatus.BAD_REQUEST, error.build());
         }
-        return ErrorBodies.json(ResponseEntity.badRequest(), ErrorResponseDTO.of(400, INVALID_DATA_MESSAGE, "INVALID_ARGUMENT"));
+        List<FieldProblem> problems = ex.getViolations().stream()
+            .map(violation -> new FieldProblem(violation.fieldPath(), violation.message(), violation.ruleId()))
+            .toList();
+        return ErrorBodies.json(ResponseEntity.badRequest(),
+            ErrorResponseDTO.of(400, fieldErrorMessage(ex.getViolations()), "INVALID_ARGUMENT").withFieldViolations(problems));
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<?> handleGenericException(Exception ex, HttpServletRequest request) {
+    public @Nullable ResponseEntity<?> handleGenericException(Exception ex, HttpServletRequest request) {
+        if (causedByDisconnect(ex)) {
+            log.debug("The client of {} {} disconnected before the answer was complete", request.getMethod(), request.getRequestURI());
+            return null;
+        }
         if (ex instanceof ErrorResponse errorResponse) {
             HttpStatus status = HttpStatus.resolve(errorResponse.getStatusCode().value());
             if (status == null) {
@@ -282,6 +304,17 @@ public class GlobalExceptionHandler {
 
         log.error("Unhandled exception", ex);
         return respond(request, HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL", "An internal error occurred");
+    }
+
+    private static boolean causedByDisconnect(Throwable failure) {
+        Throwable cause = failure;
+        for (int depth = 0; cause != null && depth < MAX_CAUSE_DEPTH; depth++) {
+            if (cause instanceof ClientAbortException || cause instanceof AsyncRequestNotUsableException) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     private ResponseEntity<?> respond(HttpServletRequest request, HttpStatus status, String code, String message) {

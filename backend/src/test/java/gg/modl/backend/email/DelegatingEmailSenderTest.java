@@ -1,10 +1,12 @@
 package gg.modl.backend.email;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
@@ -16,13 +18,18 @@ import java.util.Optional;
 import java.util.Properties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 
+@ExtendWith(OutputCaptureExtension.class)
 class DelegatingEmailSenderTest {
     private static final MailConfiguration SMTP = new MailConfiguration("smtp.example.com", 587, null, null, "noreply@example.com", true);
     private static final EmailMessage LOGIN_CODE = new EmailMessage("staff@example.com", "Login", "<p>123456</p>",
         "Login code for staff@example.com: 123456 (valid 10 minutes)");
+    private static final EmailMessage WITHOUT_CONSOLE_TEXT = new EmailMessage("staff@example.com", "Reply", "<p>Hi</p>", null);
 
     private MailSettingsService mailSettingsService;
     private JavaMailSenderFactory factory;
@@ -52,6 +59,30 @@ class DelegatingEmailSenderTest {
         sender.send(LOGIN_CODE);
 
         verify(operatorNotice).publish("{}", LOGIN_CODE.consoleNotice());
+    }
+
+    @Test
+    void theWarningSaysTheTextIsInTheConsoleAndNamesNoRecipient(CapturedOutput output) {
+        when(mailSettingsService.active()).thenReturn(Optional.of(SMTP));
+        doThrow(new MailSendException("550 <staff@example.com> unknown")).when(javaMailSender).send(any(MimeMessage.class));
+
+        sender.send(LOGIN_CODE);
+
+        assertThat(output.getAll())
+            .contains("Could not email s***@example.com through smtp.example.com: 550 <s***@example.com> unknown. The text is in the console.")
+            .doesNotContain("staff@example.com");
+    }
+
+    @Test
+    void theWarningSaysThatAnEmailWithoutAConsoleTextWasDropped(CapturedOutput output) {
+        when(mailSettingsService.active()).thenReturn(Optional.of(SMTP));
+        doThrow(new MailSendException("Connection refused")).when(javaMailSender).send(any(MimeMessage.class));
+
+        sender.send(WITHOUT_CONSOLE_TEXT);
+
+        assertThat(output.getAll())
+            .contains("Could not email s***@example.com through smtp.example.com: Connection refused. The email was dropped.");
+        verifyNoInteractions(operatorNotice);
     }
 
     @Test

@@ -31,7 +31,7 @@ public record UsageLedgerDocument(Map<String, Pool> pools) {
             }
             long used = counters.used(ceiling.metric(), ceiling.window(), now);
             if (used >= ceiling.limit() || used + charge > ceiling.limit()) {
-                return Optional.of(new UsageRefusal(ceiling, ceiling.window().endOf(ceiling.window().bucketOf(now))));
+                return Optional.of(new UsageRefusal(ceiling, ceiling.window().endOf(now)));
             }
         }
         return Optional.empty();

@@ -38,6 +38,7 @@ import gg.modl.backend.livemoderation.outcome.Readiness;
 import gg.modl.backend.livemoderation.outcome.ReadinessCalculator;
 import gg.modl.backend.livemoderation.rules.LiveRuleCompiler;
 import gg.modl.backend.livemoderation.screen.LiveScreening;
+import gg.modl.backend.livemoderation.screen.ScreenItem;
 import gg.modl.backend.livemoderation.screen.ScreenOutcome;
 import gg.modl.backend.livemoderation.screen.ScreenScores;
 import gg.modl.backend.livemoderation.settings.LiveAlertKind;
@@ -74,6 +75,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -81,6 +83,8 @@ import org.mockito.ArgumentCaptor;
 class LivePipelineTest {
     private static final Instant START = Instant.parse("2026-12-01T12:00:00Z");
     private static final String MUTE_TARGET = "4";
+    private static final List<LiveOutcomePolicy.OutcomeRule> ACTING_RULE =
+        List.of(new LiveOutcomePolicy.OutcomeRule(MUTE_TARGET, LiveOutcomeMode.ACT, 15));
     private static final LiveRuleDocument RULES = new LiveRuleDocument(
         List.of(new LiveRuleDocument.TermList("slurs", MatchMode.WHOLE_WORD, RuleAction.FLAG, MUTE_TARGET, List.of("bad"))),
         List.of(), List.of(), null);
@@ -103,18 +107,20 @@ class LivePipelineTest {
     private final OnlinePlayerCount onlinePlayers = mock(OnlinePlayerCount.class);
     private final InstanceContext instance = mock(InstanceContext.class);
     private final LiveContextCapture contextCapture = mock(LiveContextCapture.class);
-    private final PendingFlags pendingFlags = new PendingFlags();
+    private final PendingFlags pendingFlags = new PendingFlags(clock);
     private final ServerChatWindow window = new ServerChatWindow();
+    private final LiveStats stats = new LiveStats(clock);
     private LivePipeline pipeline;
     private long chatLogId;
 
     @BeforeEach
     void setUp() {
         RaidDetector raids = new RaidDetector();
-        EpisodeHandler episodes = new EpisodeHandler(window, new FlaggedSpeech(), pendingFlags, raids, ladder, escalator, writer, alerts, calibration, readiness,
-            aiSettings, eligibility, punishmentTypes, contextCapture, instance);
+        EpisodeHandler episodes = new EpisodeHandler(store, window, new FlaggedSpeech(), pendingFlags, raids, ladder, escalator, writer,
+            alerts, calibration, readiness, aiSettings, eligibility, punishmentTypes, contextCapture, instance);
+        when(escalator.awaitReports()).thenReturn(true);
         pipeline = new LivePipeline(store, new LiveRuleCompiler(), window, screening, new EpisodeTracker(), raids,
-            new EpisodeDispatcher(episodes, pool, alerts, mock(KeptClips.class), clock), screeningPool, alerts, onlinePlayers, new LiveStats(clock), clock);
+            new EpisodeDispatcher(episodes, pool, alerts, mock(KeptClips.class), clock), screeningPool, alerts, onlinePlayers, stats, clock);
         when(pool.submit(anyInt(), any())).thenAnswer(call -> {
             call.<Runnable>getArgument(1).run();
             return true;
@@ -124,11 +130,11 @@ class LivePipelineTest {
             return true;
         });
         useShare(0.0);
-        when(screening.screen(any())).thenReturn(ScreenOutcome.rulesOnly(false));
+        when(screening.screen(any())).thenReturn(ScreenOutcome.RULES_ONLY);
         when(calibration.fingerprint(any(), any())).thenReturn("fingerprint");
         when(instance.instance()).thenReturn(TestServers.server("server", "owner@example.com"));
         when(onlinePlayers.on(anyString())).thenReturn(100);
-        when(writer.record(any(), anyInt())).thenReturn(new EpisodeWrite(EpisodeWrite.Result.WRITTEN, "CHAT-1", "E-1", null, true));
+        when(writer.record(any(), anyInt())).thenReturn(new EpisodeWrite(EpisodeWrite.Result.WRITTEN, "CHAT-1", "E-1", null));
         AIModerationSettings ai = mock(AIModerationSettings.class);
         when(aiSettings.getAIModerationSettings(any())).thenReturn(ai);
         when(eligibility.accepts(any(), any(), anyInt(), any())).thenReturn(true);
@@ -233,9 +239,9 @@ class LivePipelineTest {
         when(onlinePlayers.on("lobby")).thenReturn(5);
         Map<String, ScreenScores> scores = new HashMap<>();
         for (int player = 1; player <= 5; player++) {
-            scores.put("p" + player, new ScreenScores(Map.of("harassment", 0.99)));
+            scores.put("p" + player + "#1", new ScreenScores(Map.of("harassment", 0.99)));
         }
-        when(screening.screen(any())).thenReturn(new ScreenOutcome(ScreeningKind.MODERATION_API, scores, false));
+        when(screening.screen(any())).thenReturn(new ScreenOutcome(ScreeningKind.MODERATION_API, scores));
 
         for (int player = 1; player <= 5; player++) {
             pipeline.accept(line("p" + player, "Player" + player, "lobby", "you are awful", List.of()));
@@ -445,11 +451,135 @@ class LivePipelineTest {
             pipeline.accept(line("p" + player, "Player" + player, "lobby", "bad", List.of("term:slurs")));
         }
         settle();
+        assertThat(pendingFlags.of(MUTE_TARGET)).isZero();
+        settle();
 
         verify(alerts).raid(eq("lobby"), anyInt());
         verify(escalator, times(1)).escalate(any(), any(), any());
         verify(writer, times(1)).record(any(), anyInt());
         assertThat(pendingFlags.of(MUTE_TARGET)).isEqualTo(4);
+    }
+
+    @Test
+    void aClearedFirstRaiderHandsTheRaidToTheNextOne() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        when(onlinePlayers.on("lobby")).thenReturn(10);
+        when(escalator.available()).thenReturn(true);
+        when(escalator.escalate(any(), any(), any()))
+            .thenReturn(List.of(Optional.of(noViolation())))
+            .thenReturn(List.of(Optional.of(verdict(0.9, true))));
+        raid();
+
+        settle();
+        verify(writer, never()).record(any(), anyInt());
+        settle();
+        settle();
+
+        verify(escalator, times(2)).escalate(any(), any(), any());
+        verify(writer, times(1)).record(any(), anyInt());
+        assertThat(pendingFlags.of(MUTE_TARGET)).isEqualTo(3);
+    }
+
+    @Test
+    void aFailedFirstRaiderHandsTheRaidToTheNextOne() {
+        use(settings(LiveChatMode.OBSERVE, false, List.of()));
+        when(onlinePlayers.on("lobby")).thenReturn(10);
+        when(writer.record(any(), anyInt()))
+            .thenThrow(new IllegalStateException("unavailable"))
+            .thenReturn(new EpisodeWrite(EpisodeWrite.Result.WRITTEN, "CHAT-1", "E-1", null));
+        raid();
+
+        settle();
+        settle();
+        settle();
+
+        verify(writer, times(2)).record(any(), anyInt());
+        assertThat(pendingFlags.of(MUTE_TARGET)).isEqualTo(3);
+    }
+
+    @Test
+    void aFindingNobodyJudgedIsTriedAgainAfterAMinute() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        when(escalator.available()).thenReturn(true);
+        when(escalator.escalate(any(), any(), any())).thenReturn(List.of(Optional.empty()));
+        when(screening.screen(any())).thenReturn(screened(ScreeningKind.GUARD_MODEL, 1.0));
+        pipeline.accept(line("p1", "Alex", "lobby", "you are awful", List.of()));
+        pipeline.tick();
+        settle();
+
+        clock.advance(Duration.ofSeconds(60));
+        pipeline.accept(line("p1", "Alex", "lobby", "you are awful", List.of()));
+        pipeline.tick();
+        settle();
+
+        verify(escalator, times(2)).escalate(any(), any(), any());
+    }
+
+    @Test
+    void aModeLoweredWhileTheCallRunsKeepsTheEpisodeButNotTheMute() {
+        use(settings(LiveChatMode.ACT, true, ACTING_RULE));
+        answerAfter(() -> use(settings(LiveChatMode.OBSERVE, true, ACTING_RULE)));
+
+        pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
+        settle();
+
+        assertThat(recorded().act()).isNull();
+    }
+
+    @Test
+    void chatModerationTurnedOffWhileTheCallRunsRecordsNothing() {
+        use(settings(LiveChatMode.ACT, true, ACTING_RULE));
+        answerAfter(() -> use(settings(LiveChatMode.OFF, true, ACTING_RULE)));
+
+        pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
+        settle();
+
+        verify(writer, never()).record(any(), anyInt());
+    }
+
+    @Test
+    void rulesChangedWhileTheCallRunsKeepTheOldFingerprintAndNeverAct() {
+        use(settings(LiveChatMode.ACT, true, ACTING_RULE));
+        answerAfter(() -> when(calibration.fingerprint(any(), any())).thenReturn("changed"));
+
+        pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
+        settle();
+
+        EpisodeDraft draft = recorded();
+        assertThat(draft.act()).isNull();
+        assertThat(draft.fingerprint()).isEqualTo("fingerprint");
+    }
+
+    @Test
+    void chatModerationTurnedOffWhileAnEpisodeIsQueuedMakesNoCall() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        when(escalator.available()).thenReturn(true);
+        List<Runnable> queued = new ArrayList<>();
+        doAnswer(call -> queued.add(call.getArgument(1))).when(pool).submit(anyInt(), any());
+        pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
+        settle();
+        assertThat(queued).hasSize(1);
+
+        use(settings(LiveChatMode.OFF, true, List.of()));
+        queued.getFirst().run();
+
+        verify(escalator, never()).escalate(any(), any(), any());
+        verify(writer, never()).record(any(), anyInt());
+    }
+
+    @Test
+    void aFindingFromBeforeChatModerationWasTurnedOffIsForgotten() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        when(escalator.available()).thenReturn(true);
+        pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
+
+        use(settings(LiveChatMode.OFF, true, List.of()));
+        pipeline.tick();
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        settle();
+
+        verify(escalator, never()).escalate(any(), any(), any());
+        verify(writer, never()).record(any(), anyInt());
     }
 
     @Test
@@ -466,6 +596,7 @@ class LivePipelineTest {
         }
         settle();
         clearInvocations(writer);
+        clock.advance(Duration.ofSeconds(LiveRaidPolicy.DEFAULTS.flaggedWindowSeconds()));
 
         pipeline.accept(line("bystander", "Bystander", "lobby", "bad", List.of("term:slurs")));
         settle();
@@ -620,6 +751,59 @@ class LivePipelineTest {
         verify(alerts, never()).raid(anyString(), anyInt());
     }
 
+    @Test
+    void theEleventhLineOfAWindowIsScreenedToo() {
+        use(settings(LiveChatMode.OBSERVE, false, List.of()));
+        when(screening.screen(any())).thenReturn(new ScreenOutcome(ScreeningKind.MODERATION_API,
+            Map.of("p1#1", ScreenScores.NONE, "p1#2", new ScreenScores(Map.of("harassment", 0.99)))));
+
+        for (int line = 1; line <= 11; line++) {
+            pipeline.accept(line("p1", "Alex", "lobby", "line " + line, List.of()));
+        }
+        pipeline.tick();
+        settle();
+
+        verify(screening).screen(List.of(
+            new ScreenItem("p1#1", IntStream.rangeClosed(1, 10).mapToObj(line -> "line " + line).toList()),
+            new ScreenItem("p1#2", List.of("line 11"))));
+        assertThat(recorded().playerId()).isEqualTo("p1");
+        assertThat(stats.lastHour(LiveStats.Counter.SCREENED_LINES)).isEqualTo(11);
+    }
+
+    @Test
+    void linesPastTheScreeningCapAreCounted() {
+        use(settings(LiveChatMode.OBSERVE, false, List.of()));
+        for (int player = 0; player < ScreenBuffer.MAX_PARTS; player++) {
+            pipeline.accept(line("player-" + player, "Player" + player, "lobby", "hello", List.of()));
+        }
+        pipeline.accept(line("player-0", "Player0", "lobby", "again", List.of()));
+        assertThat(stats.lastHour(LiveStats.Counter.DROPPED_LINES)).isZero();
+
+        pipeline.accept(line("late", "Late", "lobby", "hello", List.of()));
+
+        assertThat(stats.lastHour(LiveStats.Counter.DROPPED_LINES)).isEqualTo(1);
+    }
+
+    private void raid() {
+        for (int player = 1; player <= 5; player++) {
+            pipeline.accept(line("p" + player, "Player" + player, "lobby", "bad", List.of("term:slurs")));
+        }
+    }
+
+    private void answerAfter(Runnable change) {
+        when(escalator.available()).thenReturn(true);
+        when(escalator.escalate(any(), any(), any())).thenAnswer(call -> {
+            change.run();
+            return List.of(Optional.of(verdict(0.99, true)));
+        });
+    }
+
+    private EpisodeDraft recorded() {
+        ArgumentCaptor<EpisodeDraft> draft = ArgumentCaptor.forClass(EpisodeDraft.class);
+        verify(writer).record(draft.capture(), anyInt());
+        return draft.getValue();
+    }
+
     private void settle() {
         clock.advance(Duration.ofSeconds(21));
         pipeline.tick();
@@ -647,7 +831,13 @@ class LivePipelineTest {
     }
 
     private static ScreenOutcome screened(ScreeningKind kind, double score) {
-        return new ScreenOutcome(kind, Map.of("p1", new ScreenScores(Map.of("harassment", score))), false);
+        return new ScreenOutcome(kind, Map.of("p1#1", new ScreenScores(Map.of("harassment", score))));
+    }
+
+    private static LiveVerdict noViolation() {
+        AIAnalysisResult result = AIAnalysisResult.builder().analysis("banter").createdAt(START).confidence(0.9).build();
+        ReportEvidence evidence = new ReportEvidence(List.of());
+        return new LiveVerdict(new ModerationVerdict(result, List.of(), evidence), evidence);
     }
 
     private static LiveVerdict verdict(double confidence, boolean quotesSubject) {
@@ -655,7 +845,6 @@ class LivePipelineTest {
             .analysis("abusive")
             .suggestedAction(new AIAnalysisResult.SuggestedAction(4, "low"))
             .createdAt(START)
-            .rawResponse("{}")
             .confidence(confidence)
             .build();
         ChatLineEvidence subjectLine = new ChatLineEvidence("L1", 0, START.toEpochMilli(), SpeakerHandles.SUBJECT, "bad");

@@ -60,6 +60,6 @@ public class ReportTranscriptionTrigger {
     }
 
     private static boolean transcribable(Ticket ticket) {
-        return ticket.getType() != null && ticket.getType().isReport() && !ticket.isClosed();
+        return ticket.getType().isReport() && !ticket.isClosed();
     }
 }

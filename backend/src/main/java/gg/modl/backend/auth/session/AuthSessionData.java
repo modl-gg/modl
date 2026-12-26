@@ -5,7 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.ToString;
 import lombok.Value;
-import org.jspecify.annotations.Nullable;
 
 @Value
 @Builder
@@ -19,13 +18,6 @@ public class AuthSessionData {
     private Instant createdAt;
 
     private Instant expiresAt;
-
-    private @Nullable String ipAddress;
-
-    private @Nullable String userAgent;
-
-    @ToString.Exclude
-    private String sessionKeyHash;
 
     private AuthMethod authMethod;
 

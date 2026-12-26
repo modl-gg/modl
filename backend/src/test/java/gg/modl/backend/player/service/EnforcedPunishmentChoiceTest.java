@@ -3,6 +3,7 @@ package gg.modl.backend.player.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import gg.modl.backend.player.PunishmentStore;
 import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentData;
@@ -18,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class EnforcedPunishmentChoiceTest {
@@ -71,9 +73,37 @@ class EnforcedPunishmentChoiceTest {
         assertThat(select(List.of(muted), false)).isEmpty();
     }
 
+    @Test
+    void aKickIsDeliveredOnlyInTheSessionItWasIssuedIn() {
+        Punishment kick = PunishmentStore.draft("KICK0001", PunishmentStore.KICK, null, null, null);
+        Instant issued = kick.getIssued();
+
+        assertThat(selectInSession(kick, issued.minusMillis(1))).hasSize(1);
+        assertThat(selectInSession(kick, issued)).hasSize(1);
+        assertThat(selectInSession(kick, issued.plusMillis(1))).isEmpty();
+        assertThat(selectInSession(kick, null)).isEmpty();
+    }
+
+    @Test
+    void aKickThatWasCarriedOutOrRolledBackIsNotDelivered() {
+        Punishment carriedOut = PunishmentStore.draft("KICK0001", PunishmentStore.KICK, null, PunishmentStore.NOW, null);
+        Punishment rolledBack = PunishmentStore.draft("KICK0002", PunishmentStore.KICK, null, null, null);
+        rolledBack.getModifications().add(PunishmentStore.change("M1", "ROLLBACK", PunishmentStore.NOW, null));
+
+        assertThat(selectInSession(carriedOut, carriedOut.getIssued())).isEmpty();
+        assertThat(selectInSession(rolledBack, rolledBack.getIssued())).isEmpty();
+    }
+
     private List<EnforcedPunishmentChoice.Enforced> select(List<Punishment> punishments, boolean voiceMutesEnforced) {
-        return EnforcedPunishmentChoice.select(punishments, calculator,
-            new MuteChannelResolver(calculator, PunishmentTypeLookup.ofLiveTypes(Map.of()), voiceMutesEnforced));
+        return EnforcedPunishmentChoice.select(punishments, calculator, channels(voiceMutesEnforced), null);
+    }
+
+    private List<EnforcedPunishmentChoice.Enforced> selectInSession(Punishment kick, @Nullable Instant sessionStart) {
+        return EnforcedPunishmentChoice.select(List.of(kick), calculator, channels(true), sessionStart);
+    }
+
+    private MuteChannelResolver channels(boolean voiceMutesEnforced) {
+        return new MuteChannelResolver(calculator, TestPunishmentTypes.lookupOf(List.of()), voiceMutesEnforced);
     }
 
     private static Punishment mute(String id, long issuedSecondsAgo, VoiceScope scope, boolean voiceMute) {

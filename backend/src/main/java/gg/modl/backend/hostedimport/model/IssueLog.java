@@ -24,7 +24,7 @@ public final class IssueLog {
 
     public void imported(ImportSubject subject, long count) {
         if (count > 0) {
-            counts.merge(subject, new SubjectCount(0, count, 0, 0), SubjectCount::plus);
+            counts.merge(subject, new SubjectCount(0, count, 0), SubjectCount::plus);
         }
     }
 
@@ -33,23 +33,19 @@ public final class IssueLog {
         report(IssueCode.RECORD_REJECTED, sample);
     }
 
-    public void changed(ImportSubject subject) {
-        counts.merge(subject, new SubjectCount(0, 0, 1, 0), SubjectCount::plus);
-    }
-
     public void skipped(ImportSubject subject) {
         skipped(subject, 1);
     }
 
     public void skipped(ImportSubject subject, long count) {
         if (count > 0) {
-            counts.merge(subject, new SubjectCount(0, 0, 0, count), SubjectCount::plus);
+            counts.merge(subject, new SubjectCount(0, 0, count), SubjectCount::plus);
         }
     }
 
     public void seen(ImportSubject subject, long total) {
         if (total > 0) {
-            counts.merge(subject, new SubjectCount(total, 0, 0, 0), SubjectCount::plus);
+            counts.merge(subject, new SubjectCount(total, 0, 0), SubjectCount::plus);
         }
     }
 

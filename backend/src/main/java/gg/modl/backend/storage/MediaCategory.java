@@ -75,7 +75,7 @@ public enum MediaCategory {
     }
 
     public boolean attachedOnSubmission() {
-        return this == EVIDENCE || this == TICKET || this == APPEAL;
+        return this == EVIDENCE || this == TICKET || this == APPEAL || this == ARTICLE;
     }
 
     public List<String> contentTypes() {

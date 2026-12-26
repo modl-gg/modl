@@ -1,5 +1,6 @@
 package gg.modl.backend.hostedimport.archive;
 
+import gg.modl.backend.infrastructure.util.UuidUtils;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -190,21 +191,7 @@ public final class ArchiveDocument {
         if (value instanceof BinaryValue binary) {
             return binary.asUuid().orElse(null);
         }
-        if (value instanceof String text) {
-            String trimmed = text.trim();
-            try {
-                UUID uuid = UUID.fromString(trimmed.length() == 32 ? dashed(trimmed) : trimmed);
-                return uuid.toString().equalsIgnoreCase(trimmed.length() == 32 ? dashed(trimmed) : trimmed) ? uuid : null;
-            } catch (IllegalArgumentException e) {
-                return null;
-            }
-        }
-        return null;
-    }
-
-    private static String dashed(String compact) {
-        return compact.substring(0, 8) + "-" + compact.substring(8, 12) + "-" + compact.substring(12, 16) + "-"
-            + compact.substring(16, 20) + "-" + compact.substring(20);
+        return value instanceof String text ? UuidUtils.parse(text).orElse(null) : null;
     }
 
     public Optional<ArchiveDocument> document(String key) {

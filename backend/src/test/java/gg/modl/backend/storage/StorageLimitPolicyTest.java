@@ -185,6 +185,18 @@ class StorageLimitPolicyTest {
     }
 
     @SqlContractTest
+    void oneAnonymousFileIsAtMostTheBudgetOfItsNetworkOrTheSmallerGeneralLimit(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            StorageLimitPolicy hundred = policy(storage, 0L);
+
+            assertThat(hundred.maxUploadBytes(MediaCategory.TICKET)).isEqualTo(100L * 1024 * 1024);
+            assertThat(hundred.maxPublicUploadBytes(MediaCategory.TICKET)).isEqualTo(64L * 1024 * 1024);
+            assertThat(policy(storage, storage.total(), UploadLimits.of(10, 0)).maxPublicUploadBytes(MediaCategory.TICKET))
+                .isEqualTo(10L * 1024 * 1024);
+        }
+    }
+
+    @SqlContractTest
     void aPublicRecordAcceptsOnlyABoundedNumberOfFiles(DialectTarget target) {
         try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
             for (int file = 0; file < StorageLimitPolicy.MAX_PUBLIC_FILES_PER_RECORD; file++) {
@@ -193,7 +205,7 @@ class StorageLimitPolicyTest {
             StorageLimitPolicy policy = largePolicy(storage);
 
             assertThatThrownBy(() -> policy.reservePublic("modl_instance/tickets/T-1/one-more", 1L, UPLOAD_DEADLINE,
-                PublicUpload.forRecord(CLIENT, "modl_instance/tickets/T-1/"))).isInstanceOf(TemporaryUploadLimitExceededException.class);
+                PublicUpload.forRecord(CLIENT, "modl_instance/tickets/T-1/"))).isInstanceOf(RecordUploadLimitExceededException.class);
             policy.reservePublic("modl_instance/tickets/T-10/first", 1L, UPLOAD_DEADLINE,
                 PublicUpload.forRecord(CLIENT, "modl_instance/tickets/T-10/"));
 
@@ -256,8 +268,11 @@ class StorageLimitPolicyTest {
     }
 
     private static StorageLimitPolicy policy(StorageContractFixture storage, ConfirmedStorageTotal total, long maxStorageGb) {
-        return new StorageLimitPolicy(UploadLimits.of(MAX_UPLOAD_MB, maxStorageGb), total, storage.files(), storage.reservations(),
-            storage.objectStorage(),
+        return policy(storage, total, UploadLimits.of(MAX_UPLOAD_MB, maxStorageGb));
+    }
+
+    private static StorageLimitPolicy policy(StorageContractFixture storage, ConfirmedStorageTotal total, UploadLimits limits) {
+        return new StorageLimitPolicy(limits, total, storage.files(), storage.reservations(), storage.objectStorage(),
             storage.database().unitOfWork(), storage.database().clock(), new BucketPool(), DataSize.ofBytes(100), Duration.ofHours(6));
     }
 

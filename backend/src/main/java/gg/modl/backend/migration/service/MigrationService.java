@@ -39,8 +39,6 @@ public class MigrationService {
     public static final String IMPORT_ACTIVE = MaintenanceConflicts.IMPORT_ACTIVE;
     public static final String SETUP_REQUIRED = "SETUP_REQUIRED";
     public static final String IP_HISTORY_RELEASE_RUNNING = "IP_HISTORY_RELEASE_RUNNING";
-    public static final String STORAGE_MOVING = MaintenanceConflicts.IMPORT_STORAGE_MOVING;
-    public static final String DATABASE_MOVING = MaintenanceConflicts.IMPORT_DATABASE_MOVING;
 
     static final AuditActor AUDIT_SOURCE = AuditActor.named("Console");
     static final String TIMED_OUT_MESSAGE = "The import stopped reporting and timed out";
@@ -94,7 +92,7 @@ public class MigrationService {
             .build();
         importJobRepository.insert(job);
         logService.recordStaffAction(server, AUDIT_SOURCE, source.displayName() + " import started from the console of "
-            + origin.serverName() + " (" + addressText(origin.address()) + "), IP-wide and server-scoped punishments: "
+            + origin.serverName() + ", IP-wide and server-scoped punishments: "
             + wordOf(scopedPunishments) + ", IP history: " + wordOf(ipHistory));
         return job;
     }
@@ -126,18 +124,16 @@ public class MigrationService {
         return requireJob(jobId);
     }
 
-    public MigrationStatus end(Server server, String jobId, ImportEnding ending, @Nullable String detail,
-                               @Nullable String address) {
+    public MigrationStatus end(Server server, String jobId, ImportEnding ending, @Nullable String detail) {
         if (!ending.mayBeReportedByPlugin()) {
             throw new ValidationException("The plugin cannot report this reason");
         }
         requireJob(jobId);
-        Set<ImportState> endable = ending.endsAcceptedImport() ? ImportState.ACTIVE : ImportState.BEFORE_ACCEPTANCE;
+        Set<ImportState> endable = ending == ImportEnding.CANCELLED ? ImportState.ACTIVE : ImportState.BEFORE_ACCEPTANCE;
         unitOfWork.write(() -> {
             boolean ended = importJobRepository.end(jobId, endable, new ImportEnd(ending, detail, clock.instant()));
             if (ended && ending == ImportEnding.CANCELLED) {
-                logService.recordStaffAction(server, AUDIT_SOURCE, sourceNameOf(jobId)
-                    + " import cancelled from the console at " + addressText(address));
+                logService.recordStaffAction(server, AUDIT_SOURCE, sourceNameOf(jobId) + " import cancelled from the console");
             }
         });
         return requireJob(jobId);
@@ -165,10 +161,6 @@ public class MigrationService {
         for (ImportState state : ImportState.ACTIVE) {
             importJobRepository.failStale(state, state.staleBefore(now), timedOut);
         }
-    }
-
-    private static String addressText(@Nullable String address) {
-        return address != null ? address : "unknown address";
     }
 
     private static String wordOf(Enum<?> choice) {

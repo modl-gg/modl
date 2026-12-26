@@ -1,5 +1,6 @@
 package gg.modl.backend.storage.service;
 
+import gg.modl.backend.backup.RestoredDatabaseMarker;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.server.data.Server;
@@ -40,6 +41,7 @@ public class StorageReclamationService {
     private final ConfirmedStorageTotal confirmedStorageTotal;
     private final InstanceContext instanceContext;
     private final ScheduledDatabaseJobs databaseJobs;
+    private final RestoredDatabaseMarker restoredDatabase;
     private final Clock clock;
     private final Duration orphanTtl;
     private final AtomicReference<@Nullable String> lastRefusal = new AtomicReference<>();
@@ -53,6 +55,7 @@ public class StorageReclamationService {
         ConfirmedStorageTotal confirmedStorageTotal,
         InstanceContext instanceContext,
         ScheduledDatabaseJobs databaseJobs,
+        RestoredDatabaseMarker restoredDatabase,
         Clock clock,
         @Value("${modl.storage.reclamation.orphan-ttl:PT6H}") Duration orphanTtl
     ) {
@@ -64,6 +67,7 @@ public class StorageReclamationService {
         this.confirmedStorageTotal = confirmedStorageTotal;
         this.instanceContext = instanceContext;
         this.databaseJobs = databaseJobs;
+        this.restoredDatabase = restoredDatabase;
         this.clock = clock;
         this.orphanTtl = orphanTtl;
     }
@@ -73,12 +77,12 @@ public class StorageReclamationService {
         initialDelayString = "${modl.storage.reclamation.initial-delay:PT2M}"
     )
     public void settleLapsedReservations() {
-        databaseJobs.run("Settling lapsed storage reservations", () -> settleLapsedReservations(instanceContext.instance()));
+        databaseJobs.runBulk("Settling lapsed storage reservations", () -> settleLapsedReservations(instanceContext.instance()));
     }
 
     @Scheduled(cron = "${modl.storage.reclamation.sweep-cron:0 30 3 * * *}")
     public void sweepUnrecordedObjects() {
-        databaseJobs.run("Reclaiming unrecorded storage objects", () -> {
+        databaseJobs.runBulk("Reclaiming unrecorded storage objects", () -> {
             sweepUnrecordedObjects(instanceContext.instance());
             confirmedStorageTotal.resync();
         });
@@ -86,11 +90,12 @@ public class StorageReclamationService {
 
     int settleLapsedReservations(Server server) {
         Instant now = clock.instant();
+        Instant reservedSince = restoredDatabase.protectedBefore(now);
         int abandoned = 0;
         List<String> lapsed;
         int examined = 0;
         do {
-            lapsed = reservationRepository.findSettleableKeys(now, BATCH_SIZE);
+            lapsed = reservationRepository.findSettleableKeys(now, reservedSince, BATCH_SIZE);
             for (String key : lapsed) {
                 if (storageDeletionService.settle(server, key) == StorageDeletionService.SettleOutcome.ABANDONED) {
                     abandoned++;
@@ -111,7 +116,9 @@ public class StorageReclamationService {
             return 0;
         }
         SweepTally tally = new SweepTally();
-        Instant cutoff = clock.instant().minus(orphanTtl);
+        Instant now = clock.instant();
+        Instant cutoff = now.minus(orphanTtl);
+        Instant storedSince = restoredDatabase.protectedBefore(now);
         boolean recordsExist = storageFileRepository.hasAnyFile();
         try (Stream<ListedObject> objects = objectStorage.list(StorageNamespace.KEY_PREFIX)) {
             Iterator<ListedObject> listed = objects.iterator();
@@ -124,7 +131,7 @@ public class StorageReclamationService {
                     return 0;
                 }
                 tally.examined++;
-                if (object.lastModified().isBefore(cutoff)) {
+                if (object.lastModified().isBefore(cutoff) && !object.lastModified().isBefore(storedSince)) {
                     batch.add(object.key());
                 }
                 if (batch.size() == BATCH_SIZE && !reclaimBatch(server, batch, tally)) {

@@ -19,6 +19,7 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
+import org.jooq.Field;
 import org.jooq.UpdateSetMoreStep;
 import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
@@ -122,7 +123,7 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
             adopted = adopted.set(TRANSCRIPTION_JOBS.FULL_TRACK, true);
         }
         return adopted.where(TRANSCRIPTION_JOBS.ID.eq(jobId))
-            .and(TRANSCRIPTION_JOBS.STATUS.eq(TranscriptionJobStatus.QUEUED.name()))
+            .and(TRANSCRIPTION_JOBS.STATUS.in(UNSETTLED))
             .execute() == 1;
     }
 
@@ -205,19 +206,34 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
     }
 
     @Override
-    public int countClipsRequestedSince(TranscriptionRequester requestedBy, String requestedById, Instant since) {
-        if (!TextLimits.canMatch(TRANSCRIPTION_JOBS.REQUESTED_BY_ID, requestedById)) {
+    public int countClipsRequestedAutomatically(String reporterId, Instant since) {
+        if (!TextLimits.canMatch(TRANSCRIPTION_JOBS.REQUESTED_BY_ID, reporterId)) {
             return 0;
         }
         Integer count = dsl.select(DSL.countDistinct(TRANSCRIPTION_JOBS.CLIP_ID))
             .from(TRANSCRIPTION_JOBS)
-            .where(TRANSCRIPTION_JOBS.REQUESTED_BY_ID.eq(requestedById))
+            .where(TRANSCRIPTION_JOBS.REQUESTED_BY_ID.eq(reporterId))
             .and(TRANSCRIPTION_JOBS.CREATED_AT.ge(since))
-            .and(requestedBy.automatic()
-                ? TRANSCRIPTION_JOBS.REQUESTED_BY.ne(TranscriptionRequester.STAFF.name())
-                : TRANSCRIPTION_JOBS.REQUESTED_BY.eq(TranscriptionRequester.STAFF.name()))
+            .and(TRANSCRIPTION_JOBS.REQUESTED_BY.ne(TranscriptionRequester.STAFF.name()))
             .fetchOne(0, Integer.class);
         return count == null ? 0 : count;
+    }
+
+    @Override
+    public List<Instant> staffClipRequests(String staffId, Instant since, int limit) {
+        if (!TextLimits.canMatch(TRANSCRIPTION_JOBS.REQUESTED_BY_ID, staffId)) {
+            return List.of();
+        }
+        Field<Instant> newestRequest = DSL.max(TRANSCRIPTION_JOBS.CREATED_AT);
+        return dsl.select(newestRequest)
+            .from(TRANSCRIPTION_JOBS)
+            .where(TRANSCRIPTION_JOBS.REQUESTED_BY_ID.eq(staffId))
+            .and(TRANSCRIPTION_JOBS.CREATED_AT.ge(since))
+            .and(TRANSCRIPTION_JOBS.REQUESTED_BY.eq(TranscriptionRequester.STAFF.name()))
+            .groupBy(TRANSCRIPTION_JOBS.CLIP_ID)
+            .orderBy(newestRequest.desc(), TRANSCRIPTION_JOBS.CLIP_ID)
+            .limit(limit)
+            .fetch(newestRequest);
     }
 
     @Override

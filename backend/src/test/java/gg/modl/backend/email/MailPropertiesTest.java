@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.BindException;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -40,6 +42,45 @@ class MailPropertiesTest {
     @Test
     void withoutAHostNothingIsConfiguredAndNoSenderIsNeeded() {
         assertThat(new MailProperties(null, null, "mailer", null, null, null).configuration()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1, 65_536})
+    void aPortOutsideTheRangeIsRefusedNamingTheSetting(int port) {
+        assertThatThrownBy(() -> new MailProperties("smtp.example.com", port, null, null, "noreply@example.com", true))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("MODL_SMTP_PORT (embedded.smtp.port) must be between 1 and 65535");
+        assertThatThrownBy(() -> new MailProperties(null, port, null, null, null, null))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void onlyAMissingPortMeansTheDefault() {
+        MailProperties properties = new MailProperties("smtp.example.com", null, null, null, "noreply@example.com", true);
+
+        assertThat(properties.configuration()).map(MailConfiguration::port).contains(MailProperties.DEFAULT_PORT);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"modl <noreply@example.com>", "noreply", "a b@example.com"})
+    void aSenderThatIsNoPlainAddressIsRefusedNamingTheSetting(String from) {
+        assertThatThrownBy(() -> new MailProperties("smtp.example.com", 587, "mailer@example.com", null, from, true))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("MODL_SMTP_FROM (embedded.smtp.from) must be an email address, such as modl@example.com");
+    }
+
+    @Test
+    void aHostThatIsNoHostIsRefusedNamingTheSetting() {
+        assertThatThrownBy(() -> new MailProperties("smtp://smtp.example.com", 587, null, null, "noreply@example.com", true))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("MODL_SMTP_HOST (embedded.smtp.host)");
+    }
+
+    @Test
+    void aBracketedIpv6HostIsUsedWithoutItsBrackets() {
+        MailProperties properties = new MailProperties("[::1]", 25, null, null, "noreply@example.com", true);
+
+        assertThat(properties.configuration()).map(MailConfiguration::host).contains("::1");
     }
 
     @Test

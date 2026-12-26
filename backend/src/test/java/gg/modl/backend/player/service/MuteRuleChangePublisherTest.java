@@ -2,6 +2,7 @@ package gg.modl.backend.player.service;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
@@ -18,7 +19,13 @@ class MuteRuleChangePublisherTest {
         RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
         ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
 
-        new MuteRuleChangePublisher(new ImmediateUnitOfWork(), realtime, events).afterCommit(server);
+        ImmediateUnitOfWork unitOfWork = new ImmediateUnitOfWork();
+        MuteRuleChangePublisher publisher = new MuteRuleChangePublisher(unitOfWork, realtime, events);
+
+        unitOfWork.write(() -> {
+            publisher.afterCommit(server);
+            verifyNoInteractions(realtime, events);
+        });
 
         verify(events).publishEvent(new MuteRulesChanged());
         verify(realtime).requestSync(server, SyncRequestReason.SYNC_REQUEST_REASON_MUTE_RULES_CHANGED);

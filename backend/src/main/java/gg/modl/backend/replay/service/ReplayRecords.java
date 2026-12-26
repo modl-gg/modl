@@ -28,7 +28,9 @@ public class ReplayRecords implements MediaRecordStore {
 
     @Override
     public List<StoredMedia> lockForDeletion(Collection<String> mediaIds) {
-        return replays.lockForDeletion(mediaIds).stream().map(replay -> StoredMedia.of(replay.getId(), replay.getStorageKey())).toList();
+        return replays.lockForDeletion(mediaIds).stream()
+            .map(replay -> StoredMedia.of(replay.getId(), replay.getStorageKey(), replay.getShareStorageKey()))
+            .toList();
     }
 
     @Override

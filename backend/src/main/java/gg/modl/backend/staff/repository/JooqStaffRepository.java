@@ -10,15 +10,16 @@ import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.InsertIfAbsent;
-import gg.modl.backend.database.JsonColumns;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.jooq.tables.records.StaffRecord;
 import gg.modl.backend.database.jooq.tables.records.StaffTicketSubscriptionsRecord;
 import gg.modl.backend.email.EmailAddressUtil;
+import gg.modl.backend.infrastructure.util.TextValues;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.settings.data.SupportedLanguages;
+import gg.modl.backend.staff.data.MinecraftAssignment;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.data.StaffNameKey;
 import java.time.Instant;
@@ -45,7 +46,6 @@ public class JooqStaffRepository implements StaffRepository {
     private final DSLContext dsl;
     private final UnitOfWork unitOfWork;
     private final InsertIfAbsent insertIfAbsent;
-    private final JsonColumns jsonColumns;
     private final DatabaseDialect dialect;
 
     @Override
@@ -103,20 +103,11 @@ public class JooqStaffRepository implements StaffRepository {
     }
 
     @Override
-    public boolean updateMinecraftAssignment(String staffId, @Nullable String uuid, @Nullable String username, Instant updatedAt) {
+    public boolean updateMinecraftAssignment(String staffId, MinecraftAssignment assignment, Instant updatedAt) {
         return unitOfWork.write(() -> dsl.update(STAFF)
-            .set(STAFF.ASSIGNED_MINECRAFT_UUID, storedMinecraftUuid(uuid))
-            .set(STAFF.ASSIGNED_MINECRAFT_USERNAME, storedMinecraftUsername(username))
-            .set(STAFF.UPDATED_AT, updatedAt)
-            .where(matches(STAFF.ID, staffId))
-            .execute() == 1);
-    }
-
-    @Override
-    public boolean updateTicketSubscriptionSettings(String staffId, Staff.TicketSubscriptionSettings settings, Instant updatedAt) {
-        String json = jsonColumns.write(settings);
-        return unitOfWork.write(() -> dsl.update(STAFF)
-            .set(STAFF.TICKET_SUBSCRIPTION_SETTINGS_JSON, json)
+            .set(STAFF.ASSIGNED_MINECRAFT_UUID, storedMinecraftUuid(assignment.uuid()))
+            .set(STAFF.ASSIGNED_MINECRAFT_USERNAME, storedMinecraftUsername(assignment.username()))
+            .set(STAFF.MINECRAFT_LINK_CONFIRMED, assignment.confirmed())
             .set(STAFF.UPDATED_AT, updatedAt)
             .where(matches(STAFF.ID, staffId))
             .execute() == 1);
@@ -140,11 +131,6 @@ public class JooqStaffRepository implements StaffRepository {
     @Override
     public boolean deleteById(String staffId) {
         return unitOfWork.write(() -> dsl.deleteFrom(STAFF).where(matches(STAFF.ID, staffId)).execute() == 1);
-    }
-
-    @Override
-    public long countAll() {
-        return dsl.fetchCount(STAFF);
     }
 
     @Override
@@ -356,15 +342,6 @@ public class JooqStaffRepository implements StaffRepository {
     }
 
     @Override
-    public boolean unsubscribe(String staffEmail, String ticketId) {
-        return unitOfWork.write(() -> findIdByEmail(staffEmail)
-            .map(staffId -> dsl.deleteFrom(STAFF_TICKET_SUBSCRIPTIONS)
-                .where(matchesSubscription(staffId, ticketId))
-                .execute() == 1)
-            .orElse(false));
-    }
-
-    @Override
     public boolean markSubscriptionRead(String staffEmail, String ticketId, Instant readAt) {
         return unitOfWork.write(() -> findIdByEmail(staffEmail)
             .map(staffId -> dsl.update(STAFF_TICKET_SUBSCRIPTIONS)
@@ -423,9 +400,9 @@ public class JooqStaffRepository implements StaffRepository {
         row.setRoleId(TextLimits.requireIfPresent(STAFF.ROLE_ID, staff.getRoleId()));
         row.setAssignedMinecraftUuid(storedMinecraftUuid(staff.getAssignedMinecraftUuid()));
         row.setAssignedMinecraftUsername(storedMinecraftUsername(staff.getAssignedMinecraftUsername()));
+        row.setMinecraftLinkConfirmed(staff.isMinecraftLinkConfirmed());
         row.setLanguage(storedLanguage(staff.getLanguage()));
         row.setDateFormat(storedDateFormat(staff.getDateFormat()));
-        row.setTicketSubscriptionSettingsJson(jsonColumns.writeIfPresent(staff.getTicketSubscriptionSettings()));
         row.setTwoFactorTokenHash(TextLimits.requireIfPresent(STAFF.TWO_FACTOR_TOKEN_HASH, staff.getTwoFactorTokenHash()));
         row.setTwoFactorTokenIp(TextLimits.requireIfPresent(STAFF.TWO_FACTOR_TOKEN_IP, staff.getTwoFactorTokenIp()));
         row.setTwoFactorTokenCreatedAt(instantOf(staff.getTwoFactorTokenCreatedAt()));
@@ -446,10 +423,9 @@ public class JooqStaffRepository implements StaffRepository {
             .roleId(row.getRoleId())
             .assignedMinecraftUuid(row.getAssignedMinecraftUuid())
             .assignedMinecraftUsername(row.getAssignedMinecraftUsername())
+            .minecraftLinkConfirmed(Boolean.TRUE.equals(row.getMinecraftLinkConfirmed()))
             .language(row.getLanguage())
             .dateFormat(row.getDateFormat())
-            .ticketSubscriptionSettings(
-                jsonColumns.read(row.getTicketSubscriptionSettingsJson(), Staff.TicketSubscriptionSettings.class))
             .twoFactorTokenHash(row.getTwoFactorTokenHash())
             .twoFactorTokenIp(row.getTwoFactorTokenIp())
             .twoFactorTokenCreatedAt(millisOf(row.getTwoFactorTokenCreatedAt()))
@@ -468,17 +444,12 @@ public class JooqStaffRepository implements StaffRepository {
 
     @Nullable
     private static String storedMinecraftUuid(@Nullable String uuid) {
-        return TextLimits.requireIfPresent(STAFF.ASSIGNED_MINECRAFT_UUID, emptyToNull(UuidUtils.normalizeIfPresent(uuid)));
+        return TextLimits.requireIfPresent(STAFF.ASSIGNED_MINECRAFT_UUID, TextValues.blankToNull(UuidUtils.normalizeIfPresent(uuid)));
     }
 
     @Nullable
     private static String storedMinecraftUsername(@Nullable String username) {
-        return TextLimits.requireIfPresent(STAFF.ASSIGNED_MINECRAFT_USERNAME, emptyToNull(username));
-    }
-
-    @Nullable
-    private static String emptyToNull(@Nullable String value) {
-        return value == null || value.isBlank() ? null : value;
+        return TextLimits.requireIfPresent(STAFF.ASSIGNED_MINECRAFT_USERNAME, TextValues.blankToNull(username));
     }
 
     private static String storedLanguage(@Nullable String language) {

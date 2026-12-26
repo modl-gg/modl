@@ -69,21 +69,20 @@ class PublicAppealApiTest {
         assertTrue(json.has("appealId"), "The response must carry the created id");
         String appealId = json.get("appealId").getAsString();
 
-        if (TestDatabase.isAvailable()) {
-            var dbTicket = TestDatabase.getInstance().findTicketById(appealId);
-            assertNotNull(dbTicket, "Appeal should exist in DB (tickets table) after creation");
-            assertEquals("appeal", dbTicket.getType());
-        }
+        var dbTicket = TestDatabase.getInstance().findTicketById(appealId);
+        assertNotNull(dbTicket, "Appeal should exist in DB (tickets table) after creation");
+        assertEquals("appeal", dbTicket.getType());
 
         var bareIdGet = api.publicGet("/v1/public/appeals/" + appealId);
         assertEquals(403, bareIdGet.statusCode());
         assertTrue(JsonHelper.parseObject(bareIdGet.body()).get("requiresVerification").getAsBoolean());
+        assertEquals("RECORD_VERIFICATION_REQUIRED", JsonHelper.parseObject(bareIdGet.body()).get("code").getAsString());
 
         JsonHelper.assertStatus(api.panelPost("/v1/panel/tickets/" + appealId + "/tags", Map.of("tag", "staff-only")), 200);
 
         String publicUrl = json.get("publicUrl").getAsString();
         String accessKey = publicUrl.substring(publicUrl.indexOf("?key=") + "?key=".length());
-        var keyedGet = api.publicGet("/v1/public/appeals/" + appealId + "?token=" + accessKey);
+        var keyedGet = api.recordGet("/v1/public/appeals/" + appealId, accessKey);
         JsonHelper.assertStatus(keyedGet, 200);
         JsonObject publicAppeal = JsonHelper.parseObject(keyedGet.body());
         assertEquals(appealId, publicAppeal.get("id").getAsString());
@@ -93,6 +92,7 @@ class PublicAppealApiTest {
 
         var invalidCodeVerify = api.publicPost("/v1/public/appeals/" + appealId + "/verify", Map.of("code", "000000"));
         assertEquals(403, invalidCodeVerify.statusCode());
+        assertEquals("VERIFICATION_CODE_INVALID", JsonHelper.parseObject(invalidCodeVerify.body()).get("code").getAsString());
 
         JsonHelper.assertStatus(api.panelPatch("/v1/panel/tickets/" + appealId, Map.of("status", "closed")), 200);
         JsonHelper.assertStatus(api.minecraftPost("/v1/minecraft/punishments/" + punishmentId + "/pardon", Map.of(

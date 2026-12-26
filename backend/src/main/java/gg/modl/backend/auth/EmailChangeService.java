@@ -1,5 +1,6 @@
 package gg.modl.backend.auth;
 
+import gg.modl.backend.auth.data.AuthCodePurpose;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.auth.session.IssuedSession;
 import gg.modl.backend.auth.signin.CredentialProof;
@@ -15,6 +16,7 @@ import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.InstanceService;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
@@ -37,16 +39,17 @@ public class EmailChangeService {
     private final SignInCompletion signInCompletion;
     private final EmailService emailService;
     private final Reauthentication reauthentication;
+    private final PanelActionAuditor auditor;
     private final UnitOfWork unitOfWork;
 
     public void sendChangeCode(Server server, String currentEmail, String newEmail) {
         boolean isSuperAdmin = permissionService.isSuperAdmin(server, currentEmail);
         String normalizedNewEmail = validateTarget(server, currentEmail, newEmail, isSuperAdmin);
 
-        authService.sendEmailChangeCode(server, normalizedNewEmail);
         if (reauthentication.emailChangeProof(currentEmail) == EmailChangeProof.CURRENT_ADDRESS_CODE) {
             authService.sendEmailChangeApprovalCode(server, currentEmail);
         }
+        authService.sendEmailChangeCode(server, normalizedNewEmail);
     }
 
     public IssuedSession changeEmail(Server server, AuthSessionData session, String newEmail, String code, CredentialProof proof,
@@ -54,12 +57,12 @@ public class EmailChangeService {
         String currentEmail = session.getEmail();
         boolean isSuperAdmin = permissionService.isSuperAdmin(server, currentEmail);
         String normalizedNewEmail = validateTarget(server, currentEmail, newEmail, isSuperAdmin);
-        if (!authService.matchesCode(normalizedNewEmail, code)) {
+        if (!authService.matchesCode(normalizedNewEmail, AuthCodePurpose.EMAIL_CHANGE, code)) {
             throw AuthFailures.loginCodeInvalid();
         }
         reauthentication.requireForEmailChange(server, session, proof, client);
 
-        if (!authService.verifyCode(server, normalizedNewEmail, code)) {
+        if (!authService.verifyCode(server, normalizedNewEmail, AuthCodePurpose.EMAIL_CHANGE, code)) {
             throw AuthFailures.loginCodeInvalid();
         }
 
@@ -73,6 +76,7 @@ public class EmailChangeService {
     private IssuedSession moveAccount(Server server, AuthSessionData session, String newEmail, boolean isSuperAdmin,
                                       SignInClient client) {
         String currentEmail = session.getEmail();
+        auditor.recordStaffAction(server, currentEmail, "Changed their account email");
         Optional<Staff> staff = staffProfileService.applyStaffEmailChange(server, currentEmail, newEmail);
         if (staff.isEmpty() && !isSuperAdmin) {
             throw StaffFailures.staffNotFound();

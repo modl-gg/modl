@@ -41,6 +41,10 @@ public final class ControllerRoutes {
         return routes;
     }
 
+    public static List<String> linesUnder(String path) throws ClassNotFoundException {
+        return sortedLines(everyController(method -> true).stream().filter(route -> route.path().startsWith(path)).toList());
+    }
+
     private static boolean isTestClass(Class<?> type) {
         CodeSource tests = ControllerRoutes.class.getProtectionDomain().getCodeSource();
         CodeSource source = type.getProtectionDomain().getCodeSource();

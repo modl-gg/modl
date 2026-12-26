@@ -12,7 +12,9 @@ import java.util.Map;
 public final class ServerProcessCommand {
     private static final List<String> DROPPED_PREFIXES = List.of("-agentlib:jdwp", "-Xrunjdwp",
         "-Dcom.sun.management.jmxremote.port=", "-Dcom.sun.management.jmxremote.rmi.port=");
-    static final List<String> OPTION_VARIABLES = List.of("JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS");
+    static final String SERVER_OPTIONS = "MODL_SERVER_JAVA_OPTIONS";
+    private static final String JAVA_LAUNCHER_OPTIONS = "JDK_JAVA_OPTIONS";
+    static final List<String> OPTION_VARIABLES = List.of("JAVA_TOOL_OPTIONS", JAVA_LAUNCHER_OPTIONS, "_JAVA_OPTIONS");
 
     private ServerProcessCommand() {
     }
@@ -23,6 +25,10 @@ public final class ServerProcessCommand {
 
     static void prepareEnvironment(Map<String, String> environment, String launcherDescriptor) {
         OPTION_VARIABLES.forEach(environment::remove);
+        String serverOptions = environment.remove(SERVER_OPTIONS);
+        if (serverOptions != null && !serverOptions.isBlank()) {
+            environment.put(JAVA_LAUNCHER_OPTIONS, serverOptions);
+        }
         environment.put(LauncherProtocol.ENVIRONMENT, launcherDescriptor);
     }
 

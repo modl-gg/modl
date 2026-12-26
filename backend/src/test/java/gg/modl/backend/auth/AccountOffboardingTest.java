@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 
+import gg.modl.backend.auth.data.AuthCodePurpose;
 import gg.modl.backend.auth.data.WebAuthnChallenge;
 import gg.modl.backend.auth.data.WebAuthnCredential;
 import gg.modl.backend.auth.link.MinecraftLinkCode;
@@ -64,9 +65,9 @@ class AccountOffboardingTest {
 
             ACCESS_TABLES.forEach(table -> assertThat(database.dsl().fetchCount(table)).isEqualTo(1));
             assertThat(repositories.sessions().findByEmail(STAYING, NOW)).hasSize(1);
-            assertThat(repositories.credentials().existsByEmail(STAYING)).isTrue();
+            assertThat(repositories.credentials().countByEmail(STAYING)).isEqualTo(1);
             assertThat(repositories.challenges().consumeActive("challenge-stays", NOW)).isPresent();
-            assertThat(repositories.authCodes().find(STAYING)).isPresent();
+            assertThat(repositories.authCodes().find(STAYING, AuthCodePurpose.SIGN_IN)).isPresent();
             assertThat(repositories.loginTokens().consumeActive("token-" + STAYING, NOW)).isPresent();
             assertThat(repositories.linkCodes().findActive("link-" + STAYING, NOW)).isPresent();
         }
@@ -116,7 +117,7 @@ class AccountOffboardingTest {
             assertThat(repositories.totp().find("moved@example.com")).isPresent();
             assertThat(repositories.totp().countRecoveryCodes("moved@example.com")).isEqualTo(1);
             assertThat(repositories.sessions().findByEmail(LEAVING, NOW)).isEmpty();
-            assertThat(repositories.credentials().existsByEmail(LEAVING)).isFalse();
+            assertThat(repositories.credentials().countByEmail(LEAVING)).isZero();
             assertThat(database.dsl().fetchCount(PASSWORD_RESET_TOKENS)).isZero();
         }
     }
@@ -201,7 +202,7 @@ class AccountOffboardingTest {
         repositories.credentials().insertIfAbsent(
             new WebAuthnCredential(key, email, "credential-" + key, new byte[] {1, 2}, 0, "handle-" + key, "Passkey", NOW, NOW));
         repositories.challenges().insert(new WebAuthnChallenge("challenge-" + key, "{}", email, LATER));
-        repositories.authCodes().issue(email, "code-" + key, NOW, LATER, NOW);
+        repositories.authCodes().issue(email, AuthCodePurpose.SIGN_IN, "code-" + key, NOW, LATER, NOW);
         repositories.loginTokens().insert(PanelLoginToken.builder()
             .id(key).tokenHash("token-" + email).identityEmail(email).expiresAt(LATER).createdAt(NOW).build());
         repositories.linkCodes().replaceForIdentity(MinecraftLinkCode.builder()

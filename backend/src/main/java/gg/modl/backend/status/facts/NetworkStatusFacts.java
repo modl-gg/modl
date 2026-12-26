@@ -8,10 +8,10 @@ import gg.modl.backend.instance.reachability.PanelReachabilityCheck;
 import gg.modl.backend.status.StatusContributor;
 import gg.modl.backend.status.StatusFact;
 import gg.modl.backend.status.StatusItem;
-import gg.modl.backend.status.StatusSection;
 import gg.modl.backend.tunnel.TunnelStatus;
 import gg.modl.backend.tunnel.TunnelState;
 import java.util.List;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -36,8 +36,9 @@ public class NetworkStatusFacts implements StatusContributor {
     }
 
     @Override
-    public StatusSection section() {
-        return StatusSection.NETWORK;
+    public Set<StatusItem> items() {
+        return Set.of(StatusItem.PANEL_URL, StatusItem.LISTEN_PORT, StatusItem.PROXY_HEADERS,
+            StatusItem.REACHABILITY, StatusItem.TUNNEL);
     }
 
     @Override

@@ -46,7 +46,7 @@ final class SqliteConnections {
     SQLiteDataSource migration() {
         SQLiteConfig config = durable();
         config.enforceForeignKeys(false);
-        return dataSource(config);
+        return dataSource(withTemporaryFiles(config));
     }
 
     SQLiteDataSource writer() {
@@ -65,10 +65,8 @@ final class SqliteConnections {
     SQLiteDataSource snapshot() {
         SQLiteConfig config = durable();
         config.enforceForeignKeys(true);
-        config.setTempStore(SQLiteConfig.TempStore.FILE);
-        config.setTempStoreDirectory(temporaryDirectory.toString());
         config.setCacheSize(READER_CACHE_KIB);
-        return dataSource(config);
+        return dataSource(withTemporaryFiles(config));
     }
 
     SQLiteDataSource inspection() {
@@ -77,6 +75,12 @@ final class SqliteConnections {
 
     SQLiteDataSource checkpoint() {
         return dataSource(durable());
+    }
+
+    private SQLiteConfig withTemporaryFiles(SQLiteConfig config) {
+        config.setTempStore(SQLiteConfig.TempStore.FILE);
+        config.setTempStoreDirectory(temporaryDirectory.toString());
+        return config;
     }
 
     private static SQLiteConfig pooled() {

@@ -13,7 +13,7 @@ public class CapabilityConnectionStore<D> {
 
     protected CapabilityConnectionStore(AiCapability capability, Class<D> type, Supplier<D> defaults, SettingsDocumentService documents,
                                         UnitOfWork unitOfWork) {
-        this.document = new CachedSettingsDocument<>(capability.connectionDocument(), SettingsCodec.of(type, defaults), documents,
+        this.document = new CachedSettingsDocument<>(capability.connectionDocument(), SettingsCodec.withoutDefaults(type, defaults), documents,
             unitOfWork);
     }
 
