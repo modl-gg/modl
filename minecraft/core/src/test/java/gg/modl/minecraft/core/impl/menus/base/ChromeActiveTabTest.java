@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.menus.base;
 
 import gg.modl.minecraft.api.Account;
+import gg.modl.minecraft.api.http.response.PaginatedPunishmentsResponse;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
@@ -38,6 +39,12 @@ class ChromeActiveTabTest {
         public CompletableFuture<PunishmentTypesResponse> getPunishmentTypes() {
             return CompletableFuture.completedFuture(new PunishmentTypesResponse(Collections.emptyList(), 200));
         }
+
+        @Override
+        public CompletableFuture<PaginatedPunishmentsResponse> getPlayerPunishments(UUID uuid, int page, int limit) {
+            return CompletableFuture.completedFuture(
+                    new PaginatedPunishmentsResponse(Collections.emptyList(), 0, 1, false, 200));
+        }
     };
 
     @AfterEach
@@ -66,7 +73,7 @@ class ChromeActiveTabTest {
 
     @Test
     void theStaffChromeSkipsOnlyItsActiveTab() {
-        List<String> registered = navigationOf(new StaffChrome(platform, client, VIEWER, "Staff", false,
+        List<String> registered = navigationOf(new StaffChrome(platform, client, VIEWER, "Staff",
                 PanelUrl.of("https://panel.example.com"), StaffTab.SETTINGS));
 
         assertFalse(registered.contains(StaffTab.SETTINGS.getAction()));

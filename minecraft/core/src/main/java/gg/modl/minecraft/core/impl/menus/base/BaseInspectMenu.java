@@ -20,13 +20,6 @@ public abstract class BaseInspectMenu extends ChromeMenu {
     protected final String targetName;
     protected final UUID targetUuid;
 
-
-    public BaseInspectMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                           InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        this(platform, httpClient, viewerUuid, viewerName, target, backAction, backAction,
-                CirrusInventoryType.GENERIC_9X6, null);
-    }
-
     protected BaseInspectMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                               InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                               InspectTab activeTab) {

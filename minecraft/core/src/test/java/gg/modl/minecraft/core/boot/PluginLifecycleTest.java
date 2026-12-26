@@ -31,14 +31,17 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import static java.util.Collections.singletonList;
@@ -132,12 +135,120 @@ class PluginLifecycleTest {
         lifecycle = remoteLifecycle(this::reachableSource);
         lifecycle.enable(REQUEST, bootstrap);
         awaitCoreStart(bootstrap);
+        startupJson = INCOMPATIBLE_STARTUP_JSON;
 
         BackendConnections connections = bootstrap.sessions.get(0).getConnections();
         connections.report(connections.mismatchWith("9.0.0"));
 
         assertEquals(CoreState.INCOMPATIBLE, lifecycle.availability().state());
         assertFalse(loginVerdict().isAdmitted());
+    }
+
+    @Test
+    void anIncompatibleCoreRunsAgainOnceTheServerAcceptsThePlugin() throws Exception {
+        RecordingBootstrap bootstrap = incompatibleCore(this::reachableSource);
+        BackendConnections connections = bootstrap.sessions.get(0).getConnections();
+        AtomicInteger accepted = new AtomicInteger();
+        connections.onKeyAccepted(accepted::incrementAndGet);
+
+        startupJson = STARTUP_JSON;
+
+        awaitState(CoreState.RUNNING);
+        PluginLifecycle running = lifecycle;
+        synchronized (running) {
+            assertTrue(loginVerdict().isAdmitted());
+            assertEquals(1, accepted.get());
+        }
+        assertEquals(1, Collections.frequency(logger.infos(), "The modl server accepts this plugin again."));
+        assertEquals(1, bootstrap.sessions.size());
+        assertEquals(1, notRunningBlocks());
+    }
+
+    @Test
+    void aLostConnectionKeepsAnIncompatibleCoreIncompatible() throws Exception {
+        incompatibleCore(this::reachableSource);
+
+        failuresBeforeSuccess.set(Integer.MAX_VALUE);
+        awaitWarningStartingWith("Failed to connect to the modl server at " + endpoint().baseUrl());
+
+        assertEquals(CoreState.INCOMPATIBLE, lifecycle.availability().state());
+        assertTrue(loginVerdict().refusalText().legacyText().contains("being updated"), loginVerdict().refusalText().legacyText());
+        assertEquals(1, notRunningBlocks());
+    }
+
+    @Test
+    void anIncompatibleCoreWhoseKeyIsRejectedNamesTheKeyAndRunsWithTheOneFromConnectionYml() throws Exception {
+        RecordingBootstrap bootstrap = incompatibleCore(this::configuredKeySource);
+        BackendConnections connections = bootstrap.sessions.get(0).getConnections();
+
+        acceptedKey = "renewed_key";
+
+        awaitState(CoreState.KEY_REJECTED);
+        assertTrue(loginVerdict().refusalText().legacyText().contains("Connection to panel failed"), loginVerdict().refusalText().legacyText());
+        awaitWarning("The modl server at " + connections.baseUrl() + " rejected the API key, retrying in 0s. "
+                + "Check remote.api-key.");
+
+        startupJson = STARTUP_JSON;
+        keyOnDisk = "renewed_key";
+
+        awaitState(CoreState.RUNNING);
+        assertEquals("renewed_key", connections.requestHeaders().get("X-API-Key"));
+        assertFalse(logger.infos().contains("The modl server accepts this plugin again."), logger.infos().toString());
+    }
+
+    @Test
+    void aRefusalWhileTheResumeWaitsForTheMainThreadLeavesNoConnectorBehind() throws Exception {
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
+        lifecycle = remoteLifecycle(this::reachableSource);
+        lifecycle.enable(REQUEST, bootstrap);
+        awaitCoreStart(bootstrap);
+        BackendConnections connections = bootstrap.sessions.get(0).getConnections();
+        host.holdsMainThreadTasks = true;
+        connections.report(connections.mismatchWith("9.0.0"));
+        await(() -> host.heldTasks.size() == 1);
+        startupJson = INCOMPATIBLE_STARTUP_JSON;
+        int requestsBeforeTheSecondRefusal = startupRequests.get();
+
+        connections.report(connections.mismatchWith("9.0.0"));
+        await(() -> startupRequests.get() > requestsBeforeTheSecondRefusal);
+        TimeUnit.MILLISECONDS.sleep(TEST_MISMATCH_RETRY_MILLIS / 2);
+        host.heldTasks.remove().run();
+
+        assertEquals(CoreState.RUNNING, lifecycle.availability().state());
+        TimeUnit.MILLISECONDS.sleep(TEST_MISMATCH_RETRY_MILLIS);
+        int requestsAfterTheResume = startupRequests.get();
+        TimeUnit.MILLISECONDS.sleep(6 * TEST_MISMATCH_RETRY_MILLIS);
+        assertEquals(requestsAfterTheResume, startupRequests.get());
+    }
+
+    @Test
+    void anIncompatibleCoreThatIsShutDownAsksNoMore() throws Exception {
+        incompatibleCore(this::reachableSource);
+
+        lifecycle.shutdown();
+        TimeUnit.MILLISECONDS.sleep(2 * TEST_MISMATCH_RETRY_MILLIS);
+        int requestsAfterTheShutdown = startupRequests.get();
+        TimeUnit.MILLISECONDS.sleep(6 * TEST_MISMATCH_RETRY_MILLIS);
+
+        assertEquals(requestsAfterTheShutdown, startupRequests.get());
+    }
+
+    private RecordingBootstrap incompatibleCore(Supplier<BackendSource> source) throws Exception {
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
+        lifecycle = remoteLifecycle(source);
+        lifecycle.enable(REQUEST, bootstrap);
+        awaitCoreStart(bootstrap);
+        startupJson = INCOMPATIBLE_STARTUP_JSON;
+        int requestsWhileRunning = startupRequests.get();
+        BackendConnections connections = bootstrap.sessions.get(0).getConnections();
+        connections.report(connections.mismatchWith("9.0.0"));
+        await(() -> startupRequests.get() >= requestsWhileRunning + 2);
+        assertEquals(CoreState.INCOMPATIBLE, lifecycle.availability().state());
+        return bootstrap;
+    }
+
+    private long notRunningBlocks() {
+        return logger.severes().stream().filter(line -> line.startsWith("modl is not running: ")).count();
     }
 
     @Test
@@ -564,7 +675,7 @@ class PluginLifecycleTest {
         lifecycle.enable(REQUEST,
                 RecordingBootstrap.failingToConnect(new NoClassDefFoundError("net/kyori/adventure/text/Component")));
 
-        awaitSevere("modl is not running: modl failed to start (net/kyori/adventure/text/Component).");
+        awaitSevere("modl is not running: modl failed to start (NoClassDefFoundError: net/kyori/adventure/text/Component).");
         assertFalse(loginVerdict().isAdmitted());
     }
 
@@ -689,6 +800,16 @@ class PluginLifecycleTest {
         assertTrue(logger.warnings().contains(expected), logger.warnings().toString());
     }
 
+    private void awaitWarningStartingWith(String prefix) throws InterruptedException {
+        await(() -> logger.warnings().stream().anyMatch(line -> line.startsWith(prefix)));
+    }
+
+    private static void await(BooleanSupplier condition) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS);
+        while (!condition.getAsBoolean() && System.nanoTime() < deadline) TimeUnit.MILLISECONDS.sleep(5);
+        assertTrue(condition.getAsBoolean(), "condition not met in time");
+    }
+
     private void awaitSevere(String expected) throws InterruptedException {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS);
         while (!logger.severes().contains(expected) && System.nanoTime() < deadline) TimeUnit.MILLISECONDS.sleep(20);
@@ -766,13 +887,16 @@ class PluginLifecycleTest {
         private volatile Set<Integer> gamePorts = Collections.singleton(25565);
         private volatile Set<Integer> rconPorts = Collections.emptySet();
         private final AtomicInteger mainThreadTasks = new AtomicInteger();
+        private final Queue<Runnable> heldTasks = new ConcurrentLinkedQueue<>();
+        private volatile boolean holdsMainThreadTasks;
 
         @Override public PlatformType platformType() { return PlatformType.SPIGOT; }
         @Override public Path dataFolder() { return dataFolder; }
         @Override public RecordingPluginLogger logger() { return logger; }
         @Override public void runOnMainThread(Runnable task) {
             mainThreadTasks.incrementAndGet();
-            task.run();
+            if (holdsMainThreadTasks) heldTasks.add(task);
+            else task.run();
         }
         @Override public Optional<StartupFailure> unmetRequirement() { return unmetRequirement; }
         @Override public Set<Integer> gamePorts() { return gamePorts; }

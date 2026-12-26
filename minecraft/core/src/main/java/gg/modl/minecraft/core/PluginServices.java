@@ -12,6 +12,7 @@ import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.punishment.PunishmentActionMessageService;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
+import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.staff.PermissionUtil;
@@ -37,6 +38,7 @@ public final class PluginServices implements StaffAudience {
     private final ChatInputManager chatInputManager;
     private final PunishmentMessageService punishmentMessageService;
     private final PunishmentActionMessageService punishmentActionMessageService;
+    private final PunishmentTypeCacheManager punishmentTypeCacheManager;
     private final PanelUrl panelUrl;
     private final GuiConfigSource guiConfigs;
     private final ConfigurationReload configurationReload;
@@ -83,6 +85,10 @@ public final class PluginServices implements StaffAudience {
 
     public static PunishmentActionMessageService punishmentActions() {
         return get().punishmentActionMessageService;
+    }
+
+    public static PunishmentTypeCacheManager punishmentTypes() {
+        return get().punishmentTypeCacheManager;
     }
 
     public static GuiConfigSource guiConfigs() {

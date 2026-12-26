@@ -64,6 +64,25 @@ class SvcAudienceSamplerTest {
     }
 
     @Test
+    void everyListenerOfACrowdIsNamed() {
+        Set<UUID> crowd = new HashSet<>();
+        for (int index = 0; index < 100; index++) crowd.add(player(null));
+        player(speaker, null);
+
+        assertEquals(crowd, SvcAudienceSampler.listeners(api(), speaker, false, online()));
+    }
+
+    @Test
+    void everyMemberOfALargeGroupIsNamed() {
+        Group normal = group(Group.Type.NORMAL);
+        Set<UUID> members = new HashSet<>();
+        for (int index = 0; index < 100; index++) members.add(playerOutOfRange(normal));
+        player(speaker, normal);
+
+        assertEquals(members, SvcAudienceSampler.listeners(api(), speaker, false, online()));
+    }
+
+    @Test
     void whisperingUsesTheWhisperDistance() {
         player(speaker, null);
         SvcAudienceSampler.listeners(api(), speaker, true, online());

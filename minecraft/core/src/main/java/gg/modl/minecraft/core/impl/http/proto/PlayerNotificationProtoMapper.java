@@ -1,8 +1,6 @@
 package gg.modl.minecraft.core.impl.http.proto;
 
-import com.google.protobuf.Struct;
 import gg.modl.minecraft.api.http.response.PlayerNotificationType;
-import gg.modl.minecraft.api.http.response.PlayerNotifications;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.api.http.response.TicketNotice;
 import gg.modl.minecraft.api.http.response.WarningNotice;
@@ -15,76 +13,33 @@ import java.util.List;
 import java.util.Map;
 
 public final class PlayerNotificationProtoMapper {
-    private static final String ISSUER = "issuer", REASON = "reason", TICKET_ID = "ticketId", TICKET_URL = "ticketUrl";
+    private static final String ISSUER = "issuer", REASON = "reason", TICKET_ID = "ticketId", TICKET_URL = "ticketUrl",
+            REPLY_AUTHOR = "replyAuthor";
 
     private PlayerNotificationProtoMapper() {
     }
 
-    public static SyncResponse.PlayerNotification toPlayerNotification(SyncPlayerNotification proto) {
-        return toPlayerNotification(
-                proto.getId(),
-                proto.getMessage(),
-                proto.getType(),
-                proto.hasTargetPlayerUuid() ? proto.getTargetPlayerUuid() : null,
-                proto.hasData() ? ProtoConversions.structToMap(proto.getData()) : null,
-                proto.hasTimestamp() ? proto.getTimestamp() : null);
+    static List<SyncResponse.PlayerNotification> toPlayerNotifications(List<SyncPlayerNotification> protos) {
+        List<SyncResponse.PlayerNotification> notifications = new ArrayList<>(protos.size());
+        for (SyncPlayerNotification proto : protos) notifications.add(toPlayerNotification(proto));
+        return notifications;
     }
 
-    private static SyncResponse.PlayerNotification toPlayerNotification(String id, String message, @Nullable String wireType,
-                                                                       @Nullable String targetPlayerUuid,
-                                                                       @Nullable Map<String, Object> data,
-                                                                       @Nullable Long timestamp) {
-        Map<String, Object> fields = data != null ? data : Collections.<String, Object>emptyMap();
-        PlayerNotificationType type = PlayerNotificationType.fromWire(wireType);
+    public static SyncResponse.PlayerNotification toPlayerNotification(SyncPlayerNotification proto) {
+        Map<String, Object> fields = proto.hasData()
+                ? ProtoConversions.structToMap(proto.getData()) : Collections.<String, Object>emptyMap();
+        PlayerNotificationType type = PlayerNotificationType.fromWire(proto.getType());
         WarningNotice warning = type == PlayerNotificationType.PLAYER_WARNING ? warning(fields) : null;
         TicketNotice ticket = isTicket(type) ? ticket(fields) : null;
         if (type == PlayerNotificationType.PLAYER_WARNING && warning == null) type = PlayerNotificationType.NOTICE;
-        return new SyncResponse.PlayerNotification(id, message, type, targetPlayerUuid, warning, ticket, timestamp);
-    }
-
-    static PlayerNotifications read(List<SyncPlayerNotification> typed, List<Struct> legacy) {
-        List<SyncResponse.PlayerNotification> notifications = new ArrayList<>();
-        if (!typed.isEmpty() || legacy.isEmpty()) {
-            typed.forEach(notification -> notifications.add(toPlayerNotification(notification)));
-            return new PlayerNotifications(notifications, 0);
-        }
-        int unreadable = 0;
-        for (Struct struct : legacy) {
-            SyncResponse.PlayerNotification notification = fromLegacy(ProtoConversions.structToMap(struct));
-            if (notification == null) {
-                unreadable++;
-            } else {
-                notifications.add(notification);
-            }
-        }
-        return new PlayerNotifications(notifications, unreadable);
-    }
-
-    private static SyncResponse.@Nullable PlayerNotification fromLegacy(Map<String, Object> fields) {
-        Object id = fields.get("id");
-        Object message = fields.get("message");
-        Object type = fields.get("type");
-        if (!(id instanceof String) || !(message instanceof String) || !(type instanceof String)) {
-            return null;
-        }
-        Object target = fields.get("targetPlayerUuid");
-        Object sentAt = fields.get("timestamp");
-        return toPlayerNotification(
-            (String) id,
-            (String) message,
-            (String) type,
-            target instanceof String ? (String) target : null,
-            nestedMap(fields.get("data")),
-            sentAt instanceof Number ? ((Number) sentAt).longValue() : null);
-    }
-
-    private static @Nullable Map<String, Object> nestedMap(@Nullable Object value) {
-        if (!(value instanceof Map)) {
-            return null;
-        }
-        @SuppressWarnings("unchecked")
-        Map<String, Object> nested = (Map<String, Object>) value;
-        return nested;
+        return new SyncResponse.PlayerNotification(
+                proto.getId(),
+                proto.getMessage(),
+                type,
+                proto.hasTargetPlayerUuid() ? proto.getTargetPlayerUuid() : null,
+                warning,
+                ticket,
+                proto.hasTimestamp() ? proto.getTimestamp() : null);
     }
 
     private static boolean isTicket(PlayerNotificationType type) {
@@ -99,7 +54,10 @@ public final class PlayerNotificationProtoMapper {
 
     private static @Nullable TicketNotice ticket(Map<String, Object> fields) {
         String ticketId = text(fields, TICKET_ID);
-        return ticketId == null || ticketId.isEmpty() ? null : new TicketNotice(ticketId, text(fields, TICKET_URL));
+        if (ticketId == null || ticketId.isEmpty()) return null;
+        String replyAuthor = text(fields, REPLY_AUTHOR);
+        return new TicketNotice(ticketId, text(fields, TICKET_URL),
+                replyAuthor == null || replyAuthor.trim().isEmpty() ? null : replyAuthor);
     }
 
     private static @Nullable String text(Map<String, Object> fields, String key) {

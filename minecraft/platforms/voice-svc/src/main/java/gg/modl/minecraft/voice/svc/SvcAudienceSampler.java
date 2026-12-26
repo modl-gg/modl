@@ -4,7 +4,6 @@ import de.maxhenkel.voicechat.api.Group;
 import de.maxhenkel.voicechat.api.ServerPlayer;
 import de.maxhenkel.voicechat.api.VoicechatConnection;
 import de.maxhenkel.voicechat.api.VoicechatServerApi;
-import gg.modl.minecraft.core.voice.AudienceSampleClock;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
@@ -38,7 +37,6 @@ final class SvcAudienceSampler {
     private static void addGroupMembers(VoicechatServerApi api, UUID speaker, Group group, Collection<UUID> online,
                                         Set<UUID> listeners) {
         for (UUID candidate : online) {
-            if (listeners.size() >= AudienceSampleClock.MAX_LISTENERS) return;
             if (candidate.equals(speaker)) continue;
             VoicechatConnection connection = api.getConnectionOf(candidate);
             if (connection == null || !hears(connection)) continue;
@@ -54,7 +52,6 @@ final class SvcAudienceSampler {
         Collection<ServerPlayer> inRange = api.getPlayersInRange(speaker.getServerLevel(), speaker.getPosition(), distance,
                 candidate -> !candidate.getUuid().equals(speakerId));
         for (ServerPlayer candidate : inRange) {
-            if (listeners.size() >= AudienceSampleClock.MAX_LISTENERS) return;
             VoicechatConnection connection = api.getConnectionOf(candidate.getUuid());
             if (connection == null || !hears(connection)) continue;
             Group candidateGroup = connection.getGroup();

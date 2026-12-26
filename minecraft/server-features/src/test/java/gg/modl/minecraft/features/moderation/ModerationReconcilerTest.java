@@ -408,7 +408,7 @@ class ModerationReconcilerTest {
         }
 
         @Override
-        public void freeze(UUID target, UUID staff) {
+        public void freeze(UUID target) {
             operations.add("freeze " + target);
             frozen.add(target);
         }
@@ -491,9 +491,9 @@ class ModerationReconcilerTest {
         private final CountDownLatch firstFreeze = new CountDownLatch(1);
 
         @Override
-        public void freeze(UUID target, UUID staff) {
+        public void freeze(UUID target) {
             threads.add(Thread.currentThread().getName());
-            super.freeze(target, staff);
+            super.freeze(target);
             firstFreeze.countDown();
         }
     }

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.menus.inspect;
 
+import gg.modl.minecraft.api.http.ReportApi;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
@@ -56,31 +57,37 @@ public class ReportsMenu extends BaseInspectListMenu<ReportsMenu.Report> {
     }
 
     private final List<Report> reports = new ArrayList<>();
-    private String currentFilter = ReportRenderUtil.ALL_REPORT_TYPES, currentStatusFilter = "open";
+    private final String currentFilter, currentStatusFilter;
 
     @Getter private final CompletableFuture<Void> dataFuture;
 
     public ReportsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                        InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(ReportRenderUtil.playerTitle("menus.titles.reports", target.account()), platform, httpClient, viewerUuid, viewerName, target, backAction, InspectTab.REPORTS);
+        this(platform, httpClient, viewerUuid, viewerName, target, backAction, ReportRenderUtil.ALL_REPORT_TYPES,
+                ReportRenderUtil.OPEN_STATUS);
+    }
 
+    private ReportsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
+                        InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction,
+                        String typeFilter, String statusFilter) {
+        super(ReportRenderUtil.playerTitle("menus.titles.reports", target.account()), platform, httpClient, viewerUuid, viewerName, target, backAction, InspectTab.REPORTS);
+        this.currentFilter = typeFilter;
+        this.currentStatusFilter = statusFilter;
         this.dataFuture = fetchReports();
     }
 
     private CompletableFuture<Void> fetchReports() {
-        return httpClient.getPlayerReports(targetAccount.getMinecraftUuid(), "all").thenAccept(response -> {
-            if (response.isSuccess() && response.getReports() != null) {
-                reports.clear();
-                for (ReportsResponse.Report report : response.getReports()) {
-                    reports.add(new Report(
-                            report.getId(),
-                            ReportRenderUtil.normalizeReportType(report),
-                            report.getReporterName(),
-                            ReportRenderUtil.getReportContent(report),
-                            report.getStatus(),
-                            report.getCreatedAt()
-                    ));
-                }
+        return httpClient.getPlayerReports(targetAccount.getMinecraftUuid(), currentStatusFilter,
+                ReportRenderUtil.typeParameter(currentFilter), ReportApi.MAX_REPORTS).thenAccept(response -> {
+            for (ReportsResponse.Report report : ReportRenderUtil.loadedReports(response)) {
+                reports.add(new Report(
+                        report.getId(),
+                        ReportRenderUtil.normalizeReportType(report),
+                        report.getReporterName(),
+                        ReportRenderUtil.getReportContent(report),
+                        report.getStatus(),
+                        report.getCreatedAt()
+                ));
             }
         });
     }
@@ -88,16 +95,6 @@ public class ReportsMenu extends BaseInspectListMenu<ReportsMenu.Report> {
     @Override
     public @Nullable DisplayedMenu display(CirrusPlayerWrapper player) {
         return new StaffViewer(platform, viewerUuid).authorize(StaffRequirements.VIEW_PLAYER_REPORTS) ? super.display(player) : null;
-    }
-
-    public ReportsMenu withFilter(String filter) {
-        this.currentFilter = filter;
-        return this;
-    }
-
-    public ReportsMenu withStatusFilter(String statusFilter) {
-        this.currentStatusFilter = statusFilter;
-        return this;
     }
 
     @Override
@@ -140,8 +137,8 @@ public class ReportsMenu extends BaseInspectListMenu<ReportsMenu.Report> {
         vars.put("reported", targetName);
         vars.put("status", TicketStatusLabel.of(locale, report.getStatus()));
 
-        List<ChatText> lore = ReportRenderUtil.buildLore(locale, "menus.report_item.lore", vars,
-                ReportRenderUtil.processContent(report.getContent()));
+        List<ChatText> lore = ReportRenderUtil.reportLore(locale, "menus.report_item.lore", vars, report.getContent(),
+                report.getStatus());
         ChatText title = locale.text("menus.report_item.title", vars);
         CirrusItemType itemType = ReportRenderUtil.getReportItemType(report.getType());
 
@@ -154,16 +151,14 @@ public class ReportsMenu extends BaseInspectListMenu<ReportsMenu.Report> {
 
     @Override
     protected void handleItemClick(Click click, Report report) {
-        if (click.clickType().equals(CirrusClickType.RIGHT_CLICK))
+        if (click.clickType().equals(CirrusClickType.RIGHT_CLICK) && !ReportRenderUtil.isClosed(report.getStatus()))
             dismissReport(click, report);
     }
 
     private void dismissReport(Click click, Report report) {
-        ReportDismissal.dismiss(platform, httpClient, viewerUuid, viewerName, report.getId(), () -> {
-            ReportsMenu refreshed = new ReportsMenu(platform, httpClient, viewerUuid, viewerName, target, backAction)
-                    .withFilter(currentFilter).withStatusFilter(currentStatusFilter);
-            MenuAsync.displayWhenLoaded(platform, refreshed.getDataFuture(), click.player(), refreshed::display);
-        });
+        int page = currentPageIndex().get();
+        ReportDismissal.dismiss(platform, httpClient, viewerUuid, viewerName, report.getId(),
+                () -> open(onPage(rebuilt(currentFilter, currentStatusFilter), page), click.player()));
     }
 
     @Override
@@ -174,19 +169,18 @@ public class ReportsMenu extends BaseInspectListMenu<ReportsMenu.Report> {
     }
 
     private void handleFilter(Click click) {
-        if (click.clickType().equals(CirrusClickType.RIGHT_CLICK)) {
-            String newStatus = "open".equalsIgnoreCase(currentStatusFilter) ? "closed" : "open";
-            ReportsMenu refreshed = new ReportsMenu(platform, httpClient, viewerUuid, viewerName, target, backAction)
-                    .withFilter(currentFilter)
-                    .withStatusFilter(newStatus);
-            MenuAsync.displayWhenLoaded(platform, refreshed.getDataFuture(), click.player(), refreshed::display);
-        } else {
-            String newFilter = ReportRenderUtil.REPORT_TYPE_FILTERS.next(currentFilter);
+        boolean toggleStatus = click.clickType().equals(CirrusClickType.RIGHT_CLICK);
+        open(toggleStatus
+                ? rebuilt(currentFilter, ReportRenderUtil.oppositeStatus(currentStatusFilter))
+                : rebuilt(ReportRenderUtil.REPORT_TYPE_FILTERS.next(currentFilter), currentStatusFilter), click.player());
+    }
 
-            ReportsMenu refreshed = new ReportsMenu(platform, httpClient, viewerUuid, viewerName, target, backAction)
-                    .withFilter(newFilter)
-                    .withStatusFilter(currentStatusFilter);
-            MenuAsync.displayWhenLoaded(platform, refreshed.getDataFuture(), click.player(), refreshed::display);
-        }
+    private ReportsMenu rebuilt(String typeFilter, String statusFilter) {
+        return new ReportsMenu(platform, httpClient, viewerUuid, viewerName, target, backAction, typeFilter,
+                statusFilter);
+    }
+
+    private void open(ReportsMenu menu, CirrusPlayerWrapper player) {
+        MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), player, menu::display);
     }
 }

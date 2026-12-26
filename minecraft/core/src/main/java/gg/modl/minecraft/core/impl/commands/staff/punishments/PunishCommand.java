@@ -10,7 +10,6 @@ import revxrsal.commands.command.CommandActor;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.Punishment;
-import gg.modl.minecraft.api.PunishmentTypeClassifier;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
 import gg.modl.minecraft.api.http.response.PunishmentCreateResponse;
@@ -26,6 +25,7 @@ import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.punishment.PunishmentFlagParser;
 import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.punishment.PunishmentIssuer;
+import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
@@ -52,7 +52,7 @@ import java.util.Optional;
 public class PunishCommand {
     private static final Set<String> VALID_SEVERITIES = setOf("low", "regular", "severe");
     private static final String DEFAULT_SEVERITY = "regular";
-    private static final int MANUAL_PUNISHMENT_MAX_ORDINAL = PunishmentTypeClassifier.ORDINAL_BLACKLIST, MAX_TYPE_WORD_LENGTH = 4;
+    private static final int MAX_TYPE_WORD_LENGTH = 4;
 
     private final HttpClientHolder httpClientHolder;
     private final Platform platform;
@@ -60,9 +60,7 @@ public class PunishCommand {
     private final LocaleManager localeManager;
     private final PlayerTargets targets;
     private final StaffActionGate staffActionGate;
-
-    private volatile List<PunishmentTypesResponse.PunishmentTypeData> cachedPunishmentTypes = new ArrayList<>();
-    private volatile boolean cacheInitialized = false;
+    private final PunishmentTypeCacheManager punishmentTypes;
 
     @Description("Issue a punishment to a player. With no type specified and as a player, opens the punishment GUI.")
     @StaffOnly
@@ -84,15 +82,15 @@ public class PunishCommand {
             return;
         }
 
-        if (!cacheInitialized || cachedPunishmentTypes.isEmpty()) {
+        List<PunishmentTypesResponse.PunishmentTypeData> configurableTypes = punishmentTypes.configurableTypes();
+        if (configurableTypes.isEmpty()) {
             ChatTextActor.reply(actor, localeManager.getPunishmentMessage("general.punishment_types_not_loaded", mapOf()));
             return;
         }
 
-        List<PunishmentTypesResponse.PunishmentTypeData> punishmentTypes = cachedPunishmentTypes;
-        ParsedCommand parsed = parsePunishmentTypeAndArgs(args, punishmentTypes);
+        ParsedCommand parsed = parsePunishmentTypeAndArgs(args, configurableTypes);
         if (parsed == null) {
-            String availableTypes = punishmentTypes.stream()
+            String availableTypes = configurableTypes.stream()
                     .map(PunishmentTypesResponse.PunishmentTypeData::getName)
                     .collect(Collectors.joining(", "));
             ChatTextActor.reply(actor, localeManager.getPunishmentMessage("general.invalid_punishment_type",
@@ -136,7 +134,7 @@ public class PunishCommand {
             severity,
             null,
             punishmentType.getOrdinal(),
-            punishmentArgs.getDuration() > 0 ? punishmentArgs.getDuration() : null,
+            null,
             data,
             new ArrayList<>(),
             new ArrayList<>()
@@ -162,31 +160,11 @@ public class PunishCommand {
         });
     }
 
-    public List<String> getPunishmentTypeNames() {
-        return cachedPunishmentTypes.stream()
-                .map(PunishmentTypesResponse.PunishmentTypeData::getName)
-                .collect(Collectors.toList());
-    }
-
-    public void updatePunishmentTypesCache(List<PunishmentTypesResponse.PunishmentTypeData> allTypes) {
-        cachedPunishmentTypes = allTypes.stream()
-                .filter(pt -> pt.getOrdinal() > MANUAL_PUNISHMENT_MAX_ORDINAL)
-                .collect(Collectors.toList());
-        cacheInitialized = true;
-    }
-
     private Map<String, Object> buildPunishmentData(PunishmentFlagParser.Flags args, PunishmentTypesResponse.PunishmentTypeData punishmentType) {
         Map<String, Object> data = new HashMap<>();
-        data.put("duration", 0L);
-        data.put("linkedBanId", null);
-        data.put("linkedBanExpiry", null);
-        data.put("chatLog", null);
         data.put("altBlocking", Boolean.TRUE.equals(punishmentType.getCanBeAltBlocking()) && args.isAltBlocking());
         data.put(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY, Boolean.TRUE.equals(punishmentType.getCanBeStatWiping()) && args.isStatWipe());
         data.put("silent", args.isSilent());
-
-        if (args.getDuration() > 0) data.put("duration", args.getDuration());
-
         return data;
     }
 

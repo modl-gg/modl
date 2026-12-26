@@ -3,7 +3,7 @@ package gg.modl.minecraft.core.impl.commands.staff;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.Collections;
 
@@ -21,7 +21,7 @@ class WatchPlayerCommandTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"de_DE", "en_US", "es_ES", "fr_FR", "hi_IN", "it_IT", "ja_JP", "nl_NL", "pt_BR", "ru_RU", "zh_CN"})
+    @MethodSource("gg.modl.minecraft.core.support.BundledLocales#names")
     void everyLocaleNamesTheLengthOfAWatchWithoutAPluralForm(String locale) {
         LocaleManager messages = new LocaleManager(locale);
 

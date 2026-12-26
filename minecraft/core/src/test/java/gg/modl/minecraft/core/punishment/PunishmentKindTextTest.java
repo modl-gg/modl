@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.punishment;
 
+import gg.modl.minecraft.api.EnforcementCategory;
+import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +16,13 @@ class PunishmentKindTextTest {
         assertEquals(german.unknownWord().plainText(), PunishmentKindText.ofWord(german, "unknown").plainText());
         assertEquals(german.unknownWord().plainText(), PunishmentKindText.ofWord(german, " ").plainText());
         assertEquals(german.unknownWord().plainText(), PunishmentKindText.ofWord(german, null).plainText());
+    }
+
+    @Test
+    void aStoredBanIsStillCalledABanAfterItsTypeBecameAMute() {
+        Punishment stored = Punishment.builder().typeOrdinal(1).category(EnforcementCategory.BAN).build();
+
+        assertEquals(german.text("menus.punishment_kind.ban").plainText(), PunishmentKindText.kindOf(german, stored).plainText());
     }
 
     @Test

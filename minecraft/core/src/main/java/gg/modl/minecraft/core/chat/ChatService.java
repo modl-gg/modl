@@ -79,6 +79,7 @@ public final class ChatService {
         UUID senderUuid = sender.getUuid();
         String senderName = sender.getName();
         if (chatInput.handleChat(senderUuid, message)) return Result.CANCELLED;
+        if (heldUntilLoaded(senderUuid, sendMessage)) return Result.CANCELLED;
 
         if (staffChatService.isInStaffChat(senderUuid)) {
             postFromStaffChatMode(senderUuid, senderName, message, sendMessage);
@@ -95,6 +96,8 @@ public final class ChatService {
     }
 
     public void sendLocalChat(UUID senderUuid, String senderName, String message, Consumer<ChatText> sendMessage) {
+        if (heldUntilLoaded(senderUuid, sendMessage)) return;
+
         boolean isStaff = PermissionUtil.isStaff(senderUuid, cache);
         if (gatePublicChat(senderUuid, senderName, message, isStaff, sendMessage) == Result.CANCELLED) return;
 
@@ -108,8 +111,22 @@ public final class ChatService {
         record(senderUuid, senderName, message, serverName, liveRules.takeHeld(senderUuid));
     }
 
+    private boolean heldUntilLoaded(UUID senderUuid, Consumer<ChatText> sendMessage) {
+        CachedProfile profile = cache.getPlayerProfile(senderUuid);
+        if (profile != null && profile.mutes().isKnown()) return false;
+        sendMessage.accept(localeManager.text("api_errors.connection_failed"));
+        return true;
+    }
+
     private Result gatePublicChat(UUID senderUuid, String senderName, String message, boolean isStaff,
                                   Consumer<ChatText> sendMessage) {
+        if (moderation.isFrozen(senderUuid)) {
+            ChatText frozenChat = localeManager.text("freeze.frozen_chat", mapOf("player", senderName, "message", message));
+            platform.staffBroadcast(frozenChat);
+            sendMessage.accept(frozenChat);
+            return Result.CANCELLED;
+        }
+
         if (!chatManagementService.canSendMessage(senderUuid, isStaff)) {
             if (!chatManagementService.isChatEnabled()) {
                 sendMessage.accept(localeManager.text("chat_management.chat_disabled"));
@@ -123,13 +140,6 @@ public final class ChatService {
         SimplePunishment mute = senderProfile != null ? senderProfile.mutes().chat() : null;
         if (mute != null) {
             sendMessage.accept(punishmentMessageService.getMuteMessage(mute));
-            return Result.CANCELLED;
-        }
-
-        if (moderation.isFrozen(senderUuid)) {
-            ChatText frozenChat = localeManager.text("freeze.frozen_chat", mapOf("player", senderName, "message", message));
-            platform.staffBroadcast(frozenChat);
-            sendMessage.accept(frozenChat);
             return Result.CANCELLED;
         }
 

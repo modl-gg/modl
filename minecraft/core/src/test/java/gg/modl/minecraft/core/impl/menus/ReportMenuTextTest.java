@@ -4,19 +4,17 @@ import gg.modl.minecraft.core.config.ReportGuiConfig;
 import gg.modl.minecraft.core.config.ReportGuiConfig.InfoConfig;
 import gg.modl.minecraft.core.config.ReportGuiConfig.ReportSlotConfig;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.support.BundledLocales;
 import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReportMenuTextTest {
-    private static final List<String> LOCALES = Arrays.asList("de_DE", "en_US", "es_ES", "fr_FR", "hi_IN", "it_IT",
-            "ja_JP", "nl_NL", "pt_BR", "ru_RU", "zh_CN");
     private static final String CLICK_HINT_KEY = "messages.report_click_hint";
 
     @Test
@@ -33,7 +31,7 @@ class ReportMenuTextTest {
 
     @Test
     void everyPackagedCategoryIsTranslatedInEveryBundledLocale() {
-        for (String localeName : LOCALES) {
+        for (String localeName : BundledLocales.names()) {
             LocaleManager locale = new LocaleManager(localeName);
             for (ReportSlotConfig slot : ReportGuiConfig.createDefault().getSlots().values()) {
                 if (!slot.isEnabled()) continue;

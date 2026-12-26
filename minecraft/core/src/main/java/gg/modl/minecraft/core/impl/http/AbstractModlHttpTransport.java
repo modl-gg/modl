@@ -26,7 +26,6 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 abstract class AbstractModlHttpTransport {
@@ -37,8 +36,8 @@ abstract class AbstractModlHttpTransport {
         SYNC_TIMEOUT = Duration.ofSeconds(20);
     private static final Duration MAX_LOGIN_BUSY_WAIT = Duration.ofSeconds(2);
     protected static final int STATUS_UNREACHABLE = -1;
-    private static final long EXECUTOR_SHUTDOWN_TIMEOUT_SECONDS = 5L;
-    private static final byte[] EMPTY_BODY = new byte[0];
+    private static final Duration SHUTDOWN_TIMEOUT = Duration.ofSeconds(5);
+    protected static final ResponseDecoder<byte[]> NO_RESULT = (requestId, body) -> body;
 
     protected final BackendConnections connections;
     protected final String basePath;
@@ -72,9 +71,19 @@ abstract class AbstractModlHttpTransport {
         }
     }
 
-    public void shutdown() {
-        loginLane.shutdown(EXECUTOR_SHUTDOWN_TIMEOUT_SECONDS);
-        backgroundLane.shutdown(EXECUTOR_SHUTDOWN_TIMEOUT_SECONDS);
+    public final void shutdown() {
+        stopAccepting();
+        awaitStopped(System.nanoTime() + SHUTDOWN_TIMEOUT.toNanos());
+    }
+
+    void stopAccepting() {
+        loginLane.stopAccepting();
+        backgroundLane.stopAccepting();
+    }
+
+    void awaitStopped(long deadlineNanos) {
+        loginLane.awaitStopped(deadlineNanos);
+        backgroundLane.awaitStopped(deadlineNanos);
     }
 
     protected final HttpRequest newRequest(String path, HttpMethod method, byte @Nullable [] body,
@@ -173,15 +182,19 @@ abstract class AbstractModlHttpTransport {
                     versionTag + " API request not sent (its caller's deadline passed while it was queued)");
             }
             HttpURLConnection connection = null;
+            boolean reusable = false;
             try {
                 connection = open(request, deadline);
                 int statusCode = connection.getResponseCode();
-                byte[] responseBody = readBody(requestId, connection, statusCode);
+                ResponseBody received = ResponseBody.read(connection, statusCode);
+                reusable = received.complete;
+                byte[] responseBody = received.bytes;
                 long durationMs = Duration.between(startTime, Instant.now()).toMillis();
 
                 if (debugMode) logResponse(requestId, statusCode, responseBody, durationMs, operation);
 
                 if (statusCode >= 200 && statusCode < 300) {
+                    if (!received.complete && decoder != NO_RESULT) throw brokenOff(request, received);
                     lane.breaker().recordSuccess();
                     return decoder.decode(requestId, responseBody);
                 }
@@ -205,7 +218,7 @@ abstract class AbstractModlHttpTransport {
             } catch (Exception e) {
                 throw new RuntimeException(versionTag + " HTTP request failed", e);
             } finally {
-                if (connection != null) connection.disconnect();
+                if (connection != null && !reusable) connection.disconnect();
             }
         }, lane.executor());
     }
@@ -222,6 +235,7 @@ abstract class AbstractModlHttpTransport {
 
         if (request.body != null) {
             connection.setDoOutput(true);
+            if (request.method == HttpMethod.POST) connection.setFixedLengthStreamingMode(request.body.length);
             try (OutputStream os = connection.getOutputStream()) {
                 os.write(request.body);
             }
@@ -234,27 +248,10 @@ abstract class AbstractModlHttpTransport {
         return request.timeout != null ? request.timeout : CONNECT_TIMEOUT;
     }
 
-    private byte[] readBody(String requestId, HttpURLConnection connection, int statusCode) {
-        try {
-            InputStream stream = statusCode >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            if (stream == null) return EMPTY_BODY;
-            try (InputStream in = stream) {
-                return readAllBytes(in);
-            }
-        } catch (IOException e) {
-            logger.log(Level.WARNING, String.format("[%s-REQ-%s] Failed to read response body", versionTag, requestId), e);
-            return EMPTY_BODY;
-        }
-    }
-
-    private static byte[] readAllBytes(InputStream in) throws IOException {
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        byte[] chunk = new byte[8192];
-        int read;
-        while ((read = in.read(chunk)) != -1) {
-            buffer.write(chunk, 0, read);
-        }
-        return buffer.toByteArray();
+    private PanelUnavailableException brokenOff(HttpRequest request, ResponseBody received) {
+        String cause = received.failure != null ? ": " + received.failure.getClass().getSimpleName() : "";
+        return new PanelUnavailableException(request.url, STATUS_UNREACHABLE,
+            versionTag + " API answer broke off after " + received.bytes.length + " bytes" + cause);
     }
 
     protected abstract void logRequest(String requestId, HttpRequest request);
@@ -303,6 +300,37 @@ abstract class AbstractModlHttpTransport {
 
         @Nullable String code() {
             return code;
+        }
+    }
+
+    private static final class ResponseBody {
+        private final byte[] bytes;
+        private final boolean complete;
+        private final @Nullable IOException failure;
+
+        private ResponseBody(byte[] bytes, long announcedLength, @Nullable IOException failure) {
+            this.bytes = bytes;
+            this.complete = failure == null && bytes.length >= announcedLength;
+            this.failure = failure;
+        }
+
+        static ResponseBody read(HttpURLConnection connection, int statusCode) {
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            IOException failure = null;
+            try (InputStream in = statusCode >= 400 ? connection.getErrorStream() : connection.getInputStream()) {
+                if (in != null) copy(in, buffer);
+            } catch (IOException brokenOff) {
+                failure = brokenOff;
+            }
+            return new ResponseBody(buffer.toByteArray(), connection.getContentLengthLong(), failure);
+        }
+
+        private static void copy(InputStream in, ByteArrayOutputStream buffer) throws IOException {
+            byte[] chunk = new byte[8192];
+            int read;
+            while ((read = in.read(chunk)) != -1) {
+                buffer.write(chunk, 0, read);
+            }
         }
     }
 

@@ -18,6 +18,8 @@ import java.util.Collections;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class Staff2faSyncProcessorTest {
     private static final String CONNECTION_IP = "203.0.113.5";
@@ -59,14 +61,14 @@ class Staff2faSyncProcessorTest {
     @Test
     void aTrustedSessionIsAcceptedOnlyForTheAddressTheBackendChecked() {
         StaffSyncProcessor processor = new StaffSyncProcessor(platform, cache, new RecordingPluginLogger(), locale,
-                twoFactor, false);
+                twoFactor);
         SyncResponse.ActiveStaffMember member = new SyncResponse.ActiveStaffMember(staff.toString(), "Mod", "Mod",
                 "Moderator", "staff-1", Collections.<String>emptyList(), true, null);
 
-        processor.processActiveStaffMember(member, Collections.singletonMap(staff, "198.51.100.9"));
+        processor.processActiveStaff(Collections.singletonList(member), Collections.singletonMap(staff, "198.51.100.9"));
         assertEquals(AuthState.PENDING, profile.getAuthState());
 
-        processor.processActiveStaffMember(member, Collections.singletonMap(staff, CONNECTION_IP));
+        processor.processActiveStaff(Collections.singletonList(member), Collections.singletonMap(staff, CONNECTION_IP));
         assertEquals(AuthState.AUTHENTICATED, profile.getAuthState());
     }
 
@@ -109,10 +111,26 @@ class Staff2faSyncProcessorTest {
         assertEquals(0, platform.sentMessages().size());
     }
 
+    @Test
+    void anActiveStaffEntryOrItsAbsenceChangesNoPermission() {
+        cache.cacheStaffPermissions(staff, "Mod", "staff-1", "Moderator", null, Collections.singletonList("ticket.view.all"));
+        StaffSyncProcessor processor = new StaffSyncProcessor(platform, cache, new RecordingPluginLogger(), locale, twoFactor);
+
+        processor.processActiveStaff(Collections.singletonList(new SyncResponse.ActiveStaffMember(staff.toString(), "Mod",
+                "Renamed", "Admin", "staff-1", Collections.singletonList("punishment.modify"), false, null)),
+                Collections.singletonMap(staff, CONNECTION_IP));
+        processor.processActiveStaff(Collections.<SyncResponse.ActiveStaffMember>emptyList(),
+                Collections.<UUID, String>emptyMap());
+
+        assertTrue(cache.hasPermission(staff, "ticket.view.all"));
+        assertFalse(cache.hasPermission(staff, "punishment.modify"));
+        assertEquals("Mod", cache.getStaffDisplayName(staff));
+    }
+
     private void trustedSessionSync(boolean sessionValid) {
-        new StaffSyncProcessor(platform, cache, new RecordingPluginLogger(), locale, twoFactor, false)
-                .processActiveStaffMember(new SyncResponse.ActiveStaffMember(staff.toString(), "Mod", "Mod",
-                        "Moderator", "staff-1", Collections.<String>emptyList(), sessionValid, null),
+        new StaffSyncProcessor(platform, cache, new RecordingPluginLogger(), locale, twoFactor)
+                .processActiveStaff(Collections.singletonList(new SyncResponse.ActiveStaffMember(staff.toString(), "Mod", "Mod",
+                        "Moderator", "staff-1", Collections.<String>emptyList(), sessionValid, null)),
                         Collections.singletonMap(staff, CONNECTION_IP));
     }
 

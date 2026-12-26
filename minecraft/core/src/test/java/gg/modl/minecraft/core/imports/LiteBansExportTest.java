@@ -250,9 +250,14 @@ class LiteBansExportTest {
 
         JsonObject player = exportOnePlayer();
 
-        assertEquals(1, player.getAsJsonArray("usernames").size());
+        JsonArray usernames = player.getAsJsonArray("usernames");
+        assertEquals(2, usernames.size());
+        assertEquals("Joueur", usernames.get(1).getAsJsonObject().get("username").getAsString());
+        assertEquals(Instant.ofEpochMilli(NOW - HOUR).toString(), usernames.get(1).getAsJsonObject().get("date").getAsString());
         JsonObject address = player.getAsJsonArray("ipList").get(0).getAsJsonObject();
         assertEquals(Instant.ofEpochMilli(NOW - 2 * HOUR).toString(), address.get("firstLogin").getAsString());
+        assertEquals(Instant.ofEpochMilli(NOW - HOUR).toString(), address.get("lastLogin").getAsString());
+        assertEquals(2, address.get("loginCount").getAsInt());
         assertEquals(2, address.getAsJsonArray("logins").size());
     }
 

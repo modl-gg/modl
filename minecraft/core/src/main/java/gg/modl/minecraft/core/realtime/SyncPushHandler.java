@@ -59,11 +59,6 @@ public final class SyncPushHandler implements RealtimeInbound, ConnectionListene
     }
 
     @Override
-    public void onResyncAdvised() {
-        syncService.runBaselineFetch("realtime resync advice");
-    }
-
-    @Override
     public void onReplaced() {
     }
 

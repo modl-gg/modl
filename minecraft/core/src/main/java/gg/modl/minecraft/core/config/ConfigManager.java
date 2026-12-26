@@ -5,25 +5,21 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.YamlValues;
 import gg.modl.minecraft.core.config.yaml.ConfigUpdater;
 import gg.modl.minecraft.core.config.yaml.CoreManagedConfigs;
+import gg.modl.minecraft.core.config.yaml.LegacyGuiSectionMigration;
 import gg.modl.minecraft.core.config.yaml.ManagedConfig;
-import gg.modl.minecraft.core.config.yaml.YamlDocument;
-import gg.modl.minecraft.core.util.DurableFiles;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public class ConfigManager implements GuiConfigSource {
@@ -170,8 +166,7 @@ public class ConfigManager implements GuiConfigSource {
     public ConfigManager(Path dataFolder, PluginLogger logger) {
         this.dataFolder = dataFolder;
         this.logger = logger;
-        migrateGuiConfigsFromConfigYml();
-        createDefaultGuiConfigFiles();
+        createDefaultGuiConfigFiles(new LegacyGuiSectionMigration(dataFolder, logger).filesLeftInConfigYml());
         UnreadableFiles unreadable = new UnreadableFiles();
         this.loaded = load(unreadable);
         for (UnreadableConfigFile file : unreadable.files) logger.warning(ConfigFileNotices.usingDefaults(file));
@@ -302,136 +297,12 @@ public class ConfigManager implements GuiConfigSource {
         return false;
     }
 
-    private void createDefaultGuiConfigFiles() {
+    private void createDefaultGuiConfigFiles(Set<String> leftInConfigYml) {
         for (ManagedConfig config : CoreManagedConfigs.guiConfigs()) {
+            if (leftInConfigYml.contains(config.getFileName())) continue;
             if (ConfigUpdater.update(config, dataFolder, logger).isCreated()) {
                 logger.debug("Created default config file: " + config.getFileName());
             }
         }
     }
-
-    private void migrateGuiConfigsFromConfigYml() {
-        Path configFile = dataFolder.resolve("config.yml");
-        if (!Files.exists(configFile)) return;
-
-        try {
-            YamlDocument document = YamlDocument.parse(new String(Files.readAllBytes(configFile), StandardCharsets.UTF_8));
-            List<String> lines = document.getLines();
-            String lineEnding = document.getLineEnding();
-
-            migrateGuiSection(lines, lineEnding, "punish_gui.yml", "punish_gui",
-                    "Migrated punish GUI config from config.yml to punish_gui.yml");
-            migrateGuiSection(lines, lineEnding, "report_gui.yml", "report_gui",
-                    "Migrated report_gui from config.yml to report_gui.yml");
-            List<String> sectionsToRemove = listOf("punish_gui", "report_gui", "staff_members_menu");
-            if (!hasTopLevelSection(lines, sectionsToRemove)) return;
-            List<String> cleaned = removeTopLevelSections(lines, sectionsToRemove);
-            ConfigUpdater.backUpOnce(configFile);
-            DurableFiles.replace(configFile, (String.join(lineEnding, cleaned) + lineEnding).getBytes(StandardCharsets.UTF_8));
-            logger.info("Removed migrated GUI sections from config.yml");
-        } catch (Exception e) { logger.warning("Failed to migrate GUI configs from config.yml: " + e.getMessage()); }
-    }
-
-    private void migrateGuiSection(List<String> lines, String lineEnding, String fileName, String sectionName,
-                                   String successMessage) throws IOException {
-        Path targetFile = dataFolder.resolve(fileName);
-        if (Files.exists(targetFile)) return;
-
-        String content = extractAndUnindentSection(lines, sectionName);
-        if (content == null) return;
-
-        String text = content.replaceAll("\\s+$", "").replace("\n", lineEnding) + lineEnding;
-        DurableFiles.replace(targetFile, text.getBytes(StandardCharsets.UTF_8));
-        logger.info(successMessage);
-    }
-
-    private static boolean hasTopLevelSection(List<String> lines, List<String> sectionKeys) {
-        for (String line : lines) {
-            for (String key : sectionKeys) {
-                if (isTopLevelKey(line, key)) return true;
-            }
-        }
-        return false;
-    }
-
-    static @Nullable String extractAndUnindentSection(List<String> lines, String key) {
-        int start = -1;
-        for (int i = 0; i < lines.size(); i++)
-            if (isTopLevelKey(lines.get(i), key)) {
-                start = i + 1;
-                break;
-            }
-
-        if (start == -1) return null;
-
-        List<String> content = new ArrayList<>();
-        for (int i = start; i < lines.size(); i++) {
-            String line = lines.get(i);
-            if (!line.trim().isEmpty() && !Character.isWhitespace(line.charAt(0))) break;
-            content.add(line);
-        }
-
-        while (!content.isEmpty() && content.get(content.size() - 1).trim().isEmpty()) {
-            content.remove(content.size() - 1);
-        }
-
-        if (content.isEmpty()) return null;
-
-        int minIndent = Integer.MAX_VALUE;
-        for (String line : content) {
-            if (line.trim().isEmpty()) continue;
-            int indent = 0;
-            while (indent < line.length() && line.charAt(indent) == ' ') indent++;
-            minIndent = Math.min(minIndent, indent);
-        }
-        if (minIndent == Integer.MAX_VALUE) minIndent = 0;
-
-        StringBuilder sb = new StringBuilder();
-        for (String line : content) {
-            if (line.trim().isEmpty()) sb.append("\n");
-            else sb.append(line.substring(Math.min(minIndent, line.length()))).append("\n");
-        }
-        return sb.toString().replaceAll("\\s+$", "");
-    }
-
-    static List<String> removeTopLevelSections(List<String> lines, List<String> sectionKeys) {
-        List<String> result = new ArrayList<>();
-        int i = 0;
-        while (i < lines.size()) {
-            boolean matched = false;
-            for (String key : sectionKeys)
-                if (isTopLevelKey(lines.get(i), key)) {
-                    matched = true;
-                    break;
-                }
-
-            if (matched) {
-                i++;
-                while (i < lines.size()) {
-                    String line = lines.get(i);
-                    if (!line.trim().isEmpty() && !Character.isWhitespace(line.charAt(0))) break;
-
-                    i++;
-                }
-
-                while (!result.isEmpty() && result.get(result.size() - 1).trim().isEmpty()) {
-                    result.remove(result.size() - 1);
-                }
-
-            } else {
-                result.add(lines.get(i));
-                i++;
-            }
-        }
-
-        while (!result.isEmpty() && result.get(result.size() - 1).trim().isEmpty())
-            result.remove(result.size() - 1);
-
-        return result;
-    }
-
-    private static boolean isTopLevelKey(String line, String key) {
-        return line.startsWith(key + ":");
-    }
-
 }

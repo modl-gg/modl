@@ -11,6 +11,7 @@ import gg.modl.minecraft.modded.adapter.ServerEvents;
 import gg.modl.minecraft.modded.adapter.compat.VerdictPayload;
 import gg.modl.minecraft.neoforge.NeoForgeModIds;
 import gg.modl.minecraft.neoforge.adapter.features.NeoForgeWorldGuards;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
@@ -108,7 +109,8 @@ final class NeoForgeModdedLoader implements ModdedLoader {
         bus.addListener(ServerStoppingEvent.class, stopping -> events.serverStopping());
         bus.addListener(ServerTickEvent.Post.class, ticked -> events.serverTick());
         bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, joined -> ServerPlayers.ifServerPlayer(joined.getEntity(), events::playerJoined));
-        bus.addListener(RegisterCommandsEvent.class, registering -> events.commandsRegistered(registering.getDispatcher()));
+        bus.addListener(EventPriority.LOWEST, RegisterCommandsEvent.class,
+                registering -> events.commandsRegistered(registering.getDispatcher()));
         modBus.addListener(RegisterPayloadHandlersEvent.class, registering -> registering.registrar(PAYLOAD_VERSION).optional()
                 .playToServer(VerdictPayload.TYPE, VerdictPayload.CODEC, (verdict, context) -> { }));
         NeoForgeWorldGuards.register(bus);

@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.impl.commands.staff;
 
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
+import gg.modl.minecraft.api.http.response.LinkedAccountsResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
@@ -16,6 +17,7 @@ import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Pagination;
 import lombok.RequiredArgsConstructor;
+import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Description;
@@ -25,6 +27,7 @@ import revxrsal.commands.command.CommandActor;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor
@@ -61,31 +64,42 @@ public class AltsCommand {
     }
 
     private void printAlts(CommandActor actor, String playerQuery, int page) {
-
         PlayerLookupRequest request = PlayerLookupRequest.builder().query(playerQuery).build();
 
-        httpClientHolder.getClient().lookupPlayer(request).thenAccept(response -> {
-            if (response.isSuccess() && response.getData() != null) {
-                String playerName = response.getData().getCurrentUsername();
-                UUID targetUuid = UUID.fromString(response.getData().getMinecraftUuid());
+        httpClientHolder.getClient().lookupPlayer(request).thenCompose(response -> {
+            if (!response.isSuccess() || response.getData() == null) {
+                ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
+                return CompletableFuture.completedFuture(null);
+            }
+            String playerName = response.getData().getCurrentUsername();
+            return loadPage(UUID.fromString(response.getData().getMinecraftUuid()), page)
+                    .thenAccept(loaded -> displayAlts(actor, playerName, loaded));
+        }).exceptionally(throwable -> CommandUtil.handleException(actor, throwable, localeManager));
+    }
 
-                httpClientHolder.getClient().getLinkedAccounts(targetUuid).thenAccept(linkedResponse -> displayAlts(actor, playerName, linkedResponse.getLinkedAccounts(), linkedResponse.isTruncated(), page)).exceptionally(throwable -> {
-                    CommandUtil.handleException(actor, throwable, localeManager);
-                    return null;
-                });
-            } else ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
-        }).exceptionally(throwable -> {
-            CommandUtil.handleException(actor, throwable, localeManager);
-            return null;
+    private CompletableFuture<LoadedPage> loadPage(UUID target, int page) {
+        return requestPage(target, page).thenCompose(loaded -> {
+            int total = loaded.getAnswer().getTotalCount();
+            boolean pastTheEnd = loaded.getAnswer().getLinkedAccounts().isEmpty() && total > 0;
+            if (!pastTheEnd) return CompletableFuture.completedFuture(loaded);
+            return requestPage(target, Pagination.paginate(total, ENTRIES_PER_PAGE, page).getTotalPages());
         });
     }
 
-    private void displayAlts(CommandActor actor, String playerName, List<Account> linkedAccounts, boolean truncated, int page) {
+    private CompletableFuture<LoadedPage> requestPage(UUID target, int page) {
+        return httpClientHolder.getClient().getLinkedAccounts(target, page, ENTRIES_PER_PAGE)
+                .thenApply(answer -> new LoadedPage(answer, page));
+    }
+
+    private void displayAlts(CommandActor actor, String playerName, LoadedPage loaded) {
+        LinkedAccountsResponse answer = loaded.getAnswer();
+        List<Account> linkedAccounts = answer.getLinkedAccounts();
         ChatTextActor.reply(actor, localeManager.text("print.alts.header", mapOf("player", playerName)));
 
-        if (linkedAccounts == null || linkedAccounts.isEmpty()) ChatTextActor.reply(actor, localeManager.text("print.alts.empty"));
-        else PaginatedChatPrinter.printPageWithTotal(actor, localeManager, linkedAccounts, ENTRIES_PER_PAGE, page,
-                truncated ? "print.alts.total_truncated" : "print.alts.total", (index, ordinal) -> replyAltEntry(actor, linkedAccounts.get(index), ordinal));
+        if (linkedAccounts.isEmpty()) ChatTextActor.reply(actor, localeManager.text("print.alts.empty"));
+        else PaginatedChatPrinter.printServerPage(actor, localeManager, linkedAccounts, answer.getTotalCount(),
+                ENTRIES_PER_PAGE, loaded.getPage(), answer.isTruncated() ? "print.alts.total_truncated" : "print.alts.total",
+                (index, ordinal) -> replyAltEntry(actor, linkedAccounts.get(index), ordinal));
 
         ChatTextActor.reply(actor, localeManager.text("print.alts.footer"));
     }
@@ -114,5 +128,9 @@ public class AltsCommand {
         )));
     }
 
+    @Value
+    private static class LoadedPage {
+        LinkedAccountsResponse answer;
+        int page;
+    }
 }
-

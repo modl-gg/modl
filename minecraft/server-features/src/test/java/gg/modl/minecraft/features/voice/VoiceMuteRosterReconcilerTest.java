@@ -49,6 +49,19 @@ class VoiceMuteRosterReconcilerTest {
     }
 
     @Test
+    void aRoundSentAgainWithAnotherPageCountStartsOver() {
+        reconciler.roster(page("network", "e1", 2, 0, 2, entry(first, null)));
+
+        reconciler.roster(page("network", "e1", 2, 0, 3, entry(first, null)));
+        reconciler.roster(page("network", "e1", 2, 1, 3, entry(second, null)));
+        assertTrue(roster.snapshot().isEmpty());
+
+        reconciler.roster(page("network", "e1", 2, 2, 3));
+        assertTrue(roster.isMuted(first, 0));
+        assertTrue(roster.isMuted(second, 0));
+    }
+
+    @Test
     void afterAReconnectARoundOfTheSameEpochAppliesOnlyAboveTheLastRevision() {
         reconciler.roster(page("network", "e1", 7, 0, 1, entry(first, null)));
 

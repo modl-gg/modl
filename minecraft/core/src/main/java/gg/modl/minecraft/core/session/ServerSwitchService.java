@@ -3,9 +3,9 @@ package gg.modl.minecraft.core.session;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.StaffAudience;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.staff.PermissionUtil;
 
 import java.util.UUID;
 
@@ -16,12 +16,15 @@ public final class ServerSwitchService {
     private final Cache cache;
     private final LocaleManager localeManager;
     private final Platform platform;
+    private final StaffAudience verifiedStaff;
 
-    public ServerSwitchService(HttpClientHolder httpClientHolder, Cache cache, LocaleManager localeManager, Platform platform) {
+    public ServerSwitchService(HttpClientHolder httpClientHolder, Cache cache, LocaleManager localeManager, Platform platform,
+                               StaffAudience verifiedStaff) {
         this.httpClientHolder = httpClientHolder;
         this.cache = cache;
         this.localeManager = localeManager;
         this.platform = platform;
+        this.verifiedStaff = verifiedStaff;
     }
 
     public void handleServerSwitch(UUID uuid, String username, String serverName) {
@@ -32,7 +35,7 @@ public final class ServerSwitchService {
                     return null;
                 });
 
-        if (!PermissionUtil.isStaff(uuid, cache)) return;
+        if (!verifiedStaff.includes(uuid)) return;
 
         String panelName = cache.getStaffDisplayName(uuid);
         if (panelName == null) panelName = username;

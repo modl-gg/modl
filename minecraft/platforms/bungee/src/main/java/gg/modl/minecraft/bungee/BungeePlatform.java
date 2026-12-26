@@ -296,12 +296,6 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
-    public void dispatchConsoleCommand(String command) {
-        ProxyServer.getInstance().getPluginManager().dispatchCommand(
-                ProxyServer.getInstance().getConsole(), command);
-    }
-
-    @Override
     public @Nullable String getPlayerSkinTexture(UUID uuid) {
         ProxiedPlayer player = ProxyServer.getInstance().getPlayer(uuid);
         if (player == null) return null;

@@ -7,7 +7,6 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.impl.menus.staff.StaffMenu;
 import gg.modl.minecraft.core.util.CommandUtil;
-import gg.modl.minecraft.core.util.Permissions;
 import lombok.RequiredArgsConstructor;
 
 import java.util.UUID;
@@ -32,12 +31,11 @@ public final class StaffMenuActions {
             return;
         }
         UUID viewer = actor.uuid();
-        boolean isAdmin = context.getCache().hasPermission(viewer, Permissions.ADMIN);
         String viewerName = CommandUtil.resolveSenderName(viewer, context.getCache(), platform);
         commandExecutor.execute(() -> {
             CirrusPlayerWrapper player = platform.getPlayerWrapper(viewer);
             if (player == null) return;
-            new StaffMenu(platform, httpClientHolder.getClient(), viewer, viewerName, isAdmin, panelUrl, null)
+            new StaffMenu(platform, httpClientHolder.getClient(), viewer, viewerName, panelUrl, null)
                     .display(player);
         }, () -> context.reply(actor, "menus.common.action_failed"));
     }

@@ -9,38 +9,39 @@ import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ReplayCaptureOutcome;
 import gg.modl.proto.modl.v1.ReplayCaptureRequest;
 import gg.modl.proto.modl.v1.ReplayRequestAction;
-import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 public final class NetworkReplayService implements ReplayService {
     static final long CAPTURE_TIMEOUT_SECONDS = 600;
     static final long RECORDING_TIMEOUT_SECONDS = 30;
+    static final long OFFER_TIMEOUT_SECONDS = 3;
+    private static final gg.modl.proto.modl.v1.ReplayCaptureResult
+            NO_MEMBER = answer(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_NO_MEMBER),
+            MEMBER_DISCONNECTED = answer(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_MEMBER_DISCONNECTED),
+            TIMED_OUT = answer(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_TIMED_OUT);
 
     private final Platform platform;
     private final NetworkRoster roster;
     private final Predicate<RealtimeEnvelope> sender;
-    private final ScheduledExecutorService scheduler;
-    private final Map<String, PendingRequest> byRequestId = new ConcurrentHashMap<>();
+    private final BooleanSupplier replaysEnabled;
+    private final PendingRequests<gg.modl.proto.modl.v1.ReplayCaptureResult> requests;
     private final Map<UUID, CompletableFuture<ReplayCaptureResult>> capturesByTarget = new ConcurrentHashMap<>();
 
     NetworkReplayService(Platform platform, NetworkRoster roster, Predicate<RealtimeEnvelope> sender,
-                         ScheduledExecutorService scheduler) {
+                         BooleanSupplier replaysEnabled, ScheduledExecutorService scheduler) {
         this.platform = platform;
         this.roster = roster;
         this.sender = sender;
-        this.scheduler = scheduler;
+        this.replaysEnabled = replaysEnabled;
+        this.requests = new PendingRequests<>(scheduler);
     }
 
     @Override
@@ -48,10 +49,11 @@ public final class NetworkReplayService implements ReplayService {
         CompletableFuture<ReplayCaptureResult> created = new CompletableFuture<>();
         CompletableFuture<ReplayCaptureResult> existing = capturesByTarget.putIfAbsent(targetUuid, created);
         if (existing != null) return existing;
-        request(targetUuid, targetName, ReplayRequestAction.REPLAY_REQUEST_ACTION_CAPTURE, CAPTURE_TIMEOUT_SECONDS, answer -> {
-            capturesByTarget.remove(targetUuid, created);
-            created.complete(resultOf(answer));
-        });
+        request(targetUuid, targetName, ReplayRequestAction.REPLAY_REQUEST_ACTION_CAPTURE, CAPTURE_TIMEOUT_SECONDS)
+                .thenAccept(answer -> {
+                    capturesByTarget.remove(targetUuid, created);
+                    created.complete(resultOf(answer));
+                });
         return created;
     }
 
@@ -71,6 +73,13 @@ public final class NetworkReplayService implements ReplayService {
     }
 
     @Override
+    public CompletableFuture<Boolean> offersCapture(UUID playerUuid, String playerName) {
+        if (!replaysEnabled.getAsBoolean()) return CompletableFuture.completedFuture(false);
+        return request(playerUuid, playerName, ReplayRequestAction.REPLAY_REQUEST_ACTION_RECORDING_STATUS, OFFER_TIMEOUT_SECONDS)
+                .thenApply(answer -> answer.getOutcome() == ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_OK && answer.hasRecording());
+    }
+
+    @Override
     public ReplayCaptureStatus getReplayStatus(UUID playerUuid) {
         return roster.isEnforcedOn(platform.getPlayerServer(playerUuid))
                 ? ReplayCaptureStatus.OK
@@ -78,12 +87,11 @@ public final class NetworkReplayService implements ReplayService {
     }
 
     void onResult(gg.modl.proto.modl.v1.ReplayCaptureResult result) {
-        finish(result.getRequestId(), result);
+        requests.answer(result.getRequestId(), result);
     }
 
     void disconnected() {
-        List<String> pending = new ArrayList<>(byRequestId.keySet());
-        for (String requestId : pending) finish(requestId, answer(requestId, ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_MEMBER_DISCONNECTED));
+        requests.failAll(MEMBER_DISCONNECTED);
     }
 
     static ReplayCaptureResult resultOf(gg.modl.proto.modl.v1.ReplayCaptureResult result) {
@@ -103,74 +111,26 @@ public final class NetworkReplayService implements ReplayService {
     }
 
     private CompletableFuture<ReplayRecordingResult> recording(UUID targetUuid, String targetName, ReplayRequestAction action) {
-        CompletableFuture<ReplayRecordingResult> result = new CompletableFuture<>();
-        request(targetUuid, targetName, action, RECORDING_TIMEOUT_SECONDS,
-                answer -> result.complete(ReplayRecordingProtos.fromResult(answer)));
-        return result;
+        return request(targetUuid, targetName, action, RECORDING_TIMEOUT_SECONDS).thenApply(ReplayRecordingProtos::fromResult);
     }
 
-    private void request(UUID targetUuid, String targetName, ReplayRequestAction action, long timeoutSeconds,
-                         Consumer<gg.modl.proto.modl.v1.ReplayCaptureResult> onAnswer) {
+    private CompletableFuture<gg.modl.proto.modl.v1.ReplayCaptureResult> request(UUID targetUuid, String targetName,
+                                                                                ReplayRequestAction action,
+                                                                                long timeoutSeconds) {
         String server = platform.getPlayerServer(targetUuid);
-        PendingRequest created = new PendingRequest(UUID.randomUUID().toString(), onAnswer);
-        if (!roster.isEnforcedOn(server)) {
-            created.complete(answer(created.requestId, ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_NO_MEMBER));
-            return;
-        }
-        byRequestId.put(created.requestId, created);
-        try {
-            created.expireWith(scheduler.schedule(
-                    () -> finish(created.requestId, answer(created.requestId, ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_TIMED_OUT)),
-                    timeoutSeconds, TimeUnit.SECONDS));
-        } catch (RejectedExecutionException stopped) {
-            finish(created.requestId, answer(created.requestId, ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_NO_MEMBER));
-            return;
-        }
-        ReplayCaptureRequest request = ReplayCaptureRequest.newBuilder()
-                .setRequestId(created.requestId)
+        if (!roster.isEnforcedOn(server)) return CompletableFuture.completedFuture(NO_MEMBER);
+        String requestId = UUID.randomUUID().toString();
+        RealtimeEnvelope request = RealtimeEnvelope.newBuilder().setReplayCaptureRequest(ReplayCaptureRequest.newBuilder()
+                .setRequestId(requestId)
                 .setTargetUuid(targetUuid.toString())
                 .setTargetName(targetName)
                 .setExpectedServer(server)
-                .setAction(action)
-                .build();
-        if (!sender.test(RealtimeEnvelope.newBuilder().setReplayCaptureRequest(request).build())) {
-            finish(created.requestId, answer(created.requestId, ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_NO_MEMBER));
-        }
+                .setAction(action)).build();
+        return requests.submit(requestId, TimeUnit.SECONDS.toMillis(timeoutSeconds), TIMED_OUT, NO_MEMBER,
+                () -> sender.test(request));
     }
 
-    private void finish(String requestId, gg.modl.proto.modl.v1.ReplayCaptureResult result) {
-        PendingRequest pending = byRequestId.remove(requestId);
-        if (pending != null) pending.complete(result);
-    }
-
-    private static gg.modl.proto.modl.v1.ReplayCaptureResult answer(String requestId, ReplayCaptureOutcome outcome) {
-        return gg.modl.proto.modl.v1.ReplayCaptureResult.newBuilder().setRequestId(requestId).setOutcome(outcome).build();
-    }
-
-    private static final class PendingRequest {
-        private final String requestId;
-        private final Consumer<gg.modl.proto.modl.v1.ReplayCaptureResult> onAnswer;
-        private @Nullable ScheduledFuture<?> timeout;
-        private boolean answered;
-
-        private PendingRequest(String requestId, Consumer<gg.modl.proto.modl.v1.ReplayCaptureResult> onAnswer) {
-            this.requestId = requestId;
-            this.onAnswer = onAnswer;
-        }
-
-        private synchronized void expireWith(ScheduledFuture<?> scheduled) {
-            timeout = scheduled;
-            if (answered) scheduled.cancel(false);
-        }
-
-        private void complete(gg.modl.proto.modl.v1.ReplayCaptureResult answer) {
-            synchronized (this) {
-                if (answered) return;
-                answered = true;
-                ScheduledFuture<?> scheduled = timeout;
-                if (scheduled != null) scheduled.cancel(false);
-            }
-            onAnswer.accept(answer);
-        }
+    private static gg.modl.proto.modl.v1.ReplayCaptureResult answer(ReplayCaptureOutcome outcome) {
+        return gg.modl.proto.modl.v1.ReplayCaptureResult.newBuilder().setOutcome(outcome).build();
     }
 }

@@ -103,8 +103,7 @@ final class MavenCentralDownloader implements ServerLibraryDownloader {
         }
         if (failure instanceof IntegrityException) {
             return EmbeddedServerException.integrity("The built-in panel downloaded " + library + ", which is not the published"
-                    + " library. Something between this server and " + host() + " changes downloads; modl tries the download again"
-                    + " on the next start.", cause);
+                    + " library. Something between this server and " + host() + " changes downloads.", cause);
         }
         return EmbeddedServerException.acquisition("The built-in panel could not download " + library + ". This server needs"
                 + " outbound HTTPS access to " + host() + "; modl tries the download again on the next start.", cause);

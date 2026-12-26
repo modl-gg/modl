@@ -27,14 +27,7 @@ public final class PlayerQuerySuggestions {
         if (player == null) {
             return hidden -> false;
         }
-        return hiddenFrom(moderation, player);
-    }
-
-    static Predicate<UUID> hiddenFrom(ModerationSessionService moderation, UUID viewer) {
-        if (moderation.isInStaffMode(viewer)) {
-            return player -> false;
-        }
-        return player -> !player.equals(viewer) && moderation.isVanished(player);
+        return hidden -> moderation.hiddenFrom(player, hidden);
     }
 
     static List<String> onlinePlayerNames(Collection<? extends AbstractPlayer> onlinePlayers, Predicate<UUID> hidden) {

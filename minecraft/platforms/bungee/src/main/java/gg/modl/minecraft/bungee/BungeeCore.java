@@ -9,8 +9,8 @@ import gg.modl.minecraft.core.boot.BackendSession;
 import gg.modl.minecraft.core.boot.CoreAvailability;
 import gg.modl.minecraft.core.boot.CoreBootstrap;
 import gg.modl.minecraft.core.boot.RunningNotice;
+import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
-import gg.modl.minecraft.core.config.yaml.CoreManagedConfigs;
 import gg.modl.minecraft.core.imports.sql.DriverLibraries;
 import gg.modl.minecraft.core.login.LoginCheck;
 import gg.modl.minecraft.core.packet.PacketInterceptionDecision;
@@ -18,16 +18,12 @@ import gg.modl.minecraft.core.packet.PacketInterceptionMode;
 import gg.modl.minecraft.core.packet.PacketInterceptionPolicy;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.YamlValues;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.api.plugin.Plugin;
-import net.md_5.bungee.config.Configuration;
-import net.md_5.bungee.config.ConfigurationProvider;
-import net.md_5.bungee.config.YamlConfiguration;
 import org.jspecify.annotations.Nullable;
 
-import java.io.File;
-import java.io.IOException;
-import java.util.logging.Level;
+import java.util.Map;
 
 final class BungeeCore implements CoreBootstrap {
     private final Plugin plugin;
@@ -50,7 +46,7 @@ final class BungeeCore implements CoreBootstrap {
     @Override
     public void prepare(CoreAvailability availability) {
         CoreConfigBootstrap.updateRuntimeConfigs(plugin.getDataFolder().toPath(), pluginLogger);
-        Configuration configuration = loadConfig();
+        Map<String, Object> configuration = RuntimeConfigSource.readOrEmpty(plugin.getDataFolder().toPath()).root();
         boolean packetInterception = decidePacketInterception(configuration);
         if (packetInterception) menus = new CirrusBungee(plugin).init();
 
@@ -58,8 +54,8 @@ final class BungeeCore implements CoreBootstrap {
                 PluginConfiguration.configuredServerName(plugin.getDataFolder().toPath(), pluginLogger),
                 packetInterception, skins, chat);
         PluginLoader loader = PluginLoader.create(platform, plugin.getDataFolder().toPath(), new ChatMessageCache(),
-                availability, driverLibraries, configuration.getBoolean("debug", false),
-                configuration.getBoolean("server.query_mojang", false));
+                availability, driverLibraries, YamlValues.nestedBool(configuration, "debug", false),
+                YamlValues.nestedBool(configuration, "server.query_mojang", false));
         prepared = new PreparedCore(platform, loader);
     }
 
@@ -107,9 +103,9 @@ final class BungeeCore implements CoreBootstrap {
                 () -> plugin.getProxy().getPluginManager().unregisterListener(listener));
     }
 
-    private boolean decidePacketInterception(Configuration configuration) {
+    private boolean decidePacketInterception(Map<String, Object> configuration) {
         PacketInterceptionDecision decision = PacketInterceptionPolicy.decide(
-                PacketInterceptionMode.fromConfig(configuration.get(PacketInterceptionPolicy.CONFIG_KEY)),
+                PacketInterceptionMode.fromConfig(YamlValues.nested(configuration, PacketInterceptionPolicy.CONFIG_KEY), pluginLogger),
                 pluginId -> plugin.getProxy().getPluginManager().getPlugins().stream()
                         .filter(installed -> installed.getDescription().getName().equalsIgnoreCase(pluginId))
                         .map(installed -> installed.getDescription().getVersion())
@@ -117,16 +113,6 @@ final class BungeeCore implements CoreBootstrap {
                         .orElse(null));
         decision.report(pluginLogger);
         return decision.isEnabled();
-    }
-
-    private Configuration loadConfig() {
-        File file = new File(plugin.getDataFolder(), CoreManagedConfigs.CONFIG.getFileName());
-        try {
-            return ConfigurationProvider.getProvider(YamlConfiguration.class).load(file);
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to load configuration", e);
-            return new Configuration();
-        }
     }
 
     private static final class PreparedCore {

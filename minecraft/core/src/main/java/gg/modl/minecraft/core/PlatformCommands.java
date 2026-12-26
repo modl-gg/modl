@@ -8,7 +8,6 @@ import revxrsal.commands.command.CommandActor;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 public interface PlatformCommands {
@@ -29,6 +28,4 @@ public interface PlatformCommands {
     default @Nullable String commandBlockLimitation() {
         return null;
     }
-
-    default void dispatchConsoleCommand(String command) {}
 }

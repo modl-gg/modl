@@ -59,8 +59,8 @@ class RealtimeTopicsTest {
     }
 
     @Test
-    void neverAsksForTheStatWipeTopicTheBackendDoesNotPublish() {
-        StartupResponse response = response(Topic.TOPIC_MINECRAFT_STAT_WIPES.name());
+    void aSyncTopicIsNeverANetworkTopic() {
+        StartupResponse response = response(Topic.TOPIC_NETWORK_ROSTER.name());
 
         assertTrue(RealtimeTopics.syncTopicsGrantedBy(response).isEmpty());
     }

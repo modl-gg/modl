@@ -1,10 +1,6 @@
 package gg.modl.minecraft.core.util;
 
 import java.time.Duration;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.LongSupplier;
 
 public final class CircuitBreaker {
@@ -17,13 +13,12 @@ public final class CircuitBreaker {
         HALF_OPEN
     }
 
-    private final AtomicReference<State> state = new AtomicReference<>(State.CLOSED);
-    private final AtomicInteger failureCount = new AtomicInteger(0);
-    private final AtomicLong probeAllowedAtNanos = new AtomicLong(0);
-    private final AtomicBoolean probeInFlight = new AtomicBoolean(false);
     private final int failureThreshold;
     private final long openWindowNanos;
     private final LongSupplier nanoClock;
+    private State state = State.CLOSED;
+    private int failureCount;
+    private long probeAllowedAtNanos;
 
     public CircuitBreaker(int failureThreshold, Duration openWindow, LongSupplier nanoClock) {
         this.failureThreshold = failureThreshold;
@@ -35,60 +30,36 @@ public final class CircuitBreaker {
         return new CircuitBreaker(FAILURE_THRESHOLD, OPEN_WINDOW, nanoClock);
     }
 
-    public boolean allowRequest() {
-        State currentState = state.get();
-        if (currentState == State.OPEN) {
-            if (openWindowElapsed() && state.compareAndSet(State.OPEN, State.HALF_OPEN)) {
-                return probeInFlight.compareAndSet(false, true);
-            }
-            return false;
-        }
-        if (currentState == State.HALF_OPEN) {
-            return probeInFlight.compareAndSet(false, true);
-        }
+    public synchronized boolean allowRequest() {
+        if (state == State.CLOSED) return true;
+        if (state == State.HALF_OPEN || nanoClock.getAsLong() - probeAllowedAtNanos < 0) return false;
+        state = State.HALF_OPEN;
         return true;
     }
 
-    public void recordSuccess() {
-        if (state.get() != State.CLOSED) {
-            close();
+    public synchronized void recordSuccess() {
+        if (state == State.CLOSED) {
+            if (failureCount > 0) failureCount--;
             return;
         }
-        int currentFailures = failureCount.get();
-        if (currentFailures > 0) failureCount.set(currentFailures - 1);
+        state = State.CLOSED;
+        failureCount = 0;
     }
 
-    public void recordFailure() {
-        int failures = failureCount.incrementAndGet();
-        State currentState = state.get();
-        if (currentState == State.HALF_OPEN) {
-            startOpenWindow();
-            if (state.compareAndSet(State.HALF_OPEN, State.OPEN)) probeInFlight.set(false);
-        } else if (currentState == State.CLOSED && failures >= failureThreshold) {
-            startOpenWindow();
-            state.compareAndSet(State.CLOSED, State.OPEN);
+    public synchronized void recordFailure() {
+        if (state == State.HALF_OPEN) {
+            open();
+        } else if (state == State.CLOSED && ++failureCount >= failureThreshold) {
+            open();
         }
     }
 
-    public void releaseProbe() {
-        if (state.get() == State.HALF_OPEN) {
-            startOpenWindow();
-            state.compareAndSet(State.HALF_OPEN, State.OPEN);
-        }
-        probeInFlight.set(false);
+    public synchronized void releaseProbe() {
+        if (state == State.HALF_OPEN) open();
     }
 
-    private boolean openWindowElapsed() {
-        return nanoClock.getAsLong() - probeAllowedAtNanos.get() >= 0;
-    }
-
-    private void startOpenWindow() {
-        probeAllowedAtNanos.set(nanoClock.getAsLong() + openWindowNanos);
-    }
-
-    private void close() {
-        state.set(State.CLOSED);
-        failureCount.set(0);
-        probeInFlight.set(false);
+    private void open() {
+        state = State.OPEN;
+        probeAllowedAtNanos = nanoClock.getAsLong() + openWindowNanos;
     }
 }

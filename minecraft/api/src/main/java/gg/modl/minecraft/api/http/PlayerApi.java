@@ -15,7 +15,6 @@ import gg.modl.minecraft.api.http.response.PlayerGetResponse;
 import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.PlayerLookupResponse;
 import gg.modl.minecraft.api.http.response.PlayerNameResponse;
-import gg.modl.minecraft.api.http.response.PlayerNoteCreateResponse;
 import gg.modl.minecraft.api.http.response.PlayerProfileResponse;
 import gg.modl.minecraft.api.http.response.PlayerStandingResponse;
 import org.jspecify.annotations.Nullable;
@@ -28,8 +27,6 @@ public interface PlayerApi {
     CompletableFuture<PlayerProfileResponse> getPlayerProfile(UUID uuid);
 
     CompletableFuture<PlayerStandingResponse> getPlayerStanding(UUID uuid);
-
-    CompletableFuture<LinkedAccountsResponse> getLinkedAccounts(UUID uuid);
 
     CompletableFuture<LinkedAccountsResponse> getLinkedAccounts(UUID uuid, int page, int limit);
 
@@ -48,8 +45,6 @@ public interface PlayerApi {
     CompletableFuture<PlayerProfileResponse> lookupPlayerProfile(PlayerLookupRequest request);
 
     CompletableFuture<Void> createPlayerNote(CreatePlayerNoteRequest request);
-
-    CompletableFuture<PlayerNoteCreateResponse> createPlayerNoteWithResponse(CreatePlayerNoteRequest request);
 
     CompletableFuture<PaginatedNotesResponse> getPlayerNotes(UUID uuid, int page, int limit);
 

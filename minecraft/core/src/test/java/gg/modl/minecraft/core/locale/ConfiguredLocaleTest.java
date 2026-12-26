@@ -51,6 +51,41 @@ class ConfiguredLocaleTest {
     }
 
     @Test
+    void anOverrideThatIsRepairedAfterAFailedStartIsReadByTheNextReload() throws IOException {
+        Path override = Files.createDirectories(dataDirectory.resolve("locale")).resolve("en_US.yml");
+        TempConfigs.write(override, "general:", "  player_not_found: [unclosed");
+        LocaleManager locale = ConfiguredLocale.load(dataDirectory, "en_US", logger);
+
+        TempConfigs.write(override, "general:", "  player_not_found: \"Nobody here\"");
+        locale.reloadLocale();
+
+        assertEquals("Nobody here", locale.text(KEY).plainText());
+    }
+
+    @Test
+    void aFileThatHoldsNoSectionIsIgnoredWithItsReason() throws IOException {
+        Path override = Files.createDirectories(dataDirectory.resolve("locale")).resolve("en_US.yml");
+        TempConfigs.write(override, "- one", "- two");
+
+        LocaleManager locale = ConfiguredLocale.load(dataDirectory, "en_US", logger);
+
+        assertEquals(new LocaleManager("en_US").text(KEY), locale.text(KEY));
+        assertEquals(Collections.singletonList("Ignoring " + override
+                + " because it could not be read: the texts must be a section"), logger.warnings());
+    }
+
+    @Test
+    void aKeyOfTheWrongFormIsReportedToTheConsole() throws IOException {
+        Path override = Files.createDirectories(dataDirectory.resolve("locale")).resolve("en_US.yml");
+        TempConfigs.write(override, "general: text");
+
+        ConfiguredLocale.load(dataDirectory, "en_US", logger);
+
+        assertEquals(Collections.singletonList("general in " + override
+                + " has the wrong form (a section where a text belongs, or the reverse); using the bundled text."), logger.warnings());
+    }
+
+    @Test
     void aReadableOverrideIsMergedOverTheBundledMessages() throws IOException {
         TempConfigs.write(Files.createDirectories(dataDirectory.resolve("locale")).resolve("en_US.yml"),
                 "general:", "  player_not_found: \"Nobody here\"");

@@ -30,8 +30,9 @@ public final class PunishmentIssuer {
                     .type(typeName)
                     .target(targetName)
                     .punishmentId(response.getPunishmentId());
-                if (confirmedDuration != null && confirmedDuration > 0) builder.duration(confirmedDuration);
-                ChatTextActor.reply(actor, builder.get("general.punishment_issued"));
+                if (confirmedDuration != null) builder.duration(confirmedDuration);
+                ChatTextActor.reply(actor, builder.get(confirmedDuration != null
+                        ? "general.punishment_issued_duration" : "general.punishment_issued"));
 
                 if (!CommandUtil.isConsole(actor) && response.getPunishmentId() != null)
                     platform.runOnMainThread(() ->

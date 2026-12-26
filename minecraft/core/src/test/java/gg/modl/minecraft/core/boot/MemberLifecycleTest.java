@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -49,6 +50,9 @@ class MemberLifecycleTest {
     private final AtomicInteger clientShutdowns = new AtomicInteger();
     private final AtomicInteger startupCalls = new AtomicInteger();
     private final List<BackendConnections> sessionConnections = new CopyOnWriteArrayList<>();
+    private final List<String> keysSent = new CopyOnWriteArrayList<>();
+    private final List<Optional<String>> runningSessionsNamed = new CopyOnWriteArrayList<>();
+    private volatile String keyOnDisk = "server_key";
     private MemberLifecycle lifecycle;
 
     @AfterEach
@@ -183,7 +187,6 @@ class MemberLifecycleTest {
         await(() -> listener.connected.size() == 2);
 
         assertEquals(Collections.singletonList(first), listener.disconnected);
-        assertTrue(first.isClosed());
         assertEquals(1, clientShutdowns.get());
         assertThrows(IllegalStateException.class, first::httpClient);
         assertNotSame(first, listener.connected.get(1));
@@ -209,8 +212,83 @@ class MemberLifecycleTest {
         assertSame(changed, listener.refreshed.get(0));
         assertEquals(Collections.singletonList(session), listener.connected);
         assertTrue(listener.disconnected.isEmpty());
-        assertFalse(session.isClosed());
+        assertSame(session.httpClient(), lifecycle.httpClient());
         assertEquals(3, startupCalls.get());
+        assertEquals(Arrays.asList(Optional.empty(), Optional.of("srv-member")), runningSessionsNamed);
+    }
+
+    @Test
+    void aRestartNamesNoRunningSession() {
+        attempts.add(answering(startup(true, true)));
+        attempts.add(answering(startup(true, true)));
+        lifecycle = connected();
+
+        lifecycle.restart("the connection was replaced");
+        await(() -> listener.connected.size() == 2);
+
+        assertEquals(Arrays.asList(Optional.empty(), Optional.empty()), runningSessionsNamed);
+    }
+
+    @Test
+    void aRejectedKeyIsReplacedByTheOneFromConnectionYmlWithoutARestart() {
+        attempts.add(rejected());
+        attempts.add(() -> {
+            keyOnDisk = "renewed_key";
+            throw new CredentialsRejectedException(HttpStatusException.withBody(401, ""));
+        });
+        attempts.add(answering(startup(true, true)));
+        lifecycle = connected();
+
+        assertEquals(Arrays.asList("server_key", "server_key", "renewed_key"), keysSent);
+
+        keyOnDisk = "third_key";
+        attempts.add(answering(startup(true, true)));
+        lifecycle.restart("the modl server rejected this server's key");
+        await(() -> listener.connected.size() == 2);
+
+        assertEquals("third_key", keysSent.get(3));
+    }
+
+    @Test
+    void aConnectionYmlWithoutAKeyKeepsTheKeyInUse() {
+        keyOnDisk = null;
+        attempts.add(answering(startup(true, true)));
+
+        lifecycle = connected();
+
+        assertEquals(Collections.singletonList("server_key"), keysSent);
+    }
+
+    @Test
+    void aSessionThatCannotStartIsClosedAndTriedAgain() {
+        attempts.add(answering(startup(true, true)));
+        attempts.add(answering(startup(true, true)));
+        listener.failuresOnConnect.add(new NoClassDefFoundError("gg/modl/proto/modl/v1/ServerHello"));
+        lifecycle = lifecycle();
+
+        lifecycle.start();
+        await(() -> listener.connected.size() == 2);
+
+        assertEquals(Collections.singletonList(listener.connected.get(0)), listener.disconnected);
+        assertEquals(1, clientShutdowns.get());
+        assertSame(listener.connected.get(1).httpClient(), lifecycle.httpClient());
+        assertEquals(1, logger.warnings().stream()
+                .filter(line -> line.startsWith("Connecting to the modl server failed")).count());
+    }
+
+    @Test
+    void aSessionThatCannotEvenStopIsTriedAgain() {
+        attempts.add(answering(startup(true, true)));
+        attempts.add(answering(startup(true, true)));
+        listener.failuresOnConnect.add(new IllegalStateException("half open"));
+        listener.failuresOnDisconnect.add(new IllegalStateException("never opened"));
+        lifecycle = lifecycle();
+
+        lifecycle.start();
+        await(() -> listener.connected.size() == 2);
+
+        assertEquals(1, clientShutdowns.get());
+        assertSame(listener.connected.get(1).httpClient(), lifecycle.httpClient());
     }
 
     @Test
@@ -277,12 +355,13 @@ class MemberLifecycleTest {
         RemoteBackendSource source = new RemoteBackendSource(
                 RemoteSettings.builder().url(SERVER_URL).apiKey("server_key").build(),
                 BackendEndpointResolver.fromEnvironment(), RemoteBackendSource.memberRemedy(CONFIG_PATH), logger,
-                new PlainHttpNotice(InetAddress::getAllByName), Runnable::run);
+                new PlainHttpNotice(InetAddress::getAllByName), Runnable::run, () -> Optional.ofNullable(keyOnDisk));
         return new MemberLifecycle(source, BackendClientIdentity.newBoot(PlatformType.SPIGOT), this::startupCall,
-                this::session, listener, logger, failures -> 0, timer);
+                this::session, listener, logger, failures -> 0, 0, timer);
     }
 
-    private StartupCall startupCall(BackendConnections connections) {
+    private StartupCall startupCall(BackendConnections connections, String runningSessionId) {
+        runningSessionsNamed.add(Optional.ofNullable(runningSessionId));
         return new StartupCall() {
             @Override
             public String serverUrl() {
@@ -292,6 +371,7 @@ class MemberLifecycleTest {
             @Override
             public StartupResponse call() throws IOException {
                 startupCalls.incrementAndGet();
+                keysSent.add(connections.requestHeaders().get("X-API-Key"));
                 Attempt attempt = attempts.poll();
                 if (attempt == null) throw new IOException("Connection refused");
                 return attempt.run();
@@ -346,10 +426,13 @@ class MemberLifecycleTest {
         private final List<StartupResponse> refreshed = new CopyOnWriteArrayList<>();
         private final List<MemberSession> disconnected = new CopyOnWriteArrayList<>();
         private final List<String> degraded = new CopyOnWriteArrayList<>();
+        private final Queue<Throwable> failuresOnConnect = new ConcurrentLinkedQueue<>();
+        private final Queue<Throwable> failuresOnDisconnect = new ConcurrentLinkedQueue<>();
 
         @Override
         public void onConnected(MemberSession session) {
             connected.add(session);
+            throwNext(failuresOnConnect);
         }
 
         @Override
@@ -360,11 +443,18 @@ class MemberLifecycleTest {
         @Override
         public void onDisconnected(MemberSession session) {
             disconnected.add(session);
+            throwNext(failuresOnDisconnect);
         }
 
         @Override
         public void onDegraded(String reason) {
             degraded.add(reason);
+        }
+
+        private static void throwNext(Queue<Throwable> failures) {
+            Throwable failure = failures.poll();
+            if (failure instanceof Error) throw (Error) failure;
+            if (failure != null) throw (RuntimeException) failure;
         }
     }
 

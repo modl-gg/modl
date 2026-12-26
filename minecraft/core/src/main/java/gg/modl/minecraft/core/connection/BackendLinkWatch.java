@@ -56,10 +56,6 @@ public final class BackendLinkWatch implements ConnectionListener, BackendReacha
     }
 
     @Override
-    public void onResyncAdvised() {
-    }
-
-    @Override
     public void onReplaced() {
     }
 

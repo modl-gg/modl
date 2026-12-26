@@ -1,50 +1,68 @@
 package gg.modl.minecraft.core.integration.mojang;
 
 import gg.modl.minecraft.core.support.StubConnectionOpener;
-import gg.modl.minecraft.core.util.BoundedLookupExecutor;
+import gg.modl.minecraft.core.support.StubHttpConnection;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
+import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MojangProfileClientTest {
     private static final UUID MOJANG_ACCOUNT = UUID.fromString("00112233-4455-4677-8899-aabbccddeeff");
 
     @Test
-    void mojangLookupExecutorThreadsAreBoundedDaemonAndNamed() throws Exception {
-        MojangProfileClient client = new MojangProfileClient();
+    void fourLookupsAreInFlightAtOnce() throws Exception {
+        CountDownLatch inFlight = new CountDownLatch(4);
+        CountDownLatch release = new CountDownLatch(1);
+        MojangProfileClient client = new MojangProfileClient(url -> {
+            inFlight.countDown();
+            try {
+                assertTrue(release.await(10, TimeUnit.SECONDS));
+            } catch (InterruptedException interrupted) {
+                throw new InterruptedIOException("The lookup was stopped");
+            }
+            return new StubHttpConnection(url, HttpURLConnection.HTTP_NO_CONTENT, "", null);
+        });
         try {
-            Field field = MojangProfileClient.class.getDeclaredField("lookupExecutor");
-            field.setAccessible(true);
-            BoundedLookupExecutor lookupExecutor = (BoundedLookupExecutor) field.get(client);
-            Field poolField = BoundedLookupExecutor.class.getDeclaredField("pool");
-            poolField.setAccessible(true);
-            ThreadPoolExecutor executor = (ThreadPoolExecutor) poolField.get(lookupExecutor);
+            List<CompletableFuture<WebPlayer>> lookups = new ArrayList<>();
+            for (int account = 0; account < 4; account++) {
+                lookups.add(client.get(new UUID(MOJANG_ACCOUNT.getMostSignificantBits(), account)));
+            }
 
-            Thread thread = executor.getThreadFactory().newThread(() -> {});
-
-            assertTrue(thread.isDaemon());
-            assertTrue(thread.getName().startsWith("modl-web-player-"));
-            assertTrue(executor.getMaximumPoolSize() <= 4);
-            assertFalse(executor.getQueue().remainingCapacity() == Integer.MAX_VALUE);
-            assertInstanceOf(ThreadPoolExecutor.AbortPolicy.class, executor.getRejectedExecutionHandler());
+            assertTrue(inFlight.await(5, TimeUnit.SECONDS));
+            release.countDown();
+            for (CompletableFuture<WebPlayer> lookup : lookups) assertFalse(lookup.get(5, TimeUnit.SECONDS).isValid());
         } finally {
+            release.countDown();
             client.shutdown();
         }
+    }
+
+    @Test
+    void aLookupAfterTheShutdownFails() {
+        StubConnectionOpener opener = new StubConnectionOpener();
+        MojangProfileClient client = new MojangProfileClient(opener);
+        client.shutdown();
+
+        assertThrows(ExecutionException.class, () -> client.get(MOJANG_ACCOUNT).get(2, TimeUnit.SECONDS));
+        assertEquals(0, opener.openCount());
     }
 
     @Test

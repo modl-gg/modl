@@ -303,10 +303,6 @@ class RealtimeCloseRecoveryTest {
         }
 
         @Override
-        public void onResyncAdvised() {
-        }
-
-        @Override
         public void onReplaced() {
             replaced.countDown();
         }

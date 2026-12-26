@@ -7,13 +7,13 @@ import com.alessiodp.libby.download.TransferListener;
 import gg.modl.minecraft.core.connection.ConnectionYaml;
 import gg.modl.minecraft.core.util.Hex;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.update.ArtifactKind;
 import gg.modl.update.ReleaseArtifact;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.SignedRelease;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
-import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
@@ -47,7 +47,7 @@ final class ReleaseDownloads {
         String url = source().fileUrl(version, artifact.file());
         logger.info("Downloading the built-in panel (" + artifact.file() + ", " + Megabytes.of(artifact.size()) + ") from "
                 + url + ".");
-        fetch(artifact.file(), url, Hex.decode(artifact.sha256()), artifact.size(), target, remedy.text(this, version, artifact.file()),
+        fetch(artifact.file(), url, Hex.decode(artifact.sha256()), artifact.size(), target, remedy.text(this, version),
                 new ArchiveDownloadProgress(logger, nanoClock, onProgress, cancelled, artifact.size()));
     }
 
@@ -55,7 +55,7 @@ final class ReleaseDownloads {
         String url = envelopeUrl(version);
         try {
             fetch(SignedRelease.ENVELOPE_FILE, url, null, SignedRelease.MAX_ENVELOPE_BYTES, partial,
-                    remedy.text(this, version, SignedRelease.ENVELOPE_FILE), silent(cancelled));
+                    remedy.text(this, version), silent(cancelled));
             return Files.readAllBytes(partial);
         } finally {
             Files.deleteIfExists(partial);
@@ -66,14 +66,15 @@ final class ReleaseDownloads {
         return source().fileUrl(version, SignedRelease.ENVELOPE_FILE);
     }
 
-    String manualRemedy(ReleaseVersion version, String file) {
+    String manualRemedy(ReleaseVersion version) {
+        String file = ArtifactKind.EMBEDDED.fileName(version);
         return "Download " + source().fileUrl(version, file) + " by hand (for a plugin jar you built yourself, take " + file
                 + " from the same build's dist folder) and put it in " + dropInDirectory + ", or set "
                 + ConnectionYaml.EMBEDDED_DOWNLOAD_URL + " in " + configPath + " to a mirror of the modl releases.";
     }
 
-    String networkRemedy(ReleaseVersion version, String file) {
-        return "This server needs outbound HTTPS access to " + URI.create(source().fileUrl(version, file)).getHost() + ", or set "
+    String networkRemedy() {
+        return "This server needs outbound HTTPS access to " + source().host() + ", or set "
                 + ConnectionYaml.EMBEDDED_DOWNLOAD_URL + " in " + configPath + " to a mirror of the modl releases; modl tries"
                 + " again on the next start.";
     }
@@ -115,8 +116,8 @@ final class ReleaseDownloads {
         MANUAL,
         NETWORK;
 
-        String text(ReleaseDownloads downloads, ReleaseVersion version, String file) {
-            return this == MANUAL ? downloads.manualRemedy(version, file) : downloads.networkRemedy(version, file);
+        String text(ReleaseDownloads downloads, ReleaseVersion version) {
+            return this == MANUAL ? downloads.manualRemedy(version) : downloads.networkRemedy();
         }
     }
 }

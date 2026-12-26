@@ -37,22 +37,29 @@ public final class JdbcConnections implements AutoCloseable {
 
     public SqlSession session(JdbcDriver kind, String url, Properties properties, Preparation preparation,
                               Runnable afterClose) throws SQLException {
-        enter();
-        Connection connection;
-        try {
-            connection = connect(kind, url, properties);
-            prepare(connection, preparation);
-        } catch (SQLException | RuntimeException | Error failure) {
-            leave();
-            throw failure;
-        }
-        return SqlSession.owning(connection, () -> {
+        return SqlSession.owning(prepared(kind, url, properties, preparation), () -> {
             try {
                 afterClose.run();
             } finally {
                 leave();
             }
         });
+    }
+
+    SqlSession remoteSession(JdbcDriver kind, String url, Properties properties, Preparation preparation) throws SQLException {
+        return SqlSession.remote(prepared(kind, url, properties, preparation), this::leave);
+    }
+
+    private Connection prepared(JdbcDriver kind, String url, Properties properties, Preparation preparation) throws SQLException {
+        enter();
+        try {
+            Connection connection = connect(kind, url, properties);
+            prepare(connection, preparation);
+            return connection;
+        } catch (SQLException | RuntimeException | Error failure) {
+            leave();
+            throw failure;
+        }
     }
 
     Connection connect(JdbcDriver kind, String url, Properties properties) throws SQLException {

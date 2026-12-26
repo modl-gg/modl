@@ -1,8 +1,9 @@
 package gg.modl.minecraft.api.http.response;
 
-import com.google.gson.annotations.SerializedName;
+import gg.modl.minecraft.api.EnforcementCategory;
 import gg.modl.minecraft.api.Evidence;
 import gg.modl.minecraft.api.Modification;
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.Note;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -24,13 +25,16 @@ public class RecentPunishmentsResponse extends StatusResponse {
     public static class RecentPunishment {
         private String playerName, playerUuid, id, issuerName;
         private @Nullable Instant issued, started;
-        private @SerializedName("type") String type;
-        private @Nullable @SerializedName("typeOrdinal") Integer typeOrdinal;
-        private @SerializedName("modifications") List<Modification> modifications;
-        private @SerializedName("notes") List<Note> notes;
-        private @SerializedName("evidence") List<Evidence> evidence;
-        private @SerializedName("attachedTicketIds") List<String> attachedTicketIds;
-        private @Nullable @SerializedName("data") Map<String, Object> data;
+        private String type;
+        private @Nullable Integer typeOrdinal;
+        private List<Modification> modifications;
+        private List<Note> notes;
+        private List<Evidence> evidence;
+        private List<String> attachedTicketIds;
+        private @Nullable Map<String, Object> data;
+        private @Nullable List<MuteSlot> channels;
+        private @Nullable Boolean voiceChoice;
+        private @Nullable EnforcementCategory category;
 
         public List<Modification> getModifications() {
             return modifications != null ? modifications : Collections.emptyList();

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.network.link;
 
+import gg.modl.minecraft.core.support.ManualScheduledExecutor;
 import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureOrder;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
@@ -18,6 +19,7 @@ import gg.modl.proto.modl.v1.VoiceOfferQuery;
 import gg.modl.proto.modl.v1.VoiceBufferAnswer;
 import gg.modl.proto.modl.v1.VoiceBufferQuery;
 import gg.modl.proto.modl.v1.VoiceBufferStatus;
+import gg.modl.voice.format.VoiceCaptureDeadlines;
 import gg.modl.voice.format.VoiceCaptureLimits;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -47,9 +49,11 @@ class NetworkVoiceCaptureServiceTest {
     private final RecentPlacements placements = new RecentPlacements(() -> 120_000L);
     private final List<RealtimeEnvelope> envelopes = new ArrayList<>();
     private final List<VoiceCaptureRequest> sent = new ArrayList<>();
-    private boolean voiceAccepted = true;
+    private boolean voiceEvidence = true;
+    private boolean linkAcceptsVoice = true;
+    private boolean sendable = true;
     private final NetworkVoiceCaptureService service = new NetworkVoiceCaptureService(roster, placements, this::send,
-            () -> voiceAccepted, scheduler, () -> NOW);
+            () -> voiceEvidence, () -> linkAcceptsVoice, scheduler, () -> NOW);
 
     @AfterEach
     void stop() {
@@ -125,7 +129,7 @@ class NetworkVoiceCaptureServiceTest {
         service.onOfferAnswer(VoiceOfferAnswer.newBuilder().setRequestId(offerQueries().get(1).getRequestId()).setHeard(false).build());
         assertFalse(notHeard.get(5, TimeUnit.SECONDS));
 
-        voiceAccepted = false;
+        voiceEvidence = false;
         assertFalse(service.offersVoiceCapture(REPORTER, TARGET).get(5, TimeUnit.SECONDS));
         assertEquals(VoiceBufferState.OFF, service.bufferState(TARGET).get(5, TimeUnit.SECONDS));
     }
@@ -199,7 +203,7 @@ class NetworkVoiceCaptureServiceTest {
 
         assertTrue(sent.isEmpty());
         assertEquals(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED, outcome.get().getOutcome());
-        assertEquals(VoiceBufferState.NOT_BUFFERED, service.bufferState(TARGET).get(5, TimeUnit.SECONDS));
+        assertEquals(VoiceBufferState.UNKNOWN, service.bufferState(TARGET).get(5, TimeUnit.SECONDS));
     }
 
     @Test
@@ -235,10 +239,43 @@ class NetworkVoiceCaptureServiceTest {
         assertEquals(VoiceBufferState.EXEMPT, state.get(5, TimeUnit.SECONDS));
     }
 
+    @Test
+    void theBufferStatusIsUnknownWhenNoServerAnswers() throws Exception {
+        members("lobby");
+        placed(TARGET, "lobby", NOW);
+
+        CompletableFuture<VoiceBufferState> memberLeft = service.bufferState(TARGET);
+        assertFalse(memberLeft.isDone());
+        service.disconnected();
+        sendable = false;
+        CompletableFuture<VoiceBufferState> notSent = service.bufferState(TARGET);
+        linkAcceptsVoice = false;
+        CompletableFuture<VoiceBufferState> notLinked = service.bufferState(TARGET);
+
+        assertEquals(VoiceBufferState.UNKNOWN, memberLeft.get(5, TimeUnit.SECONDS));
+        assertEquals(VoiceBufferState.UNKNOWN, notSent.get(5, TimeUnit.SECONDS));
+        assertEquals(VoiceBufferState.UNKNOWN, notLinked.get(5, TimeUnit.SECONDS));
+    }
+
+    @Test
+    void theBufferStatusIsUnknownWhenTheAnswerComesTooLate() {
+        ManualScheduledExecutor timeouts = new ManualScheduledExecutor();
+        NetworkVoiceCaptureService timed = new NetworkVoiceCaptureService(roster, placements, this::send,
+                () -> true, () -> true, timeouts, () -> NOW);
+        members("lobby");
+        placed(TARGET, "lobby", NOW);
+
+        CompletableFuture<VoiceBufferState> state = timed.bufferState(TARGET);
+        assertFalse(state.isDone());
+        timeouts.advance(VoiceCaptureDeadlines.OFFER_MILLIS);
+
+        assertEquals(VoiceBufferState.UNKNOWN, state.join());
+    }
+
     private boolean send(RealtimeEnvelope envelope) {
         envelopes.add(envelope);
         if (envelope.hasVoiceCaptureRequest()) sent.add(envelope.getVoiceCaptureRequest());
-        return true;
+        return sendable;
     }
 
     private List<VoiceOfferQuery> offerQueries() {

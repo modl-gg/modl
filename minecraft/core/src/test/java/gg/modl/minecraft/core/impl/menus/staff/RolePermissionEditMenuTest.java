@@ -8,7 +8,9 @@ import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.connection.PanelUrl;
+import gg.modl.minecraft.core.impl.menus.MenuScreen;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
+import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
@@ -117,6 +119,29 @@ class RolePermissionEditMenuTest {
         assertEquals(CirrusItemType.BARRIER, menu.emptyPlaceholder().itemType());
     }
 
+    @Test
+    void togglingAPermissionOnTheSecondPageStaysThere() {
+        List<PermissionEntry> entries = new ArrayList<>();
+        List<String> held = new ArrayList<>(Collections.singletonList(Permissions.STAFF_MANAGE_ROLES));
+        for (int index = 0; index < 9; index++) {
+            entries.add(entry("test.permission." + index, "staff", null, false));
+            held.add("test.permission." + index);
+        }
+        grant(held.toArray(new String[0]));
+        int secondItemSlot = 29;
+
+        try (MenuScreen screen = MenuScreen.of(viewer)) {
+            menu(RolePermissionCatalog.of(entries)).display(screen.viewer());
+            screen.click(MenuSlots.PAGE_NEXT);
+            assertEquals(CirrusItemType.GRAY_DYE, screen.item(secondItemSlot).itemType());
+
+            screen.click(secondItemSlot);
+
+            assertTrue(screen.title().endsWith("(2/2)"), screen.title());
+            assertEquals(CirrusItemType.LIME_DYE, screen.item(secondItemSlot).itemType());
+        }
+    }
+
     static PermissionEntry entry(String id, String category, String parentId, boolean superAdminOnly) {
         return new PermissionEntry(id, "Name of " + id, category, parentId, superAdminOnly);
     }
@@ -126,7 +151,7 @@ class RolePermissionEditMenuTest {
     }
 
     private RolePermissionEditMenu menu(RolePermissionCatalog catalog, RoleListMenu.Role role) {
-        return new RolePermissionEditMenu(new FakePlatform(), new FakeModlHttpClient(), viewer, "Admin", false,
+        return new RolePermissionEditMenu(new FakePlatform(), new FakeModlHttpClient(), viewer, "Admin",
                 PanelUrl.of("https://panel.example.com"), role, catalog,
                 RoleEditor.of(viewer, Arrays.asList(ADMIN, MODERATOR)), null);
     }

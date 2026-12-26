@@ -69,8 +69,8 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
     @Getter private CompletableFuture<Void> dataFuture;
 
     public StaffListMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                         boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().text("menus.titles.manage_staff"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+                         PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        super(PluginServices.locale().text("menus.titles.manage_staff"), platform, httpClient, viewerUuid, viewerName, panelUrl, backAction);
 
         this.viewer = new StaffViewer(platform, viewerUuid);
         this.hasPermission = viewer.allows(StaffRequirements.MANAGE_STAFF_MEMBERS);
@@ -83,10 +83,10 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
     }
 
     private StaffListMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                          boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
+                          PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                           List<StaffMember> existingStaff, List<String> existingRoles, RoleEditor editor,
                           Map<String, String> existingSelections) {
-        super(PluginServices.locale().text("menus.titles.manage_staff"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(PluginServices.locale().text("menus.titles.manage_staff"), platform, httpClient, viewerUuid, viewerName, panelUrl, backAction);
 
         this.viewer = new StaffViewer(platform, viewerUuid);
         this.hasPermission = viewer.allows(StaffRequirements.MANAGE_STAFF_MEMBERS);
@@ -249,9 +249,9 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
         selectedRoles.put(staff.getId(), nextRole);
         sendMessage(localeManager().text(KEY + "role_chosen", mapOf("role", nextRole)));
 
-        StaffListMenu newMenu = new StaffListMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl,
+        StaffListMenu newMenu = new StaffListMenu(platform, httpClient, viewerUuid, viewerName, panelUrl,
                 backAction, staffMembers, availableRoles, editor, selectedRoles);
-        ActionHandlers.openMenu(newMenu).handle(click);
+        ActionHandlers.openMenu(onSamePage(newMenu)).handle(click);
     }
 
     private void applyRole(Click click, StaffMember staff) {
@@ -268,11 +268,13 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
 
     void updateRole(StaffMember staff, String role, CirrusPlayerWrapper player) {
         String issuerId = PluginServices.cache().getStaffId(viewerUuid);
+        int page = currentPageIndex().get();
         MenuAsync.consume(platform, viewerUuid, httpClient.updateStaffRole(staff.getId(), role, issuerId), updated -> {
             sendMessage(localeManager().text(KEY + "updated"));
             selectedRoles.remove(staff.getId());
 
-            StaffListMenu newMenu = new StaffListMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+            StaffListMenu newMenu = onPage(
+                    new StaffListMenu(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction), page);
             MenuAsync.displayWhenLoaded(platform, newMenu.getDataFuture(), player, newMenu::display);
         });
     }

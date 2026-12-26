@@ -17,7 +17,7 @@ class RolePermissionCatalogTest {
             entry(Permissions.PUNISHMENT_MODIFY, "punishment", null, false),
             entry(Permissions.PUNISHMENT_MODIFY_PARDON, "punishment", Permissions.PUNISHMENT_MODIFY, false),
             entry(Permissions.TICKET_VIEW_ALL, "ticket", null, false),
-            entry(Permissions.TICKET_VIEW_ALL_NOTES, "ticket", null, false),
+            entry("ticket.view.all.notes", "ticket", null, false),
             entry("admin.audit.rollback", "admin", null, true),
             entry("admin.audit.rollback.bulk", "admin", "admin.audit.rollback", false)));
 
@@ -42,8 +42,8 @@ class RolePermissionCatalogTest {
 
     @Test
     void aParentlessPermissionIsNeverGrantedByAPrefixOfItsId() {
-        assertFalse(catalog.hasGrantableParent(Permissions.TICKET_VIEW_ALL_NOTES));
-        assertFalse(catalog.grantedByParent(Permissions.TICKET_VIEW_ALL_NOTES,
+        assertFalse(catalog.hasGrantableParent("ticket.view.all.notes"));
+        assertFalse(catalog.grantedByParent("ticket.view.all.notes",
                 new HashSet<>(Arrays.asList(Permissions.TICKET_VIEW_ALL, "ticket.view", "ticket"))));
     }
 

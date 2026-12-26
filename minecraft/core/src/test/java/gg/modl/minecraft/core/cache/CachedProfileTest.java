@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -36,18 +35,6 @@ class CachedProfileTest {
     }
 
     @Test
-    void anExpiredBanIsClearedAndAPermanentOneIsKept() {
-        profile.setActiveBan(ban("expired", System.currentTimeMillis() - ONE_HOUR));
-
-        assertFalse(profile.isBanned());
-
-        SimplePunishment permanent = ban("permanent", null);
-        profile.setActiveBan(permanent);
-
-        assertSame(permanent, profile.currentBan());
-    }
-
-    @Test
     void aMuteSetWhileAnExpiredOneIsBeingClearedSurvives() {
         SimplePunishment replacement = mute("new", System.currentTimeMillis() + ONE_HOUR);
         profile.mutes().apply(new ReplacedWhileChecked(() -> profile.mutes().apply(replacement)));
@@ -69,68 +56,52 @@ class CachedProfileTest {
     }
 
     @Test
-    void endingAnotherPunishmentLeavesTheCachedOnesAlone() {
+    void endingAnotherPunishmentLeavesTheMuteAlone() {
         SimplePunishment active = mute("mute-id", null);
-        SimplePunishment banned = ban("ban-id", null);
         profile.mutes().apply(active);
-        profile.setActiveBan(banned);
 
         profile.endPunishment("other-id");
 
         assertSame(active, profile.mutes().held(MuteSlot.CHAT));
-        assertSame(banned, profile.getActiveBan());
 
         profile.endPunishment("mute-id");
 
         assertNull(profile.mutes().held(MuteSlot.CHAT));
-        assertSame(banned, profile.getActiveBan());
     }
 
     @Test
-    void aDurationChangeReplacesTheMatchingPunishmentWithANewExpiry() {
+    void anExpiryChangeReplacesTheMatchingMute() {
         Long originalExpiry = System.currentTimeMillis() + ONE_HOUR;
         SimplePunishment active = mute("mute-id", originalExpiry);
-        SimplePunishment banned = ban("ban-id", null);
         profile.mutes().apply(active);
-        profile.setActiveBan(banned);
-        long changedAt = System.currentTimeMillis();
+        long newExpiry = originalExpiry + ONE_HOUR;
 
-        profile.changePunishmentDuration("mute-id", 2 * ONE_HOUR, changedAt);
+        profile.changePunishmentExpiry("mute-id", newExpiry);
 
         SimplePunishment changed = profile.mutes().held(MuteSlot.CHAT);
         assertNotSame(active, changed);
-        assertEquals(changedAt + 2 * ONE_HOUR, changed.getExpiration());
+        assertEquals(newExpiry, changed.getExpiration());
         assertEquals("mute-id", changed.getId());
         assertEquals(originalExpiry, active.getExpiration());
-        assertSame(banned, profile.getActiveBan());
     }
 
     @Test
-    void aDurationChangeToPermanentClearsTheBanExpiryAndLeavesOtherIdsAlone() {
+    void anExpiryChangeToPermanentClearsTheExpiryAndLeavesOtherIdsAlone() {
         SimplePunishment active = mute("mute-id", System.currentTimeMillis() + ONE_HOUR);
-        SimplePunishment banned = ban("ban-id", System.currentTimeMillis() + ONE_HOUR);
         profile.mutes().apply(active);
-        profile.setActiveBan(banned);
 
-        profile.changePunishmentDuration("ban-id", 0L, System.currentTimeMillis());
-
-        assertNotSame(banned, profile.getActiveBan());
-        assertNull(profile.getActiveBan().getExpiration());
-        assertTrue(profile.isBanned());
-        assertSame(active, profile.mutes().held(MuteSlot.CHAT));
-
-        profile.changePunishmentDuration("other-id", ONE_HOUR, System.currentTimeMillis());
+        profile.changePunishmentExpiry("other-id", null);
 
         assertSame(active, profile.mutes().held(MuteSlot.CHAT));
-        assertNull(profile.getActiveBan().getExpiration());
+
+        profile.changePunishmentExpiry("mute-id", null);
+
+        assertNull(profile.mutes().held(MuteSlot.CHAT).getExpiration());
+        assertTrue(profile.mutes().isChatMuted());
     }
 
     private static SimplePunishment mute(String id, Long expiration) {
         return new SimplePunishment("MUTE", "MUTE", expiration, "Spam", id, null, null, null, true, 1, false, true, false);
-    }
-
-    private static SimplePunishment ban(String id, Long expiration) {
-        return new SimplePunishment("BAN", "BAN", expiration, "Cheating", id, null, null, null, true, 2, false, true, false);
     }
 
     private static final class ReplacedWhileChecked extends SimplePunishment {

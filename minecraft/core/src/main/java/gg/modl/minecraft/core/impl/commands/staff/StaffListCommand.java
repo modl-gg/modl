@@ -16,7 +16,6 @@ import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.Pagination;
 import gg.modl.minecraft.core.staff.PermissionUtil;
-import gg.modl.minecraft.core.util.Permissions;
 import lombok.RequiredArgsConstructor;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
@@ -54,11 +53,8 @@ public class StaffListCommand {
         UUID viewerUuid = actor.uniqueId();
         AbstractPlayer viewer = platform.getAbstractPlayer(viewerUuid);
         String viewerName = viewer != null ? viewer.getName() : viewerUuid.toString();
-        boolean isAdmin = PermissionUtil.hasAnyPermission(actor, cache,
-                Permissions.SETTINGS_VIEW, Permissions.SETTINGS_MODIFY);
-
         StaffMembersMenu menu = new StaffMembersMenu(
-                platform, httpClientHolder.getClient(), viewerUuid, viewerName, isAdmin, panelUrl, null);
+                platform, httpClientHolder.getClient(), viewerUuid, viewerName, panelUrl, null);
         Futures.whenComplete(menu.getDataFuture(), (unused, throwable) -> {
             if (throwable != null) {
                 CommandUtil.handleException(actor, throwable, localeManager);

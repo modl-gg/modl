@@ -65,10 +65,9 @@ class SyncPushHandlerTest {
     void connectionChangesDriveTheBaselineSync() {
         handler.onConnected(true);
         handler.onConnected(false);
-        handler.onResyncAdvised();
         handler.onDisconnected();
 
-        assertEquals(Arrays.asList("connected", "sync", "connected", "sync", "sync", "disconnected"), sync.calls);
+        assertEquals(Arrays.asList("connected", "sync", "connected", "sync", "disconnected"), sync.calls);
     }
 
     private static final class RecordingSync extends SyncService {

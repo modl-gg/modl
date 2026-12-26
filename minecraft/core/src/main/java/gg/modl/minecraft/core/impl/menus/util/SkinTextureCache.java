@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
+import java.util.concurrent.RejectedExecutionException;
+import gg.modl.minecraft.core.util.Throwables;
 import dev.simplix.cirrus.item.CirrusItem;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
@@ -77,7 +79,8 @@ public final class SkinTextureCache {
         startLookup(uuid)
                 .thenAccept(player -> settle(cache, uuid, player))
                 .exceptionally(unavailable -> {
-                    settle(cache, uuid, null);
+                    if (Throwables.rootCause(unavailable) instanceof RejectedExecutionException) inFlight.remove(uuid);
+                    else settle(cache, uuid, null);
                     return null;
                 });
     }

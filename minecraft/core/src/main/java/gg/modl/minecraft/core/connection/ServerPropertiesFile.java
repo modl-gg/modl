@@ -6,7 +6,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.Properties;
 import java.util.Set;
 
@@ -15,8 +14,6 @@ public final class ServerPropertiesFile {
     static final String RCON_PORT = "rcon.port";
     static final String RCON_ENABLED = "enable-rcon";
     static final String SERVER_PORT = "server-port";
-    static final String QUERY_ENABLED = "enable-query";
-    static final String QUERY_PORT = "query.port";
     static final String MAX_PLAYERS = "max-players";
     static final int DEFAULT_RCON_PORT = 25575;
     static final int DEFAULT_SERVER_PORT = 25565;
@@ -49,14 +46,8 @@ public final class ServerPropertiesFile {
     }
 
     public Set<Integer> gamePorts() {
-        Set<Integer> ports = new LinkedHashSet<>();
         int gamePort = number(SERVER_PORT, DEFAULT_SERVER_PORT);
-        if (gamePort > 0) ports.add(gamePort);
-        if (enabled(QUERY_ENABLED)) {
-            int queryPort = number(QUERY_PORT, gamePort);
-            if (queryPort > 0) ports.add(queryPort);
-        }
-        return Collections.unmodifiableSet(ports);
+        return gamePort > 0 ? Collections.singleton(gamePort) : Collections.emptySet();
     }
 
     public int maxPlayers() {

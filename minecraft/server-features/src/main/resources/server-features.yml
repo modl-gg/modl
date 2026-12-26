@@ -2,6 +2,7 @@
 # The panel connection is set in connection.yml. Replays and the anticheat integration are set in the panel.
 
 # Console commands run on a stat wipe. Placeholders: {player}, {uuid}
+# Use [] on a server without stats to wipe, such as a lobby.
 stat-wipe-commands:
   - "clearstats {player}"
 
@@ -14,6 +15,6 @@ debug: false
 # Seconds between auto reports per player.
 report-cooldown: 60
 
-# Violations before an auto report, per check name or "default".
+# Violations within 10 minutes before an auto report, per check name or "default".
 report-violation-threshold:
   default: 10

@@ -2,7 +2,6 @@ package gg.modl.minecraft.core.impl.menus;
 
 import gg.modl.minecraft.core.impl.menus.base.TitledMenu;
 import gg.modl.minecraft.core.impl.menus.util.CirrusText;
-import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.actionhandler.ActionHandlers;
 import dev.simplix.cirrus.item.CirrusItem;
@@ -14,11 +13,8 @@ import dev.simplix.cirrus.model.CallResult;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ModlHttpClient;
-import gg.modl.minecraft.api.http.PanelUnavailableException;
-import gg.modl.minecraft.api.http.request.CreateTicketRequest;
-import gg.modl.minecraft.api.http.response.CreateTicketResponse;
 import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.cache.CachedProfile.CooldownReservation;
+import gg.modl.minecraft.core.cache.CooldownReservation;
 import gg.modl.minecraft.core.config.ReportGuiConfig;
 import gg.modl.minecraft.core.evidence.EvidenceCaptureCoordinator;
 import gg.modl.minecraft.core.evidence.ReportVoice;
@@ -28,10 +24,8 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.service.ReportTicket;
-import gg.modl.minecraft.core.service.TicketKind;
 import gg.modl.minecraft.core.service.TicketService;
 import gg.modl.minecraft.core.text.ChatText;
-import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
 import org.jspecify.annotations.Nullable;
@@ -126,20 +120,21 @@ public class ReportConfirmMenu extends TitledMenu {
     @Override
     public DisplayedMenu display(CirrusPlayerWrapper player) {
         DisplayedMenu displayed = super.display(player);
-        showVoiceToggleWhenOffered(displayed);
+        showWhenOffered(displayed, reportData.getReplayOffer(), REPLAY_SLOT);
+        showWhenOffered(displayed, reportData.getVoiceOffer(), VOICE_SLOT);
         return displayed;
     }
 
-    private void showVoiceToggleWhenOffered(DisplayedMenu displayed) {
-        CompletableFuture<Boolean> offer = reportData.getVoiceOffer();
-        if (offer.isDone()) return;
-        Futures.whenSucceeded(offer, heard -> {
-            if (Boolean.TRUE.equals(heard)) platform.runOnMainThread(() -> rebuildIfShowing(displayed));
+    private void showWhenOffered(DisplayedMenu displayed, CompletableFuture<Boolean> offer, int toggleSlot) {
+        if (get(toggleSlot) != null) return;
+        Futures.whenSucceeded(offer, offered -> {
+            if (Boolean.TRUE.equals(offered)) platform.runOnMainThread(() -> rebuildIfShowing(displayed, toggleSlot));
         }, platform.getLogger());
     }
 
-    private void rebuildIfShowing(DisplayedMenu displayed) {
-        if (displayed.closed().get() || Menus.of(reporter.getUuid()).orElse(null) != displayed) return;
+    private void rebuildIfShowing(DisplayedMenu displayed, int toggleSlot) {
+        if (get(toggleSlot) != null || displayed.closed().get()
+                || Menus.of(reporter.getUuid()).orElse(null) != displayed) return;
         rebuild(displayed);
     }
 
@@ -184,6 +179,11 @@ public class ReportConfirmMenu extends TitledMenu {
     }
 
     private void submitReport() {
+        TicketService tickets = PluginServices.ticket();
+        if (tickets == null) {
+            sendMessage(locale.text("api_errors.startup_failed"));
+            return;
+        }
         ReportTicket ticket = ReportTicket.builder()
                 .reporter(reporter)
                 .target(target)
@@ -193,60 +193,28 @@ public class ReportConfirmMenu extends TitledMenu {
                 .chatLog(reportData.getChatLog())
                 .createdServer(platform.getPlayerServer(reporter.getUuid()))
                 .build();
-        TicketKind kind = ticket.kind();
-
-        TicketService tickets = PluginServices.ticket();
-        CooldownReservation reservation = tickets != null
-                ? tickets.reserve(reporter.getUuid(), this::sendMessage, kind)
-                : CooldownReservation.untracked();
+        CooldownReservation reservation = tickets.startReport(reporter.getUuid(), this::sendMessage, ticket);
         if (reservation == null) return;
 
-        sendMessage(locale.text("messages.submitting", mapOf("type", kind.inlineName(locale))));
-
-        CompletableFuture<@Nullable String> replayFuture;
-        ReplayService replayService = PluginServices.replay();
-        if (reportData.isAttachReplay() && replayService != null && replayService.shouldAttemptCapture(target.getUuid())) {
-            replayFuture = replayService.captureReplay(target.getUuid(), target.getUsername());
-        } else {
-            replayFuture = CompletableFuture.completedFuture(null);
-        }
         PluginServices services = PluginServices.get();
-        ReportVoice.reported(target.getUuid());
-        List<CompletableFuture<VoiceClipOutcome>> voiceClips = reportData.isAttachVoice() && reportData.isVoiceCapture()
-                ? ReportVoice.capture(services, reporter.getUuid(), target.getUuid(), target.getUsername())
-                : Collections.<CompletableFuture<VoiceClipOutcome>>emptyList();
-        EvidenceCaptureCoordinator.Gathering evidence = services.getEvidenceCaptures().gather(replayFuture, voiceClips);
+        EvidenceCaptureCoordinator.Gathering evidence =
+                services.getEvidenceCaptures().gather(captureReplay(), captureVoice(services));
+        tickets.submitReport(reporter.getUuid(), this::sendMessage, ticket, reservation, evidence.ready(),
+                evidence::ticketCreated);
+    }
 
-        MenuAsync.consume(platform, reporter.getUuid(), evidence.ready(), captured -> {
-            CreateTicketRequest request = ticket.withEvidence(captured).toRequest();
+    private CompletableFuture<@Nullable String> captureReplay() {
+        ReplayService replays = PluginServices.replay();
+        if (!reportData.isReplayCapture() || !reportData.isAttachReplay()
+                || replays == null || !replays.shouldAttemptCapture(target.getUuid())) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return replays.captureReplay(target.getUuid(), target.getUsername());
+    }
 
-            CompletableFuture<CreateTicketResponse> future = httpClient.createTicket(request);
-
-            future.thenAccept(response -> {
-                String ticketId = response.getTicketId();
-                if (response.isSuccess() && ticketId != null) {
-                    evidence.ticketCreated(ticketId);
-                    sendMessage(locale.text("messages.success", mapOf("type", kind.displayName(locale))));
-                    sendMessage(locale.text("messages.ticket_id", mapOf("ticketId", ticketId)));
-
-                    if (tickets != null) tickets.sendTicketLink(reporter.getUuid(),
-                            locale.text("messages.view_ticket_label"), ticketId, response.getPublicUrl());
-                } else {
-                    reservation.release();
-                    sendMessage(locale.text("messages.failed_submit",
-                            mapOf("type", kind.inlineName(locale), "error", locale.sanitizeErrorMessage(response.getMessage()))));
-                }
-            }).exceptionally(throwable -> {
-                reservation.release();
-                if (throwable.getCause() instanceof PanelUnavailableException) {
-                    sendMessage(ApiFailures.unavailable(locale, (PanelUnavailableException) throwable.getCause()));
-                } else {
-                    sendMessage(locale.text("messages.failed_submit",
-                            mapOf("type", kind.inlineName(locale), "error", locale.sanitizeErrorMessage(throwable.getMessage()))));
-                }
-                return null;
-            });
-        });
+    private List<CompletableFuture<VoiceClipOutcome>> captureVoice(PluginServices services) {
+        if (!reportData.isVoiceCapture() || !reportData.isAttachVoice()) return Collections.emptyList();
+        return ReportVoice.capture(services, reporter.getUuid(), target.getUuid(), target.getUsername());
     }
 
     private void sendMessage(ChatText message) {

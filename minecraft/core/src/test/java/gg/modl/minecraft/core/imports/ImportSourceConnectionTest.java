@@ -210,7 +210,7 @@ class ImportSourceConnectionTest {
                 Map<String, SourcePlayer> loaded = new HashMap<>();
                 for (String uuid : batch) {
                     loaded.put(uuid, new SourcePlayer(uuid,
-                            Collections.singletonList(new SourcePlayer.Username("Player" + uuid.charAt(7), 1L)),
+                            Collections.singletonList(new SourcePlayer.Username("Player" + uuid.charAt(7), 1L, 1L)),
                             Collections.emptyList(), Collections.emptyList()));
                 }
                 return loaded;

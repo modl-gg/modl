@@ -30,10 +30,6 @@ final class RemoteBackendSource implements BackendSource {
     private final Supplier<Optional<String>> apiKeyOnDisk;
     private @Nullable CompletableFuture<BackendEndpoint> checkedEndpoint;
 
-    RemoteBackendSource(RemoteSettings settings, BackendEndpointResolver resolver, String configPath, PluginLogger logger) {
-        this(settings, resolver, configPath, logger, () -> Optional.of(settings.getApiKey()));
-    }
-
     RemoteBackendSource(RemoteSettings settings, BackendEndpointResolver resolver, String configPath, PluginLogger logger,
                         Supplier<Optional<String>> apiKeyOnDisk) {
         this(settings, resolver, coreRemedy(configPath), logger, PlainHttpNotice.processWide(), OWN_THREAD,
@@ -41,14 +37,8 @@ final class RemoteBackendSource implements BackendSource {
     }
 
     RemoteBackendSource(RemoteSettings settings, BackendEndpointResolver resolver, String rejectedCredentialsRemedy,
-                        PluginLogger logger, PlainHttpNotice plainHttpNotice, Executor checkExecutor) {
-        this(settings, resolver, rejectedCredentialsRemedy, logger, plainHttpNotice, checkExecutor,
-                () -> Optional.of(settings.getApiKey()));
-    }
-
-    private RemoteBackendSource(RemoteSettings settings, BackendEndpointResolver resolver,
-                                String rejectedCredentialsRemedy, PluginLogger logger, PlainHttpNotice plainHttpNotice,
-                                Executor checkExecutor, Supplier<Optional<String>> apiKeyOnDisk) {
+                        PluginLogger logger, PlainHttpNotice plainHttpNotice, Executor checkExecutor,
+                        Supplier<Optional<String>> apiKeyOnDisk) {
         this.endpoint = resolver.remote(settings, logger);
         this.rejectedCredentialsRemedy = rejectedCredentialsRemedy;
         this.logger = logger;

@@ -6,12 +6,9 @@ import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.RequiresPermission;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.config.ConfigManager.ChatManagementConfig;
-import gg.modl.minecraft.core.config.ConfigManager.StaffChatConfig;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatManagementService;
-import gg.modl.minecraft.core.service.StaffChatService;
-import gg.modl.minecraft.core.service.StaffChatService.ChatMode;
-import gg.modl.minecraft.core.util.CommandUtil;
+import gg.modl.minecraft.core.util.Permissions;
 import gg.modl.minecraft.core.staff.StaffCommandUtil;
 import gg.modl.minecraft.core.staff.StaffCommandUtil.StaffDisplay;
 import lombok.RequiredArgsConstructor;
@@ -22,8 +19,6 @@ import revxrsal.commands.annotation.Optional;
 import revxrsal.commands.annotation.Subcommand;
 import revxrsal.commands.command.CommandActor;
 
-import java.util.UUID;
-import gg.modl.minecraft.core.util.Permissions;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor @Command("chat") @StaffOnly
@@ -31,9 +26,8 @@ public class ChatCommand {
     private final Platform platform;
     private final Cache cache;
     private final LocaleManager localeManager;
-    private final StaffChatService staffChatService;
+    private final StaffChatToggle staffChatToggle;
     private final ChatManagementService chatManagementService;
-    private final StaffChatConfig staffChatConfig;
     private final ChatManagementConfig chatManagementConfig;
 
     @Description("Show chat command help")
@@ -48,21 +42,7 @@ public class ChatCommand {
     @Subcommand("staff")
     @Description("Toggle staff chat mode")
     public void staff(CommandActor actor) {
-        if (!staffChatConfig.isEnabled()) {
-            ChatTextActor.reply(actor, localeManager.text("staff_chat.feature_disabled"));
-            return;
-        }
-
-        if (CommandUtil.isConsole(actor)) {
-            ChatTextActor.reply(actor, localeManager.text("general.players_only"));
-            return;
-        }
-
-        UUID senderUuid = actor.uniqueId();
-        ChatMode newMode = staffChatService.toggleStaffChat(senderUuid);
-
-        if (newMode == ChatMode.STAFF) ChatTextActor.reply(actor, localeManager.text("staff_chat.enabled"));
-        else ChatTextActor.reply(actor, localeManager.text("staff_chat.disabled"));
+        staffChatToggle.toggle(actor);
     }
 
     @Subcommand("toggle")

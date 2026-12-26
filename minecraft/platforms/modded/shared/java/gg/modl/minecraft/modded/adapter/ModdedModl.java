@@ -9,7 +9,6 @@ import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.boot.BackendSession;
 import gg.modl.minecraft.core.boot.CoreAvailability;
 import gg.modl.minecraft.core.boot.CoreBootstrap;
-import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.RunningNotice;
 import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
@@ -181,6 +180,7 @@ final class ModdedModl implements ServerEvents {
                     .debug(YamlValues.nestedBool(configuration, "debug", false))
                     .lifecycle(FeaturesLifecycle.<ModdedServerFeatures>none())
                     .reloadedRemoteSettings(() -> start.lifecycle().reloadConnectionConfig().getRemote())
+                    .apiKeyOnDisk(start.lifecycle()::configuredRemoteApiKey)
                     .enable();
             start.logger().info(RunningNotice.behindProxy(start.loader().displayName()));
         } catch (ConnectionConfigException invalid) {

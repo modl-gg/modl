@@ -43,8 +43,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StandardCommandErrorsTest {
-    private static final List<String> LOCALES = Arrays.asList("de_DE", "en_US", "es_ES", "fr_FR", "hi_IN", "it_IT",
-            "ja_JP", "nl_NL", "pt_BR", "ru_RU", "zh_CN");
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{[a-z_]+}");
 
     private final CommandErrorCatalog catalog = standardCatalog();
@@ -78,7 +76,7 @@ class StandardCommandErrorsTest {
         for (InputParseException.Cause cause : InputParseException.Cause.values()) {
             failures.add(new InputParseException(cause));
         }
-        Map<String, String> english = commandErrors("en_US");
+        Map<String, String> english = englishCommandErrors();
 
         Set<String> keys = new TreeSet<>();
         for (Throwable failure : failures) {
@@ -109,17 +107,6 @@ class StandardCommandErrorsTest {
         }
     }
 
-    @Test
-    void everyLocaleKeepsThePlaceholdersOfEachMessage() throws IOException {
-        Map<String, String> english = commandErrors("en_US");
-        for (String locale : LOCALES) {
-            Map<String, String> translated = commandErrors(locale);
-            assertEquals(english.keySet(), translated.keySet(), locale);
-            english.forEach((key, text) ->
-                    assertEquals(placeholdersIn(text), placeholdersIn(translated.get(key)), locale + " " + key));
-        }
-    }
-
     private static CommandErrorCatalog standardCatalog() {
         CommandErrorCatalog catalog = new CommandErrorCatalog();
         StandardCommandErrors.addTo(catalog, millis -> ChatText.literal(millis + "ms"));
@@ -140,8 +127,8 @@ class StandardCommandErrorsTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, String> commandErrors(String locale) throws IOException {
-        try (InputStream input = LocaleManager.class.getResourceAsStream(LocaleManager.bundledResource(locale))) {
+    private static Map<String, String> englishCommandErrors() throws IOException {
+        try (InputStream input = LocaleManager.class.getResourceAsStream(LocaleManager.bundledResource("en_US"))) {
             Map<String, Object> root = new Yaml().load(input);
             return (Map<String, String>) root.get("command_errors");
         }

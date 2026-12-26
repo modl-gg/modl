@@ -60,6 +60,25 @@ class ChatTextTest {
     }
 
     @Test
+    void aBracketAroundAnAddressIsNotPartOfIt() {
+        ChatText alone = ChatText.fromLegacy("[https://example.com]");
+        ChatText sentence = ChatText.fromLegacy("[https://example.com/appeal].");
+
+        assertEquals(Arrays.asList("[", "https://example.com", "]"), texts(alone));
+        assertEquals("https://example.com", link(alone.runs().get(1)));
+        assertEquals(Arrays.asList("[", "https://example.com/appeal", "]."), texts(sentence));
+        assertEquals("https://example.com/appeal", link(sentence.runs().get(1)));
+    }
+
+    @Test
+    void theBracketsOfAnIpv6AddressStay() {
+        ChatText text = ChatText.fromLegacy("http://[::1]");
+
+        assertEquals(Collections.singletonList("http://[::1]"), texts(text));
+        assertEquals("http://[::1]", link(text.runs().get(0)));
+    }
+
+    @Test
     void anAddressBetweenWordsWithoutSpacesLinksOnlyTheAddress() {
         ChatText text = ChatText.fromLegacy("、https://x.example/aにて");
 

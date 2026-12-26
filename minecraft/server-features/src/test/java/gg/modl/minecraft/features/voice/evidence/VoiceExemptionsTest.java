@@ -1,21 +1,18 @@
 package gg.modl.minecraft.features.voice.evidence;
 
-import gg.modl.minecraft.api.http.VoiceApi;
-import gg.modl.minecraft.api.http.request.ActionIssuer;
-import gg.modl.minecraft.api.http.request.DisruptiveMicrophone;
-import gg.modl.minecraft.api.http.request.VoiceSegmentData;
 import gg.modl.minecraft.api.http.response.VoiceExemptionStatus;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.features.FakeFeatureScheduler;
 import gg.modl.voice.format.VoiceCaptureLimits;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,13 +32,24 @@ class VoiceExemptionsTest {
 
     private final Map<UUID, Boolean> decided = new HashMap<>();
     private final List<Collection<UUID>> queries = new ArrayList<>();
-    private Set<UUID> exempt = Collections.singleton(FLAGGED);
+    private final Set<UUID> online = new LinkedHashSet<>();
+    private final FakeFeatureScheduler scheduler = FakeFeatureScheduler.inline();
+    private final Set<UUID> exempt = Collections.singleton(FLAGGED);
     private Set<UUID> unplaced = Collections.emptySet();
+    private @Nullable CompletableFuture<VoiceExemptionStatus> held;
     private boolean answering = true;
+    private long period = 1L;
+    private long now;
+    private final VoiceExemptions exemptions = new VoiceExemptions(scheduler, new FixedOnlinePlayers(online), STAFF::equals,
+            () -> new RecordingExemptionApi(queries, this::answer), decided::put, () -> period, () -> now,
+            PluginLogger.fromJul(Logger.getLogger("modl-test")));
 
     @Test
     void aPermissionOrTheBackendFlagExemptsAndEveryoneElseIsBuffered() {
-        exemptions().check(Arrays.asList(STAFF, FLAGGED, PLAYER));
+        Collections.addAll(online, STAFF, FLAGGED, PLAYER);
+
+        exemptions.start();
+        nextSecond();
 
         assertEquals(true, decided.get(STAFF));
         assertEquals(true, decided.get(FLAGGED));
@@ -49,25 +57,85 @@ class VoiceExemptionsTest {
     }
 
     @Test
-    void aPlayerTheBackendCannotPlaceYetStaysUnknownUntilItCan() {
-        unplaced = Collections.singleton(ARRIVING);
-        VoiceExemptions exemptions = exemptions();
+    void whileNothingListensNobodyIsAskedAbout() {
+        Collections.addAll(online, STAFF, PLAYER);
+        period = VoiceExemptions.NOT_LISTENING;
+        exemptions.start();
+        exemptions.playerJoined(PLAYER);
 
-        exemptions.check(Arrays.asList(PLAYER, ARRIVING));
+        seconds(120);
+
+        assertTrue(queries.isEmpty());
+        assertTrue(decided.isEmpty());
+    }
+
+    @Test
+    void everyoneIsCheckedWhenListeningStartsAndEveryMinuteAfterwards() {
+        Collections.addAll(online, PLAYER, FLAGGED);
+        period = VoiceExemptions.NOT_LISTENING;
+        exemptions.start();
+        nextSecond();
+
+        period = 1L;
+        nextSecond();
+        assertEquals(1, queries.size());
+
+        seconds(59);
+        assertEquals(1, queries.size());
+        nextSecond();
+        assertEquals(2, queries.size());
+        assertEquals(online, new HashSet<>(queries.get(1)));
+    }
+
+    @Test
+    void everyoneIsCheckedAgainWhenListeningStoppedAndStartedBetweenTwoChecks() {
+        online.add(PLAYER);
+        exemptions.start();
+        nextSecond();
+
+        period = 2L;
+        nextSecond();
+
+        assertEquals(2, queries.size());
+    }
+
+    @Test
+    void anAnswerFromBeforeListeningStartedAgainIsIgnored() {
+        online.add(PLAYER);
+        held = new CompletableFuture<>();
+        exemptions.start();
+        nextSecond();
+
+        period = 2L;
+        held.complete(new VoiceExemptionStatus(Collections.<UUID>emptySet(), Collections.<UUID>emptySet()));
+
+        assertTrue(decided.isEmpty());
+    }
+
+    @Test
+    void aPlayerTheBackendCannotPlaceYetStaysUnknownUntilItCan() {
+        Collections.addAll(online, PLAYER, ARRIVING);
+        unplaced = Collections.singleton(ARRIVING);
+        exemptions.start();
+        nextSecond();
 
         assertFalse(decided.containsKey(ARRIVING));
         assertEquals(false, decided.get(PLAYER));
 
         unplaced = Collections.emptySet();
-        exemptions.check(Collections.singletonList(ARRIVING));
+        nextSecond();
+
+        assertEquals(Collections.singletonList(ARRIVING), queries.get(1));
         assertEquals(false, decided.get(ARRIVING));
     }
 
     @Test
     void withoutAnAnswerOnlyPermissionHoldersAreDecided() {
+        Collections.addAll(online, STAFF, PLAYER);
         answering = false;
 
-        exemptions().check(Arrays.asList(STAFF, PLAYER));
+        exemptions.start();
+        nextSecond();
 
         assertEquals(true, decided.get(STAFF));
         assertFalse(decided.containsKey(PLAYER));
@@ -75,10 +143,10 @@ class VoiceExemptionsTest {
 
     @Test
     void largeServersAreAskedInBoundedBatches() {
-        List<UUID> online = new ArrayList<>();
         for (int index = 0; index < VoiceCaptureLimits.EXEMPTION_QUERY_PLAYERS + 1; index++) online.add(new UUID(1L, index));
 
-        exemptions().check(online);
+        exemptions.start();
+        nextSecond();
 
         assertEquals(2, queries.size());
         assertTrue(queries.get(0).size() <= VoiceCaptureLimits.EXEMPTION_QUERY_PLAYERS);
@@ -87,9 +155,9 @@ class VoiceExemptionsTest {
 
     @Test
     void playersWhoJoinTogetherAreAskedInOneQueryOnTheNextCheck() {
-        Set<UUID> online = new HashSet<>(Arrays.asList(PLAYER, ARRIVING, FLAGGED));
-        VoiceExemptions exemptions = new VoiceExemptions(new ImmediateScheduler(), new FixedOnlinePlayers(online), STAFF::equals,
-                () -> api(), decided::put, PluginLogger.fromJul(Logger.getLogger("modl-test")));
+        exemptions.start();
+        nextSecond();
+        Collections.addAll(online, PLAYER, ARRIVING, FLAGGED);
 
         exemptions.playerJoined(PLAYER);
         exemptions.playerJoined(ARRIVING);
@@ -97,7 +165,7 @@ class VoiceExemptionsTest {
         exemptions.playerJoined(STAFF);
         assertTrue(queries.isEmpty());
 
-        exemptions.checkPending();
+        nextSecond();
 
         assertEquals(1, queries.size());
         assertEquals(online, new HashSet<>(queries.get(0)));
@@ -105,71 +173,95 @@ class VoiceExemptionsTest {
         assertEquals(true, decided.get(FLAGGED));
         assertFalse(decided.containsKey(STAFF));
 
-        exemptions.checkPending();
+        nextSecond();
         assertEquals(1, queries.size());
     }
 
     @Test
-    void joinsTheBackendCouldNotAnswerAreAskedAgainOnTheNextCheck() {
-        VoiceExemptions exemptions = new VoiceExemptions(new ImmediateScheduler(),
-                new FixedOnlinePlayers(new HashSet<>(Arrays.asList(PLAYER, STAFF))), STAFF::equals,
-                () -> api(), decided::put, PluginLogger.fromJul(Logger.getLogger("modl-test")));
+    void aPanelThatDoesNotAnswerIsAskedAgainAfterGrowingDelays() {
+        online.add(PLAYER);
         answering = false;
-        exemptions.playerJoined(PLAYER);
-        exemptions.playerJoined(STAFF);
-        exemptions.checkPending();
+        exemptions.start();
+        nextSecond();
+        assertEquals(1, queries.size());
 
-        assertEquals(true, decided.get(STAFF));
-        assertFalse(decided.containsKey(PLAYER));
-
-        answering = true;
-        exemptions.checkPending();
-
-        assertEquals(Collections.singletonList(PLAYER), queries.get(1));
-        assertEquals(false, decided.get(PLAYER));
-
-        exemptions.checkPending();
+        nextSecond();
         assertEquals(2, queries.size());
+        seconds(1);
+        assertEquals(2, queries.size());
+        seconds(1);
+        assertEquals(3, queries.size());
+        seconds(3);
+        assertEquals(3, queries.size());
+        seconds(1);
+        assertEquals(4, queries.size());
+
+        seconds(3_600);
+        int duringTheOutage = queries.size();
+        assertTrue(duringTheOutage < 4 + 2 * 60 + 5, () -> "asked " + duringTheOutage + " times in an hour");
     }
 
-    private VoiceExemptions exemptions() {
-        return new VoiceExemptions(null, null, STAFF::equals, () -> api(), decided::put,
-                PluginLogger.fromJul(Logger.getLogger("modl-test")));
+    @Test
+    void anAnswerEndsTheRetriesAndANewJoinStartsWithAShortDelayAgain() {
+        online.add(PLAYER);
+        answering = false;
+        exemptions.start();
+        seconds(8);
+        answering = true;
+        seconds(8);
+        assertEquals(false, decided.get(PLAYER));
+        int answered = queries.size();
+        seconds(10);
+        assertEquals(answered, queries.size());
+
+        online.add(ARRIVING);
+        answering = false;
+        exemptions.playerJoined(ARRIVING);
+        nextSecond();
+        answering = true;
+        nextSecond();
+
+        assertEquals(answered + 2, queries.size());
+        assertEquals(false, decided.get(ARRIVING));
     }
 
-    private @Nullable VoiceApi api() {
-        return new VoiceApi() {
-            @Override
-            public CompletableFuture<VoiceExemptionStatus> voiceExemptions(Collection<UUID> players) {
-                queries.add(new ArrayList<>(players));
-                if (!answering) {
-                    CompletableFuture<VoiceExemptionStatus> failed = new CompletableFuture<>();
-                    failed.completeExceptionally(new IllegalStateException("offline"));
-                    return failed;
-                }
-                Set<UUID> asked = new HashSet<>(players);
-                Set<UUID> exemptAsked = new HashSet<>(exempt);
-                exemptAsked.retainAll(asked);
-                Set<UUID> unplacedAsked = new HashSet<>(unplaced);
-                unplacedAsked.retainAll(asked);
-                return CompletableFuture.completedFuture(new VoiceExemptionStatus(exemptAsked, unplacedAsked));
-            }
+    @Test
+    void afterTheStopNobodyIsAskedAbout() {
+        online.add(PLAYER);
+        exemptions.start();
+        nextSecond();
+        exemptions.stop();
 
-            @Override
-            public CompletableFuture<Void> authorizeVoiceCapture(String minecraftUuid, String reason,
-                                                                 @Nullable String ticketId, ActionIssuer issuer) {
-                return CompletableFuture.completedFuture(null);
-            }
+        exemptions.playerJoined(PLAYER);
+        seconds(120);
 
-            @Override
-            public CompletableFuture<Void> uploadVoiceSegment(VoiceSegmentData segment) {
-                return CompletableFuture.completedFuture(null);
-            }
+        assertEquals(1, queries.size());
+        assertEquals(0, scheduler.timers());
+    }
 
-            @Override
-            public CompletableFuture<Void> reportDisruptiveMicrophones(List<DisruptiveMicrophone> microphones) {
-                return CompletableFuture.completedFuture(null);
-            }
-        };
+    private void nextSecond() {
+        seconds(1);
+    }
+
+    private void seconds(int count) {
+        for (int second = 0; second < count; second++) {
+            now += 1_000L;
+            scheduler.runTimers();
+        }
+    }
+
+    private CompletableFuture<VoiceExemptionStatus> answer(Collection<UUID> players) {
+        CompletableFuture<VoiceExemptionStatus> later = held;
+        if (later != null) return later;
+        if (!answering) {
+            CompletableFuture<VoiceExemptionStatus> failed = new CompletableFuture<>();
+            failed.completeExceptionally(new IllegalStateException("offline"));
+            return failed;
+        }
+        Set<UUID> exemptAsked = new HashSet<>(exempt);
+        exemptAsked.retainAll(players);
+        Set<UUID> unplacedAsked = new HashSet<>(unplaced);
+        unplacedAsked.retainAll(players);
+        return CompletableFuture.completedFuture(new VoiceExemptionStatus(exemptAsked, unplacedAsked));
     }
 }

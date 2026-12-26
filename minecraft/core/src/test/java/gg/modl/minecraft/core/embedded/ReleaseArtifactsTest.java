@@ -4,6 +4,8 @@ import gg.modl.minecraft.core.connection.ConnectionYaml;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.update.ReleaseKeys;
 import gg.modl.update.SignedRelease;
+import gg.modl.update.UpdateFiles;
+import gg.modl.update.UpdateStateException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -165,7 +167,10 @@ class ReleaseArtifactsTest {
         EmbeddedServerException refused = assertThrows(EmbeddedServerException.class,
                 () -> artifacts(releases.keys()).pinned(ReleaseArtifactsTest::neverCancelled));
 
-        assertTrue(refused.getMessage().contains(SignedRelease.ENVELOPE_FILE), refused.getMessage());
+        assertTrue(refused.getMessage().startsWith("The built-in panel could not download " + SignedRelease.ENVELOPE_FILE),
+                refused.getMessage());
+        assertManualRemedy(refused);
+        assertFalse(refused.getMessage().contains("take " + SignedRelease.ENVELOPE_FILE), refused.getMessage());
         assertEquals(0, mirror.requests(PLUGIN.toString(), ARCHIVE));
     }
 
@@ -191,7 +196,7 @@ class ReleaseArtifactsTest {
         releases.publish(PATCH);
         ReleaseArtifacts artifacts = artifacts(releases.keys());
 
-        try (VerifiedArchive opened = artifacts.release(artifacts.signedRelease(PATCH, ReleaseArtifactsTest::neverCancelled),
+        try (VerifiedArchive opened = artifacts.release(artifacts.signedRelease(PATCH, false, ReleaseArtifactsTest::neverCancelled),
                 ReleaseArtifactsTest::neverCancelled)) {
             assertEquals(PATCH.toString(), opened.payload().version());
         }
@@ -205,7 +210,7 @@ class ReleaseArtifactsTest {
         Files.write(releases.files().envelope(PATCH), new byte[] {1});
         ReleaseArtifacts artifacts = artifacts(releases.keys());
 
-        SignedRelease release = artifacts.signedRelease(PATCH, ReleaseArtifactsTest::neverCancelled);
+        SignedRelease release = artifacts.signedRelease(PATCH, false, ReleaseArtifactsTest::neverCancelled);
 
         assertEquals(PATCH, release.version());
         assertEquals(1, mirror.requests(PATCH.toString(), SignedRelease.ENVELOPE_FILE));
@@ -219,7 +224,7 @@ class ReleaseArtifactsTest {
         Files.copy(releases.files().envelope(NEXT_PATCH), releases.files().envelope(PATCH),
                 StandardCopyOption.REPLACE_EXISTING);
 
-        assertEquals(PATCH, artifacts(releases.keys()).signedRelease(PATCH, ReleaseArtifactsTest::neverCancelled).version());
+        assertEquals(PATCH, artifacts(releases.keys()).signedRelease(PATCH, false, ReleaseArtifactsTest::neverCancelled).version());
         assertEquals(1, mirror.requests(PATCH.toString(), SignedRelease.ENVELOPE_FILE));
     }
 
@@ -233,7 +238,7 @@ class ReleaseArtifactsTest {
             Files.delete(releases.files().envelope(PATCH));
 
             EmbeddedServerException refused = assertThrows(EmbeddedServerException.class,
-                    () -> artifacts(releases.keys()).signedRelease(PATCH, ReleaseArtifactsTest::neverCancelled));
+                    () -> artifacts(releases.keys()).signedRelease(PATCH, false, ReleaseArtifactsTest::neverCancelled));
 
             assertEquals(FailureClass.INTEGRITY, EmbeddedServerException.classOf(refused));
             assertTrue(refused.getMessage().contains("does not verify"), refused.getMessage());
@@ -244,11 +249,58 @@ class ReleaseArtifactsTest {
     }
 
     @Test
+    void anInstalledReleaseIsReadAfterItsKeyWasRevokedAndANewOneIsNot() throws Exception {
+        releases.publish(PATCH);
+        releases.mirror(mirror, PATCH);
+        releases.revokeTheSigner();
+        ReleaseArtifacts artifacts = artifacts(releases.keys());
+
+        assertEquals(PATCH, artifacts.signedRelease(PATCH, true, ReleaseArtifactsTest::neverCancelled).version());
+        assertEquals(0, mirror.totalRequests());
+
+        EmbeddedServerException refused = assertThrows(EmbeddedServerException.class,
+                () -> artifacts.signedRelease(PATCH, false, ReleaseArtifactsTest::neverCancelled));
+        assertTrue(refused.getMessage().contains("does not verify"), refused.getMessage());
+    }
+
+    @Test
+    void aMissingReleaseFileOfAnInstalledVersionIsDownloadedOnlyWithAKeyThatIsStillTrusted() throws Exception {
+        releases.publish(PATCH);
+        releases.mirror(mirror, PATCH);
+        Files.delete(releases.files().envelope(PATCH));
+        releases.revokeTheSigner();
+
+        EmbeddedServerException refused = assertThrows(EmbeddedServerException.class,
+                () -> artifacts(releases.keys()).signedRelease(PATCH, true, ReleaseArtifactsTest::neverCancelled));
+
+        assertEquals(FailureClass.INTEGRITY, EmbeddedServerException.classOf(refused));
+        assertTrue(refused.getMessage().contains("does not verify"), refused.getMessage());
+        assertFalse(Files.exists(releases.files().envelope(PATCH)));
+    }
+
+    @Test
+    void aDamagedStateFileIsReportedAsItselfAndNotAsADiskProblem() throws Exception {
+        releases.publish(PATCH);
+        releases.mirror(mirror, PATCH);
+        Files.write(releases.files().root().resolve(UpdateFiles.REVOKED_KEYS), new byte[] {'{'});
+        ReleaseArtifacts artifacts = artifacts(releases.keys());
+
+        UpdateStateException kept = assertThrows(UpdateStateException.class,
+                () -> artifacts.signedRelease(PATCH, false, ReleaseArtifactsTest::neverCancelled));
+        Files.delete(releases.files().envelope(PATCH));
+        UpdateStateException downloaded = assertThrows(UpdateStateException.class,
+                () -> artifacts.signedRelease(PATCH, false, ReleaseArtifactsTest::neverCancelled));
+
+        assertTrue(kept.getMessage().contains(UpdateFiles.REVOKED_KEYS), kept.getMessage());
+        assertTrue(downloaded.getMessage().contains(UpdateFiles.REVOKED_KEYS), downloaded.getMessage());
+    }
+
+    @Test
     void anArchiveThatContainsAnotherVersionIsRefusedAfterOneMoreDownload() throws Exception {
         Path zip = releases.publish(PATCH, NEXT_PATCH);
         releases.mirror(mirror, PATCH);
         ReleaseArtifacts artifacts = artifacts(releases.keys());
-        SignedRelease release = artifacts.signedRelease(PATCH, ReleaseArtifactsTest::neverCancelled);
+        SignedRelease release = artifacts.signedRelease(PATCH, false, ReleaseArtifactsTest::neverCancelled);
 
         EmbeddedServerException refused = assertThrows(EmbeddedServerException.class,
                 () -> artifacts.release(release, ReleaseArtifactsTest::neverCancelled));

@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.imports.litebans;
 
-import gg.modl.minecraft.api.DatabaseProvider;
 import gg.modl.minecraft.core.imports.source.PunishmentKind;
 import gg.modl.minecraft.core.imports.source.Removal;
 import gg.modl.minecraft.core.imports.source.SourceInventory;
@@ -13,10 +12,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.Map;
 
 import static gg.modl.minecraft.core.imports.sql.SourceFixtures.ALICE;
@@ -38,6 +39,7 @@ class LiteBansSchemaTest {
     private static final String CONSOLE_UUID = "CONSOLE";
     private static final String ADMIN_UUID = "44444444-4444-4444-8444-444444444444";
 
+    private final Map<String, Integer> fetchSizes = new HashMap<>();
     private Connection connection;
 
     @BeforeEach
@@ -99,8 +101,20 @@ class LiteBansSchemaTest {
         }
     }
 
+    @Test
+    void aWholeTableIsFetchedInPartsRatherThanAtOnce() throws Exception {
+        try (SourceReader reader = open()) {
+            reader.inventory();
+
+            for (LiteBansTable table : LiteBansTable.values()) {
+                assertEquals(500, fetchSizes.get(LiteBansReader.summaryOf(table)), table.name());
+            }
+            assertEquals(500, fetchSizes.get(LiteBansReader.HISTORY_PLAYERS));
+        }
+    }
+
     private SourceReader open() throws Exception {
-        return new LiteBansSource(() -> true, () -> new SchemaDatabase(connection), () -> NOW).open();
+        return new LiteBansSource(() -> true, () -> new SchemaDatabase(connection, fetchSizes), () -> NOW).open();
     }
 
     private void joined(String uuid, String name, long at) throws SQLException {
@@ -144,16 +158,23 @@ class LiteBansSchemaTest {
         }
     }
 
-    private static final class SchemaDatabase implements DatabaseProvider {
+    private static final class SchemaDatabase implements LiteBansStatements {
         private final Connection connection;
+        private final Map<String, Integer> fetchSizes;
 
-        private SchemaDatabase(Connection connection) {
+        private SchemaDatabase(Connection connection, Map<String, Integer> fetchSizes) {
             this.connection = connection;
+            this.fetchSizes = fetchSizes;
         }
 
         @Override
         public PreparedStatement prepareStatement(String query) throws SQLException {
-            return connection.prepareStatement(query.replaceAll(TABLE_TOKEN, TABLE_NAME));
+            PreparedStatement statement = connection.prepareStatement(query.replaceAll(TABLE_TOKEN, TABLE_NAME));
+            return (PreparedStatement) Proxy.newProxyInstance(SchemaDatabase.class.getClassLoader(),
+                    new Class<?>[]{PreparedStatement.class}, (proxy, method, arguments) -> {
+                        if ("setFetchSize".equals(method.getName())) fetchSizes.put(query, (Integer) arguments[0]);
+                        return method.invoke(statement, arguments);
+                    });
         }
 
         @Override

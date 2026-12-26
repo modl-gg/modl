@@ -21,7 +21,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SettingsMenuTest {
@@ -42,34 +41,24 @@ class SettingsMenuTest {
         for (String role : new String[]{"Admin", "Moderator", "Helper", "Event Team"}) {
             cache.cacheStaffPermissions(viewer, "staff", "staff-1", role, null, Collections.<String>emptyList());
 
-            assertTrue(informationLore(false).contains(roleLine(role)), role);
+            assertTrue(informationLore().contains(roleLine(role)), role);
         }
-    }
-
-    @Test
-    void theRoleComesFromTheStaffRecordNotTheAdminFlag() {
-        cache.cacheStaffPermissions(viewer, "staff", "staff-1", "Moderator", null, Collections.<String>emptyList());
-
-        List<String> lore = informationLore(true);
-
-        assertTrue(lore.contains(roleLine("Moderator")));
-        assertFalse(lore.contains(roleLine("Super Admin")));
     }
 
     @Test
     void theSuperAdminRoleIsShownByName() {
         cache.cacheStaffPermissions(viewer, "owner", "staff-0", "Super Admin", null, Collections.<String>emptyList());
 
-        assertTrue(informationLore(true).contains(roleLine("Super Admin")));
+        assertTrue(informationLore().contains(roleLine("Super Admin")));
     }
 
     @Test
     void aViewerWithoutAKnownRoleSeesTheStaffWord() {
-        assertTrue(informationLore(false).contains(roleLine(locale.staffWord().legacyText())));
+        assertTrue(informationLore().contains(roleLine(locale.staffWord().legacyText())));
     }
 
-    private List<String> informationLore(boolean isAdmin) {
-        SettingsMenu menu = new SettingsMenu(new FakePlatform(), new FakeModlHttpClient(), viewer, "staff", isAdmin,
+    private List<String> informationLore() {
+        SettingsMenu menu = new SettingsMenu(new FakePlatform(), new FakeModlHttpClient(), viewer, "staff",
                 PanelUrl.of("https://panel.example.com"), null);
         CirrusBaseItemStack information = menu.get(MenuSlots.SETTINGS_INFO);
         return information.lore().stream().map(CirrusChatElement::asLegacyText).collect(Collectors.toList());

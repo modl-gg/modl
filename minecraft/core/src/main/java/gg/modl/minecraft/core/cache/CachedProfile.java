@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.cache;
 
-import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.mute.MuteLedger;
 import gg.modl.minecraft.core.service.StaffChatService;
@@ -13,13 +12,9 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.AtomicReference;
 
 @Getter
 public class CachedProfile {
@@ -28,8 +23,6 @@ public class CachedProfile {
     private final long joinTime = System.currentTimeMillis();
 
     @Getter(AccessLevel.NONE) private final MuteLedger mutes;
-    @Getter(AccessLevel.NONE) private final AtomicReference<@Nullable SimplePunishment> ban = new AtomicReference<>();
-    @Setter private volatile SyncResponse.@Nullable ActiveStaffMember staffMember;
 
     @Setter private volatile StaffChatService.ChatMode chatMode = StaffChatService.ChatMode.NORMAL;
     @Setter private volatile boolean interceptingNetworkChat;
@@ -39,8 +32,6 @@ public class CachedProfile {
 
     @Getter(AccessLevel.NONE) private final CompletableFuture<@Nullable Long> sessionStart = new CompletableFuture<>();
     private final List<PendingNotification> pendingNotifications = Collections.synchronizedList(new ArrayList<>());
-    private final AtomicLong lastChatMessageTime = new AtomicLong(0L);
-    private final CooldownTracker cooldowns = new CooldownTracker();
 
     public CachedProfile(UUID uuid, PlayerConnection connection, MuteLedger mutes) {
         this.uuid = uuid;
@@ -66,69 +57,16 @@ public class CachedProfile {
         });
     }
 
-    public long getLastChatMessageTime() {
-        return lastChatMessageTime.get();
-    }
-
-    public boolean compareAndSetLastChatMessageTime(long expect, long update) {
-        return lastChatMessageTime.compareAndSet(expect, update);
-    }
-
     public long getSessionDuration() {
         return System.currentTimeMillis() - joinTime;
     }
 
-    public @Nullable SimplePunishment getActiveBan() {
-        return ban.get();
-    }
-
-    public void setActiveBan(SimplePunishment punishment) {
-        ban.set(punishment);
-    }
-
-    public void clearBan() {
-        ban.set(null);
-    }
-
-    public @Nullable SimplePunishment currentBan() {
-        return unexpired(ban);
-    }
-
-    public boolean isBanned() {
-        return currentBan() != null;
-    }
-
     public void endPunishment(String punishmentId) {
         mutes.end(punishmentId);
-        clearIfMatches(ban, punishmentId);
     }
 
-    public void changePunishmentDuration(String punishmentId, @Nullable Long duration, long changedAt) {
-        Long expiration = duration != null && duration > 0 ? changedAt + duration : null;
+    public void changePunishmentExpiry(String punishmentId, @Nullable Long expiration) {
         mutes.changeDuration(punishmentId, expiration);
-        replaceExpirationIfMatches(ban, punishmentId, expiration);
-    }
-
-    private static void replaceExpirationIfMatches(AtomicReference<@Nullable SimplePunishment> slot,
-                                                   String punishmentId, @Nullable Long expiration) {
-        slot.updateAndGet(cached -> cached != null && punishmentId.equals(cached.getId())
-                ? cached.withExpiration(expiration) : cached);
-    }
-
-    private static @Nullable SimplePunishment unexpired(AtomicReference<@Nullable SimplePunishment> slot) {
-        SimplePunishment cached = slot.get();
-        if (cached == null || !cached.isExpired()) return cached;
-        slot.compareAndSet(cached, null);
-        return null;
-    }
-
-    private static void clearIfMatches(AtomicReference<@Nullable SimplePunishment> slot, String punishmentId) {
-        SimplePunishment cached = slot.get();
-        if (isPunishment(cached, punishmentId)) slot.compareAndSet(cached, null);
-    }
-
-    private static boolean isPunishment(@Nullable SimplePunishment cached, String punishmentId) {
-        return cached != null && punishmentId.equals(cached.getId());
     }
 
     public void addNotification(SyncResponse.PlayerNotification notification) {
@@ -161,62 +99,6 @@ public class CachedProfile {
 
         public boolean isExpired() {
             return (System.currentTimeMillis() - cachedTime) > NOTIFICATION_EXPIRY_MS;
-        }
-    }
-
-    public static class CooldownTracker {
-        private final Map<String, Use> cooldowns = new ConcurrentHashMap<>();
-
-        public boolean isOnCooldown(String key, long durationMs) {
-            return getRemainingMs(key, durationMs) > 0;
-        }
-
-        public long getRemainingMs(String key, long durationMs) {
-            Use lastUse = cooldowns.get(key);
-            return lastUse == null ? 0 : lastUse.remainingMs(System.currentTimeMillis(), durationMs);
-        }
-
-        public void set(String key) {
-            cooldowns.put(key, new Use(System.currentTimeMillis()));
-        }
-
-        public @Nullable CooldownReservation tryAcquire(String key, long durationMs) {
-            long now = System.currentTimeMillis();
-            Use fresh = new Use(now);
-            Use held = cooldowns.compute(key, (ignored, current) ->
-                    current != null && current.remainingMs(now, durationMs) > 0 ? current : fresh);
-            if (held != fresh) return null;
-            return new CooldownReservation(() -> cooldowns.remove(key, fresh));
-        }
-
-        private static final class Use {
-            private final long at;
-
-            private Use(long at) {
-                this.at = at;
-            }
-
-            private long remainingMs(long now, long durationMs) {
-                return Math.max(0, durationMs - (now - at));
-            }
-        }
-    }
-
-    public static final class CooldownReservation {
-        private static final CooldownReservation UNTRACKED = new CooldownReservation(() -> { });
-
-        private final Runnable release;
-
-        private CooldownReservation(Runnable release) {
-            this.release = release;
-        }
-
-        public static CooldownReservation untracked() {
-            return UNTRACKED;
-        }
-
-        public void release() {
-            release.run();
         }
     }
 }

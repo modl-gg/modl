@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core;
 
+import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.core.command.ConfiguredCommandAliases;
 import gg.modl.minecraft.core.config.PackagedConfig;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
@@ -141,6 +142,96 @@ class PluginConfigurationDefaultsTest {
         assertEquals(shipped, PluginConfiguration.loadUpdateCheckerConfig(Collections.emptyMap(), logger).enabled);
         assertFalse(PluginConfiguration.loadUpdateCheckerConfig(
                 Collections.singletonMap("update_checker", Collections.singletonMap("enabled", false)), logger).enabled);
+    }
+
+    @Test
+    void aSectionThatIsNoSectionIsReportedAndLeavesTheDefaults() {
+        Map<String, Object> config = new HashMap<>();
+        for (String section : Arrays.asList("commands", "locale_config", "update_checker", "logging", "live_moderation",
+                "command_sources")) {
+            config.put(section, "off");
+        }
+
+        assertEquals(PluginConfiguration.loadCommandAliases(Collections.emptyMap(), new RecordingPluginLogger()),
+                PluginConfiguration.loadCommandAliases(config, logger));
+        assertEquals(Collections.emptyMap(), PluginConfiguration.localeConfig(config, logger));
+        assertTrue(PluginConfiguration.loadUpdateCheckerConfig(config, logger).enabled);
+        assertTrue(PluginConfiguration.loadLoggingConfig(config, logger).chat);
+        PluginConfiguration.loadPrivateMessageCommands(config, logger);
+        assertFalse(PluginConfiguration.loadCommandSources(config, logger).isCommandBlocks());
+
+        assertEquals(Arrays.asList(
+                "commands in config.yml must be a section; the defaults apply.",
+                "locale_config in config.yml must be a section; the defaults apply.",
+                "update_checker in config.yml must be a section; the defaults apply.",
+                "logging in config.yml must be a section; chat and command logging keep their defaults.",
+                "live_moderation in config.yml must be a section; private messages keep the default commands.",
+                "command_sources in config.yml must be a section; command blocks and /execute as stay off."), logger.warnings());
+    }
+
+    @Test
+    void anEmptySectionLeavesTheDefaultsWithoutAWarning() {
+        Map<String, Object> config = new HashMap<>();
+        config.put("commands", null);
+        config.put("logging", null);
+        config.put("update_checker", null);
+
+        assertEquals("ban", PluginConfiguration.loadCommandAliases(config, logger).get("ban"));
+        assertTrue(PluginConfiguration.loadLoggingConfig(config, logger).commands);
+        assertTrue(PluginConfiguration.loadUpdateCheckerConfig(config, logger).enabled);
+        assertEquals(Collections.emptyList(), logger.warnings());
+    }
+
+    @Test
+    void aQuotedSwitchWordCountsLikeTheBareOne() {
+        Map<String, Object> sources = new HashMap<>();
+        sources.put("command_blocks", "yes");
+        sources.put("execute_as", "on");
+        Map<String, Object> logging = new HashMap<>();
+        logging.put("chat", "off");
+        logging.put("commands", "no");
+
+        CommandSourceSettings commandSources = PluginConfiguration.loadCommandSources(
+                Collections.singletonMap("command_sources", sources), logger);
+        PluginConfiguration.LoggingConfig loaded = PluginConfiguration.loadLoggingConfig(
+                Collections.singletonMap("logging", logging), logger);
+
+        assertTrue(commandSources.isCommandBlocks());
+        assertTrue(commandSources.isExecuteAs());
+        assertFalse(loaded.chat);
+        assertFalse(loaded.commands);
+        assertFalse(PluginConfiguration.loadUpdateCheckerConfig(
+                Collections.singletonMap("update_checker", Collections.singletonMap("enabled", "false")), logger).enabled);
+        assertEquals(Collections.emptyList(), logger.warnings());
+    }
+
+    @Test
+    void aSwitchThatIsNoSwitchWordKeepsTheShippedValueWithAWarning() {
+        Map<String, Object> sources = new HashMap<>();
+        sources.put("command_blocks", "sometimes");
+
+        assertFalse(PluginConfiguration.loadCommandSources(
+                Collections.singletonMap("command_sources", sources), logger).isCommandBlocks());
+        assertTrue(PluginConfiguration.loadLoggingConfig(
+                Collections.singletonMap("logging", Collections.singletonMap("chat", 5)), logger).chat);
+
+        assertEquals(Arrays.asList(
+                "command_sources.command_blocks in config.yml must be true or false; using false.",
+                "logging.chat in config.yml must be true or false; using true."), logger.warnings());
+    }
+
+    @Test
+    void theLocaleConfigIsReadWithTextKeys() {
+        Map<Object, Object> written = new HashMap<>();
+        written.put("timezone", "UTC");
+        written.put(1, "one");
+        Map<String, Object> expected = new HashMap<>();
+        expected.put("timezone", "UTC");
+        expected.put("1", "one");
+
+        assertEquals(expected, PluginConfiguration.localeConfig(Collections.singletonMap("locale_config", written), logger));
+        assertEquals(Collections.emptyMap(), PluginConfiguration.localeConfig(Collections.emptyMap(), logger));
+        assertEquals(Collections.emptyList(), logger.warnings());
     }
 
     @Test

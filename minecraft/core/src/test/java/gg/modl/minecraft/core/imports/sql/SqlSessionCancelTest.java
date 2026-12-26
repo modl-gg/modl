@@ -77,6 +77,40 @@ class SqlSessionCancelTest {
     }
 
     @Test
+    void cancellingARemoteQueryThatNeverAnswersAbortsItsConnection() throws Exception {
+        FakeSqlConnection fake = FakeSqlConnection.unresponsive();
+        try (SqlSession session = fake.remoteSession()) {
+            CompletableFuture<Void> reading = CompletableFuture.runAsync(() -> {
+                try {
+                    session.query("SELECT * FROM history", row -> { });
+                } catch (SQLException failure) {
+                    throw new IllegalStateException(failure);
+                }
+            });
+            assertTrue(fake.awaitQuery());
+
+            session.cancelRunning();
+
+            ExecutionException ended = assertThrows(ExecutionException.class,
+                    () -> reading.get(PROMPTLY_MILLIS, TimeUnit.MILLISECONDS));
+            assertEquals("Connection aborted", ended.getCause().getCause().getMessage());
+            assertEquals(1, fake.cancellingThreads().size());
+        }
+        assertEquals(1, fake.aborts());
+        assertEquals(1, fake.closes());
+    }
+
+    @Test
+    void aConnectionOfARunningPluginIsNeverAborted() throws SQLException {
+        FakeSqlConnection fake = FakeSqlConnection.empty();
+        try (SqlSession session = fake.session()) {
+            session.cancelRunning();
+        }
+        assertEquals(0, fake.aborts());
+        assertEquals(1, fake.closes());
+    }
+
+    @Test
     void cancelStopsABatchBetweenRowsWhenTheDriverIgnoresTheCancel() throws Exception {
         assertCancelEndsTheBatchPromptly(FakeSqlConnection.endless(1, false));
     }

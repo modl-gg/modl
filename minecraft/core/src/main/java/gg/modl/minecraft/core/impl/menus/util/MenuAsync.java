@@ -41,6 +41,15 @@ public final class MenuAsync {
         handle(platform, viewer, SAVED_BUT_INCOMPLETE_KEY, work, onResult);
     }
 
+    public static void displayAfterSave(Platform platform, CompletableFuture<Void> refresh, CirrusPlayerWrapper player,
+                                        Consumer<CirrusPlayerWrapper> refreshed, Consumer<CirrusPlayerWrapper> previous) {
+        refresh.thenRun(() -> platform.runOnMainThread(() -> refreshed.accept(player))).exceptionally(failure -> {
+            reportFailure(platform, player.uuid(), SAVED_BUT_INCOMPLETE_KEY, failure);
+            platform.runOnMainThread(() -> previous.accept(player));
+            return null;
+        });
+    }
+
     private static <T extends @Nullable Object> void handle(Platform platform, UUID viewer, String failureKey,
                                                             CompletableFuture<T> work, Consumer<? super T> onResult) {
         work.thenAccept(onResult).exceptionally(failure -> {

@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.PluginJarLayout;
 import gg.modl.minecraft.core.connection.EmbeddedSettings;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.update.ArtifactKind;
+import gg.modl.update.KeyRevocations;
 import gg.modl.update.ReleaseKeys;
 import gg.modl.update.ReleaseTrust;
 import gg.modl.update.ReleaseVersion;
@@ -41,6 +42,7 @@ final class EmbeddedReleases implements AutoCloseable {
     private final EmbeddedServerPaths paths;
     private final PluginLogger logger;
     private final TestReleases signer = TestReleases.create();
+    private final TestReleases recovery = TestReleases.create();
     private final UpdateFiles files;
     private final byte[] baseArchive;
     private final URLClassLoader pluginJar;
@@ -92,7 +94,11 @@ final class EmbeddedReleases implements AutoCloseable {
     }
 
     ReleaseKeys keys() {
-        return signer.keys();
+        return TestReleases.keys(signer, recovery);
+    }
+
+    void revokeTheSigner() throws IOException {
+        files.recordRevokedKeys(KeyRevocations.of(Collections.singletonMap(signer.keyId(), Collections.singleton(recovery.keyId()))));
     }
 
     Path dropInBase() throws IOException {

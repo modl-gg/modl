@@ -1,9 +1,11 @@
 package gg.modl.minecraft.core.impl.http.proto;
 
+import com.buf.validate.ValidateProto;
 import gg.modl.minecraft.api.http.request.DisruptiveMicrophone;
 import gg.modl.minecraft.api.http.request.VoiceSegmentData;
 import gg.modl.minecraft.api.http.request.VoiceSegmentData.SpeechSpan;
 import gg.modl.proto.modl.v1.VoiceActivityBatchRequest;
+import gg.modl.proto.modl.v1.VoiceLogEntry;
 import gg.modl.proto.modl.v1.VoiceLogKind;
 import gg.modl.proto.modl.v1.VoicePluginKind;
 import gg.modl.proto.modl.v1.VoiceSegmentUpload;
@@ -42,13 +44,17 @@ class LiveVoiceProtoMapperTest {
     }
 
     @Test
-    void microphoneActivityIsBoundedToWhatThePanelTakes() {
+    void microphoneActivityIsBoundedToWhatTheWireContractTakes() {
         VoiceActivityBatchRequest batch = LiveVoiceProtoMapper.toProto(Collections.singletonList(
-                new DisruptiveMicrophone(SPEAKER, "survival", 1_000L, Long.MAX_VALUE, Long.MAX_VALUE)));
+                new DisruptiveMicrophone(SPEAKER, "survival", 1_000L, Long.MAX_VALUE)));
 
         assertEquals(1, batch.getEntriesCount());
         assertEquals(VoiceLogKind.VOICE_LOG_KIND_DISRUPTIVE, batch.getEntries(0).getKind());
-        assertEquals(LiveVoiceProtoMapper.MAX_CONTINUOUS_MS, batch.getEntries(0).getContinuousMs());
-        assertEquals(LiveVoiceProtoMapper.MAX_BYTES_PER_SECOND, batch.getEntries(0).getBytesPerSecond());
+        assertEquals(longestContinuousMs(), batch.getEntries(0).getContinuousMs());
+    }
+
+    private static int longestContinuousMs() {
+        return VoiceLogEntry.getDescriptor().findFieldByName("continuous_ms")
+                .getOptions().getExtension(ValidateProto.field).getUint32().getLte();
     }
 }

@@ -24,6 +24,7 @@ class ReleaseSourceTest {
         ReleaseSource mirror = ReleaseSource.of(Collections.singletonMap(ForwardedSwitches.BASE_URL, "http://127.0.0.1:8000/"));
 
         assertEquals("http://127.0.0.1:8000/download/v3.0.0/modl-release.json", mirror.fileUrl(VERSION, "modl-release.json"));
+        assertEquals("127.0.0.1", mirror.host());
     }
 
     @Test

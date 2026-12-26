@@ -30,6 +30,7 @@ import gg.modl.minecraft.core.service.ReplayRecordingOutcome;
 import gg.modl.minecraft.core.service.ReplayRecordingResult;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.Scheduling;
 import gg.modl.minecraft.core.voice.MemberVoiceSink;
 import gg.modl.proto.modl.v1.MemberActionResult;
 import gg.modl.proto.modl.v1.ModerationStateEvent;
@@ -45,17 +46,12 @@ import gg.modl.proto.modl.v1.Topic;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
@@ -63,7 +59,6 @@ import java.util.function.Supplier;
 
 public final class NetworkMemberLink implements MemberActionSender {
     static final long ACTION_TIMEOUT_MILLIS = 10_000;
-    static final int MAX_PENDING_ACTIONS = 256;
     private static final String THREAD_NAME = "modl-network";
 
     private final HubModerationSources moderation;
@@ -80,8 +75,9 @@ public final class NetworkMemberLink implements MemberActionSender {
     private final PluginLogger logger;
     private final boolean debugMode;
     private final ScheduledExecutorService scheduler;
-    private final Map<String, PendingAction> pending = new ConcurrentHashMap<>();
+    private final PendingRequests<MemberActionOutcome> actions;
     private volatile @Nullable Connection current;
+    private boolean closed;
 
     @Builder
     private NetworkMemberLink(ModerationSnapshotListener moderation, ReplayCaptureHandler captures,
@@ -108,6 +104,7 @@ public final class NetworkMemberLink implements MemberActionSender {
             return thread;
         });
         this.moderation = new HubModerationSources(moderation, scheduler);
+        this.actions = new PendingRequests<>(scheduler);
     }
 
     static String rejectedKeyNotice(String configPath) {
@@ -125,10 +122,14 @@ public final class NetworkMemberLink implements MemberActionSender {
 
     public synchronized void connect(MemberSession session) {
         disconnect();
+        if (closed) return;
         StartupResponse startup = session.getStartup();
         Set<Topic> topics = RealtimeTopics.union(RealtimeTopics.memberNetworkTopicsGrantedBy(startup),
                 RealtimeTopics.featureTopicsGrantedBy(startup));
-        if (topics.isEmpty()) return;
+        if (topics.isEmpty()) {
+            moderation.ended();
+            return;
+        }
         RealtimeConnection connection = new RealtimeConnection(session.getConnections(), protocolVersion(startup), topics,
                 serverName, startup.getServerInstanceId(), ServerRole.SERVER_ROLE_MEMBER, logger, debugMode);
         Connection created = new Connection(connection, session.getConnections().baseUrl(), startup.getServerKeyName());
@@ -164,11 +165,12 @@ public final class NetworkMemberLink implements MemberActionSender {
         current = null;
         if (ended == null) return;
         ended.stop();
-        failPending(MemberActionOutcome.NO_CORE);
+        actions.failAll(MemberActionOutcome.NO_CORE);
         moderation.disconnected();
     }
 
-    public void shutdown() {
+    public synchronized void shutdown() {
+        closed = true;
         disconnect();
         scheduler.shutdownNow();
     }
@@ -181,18 +183,18 @@ public final class NetworkMemberLink implements MemberActionSender {
     @Override
     public void send(MemberAction action, Consumer<MemberActionOutcome> onResult) {
         Connection connection = current;
-        if (connection == null || !connection.realtime.isConnected() || pending.size() >= MAX_PENDING_ACTIONS) {
+        if (connection == null || !connection.realtime.isConnected()) {
             onResult.accept(MemberActionOutcome.NO_CORE);
             return;
         }
-        PendingAction waiting = new PendingAction(action, onResult);
-        pending.put(action.getRequestId(), waiting);
-        waiting.timeout = schedule(() -> complete(action.getRequestId(), MemberActionOutcome.NO_CORE), ACTION_TIMEOUT_MILLIS);
-        if (!connection.realtime.send(RealtimeEnvelope.newBuilder()
-                .setMemberAction(MemberActionProtos.toProto(action))
-                .build())) {
-            complete(action.getRequestId(), MemberActionOutcome.NO_CORE);
-        }
+        RealtimeEnvelope request = RealtimeEnvelope.newBuilder().setMemberAction(MemberActionProtos.toProto(action)).build();
+        Futures.whenSucceeded(actions.submit(action.getRequestId(), ACTION_TIMEOUT_MILLIS, MemberActionOutcome.NO_CORE,
+                MemberActionOutcome.NO_CORE, () -> connection.realtime.send(request)), outcome -> {
+                    if (outcome == MemberActionOutcome.NOT_PERMITTED && action.getKind() == MemberActionKind.PROXY_COMMAND) {
+                        logger.warning(proxyCommandsDisabledNotice());
+                    }
+                    onResult.accept(outcome);
+                }, logger);
     }
 
     void onModeration(ModerationStateEvent event) {
@@ -200,13 +202,7 @@ public final class NetworkMemberLink implements MemberActionSender {
     }
 
     void onResult(MemberActionResult result) {
-        MemberActionOutcome outcome = MemberActionProtos.outcomeOf(result.getStatus());
-        PendingAction waiting = pending.get(result.getRequestId());
-        if (outcome == MemberActionOutcome.NOT_PERMITTED && waiting != null
-                && waiting.action.getKind() == MemberActionKind.PROXY_COMMAND) {
-            logger.warning(proxyCommandsDisabledNotice());
-        }
-        complete(result.getRequestId(), outcome);
+        actions.answer(result.getRequestId(), MemberActionProtos.outcomeOf(result.getStatus()));
     }
 
     void onStatWipes(StatWipePushEvent push) {
@@ -258,7 +254,7 @@ public final class NetworkMemberLink implements MemberActionSender {
             state = handler.bufferState(query);
         } catch (RuntimeException failure) {
             logger.debug("[voice] Could not answer a voice buffer query: " + failure);
-            state = VoiceBufferState.NOT_BUFFERED;
+            state = VoiceBufferState.UNKNOWN;
         }
         if (connection.accepts(Topic.TOPIC_NETWORK_VOICE)) connection.send(bufferAnswer(query, state));
     }
@@ -315,27 +311,6 @@ public final class NetworkMemberLink implements MemberActionSender {
         }, logger);
     }
 
-    private void complete(String requestId, MemberActionOutcome outcome) {
-        PendingAction waiting = pending.remove(requestId);
-        if (waiting == null) return;
-        ScheduledFuture<?> timeout = waiting.timeout;
-        if (timeout != null) timeout.cancel(false);
-        waiting.onResult.accept(outcome);
-    }
-
-    private void failPending(MemberActionOutcome outcome) {
-        List<String> requestIds = new ArrayList<>(pending.keySet());
-        for (String requestId : requestIds) complete(requestId, outcome);
-    }
-
-    private @Nullable ScheduledFuture<?> schedule(Runnable task, long delayMillis) {
-        try {
-            return scheduler.schedule(task, delayMillis, TimeUnit.MILLISECONDS);
-        } catch (RejectedExecutionException stopped) {
-            return null;
-        }
-    }
-
     private static int protocolVersion(StartupResponse startup) {
         Integer advertised = startup.getRealtimeProtocolVersion();
         return advertised != null ? advertised : 1;
@@ -345,7 +320,7 @@ public final class NetworkMemberLink implements MemberActionSender {
         private final RealtimeConnection realtime;
         private final MemberLinkNotices notices;
         private final HostedPlayerCountReporter hosted;
-        private @Nullable ScheduledFuture<?> hostedFlush;
+        private Runnable stopHostedFlush = () -> { };
         private volatile boolean stopped;
 
         private Connection(RealtimeConnection realtime, String url, @Nullable String keyName) {
@@ -356,15 +331,19 @@ public final class NetworkMemberLink implements MemberActionSender {
 
         private void start() {
             notices.start();
-            hostedFlush = scheduleRepeating(hosted::flush);
+            stopHostedFlush = repeatHostedFlush();
             realtime.start();
         }
 
         private void stop() {
             stopped = true;
-            notices.stop();
-            cancel(hostedFlush);
+            stopReporting();
             realtime.stop();
+        }
+
+        private void stopReporting() {
+            notices.stop();
+            stopHostedFlush.run();
         }
 
         private void onResend(NetworkResendRequest request) {
@@ -386,12 +365,8 @@ public final class NetworkMemberLink implements MemberActionSender {
             if (stopped) return;
             moderation.disconnected();
             submit(hosted::disconnected);
-            failPending(MemberActionOutcome.NO_CORE);
+            actions.failAll(MemberActionOutcome.NO_CORE);
             notices.disconnected();
-        }
-
-        @Override
-        public void onResyncAdvised() {
         }
 
         @Override
@@ -404,6 +379,8 @@ public final class NetworkMemberLink implements MemberActionSender {
         public void onTerminated(TerminationReason reason) {
             if (stopped) return;
             if (reason != TerminationReason.CREDENTIALS_REJECTED) {
+                stopReporting();
+                moderation.ended();
                 logger.warning(endedNotice(reason));
                 return;
             }
@@ -411,12 +388,12 @@ public final class NetworkMemberLink implements MemberActionSender {
             credentialsRejected.run();
         }
 
-        private @Nullable ScheduledFuture<?> scheduleRepeating(Runnable task) {
+        private Runnable repeatHostedFlush() {
             try {
-                return scheduler.scheduleWithFixedDelay(task, HostedPlayersReporter.FLUSH_INTERVAL_MILLIS,
-                        HostedPlayersReporter.FLUSH_INTERVAL_MILLIS, TimeUnit.MILLISECONDS);
+                return Scheduling.withFixedDelay(scheduler, hosted::flush, HostedPlayersReporter.FLUSH_INTERVAL_MILLIS,
+                        HostedPlayersReporter.FLUSH_INTERVAL_MILLIS, TimeUnit.MILLISECONDS, logger);
             } catch (RejectedExecutionException stopping) {
-                return null;
+                return () -> { };
             }
         }
 
@@ -426,21 +403,6 @@ public final class NetworkMemberLink implements MemberActionSender {
             } catch (RejectedExecutionException stopping) {
                 logger.debug("[network] Dropped a link task because the scheduler is stopping");
             }
-        }
-
-        private void cancel(@Nullable ScheduledFuture<?> task) {
-            if (task != null) task.cancel(false);
-        }
-    }
-
-    private static final class PendingAction {
-        private final MemberAction action;
-        private final Consumer<MemberActionOutcome> onResult;
-        private volatile @Nullable ScheduledFuture<?> timeout;
-
-        private PendingAction(MemberAction action, Consumer<MemberActionOutcome> onResult) {
-            this.action = action;
-            this.onResult = onResult;
         }
     }
 }

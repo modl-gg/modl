@@ -19,14 +19,13 @@ public final class PacketInterceptionPolicy {
         }
         if (!PacketEventsVersion.isSupported(packetEventsVersion)) {
             return PacketInterceptionDecision.disabled(PacketEventsVersion.unsupportedReason(packetEventsVersion)
-                    + ", so proxy menus and secure-chat enforcement are off. Update PacketEvents to turn them on",
-                    Collections.<PipelineConflict>emptyList());
+                    + ", so proxy menus and secure-chat enforcement are off. Update PacketEvents to turn them on");
         }
 
         List<PipelineConflict> conflicts = detectConflicts(registry);
 
         if (mode == PacketInterceptionMode.DISABLED) {
-            return PacketInterceptionDecision.disabled("'" + CONFIG_KEY + "' is set to disabled", conflicts);
+            return PacketInterceptionDecision.disabled("'" + CONFIG_KEY + "' is set to disabled");
         }
         if (conflicts.isEmpty()) {
             return PacketInterceptionDecision.enabled("no conflicting packet-rewriting plugin was detected");
@@ -34,11 +33,11 @@ public final class PacketInterceptionPolicy {
         if (mode == PacketInterceptionMode.ENABLED) {
             return PacketInterceptionDecision.overridden("'" + CONFIG_KEY + "' is set to enabled, overriding the "
                     + names(conflicts) + " conflict. Players will hang during login unless you "
-                    + remediations(conflicts), conflicts);
+                    + remediations(conflicts));
         }
         return PacketInterceptionDecision.disabled("packet rewriting by " + names(conflicts) + " is incompatible "
                 + "with modl's, so proxy menus and secure-chat enforcement are off. To turn them back on, "
-                + remediations(conflicts) + ", then set '" + CONFIG_KEY + ": enabled'", conflicts);
+                + remediations(conflicts) + ", then set '" + CONFIG_KEY + ": enabled'");
     }
 
     private static List<PipelineConflict> detectConflicts(ProxyPluginRegistry registry) {

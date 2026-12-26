@@ -63,14 +63,14 @@ public class StaffMembersMenu extends BaseStaffListMenu<StaffMembersMenu.StaffMe
     @Getter private CompletableFuture<Void> dataFuture;
 
     public StaffMembersMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                            boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        this(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, FILTERS.first(), null);
+                            PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        this(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction, FILTERS.first(), null);
     }
 
     public StaffMembersMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                            boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
+                            PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                             String filter, @Nullable List<StaffMemberEntry> existingMembers) {
-        super(PluginServices.locale().text("menus.titles.staff_members"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(PluginServices.locale().text("menus.titles.staff_members"), platform, httpClient, viewerUuid, viewerName, panelUrl, backAction);
         this.currentFilter = filter;
 
         if (existingMembers != null) {
@@ -211,7 +211,7 @@ public class StaffMembersMenu extends BaseStaffListMenu<StaffMembersMenu.StaffMe
         String nextFilter = FILTERS.next(currentFilter);
 
         ActionHandlers.openMenu(
-                new StaffMembersMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction,
+                new StaffMembersMenu(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction,
                         nextFilter, staffMembers))
                 .handle(click);
     }

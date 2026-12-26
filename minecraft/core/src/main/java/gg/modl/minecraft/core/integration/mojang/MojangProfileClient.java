@@ -23,10 +23,11 @@ public final class MojangProfileClient {
     private static final String MOJANG_SESSION_URL = "https://sessionserver.mojang.com/session/minecraft/profile/";
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
+    private static final int LOOKUP_THREADS = 4;
     private static final int LOOKUP_QUEUE_CAPACITY = 64;
 
     private final BoundedLookupExecutor lookupExecutor =
-            new BoundedLookupExecutor("modl-web-player", 1, 4, LOOKUP_QUEUE_CAPACITY, false);
+            new BoundedLookupExecutor("modl-web-player", LOOKUP_THREADS, LOOKUP_QUEUE_CAPACITY);
     private final HttpConnectionOpener connectionOpener;
 
     public MojangProfileClient() {

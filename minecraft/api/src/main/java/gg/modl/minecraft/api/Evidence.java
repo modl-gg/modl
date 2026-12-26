@@ -1,6 +1,5 @@
 package gg.modl.minecraft.api;
 
-import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -12,14 +11,14 @@ import java.time.Instant;
 public final class Evidence {
     private static final String DEFAULT_DISPLAY_TEXT = "Evidence";
 
-    private @Nullable @SerializedName("text") String text;
-    private @Nullable @SerializedName("url") String url;
-    private @SerializedName("type") String type;
-    private @Nullable @SerializedName("uploadedBy") String uploadedBy;
-    private @Nullable @SerializedName("uploadedAt") Instant uploadedAt;
-    private @Nullable @SerializedName("fileName") String fileName;
-    private @Nullable @SerializedName("fileType") String fileType;
-    private @Nullable @SerializedName("fileSize") Long fileSize;
+    private @Nullable String text;
+    private @Nullable String url;
+    private String type;
+    private @Nullable String uploadedBy;
+    private @Nullable Instant uploadedAt;
+    private @Nullable String fileName;
+    private @Nullable String fileType;
+    private @Nullable Long fileSize;
 
     public String getDisplayText() {
         if (url != null && !url.isEmpty()) return url;

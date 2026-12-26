@@ -14,8 +14,7 @@ import gg.modl.proto.modl.v1.VoiceSpan;
 import java.util.List;
 
 public final class LiveVoiceProtoMapper {
-    static final long MAX_CONTINUOUS_MS = 86_400_000L;
-    static final long MAX_BYTES_PER_SECOND = 1_000_000L;
+    private static final long MAX_CONTINUOUS_MS = 86_400_000L;
 
     private LiveVoiceProtoMapper() {
     }
@@ -45,8 +44,7 @@ public final class LiveVoiceProtoMapper {
                     .setServer(microphone.getServerName())
                     .setStartedAt(microphone.getStartedAtMs())
                     .setKind(VoiceLogKind.VOICE_LOG_KIND_DISRUPTIVE)
-                    .setContinuousMs((int) Math.min(MAX_CONTINUOUS_MS, microphone.getContinuousMs()))
-                    .setBytesPerSecond((int) Math.min(MAX_BYTES_PER_SECOND, microphone.getBytesPerSecond())));
+                    .setContinuousMs((int) Math.min(MAX_CONTINUOUS_MS, microphone.getContinuousMs())));
         }
         return batch.build();
     }

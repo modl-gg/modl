@@ -1,6 +1,5 @@
 package gg.modl.minecraft.spigot.features.handler.belongings;
 
-import gg.modl.minecraft.features.staffmode.custody.Vitals;
 import gg.modl.minecraft.features.staffmode.custody.Belongings;
 import gg.modl.minecraft.features.staffmode.custody.BelongingsException;
 import gg.modl.minecraft.features.staffmode.custody.BelongingsPort;
@@ -25,8 +24,16 @@ public final class SpigotBelongings implements BelongingsPort {
     private volatile @Nullable BelongingsFormat format;
 
     public SpigotBelongings(Plugin plugin) {
+        this(markOf(plugin));
+    }
+
+    SpigotBelongings(Optional<CustodyMark> mark) {
+        this.mark = mark;
+    }
+
+    private static Optional<CustodyMark> markOf(Plugin plugin) {
         Optional<CustodyMark> persistentData = PersistentDataMark.detect(plugin);
-        this.mark = persistentData.isPresent() ? persistentData : AttributeMark.detect();
+        return persistentData.isPresent() ? persistentData : AttributeMark.detect();
     }
 
     @Override

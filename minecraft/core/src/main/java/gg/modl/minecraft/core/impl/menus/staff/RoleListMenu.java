@@ -71,8 +71,8 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
     @Getter private CompletableFuture<Void> dataFuture;
 
     public RoleListMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                        boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().text("menus.titles.edit_roles"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+                        PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        super(PluginServices.locale().text("menus.titles.edit_roles"), platform, httpClient, viewerUuid, viewerName, panelUrl, backAction);
 
         this.viewer = new StaffViewer(platform, viewerUuid);
         this.hasPermission = viewer.allows(StaffRequirements.MANAGE_ROLES);
@@ -150,9 +150,9 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
         }
 
         ActionHandlers.openMenu(
-                new RolePermissionEditMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, role, catalog, editor,
+                new RolePermissionEditMenu(platform, httpClient, viewerUuid, viewerName, panelUrl, role, catalog, editor,
                         player -> {
-                            RoleListMenu m = new RoleListMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+                            RoleListMenu m = new RoleListMenu(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction);
                             MenuAsync.displayWhenLoaded(platform, m.getDataFuture(), player, m::display);
                         }))
                 .handle(click);

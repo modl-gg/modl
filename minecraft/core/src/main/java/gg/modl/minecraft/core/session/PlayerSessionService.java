@@ -76,7 +76,6 @@ public final class PlayerSessionService {
         liveRules.joined(uuid, admission.getFirstSeenAt());
         startStaffSession(uuid, playerName);
         cacheSkinTexture(uuid);
-        syncService.deliverPendingNotifications(uuid);
         screeningNotice.joined(uuid);
         return recorder.recordJoin(new SessionRecorder.Joining(uuid, playerName, connection, profile,
                 admission.getRequest(), admittedMutes));

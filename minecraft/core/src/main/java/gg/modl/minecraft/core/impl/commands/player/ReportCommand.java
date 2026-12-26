@@ -14,6 +14,7 @@ import gg.modl.minecraft.core.service.TicketService;
 import gg.modl.minecraft.core.config.GuiConfigSource;
 import gg.modl.minecraft.core.config.ReportGuiConfig;
 import gg.modl.minecraft.core.command.PlayerOnly;
+import gg.modl.minecraft.core.command.PlayerTargets;
 import gg.modl.minecraft.core.impl.menus.ReportMenu;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.player.PlayerName;
@@ -31,6 +32,7 @@ public class ReportCommand {
     private final ChatMessageCache chatMessageCache;
     private final TicketService ticketUtil;
     private final GuiConfigSource guiConfigs;
+    private final PlayerTargets targets;
 
     @Command("report")
     @Description("Report a player")
@@ -50,12 +52,10 @@ public class ReportCommand {
             return;
         }
 
-        AbstractPlayer targetPlayer = platform.getAbstractPlayer(target.value());
-        if (targetPlayer == null || !targetPlayer.isOnline()) {
-            ChatTextActor.reply(actor, localeManager.text("messages.player_not_online"));
-            return;
-        }
+        targets.withVisibleOnlinePlayer(actor, target, targetPlayer -> openReportMenu(actor, reporter, targetPlayer));
+    }
 
+    private void openReportMenu(CommandActor actor, AbstractPlayer reporter, AbstractPlayer targetPlayer) {
         if (ticketUtil.denySelfReport(actor, reporter, targetPlayer)) return;
 
         commandExecutor.execute(() -> {

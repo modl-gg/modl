@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.menus.staff;
 
+import gg.modl.minecraft.core.impl.menus.util.InspectProfiles;
+import gg.modl.minecraft.api.http.ReportApi;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
@@ -15,7 +17,6 @@ import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.player.OnlinePlayerPages;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.inspect.InspectMenu;
-import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.OptionCycle;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
@@ -91,18 +92,18 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
     }
 
     private List<OnlinePlayer> onlinePlayers = new ArrayList<>();
-    private String currentSort;
+    private final String currentSort;
     @Getter private CompletableFuture<Void> dataFuture;
 
     public OnlinePlayersMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                             boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        this(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, SORT_RECENT_GAMEPLAY_REPORTS, null);
+                             PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        this(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction, SORT_RECENT_GAMEPLAY_REPORTS, null);
     }
 
     public OnlinePlayersMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                             boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
+                             PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                              String sortOption, @Nullable List<OnlinePlayer> existingPlayers) {
-        super(PluginServices.locale().text("menus.titles.online_players"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.ONLINE_PLAYERS);
+        super(PluginServices.locale().text("menus.titles.online_players"), platform, httpClient, viewerUuid, viewerName, panelUrl, backAction, StaffTab.ONLINE_PLAYERS);
         this.currentSort = sortOption;
 
         if (existingPlayers != null) {
@@ -131,14 +132,13 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
     }
 
     private CompletableFuture<Void> fetchReportData() {
-        return httpClient.getReports("open").thenAccept(response -> {
+        return httpClient.getReports(ReportRenderUtil.OPEN_STATUS, ReportRenderUtil.GAMEPLAY_REPORT_TYPE,
+                ReportApi.MAX_REPORTS).thenAccept(response -> {
             if (!response.isSuccess() || response.getReports() == null) return;
 
             Map<String, List<ReportSummary>> reportsByPlayer = new HashMap<>();
             for (ReportsResponse.Report report : response.getReports()) {
-                String type = report.getType() != null ? report.getType() : report.getCategory();
-                if ("player".equalsIgnoreCase(type)) type = "gameplay";
-                if (!"gameplay".equalsIgnoreCase(type)) continue;
+                if (!ReportRenderUtil.GAMEPLAY_REPORT_TYPE.equalsIgnoreCase(ReportRenderUtil.normalizeReportType(report))) continue;
 
                 String uuid = report.getReportedPlayerUuid();
                 if (uuid == null) continue;
@@ -257,25 +257,11 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
 
         click.clickedMenu().close();
 
-        final String sortState = currentSort;
-        final List<OnlinePlayer> playerState = new ArrayList<>(onlinePlayers);
-
-        httpClient.getPlayerProfile(player.getUuid()).thenAccept(response -> {
-            if (response.getStatus() == 200) {
-                new InspectMenu(platform, httpClient, viewerUuid, viewerName, InspectContext.of(response),
-                    p -> {
-                        OnlinePlayersMenu m = new OnlinePlayersMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null,
-                                sortState, playerState);
-                        MenuAsync.displayWhenLoaded(platform, m.getDataFuture(), p, m::display);
-                    })
-                    .display(click.player());
-            } else {
-                sendMessage(localeManager().text("menus.common.load_profile_failed"));
-            }
-        }).exceptionally(e -> {
-            sendMessage(localeManager().text("menus.common.load_profile_error", mapOf("error", String.valueOf(e.getMessage()))));
-            return null;
-        });
+        List<OnlinePlayer> shownPlayers = new ArrayList<>(onlinePlayers);
+        CirrusPlayerWrapper viewer = click.player();
+        InspectProfiles.load(platform, httpClient, viewerUuid, player.getUuid(), target ->
+                new InspectMenu(platform, httpClient, viewerUuid, viewerName, target,
+                        returning -> openSorted(currentSort, shownPlayers, returning)).display(viewer));
     }
 
     @Override
@@ -286,10 +272,12 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
     }
 
     private void handleSort(Click click) {
-        String nextSort = SORTS.next(currentSort);
+        openSorted(SORTS.next(currentSort), onlinePlayers, click.player());
+    }
 
-        OnlinePlayersMenu menu = new OnlinePlayersMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction,
-                nextSort, onlinePlayers);
-        MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), click.player(), menu::display);
+    private void openSorted(String sortOption, List<OnlinePlayer> players, CirrusPlayerWrapper player) {
+        OnlinePlayersMenu menu = new OnlinePlayersMenu(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction,
+                sortOption, players);
+        MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), player, menu::display);
     }
 }

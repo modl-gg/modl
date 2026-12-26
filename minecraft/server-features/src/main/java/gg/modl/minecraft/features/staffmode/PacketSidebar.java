@@ -13,7 +13,8 @@ import dev.simplix.cirrus.text.LegacyText;
 import gg.modl.minecraft.core.text.ChatText;
 import net.kyori.adventure.text.Component;
 
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -71,27 +72,23 @@ public final class PacketSidebar {
 
     private void renderScores(PacketEventsAPI<?> api, UUID uuid, Object player, ScoreboardContent content) {
         RenderedSidebar previous = rendered.get(uuid);
-        Map<String, Integer> scores = new HashMap<>();
-        List<String> entries = SidebarEntries.of(content.getLines());
-        for (int index = 0; index < entries.size(); index++) {
-            ScoreboardContent.Line line = content.getLines().get(index);
-            String entry = entries.get(index);
-            scores.put(entry, line.getScore());
-            if (previous != null && Integer.valueOf(line.getScore()).equals(previous.scores.get(entry))) {
-                continue;
-            }
-            send(api, player, new WrapperPlayServerUpdateScore(entry,
-                    WrapperPlayServerUpdateScore.Action.CREATE_OR_UPDATE_ITEM, objectiveName,
-                    line.getScore(), null, ScoreFormat.blankScore()));
-        }
-        if (previous != null) {
-            for (String staleEntry : previous.scores.keySet()) {
-                if (!scores.containsKey(staleEntry)) {
-                    send(api, player, resetScore(api, staleEntry));
-                }
-            }
-        }
+        Map<String, Integer> shown = previous == null ? Collections.emptyMap() : previous.scores;
+        Map<String, Integer> scores = scoresOf(content);
+        SidebarChanges changes = SidebarChanges.between(shown, scores);
+        for (String entry : changes.getToRemove()) send(api, player, resetScore(api, entry));
+        changes.getToSet().forEach((entry, score) -> send(api, player, new WrapperPlayServerUpdateScore(entry,
+                WrapperPlayServerUpdateScore.Action.CREATE_OR_UPDATE_ITEM, objectiveName,
+                score, null, ScoreFormat.blankScore())));
         rendered.put(uuid, new RenderedSidebar(content.getTitle(), scores));
+    }
+
+    private static Map<String, Integer> scoresOf(ScoreboardContent content) {
+        List<String> entries = SidebarEntries.of(content.getLines());
+        Map<String, Integer> scores = new LinkedHashMap<>();
+        for (int index = 0; index < entries.size(); index++) {
+            scores.put(entries.get(index), content.getLines().get(index).getScore());
+        }
+        return scores;
     }
 
     private PacketWrapper<?> resetScore(PacketEventsAPI<?> api, String entry) {

@@ -36,8 +36,8 @@ public class SettingsMenu extends BaseStaffMenu {
     private final boolean canReload, canManageStaff, canEditRoles;
 
     public SettingsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                        boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.SETTINGS);
+                        PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        super(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction, StaffTab.SETTINGS);
 
         this.viewer = new StaffViewer(platform, viewerUuid);
         this.canReload = viewer.allows(StaffRequirements.RELOAD_CONFIGURATION);
@@ -109,23 +109,23 @@ public class SettingsMenu extends BaseStaffMenu {
         super.registerActionHandlers();
 
         Consumer<CirrusPlayerWrapper> returnToSettings = p ->
-                new SettingsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null).display(p);
+                new SettingsMenu(platform, httpClient, viewerUuid, viewerName, panelUrl, null).display(p);
 
         registerActionHandler("staffMembers", click -> {
-            StaffMembersMenu menu = new StaffMembersMenu(platform, httpClient, viewerUuid, viewerName, isAdmin,
+            StaffMembersMenu menu = new StaffMembersMenu(platform, httpClient, viewerUuid, viewerName,
                     panelUrl, returnToSettings);
             MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), click.player(), menu::display);
         });
 
         registerActionHandler("editRoles", viewer.guard(StaffRequirements.MANAGE_ROLES, click -> {
-            RoleListMenu menu = new RoleListMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, returnToSettings);
+            RoleListMenu menu = new RoleListMenu(platform, httpClient, viewerUuid, viewerName, panelUrl, returnToSettings);
             MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), click.player(), menu::display);
         }));
 
         registerActionHandler("reloadModl", viewer.guard(StaffRequirements.RELOAD_CONFIGURATION, this::handleReloadModl));
 
         registerActionHandler("manageStaff", viewer.guard(StaffRequirements.MANAGE_STAFF_MEMBERS, click -> {
-            StaffListMenu menu = new StaffListMenu(platform, httpClient, viewerUuid, viewerName, isAdmin,
+            StaffListMenu menu = new StaffListMenu(platform, httpClient, viewerUuid, viewerName,
                     panelUrl, returnToSettings);
             MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), click.player(), menu::display);
         }));
@@ -134,7 +134,7 @@ public class SettingsMenu extends BaseStaffMenu {
     private void handleReloadModl(Click click) {
         PluginServices.configurationReload().reload(this::sendMessage).thenRun(() -> platform.runOnMainThread(() ->
                 ActionHandlers.openMenu(
-                        new SettingsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction))
+                        new SettingsMenu(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction))
                         .handle(click))).exceptionally(alreadyReported -> null);
     }
 

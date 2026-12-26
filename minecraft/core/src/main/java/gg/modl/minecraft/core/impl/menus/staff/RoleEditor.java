@@ -20,17 +20,17 @@ public final class RoleEditor {
     private final UUID viewer;
     private final boolean superAdmin;
     private final @Nullable String roleName;
-    private final Map<String, Integer> ranks;
+    private final Map<String, RoleListMenu.Role> roles;
 
-    private RoleEditor(UUID viewer, boolean superAdmin, @Nullable String roleName, Map<String, Integer> ranks) {
+    private RoleEditor(UUID viewer, boolean superAdmin, @Nullable String roleName, Map<String, RoleListMenu.Role> roles) {
         this.viewer = viewer;
         this.superAdmin = superAdmin;
         this.roleName = roleName;
-        this.ranks = ranks;
+        this.roles = roles;
     }
 
     public static RoleEditor unranked(UUID viewer) {
-        return new RoleEditor(viewer, false, null, Collections.<String, Integer>emptyMap());
+        return new RoleEditor(viewer, false, null, Collections.<String, RoleListMenu.Role>emptyMap());
     }
 
     public static RoleEditor of(UUID viewer, Collection<RoleListMenu.Role> roles) {
@@ -38,9 +38,9 @@ public final class RoleEditor {
     }
 
     public static RoleEditor of(UUID viewer, @Nullable String roleName, Collection<RoleListMenu.Role> roles) {
-        Map<String, Integer> ranks = new HashMap<>();
-        for (RoleListMenu.Role role : roles) ranks.put(role.getName(), role.getOrder());
-        return new RoleEditor(viewer, PluginServices.cache().hasPermission(viewer, Permissions.ADMIN), roleName, ranks);
+        Map<String, RoleListMenu.Role> rolesByName = new HashMap<>();
+        for (RoleListMenu.Role role : roles) rolesByName.put(role.getName(), role);
+        return new RoleEditor(viewer, PluginServices.cache().hasPermission(viewer, Permissions.ADMIN), roleName, rolesByName);
     }
 
     public Lock lockOf(RoleListMenu.Role role) {
@@ -57,12 +57,16 @@ public final class RoleEditor {
         return superAdmin || outranks(rankOf(role));
     }
 
-    public List<String> assignable(Collection<String> roles) {
+    public List<String> assignable(Collection<String> roleNames) {
         List<String> assignable = new ArrayList<>();
-        for (String role : roles) {
-            if (outranks(role)) assignable.add(role);
+        for (String name : roleNames) {
+            if (superAdmin || (outranks(name) && holdsEveryPermissionOf(roles.get(name)))) assignable.add(name);
         }
         return assignable;
+    }
+
+    private boolean holdsEveryPermissionOf(RoleListMenu.@Nullable Role role) {
+        return role != null && role.getPermissions().stream().allMatch(this::canGrant);
     }
 
     public boolean canGrant(String permission) {
@@ -75,7 +79,7 @@ public final class RoleEditor {
 
     private int rankOf(@Nullable String role) {
         if (role == null) return UNRANKED;
-        Integer rank = ranks.get(role);
-        return rank == null ? UNRANKED : rank;
+        RoleListMenu.Role listed = roles.get(role);
+        return listed == null ? UNRANKED : listed.getOrder();
     }
 }

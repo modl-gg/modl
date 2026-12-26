@@ -25,7 +25,7 @@ public enum SqlDialect {
         return this == HSQLDB || this == POSTGRESQL;
     }
 
-    static SqlDialect of(Connection connection) throws SQLException {
+    public static SqlDialect of(Connection connection) throws SQLException {
         String product = connection.getMetaData().getDatabaseProductName().toLowerCase(Locale.ROOT);
         if (product.contains("hsql")) return HSQLDB;
         if (product.contains("h2")) return H2;

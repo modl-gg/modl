@@ -101,7 +101,7 @@ final class ConnectionConfigReader {
     private int number(String path, int fallback) {
         Object value = YamlValues.nested(root, path);
         if (value == null) return fallback;
-        return YamlValues.toInt(value instanceof String ? ((String) value).trim() : value, INVALID_NUMBER);
+        return YamlValues.coerceInt(value, INVALID_NUMBER);
     }
 
     private boolean flag(String path, boolean fallback) {

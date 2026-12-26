@@ -2,8 +2,8 @@ package gg.modl.minecraft.spigot.features;
 
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.PacketEventsAPI;
-import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.player.User;
+import com.github.retrooper.packetevents.protocol.potion.PotionType;
 import gg.modl.evidence.budget.EvidenceShare;
 import gg.modl.minecraft.core.feature.FeatureSettings;
 import gg.modl.minecraft.core.service.ActiveRecording;
@@ -28,7 +28,7 @@ import gg.modl.minecraft.replay.recording.ReplayRecorder;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
+import org.bukkit.WeatherType;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -37,18 +37,18 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 final class SpigotReplays implements ReplayService, Listener {
@@ -75,7 +75,9 @@ final class SpigotReplays implements ReplayService, Listener {
     private final ReplayDelivery delivery;
     private final NearbyEntitySeeder nearby;
     private final ReplayRecorder recorder;
-    private final ChunkRefreshLimiter refreshes = new ChunkRefreshLimiter(SERVER_CHUNKS_PER_TICK);
+    private final InventoryReads inventories;
+    private final ArmorPoints armor = ArmorPoints.ofServer();
+    private final ChunkRefreshBudget refreshes = new ChunkRefreshBudget(SERVER_CHUNKS_PER_TICK, System::nanoTime);
 
     private SpigotReplays(JavaPlugin plugin, FeatureSettings settings, FeatureScheduler scheduler, PluginLogger logger,
                           Supplier<@Nullable ModlBackendReplayUploader> uploader, String minecraftVersion, LocalReplayFiles files,
@@ -95,6 +97,8 @@ final class SpigotReplays implements ReplayService, Listener {
                 .build(), share, files, plugin.getLogger());
         this.recorder.recordEveryPlayer(settings.recordsEveryPlayer());
         this.recorder.open();
+        this.inventories = new InventoryReads(scheduler, recorder::isRecording, SpigotConversionUtil::fromBukkitItemStack,
+                recorder::inventory);
     }
 
     static boolean packetEventsReady() {
@@ -112,6 +116,7 @@ final class SpigotReplays implements ReplayService, Listener {
                                LocalReplayFiles files, EvidenceShare share) {
         SpigotReplays replays = new SpigotReplays(plugin, settings, scheduler, logger, uploader, minecraftVersion, files, share);
         Bukkit.getPluginManager().registerEvents(replays, plugin);
+        Bukkit.getPluginManager().registerEvents(replays.inventories, plugin);
         if (settings.recordsEveryPlayer()) replays.recordOnlinePlayers();
         return replays;
     }
@@ -128,6 +133,8 @@ final class SpigotReplays implements ReplayService, Listener {
 
     void detach() {
         HandlerList.unregisterAll(this);
+        HandlerList.unregisterAll(inventories);
+        inventories.clear();
         recorder.detach();
     }
 
@@ -285,7 +292,26 @@ final class SpigotReplays implements ReplayService, Listener {
         seed.status((float) player.getHealth(), player.getFoodLevel(), player.getSaturation(), (float) player.getMaxHealth(),
                 player.getLevel(), player.getExp(), player.getTotalExperience(), player.getInventory().getHeldItemSlot(),
                 ReplayGameMode.of(player.getGameMode()), hardcore(world));
-        seed.inventory(menuSlots(player.getInventory()));
+        seed.armor(armor.read(player));
+        seed.inventory(inventories.menuSlots(player.getUniqueId(), player.getInventory()));
+        seedWeather(seed, player);
+        seedEffects(seed, player, SpigotConversionUtil::fromBukkitPotionEffectType);
+    }
+
+    static void seedWeather(RecordingSeed seed, Player player) {
+        World world = player.getWorld();
+        WeatherType personal = player.getPlayerWeather();
+        boolean rain = personal == null ? world.hasStorm() : personal == WeatherType.DOWNFALL;
+        boolean thunder = personal == null && rain && world.isThundering();
+        seed.weather(rain ? 1f : 0f, thunder ? 1f : 0f);
+    }
+
+    static void seedEffects(RecordingSeed seed, Player player, Function<PotionEffectType, @Nullable PotionType> types) {
+        for (PotionEffect effect : player.getActivePotionEffects()) {
+            PotionType type = types.apply(effect.getType());
+            if (type == null) continue;
+            seed.effect(player.getEntityId(), type, effect.getAmplifier(), effect.getDuration(), effect.isAmbient(), effect.hasParticles());
+        }
     }
 
     private static void seedProfile(RecordingSeed seed, Player player) {
@@ -310,41 +336,11 @@ final class SpigotReplays implements ReplayService, Listener {
     private void refreshBatch(UUID uuid, World world, List<int[]> chunks, int from) {
         if (from >= chunks.size() || !recorder.isRecording(uuid)) return;
         int to = from + refreshes.allowance(Math.min(CHUNKS_PER_TICK, chunks.size() - from));
-        long now = System.currentTimeMillis();
         for (int i = from; i < to; i++) {
             int[] chunk = chunks.get(i);
-            if (world.isChunkLoaded(chunk[0], chunk[1]) && refreshes.firstRecently(world.getName(), chunk[0], chunk[1], now)) {
-                world.refreshChunk(chunk[0], chunk[1]);
-            }
+            if (world.isChunkLoaded(chunk[0], chunk[1])) world.refreshChunk(chunk[0], chunk[1]);
         }
         if (to < chunks.size()) scheduler.runForPlayerLater(uuid, () -> refreshBatch(uuid, world, chunks, to), 1L);
-    }
-
-    private static Map<Integer, ItemStack> menuSlots(PlayerInventory inventory) {
-        Map<Integer, ItemStack> slots = new HashMap<>();
-        org.bukkit.inventory.ItemStack[] contents = inventory.getContents();
-        for (int i = 0; i < contents.length; i++) addSlot(slots, toProtocolSlot(i), contents[i]);
-        org.bukkit.inventory.ItemStack[] armor = inventory.getArmorContents();
-        for (int i = 0; i < armor.length && i < 4; i++) addSlot(slots, 8 - i, armor[i]);
-        return slots;
-    }
-
-    private static void addSlot(Map<Integer, ItemStack> slots, int slot, org.bukkit.inventory.@Nullable ItemStack item) {
-        if (slot < 0 || item == null || item.getType() == Material.AIR) return;
-        slots.put(slot, SpigotConversionUtil.fromBukkitItemStack(item));
-    }
-
-    static int toProtocolSlot(int bukkitSlot) {
-        if (bukkitSlot >= 0 && bukkitSlot <= 8) return 36 + bukkitSlot;
-        if (bukkitSlot <= 35) return bukkitSlot;
-        switch (bukkitSlot) {
-            case 36: return 8;
-            case 37: return 7;
-            case 38: return 6;
-            case 39: return 5;
-            case 40: return 45;
-            default: return -1;
-        }
     }
 
     private static boolean hardcore(World world) {

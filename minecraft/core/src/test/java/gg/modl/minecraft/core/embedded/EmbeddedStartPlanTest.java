@@ -3,8 +3,11 @@ package gg.modl.minecraft.core.embedded;
 import gg.modl.backend.embedded.EmbeddedServer;
 import gg.modl.minecraft.core.connection.EmbeddedSettings;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.update.AttemptClock;
 import gg.modl.update.CommittedUpdate;
 import gg.modl.update.FailedUpdate;
+import gg.modl.update.InstalledUpdateNotice;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.UpdateDirection;
 import gg.modl.update.UpdateFiles;
@@ -253,6 +256,79 @@ class EmbeddedStartPlanTest {
     }
 
     @Test
+    void anInstalledUpdateIsNamedWithTheWayBackUntilItsFileIsMovedAway() throws Exception {
+        releases.publish(PATCH);
+        commit(PATCH);
+        String notice = InstalledUpdateNotice.text(PATCH, PLUGIN, releases.files().committedFile());
+
+        assertTrue(start().close());
+        assertEquals(1, Collections.frequency(logger.infos(), notice), logger.infos().toString());
+
+        Files.delete(releases.files().committedFile());
+        start().close();
+
+        assertEquals(1, Collections.frequency(logger.infos(), notice), logger.infos().toString());
+        assertTrue(installed(EmbeddedReleases.patchLibrary(PLUGIN)));
+    }
+
+    @Test
+    void anInstalledUpdateKeepsStartingAfterItsKeyWasRevoked() throws Exception {
+        releases.publish(PATCH);
+        commit(PATCH);
+        releases.revokeTheSigner();
+
+        start().close();
+
+        assertTrue(installed(EmbeddedReleases.patchLibrary(PATCH)));
+        assertEquals(PATCH, releases.files().readCommitted().version());
+    }
+
+    @Test
+    void aRollbackToAnInstalledVersionStartsAfterItsKeyWasRevoked() throws Exception {
+        releases.publish(PATCH);
+        releases.files().writePending(EmbeddedReleases.update(PATCH, NEXT_PATCH).rollingBack());
+        releases.revokeTheSigner();
+
+        start().close();
+
+        assertTrue(installed(EmbeddedReleases.patchLibrary(PATCH)));
+        assertNull(releases.files().readPending());
+    }
+
+    @Test
+    void anUpdateWhoseKeyWasRevokedBeforeItsFirstStartIsRolledBack() throws Exception {
+        releases.publish(PATCH);
+        releases.mirror(mirror, PATCH);
+        releases.files().writePending(EmbeddedReleases.update(PLUGIN, PATCH));
+        releases.revokeTheSigner();
+
+        start().close();
+
+        assertTrue(installed(EmbeddedReleases.patchLibrary(PLUGIN)));
+        assertFalse(installed(EmbeddedReleases.patchLibrary(PATCH)));
+        assertNull(releases.files().readPending());
+        assertNull(releases.files().readCommitted());
+    }
+
+    @Test
+    void theFallbackIsJudgedWithTheNormalWindowAgain() throws Exception {
+        System.setProperty(EmbeddedServer.FAIL_UPDATE_PROPERTY, "true");
+        WindowAtFallback window = new WindowAtFallback();
+        try (EmbeddedReleases watched = new EmbeddedReleases(temp.resolve("watched"), releases.paths(), window)) {
+            watched.dropInBase();
+            watched.publish(PATCH);
+            watched.files().writePending(EmbeddedReleases.update(PLUGIN, PATCH));
+            assembly = watched.assembly(EmbeddedSettings.builder().port(EmbeddedServerHostTest.freePort())
+                    .bindAddress("127.0.0.1").build());
+            window.follow(assembly.progress());
+
+            start().close();
+        }
+
+        assertEquals(AttemptClock.EMBEDDED_IDLE_SECONDS, window.seconds());
+    }
+
+    @Test
     void aCommittedPatchWhoseFilesAreGoneFailsWithoutFallingBack() throws Exception {
         releases.publish(PATCH);
         commit(PATCH);
@@ -310,5 +386,31 @@ class EmbeddedStartPlanTest {
 
     private EmbeddedServerHandle start() throws Exception {
         return assembly.launch(NO_RESTARTS).get(START_SECONDS, TimeUnit.SECONDS);
+    }
+
+    private static final class WindowAtFallback implements PluginLogger {
+        private volatile StartupProgress progress;
+        private volatile long seconds;
+
+        private void follow(StartupProgress followed) {
+            progress = followed;
+        }
+
+        private long seconds() {
+            return seconds;
+        }
+
+        @Override
+        public void info(String message) {
+        }
+
+        @Override
+        public void warning(String message) {
+            if (message.contains("Returning to")) seconds = progress.since(progress.nowNanos()).windowSeconds();
+        }
+
+        @Override
+        public void severe(String message) {
+        }
     }
 }

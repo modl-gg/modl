@@ -17,9 +17,16 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -109,20 +116,40 @@ class FeatureSettingsChannelTest {
     }
 
     @Test
-    void settingsAreHandedToTheFeaturesInsideTheChannelLockSoTheyArriveInVersionOrder() {
+    void replaysAreEnabledOnlyOnceTheSettingsSaySo() {
         FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
-        List<Boolean> lockHeld = new ArrayList<>();
+        assertFalse(channel.replaysEnabled());
+
+        channel.receive(versioned(1, ReplaySettings.newBuilder().setEnabled(true).build()));
+        assertTrue(channel.replaysEnabled());
+
+        channel.receive(versioned(2, ReplaySettings.getDefaultInstance()));
+        assertFalse(channel.replaysEnabled());
+    }
+
+    @Test
+    void aNewerReplaySettingWaitsUntilTheFeaturesHaveAppliedTheOlderOne() throws Exception {
+        FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
+        Gate olderSetting = new Gate();
+        List<Boolean> applied = new CopyOnWriteArrayList<>();
         channel.bind(new RecordingTarget() {
             @Override
             public void applyFeatureSettings(FeatureSettings settings) {
-                lockHeld.add(Thread.holdsLock(channel));
+                if (settings.isReplaysEnabled()) olderSetting.pass();
+                applied.add(settings.isReplaysEnabled());
             }
         });
 
-        channel.receive(versioned(1, ReplaySettings.newBuilder().setEnabled(true).build()));
-        channel.receive(versioned(2, ReplaySettings.newBuilder().setEnabled(false).build()));
+        CompletableFuture<Void> older = CompletableFuture.runAsync(
+                () -> channel.receive(versioned(1, ReplaySettings.newBuilder().setEnabled(true).build())), Gate.NEW_THREAD);
+        olderSetting.awaitEntered();
+        CompletableFuture<Void> newer = CompletableFuture.runAsync(
+                () -> channel.receive(versioned(2, ReplaySettings.getDefaultInstance())), Gate.NEW_THREAD);
+        assertThrows(TimeoutException.class, () -> newer.get(200, TimeUnit.MILLISECONDS));
+        olderSetting.open();
 
-        assertEquals(Arrays.asList(true, true), lockHeld);
+        CompletableFuture.allOf(older, newer).get(5, TimeUnit.SECONDS);
+        assertEquals(Arrays.asList(true, false), applied);
     }
 
     @Test
@@ -190,17 +217,10 @@ class FeatureSettingsChannelTest {
     }
 
     @Test
-    void voiceSettingsReachTheFeaturesOutsideTheChannelLockAndAreReplayedOnBind() {
+    void voiceSettingsAreReplayedOnBindAndStopAfterUnbind() {
         FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
-        List<Boolean> lockHeld = new ArrayList<>();
         channel.receive(voiceOnly(VoiceSettings.newBuilder().setVersion(1).build()));
-        RecordingTarget target = new RecordingTarget() {
-            @Override
-            public void applyVoiceSettings(VoiceSettings settings) {
-                super.applyVoiceSettings(settings);
-                lockHeld.add(Thread.holdsLock(channel));
-            }
-        };
+        RecordingTarget target = new RecordingTarget();
 
         channel.bind(target);
         channel.receive(voiceOnly(VoiceSettings.newBuilder().setVersion(2).build()));
@@ -208,25 +228,56 @@ class FeatureSettingsChannelTest {
         channel.receive(voiceOnly(VoiceSettings.newBuilder().setVersion(3).build()));
 
         assertEquals(Arrays.asList(1L, 2L), target.voiceVersions());
-        assertEquals(Arrays.asList(true, false), lockHeld);
     }
 
     @Test
-    void liveSummariesReachTheirListenersInVersionOrderOutsideTheLock() {
+    void theVoiceSettingsCanBeReadWhileTheFeaturesStillApplyThem() throws Exception {
+        FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
+        Gate applying = new Gate();
+        channel.bind(new RecordingTarget() {
+            @Override
+            public void applyVoiceSettings(VoiceSettings settings) {
+                applying.pass();
+            }
+        });
+
+        assertVoiceEvidenceReadableWhile(channel, applying,
+                voiceOnly(VoiceSettings.newBuilder().setVersion(1).setEvidenceEnabled(true).build()), true);
+    }
+
+    @Test
+    void theVoiceSettingsCanBeReadWhileALiveSettingsListenerStillRuns() throws Exception {
+        FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
+        Gate listening = new Gate();
+        channel.onLiveSettings(live -> listening.pass());
+
+        assertVoiceEvidenceReadableWhile(channel, listening, liveOnly(1), false);
+    }
+
+    private static void assertVoiceEvidenceReadableWhile(FeatureSettingsChannel channel, Gate busy,
+                                                         RealtimeEnvelope envelope, boolean expected) throws Exception {
+        CompletableFuture<Void> receiving = CompletableFuture.runAsync(() -> channel.receive(envelope), Gate.NEW_THREAD);
+        busy.awaitEntered();
+        try {
+            assertEquals(expected, CompletableFuture.supplyAsync(channel::voiceEvidenceEnabled, Gate.NEW_THREAD)
+                    .get(5, TimeUnit.SECONDS));
+        } finally {
+            busy.open();
+        }
+        receiving.get(5, TimeUnit.SECONDS);
+    }
+
+    @Test
+    void liveSummariesReachTheirListenersInVersionOrder() {
         FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
         List<Long> versions = new ArrayList<>();
-        List<Boolean> lockHeld = new ArrayList<>();
-        channel.onLiveSettings(live -> {
-            versions.add(live.getVersion());
-            lockHeld.add(Thread.holdsLock(channel));
-        });
+        channel.onLiveSettings(live -> versions.add(live.getVersion()));
 
         channel.receive(liveOnly(4));
         channel.receive(liveOnly(2));
         channel.receive(liveOnly(5));
 
         assertEquals(Arrays.asList(4L, 5L), versions);
-        assertEquals(Arrays.asList(false, false), lockHeld);
     }
 
     @Test
@@ -302,6 +353,34 @@ class FeatureSettingsChannelTest {
 
     private static RealtimeEnvelope envelope(ReplaySettings replays) {
         return RealtimeEnvelope.newBuilder().setFeatureSettings(FeatureSettingsEvent.newBuilder().setReplays(replays)).build();
+    }
+
+    private static final class Gate {
+        private static final Executor NEW_THREAD = task -> {
+            Thread thread = new Thread(task, "feature-settings-test");
+            thread.setDaemon(true);
+            thread.start();
+        };
+
+        private final CountDownLatch entered = new CountDownLatch(1);
+        private final CountDownLatch opened = new CountDownLatch(1);
+
+        private void pass() {
+            entered.countDown();
+            try {
+                assertTrue(opened.await(10, TimeUnit.SECONDS));
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        }
+
+        private void awaitEntered() throws InterruptedException {
+            assertTrue(entered.await(5, TimeUnit.SECONDS));
+        }
+
+        private void open() {
+            opened.countDown();
+        }
     }
 
     private static class RecordingTarget implements FeatureSettingsTarget {

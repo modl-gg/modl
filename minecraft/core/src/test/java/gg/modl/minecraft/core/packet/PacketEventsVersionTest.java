@@ -9,6 +9,7 @@ class PacketEventsVersionTest {
     @Test
     void acceptsTheMinimumAndNewerReleases() {
         assertTrue(PacketEventsVersion.isSupported("2.15.1"));
+        assertTrue(PacketEventsVersion.isSupported("2.15.10"));
         assertTrue(PacketEventsVersion.isSupported("2.15.2+b4c2d1e"));
         assertTrue(PacketEventsVersion.isSupported("2.16.0-SNAPSHOT"));
         assertTrue(PacketEventsVersion.isSupported("3.0.0"));
@@ -17,6 +18,7 @@ class PacketEventsVersionTest {
     @Test
     void rejectsOlderOrMissingVersions() {
         assertFalse(PacketEventsVersion.isSupported("2.15.0"));
+        assertFalse(PacketEventsVersion.isSupported("2.15"));
         assertFalse(PacketEventsVersion.isSupported("2.14.0"));
         assertFalse(PacketEventsVersion.isSupported("2.7.0"));
         assertFalse(PacketEventsVersion.isSupported(""));

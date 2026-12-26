@@ -1,8 +1,6 @@
 package gg.modl.minecraft.core.service.sync;
 
-import gg.modl.minecraft.api.PlayerNames;
 import gg.modl.minecraft.api.AbstractPlayer;
-import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.SyncRequest;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
@@ -19,17 +17,13 @@ import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
 import static gg.modl.minecraft.core.util.Java8Collections.orTimeout;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.concurrent.Callable;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
@@ -73,7 +67,8 @@ public class SyncService {
     private final LoginStatWipes loginStatWipes;
     private volatile boolean isRunning = false;
     private volatile boolean realtimeConnected = false;
-    private final AtomicBoolean forcedSyncPending = new AtomicBoolean(false);
+    private volatile boolean syncOwed = false;
+    private final AtomicBoolean baselinePending = new AtomicBoolean(false);
 
     public SyncService(SyncServiceContext context) {
         this.platform = context.getPlatform();
@@ -89,15 +84,16 @@ public class SyncService {
         this.punishmentExecutor = new PunishmentExecutor(platform, httpClientHolder, cache, logger,
                 context.getPunishmentMessageService(), debugMode);
         this.notificationService = new NotificationService(platform, httpClientHolder, cache, logger,
-                context.getLocaleManager(), context.getPanelUrl(), context.getStaffAudiences(), debugMode);
+                context.getLocaleManager(), context.getPanelUrl(), context.getStaffAudiences(), context.getTargetCommand(),
+                debugMode);
         this.logUploadService = new LogUploadService(httpClientHolder, context.getChatCommandLogService(), logger, debugMode);
         this.staffSyncProcessor = new StaffSyncProcessor(platform, cache, logger, context.getLocaleManager(),
-                context.getStaff2faService(), debugMode);
+                context.getStaff2faService());
         this.staff2faSyncProcessor = new Staff2faSyncProcessor(platform, cache, logger, context.getLocaleManager(),
                 context.getStaff2faService());
         this.refreshCoordinator = new RefreshCoordinator(context.getStaffPermissionService(), httpClientHolder,
                 this::scheduleRefreshRetry, logger, debugMode);
-        this.loginStatWipes = new LoginStatWipes(httpClientHolder, logger);
+        this.loginStatWipes = new LoginStatWipes(httpClientHolder, logger, System::currentTimeMillis);
     }
 
     private boolean scheduleRefreshRetry(Runnable retry, long delaySeconds) {
@@ -139,7 +135,7 @@ public class SyncService {
             return t;
         });
         notificationService.setExecutor(scheduler);
-        Scheduling.withFixedDelay(scheduler, this::runFallbackFetchIfDisconnected,
+        Scheduling.withFixedDelay(scheduler, this::runPeriodicSync,
                 INITIAL_SYNC_DELAY_SECONDS, FALLBACK_FETCH_INTERVAL_SECONDS, TimeUnit.SECONDS, logger);
         Scheduling.withFixedDelay(scheduler, this::runMaintenance,
                 MAINTENANCE_INTERVAL_SECONDS, MAINTENANCE_INTERVAL_SECONDS, TimeUnit.SECONDS, logger);
@@ -150,31 +146,32 @@ public class SyncService {
 
     public void stop() {
         if (!isRunning) return;
+        isRunning = false;
 
-        logUploadService.stop();
         ScheduledExecutorService scheduler = syncExecutor;
-        if (scheduler != null) {
-            scheduler.shutdown();
-            try {
-                if (!scheduler.awaitTermination(EXECUTOR_SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS)) scheduler.shutdownNow();
-            } catch (InterruptedException e) {
-                scheduler.shutdownNow();
-                Thread.currentThread().interrupt();
-            }
-        }
+        if (scheduler != null) scheduler.shutdown();
+        logUploadService.stop();
+        if (scheduler != null) awaitStopped(scheduler);
         ExecutorService tasks = taskExecutor;
         if (tasks != null) tasks.shutdownNow();
-
-        isRunning = false;
         if (debugMode) logger.info("modl sync service stopped");
+    }
+
+    private static void awaitStopped(ExecutorService stopping) {
+        try {
+            if (!stopping.awaitTermination(EXECUTOR_SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS)) stopping.shutdownNow();
+        } catch (InterruptedException e) {
+            stopping.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
     }
 
     public void setRealtimeConnected(boolean connected) {
         this.realtimeConnected = connected;
     }
 
-    private void runFallbackFetchIfDisconnected() {
-        if (realtimeConnected) {
+    void runPeriodicSync() {
+        if (realtimeConnected && !syncOwed) {
             if (debugMode) logger.info("Skipping fallback fetch; websocket connected");
             return;
         }
@@ -192,10 +189,6 @@ public class SyncService {
         }
     }
 
-    public void forceSync(String reason) {
-        runBaselineFetch(reason);
-    }
-
     public void runBaselineFetch(String reason) {
         ScheduledExecutorService executor = syncExecutor;
         if (!isRunning || executor == null || executor.isShutdown()) {
@@ -204,54 +197,69 @@ public class SyncService {
         }
 
         try {
-            if (!forcedSyncPending.compareAndSet(false, true)) {
+            if (!baselinePending.compareAndSet(false, true)) {
                 if (debugMode) logger.info("Coalescing baseline fetch while another is pending: " + reason);
                 return;
             }
             executor.execute(() -> {
-                forcedSyncPending.set(false);
+                baselinePending.set(false);
                 if (debugMode) logger.info("Running baseline fetch: " + reason);
                 performSync();
             });
         } catch (RejectedExecutionException e) {
-            forcedSyncPending.set(false);
+            baselinePending.set(false);
             if (debugMode) logger.warning("Baseline fetch rejected: " + e.getMessage());
         }
     }
 
     private void performSync() {
+        syncOwed = !syncAndApply();
+    }
+
+    private boolean syncAndApply() {
         ExecutorService tasks = taskExecutor;
-        if (tasks == null) return;
-        final Callable<Void> work = () -> {
-            try {
-                Collection<AbstractPlayer> onlinePlayers = platform.getOnlinePlayers();
-                SyncRequest request = buildSyncRequest(onlinePlayers);
-                HeldMutes heldMutes = HeldMutes.of(onlinePlayers, cache);
-
-                SyncResponse response = orTimeout(httpClientHolder.getClient().sync(request),
-                    SYNC_HTTP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                    .join();
-                reachability.answered();
-                handleSyncResponse(response, reportedIpsOf(request.getOnlinePlayers()), heldMutes);
-            } catch (CompletionException e) {
-                handleSyncException(e);
-            } catch (Exception e) {
-                logger.warning("Sync request failed: " + e.getMessage());
-            } catch (Throwable t) {
-                logger.severe("Error during sync: " + t.getMessage());
-            }
-            return null;
-        };
-
-        final Future<Void> future = tasks.submit(work);
+        if (tasks == null) return false;
+        Future<Boolean> applied;
         try {
-            future.get(SYNC_TASK_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            applied = tasks.submit(this::requestAndApply);
+        } catch (RejectedExecutionException busy) {
+            logger.debug("Sync skipped: every sync worker is busy or modl is stopping");
+            return false;
+        }
+        try {
+            return applied.get(SYNC_TASK_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (TimeoutException e) {
             logger.warning("Sync task timed out, cancelling...");
-            future.cancel(true);
+            applied.cancel(true);
+        } catch (InterruptedException e) {
+            applied.cancel(true);
+            Thread.currentThread().interrupt();
         } catch (Exception e) {
             logger.severe("Sync task failed: " + e.getMessage());
         }
+        return false;
+    }
+
+    private boolean requestAndApply() {
+        try {
+            Collection<AbstractPlayer> onlinePlayers = platform.getOnlinePlayers();
+            SyncRequest request = buildSyncRequest(onlinePlayers);
+            HeldMutes heldMutes = HeldMutes.of(onlinePlayers, cache);
+
+            SyncResponse response = orTimeout(httpClientHolder.getClient().sync(request),
+                SYNC_HTTP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .join();
+            reachability.answered();
+            handleSyncResponse(response, reportedIpsOf(request.getOnlinePlayers()), heldMutes);
+            return true;
+        } catch (CompletionException e) {
+            handleSyncException(e);
+        } catch (Exception e) {
+            logger.warning("Sync request failed: " + e.getMessage());
+        } catch (Throwable t) {
+            logger.severe("Error during sync: " + t.getMessage());
+        }
+        return false;
     }
 
     private SyncRequest buildSyncRequest(Collection<AbstractPlayer> onlinePlayers) {
@@ -259,21 +267,10 @@ public class SyncService {
                 serverInstanceId);
     }
 
-    static <T> List<T> filterByUsername(List<T> entries, Function<T, @Nullable String> usernameAccessor) {
-        if (entries == null || entries.isEmpty()) return new ArrayList<>();
-        List<T> retained = new ArrayList<>(entries.size());
-        for (T entry : entries) {
-            if (entry == null) continue;
-            String username = usernameAccessor.apply(entry);
-            if (username != null && PlayerNames.isValid(username)) retained.add(entry);
-        }
-        return retained;
-    }
-
     private void handleSyncException(CompletionException e) {
         Throwable cause = e.getCause() != null ? e.getCause() : e;
-        if (cause instanceof PanelUnavailableException || cause instanceof TimeoutException || isKeyRejection(cause)
-                || ApiFailures.isVersionRefusal(cause)) {
+        if (cause instanceof PanelUnavailableException || cause instanceof TimeoutException
+                || ApiFailures.isBackendRefusal(cause)) {
             logger.debug("Sync request failed: " + cause);
             if (BackendReachability.isUnreachable(cause)) reachability.unreachable();
             else reachability.answered();
@@ -282,22 +279,10 @@ public class SyncService {
         logger.warning("Sync request failed: " + cause.getMessage());
     }
 
-    private static boolean isKeyRejection(Throwable cause) {
-        return cause instanceof ApiClientException && ((ApiClientException) cause).isUnauthenticated();
-    }
-
-    private List<SyncRequest.OnlinePlayer> buildOnlinePlayersList(Collection<AbstractPlayer> onlinePlayers) {
+    private static List<SyncRequest.OnlinePlayer> buildOnlinePlayersList(Collection<AbstractPlayer> onlinePlayers) {
         return onlinePlayers.stream()
-                .map(player -> {
-                    CachedProfile profile = cache.getPlayerProfile(player.getUuid());
-                    long sessionDuration = profile != null ? profile.getSessionDuration() : 0;
-                    return new SyncRequest.OnlinePlayer(
-                            player.getUuid().toString(),
-                            player.getName(),
-                            player.getIpAddress(),
-                            sessionDuration
-                    );
-                })
+                .map(player -> new SyncRequest.OnlinePlayer(player.getUuid().toString(), player.getName(),
+                        player.getIpAddress()))
                 .collect(Collectors.toList());
     }
 
@@ -312,19 +297,17 @@ public class SyncService {
         SyncResponse.SyncData data = response.getData();
         if (panelUrl.update(data.getPanelUrl()) && debugMode) logger.info("Panel URL changed to " + panelUrl.get());
 
-
         for (SyncResponse.ModifiedPunishment modified : data.getRecentlyModifiedPunishments()) punishmentExecutor.processModifiedPunishment(modified);
         for (SyncResponse.PendingPunishment pending : data.getPendingPunishments()) punishmentExecutor.processPendingPunishment(pending);
         if (data.getInForce() != null) punishmentExecutor.reconcileInForce(data.getInForce(), heldMutes);
 
-        staffSyncProcessor.reconcileActiveStaff(data.getActiveStaffMembers(), reportedIps);
+        staffSyncProcessor.processActiveStaff(data.getActiveStaffMembers(), reportedIps);
 
         for (SyncResponse.PlayerNotification notification : data.getPlayerNotifications()) notificationService.processPlayerNotification(notification);
 
         if (data.getStaffNotifications() != null) {
             for (SyncResponse.StaffNotification staffNotif : data.getStaffNotifications()) notificationService.processStaffNotification(staffNotif);
         }
-
 
         refreshCoordinator.onSyncTimestamps(data.getStaffPermissionsUpdatedAt(), data.getPunishmentTypesUpdatedAt());
 

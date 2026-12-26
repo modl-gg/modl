@@ -22,7 +22,6 @@ import gg.modl.minecraft.core.StaffAudience;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
 import gg.modl.minecraft.core.text.ChatText;
-import gg.modl.minecraft.core.util.Futures;
 import lombok.Setter;
 import net.kyori.adventure.text.Component;
 import org.jspecify.annotations.Nullable;
@@ -73,6 +72,7 @@ public class VelocityPlatform implements Platform {
     public void broadcast(ChatText text) {
         Component message = VelocityChat.component(text);
         server.getAllPlayers().forEach(player -> player.sendMessage(message));
+        server.getConsoleCommandSource().sendMessage(message);
     }
 
     @Override
@@ -209,8 +209,7 @@ public class VelocityPlatform implements Platform {
     }
 
     private AbstractPlayer toOnlineAbstractPlayer(Player player) {
-        return new AbstractPlayer(player.getUniqueId(), player.getUsername(),
-                player.getRemoteAddress().getAddress().getHostAddress(), true);
+        return new AbstractPlayer(player.getUniqueId(), player.getUsername(), VelocityAddresses.of(player), true);
     }
 
     @Override
@@ -228,12 +227,7 @@ public class VelocityPlatform implements Platform {
     @Override
     public Collection<AbstractPlayer> getOnlinePlayers() {
         return server.getAllPlayers().stream()
-                .map(player -> new AbstractPlayer(
-                        player.getUniqueId(),
-                        player.getUsername(),
-                        player.getRemoteAddress().getAddress().getHostAddress(),
-                        true
-                ))
+                .map(this::toOnlineAbstractPlayer)
                 .collect(Collectors.toList());
     }
 
@@ -241,7 +235,7 @@ public class VelocityPlatform implements Platform {
     public Collection<ConnectedPlayer> getConnectedPlayers() {
         return server.getAllPlayers().stream()
                 .map(player -> new ConnectedPlayer(player.getUniqueId(), player.getUsername(),
-                        player.getRemoteAddress().getAddress().getHostAddress(), PlayerConnection.of(player)))
+                        VelocityAddresses.of(player), PlayerConnection.of(player)))
                 .collect(Collectors.toList());
     }
 
@@ -312,11 +306,6 @@ public class VelocityPlatform implements Platform {
         Set<String> names = new LinkedHashSet<>(meta.getAliases());
         names.add(label);
         return Collections.unmodifiableSet(names);
-    }
-
-    @Override
-    public void dispatchConsoleCommand(String command) {
-        Futures.ignoreResult(server.getCommandManager().executeAsync(server.getConsoleCommandSource(), command), pluginLogger);
     }
 
     @Override

@@ -17,7 +17,8 @@ public final class TimeUtil {
             MILLIS_PER_HOUR = 60 * MILLIS_PER_MINUTE,
             MILLIS_PER_DAY = 24 * MILLIS_PER_HOUR,
             MILLIS_PER_WEEK = 7 * MILLIS_PER_DAY,
-            MILLIS_PER_MONTH = 30 * MILLIS_PER_DAY;
+            MILLIS_PER_MONTH = 30 * MILLIS_PER_DAY,
+            MILLIS_PER_YEAR = 365 * MILLIS_PER_DAY;
     private static final Map<String, Long> UNIT_MILLIS = unitMillis();
     private static final Pattern DURATION = Pattern.compile("(?:\\d+(?:" + unitAlternatives() + "))+");
     private static final Pattern TERM = Pattern.compile("(\\d+)([a-z]+)");
@@ -44,12 +45,13 @@ public final class TimeUtil {
 
     private static Map<String, Long> unitMillis() {
         Map<String, Long> units = new HashMap<>();
-        register(units, MILLIS_PER_SECOND, "seconds", "second", "sec", "s");
-        register(units, MILLIS_PER_MINUTE, "minutes", "minute", "m");
-        register(units, MILLIS_PER_HOUR, "hours", "hrs", "hr", "h");
+        register(units, MILLIS_PER_SECOND, "seconds", "second", "secs", "sec", "s");
+        register(units, MILLIS_PER_MINUTE, "minutes", "minute", "mins", "min", "m");
+        register(units, MILLIS_PER_HOUR, "hours", "hour", "hrs", "hr", "h");
         register(units, MILLIS_PER_DAY, "days", "day", "d");
         register(units, MILLIS_PER_WEEK, "weeks", "week", "w");
-        register(units, MILLIS_PER_MONTH, "months", "month", "mo");
+        register(units, MILLIS_PER_MONTH, "months", "month", "mos", "mo");
+        register(units, MILLIS_PER_YEAR, "years", "year", "yrs", "yr", "y");
         return Collections.unmodifiableMap(units);
     }
 

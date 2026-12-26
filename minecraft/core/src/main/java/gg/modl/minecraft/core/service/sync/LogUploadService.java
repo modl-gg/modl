@@ -20,12 +20,13 @@ import java.util.concurrent.TimeoutException;
 
 public class LogUploadService {
     private static final long FLUSH_INTERVAL_SECONDS = 3;
-    private static final long SHUTDOWN_DRAIN_TIMEOUT_SECONDS = 5;
+    private static final long SHUTDOWN_DRAIN_TIMEOUT_MILLIS = 5_000;
     private static final int MAX_REBUFFERED_ENTRIES = 5000;
     private static final int MAX_BATCH_SIZE = 500;
 
     private final PluginLogger logger;
     private final boolean debugMode;
+    private final long drainTimeoutMillis;
     private final BufferedLogChannel<ChatLogEntry> chatChannel;
     private final BufferedLogChannel<CommandLogEntry> commandChannel;
 
@@ -34,8 +35,14 @@ public class LogUploadService {
 
     public LogUploadService(HttpClientHolder httpClientHolder, ChatCommandLogService chatCommandLogService,
                             PluginLogger logger, boolean debugMode) {
+        this(httpClientHolder, chatCommandLogService, logger, debugMode, SHUTDOWN_DRAIN_TIMEOUT_MILLIS);
+    }
+
+    LogUploadService(HttpClientHolder httpClientHolder, ChatCommandLogService chatCommandLogService,
+                     PluginLogger logger, boolean debugMode, long drainTimeoutMillis) {
         this.logger = logger;
         this.debugMode = debugMode;
+        this.drainTimeoutMillis = drainTimeoutMillis;
         this.chatChannel = new BufferedLogChannel<>("chat", chatCommandLogService::drainChatBuffer,
                 ChatLogEntry::getUsername, ChatLogEntry::getMessage,
                 entries -> httpClientHolder.getClient().submitChatLogs(new ChatLogBatchRequest(entries)),
@@ -78,7 +85,7 @@ public class LogUploadService {
     private void drainOnShutdown() {
         try {
             CompletableFuture.allOf(flush().toArray(new CompletableFuture<?>[0]))
-                .get(SHUTDOWN_DRAIN_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                .get(drainTimeoutMillis, TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
             logger.warning("Timed out draining buffered logs on shutdown; final batch may be incomplete");
         } catch (InterruptedException e) {

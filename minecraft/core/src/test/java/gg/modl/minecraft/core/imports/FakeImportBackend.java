@@ -12,9 +12,15 @@ import gg.modl.minecraft.api.http.response.ImportStatusResponse;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Supplier;
 
 final class FakeImportBackend implements ImportBackend, ImportApi {
     static final String JOB = "0123456789abcdef";
@@ -27,6 +33,8 @@ final class FakeImportBackend implements ImportBackend, ImportApi {
     private final List<StartImportJobRequest> starts = new CopyOnWriteArrayList<>();
     private final List<EndImportJobRequest> ends = new CopyOnWriteArrayList<>();
     private final List<byte[]> uploads = new CopyOnWriteArrayList<>();
+    private final Map<Call, Queue<Throwable>> failures = new EnumMap<>(Call.class);
+    private final Queue<String> jobStatusAfterBrokenTransfer = new ConcurrentLinkedQueue<>();
     private volatile String status;
     private volatile String statusAfterAttempt;
     private volatile String endReason;
@@ -34,6 +42,20 @@ final class FakeImportBackend implements ImportBackend, ImportApi {
     private volatile ApiClientException startRefusal;
     private volatile ApiClientException statusRefusal;
     private volatile long maxBytes = MAX_BYTES;
+
+    FakeImportBackend() {
+        for (Call call : Call.values()) failures.put(call, new ConcurrentLinkedQueue<>());
+    }
+
+    FakeImportBackend failing(Call call, Throwable... next) {
+        Collections.addAll(failures.get(call), next);
+        return this;
+    }
+
+    FakeImportBackend breakingTransfers(int count, String jobStatusAfterwards) {
+        for (int transfer = 0; transfer < count; transfer++) jobStatusAfterBrokenTransfer.add(jobStatusAfterwards);
+        return this;
+    }
 
     FakeImportBackend limitingUploadsTo(long bytes) {
         maxBytes = bytes;
@@ -84,6 +106,11 @@ final class FakeImportBackend implements ImportBackend, ImportApi {
             @Override
             public int send(String jobId, Path file) throws IOException {
                 uploads.add(Files.readAllBytes(file));
+                String statusAfterBreak = jobStatusAfterBrokenTransfer.poll();
+                if (statusAfterBreak != null) {
+                    status = statusAfterBreak;
+                    throw new IOException("Broken pipe");
+                }
                 if (statusAfterAttempt != null) {
                     status = statusAfterAttempt;
                 } else if (answer == ACCEPTED) {
@@ -111,8 +138,10 @@ final class FakeImportBackend implements ImportBackend, ImportApi {
             refused.completeExceptionally(startRefusal);
             return refused;
         }
-        status = ImportJobs.BUILDING;
-        return response();
+        return answer(Call.START, () -> {
+            status = ImportJobs.BUILDING;
+            return response();
+        });
     }
 
     @Override
@@ -122,36 +151,55 @@ final class FakeImportBackend implements ImportBackend, ImportApi {
             refused.completeExceptionally(statusRefusal);
             return refused;
         }
-        ImportJob job = status == null ? null : job();
-        return CompletableFuture.completedFuture(new ImportStatusResponse(job, true, maxBytes, IP_HISTORY_DAYS, null));
+        return answer(Call.STATUS, () -> new ImportStatusResponse(status == null ? null : job(), true, maxBytes, IP_HISTORY_DAYS, null));
     }
 
     @Override
     public CompletableFuture<ImportJobResponse> getImportJob(String jobId) {
-        return response();
+        return answer(Call.JOB, this::response);
     }
 
     @Override
     public CompletableFuture<ImportJobResponse> reportExportProgress(String jobId, ExportProgressRequest request) {
-        if (ImportJobs.BUILDING.equals(status) && request.getPhase().endsWith("UPLOADING")) status = ImportJobs.UPLOADING;
-        return response();
+        return answer(Call.PROGRESS, () -> {
+            if (ImportJobs.BUILDING.equals(status) && request.getPhase().endsWith("UPLOADING")) status = ImportJobs.UPLOADING;
+            return response();
+        });
     }
 
     @Override
     public CompletableFuture<ImportJobResponse> endImport(String jobId, EndImportJobRequest request) {
         ends.add(request);
-        if (!ImportJobs.PROCESSING.equals(status) && !ImportJobs.COMPLETED.equals(status)) {
-            status = ImportJobs.FAILED;
-            endReason = request.getReason();
-        }
-        return response();
+        return answer(Call.END, () -> {
+            if (!ImportJobs.PROCESSING.equals(status) && !ImportJobs.COMPLETED.equals(status)) {
+                status = ImportJobs.FAILED;
+                endReason = request.getReason();
+            }
+            return response();
+        });
     }
 
-    private CompletableFuture<ImportJobResponse> response() {
-        return CompletableFuture.completedFuture(new ImportJobResponse(job(), maxBytes));
+    private <T> CompletableFuture<T> answer(Call call, Supplier<T> response) {
+        Throwable failure = failures.get(call).poll();
+        if (failure == null) return CompletableFuture.completedFuture(response.get());
+        CompletableFuture<T> failed = new CompletableFuture<>();
+        failed.completeExceptionally(failure);
+        return failed;
+    }
+
+    private ImportJobResponse response() {
+        return new ImportJobResponse(job(), maxBytes);
     }
 
     private ImportJob job() {
         return ImportJob.builder().id(JOB).status(status).endReason(endReason).build();
+    }
+
+    enum Call {
+        START,
+        STATUS,
+        JOB,
+        PROGRESS,
+        END
     }
 }

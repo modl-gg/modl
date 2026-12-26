@@ -13,8 +13,12 @@ public final class YamlProblems {
 
     public static String describe(YAMLException unreadable) {
         if (!(unreadable instanceof MarkedYAMLException)) return NOT_YAML;
-        MarkedYAMLException marked = (MarkedYAMLException) unreadable;
-        return NOT_YAML + location(marked.getProblemMark()) + problem(marked.getProblem());
+        return describePosition(unreadable) + problem(((MarkedYAMLException) unreadable).getProblem());
+    }
+
+    public static String describePosition(YAMLException unreadable) {
+        if (!(unreadable instanceof MarkedYAMLException)) return NOT_YAML;
+        return NOT_YAML + location(((MarkedYAMLException) unreadable).getProblemMark());
     }
 
     private static String location(@Nullable Mark mark) {

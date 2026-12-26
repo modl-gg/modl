@@ -10,10 +10,10 @@ import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.api.http.response.ActivePunishments;
 import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.PlayerNotificationType;
-import gg.modl.minecraft.api.http.response.PlayerNotifications;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.chat.live.ChatScreeningNotice;
 import gg.modl.minecraft.core.chat.live.LiveChatRules;
+import gg.modl.minecraft.core.chat.live.LiveRuleSets;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
@@ -33,11 +33,13 @@ import gg.modl.minecraft.core.login.LoginSkins;
 import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
+import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
+import gg.modl.minecraft.core.support.ManualScheduledExecutor;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.support.TestPluginServices;
@@ -56,7 +58,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -75,7 +76,6 @@ class PlayerSessionServiceTest {
     private static final String JOIN = "joined", LEAVE = "left", FROZEN_LEFT = "frozen player left",
             NOT_CHECKED = "not checked", UNVERIFIABLE = "could not be checked", SCREENED = "chat is screened";
     private static final long SESSION_STARTED_AT = 1_700_000_000_000L;
-    private static final long WAIT_SECONDS = 10;
 
     private final LiveChatRules liveRules = new LiveChatRules();
     private final UUID player = UUID.randomUUID();
@@ -97,8 +97,10 @@ class PlayerSessionServiceTest {
     private final Admissions admissions = new Admissions();
     private final ModerationSessionService moderation = new ModerationSessionService();
     private final RecordingClient client = new RecordingClient();
+    private final ManualScheduledExecutor retries = new ManualScheduledExecutor();
     private final ChatInputManager chatInput = new ChatInputManager(platform, locale);
-    private final ChatScreeningNotice screeningNotice = new ChatScreeningNotice(platform, locale);
+    private final ChatScreeningNotice screeningNotice = new ChatScreeningNotice(platform, locale,
+            PanelUrl.of("https://panel.example.com"));
     private @Nullable ReplayService replayService;
     private PluginServices services;
     private SessionRecorder recorder;
@@ -116,7 +118,7 @@ class PlayerSessionServiceTest {
         PlayerLoginRequest request = admit(player, "Alex", mute);
         client.respondWith(CompletableFuture.completedFuture(new PlayerJoinResponse(
                 new ActivePunishments(Collections.singletonList(mute)),
-                new PlayerNotifications(Collections.singletonList(notification("notification-1")), 0), SESSION_STARTED_AT)));
+                Collections.singletonList(notification("notification-1")), SESSION_STARTED_AT, null)));
         AtomicInteger pendingAtDelivery = new AtomicInteger(-1);
         doAnswer(invocation -> {
             pendingAtDelivery.set(registry.getProfile(player).getPendingNotifications().size());
@@ -183,7 +185,7 @@ class PlayerSessionServiceTest {
         PlayerSessionService sessions = sessions(false);
         admit(player, "Alex", null);
         client.respondWith(CompletableFuture.completedFuture(
-                new PlayerJoinResponse(ActivePunishments.none(), noNotifications(), null)));
+                new PlayerJoinResponse(ActivePunishments.none(), noNotifications(), null, null)));
         PlayerConnection connection = PlayerConnection.of(new Object());
 
         sessions.handlePlayerJoin(player, "Alex", connection).join();
@@ -194,7 +196,7 @@ class PlayerSessionServiceTest {
     }
 
     @Test
-    void aFailedJoinIsRetriedWithoutDisconnectingThePlayer() throws Exception {
+    void aFailedJoinIsRetriedWithoutDisconnectingThePlayer() {
         PlayerSessionService sessions = sessions(false);
         admit(player, "Alex", null);
         CompletableFuture<PlayerJoinResponse> unavailable = new CompletableFuture<>();
@@ -204,8 +206,8 @@ class PlayerSessionServiceTest {
 
         sessions.handlePlayerJoin(player, "Alex", PlayerConnection.of(new Object())).join();
 
-        assertNotNull(client.answered.poll(WAIT_SECONDS, TimeUnit.SECONDS));
-        assertNotNull(client.answered.poll(WAIT_SECONDS, TimeUnit.SECONDS));
+        assertEquals(1, client.joins.size());
+        retries.advance(SessionRecorder.FIRST_RETRY_MILLIS);
         assertEquals(2, client.joins.size());
         assertTrue(platform.kickedNobody());
     }
@@ -251,7 +253,7 @@ class PlayerSessionServiceTest {
         registry.getProfile(player).mutes().apply(mute);
         registry.getProfile(player).mutes().end(mute.getId());
         pending.complete(new PlayerJoinResponse(new ActivePunishments(Collections.singletonList(mute)), noNotifications(),
-                SESSION_STARTED_AT));
+                SESSION_STARTED_AT, null));
         joining.join();
 
         assertNull(registry.getProfile(player).mutes().held(MuteSlot.CHAT));
@@ -287,6 +289,63 @@ class PlayerSessionServiceTest {
         assertEquals(1, client.joins.size());
         assertEquals("203.0.113.7", client.joins.get(0).getIpAddress());
         assertTrue(platform.kickedNobody());
+    }
+
+    @Test
+    void anAdoptedPlayersMutesAreUnknownUntilTheJoinIsAnswered() {
+        PlayerSessionService sessions = sessions(false);
+        CompletableFuture<PlayerJoinResponse> pending = new CompletableFuture<>();
+        client.respondWith(pending);
+        platform.connect(new ConnectedPlayer(player, "Alex", "203.0.113.7", PlayerConnection.of(new Object())));
+
+        sessions.adoptConnectedPlayers();
+        assertFalse(registry.getProfile(player).mutes().isKnown());
+        pending.complete(new PlayerJoinResponse(new ActivePunishments(Collections.singletonList(mute())), noNotifications(),
+                SESSION_STARTED_AT, null));
+
+        assertTrue(registry.getProfile(player).mutes().isKnown());
+        assertTrue(registry.getProfile(player).mutes().isChatMuted());
+    }
+
+    @Test
+    void aJoinThePanelRejectsLeavesAnAdoptedPlayerAbleToChat() {
+        PlayerSessionService sessions = sessions(false);
+        CompletableFuture<PlayerJoinResponse> rejected = new CompletableFuture<>();
+        rejected.completeExceptionally(new ApiClientException(400, "invalid request"));
+        client.respondWith(rejected);
+        platform.connect(new ConnectedPlayer(player, "Alex", "203.0.113.7", PlayerConnection.of(new Object())));
+
+        sessions.adoptConnectedPlayers();
+
+        assertTrue(registry.getProfile(player).mutes().isKnown());
+        assertFalse(registry.getProfile(player).mutes().isChatMuted());
+    }
+
+    @Test
+    void theFirstVisitOfAnAdoptedPlayerReachesTheLiveChatRules() {
+        PlayerSessionService sessions = sessions(false);
+        client.respondWith(CompletableFuture.completedFuture(new PlayerJoinResponse(ActivePunishments.none(),
+                noNotifications(), SESSION_STARTED_AT, System.currentTimeMillis())));
+        platform.connect(new ConnectedPlayer(player, "Alex", "203.0.113.7", PlayerConnection.of(new Object())));
+        liveRules.use("r1", LiveRuleSets.flaggedTermsBlockedForNewAccounts(24, "scam"));
+
+        sessions.adoptConnectedPlayers();
+
+        assertTrue(liveRules.evaluate(player, "free scam").blocks());
+    }
+
+    @Test
+    void stoppingEndsTheRecordedSessionOfEveryPlayerWhoIsStillHere() {
+        PlayerSessionService sessions = sessions(false);
+        admit(player, "Alex", null);
+        sessions.handlePlayerJoin(player, "Alex", PlayerConnection.of(new Object())).join();
+        client.respondWith(new CompletableFuture<PlayerJoinResponse>());
+        admit(staff, "Mod", null);
+        sessions.handlePlayerJoin(staff, "Mod", PlayerConnection.of(new Object()));
+
+        recorder.shutdown();
+
+        assertEquals(Collections.singletonList(player + "@" + SESSION_STARTED_AT), client.disconnects);
     }
 
     @Test
@@ -458,8 +517,8 @@ class PlayerSessionServiceTest {
         cache.cacheStaffPermissions(staff, "Mod", "staff-1", "Moderator", null, new ArrayList<>());
         Staff2faService staff2fa = new Staff2faService(registry, new Staff2faConfig(twoFactor));
         services = new PluginServices(cache, locale, staff2fa, TestPluginServices.runningGate(cache, locale), null,
-                chatInput, null, null, PanelUrl.of("https://panel.example.com"), null,
-                new ConfigurationReload(Runnable::run, locale, cache, () -> { }), TestPluginServices.EVIDENCE,
+                chatInput, null, null, new PunishmentTypeCacheManager(), PanelUrl.of("https://panel.example.com"), null,
+                new ConfigurationReload(Runnable::run, locale, () -> { }, () -> { }), TestPluginServices.EVIDENCE,
                 new VoiceCaptureLimiter(System::currentTimeMillis));
         PluginServices.install(services);
         LoginMessages messages = new LoginMessages(locale);
@@ -470,6 +529,8 @@ class PlayerSessionServiceTest {
                 .syncService(syncService)
                 .messages(messages)
                 .punishmentMessages(new PunishmentMessageService(locale, PanelUrl.of("https://panel.example.com")))
+                .liveRules(liveRules)
+                .retries(retries)
                 .logger(new RecordingPluginLogger())
                 .build();
         return PlayerSessionService.builder()
@@ -499,11 +560,11 @@ class PlayerSessionServiceTest {
 
     private static CompletableFuture<PlayerJoinResponse> joined() {
         return CompletableFuture.completedFuture(
-                new PlayerJoinResponse(ActivePunishments.none(), noNotifications(), SESSION_STARTED_AT));
+                new PlayerJoinResponse(ActivePunishments.none(), noNotifications(), SESSION_STARTED_AT, null));
     }
 
-    private static PlayerNotifications noNotifications() {
-        return new PlayerNotifications(Collections.<SyncResponse.PlayerNotification>emptyList(), 0);
+    private static List<SyncResponse.PlayerNotification> noNotifications() {
+        return Collections.emptyList();
     }
 
     private static SyncResponse.PlayerNotification notification(String id) {
@@ -513,7 +574,6 @@ class PlayerSessionServiceTest {
     private static final class RecordingClient extends FakeModlHttpClient {
         private final List<PlayerLoginRequest> joins = new CopyOnWriteArrayList<>();
         private final BlockingQueue<CompletableFuture<PlayerJoinResponse>> responses = new LinkedBlockingQueue<>();
-        private final BlockingQueue<PlayerLoginRequest> answered = new LinkedBlockingQueue<>();
         private final List<String> disconnects = new CopyOnWriteArrayList<>();
         private final List<String> staffDisconnects = new CopyOnWriteArrayList<>();
 
@@ -525,9 +585,7 @@ class PlayerSessionServiceTest {
         public CompletableFuture<PlayerJoinResponse> playerJoin(PlayerLoginRequest request) {
             joins.add(request);
             CompletableFuture<PlayerJoinResponse> response = responses.poll();
-            CompletableFuture<PlayerJoinResponse> answer = response == null
-                    ? joined() : response;
-            return answer.whenComplete((joined, failure) -> answered.add(request));
+            return response == null ? joined() : response;
         }
 
         @Override

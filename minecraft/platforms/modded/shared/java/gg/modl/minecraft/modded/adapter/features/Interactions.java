@@ -2,6 +2,7 @@ package gg.modl.minecraft.modded.adapter.features;
 
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.staffmode.StaffModeCore;
+import gg.modl.minecraft.modded.adapter.compat.EntityClicks;
 import gg.modl.minecraft.modded.adapter.compat.Inventories;
 import gg.modl.minecraft.modded.adapter.text.ModdedText;
 import net.minecraft.core.BlockPos;
@@ -13,7 +14,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -59,8 +61,9 @@ final class Interactions {
             return false;
         }
         StaffModeCore staffMode = guards.staffMode();
-        BlockEntity block = level.getBlockEntity(pos);
-        if (block instanceof Container container && staffMode.isVanished(uuid) && staffMode.hasStaffInventory(uuid)) {
+        if (!staffMode.isVanished(uuid) || !staffMode.hasStaffInventory(uuid)) return false;
+        Container container = containerAt(level, pos);
+        if (container != null) {
             List<ItemStack> contents = new ArrayList<>(container.getContainerSize());
             for (int slot = 0; slot < container.getContainerSize(); slot++) contents.add(container.getItem(slot));
             String name = level.getBlockState(pos).getBlock().getName().getString();
@@ -70,11 +73,20 @@ final class Interactions {
         return false;
     }
 
+    static @Nullable Container containerAt(Level level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof ChestBlock chest) {
+            Container joined = ChestBlock.getContainer(chest, state, level, pos, true);
+            if (joined != null) return joined;
+        }
+        return level.getBlockEntity(pos) instanceof Container container ? container : null;
+    }
+
     boolean allowsUseEntity(ServerPlayer player, InteractionHand hand, Entity entity, boolean atPosition) {
         UUID uuid = player.getUUID();
         if (guards.isFrozen(uuid)) return false;
         if (!guards.inStaffMode(uuid)) return !guards.holdsBelongings(uuid);
-        if (hand == InteractionHand.MAIN_HAND && !atPosition && entity instanceof ServerPlayer) {
+        if (hand == InteractionHand.MAIN_HAND && EntityClicks.selects(atPosition) && entity instanceof ServerPlayer) {
             guards.staffMode().handleTargetSelect(uuid, Inventories.selectedSlot(player.getInventory()), entity.getUUID());
         }
         return false;

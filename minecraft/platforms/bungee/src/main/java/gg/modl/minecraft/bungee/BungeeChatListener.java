@@ -48,6 +48,7 @@ public final class BungeeChatListener implements Listener {
         if (event.isCommand()) {
             chatCommandLogService.addCommand(player.getUniqueId().toString(), player.getName(), event.getMessage(),
                     serverNameOf(player));
+            if (!event.isCancelled()) runModlCommand(event, player);
         } else {
             ChatSender.connected(players, player, player.getUniqueId(), player.getName())
                     .ifPresent(sender -> chatService.recordChat(sender, event.getMessage(), serverNameOf(player), event.isCancelled()));
@@ -66,16 +67,15 @@ public final class BungeeChatListener implements Listener {
         if (event.isCancelled()) return;
         CommandInterceptService.CommandResult result = commandInterceptService.check(player.getUniqueId(), event.getMessage());
         if (result.hasNotice()) reply(player, commandInterceptService.getNotice(result, player.getUniqueId()));
-        if (result.blocks()) {
-            event.setCancelled(true);
-            return;
-        }
+        if (result.blocks()) event.setCancelled(true);
+    }
+
+    private void runModlCommand(ChatEvent event, ProxiedPlayer player) {
         String commandLine = event.getMessage().substring(COMMAND_PREFIX.length()).trim();
-        if (isAsyncModlCommand(commandLine)) {
-            event.setCancelled(true);
-            asyncExecutor.execute(() -> proxy.getPluginManager().dispatchCommand(player, commandLine),
-                    () -> reply(player, localeManager.text("menus.common.action_failed")));
-        }
+        if (!isAsyncModlCommand(commandLine)) return;
+        event.setCancelled(true);
+        asyncExecutor.execute(() -> proxy.getPluginManager().dispatchCommand(player, commandLine),
+                () -> reply(player, localeManager.text("menus.common.action_failed")));
     }
 
     private boolean isAsyncModlCommand(String commandLine) {

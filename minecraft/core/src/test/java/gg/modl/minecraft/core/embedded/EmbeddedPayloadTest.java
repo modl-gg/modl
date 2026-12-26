@@ -111,7 +111,7 @@ class EmbeddedPayloadTest {
 
         assertTrue(failure.getMessage().contains("org.springframework:spring-core:7.1.0"), failure.getMessage());
         assertTrue(failure.getMessage().contains("SHA-256"), failure.getMessage());
-        assertTrue(failure.getMessage().contains("tries the download again on the next start"), failure.getMessage());
+        assertTrue(failure.getMessage().endsWith("changes downloads."), failure.getMessage());
         assertFalse(Files.exists(libraries.resolve("spring-core-7.1.0.jar")));
         assertEquals(0, partialFiles());
     }

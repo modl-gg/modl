@@ -23,17 +23,15 @@ public final class StaffChrome implements MenuChrome {
     private final ModlHttpClient httpClient;
     private final UUID viewerUuid;
     private final String viewerName;
-    private final boolean isAdmin;
     private final PanelUrl panelUrl;
     private final @Nullable StaffTab activeTab;
 
     public StaffChrome(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                       boolean isAdmin, PanelUrl panelUrl, @Nullable StaffTab activeTab) {
+                       PanelUrl panelUrl, @Nullable StaffTab activeTab) {
         this.platform = platform;
         this.httpClient = httpClient;
         this.viewerUuid = viewerUuid;
         this.viewerName = viewerName;
-        this.isAdmin = isAdmin;
         this.panelUrl = panelUrl;
         this.activeTab = activeTab;
     }
@@ -48,6 +46,6 @@ public final class StaffChrome implements MenuChrome {
         StaffViewer viewer = new StaffViewer(platform, viewerUuid);
         StaffNavigationHandlers.registerAll((tab, handler) -> {
             if (tab != activeTab) registrar.accept(tab.getAction(), viewer.guard(StaffMenuActions.REQUIREMENT, handler));
-        }, platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl);
+        }, platform, httpClient, viewerUuid, viewerName, panelUrl);
     }
 }

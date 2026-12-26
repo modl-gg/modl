@@ -22,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -31,9 +32,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.logging.Handler;
-import java.util.logging.Level;
-import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,6 +45,7 @@ class AutoReporterTest {
     private static final String CHECK_NAME = "speed";
     private static final String PLAYER_NAME = "byteful";
     private static final String ANTICHEAT_NAME = "TestAC";
+    private static final long COOLDOWN_MS = TimeUnit.SECONDS.toMillis(60);
 
     @TempDir
     Path tempDir;
@@ -214,11 +213,11 @@ class AutoReporterTest {
     void aLongServerNameIsCutToTheCreatedServerLimit() throws IOException {
         ServerFeaturesConfig config = loadConfig();
         RecordingTicketCreator ticketCreator = new RecordingTicketCreator();
-        ViolationTracker violationTracker = new ViolationTracker();
+        ViolationTracker violationTracker = new ViolationTracker(System::currentTimeMillis);
         StringBuilder serverName = new StringBuilder();
         for (int i = 0; i < 100; i++) serverName.append('s');
         AutoReporter autoReporter = new AutoReporter(PluginLogger.fromJul(Logger.getLogger("test")), config, ticketCreator,
-                violationTracker, serverName::toString, () -> ANTICHEAT_NAME);
+                violationTracker, serverName::toString, () -> ANTICHEAT_NAME, System::currentTimeMillis);
         UUID playerUuid = UUID.randomUUID();
         violationTracker.addViolation(playerUuid, SOURCE, CHECK_NAME, "verbose");
 
@@ -236,9 +235,9 @@ class AutoReporterTest {
         try {
             for (int iteration = 0; iteration < 200; iteration++) {
                 CountingTicketCreator ticketCreator = new CountingTicketCreator();
-                ViolationTracker violationTracker = new ViolationTracker();
+                ViolationTracker violationTracker = new ViolationTracker(System::currentTimeMillis);
                 AutoReporter autoReporter = new AutoReporter(PluginLogger.fromJul(Logger.getLogger("test")), config,
-                        ticketCreator, violationTracker, config::getServerName, () -> ANTICHEAT_NAME);
+                        ticketCreator, violationTracker, config::getServerName, () -> ANTICHEAT_NAME, System::currentTimeMillis);
                 UUID playerUuid = UUID.randomUUID();
                 violationTracker.addViolation(playerUuid, SOURCE, CHECK_NAME, "verbose");
                 CountDownLatch start = new CountDownLatch(1);
@@ -262,85 +261,113 @@ class AutoReporterTest {
     }
 
     @Test
-    void ticketCreationFailureIsLoggedWithoutSettingCooldown() throws IOException {
-        ServerFeaturesConfig config = loadConfig();
-        ThrowingTicketCreator ticketCreator = new ThrowingTicketCreator();
-        ViolationTracker violationTracker = new ViolationTracker();
-        Logger logger = isolatedLogger("ticket-failure-no-replay");
-        CapturingHandler handler = attachWarningHandler(logger);
-        try {
-            AutoReporter autoReporter = new AutoReporter(PluginLogger.fromJul(logger), config, ticketCreator, violationTracker, config::getServerName,
-                    () -> ANTICHEAT_NAME);
-            UUID playerUuid = UUID.randomUUID();
-            violationTracker.addViolation(playerUuid, SOURCE, CHECK_NAME, "verbose");
+    void aFlagWhileTheTicketIsBeingCreatedFilesNothing() throws IOException {
+        TestFixture fixture = createFixture();
+        CompletableFuture<Void> creation = new CompletableFuture<>();
+        fixture.ticketCreator.creation = creation;
+        fixture.flag();
 
-            autoReporter.checkAndReport(playerUuid, PLAYER_NAME, SOURCE, CHECK_NAME);
-            assertEquals(1, ticketCreator.attempts);
-            assertEquals(1, handler.warnings.size());
-            assertTrue(handler.warnings.get(0).getMessage().contains("Ticket creation failed"));
+        fixture.flag();
+        assertEquals(1, fixture.ticketCreator.tickets.size());
 
-            autoReporter.checkAndReport(playerUuid, PLAYER_NAME, SOURCE, CHECK_NAME);
-            assertEquals(2, ticketCreator.attempts);
-            assertEquals(2, handler.warnings.size());
-        } finally {
-            logger.removeHandler(handler);
-        }
+        creation.complete(null);
+        assertTrue(fixture.violationTracker.getRecords(fixture.playerUuid).isEmpty());
+        fixture.flag();
+        assertEquals(1, fixture.ticketCreator.tickets.size());
     }
 
     @Test
-    void ticketCreationFailureInReplayHandlerIsLoggedWithoutSettingCooldown() throws IOException {
-        ServerFeaturesConfig config = loadConfig();
-        ThrowingTicketCreator ticketCreator = new ThrowingTicketCreator();
-        ViolationTracker violationTracker = new ViolationTracker();
-        Logger logger = isolatedLogger("ticket-failure-with-replay");
-        CapturingHandler handler = attachWarningHandler(logger);
-        try {
-            AutoReporter autoReporter = new AutoReporter(PluginLogger.fromJul(logger), config, ticketCreator, violationTracker, config::getServerName,
-                    () -> ANTICHEAT_NAME);
-            FakeReplayService replayService = new FakeReplayService();
-            replayService.status = ReplayCaptureStatus.OK;
-            replayService.captureFuture = CompletableFuture.completedFuture(ReplayCaptureResult.ok("replay-xyz"));
-            autoReporter.setReplayService(replayService);
-            UUID playerUuid = UUID.randomUUID();
-            violationTracker.addViolation(playerUuid, SOURCE, CHECK_NAME, "verbose");
+    void aFailedTicketKeepsTheViolationsAndIsFiledAgainAfterTheDelay() throws IOException {
+        TestFixture fixture = createFixture();
+        fixture.ticketCreator.creation = failed();
+        fixture.flag();
+        assertEquals(1, fixture.ticketCreator.tickets.size());
 
-            autoReporter.checkAndReport(playerUuid, PLAYER_NAME, SOURCE, CHECK_NAME);
-            assertEquals(1, ticketCreator.attempts);
-            assertEquals(1, handler.warnings.size());
-            assertTrue(handler.warnings.get(0).getMessage().contains("Ticket creation failed"));
+        fixture.now += ReportState.FIRST_RETRY_DELAY_MS - 1;
+        for (int flag = 0; flag < 10; flag++) fixture.flag();
+        assertEquals(1, fixture.ticketCreator.tickets.size());
+        assertEquals(11, fixture.violationTracker.getRecords(fixture.playerUuid).size());
 
-            autoReporter.checkAndReport(playerUuid, PLAYER_NAME, SOURCE, CHECK_NAME);
-            assertEquals(2, ticketCreator.attempts);
-            assertEquals(2, handler.warnings.size());
-        } finally {
-            logger.removeHandler(handler);
-        }
+        fixture.now += 1;
+        fixture.ticketCreator.creation = CompletableFuture.completedFuture(null);
+        fixture.flag();
+        assertEquals(2, fixture.ticketCreator.tickets.size());
+        assertTrue(fixture.ticketCreator.tickets.get(1).request.getSubject().contains("(VL: 12)"));
+        assertTrue(fixture.violationTracker.getRecords(fixture.playerUuid).isEmpty());
     }
 
-    private static Logger isolatedLogger(String name) {
-        Logger logger = Logger.getLogger("AutoReporterTest." + name + "." + UUID.randomUUID());
-        logger.setUseParentHandlers(false);
-        return logger;
+    @Test
+    void theDelayAfterFailuresDoublesUpToTheCooldown() throws IOException {
+        TestFixture fixture = createFixture();
+        fixture.ticketCreator.creation = failed();
+        fixture.flag();
+
+        List<Long> delays = new ArrayList<>();
+        for (int failure = 0; failure < 6; failure++) delays.add(fixture.millisUntilTheNextAttempt());
+
+        assertEquals(Arrays.asList(5_000L, 10_000L, 20_000L, 40_000L, 60_000L, 60_000L), delays);
     }
 
-    private static CapturingHandler attachWarningHandler(Logger logger) {
-        CapturingHandler handler = new CapturingHandler();
-        logger.addHandler(handler);
-        return handler;
+    @Test
+    void theFailuresOfOnePlayerOutlastTheReportsOfOthers() throws IOException {
+        TestFixture fixture = createFixture();
+        fixture.ticketCreator.creation = failed();
+        fixture.flag();
+        fixture.now += ReportState.FIRST_RETRY_DELAY_MS;
+
+        fixture.flag(UUID.randomUUID());
+        fixture.flag();
+
+        assertEquals(10_000L, fixture.millisUntilTheNextAttempt());
     }
 
-    private static final class CapturingHandler extends Handler {
-        private final List<LogRecord> warnings = new ArrayList<>();
+    @Test
+    void theCooldownOutlastsARejoinAndThenEnds() throws IOException {
+        TestFixture fixture = createFixture();
+        fixture.flag();
+        fixture.violationTracker.resetPlayer(fixture.playerUuid);
 
-        @Override
-        public void publish(LogRecord record) {
-            if (record.getLevel().intValue() >= Level.WARNING.intValue()) {
-                warnings.add(record);
-            }
-        }
+        fixture.now += COOLDOWN_MS - 1;
+        fixture.flag();
+        assertEquals(1, fixture.ticketCreator.tickets.size());
 
-        @Override public void flush() {}
-        @Override public void close() throws SecurityException {}
+        fixture.now += 1;
+        fixture.flag();
+        assertEquals(2, fixture.ticketCreator.tickets.size());
+    }
+
+    @Test
+    void aQuitWhileTheTicketIsBeingCreatedLeavesTheFailureHarmless() throws IOException {
+        TestFixture fixture = createFixture();
+        CompletableFuture<Void> creation = new CompletableFuture<>();
+        fixture.ticketCreator.creation = creation;
+        fixture.flag();
+        fixture.violationTracker.resetPlayer(fixture.playerUuid);
+
+        creation.completeExceptionally(new IOException("timeout"));
+
+        assertTrue(fixture.violationTracker.getRecords(fixture.playerUuid).isEmpty());
+        fixture.now += ReportState.FIRST_RETRY_DELAY_MS;
+        fixture.flag();
+        assertEquals(2, fixture.ticketCreator.tickets.size());
+    }
+
+    @Test
+    void aThresholdAboveTheListedViolationsStillFilesAReport() throws IOException {
+        TestFixture fixture = createFixture(ANTICHEAT_NAME, 300);
+
+        for (int flag = 0; flag < 299; flag++) fixture.flag();
+        assertTrue(fixture.ticketCreator.tickets.isEmpty());
+
+        fixture.flag();
+        assertEquals(1, fixture.ticketCreator.tickets.size());
+        assertTrue(fixture.ticketCreator.tickets.get(0).request.getSubject().contains("(VL: 300)"));
+    }
+
+    private static CompletableFuture<Void> failed() {
+        CompletableFuture<Void> failure = new CompletableFuture<>();
+        failure.completeExceptionally(new IOException("the panel is down"));
+        return failure;
     }
 
     private TestFixture createFixture() throws IOException {
@@ -348,66 +375,72 @@ class AutoReporterTest {
     }
 
     private TestFixture createFixture(String anticheatName) throws IOException {
-        ServerFeaturesConfig config = loadConfig();
-        RecordingTicketCreator ticketCreator = new RecordingTicketCreator();
-        ViolationTracker violationTracker = new ViolationTracker();
-        AutoReporter autoReporter = new AutoReporter(
-                PluginLogger.fromJul(Logger.getLogger("test")),
-                config,
-                ticketCreator,
-                violationTracker,
-                config::getServerName,
-                () -> anticheatName
-        );
-        return new TestFixture(autoReporter, ticketCreator, violationTracker, new FakeReplayService());
+        return createFixture(anticheatName, 1);
+    }
+
+    private TestFixture createFixture(String anticheatName, int threshold) throws IOException {
+        return new TestFixture(loadConfig(threshold), anticheatName);
     }
 
     private ServerFeaturesConfig loadConfig() throws IOException {
+        return loadConfig(1);
+    }
+
+    private ServerFeaturesConfig loadConfig(int threshold) throws IOException {
         Files.write(tempDir.resolve("server-features.yml"), String.join(System.lineSeparator(),
                 "server-name: \"TestServer\"",
                 "report-cooldown: 60",
                 "report-violation-threshold:",
-                "  default: 1"
+                "  default: " + threshold
         ).getBytes(StandardCharsets.UTF_8));
-        return ServerFeaturesConfig.load(tempDir);
+        return ServerFeaturesConfig.load(tempDir, PluginLogger.fromJul(Logger.getLogger("test")));
     }
 
     private static final class TestFixture {
+        private long now = TimeUnit.DAYS.toMillis(1);
         private final UUID playerUuid = UUID.randomUUID();
+        private final RecordingTicketCreator ticketCreator = new RecordingTicketCreator();
+        private final ViolationTracker violationTracker = new ViolationTracker(() -> now);
+        private final FakeReplayService replayService = new FakeReplayService();
         private final AutoReporter autoReporter;
-        private final RecordingTicketCreator ticketCreator;
-        private final ViolationTracker violationTracker;
-        private final FakeReplayService replayService;
 
-        private TestFixture(AutoReporter autoReporter, RecordingTicketCreator ticketCreator,
-                            ViolationTracker violationTracker, FakeReplayService replayService) {
-            this.autoReporter = autoReporter;
-            this.ticketCreator = ticketCreator;
-            this.violationTracker = violationTracker;
-            this.replayService = replayService;
+        private TestFixture(ServerFeaturesConfig config, String anticheatName) {
+            this.autoReporter = new AutoReporter(PluginLogger.fromJul(Logger.getLogger("test")), config, ticketCreator,
+                    violationTracker, config::getServerName, () -> anticheatName, () -> now);
         }
 
         private void addViolation() {
             violationTracker.addViolation(playerUuid, SOURCE, CHECK_NAME, "verbose");
         }
-    }
 
-    private static final class ThrowingTicketCreator implements TicketCreator {
-        private int attempts;
+        private void flag() {
+            flag(playerUuid);
+        }
 
-        @Override
-        public void createTicket(TicketRequest request) {
-            attempts++;
-            throw new RuntimeException("ticket creation failed");
+        private void flag(UUID player) {
+            violationTracker.addViolation(player, SOURCE, CHECK_NAME, "verbose");
+            autoReporter.checkAndReport(player, PLAYER_NAME, SOURCE, CHECK_NAME);
+        }
+
+        private long millisUntilTheNextAttempt() {
+            int attempts = ticketCreator.tickets.size();
+            long since = now;
+            while (ticketCreator.tickets.size() == attempts) {
+                now += 1_000L;
+                flag();
+            }
+            return now - since;
         }
     }
 
     private static final class RecordingTicketCreator implements TicketCreator {
         private final List<CreatedTicket> tickets = new ArrayList<>();
+        private CompletableFuture<Void> creation = CompletableFuture.completedFuture(null);
 
         @Override
-        public void createTicket(TicketRequest request) {
+        public CompletableFuture<Void> createTicket(TicketRequest request) {
             tickets.add(new CreatedTicket(request));
+            return creation;
         }
     }
 
@@ -415,8 +448,9 @@ class AutoReporterTest {
         private final AtomicInteger tickets = new AtomicInteger();
 
         @Override
-        public void createTicket(TicketRequest request) {
+        public CompletableFuture<Void> createTicket(TicketRequest request) {
             tickets.incrementAndGet();
+            return CompletableFuture.completedFuture(null);
         }
     }
 

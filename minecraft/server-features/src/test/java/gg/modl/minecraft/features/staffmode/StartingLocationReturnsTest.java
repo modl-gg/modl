@@ -22,7 +22,7 @@ class StartingLocationReturnsTest {
     private final InMemoryStartingLocationStore store = new InMemoryStartingLocationStore();
     private final AtomicLong now = new AtomicLong(StartingLocationReturns.EXPIRY_MILLIS * 3);
     private final StartingLocationReturns returns = new StartingLocationReturns(ops, ops::holdsBelongings,
-            new ImmediateFeatureScheduler(ops), store, PluginLogger.fromJul(Logger.getAnonymousLogger()), now::get);
+            ops.scheduler(), store, PluginLogger.fromJul(Logger.getAnonymousLogger()), now::get);
     private final UUID staff = UUID.randomUUID();
 
     @Test
@@ -172,7 +172,7 @@ class StartingLocationReturnsTest {
     @Test
     void nothingIsWrittenBeforeTheFileHasBeenRead() {
         StartingLocationReturns unloaded = new StartingLocationReturns(ops, ops::holdsBelongings,
-                new ImmediateFeatureScheduler(ops), store, PluginLogger.fromJul(Logger.getAnonymousLogger()), now::get);
+                ops.scheduler(), store, PluginLogger.fromJul(Logger.getAnonymousLogger()), now::get);
         store.saved = Collections.singletonMap(staff, new PendingReturn(ops.place("base"), now.get()));
         UUID other = UUID.randomUUID();
 

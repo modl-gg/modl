@@ -172,6 +172,10 @@ public final class ModerationSessionService {
         }
     }
 
+    public boolean hiddenFrom(UUID viewer, UUID player) {
+        return !viewer.equals(player) && !isInStaffMode(viewer) && isVanished(player);
+    }
+
     public Set<UUID> staffWithSessions() {
         synchronized (lock) {
             return new HashSet<>(sessions.keySet());

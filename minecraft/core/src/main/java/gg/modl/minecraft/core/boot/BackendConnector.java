@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.boot;
 import gg.modl.minecraft.api.http.response.StartupResponse;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Scheduling;
+import gg.modl.minecraft.core.util.Throwables;
 
 import java.io.IOException;
 import java.util.concurrent.Executors;
@@ -15,7 +16,7 @@ import java.util.function.IntToLongFunction;
 
 final class BackendConnector {
     private static final long[] RETRY_DELAYS_SECONDS = {5, 10, 20, 40, 60};
-    static final long MISMATCH_RETRY_MILLIS = TimeUnit.SECONDS.toMillis(60);
+    static final long MISMATCH_RETRY_MILLIS = TimeUnit.SECONDS.toMillis(30);
     static final IntToLongFunction DEFAULT_RETRY_DELAYS_MILLIS = failedAttempts -> TimeUnit.SECONDS.toMillis(
             RETRY_DELAYS_SECONDS[Math.min(failedAttempts, RETRY_DELAYS_SECONDS.length - 1)]);
 
@@ -24,8 +25,7 @@ final class BackendConnector {
     private final PluginLogger logger;
     private final Consumer<StartupResponse> onConnected;
     private final IntToLongFunction retryDelaysMillis;
-    private final Runnable onFailureReported;
-    private final Consumer<VersionMismatchFailure> onMismatch;
+    private final Consumer<Throwable> onAttemptFailed;
     private final long mismatchRetryMillis;
     private final ScheduledExecutorService executor;
     private final AtomicBoolean active = new AtomicBoolean(true);
@@ -33,39 +33,20 @@ final class BackendConnector {
     private boolean failureReported;
 
     BackendConnector(StartupCall call, String rejectedCredentialsRemedy, PluginLogger logger,
-                     Consumer<StartupResponse> onConnected) {
-        this(call, rejectedCredentialsRemedy, logger, onConnected, DEFAULT_RETRY_DELAYS_MILLIS);
-    }
-
-    BackendConnector(StartupCall call, String rejectedCredentialsRemedy, PluginLogger logger,
                      Consumer<StartupResponse> onConnected, IntToLongFunction retryDelaysMillis) {
-        this(call, rejectedCredentialsRemedy, logger, onConnected, retryDelaysMillis, () -> { });
+        this(call, rejectedCredentialsRemedy, logger, onConnected, retryDelaysMillis, failure -> { }, MISMATCH_RETRY_MILLIS);
     }
 
     BackendConnector(StartupCall call, String rejectedCredentialsRemedy, PluginLogger logger,
                      Consumer<StartupResponse> onConnected, IntToLongFunction retryDelaysMillis,
-                     Runnable onFailureReported) {
-        this(call, rejectedCredentialsRemedy, logger, onConnected, retryDelaysMillis, onFailureReported, mismatch -> { });
-    }
-
-    BackendConnector(StartupCall call, String rejectedCredentialsRemedy, PluginLogger logger,
-                     Consumer<StartupResponse> onConnected, IntToLongFunction retryDelaysMillis,
-                     Runnable onFailureReported, Consumer<VersionMismatchFailure> onMismatch) {
-        this(call, rejectedCredentialsRemedy, logger, onConnected, retryDelaysMillis, onFailureReported, onMismatch,
-                MISMATCH_RETRY_MILLIS);
-    }
-
-    BackendConnector(StartupCall call, String rejectedCredentialsRemedy, PluginLogger logger,
-                     Consumer<StartupResponse> onConnected, IntToLongFunction retryDelaysMillis,
-                     Runnable onFailureReported, Consumer<VersionMismatchFailure> onMismatch, long mismatchRetryMillis) {
-        this.onMismatch = onMismatch;
-        this.mismatchRetryMillis = mismatchRetryMillis;
+                     Consumer<Throwable> onAttemptFailed, long mismatchRetryMillis) {
         this.call = call;
         this.rejectedCredentialsRemedy = rejectedCredentialsRemedy;
         this.logger = logger;
         this.onConnected = onConnected;
         this.retryDelaysMillis = retryDelaysMillis;
-        this.onFailureReported = onFailureReported;
+        this.onAttemptFailed = onAttemptFailed;
+        this.mismatchRetryMillis = mismatchRetryMillis;
         this.executor = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "modl-backend-connector");
             thread.setDaemon(true);
@@ -80,11 +61,15 @@ final class BackendConnector {
                     + rejectedCredentialsRemedy;
         }
         return "Failed to connect to the modl server at " + serverUrl + ", retrying in " + retrySeconds + "s ("
-                + (cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName()) + ")";
+                + Throwables.describe(cause) + ")";
     }
 
     void connect() {
-        schedule(0);
+        connectAfter(0);
+    }
+
+    void connectAfter(long delayMillis) {
+        schedule(delayMillis);
     }
 
     void cancel() {
@@ -118,7 +103,7 @@ final class BackendConnector {
             reportMismatch(mismatch);
             schedule(mismatchRetryMillis);
             return;
-        } catch (IOException | RuntimeException failure) {
+        } catch (IOException | RuntimeException | LinkageError failure) {
             if (!active.get()) return;
             synchronized (this) {
                 if (failureReported) failedAttempts++;
@@ -130,11 +115,7 @@ final class BackendConnector {
         if (!active.compareAndSet(true, false)) return;
         executor.shutdown();
         if (hasReportedFailure()) logger.info("Connected to the modl server at " + call.serverUrl() + ".");
-        try {
-            onConnected.accept(response);
-        } catch (RuntimeException failure) {
-            logger.warning("modl failed to start after connecting to the server", failure);
-        }
+        notifyListener(onConnected, response);
     }
 
     private void logFailure(Throwable failure) {
@@ -144,7 +125,7 @@ final class BackendConnector {
             failureReported = true;
         }
         logger.warning(failureMessage(call.serverUrl(), delay, failure, rejectedCredentialsRemedy));
-        notifyFailureReported();
+        notifyListener(onAttemptFailed, failure);
     }
 
     private void reportMismatch(VersionMismatchFailure mismatch) {
@@ -152,19 +133,14 @@ final class BackendConnector {
             failureReported = true;
         }
         logger.debug("The modl server refused this plugin version: " + mismatch.reason());
-        try {
-            onMismatch.accept(mismatch);
-        } catch (RuntimeException failure) {
-            logger.warning("A version mismatch listener failed", failure);
-        }
-        notifyFailureReported();
+        notifyListener(onAttemptFailed, mismatch);
     }
 
-    private void notifyFailureReported() {
+    private <T> void notifyListener(Consumer<? super T> listener, T outcome) {
         try {
-            onFailureReported.run();
-        } catch (RuntimeException failure) {
-            logger.warning("A connection failure listener failed", failure);
+            listener.accept(outcome);
+        } catch (RuntimeException | LinkageError failure) {
+            logger.warning("Connecting to the modl server failed", failure);
         }
     }
 

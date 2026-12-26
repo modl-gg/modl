@@ -15,6 +15,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -53,7 +54,7 @@ public class FreezeHandler implements Listener {
 
     public void register() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        anchorWatch = scheduler.runTimerAsync(this::returnPlayersAwayFromTheirAnchor,
+        anchorWatch = scheduler.runTimerAsync(this::keepPlayersAtTheirAnchor,
                 ANCHOR_CHECK_MILLIS, ANCHOR_CHECK_MILLIS, TimeUnit.MILLISECONDS);
     }
 
@@ -64,9 +65,9 @@ public class FreezeHandler implements Listener {
         if (watch != null) scheduler.cancelTask(watch);
     }
 
-    private void returnPlayersAwayFromTheirAnchor() {
+    private void keepPlayersAtTheirAnchor() {
         for (UUID uuid : freezeCore.frozenPlayers()) {
-            ops.returnIfAway(uuid);
+            ops.keepAtAnchor(uuid);
         }
     }
 
@@ -93,7 +94,7 @@ public class FreezeHandler implements Listener {
 
         FreezeAnchor anchor = ops.anchor(uuid);
         if (anchor == null) {
-            ops.captureAnchor(uuid, event.getFrom());
+            if (!event.getPlayer().isDead()) ops.captureAnchor(uuid, event.getFrom());
             return;
         }
 
@@ -122,6 +123,11 @@ public class FreezeHandler implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPortal(PlayerPortalEvent event) {
         cancelIfFrozen(event, event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDeath(PlayerDeathEvent event) {
+        ops.forgetAnchor(event.getEntity().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

@@ -7,8 +7,6 @@ import gg.modl.minecraft.core.command.ConsumeRemaining;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.config.ConfigManager.StaffChatConfig;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.service.StaffChatService;
-import gg.modl.minecraft.core.service.StaffChatService.ChatMode;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.staff.StaffCommandUtil;
@@ -27,33 +25,14 @@ public class StaffChatCommand {
     private final Platform platform;
     private final Cache cache;
     private final LocaleManager localeManager;
-    private final StaffChatService staffChatService;
     private final StaffChatConfig staffChatConfig;
+    private final StaffChatToggle staffChatToggle;
 
     @Description("Toggle staff chat mode or send a message to staff chat")
     public void staffChat(CommandActor actor, @Optional @ConsumeRemaining @Nullable String message) {
-        if (message == null) message = "";
-
-        if (!staffChatConfig.isEnabled()) {
-            ChatTextActor.reply(actor, localeManager.text("staff_chat.feature_disabled"));
-            return;
-        }
-
-        if (!message.isEmpty()) {
-            sendStaffChatMessage(actor, message);
-            return;
-        }
-
-        if (CommandUtil.isConsole(actor)) {
-            ChatTextActor.reply(actor, localeManager.text("general.players_only"));
-            return;
-        }
-
-        UUID senderUuid = actor.uniqueId();
-        ChatMode newMode = staffChatService.toggleStaffChat(senderUuid);
-
-        if (newMode == ChatMode.STAFF) ChatTextActor.reply(actor, localeManager.text("staff_chat.enabled"));
-        else ChatTextActor.reply(actor, localeManager.text("staff_chat.disabled"));
+        if (message == null || message.isEmpty()) staffChatToggle.toggle(actor);
+        else if (staffChatConfig.isEnabled()) sendStaffChatMessage(actor, message);
+        else ChatTextActor.reply(actor, localeManager.text(StaffChatToggle.FEATURE_DISABLED_KEY));
     }
 
     private void sendStaffChatMessage(CommandActor actor, String message) {

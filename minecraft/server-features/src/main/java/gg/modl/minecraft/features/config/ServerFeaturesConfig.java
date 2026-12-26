@@ -1,74 +1,55 @@
 package gg.modl.minecraft.features.config;
 
+import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.resource.FeaturesYamlResource;
-import gg.modl.minecraft.core.util.YamlValues;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.jspecify.annotations.Nullable;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import static gg.modl.minecraft.core.util.Java8Collections.listOf;
-import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
-
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 @Getter
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@Builder(toBuilder = true, builderMethodName = "")
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 public class ServerFeaturesConfig {
-    private static final String FILE_NAME = "server-features.yml";
-    private static final String DEFAULT_THRESHOLD_KEY = "default";
-    private static final String DEFAULT_STAT_WIPE_COMMAND = "clearstats {player}";
-    private static final int DEFAULT_REPORT_COOLDOWN = 60;
-    private static final int DEFAULT_VIOLATION_THRESHOLD = 10;
+    static final String DEFAULT_THRESHOLD_KEY = "default";
 
-    @Setter @Builder.Default private volatile boolean debug = false;
-    @Builder.Default private volatile List<String> statWipeCommands = defaultStatWipeCommands();
-    @Builder.Default private volatile String serverName = "";
-    @Builder.Default private volatile int reportCooldown = DEFAULT_REPORT_COOLDOWN;
-    @Builder.Default private volatile Map<String, Integer> reportViolationThresholds = defaultViolationThresholds();
+    private volatile boolean debug;
+    private volatile List<String> statWipeCommands;
+    private volatile String serverName;
+    private volatile int reportCooldown;
+    private volatile Map<String, Integer> reportViolationThresholds;
 
-    private static List<String> defaultStatWipeCommands() {
-        return new ArrayList<>(listOf(DEFAULT_STAT_WIPE_COMMAND));
+    public static ServerFeaturesConfig load(Path dataDir, PluginLogger logger) {
+        Path file = dataDir.resolve(ServerFeaturesManagedConfigs.SERVER_FEATURES.getFileName());
+        return ServerFeaturesValues.of(FeaturesYamlResource.loadMap(file), logger).read();
     }
 
-    private static Map<String, Integer> defaultViolationThresholds() {
-        return new LinkedHashMap<>(mapOf(DEFAULT_THRESHOLD_KEY, DEFAULT_VIOLATION_THRESHOLD));
+    public static ServerFeaturesConfig packaged() {
+        return ServerFeaturesValues.packaged().read();
     }
 
     public int getReportViolationThreshold(String checkName) {
-        Integer checkSpecific = reportViolationThresholds.get(checkName.toLowerCase(Locale.ROOT));
+        Map<String, Integer> thresholds = reportViolationThresholds;
+        Integer checkSpecific = thresholds.get(checkName.toLowerCase(Locale.ROOT));
         if (checkSpecific != null) return checkSpecific;
-        Integer defaultVal = reportViolationThresholds.get(DEFAULT_THRESHOLD_KEY);
-        return defaultVal != null ? defaultVal : DEFAULT_VIOLATION_THRESHOLD;
+        Integer shared = thresholds.get(DEFAULT_THRESHOLD_KEY);
+        if (shared == null) throw new IllegalStateException("The violation thresholds have no " + DEFAULT_THRESHOLD_KEY);
+        return shared;
     }
 
     public boolean hasServerName() {
         return !serverName.isEmpty();
     }
 
-    public static ServerFeaturesConfig load(Path dataDir) {
-        Path file = dataDir.resolve(FILE_NAME);
-        if (!Files.exists(file)) return new ServerFeaturesConfig();
-
-        Map<String, Object> data = FeaturesYamlResource.loadMap(file);
-        if (data.isEmpty()) return new ServerFeaturesConfig();
-        return fromMap(data);
-    }
-
     public List<String> settingsNeedingRestart(ServerFeaturesConfig other) {
         List<String> changed = new ArrayList<>();
-        if (!serverName.equals(other.serverName)) changed.add("server-name");
+        if (!serverName.equals(other.serverName)) changed.add(ServerFeaturesValues.SERVER_NAME);
         return changed;
     }
 
@@ -77,48 +58,5 @@ public class ServerFeaturesConfig {
         debug = other.debug;
         reportCooldown = other.reportCooldown;
         reportViolationThresholds = other.reportViolationThresholds;
-    }
-
-    private static ServerFeaturesConfig fromMap(Map<String, Object> data) {
-        return ServerFeaturesConfig.builder()
-                .serverName(getStr(data, "server-name", "").trim())
-                .reportCooldown(getInt(data, "report-cooldown", DEFAULT_REPORT_COOLDOWN))
-                .debug(getBool(data, "debug", false))
-                .statWipeCommands(parseStatWipeCommands(data.get("stat-wipe-commands")))
-                .reportViolationThresholds(parseViolationThresholds(data.get("report-violation-threshold")))
-                .build();
-    }
-
-    private static List<String> parseStatWipeCommands(@Nullable Object raw) {
-        if (!(raw instanceof List<?>)) return defaultStatWipeCommands();
-        List<String> commands = new ArrayList<>();
-        for (Object command : (List<?>) raw) {
-            commands.add(String.valueOf(command));
-        }
-        return commands;
-    }
-
-    private static Map<String, Integer> parseViolationThresholds(@Nullable Object raw) {
-        if (!(raw instanceof Map<?, ?>)) return defaultViolationThresholds();
-        Map<String, Integer> thresholds = new LinkedHashMap<>();
-        for (Map.Entry<?, ?> entry : ((Map<?, ?>) raw).entrySet()) {
-            if (entry.getValue() instanceof Number) {
-                thresholds.put(String.valueOf(entry.getKey()).toLowerCase(Locale.ROOT),
-                        ((Number) entry.getValue()).intValue());
-            }
-        }
-        return thresholds;
-    }
-
-    private static String getStr(Map<String, Object> map, String key, String def) {
-        return YamlValues.asString(map.get(key), def);
-    }
-
-    private static int getInt(Map<String, Object> map, String key, int def) {
-        return YamlValues.asInt(map.get(key), def);
-    }
-
-    private static boolean getBool(Map<String, Object> map, String key, boolean def) {
-        return YamlValues.asBoolean(map.get(key), def);
     }
 }

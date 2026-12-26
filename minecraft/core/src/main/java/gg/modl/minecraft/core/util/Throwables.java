@@ -14,4 +14,11 @@ public final class Throwables {
         }
         return root;
     }
+
+    public static String describe(Throwable failure) {
+        String type = failure.getClass().getSimpleName();
+        String message = failure.getMessage();
+        if (message == null || message.trim().isEmpty()) return type;
+        return failure instanceof LinkageError ? type + ": " + message : message;
+    }
 }

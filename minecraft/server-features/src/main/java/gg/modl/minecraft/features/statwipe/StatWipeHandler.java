@@ -45,8 +45,9 @@ public class StatWipeHandler {
         List<String> commands = config.getStatWipeCommands();
 
         if (commands.isEmpty()) {
-            logger.warning("No stat-wipe-commands configured");
-            return false;
+            logger.debug("[stat-wipe] stat-wipe-commands is empty, so this server has nothing to wipe for " + username
+                    + " (punishment: " + punishmentId + ")");
+            return true;
         }
 
         Set<String> alreadySucceeded = ledger.succeededCommands(punishmentId);

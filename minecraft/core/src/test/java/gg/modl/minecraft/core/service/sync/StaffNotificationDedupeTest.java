@@ -17,7 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class StaffNotificationDedupeTest {
     private final FakePlatform platform = new FakePlatform();
     private final NotificationService service = new NotificationService(platform, null, null, null, new LocaleManager(),
-            PanelUrl.of("https://panel.example.com"), new StaffAudiences(uuid -> true, new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()))), false);
+            PanelUrl.of("https://panel.example.com"), new StaffAudiences(uuid -> true, new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()))),
+            "target", false);
 
     @Test
     void aNotificationRedeliveredByTheSyncOverlapIsBroadcastOnce() {

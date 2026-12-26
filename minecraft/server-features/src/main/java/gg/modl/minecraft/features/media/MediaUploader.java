@@ -54,7 +54,7 @@ public final class MediaUploader<R> implements AutoCloseable {
 
     private MediaUploader(BackendConnections connections, MediaUploadKind<R> kind, ExecutorService uploadExecutor,
                           ExecutorService confirmExecutor, boolean ownsUploadExecutor) {
-        this.authority = new BackendMediaUploadAuthority<>(connections, kind);
+        this.authority = new BackendMediaUploadAuthority<>(connections, kind, abandoned::get);
         this.label = kind.label();
         this.connections = connections;
         this.uploadExecutor = uploadExecutor;
@@ -90,6 +90,9 @@ public final class MediaUploader<R> implements AutoCloseable {
                 confirmLater(grant, future, uploadId);
             } catch (Exception e) {
                 failed(future, uploadId, e);
+            } catch (Error e) {
+                failed(future, uploadId, e);
+                throw e;
             }
         };
 
@@ -127,6 +130,9 @@ public final class MediaUploader<R> implements AutoCloseable {
                 pendingUploads.remove(uploadId);
             } catch (Exception e) {
                 failed(future, uploadId, e);
+            } catch (Error e) {
+                failed(future, uploadId, e);
+                throw e;
             }
         };
         try {
@@ -136,7 +142,7 @@ public final class MediaUploader<R> implements AutoCloseable {
         }
     }
 
-    private void failed(CompletableFuture<String> future, Long uploadId, Exception cause) {
+    private void failed(CompletableFuture<String> future, Long uploadId, Throwable cause) {
         future.completeExceptionally(new RuntimeException(capitalized(label) + " upload failed: " + cause.getMessage(), cause));
         pendingUploads.remove(uploadId);
     }

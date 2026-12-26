@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -82,11 +83,9 @@ class MuteLedgerTest {
 
         assertEquals("both", ledger.chat().getId());
         assertNull(ledger.voice());
-        assertEquals(MuteTransition.Cause.APPLIED, transitions.get(0).getCause());
-        assertEquals(MuteTransition.Cause.APPLIED, transitions.get(1).getCause());
-        assertEquals(MuteTransition.Cause.CHANGED, transitions.get(2).getCause());
+        assertEquals(4, transitions.size());
+        for (MuteTransition kept : transitions.subList(0, 3)) assertFalse(kept.ended());
         assertEquals(MuteSlot.VOICE, transitions.get(3).getSlot());
-        assertEquals(MuteTransition.Cause.ENDED, transitions.get(3).getCause());
         assertTrue(transitions.get(3).ended());
     }
 
@@ -218,6 +217,58 @@ class MuteLedgerTest {
     }
 
     @Test
+    void theFirstReconcileIsTheStateAndOnlyLaterMutesArrive() {
+        MuteLedger ledger = unscheduled().create(player);
+        SimplePunishment held = mute("held", true, false, null);
+        assertFalse(ledger.isKnown());
+
+        List<SimplePunishment> first = ledger.reconcile(ledger.snapshot(), Collections.singletonList(held));
+
+        assertTrue(first.isEmpty());
+        assertTrue(ledger.isKnown());
+        assertSame(held, ledger.chat());
+        SimplePunishment issued = mute("issued", false, true, null);
+        assertEquals(Collections.singletonList(issued),
+            ledger.reconcile(ledger.snapshot(), Arrays.asList(held, issued)));
+    }
+
+    @Test
+    void anEmptyFirstReconcileMakesTheLedgerKnown() {
+        MuteLedger ledger = unscheduled().create(player);
+
+        ledger.reconcile(ledger.snapshot(), Collections.<SimplePunishment>emptyList());
+
+        assertTrue(ledger.isKnown());
+        SimplePunishment issued = mute("issued", true, false, null);
+        assertEquals(Collections.singletonList(issued),
+            ledger.reconcile(ledger.snapshot(), Collections.singletonList(issued)));
+    }
+
+    @Test
+    void aPushedMuteLeavesTheLedgerUnknownAndAnAdmissionSettlesIt() {
+        MuteLedger ledger = unscheduled().create(player);
+
+        ledger.apply(mute("pushed", true, false, null));
+        assertFalse(ledger.isKnown());
+        ledger.admit(Collections.<SimplePunishment>emptyList());
+
+        assertTrue(ledger.isKnown());
+        assertTrue(ledger.isChatMuted());
+    }
+
+    @Test
+    void anUnchangedExpiryIsNoTransition() {
+        MuteLedgers ledgers = unscheduled();
+        MuteLedger ledger = ledgers.create(player);
+        ledger.apply(mute("chat", true, false, null));
+        List<MuteTransition> transitions = record(ledgers);
+
+        ledger.changeDuration("chat", null);
+
+        assertTrue(transitions.isEmpty());
+    }
+
+    @Test
     void closingEndsEveryHeldSlotAndIgnoresLaterChanges() {
         MuteLedgers ledgers = unscheduled();
         MuteLedger ledger = ledgers.create(player);
@@ -228,10 +279,7 @@ class MuteLedgerTest {
         ledger.apply(mute("late", true, false, null));
 
         assertEquals(2, transitions.size());
-        for (MuteTransition transition : transitions) {
-            assertTrue(transition.ended());
-            assertEquals(MuteTransition.Cause.CLOSED, transition.getCause());
-        }
+        for (MuteTransition transition : transitions) assertTrue(transition.ended());
         assertNull(ledger.chat());
         assertTrue(ledger.snapshot().mutes().isEmpty());
     }
@@ -330,7 +378,7 @@ class MuteLedgerTest {
         CountDownLatch expired = new CountDownLatch(2);
         AtomicLong lastExpiry = new AtomicLong();
         ledgers.listen(transition -> {
-            if (transition.getCause() != MuteTransition.Cause.EXPIRED) return;
+            if (!transition.ended()) return;
             lastExpiry.set(System.currentTimeMillis());
             expired.countDown();
         });

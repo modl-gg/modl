@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.http.proto;
 
+import gg.modl.minecraft.api.EnforcementCategory;
 import gg.modl.minecraft.api.Evidence;
 import gg.modl.minecraft.api.Modification;
 import gg.modl.minecraft.api.Note;
@@ -195,6 +196,9 @@ public final class PunishmentProtoMapper {
             .evidence(detailEntries(entry.getEvidenceEntriesList(), PlayerProtoMapper::toEvidence,
                 entry.getEvidenceList(), PunishmentProtoMapper::toDetailEvidence))
             .attachedTicketIds(new ArrayList<>(entry.getAttachedTicketIdsList()))
+            .channels(PlayerProtoMapper.muteSlots(entry.getChannelsList()))
+            .voiceChoice(entry.hasVoiceMute() ? entry.getVoiceMute() : null)
+            .category(EnforcementCategory.fromWire(entry.getEffectiveCategory()))
             .build();
 
         return new PunishmentDetailResponse(detail, proto.getStatus());
@@ -289,6 +293,9 @@ public final class PunishmentProtoMapper {
             .evidence(evidence)
             .attachedTicketIds(new ArrayList<>(proto.getAttachedTicketIdsList()))
             .data(proto.hasData() ? ProtoConversions.structToMap(proto.getData()) : null)
+            .channels(PlayerProtoMapper.muteSlots(proto.getChannelsList()))
+            .voiceChoice(proto.hasVoiceMute() ? proto.getVoiceMute() : null)
+            .category(EnforcementCategory.fromWire(proto.getEffectiveCategory()))
             .build();
     }
 }

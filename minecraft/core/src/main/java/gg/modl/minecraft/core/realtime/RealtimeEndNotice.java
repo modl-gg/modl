@@ -23,10 +23,6 @@ public final class RealtimeEndNotice implements ConnectionListener {
     }
 
     @Override
-    public void onResyncAdvised() {
-    }
-
-    @Override
     public void onReplaced() {
     }
 

@@ -6,6 +6,7 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.mute.MuteLedgers;
+import gg.modl.minecraft.core.support.FakeCirrusPlayerWrapper;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TestPluginServices;
 import org.jspecify.annotations.Nullable;
@@ -91,6 +92,27 @@ class MenuAsyncTest {
 
         assertEquals(1, platform.recordingLogger().warnings().size());
         assertEquals(Collections.singletonList(locale.text("menus.common.saved_but_incomplete").legacyText()), messagesToViewer());
+    }
+
+    @Test
+    void aFailedRefreshAfterASaveShowsThePreviousMenu() {
+        CompletableFuture<Void> failed = new CompletableFuture<>();
+        failed.completeExceptionally(new IllegalStateException("refresh failed"));
+
+        MenuAsync.displayAfterSave(platform, failed, new FakeCirrusPlayerWrapper(VIEWER),
+                player -> results.add("refreshed"), player -> results.add("previous"));
+
+        assertEquals(Collections.singletonList("previous"), results);
+        assertEquals(Collections.singletonList(locale.text("menus.common.saved_but_incomplete").legacyText()), messagesToViewer());
+    }
+
+    @Test
+    void aRefreshAfterASaveShowsOnlyTheRefreshedMenu() {
+        MenuAsync.displayAfterSave(platform, CompletableFuture.completedFuture(null), new FakeCirrusPlayerWrapper(VIEWER),
+                player -> results.add("refreshed"), player -> results.add("previous"));
+
+        assertEquals(Collections.singletonList("refreshed"), results);
+        assertTrue(platform.sentMessages().isEmpty());
     }
 
     private List<String> messagesToViewer() {

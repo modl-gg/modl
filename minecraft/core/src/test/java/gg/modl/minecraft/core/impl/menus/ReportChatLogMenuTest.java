@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
@@ -45,7 +46,7 @@ class ReportChatLogMenuTest {
             new AbstractPlayer(UUID.fromString("123e4567-e89b-12d3-a456-426614174500"), "Reporter", true);
     private static final AbstractPlayer TARGET =
             new AbstractPlayer(UUID.fromString("123e4567-e89b-12d3-a456-426614174501"), "Target", true);
-    private static final int DETAILS_BACK_SLOT = 22;
+    private static final int DETAILS_BACK_SLOT = 22, SKIP_DETAILS_SLOT = 15;
 
     private final RecordingMenus menus = new RecordingMenus();
     private LocaleManager locale;
@@ -133,6 +134,29 @@ class ReportChatLogMenuTest {
     }
 
     @Test
+    void skippingTheDetailsAfterEnteringThemDropsThem() {
+        ReportData reportData = reportData(false, false);
+        reportData.setDetails("flies over the wall");
+        ReportDetailsMenu details = new ReportDetailsMenu(REPORTER, TARGET, new FakeModlHttpClient(), locale,
+                new FakePlatform(), ReportGuiConfig.createDefault(), new ChatMessageCache(), reportData);
+        details.registerActionHandlers();
+
+        details.actionHandler(SKIP_DETAILS_SLOT).orElseThrow(AssertionError::new).handle(click());
+
+        assertNull(reportData.getDetails());
+        assertInstanceOf(ReportConfirmMenu.class, menus.opened.get(menus.opened.size() - 1));
+    }
+
+    @Test
+    void aChatReportOpensItsEvidenceStepWithoutWaitingForTheReplayOffer() {
+        ReportData reportData = reportData(true, false);
+        reportData.setReplayOffer(new CompletableFuture<>());
+
+        assertTrue(reportData.hasEvidenceStep());
+        assertEquals(skullLore("messages.report_skull_chat_log"), lore(menu(reportData, new ChatMessageCache()).get(13)));
+    }
+
+    @Test
     void theDetailsStepOfAnEvidenceCategoryGoesBackToTheEvidenceStep() {
         ReportDetailsMenu details = new ReportDetailsMenu(REPORTER, TARGET, new FakeModlHttpClient(), locale,
                 new FakePlatform(), ReportGuiConfig.createDefault(), new ChatMessageCache(), reportData(true, false));
@@ -165,7 +189,7 @@ class ReportChatLogMenuTest {
 
     private static ReportData reportData(boolean chatReport, boolean replayCapture) {
         ReportData reportData = new ReportData("Cheating", chatReport);
-        reportData.setReplayCapture(replayCapture);
+        reportData.setReplayOffer(CompletableFuture.completedFuture(replayCapture));
         return reportData;
     }
 

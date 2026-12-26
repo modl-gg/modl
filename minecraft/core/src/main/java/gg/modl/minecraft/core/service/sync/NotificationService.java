@@ -4,8 +4,10 @@ import gg.modl.minecraft.core.connection.HttpUrl;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.PlayerNames;
+import gg.modl.minecraft.api.TextCut;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.NotificationAcknowledgeRequest;
+import gg.modl.minecraft.api.http.response.PlayerNotificationType;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.api.http.response.TicketNotice;
 import gg.modl.minecraft.api.http.response.WarningNotice;
@@ -44,6 +46,7 @@ class NotificationService {
     private static final long NOTIFICATION_INTER_DELAY_MS = 1500;
     private static final int MAX_ACK_BATCH_SIZE = 100;
     private static final int ANNOUNCED_STAFF_NOTIFICATION_CAPACITY = 512;
+    private static final int SHOWN_TO_PLAYERS_CAPACITY = 1024;
 
     private final Platform platform;
     private final HttpClientHolder httpClientHolder;
@@ -53,14 +56,16 @@ class NotificationService {
     private final PanelUrl panelUrl;
     private final StaffAudiences staffAudiences;
     private final StaffNoticeText staffNoticeText;
+    private final @Nullable String targetCommand;
     private final boolean debugMode;
     private final RecentIds announcedStaffNotifications = new RecentIds(ANNOUNCED_STAFF_NOTIFICATION_CAPACITY);
+    private final RecentIds shownToPlayers = new RecentIds(SHOWN_TO_PLAYERS_CAPACITY);
 
     @Setter private volatile @Nullable ScheduledExecutorService executor;
 
     NotificationService(Platform platform, HttpClientHolder httpClientHolder, Cache cache,
                         PluginLogger logger, LocaleManager localeManager, PanelUrl panelUrl, StaffAudiences staffAudiences,
-                        boolean debugMode) {
+                        @Nullable String targetCommand, boolean debugMode) {
         this.platform = platform;
         this.httpClientHolder = httpClientHolder;
         this.cache = cache;
@@ -69,6 +74,7 @@ class NotificationService {
         this.panelUrl = panelUrl;
         this.staffAudiences = staffAudiences;
         this.staffNoticeText = new StaffNoticeText(localeManager);
+        this.targetCommand = targetCommand;
         this.debugMode = debugMode;
     }
 
@@ -102,12 +108,14 @@ class NotificationService {
         String reportedPlayer = StaffNoticeText.field(data, StaffNoticeText.REPORTED_PLAYER);
 
         List<ChatText> hoverParagraphs = ticketHoverParagraphs(subject, firstReply);
-        boolean targetable = StaffNoticeText.GAMEPLAY_REPORT_TYPE.equals(ticketType) && PlayerNames.isValid(reportedPlayer);
+        boolean targetable = targetCommand != null
+                && StaffNoticeText.GAMEPLAY_REPORT_TYPE.equals(ticketType)
+                && PlayerNames.isValid(reportedPlayer);
         if (targetable) hoverParagraphs.add(localeManager.text("staff_notifications.click_to_target", mapOf("player", reportedPlayer)));
         ChatText hover = ChatText.joinLines(withBlankLinesBetween(hoverParagraphs));
 
         return text.withHover(hover)
-                .onClick(targetable ? TextClick.runCommand("/target " + reportedPlayer) : TextClick.openUrl(ticketUrl));
+                .onClick(targetable ? TextClick.runCommand("/" + targetCommand + " " + reportedPlayer) : TextClick.openUrl(ticketUrl));
     }
 
     void processPlayerNotification(SyncResponse.PlayerNotification notification) {
@@ -149,6 +157,10 @@ class NotificationService {
 
     private void deliver(UUID playerUuid, SyncResponse.PlayerNotification notification) {
         ChatText text = render(notification);
+        if (!shownToPlayers.markIfNew(playerUuid + ":" + notification.getId())) {
+            if (debugMode) logger.info("Notification " + notification.getId() + " was already shown to " + playerUuid);
+            return;
+        }
         if (debugMode) logger.info("Sending notification: " + text.plainText());
         platform.runOnMainThread(() -> platform.sendMessage(playerUuid, text));
     }
@@ -175,10 +187,25 @@ class NotificationService {
     private ChatText ticketText(SyncResponse.PlayerNotification notification) {
         TicketNotice ticket = notification.getTicket();
         String ticketUrl = ticket == null ? null : playerTicketUrl(ticket);
+        ChatText sentence = ticketSentence(notification, ticket);
         if (ticket == null || ticketUrl == null) {
-            return localeManager.text("notification.ticket_reply", mapOf("message", ChatText.value(notification.getMessage())));
+            return localeManager.text("notification.ticket_reply", mapOf("message", sentence));
         }
-        return buildClickableTicketText(notification.getMessage(), ticketUrl, ticket.getTicketId());
+        return buildClickableTicketText(sentence, ticketUrl, ticket.getTicketId());
+    }
+
+    private ChatText ticketSentence(SyncResponse.PlayerNotification notification, @Nullable TicketNotice ticket) {
+        if (ticket != null) {
+            String author = ticket.getReplyAuthor();
+            if (notification.getType() == PlayerNotificationType.TICKET_CLOSED) {
+                return localeManager.text("notification.ticket_closed", mapOf("ticketId", ticket.getTicketId()));
+            }
+            if (author != null) {
+                return localeManager.text("notification.ticket_replied",
+                        mapOf("author", author, "ticketId", ticket.getTicketId()));
+            }
+        }
+        return ChatText.value(notification.getMessage());
     }
 
     private ChatText noticeText(SyncResponse.PlayerNotification notification) {
@@ -302,9 +329,9 @@ class NotificationService {
         }
     }
 
-    private ChatText buildClickableTicketText(String message, String ticketUrl, String ticketId) {
+    private ChatText buildClickableTicketText(ChatText sentence, String ticketUrl, String ticketId) {
         return localeManager.text("notification.ticket_prefix").colored(NamedColor.GOLD)
-                .append(ChatText.value(message + " ").colored(NamedColor.WHITE))
+                .append(sentence.append(ChatText.literal(" ")).colored(NamedColor.WHITE))
                 .append(localeManager.text("messages.click_to_view")
                         .colored(NamedColor.AQUA)
                         .decorated(Decoration.UNDERLINED)
@@ -315,11 +342,7 @@ class NotificationService {
     private static List<ChatText> ticketHoverParagraphs(String subject, String firstReply) {
         List<ChatText> paragraphs = new ArrayList<>();
         if (!subject.isEmpty()) paragraphs.add(ChatText.valueLines(subject));
-        if (!firstReply.isEmpty()) {
-            paragraphs.add(ChatText.valueLines(firstReply.length() > MAX_HOVER_TEXT_LENGTH
-                    ? firstReply.substring(0, MAX_HOVER_TEXT_LENGTH) + "..."
-                    : firstReply));
-        }
+        if (!firstReply.isEmpty()) paragraphs.add(ChatText.valueLines(TextCut.cutWithEllipsis(firstReply, MAX_HOVER_TEXT_LENGTH)));
         return paragraphs;
     }
 

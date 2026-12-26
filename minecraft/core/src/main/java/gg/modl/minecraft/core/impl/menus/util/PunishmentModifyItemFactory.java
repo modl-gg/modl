@@ -4,6 +4,7 @@ import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import gg.modl.minecraft.api.Evidence;
 import gg.modl.minecraft.api.Punishment;
+import gg.modl.minecraft.api.TextCut;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirement;
@@ -21,7 +22,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 public final class PunishmentModifyItemFactory {
     private static final String KEY = "menus.modify_punishment.";
     private static final String NO_PERMISSION = "menus.common.no_permission";
-    private static final int MAX_LISTED_ENTRIES = 5;
+    private static final int MAX_LISTED_ENTRIES = 5, MAX_EVIDENCE_LENGTH = 40;
     private static final List<Integer> TYPE_OPTION_SLOTS =
             listOf(MenuSlots.MODIFY_FIRST_TYPE_OPTION, MenuSlots.MODIFY_SECOND_TYPE_OPTION);
 
@@ -73,8 +74,7 @@ public final class PunishmentModifyItemFactory {
         } else {
             evidenceLore.add(locale.text(KEY + "evidence.header", mapOf("count", String.valueOf(evidenceList.size()))));
             for (int i = 0; i < Math.min(evidenceList.size(), MAX_LISTED_ENTRIES); i++) {
-                String display = evidenceList.get(i).getDisplayText();
-                if (display.length() > 40) display = display.substring(0, 37) + "...";
+                String display = TextCut.cutWithEllipsis(evidenceList.get(i).getDisplayText(), MAX_EVIDENCE_LENGTH);
                 evidenceLore.add(locale.text(KEY + "evidence.entry", mapOf("evidence", display)));
             }
             if (evidenceList.size() > MAX_LISTED_ENTRIES)
@@ -115,8 +115,10 @@ public final class PunishmentModifyItemFactory {
         ChatText current = locale.text(KEY + "duration.current",
                 mapOf("duration", MenuItems.formatDuration(punishment.getEffectiveDuration())));
         if (!allows.test(StaffRequirements.CHANGE_PUNISHMENT_DURATION)) return lockedDuration(locale, current, NO_PERMISSION);
+        long now = System.currentTimeMillis();
+        if (punishment.hasEnded(now)) return lockedDuration(locale, current, KEY + "duration.ended");
         boolean mayShorten = StaffRequirements.allowsShortening(allows);
-        if (!mayShorten && punishment.endsEarlierWith(Long.MAX_VALUE, System.currentTimeMillis())) {
+        if (!mayShorten && punishment.endsEarlierWith(Long.MAX_VALUE, now)) {
             return lockedDuration(locale, current, KEY + "duration.needs_pardon");
         }
         List<ChatText> lore = MenuItems.loreSections(listOf(current),

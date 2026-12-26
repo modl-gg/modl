@@ -1,20 +1,20 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.util.JavaRuntime;
-import gg.modl.update.ReleaseTrust;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.SignedRelease;
 import gg.modl.update.UpdateEligibility;
 import gg.modl.update.UpdateEligibility.Host;
-import gg.modl.update.UpdateStateException;
+
+import java.util.Set;
 
 final class EmbeddedEligibility {
     private EmbeddedEligibility() {
     }
 
-    static UpdateEligibility decide(SignedRelease release, ReleaseVersion host, ReleaseVersion running, ReleaseTrust trust)
-            throws UpdateStateException {
-        return UpdateEligibility.decide(release, Host.embeddedPlugin(host, trust.keys().keyIds()), running,
+    static UpdateEligibility decide(SignedRelease release, ReleaseVersion host, ReleaseVersion running,
+                                    Set<String> trustedKeyIds) {
+        return UpdateEligibility.decide(release, Host.embeddedPlugin(host, trustedKeyIds), running,
                 JavaRuntime.currentFeatureVersion());
     }
 

@@ -129,7 +129,10 @@ public class SpigotPlugin extends JavaPlugin {
         PluginLoader loader = PluginLoader.create(platform, getDataFolder().toPath(), new ChatMessageCache(),
                 availability, driverLibraries, getConfig().getBoolean("debug", false),
                 getConfig().getBoolean("server.query_mojang", false));
-        preparedCore = new PreparedCore(loader, platform, featuresConfig);
+        SpigotChatListener chatListener = new SpigotChatListener(loader.getChatService(),
+                loader.getCommandInterceptService(), chat, Bukkit::getPlayer);
+        preparedCore = new PreparedCore(loader, platform, featuresConfig, chatListener);
+        getServer().getPluginManager().registerEvents(chatListener, this);
     }
 
     private LoginCheck connectCore(BackendSession session) {
@@ -143,7 +146,9 @@ public class SpigotPlugin extends JavaPlugin {
     private void stopCore() {
         PreparedCore prepared = preparedCore;
         preparedCore = null;
-        if (prepared != null) prepared.loader.shutdown();
+        if (prepared == null) return;
+        prepared.loader.shutdown();
+        HandlerList.unregisterAll(prepared.chatListener);
     }
 
     private void enableMemberMode(PluginLifecycle connectionSource, ConnectionConfig connectionConfig) {
@@ -161,6 +166,7 @@ public class SpigotPlugin extends JavaPlugin {
                     .debug(getConfig().getBoolean("debug", false))
                     .lifecycle(polarHooks)
                     .reloadedRemoteSettings(() -> connectionSource.reloadConnectionConfig().getRemote())
+                    .apiKeyOnDisk(connectionSource::configuredRemoteApiKey)
                     .enable();
             getLogger().info(RunningNotice.behindProxy("Spigot"));
         } catch (ConnectionConfigException invalid) {
@@ -209,10 +215,9 @@ public class SpigotPlugin extends JavaPlugin {
         SpigotListener listener = new SpigotListener(backend.getPlayerSessionService(), platform.getLogger());
         getServer().getPluginManager().registerEvents(listener, this);
         backend.onShutdown("unregister the player listener", () -> HandlerList.unregisterAll(listener));
-        SpigotChatListener chatListener = new SpigotChatListener(loader.getChatService(),
-                loader.getCommandInterceptService(), loader.getChatCommandLogService(), platform::getServerName, chat, Bukkit::getPlayer);
-        getServer().getPluginManager().registerEvents(chatListener, this);
-        backend.onShutdown("unregister the chat listener", () -> HandlerList.unregisterAll(chatListener));
+        RanCommandListener ranCommands = new RanCommandListener(loader.getChatCommandLogService(), platform::getServerName);
+        getServer().getPluginManager().registerEvents(ranCommands, this);
+        backend.onShutdown("unregister the command log listener", () -> HandlerList.unregisterAll(ranCommands));
         DeliveredChatListener deliveredChat = DeliveredChatListener.register(this, loader.getChatService(),
                 platform::getServerName);
         backend.onShutdown("unregister the delivered chat listener", () -> HandlerList.unregisterAll(deliveredChat));
@@ -266,11 +271,14 @@ public class SpigotPlugin extends JavaPlugin {
         private final PluginLoader loader;
         private final SpigotPlatform platform;
         private final ServerFeaturesConfig featuresConfig;
+        private final SpigotChatListener chatListener;
 
-        private PreparedCore(PluginLoader loader, SpigotPlatform platform, ServerFeaturesConfig featuresConfig) {
+        private PreparedCore(PluginLoader loader, SpigotPlatform platform, ServerFeaturesConfig featuresConfig,
+                             SpigotChatListener chatListener) {
             this.loader = loader;
             this.platform = platform;
             this.featuresConfig = featuresConfig;
+            this.chatListener = chatListener;
         }
     }
 }

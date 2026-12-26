@@ -30,7 +30,7 @@ public final class DisruptiveMicrophoneReports {
         List<DisruptiveMicrophone> microphones = new ArrayList<>(episodes.size());
         for (DisruptiveEpisode episode : episodes) {
             microphones.add(new DisruptiveMicrophone(episode.getSpeaker(), server, episode.getStartedAtMs(),
-                    episode.getContinuousMs(), episode.getBytesPerSecond()));
+                    episode.getContinuousMs()));
         }
         for (int from = 0; from < microphones.size(); from += MAX_BATCH) {
             report(new ArrayList<>(microphones.subList(from, Math.min(microphones.size(), from + MAX_BATCH))));

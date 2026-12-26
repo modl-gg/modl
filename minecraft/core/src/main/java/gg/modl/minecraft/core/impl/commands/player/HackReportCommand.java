@@ -1,11 +1,9 @@
 package gg.modl.minecraft.core.impl.commands.player;
 
-import gg.modl.minecraft.api.AbstractPlayer;
-import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.ConsumeRemaining;
 import gg.modl.minecraft.core.command.PlayerOnly;
-import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.command.PlayerTargets;
+import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.staff.action.HackReportActions;
 import gg.modl.minecraft.core.staff.action.StaffActors;
 import lombok.RequiredArgsConstructor;
@@ -18,19 +16,15 @@ import revxrsal.commands.command.CommandActor;
 
 @RequiredArgsConstructor
 public class HackReportCommand {
-    private final Platform platform;
-    private final LocaleManager localeManager;
     private final HackReportActions hackReportActions;
+    private final PlayerTargets targets;
 
     @Command("hackreport")
     @Description("Report a player for cheating/hacking")
     @PlayerOnly
-    public void hackReport(CommandActor actor, @Named("player") String targetName, @Optional @ConsumeRemaining @Nullable String details) {
-        AbstractPlayer target = platform.getAbstractPlayer(targetName);
-        if (target == null) {
-            ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
-            return;
-        }
-        hackReportActions.report(StaffActors.of(actor), target, details);
+    public void report(CommandActor actor, @Named("player") PlayerName target,
+                       @Optional @ConsumeRemaining @Nullable String details) {
+        targets.withVisibleOnlinePlayer(actor, target,
+                targetPlayer -> hackReportActions.report(StaffActors.of(actor), targetPlayer, details));
     }
 }

@@ -64,6 +64,25 @@ class ImportUploaderTest {
     }
 
     @Test
+    void aTransferThatBreaksWhileTheBackendStillReceivesCountsAsNoAttempt() {
+        backend.breakingTransfers(ImportUploader.MAX_FAILED_ATTEMPTS + 1, ImportJobs.RECEIVING);
+
+        uploader().upload(FakeImportBackend.JOB, file);
+
+        assertEquals(ImportUploader.MAX_FAILED_ATTEMPTS + 2, backend.uploads().size());
+    }
+
+    @Test
+    void transfersThatBreakWhileTheBackendReceivesNothingEndTheUpload() {
+        backend.breakingTransfers(2, ImportJobs.RECEIVING).breakingTransfers(ImportUploader.MAX_FAILED_ATTEMPTS, ImportJobs.UPLOADING);
+
+        ImportFailure failure = assertThrows(ImportFailure.class, () -> uploader().upload(FakeImportBackend.JOB, file));
+
+        assertEquals("import.upload_failed", failure.getMessageKey());
+        assertEquals(ImportUploader.MAX_FAILED_ATTEMPTS + 2, backend.uploads().size());
+    }
+
+    @Test
     void anEndedJobIsNotRetried() {
         backend.answering(FakeImportBackend.CONFLICT, ImportJobs.FAILED);
 

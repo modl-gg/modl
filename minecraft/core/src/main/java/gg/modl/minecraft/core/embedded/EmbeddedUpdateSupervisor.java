@@ -86,8 +86,9 @@ public final class EmbeddedUpdateSupervisor {
         HostLocks.markHeld(versionDirectory);
         preparing.incrementAndGet();
         try {
-            SignedRelease release = artifacts.signedRelease(target, stopping);
-            UpdateEligibility eligibility = EmbeddedEligibility.decide(release, host, journal.running(host), artifacts.trust());
+            SignedRelease release = artifacts.signedRelease(target, false, stopping);
+            UpdateEligibility eligibility = EmbeddedEligibility.decide(release, host, journal.running(host),
+                    artifacts.trust().keys().keyIds());
             if (!eligibility.installable()) throw new IOException(EmbeddedEligibility.refusal(eligibility, target, host));
             try (VerifiedArchive archive = artifacts.release(release, stopping)) {
                 installed = archive.payload().install(new DownloadProgress(logger, nanoClock, () -> { }), stopping,

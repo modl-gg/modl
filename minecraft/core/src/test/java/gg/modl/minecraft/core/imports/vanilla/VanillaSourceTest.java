@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import static gg.modl.minecraft.core.imports.sql.SourceFixtures.ALICE;
@@ -25,6 +27,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VanillaSourceTest {
     private static final String CAROL = "55555555-5555-4555-8555-555555555555";
+
+    private static final String DAVE = "66666666-6666-4666-8666-666666666666";
+    private static final String ERIN = "77777777-7777-4777-8777-777777777777";
 
     @TempDir
     Path root;
@@ -117,6 +122,39 @@ class VanillaSourceTest {
         try (SourceReader reader = source().open()) {
             assertNull(byReason(SourceFixtures.players(reader).get(ALICE), "Unsigned").getIssuerName());
         }
+    }
+
+    @Test
+    void aPlayerWhoIsOnlyBannedKeepsTheNameOfTheBanList() throws Exception {
+        SourceFixtures.write(root.resolve("banned-players.json"), "[" + bannedAs(DAVE, "Dave") + "," + bannedAs(ERIN, "not a name!")
+                + "," + bannedAs(ALICE, "OldAlice") + "," + bannedAs(BOB, "Bob") + "]");
+        SourceFixtures.write(root.resolve("usercache.json"), "[{\"uuid\": \"" + ERIN + "\", \"name\": \"Erin\"},"
+                + "{\"uuid\": \"" + DAVE + "\", \"name\": \"NewerDave\"}]");
+        long banned = Instant.parse("2026-05-29T00:00:00Z").toEpochMilli();
+
+        try (SourceReader reader = source().open()) {
+            Map<String, SourcePlayer> players = SourceFixtures.players(reader);
+
+            assertEquals(List.of(new SourcePlayer.Username("Dave", banned, banned)), players.get(DAVE).getUsernames());
+            assertEquals(List.of(new SourcePlayer.Username("Erin", banned, banned)), players.get(ERIN).getUsernames());
+            assertEquals(List.of(new SourcePlayer.Username("Bob", banned, banned)), players.get(BOB).getUsernames());
+            assertEquals(List.of(new SourcePlayer.Username("Alice", NOW - DAY, NOW - DAY)), players.get(ALICE).getUsernames());
+            assertEquals(1, reader.historyEntriesBefore(NOW - 365 * DAY));
+        }
+    }
+
+    @Test
+    void anInvalidNameWithoutAKnownOneIsLeftOut() throws Exception {
+        SourceFixtures.write(root.resolve("banned-players.json"), "[" + bannedAs(ERIN, "not a name!") + "]");
+
+        try (SourceReader reader = source().open()) {
+            assertTrue(SourceFixtures.players(reader).get(ERIN).getUsernames().isEmpty());
+        }
+    }
+
+    private static String bannedAs(String uuid, String name) {
+        return "{\"uuid\": \"" + uuid + "\", \"name\": \"" + name + "\", \"created\": \"2026-05-29 00:00:00 +0000\","
+                + " \"source\": \"Server\", \"expires\": \"forever\"}";
     }
 
     private static SourcePunishment byReason(SourcePlayer player, String reason) {

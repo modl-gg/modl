@@ -1,5 +1,6 @@
 package gg.modl.minecraft.api.http.request;
 
+import gg.modl.minecraft.api.TextCut;
 import lombok.Builder;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
@@ -32,7 +33,7 @@ public class CreateTicketRequest {
         this.reportedPlayerUuid = reportedPlayerUuid;
         this.reportedPlayerName = reportedPlayerName;
         this.priority = priority;
-        this.createdServer = createdServer == null ? null : TicketLimits.cut(createdServer, TicketLimits.CREATED_SERVER);
+        this.createdServer = createdServer == null ? null : TextCut.cut(createdServer, TicketLimits.CREATED_SERVER);
         this.chatMessages = chatMessages;
         this.tags = tags;
         this.replayUrl = replayUrl;

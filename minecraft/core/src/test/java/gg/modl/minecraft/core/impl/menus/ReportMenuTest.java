@@ -101,6 +101,41 @@ class ReportMenuTest {
     }
 
     @Test
+    void aReplayOfferThatIsStillOpenNeverHoldsTheReporterUp() {
+        StatusReplayService replays = new StatusReplayService(ReplayCaptureStatus.OK);
+        replays.offer = new CompletableFuture<>();
+        services.setReplayService(replays);
+
+        chooseCheating();
+
+        assertInstanceOf(ReportDetailsMenu.class, lastOpened());
+    }
+
+    @Test
+    void aFailedReplayOfferCountsAsNoOffer() {
+        StatusReplayService replays = new StatusReplayService(ReplayCaptureStatus.OK);
+        replays.offer = new CompletableFuture<>();
+        replays.offer.completeExceptionally(new IllegalStateException("not connected"));
+        services.setReplayService(replays);
+
+        chooseCheating();
+
+        assertInstanceOf(ReportDetailsMenu.class, lastOpened());
+    }
+
+    @Test
+    void theReplayIsAskedForOncePerOpenedMenu() {
+        StatusReplayService replays = new StatusReplayService(ReplayCaptureStatus.OK);
+        services.setReplayService(replays);
+        ReportMenu menu = menu();
+
+        choose(menu, CHEATING_SLOT);
+        choose(menu, CHEATING_SLOT);
+
+        assertEquals(1, replays.offersAsked);
+    }
+
+    @Test
     void theCategoriesAndTheInfoItemFollowTheServersLocale() {
         LocaleManager german = new LocaleManager("de_DE");
 
@@ -114,10 +149,18 @@ class ReportMenuTest {
     }
 
     private void chooseCheating() {
+        choose(menu(), CHEATING_SLOT);
+    }
+
+    private ReportMenu menu() {
         ReportMenu menu = new ReportMenu(REPORTER, TARGET, new FakeModlHttpClient(), locale, new FakePlatform(),
                 ReportGuiConfig.createDefault(), new ChatMessageCache());
         menu.registerActionHandlers();
-        menu.actionHandler(CHEATING_SLOT).orElseThrow(AssertionError::new).handle(click());
+        return menu;
+    }
+
+    private void choose(ReportMenu menu, int slot) {
+        menu.actionHandler(slot).orElseThrow(AssertionError::new).handle(click());
     }
 
     private Menu lastOpened() {
@@ -154,6 +197,8 @@ class ReportMenuTest {
 
     private static final class StatusReplayService implements ReplayService {
         private final ReplayCaptureStatus status;
+        private CompletableFuture<Boolean> offer;
+        private int offersAsked;
 
         private StatusReplayService(ReplayCaptureStatus status) {
             this.status = status;
@@ -162,6 +207,12 @@ class ReportMenuTest {
         @Override
         public CompletableFuture<ReplayCaptureResult> captureReplayResult(UUID targetUuid, String targetName) {
             return CompletableFuture.completedFuture(ReplayCaptureResult.noActiveRecording());
+        }
+
+        @Override
+        public CompletableFuture<Boolean> offersCapture(UUID playerUuid, String playerName) {
+            offersAsked++;
+            return offer != null ? offer : ReplayService.super.offersCapture(playerUuid, playerName);
         }
 
         @Override

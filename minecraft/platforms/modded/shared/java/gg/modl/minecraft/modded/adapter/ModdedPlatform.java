@@ -221,14 +221,6 @@ public final class ModdedPlatform implements Platform {
     }
 
     @Override
-    public void dispatchConsoleCommand(String command) {
-        server.execute(() -> {
-            MinecraftServer running = server.current();
-            if (running != null) running.getCommands().performPrefixedCommand(ModdedServer.consoleSource(running), command);
-        });
-    }
-
-    @Override
     public void runOnMainThread(Runnable task) {
         server.execute(task);
     }

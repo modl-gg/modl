@@ -11,7 +11,7 @@ public interface LocalModerationOps {
 
     boolean isFrozen(UUID uuid);
 
-    void freeze(UUID target, UUID staff);
+    void freeze(UUID target);
 
     void unfreeze(UUID target);
 

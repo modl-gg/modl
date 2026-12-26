@@ -76,7 +76,7 @@ final class ModdedFeatureScheduler implements FeatureScheduler {
         return () -> {
             try {
                 task.run();
-            } catch (RuntimeException failure) {
+            } catch (RuntimeException | Error failure) {
                 logger.warning("A modl server feature task failed", failure);
             }
         };

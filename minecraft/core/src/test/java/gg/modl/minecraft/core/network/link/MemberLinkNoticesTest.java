@@ -189,6 +189,21 @@ class MemberLinkNoticesTest {
     }
 
     @Test
+    void aStopWithBothNoticesPendingPrintsNeither() {
+        notices.connected();
+        notices.start();
+        notices.disconnected();
+        scheduler.runDue();
+        assertEquals(2, scheduler.queued());
+
+        notices.stop();
+        scheduler.advance(MemberLinkNotices.FIRST_CONNECT_NOTICE_DELAY_MILLIS * 2);
+
+        assertTrue(logger.warnings().isEmpty());
+        assertEquals(0, scheduler.queued());
+    }
+
+    @Test
     void aStopAfterTheSchedulerEndedStillCancelsThePendingNotices() {
         notices.start();
         scheduler.runDue();

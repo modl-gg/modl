@@ -11,5 +11,4 @@ public class DisruptiveMicrophone {
     @NonNull String serverName;
     long startedAtMs;
     long continuousMs;
-    long bytesPerSecond;
 }

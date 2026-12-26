@@ -47,7 +47,7 @@ public class VerifyCommand {
 
         AbstractPlayer player = platform.getAbstractPlayer(senderUuid);
         if (player == null) {
-            ChatTextActor.reply(actor, localeManager.text("verify.only_players"));
+            ChatTextActor.reply(actor, localeManager.text("general.players_only"));
             return;
         }
         String address = player.getIpAddress();

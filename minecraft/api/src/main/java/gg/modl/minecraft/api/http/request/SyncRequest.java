@@ -16,6 +16,5 @@ public class SyncRequest {
     public static class OnlinePlayer {
         String uuid, username;
         @Nullable String ipAddress;
-        long sessionDurationMs;
     }
 }

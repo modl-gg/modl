@@ -69,10 +69,11 @@ class ChatServiceTest {
     private final LiveChatRules liveRules = new LiveChatRules();
     private final List<String> replies = new ArrayList<>();
     private final PluginServices services = TestPluginServices.install(cache, locale, null, chatInput);
+    private final ChatManagementService chatManagement = new ChatManagementService(cache.getCooldowns());
     private final ChatService chat = chatService(StaffChatConfig.packagedDefaults());
 
     ChatServiceTest() {
-        registry.createProfile(player, PlayerConnection.of(new Object()));
+        admitted(player);
     }
 
     @AfterEach
@@ -100,8 +101,7 @@ class ChatServiceTest {
 
         assertEquals(ChatService.Result.ALLOWED, handle("hello", false));
 
-        profile.mutes().apply(new SimplePunishment("MUTE", "MUTE", null, "Spam", "CHAT0001", null, null, null, true, 1,
-                false, true, false));
+        profile.mutes().apply(chatMute());
 
         assertEquals(ChatService.Result.CANCELLED, handle("hello", false));
     }
@@ -293,6 +293,54 @@ class ChatServiceTest {
     }
 
     @Test
+    void aMutedPlayerWhoIsFrozenStillReachesStaff() {
+        registry.getProfile(player).mutes().apply(chatMute());
+        moderation.freeze(player, UUID.randomUUID());
+
+        assertEquals(ChatService.Result.CANCELLED, handle("I did not cheat", false));
+
+        assertEquals(1, platform.staffBroadcasts().size());
+        assertEquals(Collections.singletonList("freeze.frozen_chat"), replies);
+    }
+
+    @Test
+    void aFrozenPlayerReachesStaffWhileChatIsOff() {
+        chatManagement.toggleChat();
+        moderation.freeze(player, UUID.randomUUID());
+
+        assertEquals(ChatService.Result.CANCELLED, handle("I did not cheat", false));
+
+        assertEquals(1, platform.staffBroadcasts().size());
+        assertEquals(Collections.singletonList("freeze.frozen_chat"), replies);
+    }
+
+    @Test
+    void chatIsHeldUntilTheMutesOfAPlayerAreKnown() {
+        registry.createProfile(player, PlayerConnection.of(new Object()));
+        grant(player, Permissions.MOD_ACTIONS);
+        staffChat.setMode(player, ChatMode.STAFF);
+
+        assertEquals(ChatService.Result.CANCELLED, handle("hello", false));
+        assertEquals(ChatService.Result.CANCELLED, handle("!hello", false));
+        chat.sendLocalChat(player, "Player", "hello", reply -> replies.add(reply.legacyText()));
+
+        assertTrue(platform.staffBroadcasts().isEmpty());
+        assertTrue(platform.sentMessages().isEmpty());
+        assertTrue(chatLogs.drainChatBuffer().isEmpty());
+        assertEquals(Collections.nCopies(3, "api_errors.connection_failed"), replies);
+    }
+
+    @Test
+    void aConnectedPlayerWithoutAProfileIsHeld() {
+        UUID unknown = UUID.randomUUID();
+
+        assertEquals(ChatService.Result.CANCELLED,
+                chat.handleChat(connected(unknown), "hello", false, reply -> replies.add(reply.legacyText())));
+
+        assertEquals(Collections.singletonList("api_errors.connection_failed"), replies);
+    }
+
+    @Test
     void anInterceptedMessageReachesStaffAsPlainTextWithItsServer() {
         locale.put("intercept_chat.format", "&8[Intercept] [{server}] &f{player}: &7{message}");
         UUID interceptor = staff(Permissions.INTERCEPT);
@@ -369,7 +417,7 @@ class ChatServiceTest {
 
     private ChatService chatService(StaffChatConfig staffChatConfig) {
         return new ChatService(platform, cache, locale, chatMessages, staffChat,
-                staffChatConfig, new ChatManagementService(registry), moderation, chatLogs,
+                staffChatConfig, chatManagement, moderation, chatLogs,
                 interceptors, new PunishmentMessageService(locale,
                         PanelUrl.of("https://panel.example.com")),
                 new StaffActionGate(() -> CoreState.RUNNING, cache, locale, twoFactor, new CommandOriginPolicy(CommandSourceSettings.NONE)),
@@ -382,9 +430,18 @@ class ChatServiceTest {
 
     private UUID staff(String permission) {
         UUID uuid = UUID.randomUUID();
-        registry.createProfile(uuid, PlayerConnection.of(new Object()));
+        admitted(uuid);
         grant(uuid, permission);
         return uuid;
+    }
+
+    private void admitted(UUID uuid) {
+        registry.createProfile(uuid, PlayerConnection.of(new Object())).mutes().admit(Collections.emptyList());
+    }
+
+    private static SimplePunishment chatMute() {
+        return new SimplePunishment("MUTE", "MUTE", null, "Spam", "CHAT0001", null, null, null, true, 1,
+                false, true, false);
     }
 
     private void grant(UUID uuid, String permission) {

@@ -1,6 +1,7 @@
 package gg.modl.minecraft.features.staffmode;
 
 import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.features.config.HotbarAction;
 import gg.modl.minecraft.features.config.StaffModeConfig;
 import gg.modl.minecraft.features.freeze.FreezeCore;
 import gg.modl.minecraft.features.freeze.FreezeOps;
@@ -13,9 +14,12 @@ import gg.modl.minecraft.core.network.MemberActionKind;
 import gg.modl.minecraft.core.network.MemberActionOutcome;
 import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.features.FakeFeatureScheduler;
 import gg.modl.minecraft.features.TeleportOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -46,7 +50,7 @@ class StaffModeCoreTest {
     Path tempDir;
 
     private final FakeStaffModeOps ops = new FakeStaffModeOps();
-    private final ImmediateFeatureScheduler scheduler = new ImmediateFeatureScheduler(ops);
+    private final FakeFeatureScheduler scheduler = ops.scheduler();
     private final FeaturesLocaleManager localeManager = new FeaturesLocaleManager(new LocaleManager());
 
     private final RecordingActionSender actions = new RecordingActionSender();
@@ -166,7 +170,7 @@ class StaffModeCoreTest {
         UUID player = UUID.randomUUID();
         ops.connect(player, "Player");
 
-        freezeCore.freeze(player, UUID.randomUUID());
+        freezeCore.freeze(player);
 
         assertFalse(core.isRestricted(player));
         assertTrue(core.locksInventory(player));
@@ -718,6 +722,69 @@ class StaffModeCoreTest {
         assertFalse(core.hasUnreportedRefusal(staff));
     }
 
+    @Test
+    void aFailedSetupHidesVanishedStaffAgain() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        UUID hidden = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.connect(hidden, "Hidden");
+        core.applyVanish(hidden, true);
+        ops.visibilityChangeThreads.clear();
+        ops.hotbarFails = true;
+
+        core.enterStaffMode(staff);
+
+        assertFalse(core.isInStaffMode(staff));
+        assertTrue(ops.restored.contains(staff));
+        List<String> changes = ops.visibilityChangeThreads;
+        assertEquals("show " + staff + "<-" + hidden + " on " + hidden, changes.get(0));
+        assertEquals("hide " + staff + "<-" + hidden + " on " + hidden, changes.get(changes.size() - 1));
+    }
+
+    @Test
+    void aStaffMemberWhoseStaffModeIsRefusedAsTheyJoinDoesNotSeeVanishedStaff() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        UUID hidden = UUID.randomUUID();
+        ops.connect(hidden, "Hidden");
+        core.applyVanish(hidden, true);
+        core.enterStaffMode(staff);
+        ops.connect(staff, "Staffer");
+        ops.saveFails = true;
+
+        core.handlePlayerJoin(staff);
+
+        assertFalse(core.isInStaffMode(staff));
+        assertTrue(ops.hideCalls.contains(staff + "<-" + hidden));
+    }
+
+    @ParameterizedTest
+    @EnumSource(HotbarAction.class)
+    void everyActionDoesSomething(HotbarAction action) throws IOException {
+        StaffModeCore core = newCore(config(
+                "staff_hotbar:",
+                "  0:",
+                "    item: \"minecraft:stick\"",
+                "    action: \"" + action.configName() + "\"",
+                "target_hotbar:",
+                "  0:",
+                "    item: \"minecraft:stick\"",
+                "    action: \"" + action.configName() + "\""));
+        UUID staff = UUID.randomUUID();
+        UUID target = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.connect(target, "Target");
+        core.enterStaffMode(staff);
+        core.setTarget(staff, target);
+        ops.teleports.clear();
+
+        if (action == HotbarAction.TARGET_SELECTOR) core.handleTargetSelect(staff, 0, target);
+        else core.handleHotbarAction(staff, 0);
+
+        assertEquals(1, actions.sent.size() + ops.teleports.size() + ops.openedInventories.size());
+    }
+
     private long refusalsReported(UUID staff) {
         return actions.sent.stream()
                 .filter(action -> action.getKind() == MemberActionKind.STAFF_MODE_REFUSED && staff.equals(action.getActor()))
@@ -878,11 +945,11 @@ class StaffModeCoreTest {
         assertNotNull(ops.scoreboards.get(staff));
 
         reload(config, scoreboards(false, true));
-        scheduler.runTimerOnce();
+        scheduler.runTimers();
         assertNull(ops.scoreboards.get(staff));
 
         reload(config, scoreboards(true, true));
-        scheduler.runTimerOnce();
+        scheduler.runTimers();
         assertEquals("Staff board", ops.scoreboards.get(staff).getTitle().plainText());
     }
 
@@ -899,11 +966,11 @@ class StaffModeCoreTest {
         assertEquals("Target board", ops.scoreboards.get(staff).getTitle().plainText());
 
         reload(config, scoreboards(true, false));
-        scheduler.runTimerOnce();
+        scheduler.runTimers();
         assertNull(ops.scoreboards.get(staff));
 
         reload(config, scoreboards(true, true));
-        scheduler.runTimerOnce();
+        scheduler.runTimers();
         assertEquals("Target board", ops.scoreboards.get(staff).getTitle().plainText());
     }
 
@@ -916,9 +983,85 @@ class StaffModeCoreTest {
         core.enterStaffMode(staff);
         core.exitStaffMode(staff);
 
-        scheduler.runTimerOnce();
+        scheduler.runTimers();
 
         assertNull(ops.scoreboards.get(staff));
+    }
+
+    @Test
+    void belongingsOfAStaffMemberWhoLeftStaffModeWhileDeadReturnOnceTheyAreAlive() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        core.enterStaffMode(staff);
+        ops.dead.add(staff);
+        core.handlePlayerDeath(staff);
+        core.exitStaffMode(staff);
+
+        scheduler.runTimers();
+        assertTrue(ops.restored.isEmpty());
+
+        ops.dead.remove(staff);
+        scheduler.runTimers();
+        scheduler.runTimers();
+
+        assertEquals(Arrays.asList(staff), ops.restored);
+    }
+
+    @Test
+    void staffModeEnteredOnTheDeathScreenStartsOnceThePlayerIsAlive() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.dead.add(staff);
+        core.handlePlayerDeath(staff);
+        core.enterStaffMode(staff);
+        assertFalse(ops.holdsBelongings(staff));
+
+        ops.dead.remove(staff);
+        scheduler.runTimers();
+
+        assertTrue(core.hasStaffInventory(staff));
+    }
+
+    @Test
+    void theTimerDoesNotRepeatWhatTheRespawnEventDid() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        core.enterStaffMode(staff);
+        ops.dead.add(staff);
+        core.handlePlayerDeath(staff);
+        int beforeTheRespawn = ops.gameModes.size();
+
+        ops.dead.remove(staff);
+        core.handlePlayerRespawn(staff);
+        assertEquals(beforeTheRespawn + 1, ops.gameModes.size());
+
+        scheduler.runTimers();
+        assertEquals(beforeTheRespawn + 1, ops.gameModes.size());
+    }
+
+    @Test
+    void aQuitOnTheDeathScreenEndsTheWaitForTheRespawn() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        core.enterStaffMode(staff);
+        ops.dead.add(staff);
+        core.handlePlayerDeath(staff);
+        core.handlePlayerQuit(staff);
+        ops.online.remove(staff);
+
+        ops.dead.remove(staff);
+        ops.connect(staff, "Staffer");
+        core.handlePlayerJoin(staff);
+        core.enterStaffMode(staff);
+        assertTrue(core.hasStaffInventory(staff));
+        int afterTheEntry = ops.gameModes.size();
+        scheduler.runTimers();
+
+        assertEquals(afterTheEntry, ops.gameModes.size());
     }
 
     @Test

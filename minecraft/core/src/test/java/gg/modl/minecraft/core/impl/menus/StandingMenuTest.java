@@ -105,7 +105,7 @@ class StandingMenuTest {
     @Test
     void anUnknownOrMissingLevelShowsNoDescriptionAndReportsNothing() {
         List<String> reported = new ArrayList<>();
-        locale.setMissingKeyReporter(reported::add);
+        locale = new LocaleManager("en_US", null, reported::add);
 
         assertTrue(statusItem(null).lore().isEmpty());
         assertTrue(statusItem("Bogus").lore().isEmpty());

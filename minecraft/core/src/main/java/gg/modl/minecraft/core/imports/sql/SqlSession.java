@@ -12,26 +12,42 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public final class SqlSession implements AutoCloseable {
-    private static final int FETCH_SIZE = 500;
+    private static final Logger LOGGER = Logger.getLogger(SqlSession.class.getName());
     private static final int VALIDATION_TIMEOUT_SECONDS = 2;
 
     private final Connection connection;
     private final SqlDialect dialect;
     private final Release release;
+    private final boolean abortedOnCancel;
     private final Map<String, List<String>> columnsByTable = new HashMap<>();
     private final CancellableQueries queries = new CancellableQueries();
     private @Nullable List<String> tables;
 
-    private SqlSession(Connection connection, SqlDialect dialect, Release release) {
+    private SqlSession(Connection connection, SqlDialect dialect, Release release, boolean abortedOnCancel) {
         this.connection = connection;
         this.dialect = dialect;
         this.release = release;
+        this.abortedOnCancel = abortedOnCancel;
     }
 
     public static SqlSession owning(Connection connection, Runnable afterClose) throws SQLException {
-        return of(connection, () -> {
+        return of(connection, closing(connection, afterClose), false);
+    }
+
+    public static SqlSession borrowing(Connection connection, Release release) throws SQLException {
+        return of(connection, release, false);
+    }
+
+    static SqlSession remote(Connection connection, Runnable afterClose) throws SQLException {
+        return of(connection, closing(connection, afterClose), true);
+    }
+
+    private static Release closing(Connection connection, Runnable afterClose) {
+        return () -> {
             try {
                 if (!connection.getAutoCommit()) connection.rollback();
             } finally {
@@ -41,16 +57,12 @@ public final class SqlSession implements AutoCloseable {
                     afterClose.run();
                 }
             }
-        });
+        };
     }
 
-    public static SqlSession borrowing(Connection connection, Release release) throws SQLException {
-        return of(connection, release);
-    }
-
-    private static SqlSession of(Connection connection, Release release) throws SQLException {
+    private static SqlSession of(Connection connection, Release release, boolean abortedOnCancel) throws SQLException {
         try {
-            return new SqlSession(connection, SqlDialect.of(connection), release);
+            return new SqlSession(connection, SqlDialect.of(connection), release, abortedOnCancel);
         } catch (SQLException | RuntimeException unsupported) {
             try {
                 release.release();
@@ -72,8 +84,19 @@ public final class SqlSession implements AutoCloseable {
     public void query(String sql, Binder binder, RowReader reader) throws SQLException {
         queries.requireActive();
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setFetchSize(FETCH_SIZE);
             queries.read(statement, binder, reader);
+        } catch (SQLException failure) {
+            leaveFailedTransaction(failure);
+            throw failure;
+        }
+    }
+
+    private void leaveFailedTransaction(SQLException failure) {
+        if (dialect != SqlDialect.POSTGRESQL || queries.isCancelled()) return;
+        try {
+            if (!connection.getAutoCommit()) connection.rollback();
+        } catch (SQLException | RuntimeException lost) {
+            failure.addSuppressed(lost);
         }
     }
 
@@ -111,7 +134,6 @@ public final class SqlSession implements AutoCloseable {
         queries.requireActive();
         PreparedStatement statement = connection.prepareStatement(sql, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY);
         try {
-            statement.setFetchSize(FETCH_SIZE);
             return new Cursor(statement, queries.open(statement));
         } catch (SQLException | RuntimeException failure) {
             statement.close();
@@ -178,6 +200,12 @@ public final class SqlSession implements AutoCloseable {
 
     public void cancelRunning() {
         queries.cancel();
+        if (!abortedOnCancel) return;
+        try {
+            connection.abort(Runnable::run);
+        } catch (SQLException | RuntimeException | AbstractMethodError refused) {
+            LOGGER.log(Level.FINE, "The import connection could not be aborted", refused);
+        }
     }
 
     @Override

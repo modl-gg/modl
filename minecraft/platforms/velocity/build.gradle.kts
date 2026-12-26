@@ -26,7 +26,6 @@ dependencies {
     compileOnly(libs.lamp.brigadier)
     compileOnly(libs.lamp.velocity)
     implementation(project(":libs:cirrus:cirrus-velocity"))
-    compileOnly(libs.snakeyaml)
 
     implementation(project(":libs:libby:libby-core"))
     implementation(project(":libs:libby:libby-velocity"))

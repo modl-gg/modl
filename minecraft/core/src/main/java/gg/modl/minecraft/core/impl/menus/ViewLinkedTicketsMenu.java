@@ -50,7 +50,7 @@ public class ViewLinkedTicketsMenu extends ChromeListMenu<TicketsResponse.Ticket
 
     @Override
     protected CirrusItem mapItem(TicketsResponse.Ticket ticket) {
-        return LinkedTicketItems.mapTicket(ticket, platform);
+        return LinkedTicketItems.mapTicket(ticket);
     }
 
     @Override

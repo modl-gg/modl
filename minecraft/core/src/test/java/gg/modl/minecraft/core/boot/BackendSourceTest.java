@@ -12,6 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
@@ -114,7 +115,8 @@ class BackendSourceTest {
     @Test
     void aRemoteServerNamesTheInstanceKeyInItsRemedy() {
         RemoteSettings remote = RemoteSettings.builder().url("https://modl.example.com/modl").apiKey("modl_key").build();
-        BackendSource source = new RemoteBackendSource(remote, BackendEndpointResolver.fromEnvironment(), "connection.yml", logger);
+        BackendSource source = new RemoteBackendSource(remote, BackendEndpointResolver.fromEnvironment(), "connection.yml", logger,
+                () -> Optional.of("modl_key"));
 
         assertNull(source.currentPanelUrl());
         assertTrue(source.rejectedCredentialsRemedy().contains("remote.api-key"));

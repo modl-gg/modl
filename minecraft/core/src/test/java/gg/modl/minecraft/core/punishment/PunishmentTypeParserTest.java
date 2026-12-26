@@ -49,6 +49,15 @@ class PunishmentTypeParserTest {
     }
 
     @Test
+    void aSingleSeverityTypeIsClassifiedFromItsRegularDurations() {
+        Map<Integer, PunishmentTypeClassification> classifications = PunishmentTypeParser.classify(Arrays.asList(
+                singleSeverity(CHAT_ABUSE, "mute"), singleSeverity(CHEATING, "ban")));
+
+        assertEquals(MUTE, classifications.get(CHAT_ABUSE));
+        assertEquals(BAN, classifications.get(CHEATING));
+    }
+
+    @Test
     void anAdministrativeOrdinalInTheListDoesNotOverrideItsClassification() {
         Map<Integer, PunishmentTypeClassification> classifications = PunishmentTypeParser.classify(
                 Collections.singletonList(type(PunishmentTypeClassifier.ORDINAL_BAN, durations("mute"), null)));
@@ -66,6 +75,11 @@ class PunishmentTypeParserTest {
         assertTrue(classifier.isPopulated());
         assertFalse(classifier.isBan(CHEATING));
         assertTrue(classifier.isMute(CHAT_ABUSE));
+    }
+
+    private static PunishmentTypesResponse.PunishmentTypeData singleSeverity(int ordinal, String kind) {
+        return new PunishmentTypesResponse.PunishmentTypeData("Type " + ordinal, "GAMEPLAY", "", "", durations(kind), null,
+                null, null, null, true, null, null, ordinal, ordinal, true, null);
     }
 
     private static Map<String, Object> durations(String kind) {

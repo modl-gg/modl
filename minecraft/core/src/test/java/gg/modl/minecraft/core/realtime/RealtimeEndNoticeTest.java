@@ -31,7 +31,6 @@ class RealtimeEndNoticeTest {
     void reconnectsAndDisconnectsPrintNothing() {
         notice.onConnected(true);
         notice.onDisconnected();
-        notice.onResyncAdvised();
         notice.onReplaced();
         notice.onConnected(false);
 

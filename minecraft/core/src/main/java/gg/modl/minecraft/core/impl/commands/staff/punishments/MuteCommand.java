@@ -28,7 +28,6 @@ public class MuteCommand extends AbstractManualPunishmentCommand {
     }
 
     @Override protected int getOrdinal() { return PunishmentTypeClassifier.ORDINAL_MUTE; }
-    @Override protected long getDefaultDuration() { return 0; }
     @Override protected Set<Flag> getSupportedFlags() { return setOf(Flag.DURATION); }
 
     @RequiresPermission(Permissions.PUNISHMENT_APPLY_MANUAL_MUTE)

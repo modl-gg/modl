@@ -1,6 +1,8 @@
 package gg.modl.minecraft.features.reporter;
 
+import java.util.concurrent.CompletableFuture;
+
 @FunctionalInterface
 public interface TicketCreator {
-    void createTicket(TicketRequest request);
+    CompletableFuture<Void> createTicket(TicketRequest request);
 }

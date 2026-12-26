@@ -52,7 +52,6 @@ public class FakePlatform implements Platform {
     private final List<Message> sentMessages = new CopyOnWriteArrayList<>();
 
     private final FakeNetworkConsole console = new FakeNetworkConsole();
-    private final List<String> dispatchedConsoleCommands = new CopyOnWriteArrayList<>();
     private final Map<UUID, String> playerServers = new HashMap<>();
     private final Set<String> backends = new HashSet<>();
     private final List<String> connections = new CopyOnWriteArrayList<>();
@@ -281,15 +280,6 @@ public class FakePlatform implements Platform {
 
     public FakeCommandActor console() {
         return console;
-    }
-
-    public List<String> dispatchedConsoleCommands() {
-        return dispatchedConsoleCommands;
-    }
-
-    @Override
-    public void dispatchConsoleCommand(String command) {
-        dispatchedConsoleCommands.add(command);
     }
 
     @Override

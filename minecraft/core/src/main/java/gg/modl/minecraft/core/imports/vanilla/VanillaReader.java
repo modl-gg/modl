@@ -14,6 +14,7 @@ import gg.modl.minecraft.core.imports.source.SourcePunishment;
 import gg.modl.minecraft.core.imports.source.SourceReader;
 import gg.modl.minecraft.core.imports.support.ConfigFile;
 import gg.modl.minecraft.core.imports.support.InventoryCounter;
+import gg.modl.minecraft.core.imports.support.KnownNames;
 import gg.modl.minecraft.core.imports.support.LocalTimes;
 import gg.modl.minecraft.core.imports.support.PlayerHistory;
 import gg.modl.minecraft.core.imports.support.PlayerKeys;
@@ -31,6 +32,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -87,7 +89,7 @@ final class VanillaReader implements SourceReader {
                     Path file = users.next();
                     String uuid = uuidOf(file);
                     if (uuid == null) continue;
-                    SourcePlayer player = userPlayer(uuid, file, bans.remove(uuid));
+                    SourcePlayer player = userPlayer(found, uuid, file, bans.remove(uuid));
                     if (player != null) return player;
                 }
                 Iterator<Map.Entry<String, List<SourcePunishment>>> rest = remaining;
@@ -99,6 +101,7 @@ final class VanillaReader implements SourceReader {
                 Map.Entry<String, List<SourcePunishment>> entry = rest.next();
                 PlayerHistory history = new PlayerHistory();
                 entry.getValue().forEach(history::punished);
+                nameFromBan(found, history, entry.getKey(), entry.getValue());
                 return history.toPlayer(entry.getKey());
             }
         };
@@ -137,19 +140,28 @@ final class VanillaReader implements SourceReader {
         return created;
     }
 
-    private @Nullable SourcePlayer userPlayer(String uuid, Path file, @Nullable List<SourcePunishment> bans) {
+    private @Nullable SourcePlayer userPlayer(Summary found, String uuid, Path file, @Nullable List<SourcePunishment> bans) {
         ConfigFile user = readUser(file);
         PlayerHistory history = new PlayerHistory();
-        if (bans != null) bans.forEach(history::punished);
+        String name = user == null ? null : firstText(user, "last-account-name", "lastAccountName");
+        if (bans != null) {
+            bans.forEach(history::punished);
+            if (name == null) nameFromBan(found, history, uuid, bans);
+        }
         if (user != null) {
             long login = login(user);
-            history.seen(firstText(user, "last-account-name", "lastAccountName"),
-                    PlayerKeys.addressOrNull(firstText(user, "ip-address", "ipAddress")), login);
+            history.seen(name, PlayerKeys.addressOrNull(firstText(user, "ip-address", "ipAddress")), login);
             SourcePunishment mute = mute(uuid, user);
             if (mute != null) history.punished(mute);
         }
         SourcePlayer player = history.toPlayer(uuid);
         return player.hasHistory() || !player.getPunishments().isEmpty() ? player : null;
+    }
+
+    private static void nameFromBan(Summary found, PlayerHistory history, String uuid, List<SourcePunishment> bans) {
+        String listed = found.bannedNames.get(uuid);
+        String name = listed != null ? listed : found.knownNames.nameOf(uuid);
+        if (SourceSupport.isPlayerName(name)) history.seen(name, null, bans.get(0).getIssuedAt());
     }
 
     private @Nullable SourcePunishment mute(String uuid, ConfigFile user) {
@@ -175,6 +187,8 @@ final class VanillaReader implements SourceReader {
             found.counts.withoutAccount();
             return;
         }
+        String name = text(entry, "name");
+        if (name != null && SourceSupport.isPlayerName(name)) found.bannedNames.putIfAbsent(uuid, name);
         found.bans.computeIfAbsent(uuid, unseen -> new ArrayList<>())
                 .add(ban(entry, "vanilla-ban-" + uuid.replace("-", ""), PunishmentScope.ACCOUNT));
     }
@@ -323,6 +337,8 @@ final class VanillaReader implements SourceReader {
         private final InventoryCounter counts = new InventoryCounter();
         private final SoleOwners owners = new SoleOwners();
         private final Map<String, List<SourcePunishment>> bans = new LinkedHashMap<>();
+        private final Map<String, String> bannedNames = new HashMap<>();
+        private final KnownNames knownNames = KnownNames.fromServer(serverRoot);
         private final Logins logins = new Logins();
         private int users;
 

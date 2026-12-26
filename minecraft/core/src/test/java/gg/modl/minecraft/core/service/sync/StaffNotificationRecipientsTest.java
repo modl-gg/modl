@@ -41,7 +41,7 @@ class StaffNotificationRecipientsTest {
     }
     private final NotificationService service = new NotificationService(platform, null, cache, null, new LocaleManager(),
             PanelUrl.of("https://panel.example.com"),
-            new StaffAudiences(uuid -> PermissionUtil.isStaff(uuid, cache), cache), false);
+            new StaffAudiences(uuid -> PermissionUtil.isStaff(uuid, cache), cache), "target", false);
 
     @Test
     void punishmentAndPardonLinesReachOnlyStaffWhoMayViewPlayers() {

@@ -71,6 +71,11 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         target = null;
     }
 
+    public synchronized boolean replaysEnabled() {
+        FeatureSettings replays = received;
+        return replays != null && replays.isReplaysEnabled();
+    }
+
     public synchronized boolean voiceEvidenceEnabled() {
         VoiceSettings voice = receivedVoice;
         return voice != null && voice.getEvidenceEnabled();
@@ -220,10 +225,6 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
 
         @Override
         public void onDisconnected() {
-        }
-
-        @Override
-        public void onResyncAdvised() {
         }
 
         @Override

@@ -90,7 +90,8 @@ public final class PunishmentModificationActions {
     }
 
     private static boolean isPermanentKeyword(String input) {
-        return input.equalsIgnoreCase(PERMANENT_KEYWORD) || input.equalsIgnoreCase("permanent");
+        String typed = input.trim();
+        return typed.equalsIgnoreCase(PERMANENT_KEYWORD) || typed.equalsIgnoreCase("permanent");
     }
 
     public void handleAddNote(Click click) {
@@ -206,8 +207,6 @@ public final class PunishmentModificationActions {
 
                     httpClient.changePunishmentDuration(request).thenAccept(v -> {
                         sendMessage.accept(text(KEY + "duration.changed"));
-                        long changedAt = System.currentTimeMillis();
-                        updateTargetProfile(profile -> profile.changePunishmentDuration(punishment.getId(), durationMs, changedAt));
                         refreshMenu.accept(click);
                     }).exceptionally(e -> {
                         sendMessage.accept(error(KEY + "duration.failed", e));

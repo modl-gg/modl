@@ -27,6 +27,7 @@ public class SyncServiceContext {
     LocaleManager localeManager;
     PanelUrl panelUrl;
     @Nullable String serverInstanceId;
+    @Nullable String targetCommand;
     boolean debugMode;
     Staff2faService staff2faService;
     ChatCommandLogService chatCommandLogService;

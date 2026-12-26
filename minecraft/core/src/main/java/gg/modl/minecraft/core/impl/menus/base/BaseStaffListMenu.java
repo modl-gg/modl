@@ -13,28 +13,26 @@ import java.util.function.Consumer;
 
 public abstract class BaseStaffListMenu<T> extends ChromeListMenu<T> {
 
-    protected final boolean isAdmin;
     protected final PanelUrl panelUrl;
 
     public BaseStaffListMenu(ChatText title, Platform platform, ModlHttpClient httpClient,
-                             UUID viewerUuid, String viewerName, boolean isAdmin, PanelUrl panelUrl,
+                             UUID viewerUuid, String viewerName, PanelUrl panelUrl,
                              @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        this(title, platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction,
-                new StaffChrome(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null));
+        this(title, platform, httpClient, viewerUuid, viewerName, panelUrl, backAction,
+                new StaffChrome(platform, httpClient, viewerUuid, viewerName, panelUrl, null));
     }
 
     protected BaseStaffListMenu(ChatText title, Platform platform, ModlHttpClient httpClient,
-                                UUID viewerUuid, String viewerName, boolean isAdmin, PanelUrl panelUrl,
+                                UUID viewerUuid, String viewerName, PanelUrl panelUrl,
                                 @Nullable Consumer<CirrusPlayerWrapper> backAction, StaffTab activeTab) {
-        this(title, platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction,
-                new StaffChrome(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, activeTab));
+        this(title, platform, httpClient, viewerUuid, viewerName, panelUrl, backAction,
+                new StaffChrome(platform, httpClient, viewerUuid, viewerName, panelUrl, activeTab));
     }
 
     private BaseStaffListMenu(ChatText title, Platform platform, ModlHttpClient httpClient,
-                              UUID viewerUuid, String viewerName, boolean isAdmin, PanelUrl panelUrl,
+                              UUID viewerUuid, String viewerName, PanelUrl panelUrl,
                               @Nullable Consumer<CirrusPlayerWrapper> backAction, StaffChrome chrome) {
         super(title, platform, httpClient, viewerUuid, viewerName, backAction, chrome);
-        this.isAdmin = isAdmin;
         this.panelUrl = panelUrl;
     }
 

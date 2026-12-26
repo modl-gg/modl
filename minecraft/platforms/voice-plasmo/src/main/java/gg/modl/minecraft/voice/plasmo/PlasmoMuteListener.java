@@ -1,6 +1,5 @@
 package gg.modl.minecraft.voice.plasmo;
 
-import gg.modl.minecraft.core.voice.VoiceEvidenceTap;
 import gg.modl.minecraft.core.voice.VoiceHost;
 import gg.modl.voice.format.VoicePacketFlags;
 import su.plo.voice.api.event.EventPriority;
@@ -18,12 +17,10 @@ import java.util.function.LongSupplier;
 public final class PlasmoMuteListener {
     private final VoiceHost host;
     private final LongSupplier clock;
-    private final AudienceSink audience;
 
-    public PlasmoMuteListener(VoiceHost host, LongSupplier clock, AudienceSink audience) {
+    public PlasmoMuteListener(VoiceHost host, LongSupplier clock) {
         this.host = host;
         this.clock = clock;
-        this.audience = audience;
     }
 
     @EventSubscribe(priority = EventPriority.LOWEST)
@@ -34,10 +31,7 @@ public final class PlasmoMuteListener {
             host.mutedSpeakers().speakingWhileMuted(speaker);
             return;
         }
-        VoiceEvidenceTap evidence = host.evidence();
-        if (evidence == VoiceEvidenceTap.NONE) return;
-        evidence.onPacket(speaker, event.getPacket().getData(), packetFlags(event.getPacket().isStereo()));
-        if (evidence.wantsAudience(speaker)) audience.speaking(evidence, event.getPlayer(), event.getPacket().getDistance());
+        host.evidence().onPacket(speaker, event.getPacket().getData(), packetFlags(event.getPacket().isStereo()));
     }
 
     @EventSubscribe(priority = EventPriority.HIGHEST)
@@ -58,9 +52,7 @@ public final class PlasmoMuteListener {
 
     @EventSubscribe
     public void onDisconnected(UdpClientDisconnectedEvent event) {
-        UUID player = uuidOf(event.getConnection().getPlayer());
-        host.sessions().disconnected(player);
-        audience.forget(player);
+        host.sessions().disconnected(uuidOf(event.getConnection().getPlayer()));
     }
 
     static int packetFlags(boolean stereo) {
@@ -69,21 +61,5 @@ public final class PlasmoMuteListener {
 
     static UUID uuidOf(VoicePlayer player) {
         return player.getInstance().getUuid();
-    }
-
-    public interface AudienceSink {
-        AudienceSink NONE = new AudienceSink() {
-            @Override
-            public void speaking(VoiceEvidenceTap evidence, VoicePlayer speaker, short distance) {
-            }
-
-            @Override
-            public void forget(UUID speaker) {
-            }
-        };
-
-        void speaking(VoiceEvidenceTap evidence, VoicePlayer speaker, short distance);
-
-        void forget(UUID speaker);
     }
 }

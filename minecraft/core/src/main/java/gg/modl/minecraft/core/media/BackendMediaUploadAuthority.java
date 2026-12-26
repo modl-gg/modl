@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.media;
 
 import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.util.HttpBodies;
+import gg.modl.minecraft.core.util.TemporaryStatus;
 import gg.modl.minecraft.core.util.UrlEncoding;
 import org.jspecify.annotations.Nullable;
 
@@ -12,86 +13,111 @@ import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 import java.util.regex.Pattern;
 
 public final class BackendMediaUploadAuthority<R> implements MediaUploadAuthority<R> {
     private static final int CONNECT_TIMEOUT_MS = 10_000;
     private static final int READ_TIMEOUT_MS = 30_000;
     private static final int MAX_GRANT_BYTES = 64 * 1024;
-    private static final long CONFIRMED = -1L;
     private static final String RETRY_AFTER = "Retry-After";
     private static final Pattern DELAY_SECONDS = Pattern.compile("\\d{1,9}");
     private static final long MIN_RETRY_MS = 1_000L;
     private static final long DEFAULT_RETRY_MS = 5_000L;
     private static final long MAX_RETRY_MS = 30_000L;
+    private static final long GRANT_BUDGET_MS = 30_000L;
     private static final long CONFIRM_BUDGET_MS = 180_000L;
 
     private final BackendConnections connections;
     private final MediaUploadKind<R> kind;
+    private final BooleanSupplier abandoned;
+    private final LongSupplier nanoClock;
+    private final Pause pause;
 
-    public BackendMediaUploadAuthority(BackendConnections connections, MediaUploadKind<R> kind) {
+    public BackendMediaUploadAuthority(BackendConnections connections, MediaUploadKind<R> kind, BooleanSupplier abandoned) {
+        this(connections, kind, abandoned, System::nanoTime, Thread::sleep);
+    }
+
+    BackendMediaUploadAuthority(BackendConnections connections, MediaUploadKind<R> kind, BooleanSupplier abandoned,
+                                LongSupplier nanoClock, Pause pause) {
         this.connections = connections;
         this.kind = kind;
+        this.abandoned = abandoned;
+        this.nanoClock = nanoClock;
+        this.pause = pause;
     }
 
     @Override
     public MediaUploadGrant requestUpload(R request) throws IOException {
-        HttpURLConnection connection = open(kind.initPath());
-        try {
-            connection.setRequestProperty("Content-Type", kind.contentType());
-            connection.setRequestProperty("Accept", kind.contentType());
-            write(connection, kind.encode(request));
-            int statusCode = connection.getResponseCode();
-            connections.reportIfRefused(connection, statusCode);
-            if (statusCode != HttpURLConnection.HTTP_OK) {
-                throw new IOException("Init upload failed (HTTP " + statusCode + "): "
-                        + HttpBodies.readQuietly(connection, statusCode));
-            }
-            return kind.parseGrant(readGrant(connection));
-        } finally {
-            connection.disconnect();
-        }
+        byte[] body = kind.encode(request);
+        return kind.parseGrant(retrying("Init upload for a " + kind.label(), GRANT_BUDGET_MS, () -> grantOnce(body)));
     }
 
     @Override
     public void confirmUpload(MediaUploadGrant grant) throws IOException {
-        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(CONFIRM_BUDGET_MS);
-        IOException lastFailure = null;
+        retrying("Confirm upload for " + kind.label() + " " + grant.getMediaId(), CONFIRM_BUDGET_MS, () -> confirmOnce(grant));
+    }
+
+    private <T> T retrying(String action, long budgetMs, Attempt<T> attempt) throws IOException {
+        long startedAt = nanoClock.getAsLong();
         while (true) {
-            long retryAfterMs;
+            if (abandoned.getAsBoolean()) throw new InterruptedIOException(action + " was abandoned");
+            IOException failure;
+            long retryAfterMs = DEFAULT_RETRY_MS;
             try {
-                retryAfterMs = confirmOnce(grant);
-            } catch (ConfirmRefusedException refused) {
+                return attempt.run();
+            } catch (RefusedException refused) {
                 throw refused;
+            } catch (BusyException busy) {
+                failure = busy;
+                retryAfterMs = busy.retryAfterMs;
             } catch (IOException unreachable) {
-                if (Thread.currentThread().isInterrupted()) throw unreachable;
-                lastFailure = unreachable;
-                retryAfterMs = DEFAULT_RETRY_MS;
+                failure = unreachable;
             }
-            if (retryAfterMs < 0) return;
-            if (System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(retryAfterMs) > deadline) {
-                throw new IOException("Confirm upload for " + kind.label() + " " + grant.getMediaId()
-                        + " was still busy or unreachable after " + TimeUnit.MILLISECONDS.toSeconds(CONFIRM_BUDGET_MS)
-                        + " seconds", lastFailure);
+            if (Thread.currentThread().isInterrupted()) throw failure;
+            long elapsedMs = TimeUnit.NANOSECONDS.toMillis(nanoClock.getAsLong() - startedAt);
+            if (elapsedMs + retryAfterMs > budgetMs) {
+                throw new IOException(action + " was still busy or unreachable after " + TimeUnit.MILLISECONDS.toSeconds(budgetMs)
+                        + " seconds: " + failure.getMessage(), failure);
             }
-            pause(retryAfterMs);
+            pause(action, retryAfterMs);
         }
     }
 
-    private long confirmOnce(MediaUploadGrant grant) throws IOException {
-        HttpURLConnection connection = open(kind.confirmPath(UrlEncoding.encode(grant.getMediaId())));
+    private byte[] grantOnce(byte[] request) throws IOException {
+        HttpURLConnection connection = open(kind.initPath());
         try {
-            write(connection, new byte[0]);
-            int statusCode = connection.getResponseCode();
-            connections.reportIfRefused(connection, statusCode);
-            if (statusCode == HttpURLConnection.HTTP_OK) return CONFIRMED;
-            String body = HttpBodies.readQuietly(connection, statusCode);
-            if (statusCode == HttpURLConnection.HTTP_UNAVAILABLE) return retryAfterMs(connection.getHeaderField(RETRY_AFTER));
-            throw new ConfirmRefusedException("Confirm upload failed (HTTP " + statusCode + ") for " + kind.label() + " "
-                    + grant.getMediaId() + ": " + body);
+            connection.setRequestProperty("Content-Type", kind.contentType());
+            connection.setRequestProperty("Accept", kind.contentType());
+            write(connection, request);
+            requireOk(connection, "Init upload failed", "");
+            return readGrant(connection);
         } finally {
             connection.disconnect();
         }
+    }
+
+    private String confirmOnce(MediaUploadGrant grant) throws IOException {
+        HttpURLConnection connection = open(kind.confirmPath(UrlEncoding.encode(grant.getMediaId())));
+        try {
+            write(connection, new byte[0]);
+            requireOk(connection, "Confirm upload failed", " for " + kind.label() + " " + grant.getMediaId());
+            return grant.getMediaId();
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private void requireOk(HttpURLConnection connection, String failure, String subject) throws IOException {
+        int statusCode = connection.getResponseCode();
+        connections.reportIfRefused(connection, statusCode);
+        if (statusCode == HttpURLConnection.HTTP_OK) return;
+        String message = failure + " (HTTP " + statusCode + ")" + subject + ": " + HttpBodies.readQuietly(connection, statusCode);
+        if (TemporaryStatus.isTemporary(statusCode)) {
+            throw new BusyException(message, retryAfterMs(connection.getHeaderField(RETRY_AFTER)));
+        }
+        throw new RefusedException(message);
     }
 
     static long retryAfterMs(@Nullable String retryAfter) {
@@ -100,12 +126,12 @@ public final class BackendMediaUploadAuthority<R> implements MediaUploadAuthorit
         return Math.max(MIN_RETRY_MS, Math.min(advised, MAX_RETRY_MS));
     }
 
-    private void pause(long millis) throws IOException {
+    private void pause(String action, long millis) throws IOException {
         try {
-            Thread.sleep(millis);
+            pause.sleep(millis);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            throw new InterruptedIOException("Interrupted while waiting to confirm a " + kind.label() + " upload");
+            throw new InterruptedIOException(action + " was interrupted while it waited to try again");
         }
     }
 
@@ -115,7 +141,7 @@ public final class BackendMediaUploadAuthority<R> implements MediaUploadAuthorit
             byte[] buffer = new byte[4096];
             int read;
             while ((read = input.read(buffer)) != -1) {
-                if (body.size() + read > MAX_GRANT_BYTES) throw new IOException("The upload grant is too large");
+                if (body.size() + read > MAX_GRANT_BYTES) throw new RefusedException("The upload grant is too large");
                 body.write(buffer, 0, read);
             }
             return body.toByteArray();
@@ -137,9 +163,28 @@ public final class BackendMediaUploadAuthority<R> implements MediaUploadAuthorit
         }
     }
 
-    private static final class ConfirmRefusedException extends IOException {
-        ConfirmRefusedException(String message) {
+    @FunctionalInterface
+    interface Pause {
+        void sleep(long millis) throws InterruptedException;
+    }
+
+    @FunctionalInterface
+    private interface Attempt<T> {
+        T run() throws IOException;
+    }
+
+    private static final class RefusedException extends IOException {
+        private RefusedException(String message) {
             super(message);
+        }
+    }
+
+    private static final class BusyException extends IOException {
+        private final long retryAfterMs;
+
+        private BusyException(String message, long retryAfterMs) {
+            super(message);
+            this.retryAfterMs = retryAfterMs;
         }
     }
 }

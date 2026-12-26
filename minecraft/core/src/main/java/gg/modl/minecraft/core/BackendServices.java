@@ -31,10 +31,14 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 @Getter
 public final class BackendServices {
+    private static final String SESSION_RECORDER_THREAD = "modl-session-recorder";
+
     private final @Nullable String serverInstanceId;
     private final SyncService syncService;
     private final LoginCheck loginCheck;
@@ -102,6 +106,7 @@ public final class BackendServices {
                 .staffAudiences(core.getStaffAudiences())
                 .chatInputManager(core.getPluginServices().getChatInputManager())
                 .reachability(linkWatch)
+                .targetCommand(core.targetCommand())
                 .build());
         teardown.push("stop the sync service", syncService::stop);
 
@@ -136,6 +141,7 @@ public final class BackendServices {
                         .voiceMutes(core.getVoiceMuteRoster())
                         .voiceEvidence(featureSettings::voiceEvidenceEnabled)
                         .voiceWindowMillis(featureSettings::voiceWindowMillis)
+                        .replaysEnabled(featureSettings::replaysEnabled)
                         .logger(logger)
                         .build()
                 : null;
@@ -149,7 +155,8 @@ public final class BackendServices {
         LiveRulesFetcher liveRules = new LiveRulesFetcher(httpManager.getLiveModerationClient(), core.getLiveChatRules(), logger);
         teardown.push("stop applying the live chat rules", featureSettings.onLiveSettings(liveRules::apply));
         teardown.push("forget the live chat rules", liveRules::stop);
-        ChatScreeningNotice screeningNotice = new ChatScreeningNotice(platform, core.getLocaleManager());
+        ChatScreeningNotice screeningNotice = new ChatScreeningNotice(platform, core.getLocaleManager(),
+                core.getPanelUrl());
         teardown.push("stop showing the chat screening notice", featureSettings.onLiveSettings(screeningNotice::apply));
 
         LoginMessages loginMessages = new LoginMessages(core.getLocaleManager());
@@ -172,6 +179,8 @@ public final class BackendServices {
                 .syncService(syncService)
                 .messages(loginMessages)
                 .punishmentMessages(core.getPunishmentMessageService())
+                .liveRules(core.getLiveChatRules())
+                .retries(newSessionRecorderThread())
                 .logger(logger)
                 .build();
         teardown.push("stop recording player sessions", sessionRecorder::shutdown);
@@ -195,7 +204,15 @@ public final class BackendServices {
                 .liveRules(core.getLiveChatRules())
                 .build();
         this.serverSwitchService = new ServerSwitchService(httpClientHolder, core.getCache(), core.getLocaleManager(),
-                platform);
+                platform, core.getPluginServices());
+    }
+
+    private static ScheduledExecutorService newSessionRecorderThread() {
+        return Executors.newSingleThreadScheduledExecutor(task -> {
+            Thread thread = new Thread(task, SESSION_RECORDER_THREAD);
+            thread.setDaemon(true);
+            return thread;
+        });
     }
 
     public synchronized void onShutdown(String description, Runnable undo) {

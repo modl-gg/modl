@@ -22,6 +22,13 @@ final class Visibility {
         return hiddenByViewer.getOrDefault(viewer, Collections.<UUID>emptySet()).contains(entity);
     }
 
+    boolean isHiddenFromAnyone(UUID entity) {
+        for (Set<UUID> hidden : hiddenByViewer.values()) {
+            if (hidden.contains(entity)) return true;
+        }
+        return false;
+    }
+
     void forgetViewer(UUID viewer) {
         hiddenByViewer.remove(viewer);
     }

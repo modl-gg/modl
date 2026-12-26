@@ -108,6 +108,17 @@ class FeaturesLocaleManagerTest {
         assertTrue(manager.text("missing.message", Collections.emptyMap()).legacyText().contains("server_features.missing.message"));
     }
 
+    @Test
+    void aMissingMessageIsReportedOnce() {
+        List<String> warnings = new ArrayList<>();
+        FeaturesLocaleManager manager = FeaturesLocaleManager.forDataFolder(dataFolder, recording(warnings));
+
+        manager.text("missing.message");
+        manager.text("missing.message");
+
+        assertEquals(Collections.singletonList("Missing locale key 'server_features.missing.message' in locale 'en_US'"), warnings);
+    }
+
     private static PluginLogger recording(List<String> warnings) {
         return new PluginLogger() {
             @Override

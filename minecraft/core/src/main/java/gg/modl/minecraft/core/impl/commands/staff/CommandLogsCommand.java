@@ -39,7 +39,7 @@ public class CommandLogsCommand extends AbstractLogCommand<CommandLogEntry> {
 
     @Override
     protected CompletableFuture<List<CommandLogEntry>> fetchEntries(String uuid) {
-        return logService.getCommandLogs(httpClientHolder, uuid, 200);
+        return logService.getCommandLogs(httpClientHolder, uuid, MAX_ENTRIES);
     }
 
     @Override protected long getTimestamp(CommandLogEntry entry) { return entry.getTimestamp(); }

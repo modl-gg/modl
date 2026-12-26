@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -54,6 +55,30 @@ class GuiConfigReloadTest {
         assertEquals(expected, guiConfigs.getPunishGuiConfig().getSlot(1).getDescription());
         assertEquals(expected, guiConfigs.getReportGuiConfig().getSlot(1).getDescription());
         assertEquals(expected, guiConfigs.getReportGuiConfig().getInfoConfig().getDescription());
+    }
+
+    @Test
+    void aSlotThatCannotBeUsedIsNamedAndLeavesTheOthers() throws IOException {
+        RecordingPluginLogger logger = new RecordingPluginLogger();
+        TempConfigs.write(dataFolder.resolve("punish_gui.yml"),
+                "1: {enabled: true, ordinal: six}",
+                "2: {enabled: true, ordinal: \"7\"}",
+                "15: {enabled: true, ordinal: 8}");
+        TempConfigs.write(dataFolder.resolve("report_gui.yml"),
+                "info: text",
+                "1: {enabled: true}",
+                "15: {enabled: true}");
+
+        ConfigManager guiConfigs = new ConfigManager(dataFolder, logger);
+
+        assertEquals(Collections.singleton(2), guiConfigs.getPunishGuiConfig().getSlots().keySet());
+        assertEquals(Integer.valueOf(7), guiConfigs.getPunishGuiConfig().getSlot(2).getOrdinal());
+        assertEquals(Collections.singleton(1), guiConfigs.getReportGuiConfig().getSlots().keySet());
+        assertEquals(Arrays.asList(
+                "punish GUI slot 1: ordinal 'six' is not a number",
+                "Skipping punish GUI slot 15: the menu has the slots 1 to 14",
+                "Skipping report GUI slot 15: the menu has the slots 1 to 14",
+                "Skipping report GUI 'info': expected a mapping but got String"), logger.warnings());
     }
 
     @Test

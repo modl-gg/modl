@@ -2,20 +2,21 @@ package gg.modl.minecraft.core.locale;
 
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.core.config.PackagedConfig;
+import gg.modl.minecraft.core.config.UnreadableConfigFile;
+import gg.modl.minecraft.core.config.YamlFiles;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.MarkupTemplate;
 import gg.modl.minecraft.core.util.DateFormatter;
 import gg.modl.minecraft.core.util.StringUtil;
 import gg.modl.minecraft.core.util.YamlMergeUtil;
-import lombok.Setter;
 import org.jspecify.annotations.Nullable;
 import org.yaml.snakeyaml.Yaml;
 
 import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -35,6 +39,7 @@ public class LocaleManager {
     private static final Pattern JAVA_PREFIX_PATTERN = Pattern.compile("^java\\.[a-zA-Z0-9_.]+: .+");
     private static final Pattern LOCALE_PATH_PATTERN = Pattern.compile("^[a-z_]+(\\.[a-z_]+)+$");
     private static final Pattern NULL_WORD_PATTERN = Pattern.compile("\\bnull\\b");
+    private static final Pattern COMMAND_NAME_PATTERN = Pattern.compile("\\{command_([a-z_]+)}");
     private static final String DEFAULT_LOCALE = "en_US";
 
     private static final String CONFIG_PREFIX = "config.";
@@ -49,15 +54,26 @@ public class LocaleManager {
     private final Set<String> reportedMissingKeys = ConcurrentHashMap.newKeySet();
     private final Map<String, MarkupTemplate> templates = new ConcurrentHashMap<>();
     private final @Nullable Path overrideFile;
-    @Setter private @Nullable Consumer<String> missingKeyReporter;
+    private final Consumer<String> warnings;
+    private volatile UnaryOperator<String> commandNames = UnaryOperator.identity();
     private volatile DateFormatter dateFormatter = DateFormatter.defaults();
 
-    public LocaleManager(String locale, @Nullable Path overrideFile) {
+    public LocaleManager(String locale, @Nullable Path overrideFile, Consumer<String> warnings) {
+        this(locale, overrideFile, warnings, LocaleManager::composeMessages);
+    }
+
+    private LocaleManager(String locale, @Nullable Path overrideFile, Consumer<String> warnings,
+                          Function<LocaleManager, Map<String, Object>> firstMessages) {
         this.currentLocale = locale;
         this.overrideFile = overrideFile;
+        this.warnings = warnings;
         this.configValues = new HashMap<>();
         this.resolver = new YamlMessageResolver();
-        publishMessages(composeMessages());
+        publishMessages(firstMessages.apply(this));
+    }
+
+    public LocaleManager(String locale, @Nullable Path overrideFile) {
+        this(locale, overrideFile, warning -> {});
     }
 
     public LocaleManager(String locale) {
@@ -66,6 +82,10 @@ public class LocaleManager {
 
     public LocaleManager() {
         this(DEFAULT_LOCALE);
+    }
+
+    static LocaleManager bundledUntilReload(String locale, Path overrideFile, Consumer<String> warnings) {
+        return new LocaleManager(locale, overrideFile, warnings, LocaleManager::readBundledMessages);
     }
 
     public static boolean isBundled(String locale) {
@@ -81,6 +101,11 @@ public class LocaleManager {
         templates.clear();
     }
 
+    public void setCommandNames(UnaryOperator<String> nameOf) {
+        this.commandNames = nameOf;
+        templates.clear();
+    }
+
     private void publishMessages(Map<String, Object> composedMessages) {
         this.messages = composedMessages;
         templates.clear();
@@ -89,8 +114,10 @@ public class LocaleManager {
 
     private Map<String, Object> composeMessages() {
         Map<String, Object> composed = readBundledMessages();
-        Map<String, Object> overrides = readExternalMessages();
-        return overrides != null ? YamlMergeUtil.deepMerge(composed, overrides) : composed;
+        Path localeFile = overrideFile;
+        if (localeFile == null) return composed;
+        return YamlMergeUtil.deepMerge(composed, readOverrides(localeFile), key -> warnings.accept(key + " in " + localeFile
+                + " has the wrong form (a section where a text belongs, or the reverse); using the bundled text."));
     }
 
     private Map<String, Object> readBundledMessages() {
@@ -106,14 +133,12 @@ public class LocaleManager {
         }
     }
 
-    private @Nullable Map<String, Object> readExternalMessages() {
-        Path localeFile = overrideFile;
-        if (localeFile == null || !Files.exists(localeFile)) return null;
-        try (InputStream is = Files.newInputStream(localeFile)) {
-            return new Yaml().load(is);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to load locale from file: " + localeFile, e);
-        }
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> readOverrides(Path localeFile) {
+        Object overrides = YamlFiles.read(localeFile);
+        if (overrides == null) return mapOf();
+        if (overrides instanceof Map) return (Map<String, Object>) overrides;
+        throw UnreadableConfigFile.invalidValue(String.valueOf(localeFile.getFileName()), "the texts must be a section");
     }
 
     public ChatText text(String path) {
@@ -121,14 +146,14 @@ public class LocaleManager {
     }
 
     public ChatText text(String path, Map<String, ?> values) {
-        Object value = resolveValue(path);
-        if (value instanceof String) return render((String) value, values);
+        String template = textOf(resolveValue(path));
+        if (template != null) return render(template, values);
         return ChatText.fromMarkup(reportMissing(MISSING_MESSAGE_PREFIX, path));
     }
 
     public ChatText verbatim(String path) {
-        Object value = resolveValue(path);
-        if (value instanceof String) return ChatText.literal(StringUtil.unescapeNewlines((String) value));
+        String literal = textOf(resolveValue(path));
+        if (literal != null) return ChatText.literal(StringUtil.unescapeNewlines(literal));
         return ChatText.fromMarkup(reportMissing(MISSING_MESSAGE_PREFIX, path));
     }
 
@@ -137,23 +162,32 @@ public class LocaleManager {
     }
 
     private ChatText render(String template, Map<String, ?> values) {
-        return templates.computeIfAbsent(template, raw -> MarkupTemplate.parse(StringUtil.unescapeNewlines(raw))).render(values);
+        return templates.computeIfAbsent(template,
+                raw -> MarkupTemplate.parse(withCommandNames(StringUtil.unescapeNewlines(raw)))).render(values);
+    }
+
+    private String withCommandNames(String template) {
+        Matcher placeholder = COMMAND_NAME_PATTERN.matcher(template);
+        StringBuffer named = new StringBuffer();
+        while (placeholder.find()) {
+            placeholder.appendReplacement(named, Matcher.quoteReplacement(commandNames.apply(placeholder.group(1))));
+        }
+        return placeholder.appendTail(named).toString();
     }
 
     private String reportMissing(String markerPrefix, String path) {
-        Consumer<String> reporter = missingKeyReporter;
-        if (reportedMissingKeys.add(path) && reporter != null) {
-            reporter.accept("Missing locale key '" + path + "' in locale '" + currentLocale + "'");
+        if (reportedMissingKeys.add(path)) {
+            warnings.accept("Missing locale key '" + path + "' in locale '" + currentLocale + "'");
         }
         return markerPrefix + path;
     }
 
     public boolean hasMessage(String path) {
-        return resolveValue(path) instanceof String;
+        return textOf(resolveValue(path)) != null;
     }
 
     public boolean hasMessageList(String path) {
-        return resolver.lookup(messages, path) instanceof List;
+        return linesOf(resolver.lookup(messages, path)) != null;
     }
 
     private @Nullable Object resolveValue(String path) {
@@ -171,9 +205,9 @@ public class LocaleManager {
     }
 
     public List<ChatText> textLines(String path, Map<String, ?> values) {
-        Object value = resolver.lookup(messages, path);
-        if (value instanceof List<?>) {
-            return lineTexts((List<?>) value).stream()
+        List<String> lines = linesOf(resolver.lookup(messages, path));
+        if (lines != null) {
+            return lines.stream()
                     .map(line -> render(line, values))
                     .collect(Collectors.toList());
         }
@@ -181,10 +215,19 @@ public class LocaleManager {
     }
 
     private @Nullable ChatText joinedLines(String path, Map<String, ?> variables) {
-        Object value = resolver.lookup(messages, path);
-        if (value instanceof List<?>) return render(String.join("\n", lineTexts((List<?>) value)), variables);
-        if (value instanceof String) return text(path, variables);
-        return null;
+        String template = textOf(resolver.lookup(messages, path));
+        return template != null ? render(template, variables) : null;
+    }
+
+    private static @Nullable String textOf(@Nullable Object value) {
+        if (value instanceof List<?>) return String.join("\n", lineTexts((List<?>) value));
+        return value == null || value instanceof Map ? null : String.valueOf(value);
+    }
+
+    private static @Nullable List<String> linesOf(@Nullable Object value) {
+        if (value instanceof List<?>) return lineTexts((List<?>) value);
+        String text = textOf(value);
+        return text == null ? null : Arrays.asList(StringUtil.unescapeNewlines(text).split("\n", -1));
     }
 
     private static List<String> lineTexts(List<?> items) {

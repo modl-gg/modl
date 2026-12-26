@@ -33,7 +33,7 @@ final class ConfiguredSection {
     }
 
     int integer(String path) {
-        return YamlValues.toInt(YamlValues.nested(configured, path), packagedValue(path, Number.class).intValue());
+        return YamlValues.coerceInt(YamlValues.nested(configured, path), packagedValue(path, Number.class).intValue());
     }
 
     private <T> T packagedValue(String path, Class<T> type) {

@@ -16,10 +16,6 @@ public final class ViolationRecord {
     private final String verbose;
     private final long timestamp;
 
-    public ViolationRecord(DetectionSource source, String checkName, String verbose) {
-        this(source, checkName, verbose, System.currentTimeMillis());
-    }
-
     ViolationRecord(DetectionSource source, String checkName, String verbose, long timestamp) {
         this.source = source;
         this.checkName = checkName;

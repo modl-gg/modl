@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.menus.staff;
 
+import gg.modl.minecraft.core.impl.menus.util.LinkedTicketItems;
+import gg.modl.minecraft.api.http.TicketApi;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
@@ -57,30 +59,32 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
     }
 
     private final List<Ticket> tickets = new ArrayList<>();
-    private String currentStatusFilter = "open";
+    private final String currentStatusFilter;
     @Getter private CompletableFuture<Void> dataFuture;
 
     public TicketsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                       boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().text("menus.titles.support_tickets"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.TICKETS);
+                       PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        this(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction, ReportRenderUtil.OPEN_STATUS);
+    }
 
+    private TicketsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
+                        PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction, String statusFilter) {
+        super(PluginServices.locale().text("menus.titles.support_tickets"), platform, httpClient, viewerUuid, viewerName, panelUrl, backAction, StaffTab.TICKETS);
+        this.currentStatusFilter = statusFilter;
         this.dataFuture = fetchTickets();
     }
 
     private CompletableFuture<Void> fetchTickets() {
-        return httpClient.getTickets(null, null).thenAccept(response -> {
-            if (response.isSuccess() && response.getTickets() != null) {
-                tickets.clear();
-                for (TicketsResponse.Ticket ticket : response.getTickets()) {
-                    tickets.add(new Ticket(
-                            ticket.getId(),
-                            ticket.getPlayerName(),
-                            ticket.getSubject(),
-                            ticket.getCreatedAt(),
-                            ticket.getStatus(),
-                            ticket.isHasStaffResponse()
-                    ));
-                }
+        return httpClient.getTickets(currentStatusFilter, null, TicketApi.MAX_TICKETS).thenAccept(response -> {
+            for (TicketsResponse.Ticket ticket : LinkedTicketItems.loadedTickets(response)) {
+                tickets.add(new Ticket(
+                        ticket.getId(),
+                        ticket.getPlayerName(),
+                        ticket.getSubject(),
+                        ticket.getCreatedAt(),
+                        ticket.getStatus(),
+                        ticket.isHasStaffResponse()
+                ));
             }
         });
     }
@@ -88,11 +92,6 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
     @Override
     public @Nullable DisplayedMenu display(CirrusPlayerWrapper player) {
         return new StaffViewer(platform, viewerUuid).authorize(StaffRequirements.VIEW_TICKETS) ? super.display(player) : null;
-    }
-
-    public TicketsMenu withStatusFilter(String statusFilter) {
-        this.currentStatusFilter = statusFilter;
-        return this;
     }
 
     @Override
@@ -160,9 +159,8 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
     }
 
     private void handleFilter(Click click) {
-        String newStatus = "open".equalsIgnoreCase(currentStatusFilter) ? "closed" : "open";
-        TicketsMenu menu = new TicketsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction)
-                .withStatusFilter(newStatus);
+        TicketsMenu menu = new TicketsMenu(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction,
+                ReportRenderUtil.oppositeStatus(currentStatusFilter));
         MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), click.player(), menu::display);
     }
 }

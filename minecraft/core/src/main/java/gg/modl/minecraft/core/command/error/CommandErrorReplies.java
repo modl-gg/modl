@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.command.error;
 
+import gg.modl.minecraft.api.TextCut;
 import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import lombok.RequiredArgsConstructor;
@@ -12,20 +13,11 @@ import java.util.Map;
 public final class CommandErrorReplies {
     static final int MAX_VALUE_LENGTH = 256;
 
-    private static final String ELLIPSIS = "...";
-
     private final LocaleManager localeManager;
 
     public void send(CommandActor actor, CommandError error) {
         Map<String, Object> shown = new HashMap<>();
-        error.getValues().forEach((name, value) -> shown.put(name, value instanceof String ? abbreviate((String) value) : value));
+        error.getValues().forEach((name, value) -> shown.put(name, value instanceof String ? TextCut.cutWithEllipsis((String) value, MAX_VALUE_LENGTH) : value));
         ChatTextActor.reply(actor, localeManager.text(error.getLocaleKey(), shown));
-    }
-
-    private static String abbreviate(String value) {
-        if (value.length() <= MAX_VALUE_LENGTH) return value;
-        int end = MAX_VALUE_LENGTH - ELLIPSIS.length();
-        if (Character.isHighSurrogate(value.charAt(end - 1))) end--;
-        return value.substring(0, end) + ELLIPSIS;
     }
 }

@@ -9,7 +9,7 @@ import gg.modl.minecraft.api.http.request.ClaimTicketRequest;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
-import gg.modl.minecraft.core.cache.CachedProfile;
+import gg.modl.minecraft.core.cache.PlayerCooldowns;
 import gg.modl.minecraft.core.command.OwnAccountOnly;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.service.TicketService;
@@ -66,11 +66,10 @@ public class ClaimTicketCommand {
     }
 
     private boolean onCooldown(CommandActor actor) {
-        CachedProfile profile = cache.getPlayerProfile(actor.uniqueId());
-        if (profile == null) return false;
-        if (profile.getCooldowns().tryAcquire(COOLDOWN_KEY, COOLDOWN_MS) != null) return false;
+        PlayerCooldowns cooldowns = cache.getCooldowns();
+        if (cooldowns.tryAcquire(actor.uniqueId(), COOLDOWN_KEY, COOLDOWN_MS) != null) return false;
 
-        long remaining = profile.getCooldowns().getRemainingMs(COOLDOWN_KEY, COOLDOWN_MS);
+        long remaining = cooldowns.remainingMs(actor.uniqueId(), COOLDOWN_KEY, COOLDOWN_MS);
         long seconds = Math.max(1, (remaining + 999) / 1000);
         ChatTextActor.reply(actor, localeManager.text("messages.ticket_claim_cooldown",
                 mapOf("seconds", String.valueOf(seconds))));

@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,8 +16,7 @@ import java.util.function.Consumer;
 
 @Data
 public class ReportGuiConfig {
-    private static final String SECTION = "report_gui", INFO = "info";
-    private static final int MAX_SLOTS = 14;
+    private static final String SECTION = "report_gui", INFO = "info", MENU = "report";
 
     private final Map<Integer, ReportSlotConfig> slots = new HashMap<>();
     private InfoConfig infoConfig = new InfoConfig();
@@ -54,43 +54,15 @@ public class ReportGuiConfig {
         });
     }
 
-    @SuppressWarnings("unchecked")
     private static ReportGuiConfig parse(Map<?, ?> section, Consumer<String> problems) {
         ReportGuiConfig config = new ReportGuiConfig();
-        for (Map.Entry<?, ?> entry : section.entrySet()) {
-            Object key = entry.getKey();
-            try {
-                if (INFO.equals(key)) {
-                    if (!(entry.getValue() instanceof Map)) {
-                        problems.accept("Skipping report GUI 'info': expected a mapping but got " + typeOf(entry.getValue()));
-                        continue;
-                    }
-                    config.infoConfig = parseInfoConfig((Map<String, Object>) entry.getValue());
-                    continue;
-                }
-
-                int slotNumber;
-                if (key instanceof Integer) slotNumber = (Integer) key;
-                else if (key instanceof String) slotNumber = Integer.parseInt((String) key);
-                else continue;
-
-                if (slotNumber < 1 || slotNumber > MAX_SLOTS) continue;
-
-                if (!(entry.getValue() instanceof Map)) {
-                    problems.accept("Skipping report GUI slot " + slotNumber + ": expected a mapping but got " + typeOf(entry.getValue()));
-                    continue;
-                }
-
-                config.slots.put(slotNumber, parseSlotConfig(slotNumber, (Map<String, Object>) entry.getValue()));
-            } catch (RuntimeException e) {
-                problems.accept("Skipping invalid report GUI entry '" + key + "': " + e.getMessage());
-            }
+        config.slots.putAll(GuiSlots.<ReportSlotConfig>parse(section, Collections.singleton(INFO), MENU,
+                ReportGuiConfig::parseSlotConfig, problems));
+        if (section.containsKey(INFO)) {
+            Map<String, Object> info = GuiSlots.settingsOf(section.get(INFO), MENU + " GUI '" + INFO + "'", problems);
+            if (info != null) config.infoConfig = parseInfoConfig(info);
         }
         return config;
-    }
-
-    private static String typeOf(@Nullable Object value) {
-        return value == null ? "null" : value.getClass().getSimpleName();
     }
 
     private static ReportSlotConfig parseSlotConfig(int slotNumber, Map<String, Object> data) {

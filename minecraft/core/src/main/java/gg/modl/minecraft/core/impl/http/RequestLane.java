@@ -22,7 +22,7 @@ final class RequestLane {
         this.budget = budget;
         this.nanoClock = nanoClock;
         this.breaker = CircuitBreaker.standard(nanoClock);
-        this.executor = BoundedLookupExecutor.newDaemonPool(threadNamePrefix, threads, threads, queueCapacity, true);
+        this.executor = BoundedLookupExecutor.newDaemonPool(threadNamePrefix, threads, queueCapacity);
     }
 
     static RequestLane unbounded(String threadNamePrefix, int threads, int queueCapacity, BusyRetry busyRetry) {
@@ -50,7 +50,11 @@ final class RequestLane {
         return busyRetry;
     }
 
-    void shutdown(long timeoutSeconds) {
-        BoundedLookupExecutor.shutdown(executor, timeoutSeconds);
+    void stopAccepting() {
+        BoundedLookupExecutor.stopAccepting(executor);
+    }
+
+    void awaitStopped(long deadlineNanos) {
+        BoundedLookupExecutor.awaitStopped(executor, deadlineNanos);
     }
 }

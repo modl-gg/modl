@@ -5,7 +5,7 @@ import org.jspecify.annotations.Nullable;
 
 @Value
 public class PardonPunishmentRequest {
-    transient String punishmentId;
+    String punishmentId;
     @Nullable String issuerName;
     ActionIssuer issuer;
     @Nullable String reason, expectedType;

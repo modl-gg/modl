@@ -7,4 +7,5 @@ import org.jspecify.annotations.Nullable;
 public class TicketNotice {
     String ticketId;
     @Nullable String ticketUrl;
+    @Nullable String replyAuthor;
 }

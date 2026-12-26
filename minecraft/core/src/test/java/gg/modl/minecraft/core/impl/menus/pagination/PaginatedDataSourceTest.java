@@ -103,10 +103,11 @@ class PaginatedDataSourceTest {
         nextPendingFetch().completeExceptionally(new IllegalStateException("network down"));
 
         assertTrue(loaded.isCompletedExceptionally());
-        assertFalse(dataSource.isFetching());
         assertEquals(Arrays.asList(1, 2), dataSource.getAllLoadedItems());
         assertEquals(6, dataSource.getTotalCount());
         assertEquals(3, dataSource.getTotalMenuPages());
+        requestNextPage();
+        assertEquals(2, requestedPages.size());
     }
 
     @Test

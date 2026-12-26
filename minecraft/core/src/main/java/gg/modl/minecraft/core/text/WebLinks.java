@@ -46,9 +46,25 @@ final class WebLinks {
     }
 
     private static int withoutTrailingPunctuation(String text, int start, int end) {
+        int unopenedBrackets = unopenedBrackets(text, start, end);
         int trimmed = end;
-        while (trimmed > start && TRAILING_PUNCTUATION.indexOf(text.charAt(trimmed - 1)) >= 0) trimmed--;
+        while (trimmed > start) {
+            char last = text.charAt(trimmed - 1);
+            if (last == ']' && unopenedBrackets > 0) unopenedBrackets--;
+            else if (TRAILING_PUNCTUATION.indexOf(last) < 0) break;
+            trimmed--;
+        }
         return trimmed;
+    }
+
+    private static int unopenedBrackets(String text, int start, int end) {
+        int unopened = 0;
+        for (int index = start; index < end; index++) {
+            char character = text.charAt(index);
+            if (character == ']') unopened++;
+            else if (character == '[') unopened--;
+        }
+        return unopened;
     }
 
     private static boolean isWebAddress(String address) {

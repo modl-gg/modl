@@ -62,10 +62,6 @@ public final class FoliaScheduler {
         }
     }
 
-    public void runForEntity(Entity entity, Runnable task) {
-        runForEntity(entity, task, null);
-    }
-
     public boolean runForEntity(Entity entity, Runnable task, @Nullable Runnable retired) {
         FoliaApi folia = api();
         try {

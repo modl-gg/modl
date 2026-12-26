@@ -6,7 +6,6 @@ import java.util.concurrent.ConcurrentMap;
 
 public final class AudienceSampleClock {
     public static final long INTERVAL_MILLIS = 1_000L;
-    public static final int MAX_LISTENERS = 64;
 
     private final ConcurrentMap<UUID, Sample> last = new ConcurrentHashMap<>();
 

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.config.yaml;
 
+import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -12,6 +13,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFileAttributeView;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -322,9 +324,51 @@ class ConfigUpdaterTest {
         String original = "base: &b\n  name: \"x\"\nserver: *b\n";
         write("config.yml", original);
 
+        RecordingPluginLogger logger = new RecordingPluginLogger();
+
+        ConfigUpdate update = ConfigUpdater.update(CoreManagedConfigs.CONFIG, dataFolder, logger);
+
+        assertFalse(update.isChanged());
+        assertEquals(original, read("config.yml"));
+        assertEquals(1, logger.warnings().size(), logger.warnings().toString());
+        assertTrue(logger.warnings().get(0).startsWith("[config] Could not safely add "), logger.warnings().get(0));
+        assertFalse(Files.exists(dataFolder.resolve("config.yml.bak")));
+    }
+
+    @Test
+    void entriesTheOwnerRemovedFromAnOwnListStayRemoved() throws IOException {
+        write("config.yml", "live_moderation:\n  private_message_commands:\n    msg: 2\n"
+                + "punishment_type_items_by_ordinal:\n  0: \"minecraft:stone\"\n");
+
+        ConfigUpdate update = ConfigUpdater.update(CoreManagedConfigs.CONFIG, dataFolder, LOGGER);
+
+        assertTrue(update.getAddedPaths().contains("debug"));
+        assertEquals(Collections.singletonMap("msg", 2), valueAt("config.yml", "live_moderation", "private_message_commands"));
+        Map<?, ?> loaded = new Yaml().load(read("config.yml"));
+        assertEquals(Collections.singletonMap(0, "minecraft:stone"), loaded.get("punishment_type_items_by_ordinal"));
+    }
+
+    @Test
+    void anOwnListTheOwnerEmptiedStaysEmpty() throws IOException {
+        for (String empty : Arrays.asList("", " {}")) {
+            write("config.yml", "live_moderation:\n  private_message_commands:" + empty + "\n");
+
+            ConfigUpdate update = ConfigUpdater.update(CoreManagedConfigs.CONFIG, dataFolder, LOGGER);
+
+            assertTrue(update.getAddedPaths().contains("debug"), "nothing was added beside '" + empty + "'");
+            assertEquals(empty.isEmpty() ? null : Collections.emptyMap(),
+                    valueAt("config.yml", "live_moderation", "private_message_commands"));
+        }
+    }
+
+    @Test
+    void anOwnListThatIsMissingIsWrittenAgain() throws IOException {
+        write("config.yml", "locale: \"en_US\"\n");
+
         ConfigUpdater.update(CoreManagedConfigs.CONFIG, dataFolder, LOGGER);
 
-        assertParses("config.yml");
+        assertEquals(((Map<?, ?>) packagedDefaults(CoreManagedConfigs.CONFIG).get("live_moderation")).get("private_message_commands"),
+                valueAt("config.yml", "live_moderation", "private_message_commands"));
     }
 
     @Test
@@ -366,6 +410,7 @@ class ConfigUpdaterTest {
         for (ManagedConfig config : shippedConfigs()) {
             Map<Object, Object> packaged = packagedDefaults(config);
             for (String path : leafParentPaths(packaged, "")) {
+                if (liesInADynamicSection(config, path)) continue;
                 Path folder = Files.createTempDirectory("modl-config");
                 Map<Object, Object> trimmed = deepCopy(packaged);
                 removePath(trimmed, path);
@@ -382,6 +427,13 @@ class ConfigUpdaterTest {
                         config.getFileName() + " did not recover after removing " + path);
             }
         }
+    }
+
+    private static boolean liesInADynamicSection(ManagedConfig config, String path) {
+        for (int dot = path.indexOf('.'); dot >= 0; dot = path.indexOf('.', dot + 1)) {
+            if (config.getSchema().isDynamic(path.substring(0, dot))) return true;
+        }
+        return false;
     }
 
     private static Yaml blockYaml() {
@@ -454,10 +506,6 @@ class ConfigUpdaterTest {
         }
         Object child = target.get(key);
         if (child instanceof Map) removePath((Map<Object, Object>) child, path.substring(dot + 1));
-    }
-
-    private void assertParses(String name) throws IOException {
-        new Yaml().load(read(name));
     }
 
     private static ManagedConfig dynamicFixture() {

@@ -137,30 +137,6 @@ public final class MenuItems {
         return locale().formatSpan(durationMs);
     }
 
-    public static List<String> wrapText(String text, int wordsPerLine) {
-        if (text == null || text.isEmpty())
-            return new ArrayList<>();
-
-        String[] words = text.split("\\s+");
-        List<String> lines = new ArrayList<>();
-        StringBuilder currentLine = new StringBuilder();
-        int wordCount = 0;
-
-        for (String word : words) {
-            if (wordCount >= wordsPerLine) {
-                lines.add(currentLine.toString().trim());
-                currentLine = new StringBuilder();
-                wordCount = 0;
-            }
-            currentLine.append(word).append(" ");
-            wordCount++;
-        }
-
-        if (currentLine.length() > 0) lines.add(currentLine.toString().trim());
-
-        return lines;
-    }
-
     public static List<CirrusChatElement> lore(ChatText... lines) {
         return lore(Arrays.asList(lines));
     }

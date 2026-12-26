@@ -49,8 +49,8 @@ class ModlHttpClientV3ImplTest {
     }
 
     @Test
-    void saturatedExecutorYieldsFailedFutureInsteadOfThrowing() {
-        ((ThreadPoolExecutor) client.backgroundLane.executor()).shutdown();
+    void aRequestAfterShutdownFailsItsFutureInsteadOfThrowing() {
+        client.shutdown();
 
         CompletableFuture<PunishmentTypesResponse> future = client.getPunishmentTypes();
 

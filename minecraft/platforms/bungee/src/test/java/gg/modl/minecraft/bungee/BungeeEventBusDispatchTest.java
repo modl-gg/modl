@@ -22,8 +22,12 @@ import net.md_5.bungee.api.connection.ProxiedPlayer;
 import net.md_5.bungee.api.event.ChatEvent;
 import net.md_5.bungee.api.event.LoginEvent;
 import net.md_5.bungee.api.event.PlayerDisconnectEvent;
+import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.api.plugin.Plugin;
+import net.md_5.bungee.api.plugin.PluginManager;
 import net.md_5.bungee.event.EventBus;
+import net.md_5.bungee.event.EventHandler;
+import net.md_5.bungee.event.EventPriority;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -40,6 +44,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -139,6 +144,106 @@ class BungeeEventBusDispatchTest {
         verify(player).sendMessage(reply.capture());
         assertEquals("That did not work; try again in a moment.", reply.getValue().toPlainText());
         verify(proxy, never()).getPluginManager();
+    }
+
+    @Test
+    void anAcceptedCommandIsDispatchedAndLoggedOnce() {
+        CommandRun run = new CommandRun();
+        ChatEvent command = new ChatEvent(player, mock(Connection.class), "/ban Griefer");
+
+        eventBus.post(command);
+
+        assertTrue(command.isCancelled());
+        verify(run.commands).dispatchCommand(player, "ban Griefer");
+        verify(run.log).addCommand(PLAYER.toString(), "Steve", "/ban Griefer", "unknown");
+    }
+
+    @Test
+    void aCommandAnotherPluginCancelsIsNotDispatched() {
+        CommandRun run = new CommandRun();
+        CancelsAtNormal loginPlugin = new CancelsAtNormal();
+        eventBus.register(loginPlugin);
+        eventBus.post(new ChatEvent(player, mock(Connection.class), "/ban Griefer"));
+        eventBus.unregister(loginPlugin);
+        eventBus.register(new CancelsAtHighest());
+        eventBus.post(new ChatEvent(player, mock(Connection.class), "/ban Griefer"));
+
+        verify(run.commands, never()).dispatchCommand(any(), any());
+        verify(run.log, times(2)).addCommand(PLAYER.toString(), "Steve", "/ban Griefer", "unknown");
+    }
+
+    @Test
+    void aCommandAnotherPluginRewritesIsDispatchedAsRewritten() {
+        CommandRun run = new CommandRun();
+        eventBus.register(new RewritesTheCommand());
+
+        eventBus.post(new ChatEvent(player, mock(Connection.class), "/b Griefer"));
+
+        verify(run.commands).dispatchCommand(player, "ban Griefer");
+    }
+
+    @Test
+    void aCommandModlRefusesIsCancelledBeforeOtherPluginsSeeIt() {
+        CommandRun run = new CommandRun();
+        when(run.intercept.check(PLAYER, "/ban Griefer")).thenReturn(CommandInterceptService.CommandResult.BLOCKED_FROZEN);
+        when(run.intercept.getNotice(CommandInterceptService.CommandResult.BLOCKED_FROZEN, PLAYER)).thenReturn(ChatText.literal("You are frozen."));
+        SeesTheCommand later = new SeesTheCommand();
+        eventBus.register(later);
+
+        eventBus.post(new ChatEvent(player, mock(Connection.class), "/ban Griefer"));
+
+        assertTrue(later.cancelledBefore);
+        verify(run.commands, never()).dispatchCommand(any(), any());
+    }
+
+    private final class CommandRun {
+        private final CommandInterceptService intercept = mock(CommandInterceptService.class);
+        private final ChatCommandLogService log = mock(ChatCommandLogService.class);
+        private final PluginManager commands = mock(PluginManager.class);
+
+        private CommandRun() {
+            AsyncCommandExecutor executor = mock(AsyncCommandExecutor.class);
+            ProxyServer proxy = mock(ProxyServer.class);
+            when(proxy.getPluginManager()).thenReturn(commands);
+            when(intercept.check(eq(PLAYER), any())).thenReturn(CommandInterceptService.CommandResult.ALLOWED);
+            when(executor.isAsyncCommand("ban")).thenReturn(true);
+            doAnswer(invocation -> {
+                invocation.<Runnable>getArgument(0).run();
+                return null;
+            }).when(executor).execute(any(), any());
+            eventBus.register(new BungeeChatListener(mock(ChatService.class), intercept, log, executor,
+                    mock(LocaleManager.class), proxy, CHAT, id -> player));
+        }
+    }
+
+    public static final class CancelsAtNormal implements Listener {
+        @EventHandler
+        public void onChat(ChatEvent event) {
+            event.setCancelled(true);
+        }
+    }
+
+    public static final class CancelsAtHighest implements Listener {
+        @EventHandler(priority = EventPriority.HIGHEST)
+        public void onChat(ChatEvent event) {
+            event.setCancelled(true);
+        }
+    }
+
+    public static final class RewritesTheCommand implements Listener {
+        @EventHandler
+        public void onChat(ChatEvent event) {
+            event.setMessage("/ban Griefer");
+        }
+    }
+
+    public static final class SeesTheCommand implements Listener {
+        private boolean cancelledBefore;
+
+        @EventHandler(priority = EventPriority.LOW)
+        public void onChat(ChatEvent event) {
+            cancelledBefore = event.isCancelled();
+        }
     }
 
     @Test

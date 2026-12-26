@@ -3,6 +3,9 @@ package gg.modl.minecraft.core.staff.action;
 import gg.modl.minecraft.api.AbstractPlayer;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -18,8 +21,7 @@ class StaffSessionRevocationTest {
         AbstractPlayer hidden = fixture.moderator("Hidden");
         fixture.moderation.enterStaffMode(demoted.getUuid(), true);
         fixture.moderation.setVanished(hidden.getUuid(), true);
-        fixture.cache.removeStaffPermissions(demoted.getUuid());
-        fixture.cache.removeStaffPermissions(hidden.getUuid());
+        fixture.cache.retainStaff(Collections.<UUID>emptySet());
 
         revocation.endUnauthorizedSessions();
 

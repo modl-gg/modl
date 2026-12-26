@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.imports.litebans;
 
-import gg.modl.minecraft.api.DatabaseProvider;
 import gg.modl.minecraft.core.imports.source.ImportProblem;
 import gg.modl.minecraft.core.imports.source.PlayerRecords;
 import gg.modl.minecraft.core.imports.source.PunishmentScope;
@@ -12,6 +11,7 @@ import gg.modl.minecraft.core.imports.source.SourcePunishment;
 import gg.modl.minecraft.core.imports.source.SourceReader;
 import gg.modl.minecraft.core.imports.sql.BatchedPlayers;
 import gg.modl.minecraft.core.imports.sql.CancellableQueries;
+import gg.modl.minecraft.core.imports.sql.SqlSession;
 import gg.modl.minecraft.core.imports.support.InventoryCounter;
 import gg.modl.minecraft.core.imports.support.PlayerHistory;
 import gg.modl.minecraft.core.imports.support.PlayerKeySet;
@@ -52,13 +52,13 @@ final class LiteBansReader implements SourceReader {
     private static final String EVERY_SERVER = "*";
     private static final String CONSOLE_UUID = "CONSOLE";
 
-    private final DatabaseProvider database;
+    private final LiteBansStatements database;
     private final LongSupplier clock;
     private final BooleanSupplier enabled;
     private final CancellableQueries queries = new CancellableQueries();
     private @Nullable Players players;
 
-    LiteBansReader(DatabaseProvider database, LongSupplier clock, BooleanSupplier enabled) {
+    LiteBansReader(LiteBansStatements database, LongSupplier clock, BooleanSupplier enabled) {
         this.database = database;
         this.clock = clock;
         this.enabled = enabled;
@@ -141,8 +141,8 @@ final class LiteBansReader implements SourceReader {
         Map<String, PlayerHistory> histories = new LinkedHashMap<>();
         for (String uuid : uuids) histories.put(uuid, new PlayerHistory());
         for (List<String> storedKeys : found.keyChunksOf(uuids)) {
-            String marks = placeholders(storedKeys.size());
-            Binder keys = statement -> {
+            String marks = SqlSession.placeholders(storedKeys.size());
+            SqlSession.Binder keys = statement -> {
                 for (int index = 0; index < storedKeys.size(); index++) statement.setString(index + 1, storedKeys.get(index));
             };
             query(String.format(PLAYER_HISTORY, marks), keys, row -> {
@@ -161,12 +161,6 @@ final class LiteBansReader implements SourceReader {
         Map<String, SourcePlayer> loaded = new HashMap<>();
         histories.forEach((uuid, history) -> loaded.put(uuid, history.toPlayer(uuid)));
         return loaded;
-    }
-
-    private static String placeholders(int count) {
-        StringBuilder marks = new StringBuilder();
-        for (int index = 0; index < count; index++) marks.append(index == 0 ? "?" : ", ?");
-        return marks.toString();
     }
 
     private SourcePunishment punishment(LiteBansTable table, ResultSet row) throws SQLException {
@@ -227,10 +221,10 @@ final class LiteBansReader implements SourceReader {
         database.close();
     }
 
-    private void query(String sql, Binder binder, RowReader reader) throws SQLException {
+    private void query(String sql, SqlSession.Binder binder, SqlSession.RowReader reader) throws SQLException {
         queries.requireActive();
         try (PreparedStatement statement = database.prepareStatement(sql)) {
-            queries.read(statement, binder::bind, reader::read);
+            queries.read(statement, binder, reader);
         }
     }
 
@@ -240,14 +234,6 @@ final class LiteBansReader implements SourceReader {
 
     private static boolean hasText(@Nullable String value) {
         return value != null && !value.isEmpty();
-    }
-
-    private interface Binder {
-        void bind(PreparedStatement statement) throws SQLException;
-    }
-
-    private interface RowReader {
-        void read(ResultSet row) throws SQLException;
     }
 
     private static final class Players {

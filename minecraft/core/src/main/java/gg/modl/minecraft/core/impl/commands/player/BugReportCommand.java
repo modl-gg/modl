@@ -16,6 +16,6 @@ public class BugReportCommand {
     @Description("Report a bug")
     @PlayerOnly
     public void bugReport(CommandActor actor) {
-        ticketUtil.submitPlayerFormTicket(actor, "bug", TicketKind.BUG, null);
+        ticketUtil.submitPlayerFormTicket(actor, TicketKind.BUG, null);
     }
 }

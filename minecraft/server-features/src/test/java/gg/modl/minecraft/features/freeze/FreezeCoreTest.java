@@ -25,9 +25,8 @@ class FreezeCoreTest {
     @Test
     void freezeMarksPlayerAndNotifies() {
         UUID target = UUID.randomUUID();
-        UUID staff = UUID.randomUUID();
 
-        core.freeze(target, staff);
+        core.freeze(target);
 
         assertTrue(core.isFrozen(target));
         assertEquals(1, ops.sent.size());
@@ -38,8 +37,7 @@ class FreezeCoreTest {
     @Test
     void unfreezeClearsPlayerAndNotifies() {
         UUID target = UUID.randomUUID();
-        UUID staff = UUID.randomUUID();
-        core.freeze(target, staff);
+        core.freeze(target);
         ops.sent.clear();
 
         core.unfreeze(target);
@@ -52,7 +50,7 @@ class FreezeCoreTest {
     @Test
     void releaseLocalClearsTheFreezeWithoutMessagingThePlayer() {
         UUID target = UUID.randomUUID();
-        core.freeze(target, UUID.randomUUID());
+        core.freeze(target);
         ops.sent.clear();
 
         core.releaseLocal(target);
@@ -72,8 +70,8 @@ class FreezeCoreTest {
     void frozenPlayersListsEveryFrozenPlayer() {
         UUID first = UUID.randomUUID();
         UUID second = UUID.randomUUID();
-        core.freeze(first, UUID.randomUUID());
-        core.freeze(second, UUID.randomUUID());
+        core.freeze(first);
+        core.freeze(second);
         core.unfreeze(first);
 
         assertEquals(Collections.singleton(second), core.frozenPlayers());
@@ -83,7 +81,7 @@ class FreezeCoreTest {
     void freezeInvokesOnFrozenHook() {
         UUID target = UUID.randomUUID();
 
-        core.freeze(target, UUID.randomUUID());
+        core.freeze(target);
 
         assertEquals(Arrays.asList("onFrozen:" + target), ops.hookEvents);
     }
@@ -91,7 +89,7 @@ class FreezeCoreTest {
     @Test
     void unfreezeInvokesOnUnfrozenHook() {
         UUID target = UUID.randomUUID();
-        core.freeze(target, UUID.randomUUID());
+        core.freeze(target);
         ops.hookEvents.clear();
 
         core.unfreeze(target);
@@ -102,7 +100,7 @@ class FreezeCoreTest {
     @Test
     void releaseLocalInvokesOnUnfrozenHook() {
         UUID target = UUID.randomUUID();
-        core.freeze(target, UUID.randomUUID());
+        core.freeze(target);
         ops.hookEvents.clear();
 
         core.releaseLocal(target);
@@ -113,10 +111,9 @@ class FreezeCoreTest {
     @Test
     void repeatedFreezeDoesNotReapplyHooksOrNotify() {
         UUID target = UUID.randomUUID();
-        UUID staff = UUID.randomUUID();
 
-        core.freeze(target, staff);
-        core.freeze(target, UUID.randomUUID());
+        core.freeze(target);
+        core.freeze(target);
 
         assertTrue(core.isFrozen(target));
         assertEquals(1, ops.sent.size());
@@ -138,9 +135,9 @@ class FreezeCoreTest {
     void refreezeAfterUnfreezeCapturesFreshAnchor() {
         UUID target = UUID.randomUUID();
 
-        core.freeze(target, UUID.randomUUID());
+        core.freeze(target);
         core.unfreeze(target);
-        core.freeze(target, UUID.randomUUID());
+        core.freeze(target);
 
         assertEquals(Arrays.asList(
                 "onFrozen:" + target,

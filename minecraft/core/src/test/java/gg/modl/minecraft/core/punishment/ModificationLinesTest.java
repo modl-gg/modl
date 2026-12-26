@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.punishment;
 
 import gg.modl.minecraft.api.Modification;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.support.BundledLocales;
 import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.Test;
 
@@ -19,8 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ModificationLinesTest {
-    private static final List<String> LOCALES = Arrays.asList("de_DE", "en_US", "es_ES", "fr_FR", "hi_IN", "it_IT",
-            "ja_JP", "nl_NL", "pt_BR", "ru_RU", "zh_CN");
     private static final Instant CHANGED = Instant.parse("2026-04-21T01:36:48Z");
 
     private final LocaleManager locale = new LocaleManager();
@@ -62,7 +61,7 @@ class ModificationLinesTest {
 
     @Test
     void everyModificationTypeIsLabelledInEveryBundledLocale() {
-        for (String localeName : LOCALES) {
+        for (String localeName : BundledLocales.names()) {
             LocaleManager bundled = new LocaleManager(localeName);
             assertTrue(bundled.hasMessage("punishment_modifications.line"), localeName);
             assertTrue(bundled.hasMessage("punishment_modifications.line_without_issuer"), localeName);

@@ -202,6 +202,81 @@ class ModlBackendReplayUploaderTest {
     }
 
     @Test
+    void aGrantThatCannotBeReadFailsTheUploadBeforeStorage() throws Exception {
+        for (String grant : List.of("not json", "{}", "{\"replayId\":\"replay-1\"}", "{\"uploadUrl\":\"/storage\"}")) {
+            List<String> observedPaths = new CopyOnWriteArrayList<>();
+            HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+            server.createContext("/", exchange -> {
+                observedPaths.add(exchange.getRequestURI().getPath());
+                byte[] response = grant.getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, response.length);
+                exchange.getResponseBody().write(response);
+                exchange.close();
+            });
+            server.start();
+            try {
+                File replayFile = Files.write(tempDir.resolve("malformed.replay"), "replay".getBytes(StandardCharsets.UTF_8)).toFile();
+                ModlBackendReplayUploader uploader = ModlBackendReplayUploader.direct(
+                        connections("http://127.0.0.1:" + server.getAddress().getPort(), "secret-key"));
+
+                ExecutionException exception = assertThrows(ExecutionException.class,
+                        () -> uploader.uploadAsync(replayFile, "1.21.11").get(10, TimeUnit.SECONDS));
+
+                assertEquals("Replay upload failed: Malformed init response: " + grant, exception.getCause().getMessage());
+                assertEquals(List.of("/v1/minecraft/replays/upload"), observedPaths);
+            } finally {
+                server.stop(0);
+            }
+        }
+    }
+
+    @Test
+    void theStorageRequestUsesTheMethodAndTheHeadersOfTheGrant() throws Exception {
+        List<String> methods = new CopyOnWriteArrayList<>();
+        List<String> signatures = new CopyOnWriteArrayList<>();
+        List<String> contentTypes = new CopyOnWriteArrayList<>();
+        List<String> contentLengths = new CopyOnWriteArrayList<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/v1/minecraft/replays/upload", exchange -> {
+            byte[] response = ("{\"replayId\":\"replay-signed\",\"uploadUrl\":\"/storage\",\"method\":\"POST\","
+                    + "\"requiredHeaders\":{\"Content-Type\":\"application/x-replay\",\"X-Signature\":\"abc\","
+                    + "\"Content-Length\":\"999\",\"X-Blank\":\" \"}}").getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, response.length);
+            exchange.getResponseBody().write(response);
+            exchange.close();
+        });
+        server.createContext("/storage", exchange -> {
+            methods.add(exchange.getRequestMethod());
+            signatures.add(exchange.getRequestHeaders().getFirst("X-Signature"));
+            contentTypes.add(exchange.getRequestHeaders().getFirst("Content-Type"));
+            contentLengths.add(exchange.getRequestHeaders().getFirst("Content-Length"));
+            exchange.getRequestBody().readAllBytes();
+            exchange.sendResponseHeaders(200, 0);
+            exchange.close();
+        });
+        server.createContext("/v1/minecraft/replays/confirm/replay-signed", exchange -> {
+            exchange.sendResponseHeaders(200, 0);
+            exchange.close();
+        });
+        server.start();
+
+        try {
+            File replayFile = Files.write(tempDir.resolve("signed.replay"), "replay".getBytes(StandardCharsets.UTF_8)).toFile();
+            ModlBackendReplayUploader uploader = ModlBackendReplayUploader.direct(
+                    connections("http://127.0.0.1:" + server.getAddress().getPort(), "secret-key"));
+
+            assertEquals("replay-signed", uploader.uploadAsync(replayFile, "1.21.11").get(10, TimeUnit.SECONDS));
+
+            assertEquals(List.of("POST"), methods);
+            assertEquals(List.of("abc"), signatures);
+            assertEquals(List.of("application/x-replay"), contentTypes);
+            assertEquals(List.of(String.valueOf(replayFile.length())), contentLengths);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void propagatesStorageFailureAndSkipsConfirm() throws Exception {
         HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         List<String> observedPaths = new CopyOnWriteArrayList<>();
@@ -269,7 +344,7 @@ class ModlBackendReplayUploaderTest {
         server.createContext("/v1/minecraft/replays/confirm/replay-confirm-failure", exchange -> {
             observedPaths.add(exchange.getRequestURI().getPath());
             byte[] response = "confirm rejected".getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(502, response.length);
+            exchange.sendResponseHeaders(400, response.length);
             exchange.getResponseBody().write(response);
             exchange.close();
         });
@@ -283,7 +358,7 @@ class ModlBackendReplayUploaderTest {
                     () -> uploader.uploadAsync(replayFile, "1.21.11").get());
 
             assertTrue(exception.getCause().getCause().getMessage().contains(
-                    "Confirm upload failed (HTTP 502) for replay replay-confirm-failure: confirm rejected"));
+                    "Confirm upload failed (HTTP 400) for replay replay-confirm-failure: confirm rejected"));
             assertEquals(List.of(
                     "/v1/minecraft/replays/upload",
                     "/storage",

@@ -1,13 +1,11 @@
 package gg.modl.minecraft.core.imports.litebans;
 
-import gg.modl.minecraft.api.DatabaseProvider;
-
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
-public class LiteBansDatabaseProvider implements DatabaseProvider {
+public class LiteBansDatabaseProvider implements LiteBansStatements {
     private static final String LITEBANS_DATABASE_CLASS = "litebans.api.Database";
 
     private final Object databaseInstance;

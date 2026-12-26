@@ -14,11 +14,12 @@ import gg.modl.minecraft.core.config.ConfigurationReload;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import gg.modl.minecraft.core.staff.action.StaffActionGate;
 
 public final class TestPluginServices {
     public static final EvidenceCaptureCoordinator EVIDENCE = new EvidenceCaptureCoordinator(
-            (ticketId, clipIds) -> CompletableFuture.completedFuture(null), PluginLogger.fromJul(Logger.getLogger("modl-test")));
+            (ticketId, kind, mediaIds) -> CompletableFuture.completedFuture(null), PluginLogger.fromJul(Logger.getLogger("modl-test")));
 
     private TestPluginServices() {}
 
@@ -29,8 +30,9 @@ public final class TestPluginServices {
     public static PluginServices install(Cache cache, LocaleManager localeManager, StaffActionGate gate,
                                          ChatInputManager chatInput) {
         PluginServices services = new PluginServices(
-                cache, localeManager, null, gate, null, chatInput, null, null, PanelUrl.of("https://panel.example.com"),
-                null, new ConfigurationReload(Runnable::run, localeManager, cache, () -> { }), EVIDENCE,
+                cache, localeManager, null, gate, null, chatInput, null, null, new PunishmentTypeCacheManager(),
+                PanelUrl.of("https://panel.example.com"),
+                null, new ConfigurationReload(Runnable::run, localeManager, () -> { }, () -> { }), EVIDENCE,
                 new VoiceCaptureLimiter(System::currentTimeMillis));
         PluginServices.install(services);
         return services;

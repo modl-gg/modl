@@ -31,8 +31,8 @@ final class RecordedSegments implements AutoCloseable {
             Logger.getAnonymousLogger(), () -> START_MS);
 
     VoiceSegment spokenBy(UUID speaker) {
-        recorder.noticed(speaker, "Speaker");
-        recorder.watched(singleton(speaker));
+        recorder.noticed(speaker, "Speaker", START_MS);
+        recorder.watched(singleton(speaker), false);
         for (long at = 0; at < SPEECH_MS; at += PACKET_MS) {
             byte[] packet = packet((int) (at / PACKET_MS));
             recorder.onPacket(speaker, packet, 0, packet.length, VoicePacketFlags.NONE, START_MS + at);

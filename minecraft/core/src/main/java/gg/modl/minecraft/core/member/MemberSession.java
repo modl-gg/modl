@@ -35,10 +35,6 @@ public final class MemberSession {
         return httpClient;
     }
 
-    public boolean isClosed() {
-        return closed;
-    }
-
     public synchronized void close() {
         if (closed) return;
         closed = true;

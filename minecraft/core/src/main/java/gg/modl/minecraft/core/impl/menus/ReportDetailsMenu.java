@@ -98,6 +98,7 @@ public class ReportDetailsMenu extends TitledMenu {
         });
 
         registerActionHandler("skipDetails", click -> {
+            reportData.setDetails(null);
             ActionHandlers.openMenu(new ReportConfirmMenu(
                     reporter, target, httpClient, locale, platform,
                     guiConfig, chatMessageCache, reportData

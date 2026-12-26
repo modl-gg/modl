@@ -74,7 +74,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
 
     protected final FeaturesPluginContext context;
     protected final PluginLogger pluginLogger;
-    protected final ViolationTracker violationTracker = new ViolationTracker();
+    protected final ViolationTracker violationTracker = new ViolationTracker(System::currentTimeMillis);
     protected final SwitchableReplayService replays = new SwitchableReplayService();
     protected final EvidenceMemoryBudget evidenceBudget = EvidenceMemoryBudget.forHeap(Runtime.getRuntime().maxMemory());
     private final SwitchableVoiceService voiceCaptures = new SwitchableVoiceService();
@@ -104,10 +104,10 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     public static ServerFeaturesConfig loadConfig(FeaturesResources resources, PluginLogger logger) {
         FeaturesYamlResource.ensureDefaultFile(resources, ServerFeaturesManagedConfigs.SERVER_FEATURES, logger);
         try {
-            return ServerFeaturesConfig.load(resources.getDataFolder());
+            return ServerFeaturesConfig.load(resources.getDataFolder(), logger);
         } catch (UnreadableConfigFile unreadable) {
             logger.severe("[server-features] Failed to load " + unreadable.getFileName() + ": " + unreadable.getProblem());
-            return new ServerFeaturesConfig();
+            return ServerFeaturesConfig.packaged();
         }
     }
 
@@ -185,7 +185,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         LocalModerationOps moderationOps = startModerationHandlers(localeManager, staffModeConfig, actions,
                 serverName, coreLink != null);
         AutoReporter autoReporter = new AutoReporter(pluginLogger, featuresConfig, ticketCreator, violationTracker,
-                serverName, () -> settings.getAnticheatName());
+                serverName, () -> settings.getAnticheatName(), System::currentTimeMillis);
         autoReporter.setReplayService(replays);
         ModerationReconciler moderationReconciler = ModerationReconciler.start(moderationOps, pluginLogger);
 
@@ -200,16 +200,25 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
             modules.add(voiceModule);
         }
         registerRuntimeHooks(localeManager, coreLink);
-        for (ServerFeatureModule module : modules) startModule(module);
+        eachModule("start", ServerFeatureModule::start);
         featureStatusChanged();
     }
 
-    private void startModule(ServerFeatureModule module) {
-        try {
-            module.start();
-        } catch (RuntimeException | LinkageError failure) {
-            pluginLogger.warning("[server-features] Could not start the " + module.name() + " feature", failure);
+    private List<String> eachModule(String step, Consumer<ServerFeatureModule> action) {
+        return eachModule(modules, step, action);
+    }
+
+    private List<String> eachModule(List<ServerFeatureModule> targets, String step, Consumer<ServerFeatureModule> action) {
+        List<String> failed = new ArrayList<>();
+        for (ServerFeatureModule module : targets) {
+            try {
+                action.accept(module);
+            } catch (RuntimeException | LinkageError failure) {
+                pluginLogger.warning("[server-features] Could not " + step + " the " + module.name() + " feature", failure);
+                failed.add(module.name());
+            }
         }
+        return failed;
     }
 
     @Override
@@ -219,26 +228,26 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
 
     @Override
     public final void applyVoiceSettings(VoiceSettings next) {
-        applyToModules(module -> module.applyVoice(next));
+        applyToModules("apply the voice settings to", module -> module.applyVoice(next));
     }
 
     @Override
     public final void applyLiveSettings(LiveSettingsSummary next) {
-        applyToModules(module -> module.applyLive(next));
+        applyToModules("apply the live moderation settings to", module -> module.applyLive(next));
     }
 
     @Override
     public final void applyWatchList(LiveWatchListEvent next) {
         context.getScheduler().runOnMainThread(() -> {
             if (started == null) return;
-            for (ServerFeatureModule module : modules) module.applyWatchList(next);
+            eachModule("apply the watch list to", module -> module.applyWatchList(next));
         });
     }
 
-    private void applyToModules(Consumer<ServerFeatureModule> change) {
+    private void applyToModules(String step, Consumer<ServerFeatureModule> change) {
         context.getScheduler().runOnMainThread(() -> {
             if (started == null) return;
-            for (ServerFeatureModule module : modules) change.accept(module);
+            eachModule(step, change);
             featureStatusChanged();
         });
     }
@@ -255,7 +264,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
 
     protected final void featureStatusChanged() {
         FeatureStatusReport report = new FeatureStatusReport();
-        for (ServerFeatureModule module : modules) module.describe(report);
+        eachModule("read the status of", module -> module.describe(report));
         status = report.toStatus();
         statusChanged.run();
     }
@@ -268,7 +277,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         FeatureSettings previous = settings;
         settings = next;
         if (started == null || previous.equals(next)) return;
-        for (ServerFeatureModule module : modules) module.apply(previous, next);
+        eachModule("apply the panel settings to", module -> module.apply(previous, next));
         featureStatusChanged();
     }
 
@@ -291,13 +300,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         List<ServerFeatureModule> running = new ArrayList<>(modules);
         modules.clear();
         Collections.reverse(running);
-        for (ServerFeatureModule module : running) {
-            try {
-                module.stop();
-            } catch (RuntimeException | LinkageError failure) {
-                pluginLogger.warning("[server-features] Could not stop the " + module.name() + " feature", failure);
-            }
-        }
+        eachModule(running, "stop", ServerFeatureModule::stop);
     }
 
     public FeatureScheduler getScheduler() {
@@ -350,18 +353,17 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
 
     protected void playerJoined(UUID uuid) {
         onlinePlayers.joined(uuid);
-        for (ServerFeatureModule module : modules) module.playerJoined(uuid);
+        eachModule("report a join to", module -> module.playerJoined(uuid));
         StartedFeatures running = started;
         if (running != null) running.moderationReconciler.onJoin(uuid);
     }
 
     protected void playerLeft(UUID uuid) {
         onlinePlayers.left(uuid);
-        for (ServerFeatureModule module : modules) module.playerLeft(uuid);
+        eachModule("report a quit to", module -> module.playerLeft(uuid));
         violationTracker.resetPlayer(uuid);
         StartedFeatures running = started;
         if (running == null) return;
-        running.autoReporter.clearCooldown(uuid);
         running.moderationReconciler.onQuit(uuid);
     }
 
@@ -394,7 +396,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     private ReloadedFiles readReloadedFiles(StartedFeatures running) {
         List<String> failures = new ArrayList<>();
         ServerFeaturesConfig featuresFile = rereadConfigFile(ServerFeaturesManagedConfigs.SERVER_FEATURES,
-                ServerFeaturesConfig::load, failures);
+                dataFolder -> ServerFeaturesConfig.load(dataFolder, pluginLogger), failures);
         StaffModeConfig.Snapshot staffModeFile = rereadConfigFile(ServerFeaturesManagedConfigs.STAFF_MODE,
                 StaffModeConfig::readSnapshot, failures);
         LocaleManager locale = null;
@@ -446,14 +448,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         LocaleManager locale = files.locale;
         if (locale != null) running.localeManager.use(locale);
 
-        for (ServerFeatureModule module : modules) {
-            try {
-                module.reapply();
-            } catch (RuntimeException | LinkageError e) {
-                pluginLogger.warning("[server-features] Failed to reapply the " + module.name() + " feature", e);
-                failures.add(module.name());
-            }
-        }
+        failures.addAll(eachModule("reapply", ServerFeatureModule::reapply));
         featureStatusChanged();
 
         return new FeaturesReloadResult(failures, restartRequired);

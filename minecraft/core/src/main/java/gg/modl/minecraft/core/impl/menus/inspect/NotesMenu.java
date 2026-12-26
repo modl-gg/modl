@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.menus.inspect;
 
+import gg.modl.minecraft.api.TextCut;
 import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.api.PlayerNoteKind;
@@ -26,10 +27,9 @@ import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.ApiFailures;
+import gg.modl.minecraft.core.util.NewestFirst;
 import gg.modl.minecraft.core.util.NoteDisplay;
 import org.jspecify.annotations.Nullable;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -38,15 +38,13 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 public class NotesMenu extends PaginatedInspectListMenu<Note> {
-    private static final int PAGE_SIZE = 7;
+    private static final int PAGE_SIZE = 7, MAX_PREVIEW_LENGTH = 33;
 
     public NotesMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                      InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
         super(ReportRenderUtil.playerTitle("menus.titles.notes", target.account()), platform, httpClient, viewerUuid, viewerName, target, backAction, InspectTab.NOTES, PAGE_SIZE);
 
-        List<Note> initial = new ArrayList<>(targetAccount.getNotes());
-        initial.sort(Comparator.comparing(Note::getDate, Comparator.nullsLast(Comparator.reverseOrder())));
-        dataSource.initialize(initial, target.noteCount());
+        dataSource.initialize(NewestFirst.of(targetAccount.getNotes(), Note::getDate), target.noteCount());
     }
 
     @Override
@@ -108,8 +106,7 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
     @Override
     protected void handleItemClick(Click click, Note note) {
         String noteText = note.getText();
-        String preview = noteText.substring(0, Math.min(30, noteText.length())) +
-                (noteText.length() > 30 ? "..." : "");
+        String preview = TextCut.cutWithEllipsis(noteText, MAX_PREVIEW_LENGTH);
         ChatText message = localeManager().text("menus.notes.chat_label").colored(NamedColor.GRAY)
                 .append(ChatText.value(preview).colored(NamedColor.WHITE))
                 .onClick(TextClick.suggestCommand(noteText));

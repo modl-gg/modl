@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.text.MarkupTemplate;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.FeatureTask;
+import gg.modl.minecraft.features.config.HotbarAction;
 import gg.modl.minecraft.features.config.StaffModeConfig;
 import gg.modl.minecraft.features.config.StaffModeConfig.HotbarItem;
 import gg.modl.minecraft.features.config.StaffModeConfig.ScoreboardConfig;
@@ -25,6 +26,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -42,23 +44,10 @@ import java.util.stream.Collectors;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public class StaffModeCore {
-    private static final int HOTBAR_MIN_SLOT = 0;
-    private static final int HOTBAR_MAX_SLOT = 8;
     private static final long RESPAWN_SETTLE_TICKS = 1;
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("MM/dd/yyyy");
 
-    private static final String ACTION_TARGET_SELECTOR = "target_selector";
-    private static final String ACTION_VANISH_TOGGLE = "vanish_toggle";
-    private static final String ACTION_STAFF_MENU = "staff_menu";
-    private static final String ACTION_RANDOM_TELEPORT = "random_teleport";
-    private static final String ACTION_FREEZE_TARGET = "freeze_target";
-    private static final String ACTION_STOP_TARGET = "stop_target";
-    private static final String ACTION_INSPECT_TARGET = "inspect_target";
-    private static final String ACTION_OPEN_INVENTORY = "open_inventory";
-    private static final String ACTION_TELEPORT_TO_TARGET = "teleport_to_target";
-    private static final String ACTION_HACKREPORT_TARGET = "hackreport_target";
-
-    private static final Map<String, MemberActionKind> FORWARDED_ACTIONS = forwardedActions();
+    private static final Map<HotbarAction, MemberActionKind> FORWARDED_ACTIONS = forwardedActions();
     private static final Set<MemberActionOutcome> CORE_UNREACHABLE =
             Collections.unmodifiableSet(EnumSet.of(MemberActionOutcome.NO_CORE, MemberActionOutcome.RATE_LIMITED));
 
@@ -68,6 +57,7 @@ public class StaffModeCore {
     private final FeatureScheduler scheduler;
     private final FrozenPlayers frozenPlayers;
     private final StaffModeOps ops;
+    private final BelongingsPort belongings;
     private final MemberActionSender actions;
     private final Supplier<String> serverName;
     private final StartingLocationReturns startingLocations;
@@ -78,12 +68,13 @@ public class StaffModeCore {
     private final Set<UUID> vanished = ConcurrentHashMap.newKeySet();
     private final Set<UUID> scoreboardActive = ConcurrentHashMap.newKeySet();
     private final Set<UUID> unreportedRefusals = ConcurrentHashMap.newKeySet();
-    private final Map<String, Consumer<UUID>> localActions = buildLocalActions();
+    private final Set<UUID> awaitingRespawn = ConcurrentHashMap.newKeySet();
+    private final Map<HotbarAction, Consumer<UUID>> localActions = buildLocalActions();
 
     private volatile Set<UUID> vanishedOnArrival = Collections.emptySet();
     private volatile Consumer<UUID> targetChanged = player -> {
     };
-    private @Nullable FeatureTask scoreboardTimer;
+    private @Nullable FeatureTask timer;
 
     public StaffModeCore(StaffModeConfig staffModeConfig, FeaturesLocaleManager localeManager, PluginLogger logger,
                          FeatureScheduler scheduler, FrozenPlayers frozenPlayers, StaffModeOps ops,
@@ -95,6 +86,7 @@ public class StaffModeCore {
         this.scheduler = scheduler;
         this.frozenPlayers = frozenPlayers;
         this.ops = new GuardedStaffModeOps(ops, logger);
+        this.belongings = belongings;
         this.actions = actions;
         this.serverName = serverName;
         this.custody = new StaffCustody(belongings, persistence.getCustody(), scheduler, logger, new CustodyEvents());
@@ -109,15 +101,13 @@ public class StaffModeCore {
             });
         }
         startingLocations.load(this::returnOnlinePlayers);
-        scoreboardTimer = scheduler.runTimerAsync(this::tickScoreboards, 1, 1, TimeUnit.SECONDS);
+        timer = scheduler.runTimerAsync(this::tick, 1, 1, TimeUnit.SECONDS);
     }
 
     public void shutdown() {
-        FeatureTask timer = scoreboardTimer;
-        if (timer != null) {
-            timer.cancel();
-            scoreboardTimer = null;
-        }
+        FeatureTask running = timer;
+        timer = null;
+        if (running != null) running.cancel();
         startingLocations.stop();
         custody.stop();
         Set<UUID> holdingCustody = new HashSet<>(staffModeActive);
@@ -138,6 +128,7 @@ public class StaffModeCore {
                 unvanish(uuid);
             }
         }
+        awaitingRespawn.clear();
         scoreboardActive.clear();
         staffModeActive.clear();
         vanished.clear();
@@ -232,8 +223,7 @@ public class StaffModeCore {
             applied = true;
         } finally {
             if (!applied) {
-                staffModeActive.remove(uuid);
-                releaseStaffMode(uuid);
+                abandonStaffMode(uuid);
                 refuse(uuid);
             }
         }
@@ -251,9 +241,18 @@ public class StaffModeCore {
 
         scheduler.runForPlayer(uuid, () -> {
             if (!ops.isOnline(uuid)) return;
-            releaseStaffMode(uuid);
-            hideVanishedPlayersFrom(uuid);
+            leaveStaffMode(uuid);
         });
+    }
+
+    private void abandonStaffMode(UUID uuid) {
+        staffModeActive.remove(uuid);
+        leaveStaffMode(uuid);
+    }
+
+    private void leaveStaffMode(UUID uuid) {
+        releaseStaffMode(uuid);
+        hideVanishedPlayersFrom(uuid);
     }
 
     public void applyVanish(UUID uuid, boolean vanish) {
@@ -303,15 +302,13 @@ public class StaffModeCore {
     public void handleHotbarAction(UUID staffUuid, int heldSlot) {
         if (!hasStaffInventory(staffUuid)) return;
         HotbarItem item = getActiveHotbar(staffUuid).get(heldSlot);
-        if (item != null && item.getAction() != null && !item.getAction().isEmpty()) {
-            executeAction(staffUuid, item);
-        }
+        if (item != null && item.getAction() != null) executeAction(staffUuid, item.getAction());
     }
 
     public void handleTargetSelect(UUID staffUuid, int heldSlot, UUID clickedUuid) {
         if (!hasStaffInventory(staffUuid)) return;
         HotbarItem item = getActiveHotbar(staffUuid).get(heldSlot);
-        if (item != null && ACTION_TARGET_SELECTOR.equals(item.getAction())) {
+        if (item != null && item.getAction() == HotbarAction.TARGET_SELECTOR) {
             forward(staffUuid, MemberAction.playerAction(MemberActionKind.SELECT_TARGET, staffUuid, clickedUuid));
         }
     }
@@ -330,6 +327,7 @@ public class StaffModeCore {
 
     public void handlePlayerQuit(UUID uuid) {
         unreportedRefusals.remove(uuid);
+        awaitingRespawn.remove(uuid);
         staffModeActive.remove(uuid);
         removeActiveScoreboard(uuid);
         if (vanished.contains(uuid)) unvanish(uuid);
@@ -338,16 +336,31 @@ public class StaffModeCore {
         discardScoreboard(uuid);
     }
 
+    public void handlePlayerDeath(UUID uuid) {
+        awaitingRespawn.add(uuid);
+    }
+
     public void handlePlayerRespawn(UUID uuid) {
-        scheduler.runForPlayerLater(uuid, () -> {
-            if (!ops.isOnline(uuid)) return;
-            if (hasStaffInventory(uuid)) {
-                ops.setGameMode(uuid, StaffGameMode.CREATIVE);
-                setupHotbar(uuid, getActiveHotbar(uuid));
-            } else {
-                continueAfterCustody(uuid);
-            }
-        }, RESPAWN_SETTLE_TICKS);
+        awaitingRespawn.remove(uuid);
+        scheduler.runForPlayerLater(uuid, () -> resumeAfterDeath(uuid), RESPAWN_SETTLE_TICKS);
+    }
+
+    private void resumeRespawnedPlayers() {
+        for (UUID uuid : awaitingRespawn) {
+            scheduler.runForPlayer(uuid, () -> {
+                if (belongings.isAlive(uuid) && awaitingRespawn.remove(uuid)) resumeAfterDeath(uuid);
+            });
+        }
+    }
+
+    private void resumeAfterDeath(UUID uuid) {
+        if (!ops.isOnline(uuid)) return;
+        if (hasStaffInventory(uuid)) {
+            ops.setGameMode(uuid, StaffGameMode.CREATIVE);
+            setupHotbar(uuid, getActiveHotbar(uuid));
+        } else {
+            continueAfterCustody(uuid);
+        }
     }
 
     private void applyStaffModeSetup(UUID uuid) {
@@ -363,18 +376,16 @@ public class StaffModeCore {
         boolean isVanished = vanished.contains(uuid);
 
         for (Map.Entry<Integer, HotbarItem> entry : hotbar.entrySet()) {
-            int slot = entry.getKey();
-            if (slot < HOTBAR_MIN_SLOT || slot > HOTBAR_MAX_SLOT) continue;
             HotbarItem item = entry.getValue();
-            boolean useToggle = ACTION_VANISH_TOGGLE.equals(item.getAction())
+            boolean useToggle = item.getAction() == HotbarAction.VANISH_TOGGLE
                     && !isVanished && item.getToggleItem() != null;
-            applyHotbarSlot(uuid, slot, item, useToggle);
+            applyHotbarSlot(uuid, entry.getKey(), item, useToggle);
         }
     }
 
     private void updateVanishHotbarItem(UUID uuid, boolean nowVanished) {
         for (Map.Entry<Integer, HotbarItem> entry : getActiveHotbar(uuid).entrySet()) {
-            if (ACTION_VANISH_TOGGLE.equals(entry.getValue().getAction())) {
+            if (entry.getValue().getAction() == HotbarAction.VANISH_TOGGLE) {
                 boolean useToggle = !nowVanished && entry.getValue().getToggleItem() != null;
                 applyHotbarSlot(uuid, entry.getKey(), entry.getValue(), useToggle);
                 return;
@@ -442,32 +453,32 @@ public class StaffModeCore {
         return ops.isOnline(targetUuid) ? targetUuid : null;
     }
 
-    private static Map<String, MemberActionKind> forwardedActions() {
-        Map<String, MemberActionKind> forwarded = new HashMap<>();
-        forwarded.put(ACTION_VANISH_TOGGLE, MemberActionKind.TOGGLE_VANISH);
-        forwarded.put(ACTION_STAFF_MENU, MemberActionKind.OPEN_STAFF_MENU);
-        forwarded.put(ACTION_FREEZE_TARGET, MemberActionKind.TOGGLE_FREEZE_TARGET);
-        forwarded.put(ACTION_STOP_TARGET, MemberActionKind.CLEAR_TARGET);
-        forwarded.put(ACTION_INSPECT_TARGET, MemberActionKind.INSPECT_TARGET);
-        forwarded.put(ACTION_HACKREPORT_TARGET, MemberActionKind.HACKREPORT_TARGET);
+    private static Map<HotbarAction, MemberActionKind> forwardedActions() {
+        Map<HotbarAction, MemberActionKind> forwarded = new EnumMap<>(HotbarAction.class);
+        forwarded.put(HotbarAction.VANISH_TOGGLE, MemberActionKind.TOGGLE_VANISH);
+        forwarded.put(HotbarAction.STAFF_MENU, MemberActionKind.OPEN_STAFF_MENU);
+        forwarded.put(HotbarAction.FREEZE_TARGET, MemberActionKind.TOGGLE_FREEZE_TARGET);
+        forwarded.put(HotbarAction.STOP_TARGET, MemberActionKind.CLEAR_TARGET);
+        forwarded.put(HotbarAction.INSPECT_TARGET, MemberActionKind.INSPECT_TARGET);
+        forwarded.put(HotbarAction.HACKREPORT_TARGET, MemberActionKind.HACKREPORT_TARGET);
         return Collections.unmodifiableMap(forwarded);
     }
 
-    private Map<String, Consumer<UUID>> buildLocalActions() {
-        Map<String, Consumer<UUID>> handlers = new HashMap<>();
-        handlers.put(ACTION_RANDOM_TELEPORT, this::handleRandomTeleport);
-        handlers.put(ACTION_OPEN_INVENTORY, this::handleOpenInventory);
-        handlers.put(ACTION_TELEPORT_TO_TARGET, this::handleTeleportToTarget);
+    private Map<HotbarAction, Consumer<UUID>> buildLocalActions() {
+        Map<HotbarAction, Consumer<UUID>> handlers = new EnumMap<>(HotbarAction.class);
+        handlers.put(HotbarAction.RANDOM_TELEPORT, this::handleRandomTeleport);
+        handlers.put(HotbarAction.OPEN_INVENTORY, this::handleOpenInventory);
+        handlers.put(HotbarAction.TELEPORT_TO_TARGET, this::handleTeleportToTarget);
         return handlers;
     }
 
-    private void executeAction(UUID uuid, HotbarItem item) {
-        MemberActionKind forwarded = FORWARDED_ACTIONS.get(item.getAction());
+    private void executeAction(UUID uuid, HotbarAction action) {
+        MemberActionKind forwarded = FORWARDED_ACTIONS.get(action);
         if (forwarded != null) {
             forward(uuid, MemberAction.playerAction(forwarded, uuid, null));
             return;
         }
-        Consumer<UUID> handler = localActions.get(item.getAction());
+        Consumer<UUID> handler = localActions.get(action);
         if (handler != null) {
             handler.accept(uuid);
         }
@@ -588,11 +599,12 @@ public class StaffModeCore {
         ops.discardScoreboard(uuid);
     }
 
-    private void tickScoreboards() {
+    private void tick() {
         try {
+            resumeRespawnedPlayers();
             reconcileScoreboards();
         } catch (RuntimeException | LinkageError e) {
-            logger.warning("[staff-mode] Scoreboard tick failed", e);
+            logger.warning("[staff-mode] The check of the players in staff mode failed", e);
         }
     }
 
@@ -696,8 +708,7 @@ public class StaffModeCore {
 
         @Override
         public void staffModeRefused(UUID player, CustodyNotice notice) {
-            staffModeActive.remove(player);
-            releaseStaffMode(player);
+            abandonStaffMode(player);
             notifyPlayer(player, notice);
             refuse(player);
         }

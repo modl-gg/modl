@@ -31,7 +31,7 @@ public final class PlasmoProxyAddon implements AddonInitializer {
     public void onAddonInitialize() {
         PlasmoVoiceProxy proxy = voiceProxy;
         if (proxy == null) return;
-        proxy.getEventBus().register(this, new PlasmoMuteListener(host, clock, PlasmoMuteListener.AudienceSink.NONE));
+        proxy.getEventBus().register(this, new PlasmoMuteListener(host, clock));
         initialized = true;
     }
 

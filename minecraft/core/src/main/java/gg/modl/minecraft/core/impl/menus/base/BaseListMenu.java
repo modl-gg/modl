@@ -93,6 +93,15 @@ public abstract class BaseListMenu<T> extends AbstractBrowser<BrowserRow<T>> {
         if (item != null) handleItemClick(click, item);
     }
 
+    protected final <M extends BaseListMenu<?>> M onSamePage(M rebuilt) {
+        return onPage(rebuilt, currentPageIndex().get());
+    }
+
+    protected static <M extends BaseListMenu<?>> M onPage(M rebuilt, int page) {
+        rebuilt.setInitialPage(page);
+        return rebuilt;
+    }
+
     protected abstract Collection<T> items();
 
     protected abstract CirrusItem emptyPlaceholder();

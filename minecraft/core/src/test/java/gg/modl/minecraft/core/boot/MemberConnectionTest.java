@@ -1,19 +1,26 @@
 package gg.modl.minecraft.core.boot;
 
+import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.connection.RemoteSettings;
+import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class MemberConnectionTest {
     private static final String CONFIG_PATH = "plugins/modl/connection.yml";
@@ -31,7 +38,6 @@ class MemberConnectionTest {
 
         connection.start();
 
-        assertTrue(connection.waitsForKey());
         assertTrue(created.isEmpty());
         assertEquals(MemberConnection.missingKeyNotice(CONFIG_PATH), logger.warnings().get(0));
         assertTrue(logger.warnings().get(0).contains("Panel > Settings > General > Minecraft servers > Add server"));
@@ -49,7 +55,6 @@ class MemberConnectionTest {
         connection.reload(WITH_KEY);
 
         assertEquals(1, created.size());
-        assertFalse(connection.waitsForKey());
         verify(lifecycles.get(0)).start();
         assertTrue(timers.isEmpty());
         assertEquals(MemberConnection.connectingNotice("https://modl.example.com"), logger.infos().get(0));
@@ -76,6 +81,31 @@ class MemberConnectionTest {
         assertTrue(logger.warnings().isEmpty());
         verify(lifecycles.get(0)).start();
         verify(lifecycles.get(0), never()).shutdown();
+    }
+
+    @Test
+    void theHttpClientIsAnsweredWhileAReloadStillStopsTheOldConnection() throws Exception {
+        MemberConnection connection = connection(WITH_KEY);
+        connection.start();
+        CountDownLatch stopping = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ModlHttpClient client = new FakeModlHttpClient();
+        when(lifecycles.get(0).httpClient()).thenReturn(client);
+        doAnswer(call -> {
+            stopping.countDown();
+            assertTrue(release.await(10, TimeUnit.SECONDS));
+            return null;
+        }).when(lifecycles.get(0)).shutdown();
+        Thread reload = new Thread(() -> connection.reload(NO_KEY));
+        reload.start();
+        try {
+            assertTrue(stopping.await(5, TimeUnit.SECONDS));
+
+            assertSame(client, CompletableFuture.supplyAsync(connection::httpClient).get(5, TimeUnit.SECONDS));
+        } finally {
+            release.countDown();
+            reload.join(TimeUnit.SECONDS.toMillis(5));
+        }
     }
 
     private MemberConnection connection(RemoteSettings settings) {

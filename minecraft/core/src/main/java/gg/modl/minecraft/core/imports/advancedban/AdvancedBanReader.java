@@ -200,8 +200,7 @@ final class AdvancedBanReader implements SourceReader {
         }
         List<String> rawKeys = new ArrayList<>(accountsByRawKey.keySet());
         long now = context.now();
-        for (int start = 0; start < rawKeys.size(); start += BatchedPlayers.BATCH_SIZE) {
-            List<String> chunk = rawKeys.subList(start, Math.min(rawKeys.size(), start + BatchedPlayers.BATCH_SIZE));
+        for (List<String> chunk : BatchedPlayers.chunks(rawKeys)) {
             session.query(rowsQuery() + " WHERE " + column("uuid") + " IN (" + SqlSession.placeholders(chunk.size()) + ")",
                     SqlSession.bindAll(chunk), row -> {
                 Row punished = row(row);

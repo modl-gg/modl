@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.imports.litebans;
 
-import gg.modl.minecraft.api.DatabaseProvider;
 import gg.modl.minecraft.core.imports.source.ImportProblem;
 import gg.modl.minecraft.core.imports.source.ImportSource;
 import gg.modl.minecraft.core.imports.source.SourceException;
@@ -34,7 +33,7 @@ public final class LiteBansSource implements ImportSource {
     @Override
     public SourceReader open() throws SourceException {
         if (!isPresent()) throw SourceException.missing(ImportProblem.LITEBANS_MISSING, "LiteBans is not running");
-        DatabaseProvider database;
+        LiteBansStatements database;
         try {
             database = providers.open();
         } catch (Exception | LinkageError unavailable) {
@@ -45,6 +44,6 @@ public final class LiteBansSource implements ImportSource {
 
     @FunctionalInterface
     public interface ProviderFactory {
-        DatabaseProvider open() throws Exception;
+        LiteBansStatements open() throws Exception;
     }
 }

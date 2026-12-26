@@ -27,6 +27,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -39,6 +40,7 @@ import java.util.concurrent.TimeUnit;
 
 final class BanManagerReader implements SourceReader {
     private static final long SECOND = TimeUnit.SECONDS.toMillis(1);
+    private static final int PAGE_SIZE = 5_000;
     private static final String ACTIVE = "id, %s, reason, actor_id, created, expires";
     private static final String RECORD = "id, %s, reason, expired, actor_id, pastActor_id, pastCreated, created, createdReason";
 
@@ -46,13 +48,19 @@ final class BanManagerReader implements SourceReader {
     private final SourceContext context;
     private final BanManagerTables tables;
     private final @Nullable String console;
+    private final int pageSize;
     private @Nullable Loaded loaded;
 
     BanManagerReader(SqlSession session, SourceContext context, BanManagerTables tables, @Nullable String console) {
+        this(session, context, tables, console, PAGE_SIZE);
+    }
+
+    BanManagerReader(SqlSession session, SourceContext context, BanManagerTables tables, @Nullable String console, int pageSize) {
         this.session = session;
         this.context = context;
         this.tables = tables;
         this.console = console;
+        this.pageSize = pageSize;
     }
 
     @Override
@@ -63,6 +71,7 @@ final class BanManagerReader implements SourceReader {
 
     @Override
     public long historyEntriesBefore(long epochMillis) throws SourceException {
+        if (!load().has(tables.getHistory())) return 0;
         try {
             return session.count("SELECT COUNT(*) FROM " + tables.getHistory() + " WHERE " + column("join") + " < ?",
                     statement -> statement.setLong(1, epochMillis / SECOND));
@@ -76,7 +85,7 @@ final class BanManagerReader implements SourceReader {
         Loaded found = load();
         Map<String, List<SourcePunishment>> byAddress = new HashMap<>(found.byAddress);
         return new BatchedPlayers(new PlayerPages(), uuids -> batch(found, byAddress, uuids),
-                () -> session.query("SELECT 1 FROM " + tables.getPlayers() + " WHERE 1 = 0", row -> { }));
+                () -> session.query("SELECT 1 FROM " + tables.getPlayers() + " WHERE 1 = 0", row -> { }), pageSize);
     }
 
     private Loaded load() throws SourceException {
@@ -140,7 +149,7 @@ final class BanManagerReader implements SourceReader {
                 collectActors(actors, "SELECT DISTINCT pastActor_id FROM " + table);
             }
         }
-        for (List<String> chunk : chunks(new ArrayList<>(actors))) {
+        for (List<String> chunk : BatchedPlayers.chunks(new ArrayList<>(actors))) {
             session.query("SELECT id, name FROM " + tables.getPlayers() + " WHERE id IN ("
                     + SqlSession.placeholders(chunk.size()) + ")", statement -> bindUuids(statement, chunk), row -> {
                 String uuid = PlayerKeys.uuidOrNull(row.getBytes(1));
@@ -162,19 +171,12 @@ final class BanManagerReader implements SourceReader {
         readAddressed(found, addressed, tables.getIpBanRecords(), PunishmentKind.BAN, true);
         readAddressed(found, addressed, tables.getIpMutes(), PunishmentKind.MUTE, false);
         readAddressed(found, addressed, tables.getIpMuteRecords(), PunishmentKind.MUTE, true);
-        SoleOwners owners = soleOwners(found, addressed);
         for (AddressPunishment entry : addressed) {
-            SourcePunishment punishment = entry.getPunishment();
-            found.counts.counted(punishment.getKind());
+            found.counts.counted(entry.getPunishment().getKind());
             found.counts.scoped(PunishmentScope.IP_WIDE);
-            String owner = owners.soleOwner(entry.getAddress());
-            if (owner == null) {
-                found.counts.withoutAccount();
-                continue;
-            }
-            found.byAddress.computeIfAbsent(owner, unseen -> new ArrayList<>())
-                    .add(punishment.attributedToTheOnlyAccountOfItsAddress());
         }
+        SoleOwners.of(addressed, (addresses, owners) -> findOwners(found, addresses, owners))
+                .attribute(addressed, found.counts, found.byAddress);
     }
 
     private void readAddressed(Loaded found, List<AddressPunishment> addressed, String table, PunishmentKind kind,
@@ -187,27 +189,13 @@ final class BanManagerReader implements SourceReader {
         });
     }
 
-    private SoleOwners soleOwners(Loaded found, List<AddressPunishment> addressed) throws SQLException {
-        Set<String> addresses = new LinkedHashSet<>();
-        for (AddressPunishment entry : addressed) {
-            if (entry.getAddress() != null) addresses.add(entry.getAddress());
-        }
-        SoleOwners owners = new SoleOwners();
-        for (List<String> chunk : chunks(new ArrayList<>(addresses))) {
-            List<byte[]> raw = new ArrayList<>();
-            for (String address : chunk) {
-                byte[] bytes = PlayerKeys.bytesOfAddress(address);
-                if (bytes != null) raw.add(bytes);
-            }
-            if (raw.isEmpty()) continue;
-            String in = " IN (" + SqlSession.placeholders(raw.size()) + ")";
-            session.query("SELECT id, ip FROM " + tables.getPlayers() + " WHERE ip" + in, SqlSession.bindAll(raw),
-                    row -> owners.used(PlayerKeys.addressOrNull(row.getBytes(2)), account(row.getBytes(1))));
-            if (!found.has(tables.getHistory())) continue;
-            session.query("SELECT player_id, ip FROM " + tables.getHistory() + " WHERE ip" + in, SqlSession.bindAll(raw),
-                    row -> owners.used(PlayerKeys.addressOrNull(row.getBytes(2)), account(row.getBytes(1))));
-        }
-        return owners;
+    private void findOwners(Loaded found, List<byte[]> addresses, SoleOwners owners) throws SQLException {
+        String in = " IN (" + SqlSession.placeholders(addresses.size()) + ")";
+        session.query("SELECT id, ip FROM " + tables.getPlayers() + " WHERE ip" + in, SqlSession.bindAll(addresses),
+                row -> owners.used(PlayerKeys.addressOrNull(row.getBytes(2)), account(row.getBytes(1))));
+        if (!found.has(tables.getHistory())) return;
+        session.query("SELECT player_id, ip FROM " + tables.getHistory() + " WHERE ip" + in, SqlSession.bindAll(addresses),
+                row -> owners.used(PlayerKeys.addressOrNull(row.getBytes(2)), account(row.getBytes(1))));
     }
 
     private @Nullable String account(byte @Nullable [] id) {
@@ -225,60 +213,45 @@ final class BanManagerReader implements SourceReader {
         }
     }
 
-    private static <T> List<List<T>> chunks(List<T> values) {
-        List<List<T>> chunks = new ArrayList<>();
-        for (int start = 0; start < values.size(); start += BatchedPlayers.BATCH_SIZE) {
-            chunks.add(values.subList(start, Math.min(values.size(), start + BatchedPlayers.BATCH_SIZE)));
-        }
-        return chunks;
-    }
-
     private Map<String, SourcePlayer> batch(Loaded found, Map<String, List<SourcePunishment>> byAddress, List<String> uuids)
             throws SQLException {
         Map<String, PlayerHistory> histories = new LinkedHashMap<>();
         for (String uuid : uuids) histories.put(uuid, new PlayerHistory());
-        String in = " WHERE player_id IN (" + SqlSession.placeholders(uuids.size()) + ")";
-        SqlSession.Binder binder = statement -> bindUuids(statement, uuids);
-        session.query("SELECT id, name, ip, lastSeen FROM " + tables.getPlayers() + " WHERE id IN ("
-                + SqlSession.placeholders(uuids.size()) + ")", binder, row -> {
+        String page = " WHERE player_id >= ? AND player_id <= ?";
+        SqlSession.Binder binder = statement -> bindUuids(statement, Arrays.asList(uuids.get(0), uuids.get(uuids.size() - 1)));
+        session.query("SELECT id, name, ip, lastSeen FROM " + tables.getPlayers() + " WHERE id >= ? AND id <= ?", binder, row -> {
             PlayerHistory history = histories.get(PlayerKeys.uuidOrNull(row.getBytes(1)));
             if (history != null) history.seen(row.getString(2), PlayerKeys.addressOrNull(row.getBytes(3)), row.getLong(4) * SECOND);
         });
         if (found.has(tables.getHistory())) {
             session.query("SELECT player_id, " + (found.historyNames ? "name" : "NULL") + ", ip, " + column("join") + " FROM "
-                    + tables.getHistory() + in, binder, row -> {
+                    + tables.getHistory() + page, binder, row -> {
                 PlayerHistory history = histories.get(PlayerKeys.uuidOrNull(row.getBytes(1)));
                 if (history != null) history.seen(row.getString(2), PlayerKeys.addressOrNull(row.getBytes(3)), row.getLong(4) * SECOND);
             });
         }
-        punishments(found, histories, in, binder, tables.getBans(), String.format(ACTIVE, "player_id"),
+        punishments(found, histories, page, binder, tables.getBans(), String.format(ACTIVE, "player_id"),
                 row -> active(found, row, PunishmentKind.BAN, "banmanager-ban-", false));
-        punishments(found, histories, in, binder, tables.getBanRecords(), String.format(RECORD, "player_id"),
+        punishments(found, histories, page, binder, tables.getBanRecords(), String.format(RECORD, "player_id"),
                 row -> record(found, row, PunishmentKind.BAN, "banmanager-banrecord-"));
-        punishments(found, histories, in, binder, tables.getMutes(), String.format(ACTIVE, "player_id")
+        punishments(found, histories, page, binder, tables.getMutes(), String.format(ACTIVE, "player_id")
                         + (found.pausedMutes ? ", onlineOnly, " + column("pausedRemaining") : ""),
                 row -> active(found, row, PunishmentKind.MUTE, "banmanager-mute-", found.pausedMutes));
-        punishments(found, histories, in, binder, tables.getMuteRecords(), String.format(RECORD, "player_id"),
+        punishments(found, histories, page, binder, tables.getMuteRecords(), String.format(RECORD, "player_id"),
                 row -> record(found, row, PunishmentKind.MUTE, "banmanager-muterecord-"));
-        punishments(found, histories, in, binder, tables.getWarnings(), "id, player_id, reason, actor_id, created",
+        punishments(found, histories, page, binder, tables.getWarnings(), "id, player_id, reason, actor_id, created",
                 row -> simple(found, row, PunishmentKind.WARNING, "banmanager-warning-"));
-        punishments(found, histories, in, binder, tables.getKicks(), "id, player_id, reason, actor_id, created",
+        punishments(found, histories, page, binder, tables.getKicks(), "id, player_id, reason, actor_id, created",
                 row -> simple(found, row, PunishmentKind.KICK, "banmanager-kick-"));
-        punishments(found, histories, in, binder, tables.getNotes(), "id, player_id, message, actor_id, created",
+        punishments(found, histories, page, binder, tables.getNotes(), "id, player_id, message, actor_id, created",
                 row -> simple(found, row, PunishmentKind.NOTE, "banmanager-note-"));
-        Map<String, SourcePlayer> players = new HashMap<>();
-        for (Map.Entry<String, PlayerHistory> entry : histories.entrySet()) {
-            List<SourcePunishment> extra = byAddress.remove(entry.getKey());
-            if (extra != null) extra.forEach(entry.getValue()::punished);
-            players.put(entry.getKey(), entry.getValue().toPlayer(entry.getKey()));
-        }
-        return players;
+        return PlayerHistory.toPlayers(histories, byAddress);
     }
 
-    private void punishments(Loaded found, Map<String, PlayerHistory> histories, String in, SqlSession.Binder binder, String table,
+    private void punishments(Loaded found, Map<String, PlayerHistory> histories, String page, SqlSession.Binder binder, String table,
                              String columns, RowMapper mapper) throws SQLException {
         if (!found.has(table)) return;
-        session.query("SELECT " + columns + " FROM " + table + in, binder, row -> {
+        session.query("SELECT " + columns + " FROM " + table + page, binder, row -> {
             PlayerHistory history = histories.get(PlayerKeys.uuidOrNull(row.getBytes(2)));
             if (history != null) history.punished(mapper.map(row));
         });

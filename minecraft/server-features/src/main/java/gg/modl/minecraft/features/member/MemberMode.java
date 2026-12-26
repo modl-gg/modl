@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.connection.RemoteSettings;
 import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
 import gg.modl.minecraft.core.network.link.NetworkMemberLink;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.TeardownStack;
 import gg.modl.minecraft.features.AbstractServerFeatures;
 import gg.modl.minecraft.features.FeaturesReloadStep;
 import gg.modl.minecraft.features.config.ServerFeaturesConfig;
@@ -16,24 +17,27 @@ import gg.modl.minecraft.features.link.LinkedCoreLink;
 import gg.modl.minecraft.features.reporter.BackendTicketCreator;
 import lombok.Builder;
 
+import java.util.Optional;
 import java.util.function.Supplier;
 
 public final class MemberMode {
     static final String REJECTED_KEY_REASON = "the modl server rejected the server key";
 
     private final AbstractServerFeatures features;
-    private final MemberConnection connection;
     private final FeaturesLifecycle<?> lifecycle;
-    private final MemberLinkSessions sessions;
-    private final FeatureSettingsChannel featureSettings;
+    private final Runnable unbindSettings;
+    private final Runnable endHubLink;
+    private final Runnable endConnection;
+    private final PluginLogger logger;
 
-    private MemberMode(AbstractServerFeatures features, MemberConnection connection, FeaturesLifecycle<?> lifecycle,
-                       MemberLinkSessions sessions, FeatureSettingsChannel featureSettings) {
+    MemberMode(AbstractServerFeatures features, FeaturesLifecycle<?> lifecycle, Runnable unbindSettings,
+               Runnable endHubLink, Runnable endConnection, PluginLogger logger) {
         this.features = features;
-        this.connection = connection;
         this.lifecycle = lifecycle;
-        this.sessions = sessions;
-        this.featureSettings = featureSettings;
+        this.unbindSettings = unbindSettings;
+        this.endHubLink = endHubLink;
+        this.endConnection = endConnection;
+        this.logger = logger;
     }
 
     @Builder(builderMethodName = "starting", buildMethodName = "enable")
@@ -41,13 +45,15 @@ public final class MemberMode {
                                                                        ConnectionConfig config, String configPath,
                                                                        StartupRequest request, PluginLogger logger,
                                                                        boolean debug, FeaturesLifecycle<F> lifecycle,
-                                                                       Supplier<RemoteSettings> reloadedRemoteSettings) {
+                                                                       Supplier<RemoteSettings> reloadedRemoteSettings,
+                                                                       Supplier<Optional<String>> apiKeyOnDisk) {
         ServerFeaturesConfig featuresConfig = features.getFeaturesConfig();
         MemberLinkSessions sessions = new MemberLinkSessions(features::uploadEvidenceTo, features::stopEvidenceUploads);
         FeatureSettingsChannel featureSettings = new FeatureSettingsChannel(logger);
-        MemberConnection connection = MemberConnection.create(config.getRemote(), configPath, request,
-                BackendClientIdentity.newBoot(platformType), debug, logger, sessions);
-        MemberMode mode = new MemberMode(features, connection, lifecycle, sessions, featureSettings);
+        MemberConnection connection = MemberConnection.create(config.getRemote(), configPath, apiKeyOnDisk,
+                request, BackendClientIdentity.newBoot(platformType), debug, logger, sessions);
+        MemberMode mode = new MemberMode(features, lifecycle, featureSettings::unbind, sessions::shutdown,
+                connection::shutdown, logger);
         try {
             LinkedCoreLink coreLink = new LinkedCoreLink();
             features.enableMember(BackendTicketCreator.standalone(logger, connection::httpClient),
@@ -81,11 +87,13 @@ public final class MemberMode {
     }
 
     public void disable() {
-        featureSettings.unbind();
-        connection.shutdown();
-        sessions.shutdown();
-        lifecycle.stopped();
-        features.disable();
+        TeardownStack teardown = new TeardownStack(logger);
+        teardown.push("end the connection to the modl server", endConnection);
+        teardown.push("stop the server features", features::disable);
+        teardown.push("release the server features", lifecycle::stopped);
+        teardown.push("end the network link", endHubLink);
+        teardown.push("stop taking the panel settings", unbindSettings);
+        teardown.unwind();
     }
 
     private static final class ConnectionReload implements FeaturesReloadStep {

@@ -93,10 +93,6 @@ public final class StandaloneCoreLink implements ConnectionListener {
     }
 
     @Override
-    public void onResyncAdvised() {
-    }
-
-    @Override
     public void onReplaced() {
     }
 

@@ -1,5 +1,6 @@
-# Staff mode hotbar
-# Actions: target_selector, vanish_toggle, staff_menu, random_teleport
+# Staff mode hotbar, slots 0 to 8
+# Actions of both hotbars: target_selector, vanish_toggle, staff_menu, random_teleport, freeze_target,
+# stop_target, inspect_target, open_inventory, teleport_to_target, hackreport_target
 staff_hotbar:
   0:
     item: "minecraft:lead"
@@ -33,8 +34,7 @@ staff_hotbar:
     action: "staff_menu"
     lore: []
 
-# Target mode hotbar
-# Actions: freeze_target, stop_target, inspect_target, open_inventory, teleport_to_target, hackreport_target
+# Target mode hotbar, shown while targeting a player (the same slots and actions)
 target_hotbar:
   0:
     item: "minecraft:ender_eye"
@@ -84,7 +84,7 @@ target_hotbar:
       - "&7return to staff mode."
 
 # Shown in staff mode while not targeting
-# Placeholders: {player_name}, {server}, {online}, {max_players}, {vanish_status}, {staff_online}, {date}, {vanished}
+# Placeholders: {player_name}, {server}, {online}, {max_players}, {date}, {vanish}, {vanish_status}, {vanished}, {staff_online}
 staff_scoreboard:
   enabled: true
   vanish: " &7[V]"
@@ -96,7 +96,8 @@ staff_scoreboard:
     - "&fStaff: &6{staff_online}"
 
 # Shown while targeting a player
-# Placeholders: {player_name}, {target_name}, {target_health}, {target_ping}, {freeze_status}, {server}, {online}, {max_players}, {date}, {vanished}
+# Placeholders: {player_name}, {server}, {online}, {max_players}, {date}, {vanish}, {vanish_status}, {vanished}, {staff_online},
+# {target_name}, {target_health}, {target_ping}, {freeze_status}
 target_scoreboard:
   enabled: true
   vanish: " &7[V]"

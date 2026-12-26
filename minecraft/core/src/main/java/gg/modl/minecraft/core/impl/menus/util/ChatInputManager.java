@@ -100,13 +100,6 @@ public class ChatInputManager {
         });
     }
 
-    public void cancelInput(UUID playerUuid) {
-        PendingInput pending = pendingInputs.remove(playerUuid);
-        if (pending != null && pending.getCancelCallback() != null) {
-            pending.getCancelCallback().run();
-        }
-    }
-
     public void clearOnDisconnect(UUID playerUuid) {
         pendingInputs.remove(playerUuid);
     }

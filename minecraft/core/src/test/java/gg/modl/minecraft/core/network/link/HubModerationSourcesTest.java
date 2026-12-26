@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -95,6 +96,22 @@ class HubModerationSourcesTest {
         scheduler.advance(WINDOW);
 
         assertEquals(Collections.singletonList("up"), events);
+    }
+
+    @Test
+    void aLinkThatEndedForGoodRetiresEverythingItHeldAndStopsTheWindow() {
+        heldFromAnEarlierConnection("proxy-old");
+        sources.connected();
+        sources.accept(state("proxy-new"));
+        events.clear();
+
+        sources.ended();
+        scheduler.advance(WINDOW * 2);
+
+        assertEquals(new HashSet<>(Arrays.asList("retire hub:proxy-old", "retire hub:proxy-new")), new HashSet<>(retired()));
+        assertEquals(3, events.size());
+        assertEquals("down", events.get(2));
+        assertEquals(0, scheduler.queued());
     }
 
     private void heldFromAnEarlierConnection(String instanceId) {

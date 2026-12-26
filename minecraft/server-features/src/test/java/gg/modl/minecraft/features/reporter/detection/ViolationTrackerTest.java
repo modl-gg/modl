@@ -1,119 +1,110 @@
 package gg.modl.minecraft.features.reporter.detection;
 
+import gg.modl.minecraft.features.FakeFeatureScheduler;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.LockSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ViolationTrackerTest {
+    private static final DetectionSource SOURCE = DetectionSource.named("GrimAC");
+    private static final long WINDOW_MS = TimeUnit.MINUTES.toMillis(ViolationWindow.MINUTES);
+
+    private final UUID player = UUID.randomUUID();
+    private final FakeFeatureScheduler scheduler = FakeFeatureScheduler.inline();
+    private long now = TimeUnit.DAYS.toMillis(20_000);
+    private final ViolationTracker tracker = new ViolationTracker(() -> now);
 
     @Test
-    void cleanupRemovesPlayerEntryWhenAllRecordsExpire() throws Exception {
-        ViolationTracker tracker = new ViolationTracker();
-        UUID playerUuid = UUID.randomUUID();
-        ConcurrentHashMap<UUID, Deque<ViolationRecord>> records = getRecords(tracker);
-        Deque<ViolationRecord> expiredRecords = new ArrayDeque<>();
-        expiredRecords.add(expiredViolation());
-        records.put(playerUuid, expiredRecords);
+    void theCountIsNotLimitedByTheListedRecords() {
+        flag("Speed", 300);
 
-        invokeCleanup(tracker);
-
-        assertFalse(records.containsKey(playerUuid));
+        assertEquals(300, count("Speed"));
+        assertEquals(PlayerViolations.MAX_RECORDS, tracker.getRecords(player).size());
     }
 
     @Test
-    void cleanupDoesNotDropViolationAddedToPlayerWithExpiredRecords() throws Exception {
-        ViolationTracker tracker = new ViolationTracker();
-        CountDownLatch addPaused = new CountDownLatch(1);
-        CountDownLatch continueAdd = new CountDownLatch(1);
-        tracker.setBeforeAddHook((uuid, playerRecords) -> {
-            addPaused.countDown();
-            await(continueAdd);
-        });
+    void aQuietCheckKeepsItsCountBesideANoisyOne() {
+        flag("Reach", 3);
+        flag("Speed", 1_000);
 
-        UUID playerUuid = UUID.randomUUID();
-        ConcurrentHashMap<UUID, Deque<ViolationRecord>> records = getRecords(tracker);
-        Deque<ViolationRecord> expiredRecords = new ArrayDeque<>();
-        expiredRecords.add(expiredViolation());
-        records.put(playerUuid, expiredRecords);
-
-        Thread addViolation = new Thread(
-                () -> tracker.addViolation(playerUuid, DetectionSource.named("GrimAC"), "Speed", "fresh"),
-                "add-violation");
-
-        addViolation.start();
-        await(addPaused);
-
-        Thread cleanup = new Thread(() -> invokeCleanupUnchecked(tracker), "cleanup-violations");
-        cleanup.start();
-        waitUntilCleanupCompletedOrBlocked(cleanup);
-
-        continueAdd.countDown();
-
-        addViolation.join(TimeUnit.SECONDS.toMillis(1));
-        cleanup.join(TimeUnit.SECONDS.toMillis(1));
-        assertFalse(addViolation.isAlive());
-        assertFalse(cleanup.isAlive());
-
-        List<ViolationRecord> remainingRecords = tracker.getRecords(playerUuid);
-        assertEquals(1, remainingRecords.size());
-        assertEquals("fresh", remainingRecords.get(0).getVerbose());
+        assertEquals(3, count("Reach"));
     }
 
-    private static ViolationRecord expiredViolation() {
-        return new ViolationRecord(DetectionSource.named("GrimAC"), "Speed", "expired", 0L);
+    @Test
+    void checksAreCountedPerSourceAndWithoutCase() {
+        flag("Speed", 2);
+        tracker.addViolation(player, SOURCE, "SPEED", "verbose");
+        tracker.addViolation(player, DetectionSource.named("Vulcan"), "Speed", "verbose");
+
+        assertEquals(3, count("speed"));
+        assertEquals(1, tracker.getViolationCount(player, DetectionSource.named("vulcan"), "Speed"));
     }
 
-    @SuppressWarnings("unchecked")
-    private ConcurrentHashMap<UUID, Deque<ViolationRecord>> getRecords(ViolationTracker tracker) throws Exception {
-        Field recordsField = ViolationTracker.class.getDeclaredField("records");
-        recordsField.setAccessible(true);
-        return (ConcurrentHashMap<UUID, Deque<ViolationRecord>>) recordsField.get(tracker);
+    @Test
+    void violationsLeaveTheCountAfterTenMinutes() {
+        flag("Speed", 4);
+        now += WINDOW_MS / 2;
+        flag("Speed", 2);
+        assertEquals(6, count("Speed"));
+
+        now += WINDOW_MS / 2;
+        assertEquals(2, count("Speed"));
+
+        now += WINDOW_MS / 2;
+        assertEquals(0, count("Speed"));
     }
 
-    private void invokeCleanup(ViolationTracker tracker) throws Exception {
-        Method cleanupMethod = ViolationTracker.class.getDeclaredMethod("cleanup");
-        cleanupMethod.setAccessible(true);
-        cleanupMethod.invoke(tracker);
+    @Test
+    void theCleanupForgetsPlayersWithoutRecentViolationsAndKeepsTheOthers() {
+        UUID recent = UUID.randomUUID();
+        tracker.startCleanupTask(scheduler);
+        flag("Speed", 1);
+        now += WINDOW_MS;
+        tracker.addViolation(recent, SOURCE, "Speed", "fresh");
+
+        scheduler.runTimers();
+
+        assertEquals(1, tracker.trackedPlayers());
+        assertTrue(tracker.getRecords(player).isEmpty());
+        List<ViolationRecord> kept = tracker.getRecords(recent);
+        assertEquals(1, kept.size());
+        assertEquals("fresh", kept.get(0).getVerbose());
     }
 
-    private void invokeCleanupUnchecked(ViolationTracker tracker) {
-        try {
-            invokeCleanup(tracker);
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
+    @Test
+    void theChecksOfAPlayerAreBoundedAndTheLongestUnusedLeavesFirst() {
+        flag("first", 1);
+        flag("second", 1);
+        for (int check = 0; check < PlayerViolations.MAX_CHECKS - 2; check++) flag("check-" + check, 1);
+        flag("first", 1);
+
+        flag("one more", 1);
+
+        assertEquals(2, count("first"));
+        assertEquals(0, count("second"));
+        assertEquals(1, count("one more"));
     }
 
-    private void waitUntilCleanupCompletedOrBlocked(Thread thread) {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1);
-        while (thread.isAlive() && thread.getState() != Thread.State.BLOCKED) {
-            if (System.nanoTime() > deadline) {
-                throw new AssertionError("Timed out waiting for cleanup to complete or block");
-            }
-            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(1));
-        }
+    @Test
+    void aResetForgetsThePlayer() {
+        flag("Speed", 5);
+
+        tracker.resetPlayer(player);
+
+        assertEquals(0, count("Speed"));
+        assertTrue(tracker.getRecords(player).isEmpty());
     }
 
-    private static void await(CountDownLatch latch) {
-        try {
-            if (!latch.await(1, TimeUnit.SECONDS)) {
-                throw new AssertionError("Timed out waiting for concurrency checkpoint");
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new AssertionError("Interrupted while waiting for concurrency checkpoint", e);
-        }
+    private void flag(String check, int times) {
+        for (int flag = 0; flag < times; flag++) tracker.addViolation(player, SOURCE, check, "verbose");
+    }
+
+    private int count(String check) {
+        return tracker.getViolationCount(player, SOURCE, check);
     }
 }

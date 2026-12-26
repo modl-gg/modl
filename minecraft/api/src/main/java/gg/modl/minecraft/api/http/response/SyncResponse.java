@@ -5,10 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -33,22 +32,8 @@ public class SyncResponse {
     @Getter @NoArgsConstructor @AllArgsConstructor
     public static class InForce {
         private String minecraftUuid, username;
-        private @Nullable SimplePunishment ban, mute, voiceMute;
+        private @Nullable SimplePunishment ban;
         private List<SimplePunishment> mutes;
-
-        public List<SimplePunishment> heldMutes() {
-            Map<String, SimplePunishment> byId = new LinkedHashMap<>();
-            for (SimplePunishment held : mutes) byId.put(held.getId(), held);
-            addIfAbsent(byId, mute);
-            addIfAbsent(byId, voiceMute);
-            return new ArrayList<>(byId.values());
-        }
-
-        private static void addIfAbsent(Map<String, SimplePunishment> byId, @Nullable SimplePunishment held) {
-            if (held != null && (held.mutesChat() || held.mutesVoice()) && !byId.containsKey(held.getId())) {
-                byId.put(held.getId(), held);
-            }
-        }
     }
 
     @Getter @NoArgsConstructor @AllArgsConstructor
@@ -67,6 +52,13 @@ public class SyncResponse {
     public static class PunishmentWithModifications {
         private String id;
         private List<PunishmentModification> modifications;
+        private @Nullable PunishmentOutcome outcome;
+    }
+
+    @Value
+    public static class PunishmentOutcome {
+        boolean ended;
+        @Nullable Long expiration;
     }
 
     @Getter @NoArgsConstructor @AllArgsConstructor

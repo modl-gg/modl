@@ -93,6 +93,21 @@ class RuntimeConfigSourceTest {
     }
 
     @Test
+    void aConfigYmlWithoutSettingsInItGivesThePackagedDefaults() throws IOException {
+        for (String unusable : new String[]{"logging: [broken", "- locale\n- de"}) {
+            TempConfigs.write(tempDir.resolve("config.yml"), unusable);
+
+            RuntimeConfigSource source = RuntimeConfigSource.readOrEmpty(tempDir);
+            ConfigManager manager = new ConfigManager(tempDir, new RecordingPluginLogger());
+
+            assertTrue(source.root().isEmpty(), unusable);
+            assertTrue(RuntimeConfigSource.load(tempDir, logger).root().isEmpty(), unusable);
+            assertEquals(ConfigManager.StaffChatConfig.packagedDefaults(), manager.getStaffChatConfig(), unusable);
+            assertEquals(ConfigManager.ChatManagementConfig.packagedDefaults(), manager.getChatManagementConfig(), unusable);
+        }
+    }
+
+    @Test
     void aConfigYmlThatCannotBeReadIsReportedAsUnreadableRatherThanNotYaml() throws IOException {
         Files.createDirectory(tempDir.resolve("config.yml"));
 

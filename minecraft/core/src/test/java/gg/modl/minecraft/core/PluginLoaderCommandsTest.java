@@ -32,6 +32,7 @@ import revxrsal.commands.command.ExecutableCommand;
 import revxrsal.commands.node.ParameterNode;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -60,6 +61,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 class PluginLoaderCommandsTest {
@@ -263,7 +265,7 @@ class PluginLoaderCommandsTest {
             loader.connect(TestBackendSessions.unreachable(), services -> { });
 
             assertEquals("https://panel.example.test", loader.getPanelUrl().get());
-            assertDoesNotThrow(loader::getHttpClient);
+            assertDoesNotThrow(() -> loader.getHttpClientHolder().getClient());
         });
     }
 
@@ -283,7 +285,36 @@ class PluginLoaderCommandsTest {
             for (SyncService.PunishmentTypesRefreshListener listener : listeners.getAllValues())
                 listener.onPunishmentTypesRefreshed(refreshed);
 
-            assertEquals(refreshed, loader.getCache().getPunishmentTypes());
+            assertEquals(refreshed, loader.getPunishmentTypeCacheManager().types());
+        });
+    }
+
+    @Test
+    void aConfigurationReloadAsksForThePunishmentTypesAgainOnceTheServerIsKnown() {
+        withLoader(loader -> {
+            loader.connect(TestBackendSessions.unreachable(), services -> { });
+            SyncService syncService = mock(SyncService.class);
+            loader.loadServerState(syncService);
+
+            PluginServices.configurationReload().reload(console::reply).join();
+
+            verify(syncService, times(2)).refreshPunishmentTypesNow();
+        });
+    }
+
+    @Test
+    void theTargetCommandAndTheMessagesFollowTheConfiguredNames() throws IOException {
+        TempConfigs.write(dataDirectory.resolve("config.yml"),
+                "commands:",
+                "  target: \"follow|target\"",
+                "  modl: \"panel\"");
+        TempConfigs.write(Files.createDirectories(dataDirectory.resolve("locale")).resolve("en_US.yml"),
+                "general:",
+                "  no_permission: \"Ask in /{command_modl} or /{command_pardon}\"");
+
+        withLoader(loader -> {
+            assertEquals("follow", loader.targetCommand());
+            assertEquals("Ask in /panel or /pardon", loader.getLocaleManager().text("general.no_permission").plainText());
         });
     }
 

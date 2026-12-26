@@ -101,11 +101,6 @@ public final class ModdedServer {
         return lifecycle instanceof Running running ? running.server() : null;
     }
 
-    public boolean isOnMainThread() {
-        MinecraftServer running = current();
-        return running != null && running.isSameThread();
-    }
-
     public void execute(Runnable task) {
         MinecraftServer running;
         synchronized (this) {

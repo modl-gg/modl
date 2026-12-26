@@ -20,6 +20,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.jspecify.annotations.Nullable;
 
@@ -231,18 +232,10 @@ class SpigotStaffModeOps implements StaffModeOps {
             Player target = Bukkit.getPlayer(targetUuid);
             if (target == null) return;
             String targetName = target.getName();
-            @Nullable ItemStack[] snapshot = snapshotInventory(target);
+            PlayerInventory inventory = target.getInventory();
+            @Nullable ItemStack[] snapshot = InventorySnapshot.of(inventory.getContents(), inventory.getArmorContents());
             scheduler.runForPlayer(viewerUuid, () -> openSnapshot(viewerUuid, targetName, snapshot));
         });
-    }
-
-    private static @Nullable ItemStack[] snapshotInventory(Player target) {
-        ItemStack[] contents = target.getInventory().getContents();
-        @Nullable ItemStack[] snapshot = new ItemStack[Math.min(contents.length, TARGET_INVENTORY_SIZE)];
-        for (int i = 0; i < snapshot.length; i++) {
-            snapshot[i] = contents[i] == null ? null : contents[i].clone();
-        }
-        return snapshot;
     }
 
     private void openSnapshot(UUID viewerUuid, String targetName, @Nullable ItemStack[] snapshot) {
@@ -250,7 +243,7 @@ class SpigotStaffModeOps implements StaffModeOps {
         if (viewer == null) return;
         Inventory copy = SilentContainer.create(TARGET_INVENTORY_SIZE,
                 localeManager.text("staff_mode.silent_container.inventory_title", mapOf("player", targetName)));
-        for (int i = 0; i < snapshot.length; i++) {
+        for (int i = 0; i < Math.min(snapshot.length, TARGET_INVENTORY_SIZE); i++) {
             copy.setItem(i, snapshot[i]);
         }
         viewer.openInventory(copy);

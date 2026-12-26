@@ -7,16 +7,19 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.function.LongSupplier;
 
 final class LoginStatWipes {
     private final HttpClientHolder httpClientHolder;
     private final PluginLogger logger;
     private final FailedStatWipes failures = new FailedStatWipes();
+    private final DelegatedStatWipes delegated;
     private volatile @Nullable StatWipeExecutor executor;
 
-    LoginStatWipes(HttpClientHolder httpClientHolder, PluginLogger logger) {
+    LoginStatWipes(HttpClientHolder httpClientHolder, PluginLogger logger, LongSupplier clock) {
         this.httpClientHolder = httpClientHolder;
         this.logger = logger;
+        this.delegated = new DelegatedStatWipes(clock);
     }
 
     void use(@Nullable StatWipeExecutor replacement) {
@@ -35,6 +38,10 @@ final class LoginStatWipes {
                 continue;
             }
             run(current, statWipe, conditions);
+            if (delegated.overdue(statWipe.getPunishmentId())) {
+                if (delegated.reportOverdue(statWipe.getPunishmentId())) warnThatItStaysPending(statWipe);
+                continue;
+            }
             started = true;
         }
         return started;
@@ -49,16 +56,19 @@ final class LoginStatWipes {
     private void finished(SyncResponse.PendingStatWipe statWipe, StatWipeConditions conditions, StatWipeOutcome outcome,
                           @Nullable String serverName) {
         if (outcome == StatWipeOutcome.FAILED) {
+            delegated.forget(statWipe.getPunishmentId());
             failures.recordFailure(statWipe.getPunishmentId(), conditions);
-            logger.warning("[stat-wipe] Failed for " + statWipe.getUsername() + "; it stays pending without keeping the player out");
+            warnThatItStaysPending(statWipe);
             return;
         }
         failures.forget(statWipe.getPunishmentId());
         if (outcome == StatWipeOutcome.DELEGATED) {
+            delegated.handedOver(statWipe.getPunishmentId());
             logger.debug("[stat-wipe] Handed to the servers behind this proxy for " + statWipe.getUsername()
                     + "; they acknowledge it themselves");
             return;
         }
+        delegated.forget(statWipe.getPunishmentId());
         logger.debug("[stat-wipe] Completed for " + statWipe.getUsername() + " on " + serverName + ", acknowledging");
         httpClientHolder.getClient().acknowledgeStatWipe(
                 new StatWipeAcknowledgeRequest(statWipe.getPunishmentId(), serverName, true))
@@ -66,5 +76,9 @@ final class LoginStatWipes {
                     logger.warning("[stat-wipe] Failed to acknowledge for " + statWipe.getPunishmentId() + ": " + throwable.getMessage());
                     return null;
                 });
+    }
+
+    private void warnThatItStaysPending(SyncResponse.PendingStatWipe statWipe) {
+        logger.warning("[stat-wipe] Failed for " + statWipe.getUsername() + "; it stays pending without keeping the player out");
     }
 }

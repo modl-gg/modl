@@ -50,6 +50,7 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VoiceEvidenceTest {
@@ -222,11 +223,44 @@ class VoiceEvidenceTest {
 
         capturingPlugin = PLUGIN;
         evidence.voicePluginChanged();
+        known(TARGET, REPORTER);
         speak(TARGET, 5_000, 9_000, REPORTER);
 
         assertTrue(evidence.offersCapture(REPORTER, TARGET));
         assertEquals(VoiceBufferState.BUFFERED, evidence.bufferState(TARGET));
         assertEquals(16, evidence.memoryShareMb());
+    }
+
+    @Test
+    void nobodyIsBufferedOnAnExemptionAnswerFromBeforeTheSwitchBackOn() {
+        known(TARGET);
+        speak(TARGET, 0, 2_000);
+        long before = evidence.listeningPeriod();
+        evidence.apply(VoiceSettings.newBuilder().setEvidenceEnabled(false).build());
+        assertEquals(VoiceExemptions.NOT_LISTENING, evidence.listeningPeriod());
+
+        buffering(true);
+        assertNotEquals(before, evidence.listeningPeriod());
+        assertFalse(evidence.wantsAudience(TARGET));
+        evidence.exempt(TARGET, true);
+        speak(TARGET, 2_000, 4_000);
+        assertEquals(VoiceBufferState.EXEMPT, evidence.bufferState(TARGET));
+
+        evidence.exempt(TARGET, false);
+        speak(TARGET, 4_000, 6_000);
+        assertEquals(VoiceBufferState.BUFFERED, evidence.bufferState(TARGET));
+    }
+
+    @Test
+    void changingTheSettingsWhileListeningKeepsTheExemptionAnswers() {
+        known(TARGET);
+        long before = evidence.listeningPeriod();
+
+        evidence.listenLive(true);
+        buffering(false);
+
+        assertEquals(before, evidence.listeningPeriod());
+        assertTrue(evidence.wantsAudience(TARGET));
     }
 
     @Test
@@ -411,6 +445,67 @@ class VoiceEvidenceTest {
             segment.close();
         }
         assertEquals(new HashSet<>(Arrays.asList(TARGET, BYSTANDER)), speakers);
+    }
+
+    @Test
+    void whileEveryoneIsWatchedTheFirstWordsAfterTheNoticeAreSent() {
+        evidenceOff();
+        evidence.listenLive(true);
+        evidence.watch(Collections.<UUID>emptySet(), true);
+        evidence.exempt(TARGET, false);
+        speak(TARGET, 0, 3_000);
+
+        noticed(TARGET);
+        speak(TARGET, 3_000, 14_000);
+        clock.set(START_MS + 16_000);
+        List<VoiceSegment> segments = evidence.segments();
+
+        assertEquals(1, segments.size());
+        assertEquals(START_MS + 3_000, segments.get(0).startedAtMs());
+        for (VoiceSegment segment : segments) segment.close();
+    }
+
+    @Test
+    void theLastWordsOfAWatchedPlayerWhoQuitAreSent() {
+        assertLastWordsAreSent(Collections.singleton(TARGET), false);
+    }
+
+    @Test
+    void theLastWordsOfAPlayerWhoQuitAreSentWhileEveryoneIsWatched() {
+        assertLastWordsAreSent(Collections.<UUID>emptySet(), true);
+    }
+
+    @Test
+    void theLastWordsAreForgottenWhenLiveVoiceIsSwitchedOff() {
+        evidenceOff();
+        evidence.listenLive(true);
+        evidence.watch(Collections.singleton(TARGET), false);
+        known(TARGET);
+        speak(TARGET, 0, 4_000);
+        evidence.playerLeft(TARGET);
+
+        evidence.listenLive(false);
+        evidence.listenLive(true);
+
+        assertTrue(evidence.segments().isEmpty());
+    }
+
+    private void assertLastWordsAreSent(Set<UUID> watched, boolean everyone) {
+        evidenceOff();
+        evidence.listenLive(true);
+        evidence.watch(watched, everyone);
+        known(TARGET);
+        speak(TARGET, 0, 4_000);
+        evidence.playerLeft(TARGET);
+        evidence.watch(Collections.<UUID>emptySet(), everyone);
+
+        List<VoiceSegment> segments = evidence.segments();
+
+        assertEquals(1, segments.size());
+        assertEquals(TARGET, segments.get(0).speaker());
+        assertEquals(START_MS, segments.get(0).startedAtMs());
+        for (VoiceSegment segment : segments) segment.close();
+        assertTrue(evidence.segments().isEmpty());
     }
 
     @Test

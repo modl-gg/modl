@@ -4,8 +4,8 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Scheduling;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.FeatureTask;
+import gg.modl.minecraft.spigot.SpigotMainThread;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
-import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -20,8 +20,9 @@ import java.util.concurrent.TimeUnit;
 public class SpigotFeatureScheduler implements FeatureScheduler {
     private final JavaPlugin plugin;
     private final PluginLogger logger;
-    @Getter private final boolean folia;
+    private final boolean folia;
     private final FoliaScheduler foliaScheduler;
+    private final SpigotMainThread mainThread;
     private final SpigotPlayerTasks playerTasks;
     private final @Nullable ScheduledExecutorService delayExecutor;
 
@@ -34,6 +35,7 @@ public class SpigotFeatureScheduler implements FeatureScheduler {
         this.logger = PluginLogger.fromJul(plugin.getLogger());
         this.folia = folia;
         this.foliaScheduler = new FoliaScheduler(plugin);
+        this.mainThread = new SpigotMainThread(plugin, foliaScheduler, folia);
         this.playerTasks = new SpigotPlayerTasks(plugin, foliaScheduler, folia);
         if (!folia) {
             this.delayExecutor = null;
@@ -52,15 +54,7 @@ public class SpigotFeatureScheduler implements FeatureScheduler {
 
     @Override
     public void runOnMainThread(Runnable task) {
-        if (folia) {
-            foliaScheduler.runGlobal(task);
-        } else {
-            if (Bukkit.isPrimaryThread()) {
-                task.run();
-            } else {
-                Bukkit.getScheduler().runTask(plugin, task);
-            }
-        }
+        mainThread.run(task);
     }
 
     @Override
@@ -129,9 +123,5 @@ public class SpigotFeatureScheduler implements FeatureScheduler {
     public void shutdown() {
         ScheduledExecutorService foliaDelays = delayExecutor;
         if (foliaDelays != null) foliaDelays.shutdownNow();
-    }
-
-    public JavaPlugin getPlugin() {
-        return plugin;
     }
 }

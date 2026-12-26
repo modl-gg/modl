@@ -13,8 +13,8 @@ import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.config.ConfigManager;
 import gg.modl.minecraft.core.cache.Cache;
-import gg.modl.minecraft.core.cache.CachedProfile;
-import gg.modl.minecraft.core.cache.CachedProfile.CooldownReservation;
+import gg.modl.minecraft.core.cache.CooldownReservation;
+import gg.modl.minecraft.core.cache.PlayerCooldowns;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.impl.menus.StandingMenu;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -70,12 +70,11 @@ public class StandingCommand {
     }
 
     private @Nullable CooldownReservation reserve(CommandActor actor, UUID uuid) {
-        CachedProfile profile = cache.getPlayerProfile(uuid);
-        if (profile == null) return CooldownReservation.untracked();
-        CooldownReservation reservation = profile.getCooldowns().tryAcquire(COOLDOWN_KEY, COOLDOWN_MS);
+        PlayerCooldowns cooldowns = cache.getCooldowns();
+        CooldownReservation reservation = cooldowns.tryAcquire(uuid, COOLDOWN_KEY, COOLDOWN_MS);
         if (reservation != null) return reservation;
 
-        long remaining = profile.getCooldowns().getRemainingMs(COOLDOWN_KEY, COOLDOWN_MS);
+        long remaining = cooldowns.remainingMs(uuid, COOLDOWN_KEY, COOLDOWN_MS);
         long seconds = Math.max(1, (remaining + 999) / 1000);
         platform.runOnMainThread(() -> ChatTextActor.reply(actor, localeManager.text("standing.cooldown",
                 mapOf("seconds", String.valueOf(seconds)))));

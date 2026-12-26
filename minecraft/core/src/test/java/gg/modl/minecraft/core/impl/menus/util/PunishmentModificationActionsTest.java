@@ -42,6 +42,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PunishmentModificationActionsTest {
@@ -90,22 +91,12 @@ class PunishmentModificationActionsTest {
     }
 
     @Test
-    void changingTheDurationOfTheCachedMuteMovesItsExpiryWithoutReleasingIt() {
+    void aChangedDurationReachesTheMuteOnlyThroughThePushOfTheAcceptedChange() {
         grant(Permissions.PUNISHMENT_MODIFY, Permissions.PUNISHMENT_MODIFY_DURATION, Permissions.PUNISHMENT_MODIFY_PARDON);
-        long before = System.currentTimeMillis();
 
         changeDuration(MUTE_ID);
 
-        assertTrue(profile.mutes().isChatMuted());
-        assertTrue(profile.mutes().held(MuteSlot.CHAT).getExpiration() >= before + ONE_HOUR);
-    }
-
-    @Test
-    void changingTheDurationOfAnotherPunishmentKeepsTheMuteUnchanged() {
-        grant(Permissions.PUNISHMENT_MODIFY, Permissions.PUNISHMENT_MODIFY_DURATION, Permissions.PUNISHMENT_MODIFY_PARDON);
-
-        changeDuration(OTHER_ID);
-
+        assertEquals(1, client.durationChanges.size());
         assertTrue(profile.mutes().isChatMuted());
         assertTrue(profile.mutes().held(MuteSlot.CHAT).isPermanent());
     }
@@ -163,7 +154,7 @@ class PunishmentModificationActionsTest {
         grant(Permissions.PUNISHMENT_MODIFY_DURATION);
         actions(MUTE_ID).handleChangeDuration(click());
 
-        cache.removeStaffPermissions(staff);
+        cache.retainStaff(Collections.<UUID>emptySet());
         PluginServices.chatInput().handleChat(staff, "1h");
 
         assertTrue(client.durationChanges.isEmpty());
@@ -175,7 +166,7 @@ class PunishmentModificationActionsTest {
         grant(Permissions.PUNISHMENT_MODIFY_NOTE);
         actions(MUTE_ID).handleAddNote(click());
 
-        cache.removeStaffPermissions(staff);
+        cache.retainStaff(Collections.<UUID>emptySet());
         PluginServices.chatInput().handleChat(staff, "note text");
 
         assertTrue(client.notes.isEmpty());
@@ -186,7 +177,7 @@ class PunishmentModificationActionsTest {
         grant(Permissions.PUNISHMENT_MODIFY_TICKETS);
         PunishmentModificationActions actions = actions(MUTE_ID);
 
-        cache.removeStaffPermissions(staff);
+        cache.retainStaff(Collections.<UUID>emptySet());
         actions.saveLinkedTickets(click(), Collections.singleton("TICKET01"), player -> { });
 
         assertTrue(client.ticketChanges.isEmpty());
@@ -257,6 +248,19 @@ class PunishmentModificationActionsTest {
 
         assertEquals(1, client.durationChanges.size());
         assertEquals(Long.valueOf(30L * 24 * ONE_HOUR), client.durationChanges.get(0).getNewDuration());
+    }
+
+    @Test
+    void thePermanentKeywordMayHaveSpacesAroundIt() {
+        grant(Permissions.PUNISHMENT_MODIFY_DURATION);
+        Punishment oneHour = Punishment.builder().id(MUTE_ID).typeOrdinal(1).started(Instant.now())
+                .dataMap(Collections.singletonMap("duration", (Object) ONE_HOUR)).build();
+
+        actionsFor(oneHour, new ArrayList<>()).handleChangeDuration(click());
+        PluginServices.chatInput().handleChat(staff, " perm ");
+
+        assertEquals(1, client.durationChanges.size());
+        assertNull(client.durationChanges.get(0).getNewDuration());
     }
 
     @Test

@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.voice;
 
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.Throwables;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -147,8 +148,7 @@ public final class VoiceIntegrationRegistry {
 
     private static String reasonOf(Throwable failure) {
         if (failure instanceof LinkageError) return "its API does not match the one modl was built against";
-        String message = failure.getMessage();
-        return message == null || message.isEmpty() ? failure.getClass().getSimpleName() : message;
+        return Throwables.describe(failure);
     }
 
     private void detachAll() {

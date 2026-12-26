@@ -5,8 +5,9 @@ import gg.modl.proto.modl.v1.VoiceBufferStatus;
 public enum VoiceBufferState {
     OFF(VoiceBufferStatus.VOICE_BUFFER_STATUS_OFF, 0),
     NOT_BUFFERED(VoiceBufferStatus.VOICE_BUFFER_STATUS_NOT_BUFFERED, 1),
-    EXEMPT(VoiceBufferStatus.VOICE_BUFFER_STATUS_EXEMPT, 2),
-    BUFFERED(VoiceBufferStatus.VOICE_BUFFER_STATUS_BUFFERED, 3);
+    UNKNOWN(VoiceBufferStatus.VOICE_BUFFER_STATUS_UNSPECIFIED, 2),
+    EXEMPT(VoiceBufferStatus.VOICE_BUFFER_STATUS_EXEMPT, 3),
+    BUFFERED(VoiceBufferStatus.VOICE_BUFFER_STATUS_BUFFERED, 4);
 
     private final VoiceBufferStatus status;
     private final int weight;
@@ -24,7 +25,7 @@ public enum VoiceBufferState {
         for (VoiceBufferState state : values()) {
             if (state.status == status) return state;
         }
-        return NOT_BUFFERED;
+        return UNKNOWN;
     }
 
     public VoiceBufferState strongest(VoiceBufferState other) {

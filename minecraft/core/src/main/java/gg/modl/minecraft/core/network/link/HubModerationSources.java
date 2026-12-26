@@ -40,6 +40,12 @@ final class HubModerationSources {
         moderation.linkDown();
     }
 
+    synchronized void ended() {
+        startOver();
+        new ArrayList<>(held).forEach(this::retire);
+        moderation.linkDown();
+    }
+
     synchronized void accept(ModerationStateEvent event) {
         String source = SOURCE_PREFIX + event.getSourceInstanceId();
         if (event.getRetired()) {

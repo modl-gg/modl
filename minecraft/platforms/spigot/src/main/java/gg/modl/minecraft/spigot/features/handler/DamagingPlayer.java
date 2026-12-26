@@ -10,7 +10,7 @@ final class DamagingPlayer {
     private DamagingPlayer() {
     }
 
-    static @Nullable Player of(Entity damager) {
+    static @Nullable Player of(@Nullable Entity damager) {
         if (damager instanceof Player) return (Player) damager;
         if (!(damager instanceof Projectile)) return null;
         ProjectileSource shooter = ((Projectile) damager).getShooter();

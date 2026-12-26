@@ -9,6 +9,7 @@ import gg.modl.proto.modl.v1.SyncModifiedPunishment;
 import gg.modl.proto.modl.v1.SyncOnlinePlayer;
 import gg.modl.proto.modl.v1.SyncPendingPunishment;
 import gg.modl.proto.modl.v1.SyncPunishmentModification;
+import gg.modl.proto.modl.v1.SyncPunishmentOutcome;
 import gg.modl.proto.modl.v1.SyncPunishmentWithModifications;
 import gg.modl.proto.modl.v1.SyncStaff2faVerification;
 import gg.modl.proto.modl.v1.SyncStaffNotification;
@@ -38,8 +39,7 @@ public final class SyncProtoMapper {
     private static SyncOnlinePlayer toProto(SyncRequest.OnlinePlayer player) {
         SyncOnlinePlayer.Builder builder = SyncOnlinePlayer.newBuilder()
             .setUuid(player.getUuid())
-            .setUsername(player.getUsername())
-            .setSessionDurationMs(player.getSessionDurationMs());
+            .setUsername(player.getUsername());
         if (player.getIpAddress() != null) builder.setIpAddress(player.getIpAddress());
         return builder.build();
     }
@@ -55,9 +55,6 @@ public final class SyncProtoMapper {
         List<SyncResponse.ModifiedPunishment> recentlyModified = new ArrayList<>();
         proto.getRecentlyModifiedPunishmentsList().forEach(p -> recentlyModified.add(toModifiedPunishment(p)));
 
-        List<SyncResponse.PlayerNotification> playerNotifications = new ArrayList<>();
-        proto.getPlayerNotificationsList().forEach(n -> playerNotifications.add(PlayerNotificationProtoMapper.toPlayerNotification(n)));
-
         List<SyncResponse.ActiveStaffMember> activeStaff = new ArrayList<>();
         proto.getActiveStaffMembersList().forEach(s -> activeStaff.add(toActiveStaffMember(s)));
 
@@ -70,7 +67,7 @@ public final class SyncProtoMapper {
         return SyncResponse.SyncData.builder()
             .pendingPunishments(pending)
             .recentlyModifiedPunishments(recentlyModified)
-            .playerNotifications(playerNotifications)
+            .playerNotifications(PlayerNotificationProtoMapper.toPlayerNotifications(proto.getPlayerNotificationsList()))
             .activeStaffMembers(activeStaff)
             .staffNotifications(staffNotifications)
             .staff2faVerifications(verifications)
@@ -86,8 +83,6 @@ public final class SyncProtoMapper {
         for (SyncInForce proto : protos) {
             inForce.add(new SyncResponse.InForce(proto.getMinecraftUuid(), proto.getUsername(),
                 proto.hasBan() ? PlayerProtoMapper.toSimplePunishment(proto.getBan()) : null,
-                proto.hasMute() ? PlayerProtoMapper.toSimplePunishment(proto.getMute()) : null,
-                proto.hasVoiceMute() ? PlayerProtoMapper.toSimplePunishment(proto.getVoiceMute()) : null,
                 PlayerProtoMapper.toSimplePunishments(proto.getMutesList())));
         }
         return inForce;
@@ -111,7 +106,12 @@ public final class SyncProtoMapper {
         SyncPunishmentWithModifications proto) {
         List<SyncResponse.PunishmentModification> modifications = new ArrayList<>();
         proto.getModificationsList().forEach(m -> modifications.add(toPunishmentModification(m)));
-        return new SyncResponse.PunishmentWithModifications(proto.getId(), modifications);
+        return new SyncResponse.PunishmentWithModifications(proto.getId(), modifications,
+            proto.hasOutcome() ? toPunishmentOutcome(proto.getOutcome()) : null);
+    }
+
+    private static SyncResponse.PunishmentOutcome toPunishmentOutcome(SyncPunishmentOutcome proto) {
+        return new SyncResponse.PunishmentOutcome(proto.getEnded(), proto.hasExpiration() ? proto.getExpiration() : null);
     }
 
     private static SyncResponse.PunishmentModification toPunishmentModification(SyncPunishmentModification proto) {

@@ -28,9 +28,9 @@ class ReplayServiceTest {
     void offersCaptureOnlyWhileThePlayerIsRecorded() {
         UUID targetUuid = UUID.randomUUID();
 
-        assertTrue(new StatusReplayService(ReplayCaptureStatus.OK).offersCapture(targetUuid));
-        assertFalse(new StatusReplayService(ReplayCaptureStatus.NO_ACTIVE_RECORDING).offersCapture(targetUuid));
-        assertFalse(new StatusReplayService(ReplayCaptureStatus.NO_SERVER_CONNECTED).offersCapture(targetUuid));
+        assertTrue(new StatusReplayService(ReplayCaptureStatus.OK).offersCapture(targetUuid, "Steve").join());
+        assertFalse(new StatusReplayService(ReplayCaptureStatus.NO_ACTIVE_RECORDING).offersCapture(targetUuid, "Steve").join());
+        assertFalse(new StatusReplayService(ReplayCaptureStatus.NO_SERVER_CONNECTED).offersCapture(targetUuid, "Steve").join());
     }
 
     private static final class StatusReplayService implements ReplayService {

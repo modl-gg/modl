@@ -15,6 +15,7 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.Placeholders;
 import gg.modl.minecraft.core.util.CommandUtil;
+import gg.modl.minecraft.core.util.NewestFirst;
 import gg.modl.minecraft.core.util.Pagination;
 import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import lombok.RequiredArgsConstructor;
@@ -79,7 +80,7 @@ public class HistoryCommand {
     private static final int ENTRIES_PER_PAGE = 8;
 
     private void displayHistory(CommandActor actor, String playerName, Account profile, int page) {
-        List<Punishment> punishments = profile.getPunishments();
+        List<Punishment> punishments = NewestFirst.of(profile.getPunishments(), Punishment::getIssued);
         ChatTextActor.reply(actor, localeManager.text("print.history.header", mapOf("player", playerName)));
 
         if (punishments.isEmpty()) ChatTextActor.reply(actor, localeManager.text("print.history.empty"));
@@ -111,7 +112,7 @@ public class HistoryCommand {
         ChatTextActor.reply(actor, localeManager.text(entryKey, Placeholders.merged(vars, mapOf("reason", localeManager.renderedReason(punishment.getIssuedReason())))));
     }
 
-    private static String stateEntryKey(Punishment punishment, @Nullable Long effectiveDuration, Map<String, Object> vars) {
+    private String stateEntryKey(Punishment punishment, @Nullable Long effectiveDuration, Map<String, Object> vars) {
         Instant pardonDate = punishment.getPardonDate();
         Instant rollbackDate = punishment.getRollbackDate();
         if (pardonDate != null) {
@@ -134,7 +135,7 @@ public class HistoryCommand {
         if (effectiveExpiry != null) {
             long expiredAgo = System.currentTimeMillis() - effectiveExpiry.toEpochMilli();
             vars.put("expired_ago", MenuItems.formatDuration(expiredAgo > 0 ? expiredAgo : 0));
-        } else vars.put("expired_ago", "N/A");
+        } else vars.put("expired_ago", localeManager.unknownWord());
         return "print.history.entry_expired";
     }
 

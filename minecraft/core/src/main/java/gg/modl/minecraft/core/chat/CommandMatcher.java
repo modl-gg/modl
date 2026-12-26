@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.chat;
 
+import gg.modl.minecraft.core.command.CommandLabels;
+
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;

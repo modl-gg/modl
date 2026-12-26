@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.proto.modl.v1.MuteChannel;
 import gg.modl.minecraft.core.impl.http.WireTimestamps;
 import gg.modl.minecraft.api.Account;
+import gg.modl.minecraft.api.EnforcementCategory;
 import gg.modl.minecraft.api.Evidence;
 import gg.modl.minecraft.api.IPAddress;
 import gg.modl.minecraft.api.Modification;
@@ -29,8 +30,6 @@ import gg.modl.minecraft.api.http.response.PlayerGetResponse;
 import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.PlayerLookupResponse;
 import gg.modl.minecraft.api.http.response.PlayerNameResponse;
-import gg.modl.minecraft.api.http.response.PlayerNoteCreateResponse;
-import gg.modl.minecraft.api.http.response.PlayerNotifications;
 import gg.modl.minecraft.api.http.response.PlayerProfileResponse;
 import gg.modl.minecraft.api.http.response.PaginatedNotesResponse;
 import gg.modl.minecraft.api.http.response.PaginatedPunishmentsResponse;
@@ -124,14 +123,11 @@ public final class PlayerProtoMapper {
     }
 
     public static gg.modl.proto.modl.v1.PunishmentAcknowledgeRequest toProto(PunishmentAcknowledgeRequest request) {
-        gg.modl.proto.modl.v1.PunishmentAcknowledgeRequest.Builder builder =
-            gg.modl.proto.modl.v1.PunishmentAcknowledgeRequest.newBuilder()
-                .setPunishmentId(request.getPunishmentId())
-                .setPlayerUuid(request.getPlayerUuid())
-                .setExecutedAt(request.getExecutedAt())
-                .setSuccess(request.isSuccess());
-        if (request.getErrorMessage() != null) builder.setErrorMessage(request.getErrorMessage());
-        return builder.build();
+        return gg.modl.proto.modl.v1.PunishmentAcknowledgeRequest.newBuilder()
+            .setPunishmentId(request.getPunishmentId())
+            .setPlayerUuid(request.getPlayerUuid())
+            .setSuccess(request.isSuccess())
+            .build();
     }
 
     public static gg.modl.proto.modl.v1.AcknowledgeNotificationsRequest toProto(NotificationAcknowledgeRequest request) {
@@ -180,12 +176,11 @@ public final class PlayerProtoMapper {
             proto.hasFirstSeenAt() ? proto.getFirstSeenAt() : null);
     }
 
-    @SuppressWarnings("deprecation")
     public static PlayerJoinResponse toPlayerJoinResponse(gg.modl.proto.modl.v1.PlayerJoinResponse proto) {
-        PlayerNotifications notifications = PlayerNotificationProtoMapper.read(proto.getPlayerNotificationsList(),
-            proto.getPendingNotificationsList());
-        return new PlayerJoinResponse(activePunishments(proto.getActivePunishmentsList()), notifications,
-            proto.hasSessionStartedAt() ? proto.getSessionStartedAt() : null);
+        return new PlayerJoinResponse(activePunishments(proto.getActivePunishmentsList()),
+            PlayerNotificationProtoMapper.toPlayerNotifications(proto.getPlayerNotificationsList()),
+            proto.hasSessionStartedAt() ? proto.getSessionStartedAt() : null,
+            proto.hasFirstSeenAt() ? proto.getFirstSeenAt() : null);
     }
 
     private static ActivePunishments activePunishments(List<gg.modl.proto.modl.v1.SimplePunishment> protos) {
@@ -237,10 +232,6 @@ public final class PlayerProtoMapper {
 
     public static PlayerNameResponse toPlayerNameResponse(gg.modl.proto.modl.v1.PlayerNameResponse proto) {
         return new PlayerNameResponse(proto.getMessage(), toAccount(proto.getPlayer()), proto.getStatus());
-    }
-
-    public static PlayerNoteCreateResponse toPlayerNoteCreateResponse(gg.modl.proto.modl.v1.PlayerNoteCreateResponse proto) {
-        return new PlayerNoteCreateResponse(proto.getMessage(), proto.getStatus());
     }
 
     public static PlayerLookupResponse toPlayerLookupResponse(gg.modl.proto.modl.v1.PlayerLookupResponse proto) {
@@ -344,7 +335,6 @@ public final class PlayerProtoMapper {
         if (proto.hasExpires()) data.put("expires", proto.getExpires());
         if (proto.hasAltBlocking()) data.put("altBlocking", proto.getAltBlocking());
         if (proto.hasStatWiping()) data.put(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY, proto.getStatWiping());
-        if (proto.hasEffectiveCategory()) data.put("effectiveCategory", proto.getEffectiveCategory());
         if (proto.hasPlayerUuid()) data.put("playerUuid", proto.getPlayerUuid());
         if (proto.hasPlayerUsername()) data.put("playerUsername", proto.getPlayerUsername());
         if (!proto.getType().isEmpty()) data.put(Punishment.DATA_KEY_TYPE_NAME, proto.getType());
@@ -362,6 +352,7 @@ public final class PlayerProtoMapper {
             .dataMap(data)
             .channels(muteSlots(proto.getChannelsList()))
             .voiceChoice(proto.hasVoiceMute() ? proto.getVoiceMute() : null)
+            .category(EnforcementCategory.fromWire(proto.getEffectiveCategory()))
             .build();
         if (proto.hasExpires()) data.put("duration", durationUntil(proto.getExpires(), punishment.getDurationStart()));
         return punishment;
@@ -396,10 +387,11 @@ public final class PlayerProtoMapper {
             .dataMap(data)
             .channels(muteSlots(proto.getChannelsList()))
             .voiceChoice(proto.hasVoiceMute() ? proto.getVoiceMute() : null)
+            .category(EnforcementCategory.fromWire(proto.getEffectiveCategory()))
             .build();
     }
 
-    private static List<MuteSlot> muteSlots(List<MuteChannel> channels) {
+    static List<MuteSlot> muteSlots(List<MuteChannel> channels) {
         List<MuteSlot> slots = new ArrayList<>();
         for (MuteChannel channel : channels) {
             if (channel == MuteChannel.MUTE_CHANNEL_CHAT) slots.add(MuteSlot.CHAT);
@@ -481,7 +473,6 @@ public final class PlayerProtoMapper {
             proto.getStatus(),
             proto.getPriority(),
             ProtoConversions.instantFromMillis(proto.getCreatedAt()),
-            new ArrayList<>(proto.getAssignedToList()),
             chatMessages);
     }
 
@@ -504,7 +495,6 @@ public final class PlayerProtoMapper {
             proto.getCurrentUsername(),
             proto.getFirstSeen(),
             proto.getLastSeen(),
-            new ArrayList<>(proto.getPreviousUsernamesList()),
             punishmentStats,
             recentTickets,
             proto.getIsOnline());

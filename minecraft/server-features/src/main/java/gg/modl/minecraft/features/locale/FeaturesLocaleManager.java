@@ -59,9 +59,7 @@ public class FeaturesLocaleManager {
     }
 
     private static LocaleManager load(Path dataFolder, PluginLogger logger) {
-        LocaleManager loaded = ConfiguredLocale.load(dataFolder,
+        return ConfiguredLocale.load(dataFolder,
             PluginConfiguration.configuredLocale(RuntimeConfigSource.load(dataFolder, logger), logger), logger);
-        loaded.setMissingKeyReporter(logger::warning);
-        return loaded;
     }
 }

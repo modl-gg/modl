@@ -20,10 +20,6 @@ public final class FeaturesReloadResult {
         return failures;
     }
 
-    public List<String> getRestartRequired() {
-        return restartRequired;
-    }
-
     public boolean needsRestart() {
         return !restartRequired.isEmpty();
     }

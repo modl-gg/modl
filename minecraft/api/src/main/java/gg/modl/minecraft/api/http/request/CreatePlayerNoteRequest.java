@@ -6,9 +6,9 @@ import org.jspecify.annotations.Nullable;
 
 @Value
 public class CreatePlayerNoteRequest {
-    transient String targetUuid;
+    String targetUuid;
     @Nullable String issuerName;
-    transient ActionIssuer issuer;
+    ActionIssuer issuer;
     PlayerNoteKind kind;
     String text;
 }

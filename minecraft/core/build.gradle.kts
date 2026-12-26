@@ -40,12 +40,10 @@ dependencies {
     implementation(project(":libs:cirrus:cirrus-api"))
     compileOnly(project(":libs:libby:libby-core"))
     compileOnly(libs.protobuf.java)
-    compileOnly(libs.guava)
     compileOnly(libs.lamp.common)
     compileOnly(libs.brigadier)
     compileOnly(libs.snakeyaml)
     compileOnly(libs.java.websocket)
-    compileOnly(libs.adventure.api)
 
     testImplementation(libs.lamp.common)
     testImplementation(libs.lamp.brigadier)
@@ -150,7 +148,7 @@ sourceSets.main {
 
 val verifyLocaleParity = tasks.register<VerifyLocaleParity>("verifyLocaleParity") {
     group = "verification"
-    description = "Fails when a locale file has keys missing from, or absent from, en_US.yml."
+    description = "Fails when a locale file has other keys or placeholders than en_US.yml."
     localeDirectory = layout.projectDirectory.dir("src/main/resources/gg/modl/minecraft/core/locale")
     referenceLocale = "en_US.yml"
     report = layout.buildDirectory.file("locale-parity/report.txt")

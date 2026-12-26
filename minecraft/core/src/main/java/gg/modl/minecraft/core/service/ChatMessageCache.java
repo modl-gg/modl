@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.service;
 
+import gg.modl.minecraft.api.TextCut;
 import gg.modl.minecraft.core.util.StringUtil;
 import lombok.Value;
 
@@ -85,10 +86,7 @@ public class ChatMessageCache {
 
     private static String reportLine(ChatMessage msg) {
         String line = REPORT_TIME_FORMAT.format(msg.getTimestamp()) + " " + msg.getPlayerName() + ": " + msg.getMessage();
-        if (line.length() <= REPORT_MAX_LINE_LENGTH) return line;
-        int end = REPORT_MAX_LINE_LENGTH;
-        if (Character.isHighSurrogate(line.charAt(end - 1))) end--;
-        return line.substring(0, end);
+        return TextCut.cut(line, REPORT_MAX_LINE_LENGTH);
     }
 
     private List<ChatMessage> collectMessagesForReportedPlayer(String reportedPlayerUuid) {

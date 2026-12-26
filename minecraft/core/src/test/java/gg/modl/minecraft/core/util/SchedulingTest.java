@@ -39,6 +39,25 @@ class SchedulingTest {
     }
 
     @Test
+    void aRepeatingTaskThatMissesAClassKeepsRunningAndIsLogged() throws InterruptedException {
+        ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
+        try {
+            CountDownLatch thirdRun = new CountDownLatch(3);
+            Scheduling.atFixedRate(executor, () -> {
+                thirdRun.countDown();
+                throw new NoClassDefFoundError("com/google/protobuf/Message");
+            }, 0, 1, TimeUnit.MILLISECONDS, logger);
+
+            assertTrue(thirdRun.await(5, TimeUnit.SECONDS));
+        } finally {
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
+        }
+        assertTrue(logger.warnings().size() >= 3);
+        assertTrue(logger.warnings().get(0).contains("com/google/protobuf/Message"), logger.warnings().get(0));
+    }
+
+    @Test
     void theReturnedHandleCancelsTheTask() throws InterruptedException {
         ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
         try {

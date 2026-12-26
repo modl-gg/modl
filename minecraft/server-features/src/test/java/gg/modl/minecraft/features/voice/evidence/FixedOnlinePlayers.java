@@ -3,7 +3,6 @@ package gg.modl.minecraft.features.voice.evidence;
 import gg.modl.minecraft.features.FeaturePlayer;
 import gg.modl.minecraft.features.FeaturePlayerProvider;
 
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -35,11 +34,16 @@ class FixedOnlinePlayers implements FeaturePlayerProvider {
     }
 
     private static FeaturePlayer player(UUID uuid) {
-        return (FeaturePlayer) Proxy.newProxyInstance(FeaturePlayer.class.getClassLoader(), new Class<?>[]{FeaturePlayer.class},
-                (proxy, method, arguments) -> {
-                    if (method.getName().equals("getUniqueId")) return uuid;
-                    if (method.getName().equals("getName")) return "Player" + uuid.getLeastSignificantBits();
-                    throw new UnsupportedOperationException(method.getName());
-                });
+        return new FeaturePlayer() {
+            @Override
+            public UUID getUniqueId() {
+                return uuid;
+            }
+
+            @Override
+            public String getName() {
+                return "Player" + uuid.getLeastSignificantBits();
+            }
+        };
     }
 }

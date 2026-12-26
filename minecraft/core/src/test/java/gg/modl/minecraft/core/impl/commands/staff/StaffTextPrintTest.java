@@ -15,6 +15,7 @@ import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
+import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.TestAccounts;
 import org.junit.jupiter.api.Test;
 
@@ -83,9 +84,61 @@ class StaffTextPrintTest {
         assertTrue(String.join("\n", actor.messages()).contains("§f" + locale.text("config.default_reason").legacyText()));
     }
 
+    @Test
+    void notesArePrintedNewestFirstWhateverTheirOrder() {
+        FakeCommandActor actor = new FakeCommandActor(UUID.randomUUID(), "Staff");
+        List<Note> oldestFirst = Arrays.asList(
+                new Note("undated", null, "Admin", null),
+                new Note("older", ISSUED, "Admin", null),
+                new Note("newer", ISSUED.plusSeconds(60), "Admin", null));
+        MapLocaleManager keys = new MapLocaleManager().withFallback(path -> path)
+                .put("print.notes.entry", "{ordinal}. {content}");
+
+        new NotesCommand(TestHttpClients.connected(clientWith(oldestFirst, Collections.<Punishment>emptyList())),
+                platform, cache, keys).notes(actor, "Target", "-p");
+
+        assertEquals(Arrays.asList("1. newer", "2. older", "3. undated"), actor.messages().subList(1, 4));
+    }
+
+    @Test
+    void historyIsPrintedNewestFirstWhateverItsOrder() {
+        FakeCommandActor actor = new FakeCommandActor(UUID.randomUUID(), "Staff");
+        MapLocaleManager keys = new MapLocaleManager().withFallback(path -> path)
+                .put("print.history.entry_kick", "{ordinal}. {id}");
+        Punishment older = kick("OLDER", ISSUED);
+        Punishment newer = kick("NEWER", ISSUED.plusSeconds(60));
+
+        historyCommand(keys, Arrays.asList(older, newer)).history(actor, "Target", "-p");
+
+        assertEquals(Arrays.asList("1. NEWER", "2. OLDER"), actor.messages().subList(1, 3));
+    }
+
+    @Test
+    void aPunishmentThatEndedAtAnUnknownTimeSaysSoInTheServerLocale() {
+        FakeCommandActor actor = new FakeCommandActor(UUID.randomUUID(), "Staff");
+        MapLocaleManager keys = new MapLocaleManager().withFallback(path -> path)
+                .put("print.history.entry_expired", "expired {expired_ago}")
+                .put("general.unknown", "unbekannt");
+        Punishment ended = Punishment.builder().id("BAN00001").typeOrdinal(2).issuerName("Admin")
+                .issued(ISSUED).started(ISSUED).dataMap(Collections.<String, Object>singletonMap("active", false)).build();
+
+        historyCommand(keys, Collections.singletonList(ended)).history(actor, "Target", "-p");
+
+        assertEquals("expired unbekannt", actor.messages().get(1));
+    }
+
+    private static Punishment kick(String id, Instant issued) {
+        return Punishment.builder().id(id).typeOrdinal(0).issuerName("Admin").issued(issued).started(issued)
+                .dataMap(Collections.<String, Object>emptyMap()).build();
+    }
+
+    private HistoryCommand historyCommand(LocaleManager localeManager, List<Punishment> punishments) {
+        return new HistoryCommand(TestHttpClients.connected(clientWith(Collections.<Note>emptyList(), punishments)),
+                platform, cache, localeManager, new PunishmentTypeCacheManager());
+    }
+
     private HistoryCommand historyCommand(Punishment punishment) {
-        return new HistoryCommand(TestHttpClients.connected(clientWith(Collections.<Note>emptyList(),
-                Collections.singletonList(punishment))), platform, cache, locale, new PunishmentTypeCacheManager());
+        return historyCommand(locale, Collections.singletonList(punishment));
     }
 
     private FakeModlHttpClient clientWith(List<Note> notes, List<Punishment> punishments) {

@@ -1,5 +1,9 @@
 package gg.modl.minecraft.core.impl.menus.staff;
 
+import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
+import gg.modl.minecraft.core.impl.menus.util.InspectProfiles;
+import dev.simplix.cirrus.menu.DisplayedMenu;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
@@ -32,6 +36,8 @@ import gg.modl.minecraft.core.punishment.PunishmentKindText;
 import gg.modl.minecraft.core.util.Uuids;
 
 public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMenu.PunishmentWithPlayer> {
+    private static final int SHOWN_HOURS = 48;
+
     @Value
     public static class PunishmentWithPlayer {
         Punishment punishment;
@@ -48,14 +54,14 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
     @Getter private CompletableFuture<Void> dataFuture;
 
     public RecentPunishmentsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                                  boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        this(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, null);
+                                  PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        this(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction, null);
     }
 
     public RecentPunishmentsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                                  boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
+                                  PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                                   @Nullable List<PunishmentWithPlayer> preloadedData) {
-        super(PluginServices.locale().text("menus.titles.recent_punishments"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.PUNISHMENTS);
+        super(PluginServices.locale().text("menus.titles.recent_punishments"), platform, httpClient, viewerUuid, viewerName, panelUrl, backAction, StaffTab.PUNISHMENTS);
         this.recentPunishments = preloadedData != null ? new ArrayList<>(preloadedData) : new ArrayList<>();
 
         if (preloadedData == null)
@@ -65,13 +71,18 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
     }
 
     private CompletableFuture<Void> fetchRecentPunishments() {
-        return httpClient.getRecentPunishments(48).thenAccept(response -> {
-            if (response.isSuccess() && response.getPunishments() != null) {
-                recentPunishments.clear();
-                for (RecentPunishmentsResponse.RecentPunishment p : response.getPunishments())
-                    recentPunishments.add(PunishmentWithPlayer.from(p));
+        return httpClient.getRecentPunishments(SHOWN_HOURS).thenAccept(response -> {
+            if (!response.isSuccess() || response.getPunishments() == null) {
+                throw new IllegalStateException("The recent punishments could not be loaded: status " + response.getStatus());
             }
+            for (RecentPunishmentsResponse.RecentPunishment p : response.getPunishments())
+                recentPunishments.add(PunishmentWithPlayer.from(p));
         });
+    }
+
+    @Override
+    public @Nullable DisplayedMenu display(CirrusPlayerWrapper player) {
+        return new StaffViewer(platform, viewerUuid).authorize(StaffRequirements.VIEW_PLAYERS) ? super.display(player) : null;
     }
 
     @Override
@@ -100,29 +111,29 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
 
     @Override
     protected void handleItemClick(Click click, PunishmentWithPlayer pwp) {
-        List<PunishmentWithPlayer> currentData = new ArrayList<>(recentPunishments);
-        Consumer<CirrusPlayerWrapper> returnToPunishments = p -> {
-            RecentPunishmentsMenu m = new RecentPunishmentsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null, currentData);
-            MenuAsync.displayWhenLoaded(platform, m.getDataFuture(), p, m::display);
-        };
+        if (!new StaffViewer(platform, viewerUuid).authorize(StaffRequirements.VIEW_PLAYERS)) return;
+
+        click.clickedMenu().close();
 
         UUID playerUuid = pwp.getPlayerUuid();
-        click.clickedMenu().close();
         if (playerUuid == null) {
             sendMessage(localeManager().text("menus.common.load_profile_failed"));
             return;
         }
-        httpClient.getPlayerProfile(playerUuid).thenAccept(response -> {
-            if (response.getStatus() == 200) {
-                new StaffModifyPunishmentMenu(platform, httpClient, viewerUuid, viewerName,
-                    response.getProfile(), pwp.getPunishment(), isAdmin, panelUrl, returnToPunishments)
-                    .display(click.player());
-            } else {
-                sendMessage(localeManager().text("menus.common.load_profile_failed"));
-            }
-        }).exceptionally(e -> {
-            sendMessage(localeManager().text("menus.common.load_profile_error", mapOf("error", String.valueOf(e.getMessage()))));
-            return null;
-        });
+        CirrusPlayerWrapper viewer = click.player();
+        InspectProfiles.load(platform, httpClient, viewerUuid, playerUuid, target ->
+                new StaffModifyPunishmentMenu(platform, httpClient, viewerUuid, viewerName, target.account(),
+                        pwp.getPunishment(), panelUrl, this::showLoadedRows, this::showFreshRows).display(viewer));
+    }
+
+    private void showLoadedRows(CirrusPlayerWrapper player) {
+        new RecentPunishmentsMenu(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction, recentPunishments)
+                .display(player);
+    }
+
+    private void showFreshRows(CirrusPlayerWrapper player) {
+        RecentPunishmentsMenu fresh = new RecentPunishmentsMenu(platform, httpClient, viewerUuid, viewerName, panelUrl,
+                backAction);
+        MenuAsync.displayAfterSave(platform, fresh.getDataFuture(), player, fresh::display, this::showLoadedRows);
     }
 }

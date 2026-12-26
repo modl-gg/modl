@@ -1,6 +1,5 @@
 package gg.modl.minecraft.api;
 
-import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -10,11 +9,11 @@ import java.time.Instant;
 
 @Getter @NoArgsConstructor @AllArgsConstructor
 public class Note {
-    private @SerializedName("text") String text;
-    private @Nullable @SerializedName("date") Instant date;
-    private @Nullable @SerializedName("issuerName") String issuerName;
-    private @Nullable @SerializedName("issuerId") String issuerId;
-    private @Nullable @SerializedName("kind") PlayerNoteKind kind;
+    private String text;
+    private @Nullable Instant date;
+    private @Nullable String issuerName;
+    private @Nullable String issuerId;
+    private @Nullable PlayerNoteKind kind;
 
     public Note(String text, @Nullable Instant date, @Nullable String issuerName, @Nullable String issuerId) {
         this(text, date, issuerName, issuerId, PlayerNoteKind.NOTE);

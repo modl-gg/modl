@@ -58,6 +58,19 @@ class ReportTicketTest {
     }
 
     @Test
+    void anOwnSubjectAndFurtherTagsAreKept() {
+        CreateTicketRequest request = ReportTicket.builder()
+                .reporter(REPORTER).target(TARGET).subject("Hack report: Target").tag("cheating").details("fly")
+                .build().toRequest();
+
+        assertEquals("player", request.getType());
+        assertEquals("Hack report: Target", request.getSubject());
+        assertEquals(Arrays.asList("report", "cheating"), request.getTags());
+        assertEquals("Details: fly", request.getDescription());
+        assertEquals("normal", request.getPriority());
+    }
+
+    @Test
     void aLongServerNameFitsTheTicketWireContract() {
         StringBuilder serverName = new StringBuilder();
         for (int i = 0; i < 70; i++) serverName.append('s');

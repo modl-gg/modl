@@ -17,6 +17,7 @@ import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.TestAccounts;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -45,7 +46,7 @@ class AltsCommandTest {
             }
 
             @Override
-            public CompletableFuture<LinkedAccountsResponse> getLinkedAccounts(UUID uuid) {
+            public CompletableFuture<LinkedAccountsResponse> getLinkedAccounts(UUID uuid, int page, int limit) {
                 CompletableFuture<LinkedAccountsResponse> failed = new CompletableFuture<>();
                 failed.completeExceptionally(new ApiClientException(500, "server error", "INTERNAL"));
                 return failed;
@@ -86,7 +87,7 @@ class AltsCommandTest {
             }
 
             @Override
-            public CompletableFuture<LinkedAccountsResponse> getLinkedAccounts(UUID uuid) {
+            public CompletableFuture<LinkedAccountsResponse> getLinkedAccounts(UUID uuid, int page, int limit) {
                 return CompletableFuture.completedFuture(new LinkedAccountsResponse(alts, 200, -1, -1, false, false));
             }
         };
@@ -102,8 +103,74 @@ class AltsCommandTest {
         assertTrue(actor.messages().contains("4. CleanAlt (Clean)"));
     }
 
+    @Test
+    void aPageIsAskedFromTheServerAndCountsOnFromTheEarlierPages() {
+        PagedAccounts client = new PagedAccounts(19);
+
+        FakeCommandActor actor = printAlts(client, "-p 2");
+
+        assertEquals(Collections.singletonList("2/8"), client.requests);
+        assertEquals(Arrays.asList("print.alts.header", "9. Alt9", "10. Alt10", "11. Alt11", "12. Alt12", "13. Alt13",
+                "14. Alt14", "15. Alt15", "16. Alt16", "2/3 of 19", "print.alts.footer"), actor.messages());
+    }
+
+    @Test
+    void aPagePastTheEndShowsTheLastPage() {
+        PagedAccounts client = new PagedAccounts(9);
+
+        FakeCommandActor actor = printAlts(client, "-p 7");
+
+        assertEquals(Arrays.asList("7/8", "2/8"), client.requests);
+        assertEquals(Arrays.asList("print.alts.header", "9. Alt9", "2/2 of 9", "print.alts.footer"), actor.messages());
+    }
+
+    @Test
+    void aPlayerWithoutLinkedAccountsIsAskedForOnce() {
+        PagedAccounts client = new PagedAccounts(0);
+
+        FakeCommandActor actor = printAlts(client, "-p 3");
+
+        assertEquals(Collections.singletonList("3/8"), client.requests);
+        assertEquals(Arrays.asList("print.alts.header", "print.alts.empty", "print.alts.footer"), actor.messages());
+    }
+
+    private static FakeCommandActor printAlts(FakeModlHttpClient client, String flags) {
+        MapLocaleManager localeManager = new MapLocaleManager()
+                .put("print.alts.entry", "{ordinal}. {username}")
+                .put("print.alts.total", "{page}/{total_pages} of {count}")
+                .withFallback(path -> path);
+        FakeCommandActor actor = new FakeCommandActor(UUID.randomUUID(), "Staff");
+        new AltsCommand(TestHttpClients.connected(client), new FakePlatform(),
+                new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), localeManager).alts(actor, "Target", flags);
+        return actor;
+    }
+
+    private static final class PagedAccounts extends FakeModlHttpClient {
+        private final int total;
+        private final List<String> requests = new ArrayList<>();
+
+        PagedAccounts(int total) {
+            this.total = total;
+        }
+
+        @Override
+        public CompletableFuture<PlayerLookupResponse> lookupPlayer(PlayerLookupRequest request) {
+            return CompletableFuture.completedFuture(new PlayerLookupResponse(null, target(), 200));
+        }
+
+        @Override
+        public CompletableFuture<LinkedAccountsResponse> getLinkedAccounts(UUID uuid, int page, int limit) {
+            requests.add(page + "/" + limit);
+            List<Account> accounts = new ArrayList<>();
+            for (int number = (page - 1) * limit + 1; number <= Math.min(total, page * limit); number++) {
+                accounts.add(TestAccounts.account(UUID.randomUUID(), "Alt" + number));
+            }
+            return CompletableFuture.completedFuture(
+                    new LinkedAccountsResponse(accounts, 200, total, page, page * limit < total, false));
+        }
+    }
+
     private static PlayerLookupResponse.PlayerData target() {
-        return new PlayerLookupResponse.PlayerData(TARGET.toString(), "Target", null, null, null, null, null,
-                false);
+        return new PlayerLookupResponse.PlayerData(TARGET.toString(), "Target", null, null, null, null, false);
     }
 }

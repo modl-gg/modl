@@ -75,6 +75,23 @@ class RoleEditorTest {
     }
 
     @Test
+    void aLowerRoleWithAPermissionTheViewerLacksIsNotAssignable() {
+        RoleListMenu.Role caretaker = new RoleListMenu.Role("caretaker", "Caretaker", "",
+                Arrays.asList(Permissions.PUNISHMENT_VIEW, Permissions.SETTINGS_MODIFY), 4, false);
+        List<RoleListMenu.Role> roles = Arrays.asList(ADMIN, MODERATOR, caretaker);
+        List<String> names = Arrays.asList("Moderator", "Caretaker");
+
+        staff("Admin", Permissions.STAFF_MANAGE_MEMBERS, Permissions.PUNISHMENT_VIEW);
+        assertEquals(Collections.singletonList("Moderator"), RoleEditor.of(viewer, roles).assignable(names));
+
+        staff("Admin", Permissions.STAFF_MANAGE_MEMBERS, Permissions.PUNISHMENT_VIEW, Permissions.SETTINGS_MODIFY);
+        assertEquals(names, RoleEditor.of(viewer, roles).assignable(names));
+
+        staff("Super Admin", Permissions.ADMIN);
+        assertEquals(names, RoleEditor.of(viewer, roles).assignable(names));
+    }
+
+    @Test
     void theRoleNamedByTheCallerDecidesTheRank() {
         staff("Admin", Permissions.STAFF_MANAGE_MEMBERS);
         RoleEditor editor = RoleEditor.of(viewer, "Moderator", ROLES);

@@ -69,7 +69,7 @@ class AbstractModlHttpTransportRedirectTest {
 
     @Test
     void theJsonRoutesFailAPostThatIsRedirectedAndNeverSendTheKeyOnward() {
-        LegacyJsonRoutes routes = new LegacyJsonRoutes(connections(), false);
+        JsonRoutes routes = new JsonRoutes(connections(), false);
         try {
             assertRedirectRefused(() -> routes.generateStaff2faToken(TARGET, "127.0.0.1"));
         } finally {

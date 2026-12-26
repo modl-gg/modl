@@ -63,7 +63,7 @@ public final class ProxyCommandRelay {
             case NOT_PERMITTED:
                 return localeManager.text("command.proxycmd.disabled");
             case NO_CORE:
-                return localeManager.text("command.proxycmd.no_answer");
+                return localeManager.text("command.proxycmd.no_answer", mapOf("command", commandLine));
             case RATE_LIMITED:
                 return localeManager.text("command.proxycmd.rate_limited");
             case INVALID:

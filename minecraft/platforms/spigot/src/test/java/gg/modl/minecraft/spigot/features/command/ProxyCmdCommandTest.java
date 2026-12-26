@@ -106,6 +106,16 @@ class ProxyCmdCommandTest {
     }
 
     @Test
+    void aCommandNoProxyRanIsReportedWithTheCommand() {
+        when(locale.text("command.proxycmd.no_answer", mapOf("command", "modl status"))).thenReturn(ChatText.literal("no proxy ran it"));
+        answerWith(MemberActionOutcome.NO_CORE);
+
+        command.onCommand(serverConsole, mock(Command.class), "proxycmd", new String[]{"modl", "status"});
+
+        verify(serverConsole).sendMessage("no proxy ran it");
+    }
+
+    @Test
     void rconIsToldAtOnceAndTheAnswerReachesTheServerConsole() {
         when(locale.text("command.proxycmd.forwarded", mapOf("command", "modl status"))).thenReturn(ChatText.literal("forwarded"));
         when(locale.text("command.proxycmd.refused", mapOf("command", "modl status"))).thenReturn(ChatText.literal("refused"));

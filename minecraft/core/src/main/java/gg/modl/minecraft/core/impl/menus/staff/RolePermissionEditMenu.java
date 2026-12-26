@@ -57,9 +57,9 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
     private final boolean hasPermission;
 
     public RolePermissionEditMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                                   boolean isAdmin, PanelUrl panelUrl, RoleListMenu.Role role, RolePermissionCatalog catalog,
+                                   PanelUrl panelUrl, RoleListMenu.Role role, RolePermissionCatalog catalog,
                                    RoleEditor editor, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().text("menus.titles.edit_role", mapOf("role", String.valueOf(role.getName()))), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(PluginServices.locale().text("menus.titles.edit_role", mapOf("role", String.valueOf(role.getName()))), platform, httpClient, viewerUuid, viewerName, panelUrl, backAction);
         this.role = role;
         this.catalog = catalog;
         this.editor = editor;
@@ -156,7 +156,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
 
         RoleListMenu.Role localRole = role.withPermissions(new ArrayList<>(enabledPermissions));
         RolePermissionEditMenu newMenu = new RolePermissionEditMenu(
-                platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, localRole, catalog, editor, backAction);
+                platform, httpClient, viewerUuid, viewerName, panelUrl, localRole, catalog, editor, backAction);
         newMenu.originalPermissions.clear();
         newMenu.originalPermissions.addAll(this.originalPermissions);
 
@@ -164,7 +164,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         for (Permission p : this.allPermissions)
             newMenu.allPermissions.add(new Permission(p.getNode(), enabledPermissions.contains(p.getNode())));
 
-        ActionHandlers.openMenu(newMenu).handle(click);
+        ActionHandlers.openMenu(onSamePage(newMenu)).handle(click);
     }
 
     private void storeOnlyExplicitlyToggledNode(String node, boolean enabled) {

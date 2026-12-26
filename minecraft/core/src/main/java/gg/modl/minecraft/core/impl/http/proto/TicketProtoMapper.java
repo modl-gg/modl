@@ -1,12 +1,15 @@
 package gg.modl.minecraft.core.impl.http.proto;
 
+import gg.modl.minecraft.api.MediaKind;
 import gg.modl.minecraft.api.http.request.ActionIssuer;
 import gg.modl.minecraft.api.http.request.ClaimTicketRequest;
 import gg.modl.minecraft.api.http.request.CreateTicketRequest;
 import gg.modl.minecraft.api.http.response.ClaimTicketResponse;
 import gg.modl.minecraft.api.http.response.CreateTicketResponse;
 import gg.modl.minecraft.api.http.response.TicketsResponse;
+import gg.modl.proto.modl.v1.AttachTicketEvidenceRequest;
 import gg.modl.proto.modl.v1.MinecraftTicketListItem;
+import gg.modl.proto.modl.v1.TicketMediaRef;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -62,20 +65,18 @@ public final class TicketProtoMapper {
         return builder.build();
     }
 
-    public static gg.modl.proto.modl.v1.ResolveReportRequest toResolveReportRequest(
-        String resolvedBy, String resolution, String punishmentId, ActionIssuer issuer) {
-        gg.modl.proto.modl.v1.ResolveReportRequest.Builder builder =
-            gg.modl.proto.modl.v1.ResolveReportRequest.newBuilder();
-        if (resolvedBy != null) builder.setResolvedBy(resolvedBy);
-        if (resolution != null) builder.setResolution(resolution);
-        if (punishmentId != null) builder.setPunishmentId(punishmentId);
-        issuer.writeTo(builder::setIssuerId, builder::setConsole);
+    public static AttachTicketEvidenceRequest toAttachEvidenceRequest(MediaKind kind, List<String> mediaIds) {
+        gg.modl.proto.modl.v1.MediaKind wireKind = kind == MediaKind.REPLAY
+            ? gg.modl.proto.modl.v1.MediaKind.MEDIA_KIND_REPLAY
+            : gg.modl.proto.modl.v1.MediaKind.MEDIA_KIND_VOICE;
+        AttachTicketEvidenceRequest.Builder builder = AttachTicketEvidenceRequest.newBuilder();
+        for (String mediaId : mediaIds) builder.addMedia(TicketMediaRef.newBuilder().setKind(wireKind).setId(mediaId));
         return builder.build();
     }
 
     public static CreateTicketResponse toCreateTicketResponse(gg.modl.proto.modl.v1.MinecraftCreateTicketResponse proto) {
         return new CreateTicketResponse(ProtoConversions.emptyToNull(proto.getTicketId()),
-            proto.getMessage(), null, proto.getSuccess(), proto.hasPublicUrl() ? proto.getPublicUrl() : null);
+            proto.getMessage(), proto.getSuccess(), proto.hasPublicUrl() ? proto.getPublicUrl() : null);
     }
 
     public static ClaimTicketResponse toClaimTicketResponse(gg.modl.proto.modl.v1.ClaimTicketResponse proto) {
@@ -105,7 +106,6 @@ public final class TicketProtoMapper {
             .playerUuid(proto.getPlayerUuid())
             .priority(proto.getPriority())
             .firstReplyContent(proto.hasFirstReplyContent() ? proto.getFirstReplyContent() : null)
-            .assignedTo(new ArrayList<>(proto.getAssignedToList()))
             .createdAt(ProtoConversions.instantFromMillis(proto.getCreatedAt()))
             .updatedAt(proto.hasUpdatedAt() ? ProtoConversions.instantFromMillis(proto.getUpdatedAt()) : null)
             .hasStaffResponse(proto.getHasStaffResponse())

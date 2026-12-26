@@ -51,6 +51,11 @@ public abstract class PaginatedInspectListMenu<T> extends BaseInspectListMenu<T>
             });
             return true;
         }
+        if (nextPage >= totalPages() && nextPage < dataSource.getTotalMenuPages()) {
+            pageRefreshRequest++;
+            openLoadedPage(click, nextPage);
+            return true;
+        }
         dataSource.prefetchIfNeeded(nextPage);
         return false;
     }

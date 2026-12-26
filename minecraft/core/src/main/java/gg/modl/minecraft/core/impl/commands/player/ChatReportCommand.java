@@ -6,9 +6,10 @@ import revxrsal.commands.annotation.Description;
 import revxrsal.commands.command.CommandActor;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.cache.CachedProfile.CooldownReservation;
+import gg.modl.minecraft.core.cache.CooldownReservation;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.command.PlayerTargets;
+import gg.modl.minecraft.core.evidence.EvidenceCapture;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.service.ChatMessageCache;
@@ -16,7 +17,11 @@ import gg.modl.minecraft.core.service.ReportChatLog;
 import gg.modl.minecraft.core.service.ReportTicket;
 import gg.modl.minecraft.core.service.TicketService;
 import gg.modl.minecraft.core.service.TicketKind;
+import gg.modl.minecraft.core.text.ChatText;
 import lombok.RequiredArgsConstructor;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
@@ -62,8 +67,10 @@ public class ChatReportCommand {
             .createdServer(platform.getPlayerServer(actor.uniqueId()))
             .build();
 
-        CooldownReservation reservation = ticketUtil.reserve(actor, ticket.kind());
+        Consumer<ChatText> reply = text -> ChatTextActor.reply(actor, text);
+        CooldownReservation reservation = ticketUtil.startReport(reporter.getUuid(), reply, ticket);
         if (reservation == null) return;
-        ticketUtil.submitFinishedTicket(actor, ticket.toRequest(), ticket.kind(), reservation);
+        ticketUtil.submitReport(reporter.getUuid(), reply, ticket, reservation,
+                CompletableFuture.completedFuture(EvidenceCapture.NONE), ticketId -> {});
     }
 }

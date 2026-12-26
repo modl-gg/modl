@@ -11,14 +11,14 @@ import org.jspecify.annotations.Nullable;
 import java.util.function.Consumer;
 
 final class MemberLinkSessions implements MemberSessionListener {
-    private final Consumer<BackendConnections> startReplayUploads;
-    private final Runnable stopReplayUploads;
+    private final Consumer<BackendConnections> startEvidenceUploads;
+    private final Runnable stopEvidenceUploads;
     private final PanelUrl panelUrl = PanelUrl.unresolved();
     private volatile @Nullable NetworkMemberLink link;
 
-    MemberLinkSessions(Consumer<BackendConnections> startReplayUploads, Runnable stopReplayUploads) {
-        this.startReplayUploads = startReplayUploads;
-        this.stopReplayUploads = stopReplayUploads;
+    MemberLinkSessions(Consumer<BackendConnections> startEvidenceUploads, Runnable stopEvidenceUploads) {
+        this.startEvidenceUploads = startEvidenceUploads;
+        this.stopEvidenceUploads = stopEvidenceUploads;
     }
 
     void use(NetworkMemberLink link) {
@@ -37,7 +37,7 @@ final class MemberLinkSessions implements MemberSessionListener {
     @Override
     public void onConnected(MemberSession session) {
         panelUrl.update(session.getStartup().getPanelUrl());
-        startReplayUploads.accept(session.getConnections());
+        startEvidenceUploads.accept(session.getConnections());
         NetworkMemberLink current = link;
         if (current != null) current.connect(session);
     }
@@ -49,7 +49,7 @@ final class MemberLinkSessions implements MemberSessionListener {
 
     @Override
     public void onDisconnected(MemberSession session) {
-        stopReplayUploads.run();
+        stopEvidenceUploads.run();
         NetworkMemberLink current = link;
         if (current != null) current.disconnect();
     }

@@ -38,7 +38,7 @@ class PacketInterceptionPolicyTest {
                 PacketInterceptionPolicy.decide(PacketInterceptionMode.AUTO, registryOf("luckperms"));
 
         assertFalse(decision.isEnabled());
-        assertTrue(decision.getConflicts().isEmpty());
+        assertTrue(decision.getReason().startsWith("PacketEvents is not installed on this proxy"));
     }
 
     @Test
@@ -74,8 +74,7 @@ class PacketInterceptionPolicyTest {
                 PacketInterceptionPolicy.decide(PacketInterceptionMode.AUTO, withPacketEvents("limboapi"));
 
         assertFalse(decision.isEnabled());
-        assertEquals(1, decision.getConflicts().size());
-        assertEquals("limboapi", decision.getConflicts().get(0).getPluginId());
+        assertTrue(decision.getReason().startsWith("packet rewriting by LimboAPI is incompatible"), decision.getReason());
         assertTrue(decision.getReason().contains(PacketInterceptionPolicy.CONFIG_KEY));
     }
 
@@ -95,7 +94,7 @@ class PacketInterceptionPolicyTest {
                 PacketInterceptionMode.AUTO, withPacketEvents("limboapi", "eaglerxserver"));
 
         assertFalse(decision.isEnabled());
-        assertEquals(2, decision.getConflicts().size());
+        assertTrue(decision.getReason().startsWith("packet rewriting by LimboAPI and EaglerXServer is incompatible"), decision.getReason());
     }
 
     @Test
@@ -104,7 +103,7 @@ class PacketInterceptionPolicyTest {
                 PacketInterceptionPolicy.decide(PacketInterceptionMode.ENABLED, withPacketEvents("limboapi"));
 
         assertTrue(decision.isEnabled());
-        assertEquals(1, decision.getConflicts().size());
+        assertTrue(decision.getReason().contains("overriding the LimboAPI conflict"), decision.getReason());
     }
 
     @Test
@@ -113,7 +112,7 @@ class PacketInterceptionPolicyTest {
                 PacketInterceptionMode.DISABLED, withPacketEvents());
 
         assertFalse(decision.isEnabled());
-        assertTrue(decision.getConflicts().isEmpty());
+        assertEquals("'proxy.packet_interception' is set to disabled", decision.getReason());
     }
 
     @Test
@@ -127,11 +126,26 @@ class PacketInterceptionPolicyTest {
     }
 
     @Test
-    void unreadableConfigValuesFallBackToAuto() {
-        assertEquals(PacketInterceptionMode.AUTO, PacketInterceptionMode.fromConfig(null));
-        assertEquals(PacketInterceptionMode.AUTO, PacketInterceptionMode.fromConfig(Collections.emptyList()));
-        assertEquals(PacketInterceptionMode.AUTO, PacketInterceptionMode.fromConfig("nonsense"));
-        assertEquals(PacketInterceptionMode.ENABLED, PacketInterceptionMode.fromConfig(" Enabled "));
-        assertEquals(PacketInterceptionMode.DISABLED, PacketInterceptionMode.fromConfig("DISABLED"));
+    void theConfiguredModeIsReadAsAWordOrASwitch() {
+        RecordingPluginLogger logger = new RecordingPluginLogger();
+
+        assertEquals(PacketInterceptionMode.AUTO, PacketInterceptionMode.fromConfig(null, logger));
+        assertEquals(PacketInterceptionMode.AUTO, PacketInterceptionMode.fromConfig("auto", logger));
+        assertEquals(PacketInterceptionMode.ENABLED, PacketInterceptionMode.fromConfig(" Enabled ", logger));
+        assertEquals(PacketInterceptionMode.DISABLED, PacketInterceptionMode.fromConfig("DISABLED", logger));
+        assertEquals(PacketInterceptionMode.ENABLED, PacketInterceptionMode.fromConfig(true, logger));
+        assertEquals(PacketInterceptionMode.DISABLED, PacketInterceptionMode.fromConfig(false, logger));
+        assertTrue(logger.warnings().isEmpty(), logger.warnings().toString());
+    }
+
+    @Test
+    void anUnknownModeIsAutoAndIsReported() {
+        for (Object unknown : Arrays.asList("nonsense", "", 1, Collections.emptyList())) {
+            RecordingPluginLogger logger = new RecordingPluginLogger();
+
+            assertEquals(PacketInterceptionMode.AUTO, PacketInterceptionMode.fromConfig(unknown, logger));
+            assertEquals(Collections.singletonList(
+                    "proxy.packet_interception in config.yml must be auto, enabled, or disabled; using auto."), logger.warnings());
+        }
     }
 }

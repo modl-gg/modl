@@ -10,15 +10,21 @@ import gg.modl.minecraft.core.imports.source.SourcePunishment;
 import gg.modl.minecraft.core.imports.source.SourceReader;
 import gg.modl.minecraft.core.imports.sql.JdbcDriver;
 import gg.modl.minecraft.core.imports.sql.SourceFixtures;
+import gg.modl.minecraft.core.imports.sql.SqlSession;
+import gg.modl.minecraft.core.imports.support.ConfigFile;
 import gg.modl.minecraft.core.imports.support.PlayerKeys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.lang.reflect.Proxy;
 import java.net.InetAddress;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import static gg.modl.minecraft.core.imports.sql.SourceFixtures.ALICE;
@@ -188,9 +194,7 @@ class BanManagerSourceTest {
 
     @Test
     void anIpBanOfAnAddressTwoAccountsUsedBelongsToNoAccount() throws Exception {
-        Path database = root.resolve("plugins").resolve("BanManager").resolve("local_bans");
-        try (Connection connection = SourceFixtures.connect(JdbcDriver.H2_LEGACY, "jdbc:h2:file:" + database
-                + ";mode=MySQL;FILE_LOCK=NO;IGNORECASE=TRUE", "")) {
+        try (Connection connection = openDatabase()) {
             insert(connection, "INSERT INTO bm_player_history (player_id, name, ip, `join`, `leave`) VALUES (?, ?, ?, ?, ?)",
                     uuid(BOB), "Bob", ip("198.51.100.7"), seconds(NOW - 2 * DAY), seconds(NOW - 2 * DAY + HOUR));
         }
@@ -201,6 +205,51 @@ class BanManagerSourceTest {
             assertTrue(players.values().stream().flatMap(player -> player.getPunishments().stream())
                     .noneMatch(punishment -> punishment.getId().equals("banmanager-ipban-1")));
         }
+    }
+
+    @Test
+    void withoutAHistoryTableThePlayersAreStillCountedAndRead() throws Exception {
+        try (Connection connection = openDatabase(); Statement statement = connection.createStatement()) {
+            statement.execute("DROP TABLE bm_player_history");
+        }
+        try (SourceReader reader = source(false).open()) {
+            assertEquals(3, reader.inventory().getPlayers());
+            assertEquals(0, reader.historyEntriesBefore(NOW));
+            assertEquals("Bob", SourceFixtures.players(reader).get(BOB).getUsernames().get(0).getName());
+        }
+    }
+
+    @Test
+    void playersOnSeveralPagesAreReadLikeOnOneAndByTheRangeOfTheirPage() throws Exception {
+        Map<String, SourcePlayer> onOnePage = playersInPagesOf(5_000, new ArrayList<>());
+        List<String> queries = new ArrayList<>();
+
+        Map<String, SourcePlayer> onSeveralPages = playersInPagesOf(2, queries);
+
+        assertEquals(List.of(ALICE, BOB, MOD), new ArrayList<>(onSeveralPages.keySet()));
+        assertEquals(onOnePage, onSeveralPages);
+        assertTrue(queries.stream().noneMatch(query -> query.contains("player_id IN")), queries.toString());
+        assertEquals(2, queries.stream().filter(query -> query.contains("FROM bm_player_bans WHERE player_id >= ? AND player_id <= ?")).count());
+    }
+
+    private Map<String, SourcePlayer> playersInPagesOf(int pageSize, List<String> queries) throws Exception {
+        Path config = root.resolve("plugins").resolve("BanManager").resolve("config.yml");
+        Connection database = openDatabase();
+        Connection recording = (Connection) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{Connection.class},
+                (proxy, method, arguments) -> {
+                    if ("prepareStatement".equals(method.getName())) queries.add((String) arguments[0]);
+                    return method.invoke(database, arguments);
+                });
+        try (SourceReader reader = new BanManagerReader(SqlSession.owning(recording, () -> { }), SourceFixtures.context(root),
+                BanManagerTables.of(ConfigFile.read(config)), CONSOLE, pageSize)) {
+            return SourceFixtures.players(reader);
+        }
+    }
+
+    private Connection openDatabase() throws Exception {
+        Path database = root.resolve("plugins").resolve("BanManager").resolve("local_bans");
+        return SourceFixtures.connect(JdbcDriver.H2_LEGACY, "jdbc:h2:file:" + database
+                + ";mode=MySQL;FILE_LOCK=NO;IGNORECASE=TRUE", "");
     }
 
     @Test

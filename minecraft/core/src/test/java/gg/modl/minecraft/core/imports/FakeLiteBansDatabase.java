@@ -1,6 +1,6 @@
 package gg.modl.minecraft.core.imports;
 
-import gg.modl.minecraft.api.DatabaseProvider;
+import gg.modl.minecraft.core.imports.litebans.LiteBansStatements;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Proxy;
@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-final class FakeLiteBansDatabase implements DatabaseProvider {
+final class FakeLiteBansDatabase implements LiteBansStatements {
     private final List<Map<String, Object>> history = new ArrayList<>();
     static final String BANS = "{bans}", MUTES = "{mutes}", WARNINGS = "{warnings}", KICKS = "{kicks}";
     private static final String[] TABLES = {BANS, MUTES, WARNINGS, KICKS};
@@ -124,7 +124,7 @@ final class FakeLiteBansDatabase implements DatabaseProvider {
                             cancelled.countDown();
                             yield null;
                         }
-                        case "close" -> null;
+                        case "setFetchSize", "close" -> null;
                         default -> throw new UnsupportedOperationException(method.getName());
                     };
                 });

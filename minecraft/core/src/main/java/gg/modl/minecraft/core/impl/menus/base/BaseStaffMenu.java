@@ -13,31 +13,27 @@ import java.util.function.Consumer;
 
 public abstract class BaseStaffMenu extends ChromeMenu {
 
-    protected final boolean isAdmin;
     protected final PanelUrl panelUrl;
 
     public BaseStaffMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                         boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+                         PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
         super(platform, httpClient, viewerUuid, viewerName, backAction,
-                new StaffChrome(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null));
-        this.isAdmin = isAdmin;
+                new StaffChrome(platform, httpClient, viewerUuid, viewerName, panelUrl, null));
         this.panelUrl = panelUrl;
     }
 
     protected BaseStaffMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                            boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
+                            PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                             StaffTab activeTab) {
         super(platform, httpClient, viewerUuid, viewerName, backAction,
-                new StaffChrome(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, activeTab));
-        this.isAdmin = isAdmin;
+                new StaffChrome(platform, httpClient, viewerUuid, viewerName, panelUrl, activeTab));
         this.panelUrl = panelUrl;
     }
 
     public BaseStaffMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                         boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction, CirrusInventoryType inventoryType) {
+                         PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction, CirrusInventoryType inventoryType) {
         super(platform, httpClient, viewerUuid, viewerName, backAction,
-                new StaffChrome(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null), inventoryType);
-        this.isAdmin = isAdmin;
+                new StaffChrome(platform, httpClient, viewerUuid, viewerName, panelUrl, null), inventoryType);
         this.panelUrl = panelUrl;
     }
 

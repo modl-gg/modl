@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.service.sync;
 
+import gg.modl.minecraft.api.PlayerNames;
 import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.core.util.ApiFailures;
@@ -9,6 +10,7 @@ import gg.modl.minecraft.core.util.Throwables;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -53,33 +55,39 @@ final class BufferedLogChannel<T> {
     }
 
     private CompletableFuture<Void> uploadDrainedEntries() {
-        List<T> entries = sanitize(SyncService.filterByUsername(drain(), usernameAccessor));
+        List<T> entries = sanitize(drain());
         if (entries.isEmpty()) return CompletableFuture.completedFuture(null);
 
-        List<CompletableFuture<Void>> chunkUploads = new ArrayList<>();
+        List<CompletableFuture<List<T>>> unsentChunks = new ArrayList<>();
         for (int start = 0; start < entries.size(); start += maxBatchSize) {
-            List<T> chunk = new ArrayList<>(entries.subList(start, Math.min(entries.size(), start + maxBatchSize)));
-            chunkUploads.add(submitChunk(chunk));
+            unsentChunks.add(submitChunk(new ArrayList<>(
+                    entries.subList(start, Math.min(entries.size(), start + maxBatchSize)))));
         }
-        return CompletableFuture.allOf(chunkUploads.toArray(new CompletableFuture<?>[0]));
+        return CompletableFuture.allOf(unsentChunks.toArray(new CompletableFuture<?>[0]))
+                .thenRun(() -> putBack(unsentChunks));
     }
 
-    private CompletableFuture<Void> submitChunk(List<T> chunk) {
+    private CompletableFuture<List<T>> submitChunk(List<T> chunk) {
         return CompletableFuture.completedFuture(chunk)
                 .thenCompose(submit)
-                .thenRun(this::markUploadsRecovered)
-                .exceptionally(throwable -> {
-                    handleUploadFailure(chunk, throwable);
-                    return null;
+                .handle((uploaded, failure) -> {
+                    if (failure != null) return keptAfter(failure, chunk);
+                    markUploadsRecovered();
+                    return Collections.<T>emptyList();
                 });
     }
 
     private List<T> sanitize(List<T> entries) {
         List<T> retained = new ArrayList<>(entries.size());
         for (T entry : entries) {
-            if (!StringUtil.isBlank(contentAccessor.apply(entry))) retained.add(entry);
+            if (entry != null && hasValidName(entry) && !StringUtil.isBlank(contentAccessor.apply(entry))) retained.add(entry);
         }
         return retained;
+    }
+
+    private boolean hasValidName(T entry) {
+        String username = usernameAccessor.apply(entry);
+        return username != null && PlayerNames.isValid(username);
     }
 
     private List<T> drain() {
@@ -98,25 +106,28 @@ final class BufferedLogChannel<T> {
         overflowReported.set(false);
     }
 
-    private void handleUploadFailure(List<T> entries, Throwable throwable) {
-        Throwable cause = Throwables.rootCause(throwable);
-        if (cause instanceof ApiClientException && !((ApiClientException) cause).isRateLimited()
-                && !ApiFailures.isVersionRefusal(cause)) {
-            logger.warning("Dropped " + entries.size() + " " + kind + " logs rejected by panel (HTTP "
-                    + ((ApiClientException) cause).getStatusCode() + "): " + cause.getMessage());
-            return;
+    private List<T> keptAfter(Throwable failure, List<T> chunk) {
+        Throwable cause = Throwables.rootCause(failure);
+        String retried = "Failed to upload " + kind + " logs: " + cause.getMessage() + "; re-buffering";
+        if (cause instanceof PanelUnavailableException || ApiFailures.isBackendRefusal(cause)) {
+            logger.debug(retried);
+            return chunk;
         }
-        rebuffer(entries, cause);
+        if (cause instanceof ApiClientException && !((ApiClientException) cause).isRateLimited()) {
+            logger.warning("Dropped " + chunk.size() + " " + kind + " logs rejected by panel (HTTP "
+                    + ((ApiClientException) cause).getStatusCode() + "): " + cause.getMessage());
+            return Collections.emptyList();
+        }
+        reportOncePerOutage(uploadsFailing, retried);
+        return chunk;
     }
 
-    private void rebuffer(List<T> entries, Throwable cause) {
-        if (cause instanceof PanelUnavailableException || ApiFailures.isVersionRefusal(cause)) {
-            logger.debug("Failed to upload " + kind + " logs: " + cause.getMessage() + "; re-buffering");
-        } else {
-            reportOncePerOutage(uploadsFailing, "Failed to upload " + kind + " logs: " + cause.getMessage() + "; re-buffering");
-        }
+    private void putBack(List<CompletableFuture<List<T>>> settledChunks) {
+        List<T> unsent = new ArrayList<>();
+        for (CompletableFuture<List<T>> chunk : settledChunks) unsent.addAll(chunk.join());
+        if (unsent.isEmpty()) return;
         synchronized (pending) {
-            pending.addAll(0, entries);
+            pending.addAll(0, unsent);
             dropOldestOnOverflow();
         }
     }

@@ -1,6 +1,7 @@
 package gg.modl.minecraft.features.staffmode;
 
 import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.features.FakeFeatureScheduler;
 import gg.modl.minecraft.features.TeleportOutcome;
 import gg.modl.minecraft.features.staffmode.custody.Belongings;
 import gg.modl.minecraft.features.staffmode.custody.BelongingsException;
@@ -22,6 +23,7 @@ class FakeStaffModeOps implements StaffModeOps, BelongingsPort {
     static final String SPAWN = "spawn";
 
     final Set<UUID> online = ConcurrentHashMap.newKeySet();
+    final Set<UUID> dead = new HashSet<>();
     final Map<UUID, String> names = new HashMap<>();
     final Map<UUID, UUID> snapshots = new ConcurrentHashMap<>();
     final Map<UUID, String> positions = new HashMap<>();
@@ -35,6 +37,7 @@ class FakeStaffModeOps implements StaffModeOps, BelongingsPort {
     boolean scoreboardRemovalFails;
     boolean restoreFails;
     boolean saveFails;
+    boolean hotbarFails;
 
     final List<UUID> saved = new ArrayList<>();
     final List<UUID> restored = new ArrayList<>();
@@ -49,6 +52,20 @@ class FakeStaffModeOps implements StaffModeOps, BelongingsPort {
     final Map<UUID, List<String>> messages = new HashMap<>();
     final Map<UUID, ScoreboardContent> scoreboards = new HashMap<>();
     final List<String> teleports = new ArrayList<>();
+
+    FakeFeatureScheduler scheduler() {
+        return FakeFeatureScheduler.inline().onlineWhen(this::isOnline).aroundPlayerTasks(this::runOwnedBy);
+    }
+
+    private void runOwnedBy(UUID uuid, Runnable task) {
+        UUID previous = runningFor;
+        runningFor = uuid;
+        try {
+            task.run();
+        } finally {
+            runningFor = previous;
+        }
+    }
 
     @Override
     public boolean isOnline(UUID uuid) {
@@ -97,6 +114,7 @@ class FakeStaffModeOps implements StaffModeOps, BelongingsPort {
 
     @Override
     public void setHotbarSlot(UUID uuid, int slot, String materialId, ChatText displayName, List<ChatText> lore) {
+        if (hotbarFails) throw new IllegalStateException("the item cannot be created");
     }
 
     boolean holdsBelongings(UUID uuid) {
@@ -120,7 +138,7 @@ class FakeStaffModeOps implements StaffModeOps, BelongingsPort {
 
     @Override
     public boolean isAlive(UUID uuid) {
-        return online.contains(uuid);
+        return online.contains(uuid) && !dead.contains(uuid);
     }
 
     @Override

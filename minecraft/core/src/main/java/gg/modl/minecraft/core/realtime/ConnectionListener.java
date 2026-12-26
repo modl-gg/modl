@@ -5,8 +5,6 @@ public interface ConnectionListener {
 
     void onDisconnected();
 
-    void onResyncAdvised();
-
     void onReplaced();
 
     void onTerminated(TerminationReason reason);

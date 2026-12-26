@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -27,6 +28,7 @@ public final class MuteLedger {
     private final Map<String, Long> removedAt = new HashMap<>();
     private long revision;
     private boolean closed;
+    private boolean known;
 
     MuteLedger(UUID player, MuteLedgers ledgers) {
         this.player = player;
@@ -74,24 +76,31 @@ public final class MuteLedger {
         }
     }
 
+    public boolean isKnown() {
+        synchronized (lock) {
+            return known;
+        }
+    }
+
     public void apply(SimplePunishment punishment) {
-        change(MuteTransition.Cause.ENDED, () -> {
+        change(() -> {
             if (coversASlot(punishment)) put(punishment);
             else remove(punishment.getId());
         });
     }
 
     public void admit(Collection<SimplePunishment> admitted) {
-        change(MuteTransition.Cause.ENDED, () -> {
+        change(() -> {
             for (SimplePunishment punishment : admitted) {
                 if (enforceable(punishment)) put(punishment);
             }
+            known = true;
         });
     }
 
     public List<SimplePunishment> reconcile(Snapshot atRequest, Collection<SimplePunishment> delivered) {
         List<SimplePunishment> arriving = new ArrayList<>();
-        change(MuteTransition.Cause.ENDED, () -> {
+        change(() -> {
             boolean ours = atRequest.ledger == this;
             long requestedAt = ours ? atRequest.revision : -1;
             Map<String, SimplePunishment> requested = ours ? byId(atRequest.mutes) : Collections.<String, SimplePunishment>emptyMap();
@@ -106,33 +115,34 @@ public final class MuteLedger {
                     if (enforceable(punishment)) put(punishment);
                     else remove(id);
                 } else if (!mutes.containsKey(id) && !removedSince(id, requestedAt) && enforceable(punishment)) {
-                    if (!everHeld.contains(id)) arriving.add(punishment);
+                    if (known && !everHeld.contains(id)) arriving.add(punishment);
                     put(punishment);
                 }
             }
+            known = true;
         });
         return arriving;
     }
 
     public void end(String punishmentId) {
-        change(MuteTransition.Cause.ENDED, () -> remove(punishmentId));
+        change(() -> remove(punishmentId));
     }
 
     public void clearAll() {
-        change(MuteTransition.Cause.ENDED, () -> {
+        change(() -> {
             for (String id : new ArrayList<>(mutes.keySet())) remove(id);
         });
     }
 
     public void changeDuration(String punishmentId, @Nullable Long expiration) {
-        change(MuteTransition.Cause.ENDED, () -> {
+        change(() -> {
             SimplePunishment held = mutes.get(punishmentId);
-            if (held != null) put(held.withExpiration(expiration));
+            if (held != null && !Objects.equals(held.getExpiration(), expiration)) put(held.withExpiration(expiration));
         });
     }
 
     public void changeChannels(String punishmentId, boolean chat, boolean voice) {
-        change(MuteTransition.Cause.ENDED, () -> {
+        change(() -> {
             SimplePunishment held = mutes.get(punishmentId);
             if (held == null) return;
             SimplePunishment changed = held.withChannels(chat, voice);
@@ -142,27 +152,27 @@ public final class MuteLedger {
     }
 
     public void close() {
-        change(MuteTransition.Cause.CLOSED, () -> {
+        change(() -> {
             for (String id : new ArrayList<>(mutes.keySet())) remove(id);
             closed = true;
         });
     }
 
     void expire(SimplePunishment expired) {
-        change(MuteTransition.Cause.EXPIRED, () -> {
+        change(() -> {
             if (mutes.get(expired.getId()) == expired) remove(expired.getId());
         });
     }
 
     private void dropExpired() {
-        change(MuteTransition.Cause.EXPIRED, () -> {
+        change(() -> {
             for (SimplePunishment punishment : new ArrayList<>(mutes.values())) {
                 if (punishment.isExpired()) remove(punishment.getId());
             }
         });
     }
 
-    private void change(MuteTransition.Cause endingCause, Runnable mutation) {
+    private void change(Runnable mutation) {
         List<MuteTransition> transitions = new ArrayList<>(2);
         synchronized (lock) {
             if (closed) return;
@@ -174,7 +184,7 @@ public final class MuteLedger {
             for (MuteSlot slot : MuteSlot.values()) {
                 SimplePunishment from = before.get(slot);
                 SimplePunishment to = holders.get(slot);
-                if (from != to) transitions.add(new MuteTransition(player, slot, from, to, causeOf(from, to, endingCause)));
+                if (from != to) transitions.add(new MuteTransition(player, slot, from, to));
             }
         }
         ledgers.publish(transitions);
@@ -251,12 +261,6 @@ public final class MuteLedger {
             if (slot.heldBy(punishment)) return true;
         }
         return false;
-    }
-
-    private static MuteTransition.Cause causeOf(@Nullable SimplePunishment from, @Nullable SimplePunishment to,
-                                                MuteTransition.Cause endingCause) {
-        if (to == null) return endingCause;
-        return from != null && from.getId().equals(to.getId()) ? MuteTransition.Cause.CHANGED : MuteTransition.Cause.APPLIED;
     }
 
     public static final class Snapshot {

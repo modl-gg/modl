@@ -38,10 +38,7 @@ public class HistoryMenu extends PaginatedInspectListMenu<Punishment> {
         super(ReportRenderUtil.playerTitle("menus.titles.history", target.account()), platform, httpClient, viewerUuid, viewerName, target, backAction, InspectTab.HISTORY, PAGE_SIZE);
         this.typeNames = loadTypeNames(httpClient);
         dataSource.initialize(Collections.emptyList(), target.punishmentCount());
-        CompletableFuture<Void> types = typeNames.thenApply(names -> null);
-        this.dataFuture = target.punishmentCount() > 0
-                ? CompletableFuture.allOf(types, dataSource.fetchNext())
-                : types;
+        this.dataFuture = CompletableFuture.allOf(typeNames, dataSource.fetchNext());
     }
 
     private HistoryMenu(HistoryMenu session) {
@@ -54,12 +51,10 @@ public class HistoryMenu extends PaginatedInspectListMenu<Punishment> {
     }
 
     private static CompletableFuture<Map<Integer, String>> loadTypeNames(ModlHttpClient httpClient) {
-        return httpClient.getPunishmentTypes().thenApply(response -> {
+        return PluginServices.punishmentTypes().load(httpClient).thenApply(types -> {
             Map<Integer, String> names = new HashMap<>();
-            if (response.isSuccess() && response.getData() != null) {
-                for (PunishmentTypesResponse.PunishmentTypeData type : response.getData()) {
-                    if (type.getName() != null) names.put(type.getOrdinal(), type.getName());
-                }
+            for (PunishmentTypesResponse.PunishmentTypeData type : types) {
+                if (type.getName() != null) names.put(type.getOrdinal(), type.getName());
             }
             return names;
         }).exceptionally(e -> Collections.emptyMap());

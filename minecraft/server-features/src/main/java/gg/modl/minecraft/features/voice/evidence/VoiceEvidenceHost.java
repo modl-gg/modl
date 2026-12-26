@@ -99,7 +99,8 @@ public final class VoiceEvidenceHost {
                 .logger(logger)
                 .clock(System::currentTimeMillis)
                 .build();
-        VoiceExemptions exemptions = new VoiceExemptions(scheduler, players, exemptByPermission, backend, evidence, logger);
+        VoiceExemptions exemptions = new VoiceExemptions(scheduler, players, exemptByPermission, backend, evidence,
+                evidence::listeningPeriod, () -> TimeUnit.NANOSECONDS.toMillis(System.nanoTime()), logger);
         evidence.open();
         FeatureTask sweep = scheduler.runTimerAsync(evidence::sweepFiles, LocalMediaFiles.SWEEP_DELAY_SECONDS,
                 LocalMediaFiles.SWEEP_PERIOD_SECONDS, TimeUnit.SECONDS);

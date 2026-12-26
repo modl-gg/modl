@@ -28,8 +28,8 @@ public final class FeatureModerationOps implements LocalModerationOps {
     }
 
     @Override
-    public void freeze(UUID target, UUID staff) {
-        freezeCore.freeze(target, staff);
+    public void freeze(UUID target) {
+        freezeCore.freeze(target);
     }
 
     @Override

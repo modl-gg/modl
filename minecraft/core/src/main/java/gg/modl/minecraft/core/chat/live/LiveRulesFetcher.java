@@ -17,9 +17,11 @@ import java.util.function.LongFunction;
 
 public final class LiveRulesFetcher {
     static final long FIRST_RETRY_MILLIS = 5_000;
-    static final long MAX_RETRY_MILLIS = 300_000;
+    static final long MAX_RETRY_MILLIS = 60_000;
     static final String FETCH_FAILED = "Could not load the live moderation chat rules from the panel; modl keeps retrying.";
-    private static final int MAX_DOUBLINGS = 6;
+    static final String RULES_REFUSED_PREFIX = "Could not use the live moderation chat rules from the panel: ";
+    static final String RULES_REFUSED_SUFFIX = ". Chat keeps the rules it had until the rules are saved again or modl is updated.";
+    private static final int MAX_DOUBLINGS = 4;
 
     private final LiveModerationClient client;
     private final LiveChatRules rules;
@@ -49,6 +51,7 @@ public final class LiveRulesFetcher {
             return;
         }
         String revision = live.getRulesRevision();
+        if (!revision.equals(wanted)) settled();
         wanted = revision;
         if (revision.equals(rules.revision())) {
             settled();
@@ -113,13 +116,16 @@ public final class LiveRulesFetcher {
 
     private synchronized void refuse(String revision, String servedRevision, InvalidRuleSetException invalid) {
         if (wanted == null || !revision.equals(requested)) return;
+        requested = null;
+        settled();
+        if (servedRevision.equals(refused)) return;
         refused = servedRevision;
-        fetchFailed(revision, invalid);
+        logger.warning(RULES_REFUSED_PREFIX + invalid.getMessage() + RULES_REFUSED_SUFFIX);
     }
 
     private synchronized void fetchFailed(String revision, @Nullable Throwable failure) {
-        if (revision.equals(requested)) requested = null;
-        if (wanted == null) return;
+        if (wanted == null || !revision.equals(requested)) return;
+        requested = null;
         failures++;
         if (failures == 1) {
             logger.warning(FETCH_FAILED);

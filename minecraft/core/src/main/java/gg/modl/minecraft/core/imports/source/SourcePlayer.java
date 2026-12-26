@@ -3,7 +3,6 @@ package gg.modl.minecraft.core.imports.source;
 import lombok.Value;
 
 import java.util.List;
-import java.util.Set;
 
 @Value
 public class SourcePlayer {
@@ -19,12 +18,15 @@ public class SourcePlayer {
     @Value
     public static class Username {
         String name;
-        long seenAt;
+        long firstSeenAt;
+        long lastSeenAt;
     }
 
     @Value
     public static class Address {
         String ip;
-        Set<Long> logins;
+        long firstSeenAt;
+        long lastSeenAt;
+        long sightings;
     }
 }

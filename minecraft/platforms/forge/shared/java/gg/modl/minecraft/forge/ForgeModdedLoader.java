@@ -15,6 +15,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -99,7 +100,8 @@ final class ForgeModdedLoader implements ModdedLoader {
         ForgeEvents.on(PlayerEvent.PlayerLoggedInEvent.class, joined -> {
             if (joined.getEntity() instanceof ServerPlayer player) events.playerJoined(player);
         });
-        ForgeEvents.on(RegisterCommandsEvent.class, registering -> events.commandsRegistered(registering.getDispatcher()));
+        ForgeEvents.on(EventPriority.LOWEST, RegisterCommandsEvent.class,
+                registering -> events.commandsRegistered(registering.getDispatcher()));
         ForgeVerdicts.listen();
         ForgeWorldGuards.register();
     }

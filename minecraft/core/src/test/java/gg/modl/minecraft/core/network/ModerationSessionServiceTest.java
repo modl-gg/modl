@@ -85,6 +85,20 @@ class ModerationSessionServiceTest {
     }
 
     @Test
+    void aVanishedPlayerIsHiddenFromEveryoneButThemselvesAndStaffInStaffMode() {
+        UUID vanished = UUID.randomUUID();
+        UUID visible = UUID.randomUUID();
+        UUID staff = UUID.randomUUID();
+        service.setVanished(vanished, true);
+        service.enterStaffMode(staff, false);
+
+        assertTrue(service.hiddenFrom(visible, vanished));
+        assertFalse(service.hiddenFrom(vanished, vanished));
+        assertFalse(service.hiddenFrom(staff, vanished));
+        assertFalse(service.hiddenFrom(vanished, visible));
+    }
+
+    @Test
     void aTargetNeedsStaffMode() {
         assertEquals(ModerationChange.NOT_IN_STAFF_MODE, service.setTarget(UUID.randomUUID(), UUID.randomUUID()));
         assertEquals(0, changes.get());

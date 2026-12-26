@@ -1,7 +1,7 @@
 package gg.modl.minecraft.features.staffmode.custody;
 
+import gg.modl.minecraft.features.FakeFeatureScheduler;
 import gg.modl.minecraft.features.FeatureScheduler;
-import gg.modl.minecraft.features.FeatureTask;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 
 import static gg.modl.minecraft.core.util.Java8Collections.failedFuture;
 
@@ -104,7 +103,7 @@ final class FakeWorld implements BelongingsPort, CustodyStore {
     }
 
     FeatureScheduler scheduler() {
-        return new OnlinePlayerScheduler();
+        return FakeFeatureScheduler.inline().onlineWhen(online::containsKey);
     }
 
     @Override
@@ -233,47 +232,5 @@ final class FakeWorld implements BelongingsPort, CustodyStore {
     @Override
     public void close() {
         runDisk();
-    }
-
-    private final class OnlinePlayerScheduler implements FeatureScheduler {
-        @Override
-        public void runOnMainThread(Runnable task) {
-            task.run();
-        }
-
-        @Override
-        public void runForPlayer(UUID player, Runnable task) {
-            if (online.containsKey(player)) task.run();
-        }
-
-        @Override
-        public void runForPlayer(UUID player, Runnable task, Runnable gone) {
-            if (online.containsKey(player)) task.run();
-            else gone.run();
-        }
-
-        @Override
-        public void runLater(Runnable task, long delayTicks) {
-            task.run();
-        }
-
-        @Override
-        public void runAsync(Runnable task) {
-            task.run();
-        }
-
-        @Override
-        public void runForPlayerLater(UUID player, Runnable task, long delayTicks) {
-            runForPlayer(player, task);
-        }
-
-        @Override
-        public FeatureTask runTimerAsync(Runnable task, long delay, long period, TimeUnit unit) {
-            return () -> { };
-        }
-
-        @Override
-        public void cancelTask(FeatureTask task) {
-        }
     }
 }

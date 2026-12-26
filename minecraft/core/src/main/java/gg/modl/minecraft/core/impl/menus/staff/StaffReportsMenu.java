@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.menus.staff;
 
+import gg.modl.minecraft.core.impl.menus.util.InspectProfiles;
+import gg.modl.minecraft.api.http.ReportApi;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
@@ -14,7 +16,6 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.inspect.InspectMenu;
 import gg.modl.minecraft.core.impl.menus.util.CirrusText;
-import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.ReportDismissal;
@@ -40,7 +41,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report> {
     @Getter
@@ -64,32 +64,38 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
     }
 
     private final List<Report> reports = new ArrayList<>();
-    private String currentFilter = ReportRenderUtil.ALL_REPORT_TYPES, currentStatusFilter = "open";
+    private final String currentFilter, currentStatusFilter;
     @Getter private CompletableFuture<Void> dataFuture;
 
     public StaffReportsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                            boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().text("menus.titles.staff_reports"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.REPORTS);
+                            PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        this(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction, ReportRenderUtil.ALL_REPORT_TYPES,
+                ReportRenderUtil.OPEN_STATUS);
+    }
 
+    private StaffReportsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
+                             PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
+                             String typeFilter, String statusFilter) {
+        super(PluginServices.locale().text("menus.titles.staff_reports"), platform, httpClient, viewerUuid, viewerName, panelUrl, backAction, StaffTab.REPORTS);
+        this.currentFilter = typeFilter;
+        this.currentStatusFilter = statusFilter;
         this.dataFuture = fetchReports();
     }
 
     private CompletableFuture<Void> fetchReports() {
-        return httpClient.getReports("all").thenAccept(response -> {
-            if (response.isSuccess() && response.getReports() != null) {
-                reports.clear();
-                for (ReportsResponse.Report report : response.getReports()) {
-                    reports.add(new Report(
-                            report.getId(),
-                            ReportRenderUtil.normalizeReportType(report),
-                            report.getReporterName(),
-                            report.getReportedPlayerName(),
-                            ReportRenderUtil.getReportContent(report),
-                            report.getStatus(),
-                            ReportRenderUtil.parseReportedPlayerUuid(report),
-                            report.getCreatedAt()
-                    ));
-                }
+        return httpClient.getReports(currentStatusFilter, ReportRenderUtil.typeParameter(currentFilter),
+                ReportApi.MAX_REPORTS).thenAccept(response -> {
+            for (ReportsResponse.Report report : ReportRenderUtil.loadedReports(response)) {
+                reports.add(new Report(
+                        report.getId(),
+                        ReportRenderUtil.normalizeReportType(report),
+                        report.getReporterName(),
+                        report.getReportedPlayerName(),
+                        ReportRenderUtil.getReportContent(report),
+                        report.getStatus(),
+                        ReportRenderUtil.parseReportedPlayerUuid(report),
+                        report.getCreatedAt()
+                ));
             }
         });
     }
@@ -97,16 +103,6 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
     @Override
     public @Nullable DisplayedMenu display(CirrusPlayerWrapper player) {
         return new StaffViewer(platform, viewerUuid).authorize(StaffRequirements.VIEW_TICKETS) ? super.display(player) : null;
-    }
-
-    public StaffReportsMenu withFilter(String filter) {
-        this.currentFilter = filter;
-        return this;
-    }
-
-    public StaffReportsMenu withStatusFilter(String statusFilter) {
-        this.currentStatusFilter = statusFilter;
-        return this;
     }
 
     @Override
@@ -144,13 +140,13 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
 
         Map<String, Object> vars = new HashMap<>();
         vars.put("id", report.getId());
-        vars.put("type", locale.orUnknown(report.getType()));
+        vars.put("type", ReportRenderUtil.reportTypeLabel(locale, report.getType()));
         vars.put("reporter", locale.orUnknown(report.getReporterName()));
         vars.put("reported", locale.orUnknown(report.getReportedPlayerName()));
         vars.put("date", MenuItems.formatDate(report.getDate()));
         vars.put("status", TicketStatusLabel.of(locale, report.getStatus()));
-        List<ChatText> lore = ReportRenderUtil.buildLore(locale, "menus.staff_report_item.lore", vars,
-                ReportRenderUtil.processContent(report.getContent()));
+        List<ChatText> lore = ReportRenderUtil.reportLore(locale, "menus.staff_report_item.lore", vars,
+                report.getContent(), report.getStatus());
         ChatText title = locale.text("menus.staff_report_item.title", vars);
         CirrusItemType itemType = ReportRenderUtil.getReportItemType(report.getType());
 
@@ -163,44 +159,32 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
 
     @Override
     protected void handleItemClick(Click click, Report report) {
-        if (click.clickType().equals(CirrusClickType.RIGHT_CLICK))
-            dismissReport(click, report);
-        else
+        if (!click.clickType().equals(CirrusClickType.RIGHT_CLICK))
             inspectPlayer(click, report);
+        else if (!ReportRenderUtil.isClosed(report.getStatus()))
+            dismissReport(click, report);
     }
 
     private void dismissReport(Click click, Report report) {
-        ReportDismissal.dismiss(platform, httpClient, viewerUuid, viewerName, report.getId(), () -> {
-            StaffReportsMenu refreshed = new StaffReportsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction)
-                    .withFilter(currentFilter).withStatusFilter(currentStatusFilter);
-            MenuAsync.displayWhenLoaded(platform, refreshed.getDataFuture(), click.player(), refreshed::display);
-        });
+        int page = currentPageIndex().get();
+        ReportDismissal.dismiss(platform, httpClient, viewerUuid, viewerName, report.getId(),
+                () -> open(onPage(rebuilt(currentFilter, currentStatusFilter), page), click.player()));
     }
 
     private void inspectPlayer(Click click, Report report) {
         if (!new StaffViewer(platform, viewerUuid).authorize(StaffRequirements.VIEW_PLAYERS)) return;
-        if (report.getReportedPlayerUuid() == null) {
+        UUID reportedPlayer = report.getReportedPlayerUuid();
+        if (reportedPlayer == null) {
             sendMessage(localeManager().text("menus.common.no_reported_player"));
             return;
         }
 
         click.clickedMenu().close();
 
-        httpClient.getPlayerProfile(report.getReportedPlayerUuid()).thenAccept(response -> {
-            if (response.getStatus() == 200) {
-                new InspectMenu(platform, httpClient, viewerUuid, viewerName, InspectContext.of(response),
-                    p -> {
-                        StaffReportsMenu m = new StaffReportsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null);
-                        MenuAsync.displayWhenLoaded(platform, m.getDataFuture(), p, m::display);
-                    })
-                    .display(click.player());
-            } else {
-                sendMessage(localeManager().text("menus.common.load_profile_failed"));
-            }
-        }).exceptionally(e -> {
-            sendMessage(localeManager().text("menus.common.load_profile_error", mapOf("error", String.valueOf(e.getMessage()))));
-            return null;
-        });
+        CirrusPlayerWrapper viewer = click.player();
+        InspectProfiles.load(platform, httpClient, viewerUuid, reportedPlayer, target ->
+                new InspectMenu(platform, httpClient, viewerUuid, viewerName, target,
+                        player -> open(rebuilt(currentFilter, currentStatusFilter), player)).display(viewer));
     }
 
     @Override
@@ -211,19 +195,18 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
     }
 
     private void handleFilter(Click click) {
-        if (click.clickType().equals(CirrusClickType.RIGHT_CLICK)) {
-            String newStatus = "open".equalsIgnoreCase(currentStatusFilter) ? "closed" : "open";
-            StaffReportsMenu menu = new StaffReportsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction)
-                    .withFilter(currentFilter)
-                    .withStatusFilter(newStatus);
-            MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), click.player(), menu::display);
-        } else {
-            String newFilter = ReportRenderUtil.REPORT_TYPE_FILTERS.next(currentFilter);
+        boolean toggleStatus = click.clickType().equals(CirrusClickType.RIGHT_CLICK);
+        open(toggleStatus
+                ? rebuilt(currentFilter, ReportRenderUtil.oppositeStatus(currentStatusFilter))
+                : rebuilt(ReportRenderUtil.REPORT_TYPE_FILTERS.next(currentFilter), currentStatusFilter), click.player());
+    }
 
-            StaffReportsMenu menu = new StaffReportsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction)
-                    .withFilter(newFilter)
-                    .withStatusFilter(currentStatusFilter);
-            MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), click.player(), menu::display);
-        }
+    private StaffReportsMenu rebuilt(String typeFilter, String statusFilter) {
+        return new StaffReportsMenu(platform, httpClient, viewerUuid, viewerName, panelUrl, backAction, typeFilter,
+                statusFilter);
+    }
+
+    private void open(StaffReportsMenu menu, CirrusPlayerWrapper player) {
+        MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), player, menu::display);
     }
 }

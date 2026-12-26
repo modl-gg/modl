@@ -10,6 +10,8 @@ public enum TicketKind {
     BUG("bug", "bug"),
     APPLICATION("application", "application");
 
+    public static final String PRIORITY = "normal";
+
     private final String localeKey;
     private final String ticketType;
 

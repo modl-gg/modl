@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
+import gg.modl.minecraft.api.TextCut;
 import gg.modl.minecraft.api.http.response.StatusReportResponse;
 import gg.modl.minecraft.core.boot.CoreState;
 
@@ -48,6 +49,6 @@ final class PluginStatusReport {
 
     private static String sanitized(String value) {
         String singleLine = value.replaceAll("\\p{Cntrl}", " ").trim();
-        return singleLine.length() <= MAX_VALUE_LENGTH ? singleLine : singleLine.substring(0, MAX_VALUE_LENGTH);
+        return TextCut.cut(singleLine, MAX_VALUE_LENGTH);
     }
 }

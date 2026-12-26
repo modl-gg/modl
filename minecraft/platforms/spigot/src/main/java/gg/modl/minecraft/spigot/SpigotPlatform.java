@@ -49,6 +49,7 @@ public class SpigotPlatform implements Platform {
     private final ProxyForwarding proxyForwarding;
     private final PluginLogger pluginLogger;
     private final FoliaScheduler foliaScheduler;
+    private final SpigotMainThread mainThread;
     private final SpigotPlayerTasks playerTasks;
     private final SpigotChat chat;
     private final SpigotDisconnects disconnects;
@@ -72,6 +73,7 @@ public class SpigotPlatform implements Platform {
         this.proxyForwarding = proxyForwarding;
         this.pluginLogger = PluginLogger.fromJul(logger);
         this.foliaScheduler = new FoliaScheduler(plugin);
+        this.mainThread = new SpigotMainThread(plugin, foliaScheduler, FoliaScheduler.isFolia());
         this.playerTasks = new SpigotPlayerTasks(plugin, foliaScheduler, FoliaScheduler.isFolia());
         this.skinTextures = NativeSkinTextures.detect(Player.class, pluginLogger);
         this.commandNames = SpigotCommandNames.detect(plugin.getServer(), pluginLogger);
@@ -213,15 +215,7 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public void runOnMainThread(Runnable task) {
-        if (FoliaScheduler.isFolia()) {
-            foliaScheduler.runGlobal(task);
-            return;
-        }
-        if (Bukkit.isPrimaryThread()) {
-            task.run();
-            return;
-        }
-        Bukkit.getScheduler().runTask(plugin, task);
+        mainThread.run(task);
     }
 
     @Override
@@ -233,7 +227,7 @@ public class SpigotPlatform implements Platform {
     public void kickPlayer(AbstractPlayer player, ChatText message) {
         if (player == null) return;
         if (!FoliaScheduler.isFolia()) {
-            runTaskWhileEnabled(() -> {
+            mainThread.runNextTick(() -> {
                 Player bukkitPlayer = Bukkit.getPlayer(player.getUuid());
                 if (bukkitPlayer != null) disconnects.kick(bukkitPlayer, message);
             });
@@ -255,11 +249,7 @@ public class SpigotPlatform implements Platform {
             if (bukkitPlayer.isOnline()) disconnects.kick(bukkitPlayer, message);
         };
         if (FoliaScheduler.isFolia()) foliaScheduler.runForEntityLater(bukkitPlayer, kick, 1);
-        else runTaskWhileEnabled(kick);
-    }
-
-    private void runTaskWhileEnabled(Runnable task) {
-        if (plugin.isEnabled()) Bukkit.getScheduler().runTask(plugin, task);
+        else mainThread.runNextTick(kick);
     }
 
     @Override

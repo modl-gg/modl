@@ -11,12 +11,14 @@ import java.util.logging.Logger;
 
 public final class CancellableQueries {
     private static final Logger LOGGER = Logger.getLogger(CancellableQueries.class.getName());
+    private static final int FETCH_SIZE = 500;
     private static final String CANCELLED = "The import query was cancelled";
 
     private volatile @Nullable Statement running;
     private volatile boolean cancelled;
 
     public void read(PreparedStatement statement, SqlSession.Binder binder, SqlSession.RowReader reader) throws SQLException {
+        statement.setFetchSize(FETCH_SIZE);
         binder.bind(statement);
         running = statement;
         try {
@@ -43,6 +45,7 @@ public final class CancellableQueries {
     }
 
     public ResultSet open(PreparedStatement statement) throws SQLException {
+        statement.setFetchSize(FETCH_SIZE);
         running = statement;
         try {
             requireActive();

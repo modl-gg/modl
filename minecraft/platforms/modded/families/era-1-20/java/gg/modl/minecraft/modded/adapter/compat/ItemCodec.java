@@ -15,6 +15,8 @@ public final class ItemCodec {
     }
 
     public static ItemStack decode(String text, int savedDataVersion, RegistryAccess registries) throws IOException {
-        return ItemStack.of(ItemUpgrades.toCurrent(NbtText.read(text), savedDataVersion));
+        ItemStack item = ItemStack.of(ItemUpgrades.toCurrent(NbtText.read(text), savedDataVersion));
+        if (item.isEmpty()) throw new IOException("A saved item is unknown on this server or cannot be read");
+        return item;
     }
 }

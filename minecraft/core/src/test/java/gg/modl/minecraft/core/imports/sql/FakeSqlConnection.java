@@ -8,6 +8,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -21,21 +22,30 @@ public final class FakeSqlConnection {
     private final AtomicInteger prepared = new AtomicInteger();
     private final AtomicInteger rows = new AtomicInteger();
     private final AtomicInteger closes = new AtomicInteger();
+    private final AtomicInteger aborts = new AtomicInteger();
+    private final CountDownLatch queryStarted = new CountDownLatch(1);
+    private final CountDownLatch aborted = new CountDownLatch(1);
+    private final boolean unresponsive;
     private final List<Integer> validationTimeouts = new CopyOnWriteArrayList<>();
     private final List<String> cancellingThreads = new CopyOnWriteArrayList<>();
 
-    private FakeSqlConnection(long rowsPerQuery, long millisPerRow, boolean honorsCancel) {
+    private FakeSqlConnection(long rowsPerQuery, long millisPerRow, boolean honorsCancel, boolean unresponsive) {
+        this.unresponsive = unresponsive;
         this.rowsPerQuery = rowsPerQuery;
         this.millisPerRow = millisPerRow;
         this.honorsCancel = honorsCancel;
     }
 
     public static FakeSqlConnection empty() {
-        return new FakeSqlConnection(0, 0, true);
+        return new FakeSqlConnection(0, 0, true, false);
     }
 
     public static FakeSqlConnection endless(long millisPerRow, boolean honorsCancel) {
-        return new FakeSqlConnection(Long.MAX_VALUE, millisPerRow, honorsCancel);
+        return new FakeSqlConnection(Long.MAX_VALUE, millisPerRow, honorsCancel, false);
+    }
+
+    public static FakeSqlConnection unresponsive() {
+        return new FakeSqlConnection(0, 0, false, true);
     }
 
     public void dies() {
@@ -66,6 +76,18 @@ public final class FakeSqlConnection {
         return cancellingThreads;
     }
 
+    public int aborts() {
+        return aborts.get();
+    }
+
+    public boolean awaitQuery() throws InterruptedException {
+        return queryStarted.await(10, TimeUnit.SECONDS);
+    }
+
+    public SqlSession remoteSession() throws SQLException {
+        return SqlSession.remote(connection(), closes::incrementAndGet);
+    }
+
     public SqlSession session() throws SQLException {
         return SqlSession.borrowing(connection(), closes::incrementAndGet);
     }
@@ -85,6 +107,11 @@ public final class FakeSqlConnection {
                             yield statement();
                         }
                         case "getAutoCommit" -> true;
+                        case "abort" -> {
+                            aborts.incrementAndGet();
+                            aborted.countDown();
+                            yield null;
+                        }
                         case "close", "rollback" -> null;
                         default -> throw new UnsupportedOperationException(method.getName());
                     };
@@ -104,7 +131,11 @@ public final class FakeSqlConnection {
         return (PreparedStatement) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{PreparedStatement.class},
                 (proxy, method, arguments) -> {
                     return switch (method.getName()) {
-                        case "executeQuery" -> resultSet(cancelled);
+                        case "executeQuery" -> {
+                            queryStarted.countDown();
+                            if (unresponsive) awaitAbort();
+                            yield resultSet(cancelled);
+                        }
                         case "cancel" -> {
                             cancellingThreads.add(Thread.currentThread().getName());
                             cancelled.set(true);
@@ -114,6 +145,11 @@ public final class FakeSqlConnection {
                         default -> throw new UnsupportedOperationException(method.getName());
                     };
                 });
+    }
+
+    private void awaitAbort() throws SQLException, InterruptedException {
+        if (!aborted.await(10, TimeUnit.SECONDS)) throw new SQLException("The connection was never aborted");
+        throw new SQLException("Connection aborted");
     }
 
     private ResultSet resultSet(AtomicBoolean cancelled) {

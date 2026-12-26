@@ -112,7 +112,7 @@ public class LinkReportsMenu extends ChromeListMenu<LinkableReport> {
     protected void handleItemClick(Click click, LinkableReport report) {
         ReportRenderUtil.toggleReportSelection(selectedReportIds, report.getId());
 
-        ActionHandlers.openMenu(rebuild()).handle(click);
+        ActionHandlers.openMenu(onSamePage(rebuild())).handle(click);
     }
 
     @Override
@@ -130,13 +130,6 @@ public class LinkReportsMenu extends ChromeListMenu<LinkableReport> {
             handleSelectAll(click);
             return CallResult.DENY_GRABBING;
         });
-
-        for (LinkableReport report : reports) {
-            registerActionHandler("toggleReport_" + report.getId(), click -> {
-                handleItemClick(click, report);
-                return CallResult.DENY_GRABBING;
-            });
-        }
     }
 
     private LinkReportsMenu rebuild() {
@@ -159,6 +152,6 @@ public class LinkReportsMenu extends ChromeListMenu<LinkableReport> {
         List<LinkableReport> filtered = ReportRenderUtil.filterLinkableReports(reports, currentFilter);
         ReportRenderUtil.toggleFilteredReportSelection(selectedReportIds, filtered);
 
-        ActionHandlers.openMenu(rebuild()).handle(click);
+        ActionHandlers.openMenu(onSamePage(rebuild())).handle(click);
     }
 }

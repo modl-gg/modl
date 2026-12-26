@@ -1,7 +1,5 @@
 package gg.modl.minecraft.core.config.yaml;
 
-import org.jspecify.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -59,12 +57,5 @@ public final class YamlEntry {
 
     void setSectionEnd(int sectionEnd) {
         this.sectionEnd = sectionEnd;
-    }
-
-    @Nullable YamlEntry childByKey(String childKey) {
-        for (YamlEntry child : children) {
-            if (child.key.equals(childKey)) return child;
-        }
-        return null;
     }
 }

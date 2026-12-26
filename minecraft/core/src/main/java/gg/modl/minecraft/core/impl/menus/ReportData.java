@@ -13,7 +13,7 @@ public class ReportData {
     private @Nullable ReportChatLog chatLog;
     private @Nullable String details;
     private boolean chatReport;
-    private boolean replayCapture;
+    private CompletableFuture<Boolean> replayOffer = CompletableFuture.completedFuture(false);
     private boolean attachReplay;
     private CompletableFuture<Boolean> voiceOffer = CompletableFuture.completedFuture(false);
     private boolean attachVoice;
@@ -23,11 +23,15 @@ public class ReportData {
         this.chatReport = chatReport;
     }
 
+    public boolean isReplayCapture() {
+        return Boolean.TRUE.equals(replayOffer.getNow(false));
+    }
+
     public boolean isVoiceCapture() {
         return Boolean.TRUE.equals(voiceOffer.getNow(false));
     }
 
     public boolean hasEvidenceStep() {
-        return chatReport || replayCapture;
+        return chatReport || isReplayCapture();
     }
 }

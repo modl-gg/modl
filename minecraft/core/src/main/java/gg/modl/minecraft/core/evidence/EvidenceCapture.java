@@ -11,11 +11,11 @@ import java.util.List;
 public class EvidenceCapture {
     public static final EvidenceCapture NONE = new EvidenceCapture(null, Collections.<String>emptyList());
 
-    @Nullable String replayUrl;
+    @Nullable String replayId;
     List<String> voiceClipIds;
 
-    public EvidenceCapture(@Nullable String replayUrl, List<String> voiceClipIds) {
-        this.replayUrl = replayUrl;
+    public EvidenceCapture(@Nullable String replayId, List<String> voiceClipIds) {
+        this.replayId = replayId;
         this.voiceClipIds = Collections.unmodifiableList(new ArrayList<>(voiceClipIds));
     }
 }

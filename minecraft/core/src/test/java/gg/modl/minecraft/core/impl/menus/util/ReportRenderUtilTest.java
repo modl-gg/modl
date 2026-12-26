@@ -1,11 +1,22 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
+import dev.simplix.cirrus.item.CirrusItem;
+import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.http.response.ReportsResponse;
+import gg.modl.minecraft.api.http.response.TicketsResponse;
+import gg.modl.minecraft.core.PluginServices;
+import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
+import gg.modl.minecraft.core.support.BundledLocales;
+import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.LegacyLines;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.TestAccounts;
+import gg.modl.minecraft.core.support.TestPluginServices;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -14,13 +25,16 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReportRenderUtilTest {
-    private static final List<String> LOCALES = Arrays.asList("de_DE", "en_US", "es_ES", "fr_FR", "hi_IN", "it_IT",
-            "ja_JP", "nl_NL", "pt_BR", "ru_RU", "zh_CN");
     private static final List<String> CONTENT_LORE_KEYS = Arrays.asList("menus.report_item.lore",
             "menus.staff_report_item.lore", "menus.linked_ticket_item.lore",
             "menus.link_report_item_unselected.lore", "menus.link_report_item_selected.lore");
@@ -42,6 +56,30 @@ class ReportRenderUtilTest {
     }
 
     @Test
+    void theLinkableReportsAreTheOpenOnesAndAFailedLoadFails() {
+        CompletableFuture<ReportsResponse> answer = new CompletableFuture<>();
+        FakeModlHttpClient client = new FakeModlHttpClient() {
+            @Override
+            protected CompletableFuture<ReportsResponse> playerReports() {
+                return answer;
+            }
+        };
+
+        CompletableFuture<List<ReportRenderUtil.LinkableReport>> reports =
+                ReportRenderUtil.loadLinkableReports(client, UUID.randomUUID());
+        answer.completeExceptionally(new IllegalStateException("unavailable"));
+
+        assertEquals(Collections.singletonList("player reports status=open type=null limit=100"), client.listRequests());
+        assertTrue(reports.isCompletedExceptionally());
+    }
+
+    @Test
+    void anUnsuccessfulReportAnswerIsNotAnEmptyList() {
+        assertThrows(IllegalStateException.class,
+                () -> ReportRenderUtil.loadedReports(new ReportsResponse(Collections.emptyList(), 403)));
+    }
+
+    @Test
     void reportTypesAreNamedThroughTheLocale() {
         MapLocaleManager locale = new MapLocaleManager()
                 .put("menus.common.report_filters.gameplay", "Spielverhalten")
@@ -55,11 +93,10 @@ class ReportRenderUtilTest {
 
     @Test
     void reportContentLinesAreWhiteInEveryReportMenuOfEveryLocale() {
-        List<String> content = ReportRenderUtil.processContent(
-                "Reason: Chat Abuse\n\nDetails: spamming &4red in chat");
         List<String> problems = new ArrayList<>();
-        for (String localeName : LOCALES) {
+        for (String localeName : BundledLocales.names()) {
             LocaleManager locale = new LocaleManager(localeName);
+            List<ChatText> content = ContentLore.of("Reason: Chat Abuse\n\nDetails: spamming &4red in chat", locale);
             for (String key : CONTENT_LORE_KEYS) {
                 List<String> lore = LegacyLines.of(ReportRenderUtil.buildLore(locale, key, Collections.<String, String>emptyMap(), content));
                 if (!lore.contains("§fReason: Chat Abuse") || !lore.contains("§fDetails: spamming &4red in chat"))
@@ -71,9 +108,36 @@ class ReportRenderUtilTest {
     }
 
     @Test
-    void contentLinesCarryOnlyThePlayerText() {
-        assertEquals(Arrays.asList("Reason: Chat Abuse", "", "one two three four five six seven", "eight"),
-                ReportRenderUtil.processContent("**Reason:** Chat Abuse\n\none two three four five six seven eight"));
+    void aReportAndALinkedTicketRenderTheSameContentAlike() {
+        String content = "# Cheating\n**Flies** over the [wall](https://example.com)";
+        LocaleManager locale = new LocaleManager();
+        PluginServices services = TestPluginServices.install(new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), locale);
+        try {
+            List<String> report = lore(ReportRenderUtil.mapLinkableReport(new ReportRenderUtil.LinkableReport("R-1", "chat",
+                    "Reporter", content, null), Collections.emptySet(), locale));
+            List<String> ticket = lore(LinkedTicketItems.mapTicket(TicketsResponse.Ticket.builder().id("T-1").type("chat")
+                    .status("Open").firstReplyContent(content).build()));
+
+            for (List<String> lore : Arrays.asList(report, ticket)) {
+                assertTrue(lore.contains("\u00a7fCheating"), lore.toString());
+                assertTrue(lore.contains("\u00a7fFlies over the wall"), lore.toString());
+            }
+        } finally {
+            PluginServices.uninstall(services);
+        }
+    }
+
+    @Test
+    void onlyAnOpenReportOffersTheDismissal() {
+        MapLocaleManager locale = new MapLocaleManager().put("menus.report_actions.dismiss_hint", "Right-click to dismiss");
+
+        List<String> open = LegacyLines.of(ReportRenderUtil.reportLore(locale, "menus.report_item.lore",
+                Collections.<String, String>emptyMap(), "", "Open"));
+        List<String> closed = LegacyLines.of(ReportRenderUtil.reportLore(locale, "menus.report_item.lore",
+                Collections.<String, String>emptyMap(), "", "Closed"));
+
+        assertEquals("Right-click to dismiss", open.get(open.size() - 1));
+        assertFalse(closed.contains("Right-click to dismiss"));
     }
 
     @Test
@@ -81,8 +145,12 @@ class ReportRenderUtilTest {
         assertNull(ReportRenderUtil.parseReportedPlayerUuid(report("Chat Report", null)));
     }
 
+    private static List<String> lore(CirrusItem item) {
+        return item.lore().stream().map(CirrusChatElement::asLegacyText).collect(Collectors.toList());
+    }
+
     private static ReportsResponse.Report report(String subject, @Nullable String content) {
         return new ReportsResponse.Report("R-1", "chat", null, "Reporter", null, null, "Target", subject, content,
-                "Open", "normal", null, Collections.<String>emptyList(), Collections.emptyList());
+                "Open", "normal", null, Collections.emptyList());
     }
 }

@@ -64,7 +64,7 @@ class PlayerQuerySuggestionsTest {
         );
 
         assertEquals(Arrays.asList("Alpha", "zulu"),
-                PlayerQuerySuggestions.onlinePlayerNames(players, PlayerQuerySuggestions.hiddenFrom(moderation, VIEWER)));
+                PlayerQuerySuggestions.onlinePlayerNames(players, player -> moderation.hiddenFrom(VIEWER, player)));
     }
 
     private static List<String> suggestionsFor(ModerationSessionService moderation, UUID viewer) {
@@ -73,6 +73,6 @@ class PlayerQuerySuggestionsTest {
                 new AbstractPlayer(VANISHED, "Hidden", true),
                 new AbstractPlayer(UUID.randomUUID(), "Alpha", true)
         );
-        return PlayerQuerySuggestions.onlinePlayerNames(players, PlayerQuerySuggestions.hiddenFrom(moderation, viewer));
+        return PlayerQuerySuggestions.onlinePlayerNames(players, player -> moderation.hiddenFrom(viewer, player));
     }
 }

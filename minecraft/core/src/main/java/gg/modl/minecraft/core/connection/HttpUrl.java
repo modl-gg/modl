@@ -121,7 +121,7 @@ public class HttpUrl {
         try {
             normalizedHost = NetworkAddress.normalizeHost(host);
         } catch (IllegalArgumentException invalid) {
-            throw new IllegalArgumentException("has an invalid host name '" + host + "'");
+            throw new IllegalArgumentException("has an invalid host name");
         }
         if (normalizedHost.isEmpty()) throw new IllegalArgumentException("must contain a host name");
         return NetworkAddress.of(normalizedHost, parsePort(scheme, port));
@@ -129,7 +129,7 @@ public class HttpUrl {
 
     private static int parsePort(String scheme, String port) {
         if (port.isEmpty()) return defaultPort(scheme);
-        if (!PORT_DIGITS.matcher(port).matches()) throw new IllegalArgumentException("has an invalid port '" + port + "'");
+        if (!PORT_DIGITS.matcher(port).matches()) throw new IllegalArgumentException("has an invalid port");
         int parsed = Integer.parseInt(port);
         if (!NetworkAddress.isValidPort(parsed)) {
             throw new IllegalArgumentException("has port " + parsed + ", which is not between "

@@ -6,31 +6,27 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Value;
 
-import java.util.Collections;
-import java.util.List;
-
 @Value
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class PacketInterceptionDecision {
     boolean enabled;
     String reason;
-    List<PipelineConflict> conflicts;
     @Getter(AccessLevel.NONE) Notice notice;
 
     static PacketInterceptionDecision enabled(String reason) {
-        return new PacketInterceptionDecision(true, reason, Collections.<PipelineConflict>emptyList(), Notice.DEBUG);
+        return new PacketInterceptionDecision(true, reason, Notice.DEBUG);
     }
 
-    static PacketInterceptionDecision overridden(String reason, List<PipelineConflict> conflicts) {
-        return new PacketInterceptionDecision(true, reason, conflicts, Notice.WARNING);
+    static PacketInterceptionDecision overridden(String reason) {
+        return new PacketInterceptionDecision(true, reason, Notice.WARNING);
     }
 
-    static PacketInterceptionDecision disabled(String reason, List<PipelineConflict> conflicts) {
-        return new PacketInterceptionDecision(false, reason, conflicts, Notice.WARNING);
+    static PacketInterceptionDecision disabled(String reason) {
+        return new PacketInterceptionDecision(false, reason, Notice.WARNING);
     }
 
     static PacketInterceptionDecision unavailable(String reason) {
-        return new PacketInterceptionDecision(false, reason, Collections.<PipelineConflict>emptyList(), Notice.INFO);
+        return new PacketInterceptionDecision(false, reason, Notice.INFO);
     }
 
     public void report(PluginLogger logger) {

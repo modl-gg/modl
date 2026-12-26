@@ -103,7 +103,7 @@ class NetworkEnvelopeFixturesTest {
         ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
         try {
             assertFalse(new NetworkReplayService(new FakePlatform().onServer(target, MEMBER_NAME), sharedRoster(), sent::add,
-                    scheduler).captureReplayResult(target, "Steve").isDone());
+                    () -> true, scheduler).captureReplayResult(target, "Steve").isDone());
         } finally {
             scheduler.shutdownNow();
         }
@@ -132,7 +132,7 @@ class NetworkEnvelopeFixturesTest {
         ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
         try {
             assertFalse(new NetworkReplayService(new FakePlatform().onServer(target, MEMBER_NAME), sharedRoster(), sent::add,
-                    scheduler).startRecording(target, "Steve").isDone());
+                    () -> true, scheduler).startRecording(target, "Steve").isDone());
         } finally {
             scheduler.shutdownNow();
         }
@@ -251,8 +251,8 @@ class NetworkEnvelopeFixturesTest {
         moved.put(staff, MEMBER_NAME);
         moved.put(target, MEMBER_NAME);
         placements.changed(moved, Collections.<UUID>emptyList(), NetworkEnvelopeFixtures.VOICE_UNTIL_MS);
-        return new NetworkVoiceCaptureService(sharedRoster(), placements, envelope -> sent.add(envelope), () -> true, scheduler,
-                () -> NetworkEnvelopeFixtures.VOICE_UNTIL_MS);
+        return new NetworkVoiceCaptureService(sharedRoster(), placements, envelope -> sent.add(envelope), () -> true, () -> true,
+                scheduler, () -> NetworkEnvelopeFixtures.VOICE_UNTIL_MS);
     }
 
     private static RealtimeEnvelope withRequestId(RealtimeEnvelope envelope) {

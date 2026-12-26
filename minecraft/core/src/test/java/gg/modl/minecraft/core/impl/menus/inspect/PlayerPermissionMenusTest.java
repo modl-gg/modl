@@ -1,12 +1,18 @@
 package gg.modl.minecraft.core.impl.menus.inspect;
 
 import dev.simplix.cirrus.item.CirrusItem;
+import gg.modl.minecraft.api.AbstractPlayer;
+import gg.modl.minecraft.api.http.response.PlayerProfileResponse;
+import gg.modl.minecraft.api.http.response.RecentPunishmentsResponse;
 import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.api.http.response.TicketsResponse;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.connection.PanelUrl;
+import gg.modl.minecraft.core.impl.menus.MenuScreen;
+import gg.modl.minecraft.core.impl.menus.staff.RecentPunishmentsMenu;
+import gg.modl.minecraft.core.impl.menus.staff.StaffModifyPunishmentMenu;
 import gg.modl.minecraft.core.impl.menus.staff.StaffReportsMenu;
 import gg.modl.minecraft.core.impl.menus.staff.TicketsMenu;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
@@ -25,7 +31,9 @@ import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -43,17 +51,17 @@ class PlayerPermissionMenusTest {
     private final FakeModlHttpClient client = new FakeModlHttpClient();
     private final FakeModlHttpClient pendingReports = new FakeModlHttpClient() {
         @Override
-        public CompletableFuture<ReportsResponse> getReports(String status) {
+        protected CompletableFuture<ReportsResponse> reports() {
             return new CompletableFuture<>();
         }
 
         @Override
-        public CompletableFuture<ReportsResponse> getPlayerReports(UUID playerUuid, String status) {
+        protected CompletableFuture<ReportsResponse> playerReports() {
             return new CompletableFuture<>();
         }
 
         @Override
-        public CompletableFuture<TicketsResponse> getTickets(String status, String type) {
+        protected CompletableFuture<TicketsResponse> tickets() {
             return new CompletableFuture<>();
         }
     };
@@ -106,11 +114,43 @@ class PlayerPermissionMenusTest {
         PanelUrl panelUrl = PanelUrl.of("https://panel.example.com");
 
         assertNull(new ReportsMenu(platform, pendingReports, viewer, "Staff", target, null).display(player));
-        assertNull(new StaffReportsMenu(platform, pendingReports, viewer, "Staff", false, panelUrl, null).display(player));
-        assertNull(new TicketsMenu(platform, pendingReports, viewer, "Staff", false, panelUrl, null).display(player));
+        assertNull(new StaffReportsMenu(platform, pendingReports, viewer, "Staff", panelUrl, null).display(player));
+        assertNull(new TicketsMenu(platform, pendingReports, viewer, "Staff", panelUrl, null).display(player));
 
         assertEquals(locale.text("general.no_permission").legacyText(), platform.lastMessage());
         assertEquals(3, platform.sentMessages().size());
+    }
+
+    @Test
+    void theRecentPunishmentMenusRefuseToOpenWithoutPlayerViewing() {
+        grant(Permissions.TICKET_VIEW_ALL);
+        FakeCirrusPlayerWrapper player = new FakeCirrusPlayerWrapper(viewer);
+        PanelUrl panelUrl = PanelUrl.of("https://panel.example.com");
+
+        assertNull(new RecentPunishmentsMenu(platform, new RecentPunishmentsClient(), viewer, "Staff", panelUrl, null)
+                .display(player));
+        assertNull(new StaffModifyPunishmentMenu(platform, client, viewer, "Staff", target.account(),
+                TestAccounts.activePunishment(2), panelUrl, back -> { }, refresh -> { }).display(player));
+
+        assertEquals(locale.text("general.no_permission").legacyText(), platform.lastMessage());
+        assertEquals(2, platform.sentMessages().size());
+    }
+
+    @Test
+    void aRecentPunishmentLoadsNoProfileOnceThePermissionIsGone() {
+        platform.register(new AbstractPlayer(viewer, "Staff", true));
+        grant(Permissions.PUNISHMENT_VIEW);
+        RecentPunishmentsClient punishments = new RecentPunishmentsClient();
+
+        try (MenuScreen screen = MenuScreen.of(viewer)) {
+            new RecentPunishmentsMenu(platform, punishments, viewer, "Staff", PanelUrl.of("https://panel.example.com"), null)
+                    .display(screen.viewer());
+            grant(Permissions.TICKET_VIEW_ALL);
+            screen.click(28);
+        }
+
+        assertEquals(0, punishments.profileRequests);
+        assertEquals(locale.text("general.no_permission").legacyText(), platform.lastMessage());
     }
 
     @Test
@@ -144,6 +184,24 @@ class PlayerPermissionMenusTest {
 
         grant(Permissions.PLAYER_NOTE);
         assertNotNull(notesItems().get(MenuSlots.CREATE_NOTE_BUTTON));
+    }
+
+    private final class RecentPunishmentsClient extends FakeModlHttpClient {
+        private int profileRequests;
+
+        @Override
+        public CompletableFuture<RecentPunishmentsResponse> getRecentPunishments(int hours) {
+            return CompletableFuture.completedFuture(new RecentPunishmentsResponse(Collections.singletonList(
+                    RecentPunishmentsResponse.RecentPunishment.builder().id("P2").playerName("Target")
+                            .playerUuid(target.account().getMinecraftUuid().toString()).issuerName("Staff").typeOrdinal(2)
+                            .type("Ban").issued(Instant.ofEpochSecond(1_000)).build()), 200));
+        }
+
+        @Override
+        public CompletableFuture<PlayerProfileResponse> getPlayerProfile(UUID uuid) {
+            profileRequests++;
+            return CompletableFuture.completedFuture(TestAccounts.profileResponse(uuid, "Target"));
+        }
     }
 
     private Map<Integer, CirrusItem> notesItems() {

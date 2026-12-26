@@ -165,15 +165,6 @@ public final class Java8Collections {
         return new AbstractMap.SimpleImmutableEntry<>(key, value);
     }
 
-    @SafeVarargs
-    public static <K, V> Map<K, V> mapOfEntries(Map.Entry<K, V>... entries) {
-        Map<K, V> map = new LinkedHashMap<>();
-        for (Map.Entry<K, V> e : entries) {
-            map.put(e.getKey(), e.getValue());
-        }
-        return Collections.unmodifiableMap(map);
-    }
-
     public static <T> CompletableFuture<T> failedFuture(Throwable ex) {
         CompletableFuture<T> future = new CompletableFuture<>();
         future.completeExceptionally(ex);

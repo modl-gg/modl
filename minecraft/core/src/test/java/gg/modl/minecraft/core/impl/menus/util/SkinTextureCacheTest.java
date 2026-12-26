@@ -64,7 +64,7 @@ class SkinTextureCacheTest {
     }
 
     @Test
-    void aRefusedLookupCountsAsAMiss() {
+    void aRefusedLookupIsAskedAgain() {
         SkinTextureCache textures = new SkinTextureCache(uuid -> {
             lookups.incrementAndGet();
             throw new RejectedExecutionException("queue full");
@@ -73,7 +73,7 @@ class SkinTextureCacheTest {
         textures.request(cache, PLAYER);
         textures.request(cache, PLAYER);
 
-        assertEquals(1, lookups.get());
+        assertEquals(2, lookups.get());
     }
 
     @Test

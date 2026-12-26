@@ -28,7 +28,6 @@ public class KickCommand extends AbstractManualPunishmentCommand {
     }
 
     @Override protected int getOrdinal() { return PunishmentTypeClassifier.ORDINAL_KICK; }
-    @Override protected long getDefaultDuration() { return 0; }
     @Override protected Set<Flag> getSupportedFlags() { return setOf(); }
     @Override protected boolean requiresOnlinePlayer() { return true; }
 

@@ -11,10 +11,12 @@ import gg.modl.update.VersionCompatibility;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -211,6 +213,97 @@ class BufferedLogChannelTest {
         assertTrue(recording.warnings().isEmpty(), recording.warnings().toString());
         assertEquals(3, submitted.size());
         assertEquals("hello", submitted.get(2).get(0).getMessage());
+    }
+
+    @Test
+    void aRejectedKeyKeepsTheLogsWithoutAWarningOfItsOwn() {
+        List<ChatLogEntry> source = new ArrayList<>();
+        source.add(chat("Notch", "hello"));
+        List<List<ChatLogEntry>> submitted = new ArrayList<>();
+        RecordingPluginLogger recording = new RecordingPluginLogger();
+        AtomicReference<CompletableFuture<Void>> result =
+                new AtomicReference<>(failed(new ApiClientException(401, "Invalid API key")));
+        BufferedLogChannel<ChatLogEntry> channel = recordingChannel(source, submitted, result::get, recording, 5000, 500);
+
+        flushNow(channel);
+        source.clear();
+        result.set(CompletableFuture.completedFuture(null));
+        flushNow(channel);
+
+        assertTrue(recording.warnings().isEmpty(), recording.warnings().toString());
+        assertEquals(2, submitted.size());
+        assertEquals("hello", submitted.get(1).get(0).getMessage());
+    }
+
+    @Test
+    void failedChunksComeBackInTheirOriginalOrder() {
+        List<ChatLogEntry> source = messages(6);
+        List<List<ChatLogEntry>> submitted = new ArrayList<>();
+        BufferedLogChannel<ChatLogEntry> channel = recordingChannel(source, submitted,
+                () -> submitted.size() == 1 || submitted.size() == 3
+                        ? failed(new PanelUnavailableException("url", 503, "down"))
+                        : CompletableFuture.completedFuture(null), SILENT_LOGGER, 5000, 2);
+
+        flushNow(channel);
+        source.clear();
+        source.add(chat("Notch", "m6"));
+        flushNow(channel);
+
+        List<String> resent = new ArrayList<>();
+        for (List<ChatLogEntry> chunk : submitted.subList(3, submitted.size())) {
+            for (ChatLogEntry entry : chunk) resent.add(entry.getMessage());
+        }
+        assertEquals(Arrays.asList("m0", "m1", "m4", "m5", "m6"), resent);
+    }
+
+    @Test
+    void theCapDropsTheOldestEntries() {
+        List<ChatLogEntry> source = messages(6);
+        List<List<ChatLogEntry>> submitted = new ArrayList<>();
+        BufferedLogChannel<ChatLogEntry> channel = recordingChannel(source, submitted,
+                () -> failed(new PanelUnavailableException("url", 503, "down")), SILENT_LOGGER, 3, 2);
+
+        flushNow(channel);
+        source.clear();
+        submitted.clear();
+        flushNow(channel);
+
+        assertEquals(2, submitted.size());
+        assertEquals("m3", submitted.get(0).get(0).getMessage());
+        assertEquals("m5", submitted.get(1).get(0).getMessage());
+    }
+
+    @Test
+    void onlyEntriesWithAPlayerNameAndContentAreSubmitted() {
+        List<ChatLogEntry> source = new ArrayList<>(Arrays.asList(chat("Notch", "one"), null, chat(null, "two"),
+                chat("bad username", "three"), chat("toolongusernameabcdef", "four"), chat("a.b", "five"),
+                chat(".Player_1", "six"), chat("a", "")));
+        List<List<ChatLogEntry>> submitted = new ArrayList<>();
+
+        flushNow(recordingChannel(source, submitted, () -> CompletableFuture.completedFuture(null), SILENT_LOGGER, 5000, 500));
+
+        assertEquals(1, submitted.size());
+        assertEquals(2, submitted.get(0).size());
+        assertEquals("one", submitted.get(0).get(0).getMessage());
+        assertEquals("six", submitted.get(0).get(1).getMessage());
+    }
+
+    private static List<ChatLogEntry> messages(int count) {
+        List<ChatLogEntry> entries = new ArrayList<>();
+        for (int i = 0; i < count; i++) entries.add(chat("Notch", "m" + i));
+        return entries;
+    }
+
+    private static BufferedLogChannel<ChatLogEntry> recordingChannel(List<ChatLogEntry> source,
+                                                                     List<List<ChatLogEntry>> submitted,
+                                                                     Supplier<CompletableFuture<Void>> result,
+                                                                     PluginLogger logger, int cap, int batchSize) {
+        return new BufferedLogChannel<>("chat", () -> new ArrayList<>(source),
+                ChatLogEntry::getUsername, ChatLogEntry::getMessage,
+                entries -> {
+                    submitted.add(new ArrayList<>(entries));
+                    return result.get();
+                }, logger, cap, batchSize);
     }
 
     @Test

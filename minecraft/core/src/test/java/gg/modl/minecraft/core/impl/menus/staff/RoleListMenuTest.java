@@ -71,7 +71,7 @@ class RoleListMenuTest {
                         role("admin", "Admin", 2, false), role("moderator", "Moderator", 3, false)),
                         Collections.<RolesListResponse.PermissionEntry>emptyList(), 200));
             }
-        }, viewer, "Viewer", false, PanelUrl.of("https://panel.example.com"), null);
+        }, viewer, "Viewer", PanelUrl.of("https://panel.example.com"), null);
         menu.getDataFuture().join();
         return menu;
     }

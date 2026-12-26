@@ -1,6 +1,5 @@
 package gg.modl.minecraft.api;
 
-import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -21,19 +20,20 @@ public class Punishment {
     private static final String DATA_KEY_ACTIVE = "active",
             DATA_KEY_EXPIRES = "expires", DATA_KEY_DURATION = "duration", DATA_KEY_REASON = "reason";
 
-    private @SerializedName("id") String id;
-    private @SerializedName("issuerName") String issuerName;
-    private @Nullable @SerializedName("issued") Instant issued;
-    private @Nullable @SerializedName("started") Instant started;
-    private @Nullable @SerializedName("type") Type type;
-    private @Nullable @SerializedName("typeOrdinal") Integer typeOrdinal;
-    private @Nullable @SerializedName("modifications") List<Modification> modifications;
-    private @Nullable @SerializedName("notes") List<Note> notes;
-    private @Nullable @SerializedName("evidence") List<Evidence> evidence;
-    private @Nullable @SerializedName("attachedTicketIds") List<String> attachedTicketIds;
-    private @Nullable @SerializedName("data") Map<String, Object> dataMap;
-    private @Nullable @SerializedName("channels") List<MuteSlot> channels;
-    private @Nullable @SerializedName("voiceChoice") Boolean voiceChoice;
+    private String id;
+    private String issuerName;
+    private @Nullable Instant issued;
+    private @Nullable Instant started;
+    private @Nullable Type type;
+    private @Nullable Integer typeOrdinal;
+    private @Nullable List<Modification> modifications;
+    private @Nullable List<Note> notes;
+    private @Nullable List<Evidence> evidence;
+    private @Nullable List<String> attachedTicketIds;
+    private @Nullable Map<String, Object> dataMap;
+    private @Nullable List<MuteSlot> channels;
+    private @Nullable Boolean voiceChoice;
+    private @Nullable EnforcementCategory category;
 
     public Map<String, Object> getDataMap() {
         return dataMap != null ? dataMap : Collections.emptyMap();
@@ -68,11 +68,13 @@ public class Punishment {
     }
 
     public boolean isBanType() {
-        return PunishmentTypeClassifiers.active().isBan(getTypeOrdinal());
+        return category != null ? category == EnforcementCategory.BAN
+                : PunishmentTypeClassifiers.active().isBan(getTypeOrdinal());
     }
 
     public boolean isMuteType() {
-        return PunishmentTypeClassifiers.active().isMute(getTypeOrdinal());
+        return category != null ? category == EnforcementCategory.MUTE
+                : PunishmentTypeClassifiers.active().isMute(getTypeOrdinal());
     }
 
     public boolean isKickType() {
@@ -118,6 +120,13 @@ public class Punishment {
 
     public boolean isUnstarted() {
         return STATUS_UNSTARTED.equals(getDataMap().get(DATA_KEY_STATUS));
+    }
+
+    public boolean hasEnded(long now) {
+        if (isKickType() || hasEndedEnforcement()) return true;
+        if (started == null || isUnstarted()) return false;
+        Instant expiry = getEffectiveExpiry();
+        return expiry != null && expiry.toEpochMilli() < now;
     }
 
     private boolean hasEndedEnforcement() {
@@ -224,5 +233,4 @@ public class Punishment {
     public @Nullable Long getEffectiveDuration() {
         return Modification.effectiveDuration(getModifications(), getDuration());
     }
-
 }

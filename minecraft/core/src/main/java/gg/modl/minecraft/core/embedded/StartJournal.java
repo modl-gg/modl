@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.update.CommittedUpdate;
+import gg.modl.update.InstalledUpdateNotice;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.StartPlan;
 import gg.modl.update.StartPlanner;
@@ -81,6 +82,10 @@ public final class StartJournal {
         if (recorded == null) return Optional.of(files.pendingFile() + " no longer records the update. " + RESTART_REMEDY);
         if (recorded.direction() == UpdateDirection.ROLLBACK) return Optional.empty();
         return UnrecoverableUpdate.refusalFor(recorded, files.pendingFile());
+    }
+
+    String installedUpdateNotice(ReleaseVersion installed, ReleaseVersion base) {
+        return InstalledUpdateNotice.text(installed, base, files.committedFile());
     }
 
     boolean committed(String transactionId) throws IOException {

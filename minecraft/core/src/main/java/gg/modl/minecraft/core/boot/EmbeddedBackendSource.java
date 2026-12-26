@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.embedded.PanelLauncher;
 import gg.modl.minecraft.core.embedded.PanelRestartReason;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.Throwables;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
@@ -176,7 +177,7 @@ final class EmbeddedBackendSource implements BackendSource {
             if (stopped) return;
         }
         Throwable cause = failed.getCause() != null ? failed.getCause() : failed;
-        listener.restartFailed(StartupFailure.of(reason.notStarted() + " (" + describe(cause) + ").", reason.remedy()));
+        listener.restartFailed(StartupFailure.of(reason.notStarted() + " (" + Throwables.describe(cause) + ").", reason.remedy()));
     }
 
     private static BackendEndpoint connected(EmbeddedServerHandle started) {
@@ -191,11 +192,6 @@ final class EmbeddedBackendSource implements BackendSource {
 
     private void abandon(CompletableFuture<EmbeddedServerHandle> launch) {
         if (!launch.cancel(false)) Futures.whenSucceeded(launch, EmbeddedServerHandle::close, logger);
-    }
-
-    private static String describe(Throwable failure) {
-        String message = failure.getMessage();
-        return message != null ? message : failure.getClass().getSimpleName();
     }
 
     private static ExecutorService restartThread() {

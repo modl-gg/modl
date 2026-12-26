@@ -35,7 +35,6 @@ public abstract class AbstractManualPunishmentCommand {
 
     protected abstract int getOrdinal();
     protected abstract Set<Flag> getSupportedFlags();
-    protected abstract long getDefaultDuration();
 
     protected ModlHttpClient getHttpClient() {
         return httpClientHolder.getClient();
@@ -70,12 +69,9 @@ public abstract class AbstractManualPunishmentCommand {
         String reason = parsed.getReason().isEmpty() ? null : parsed.getReason();
 
         Map<String, Object> dataMap = new HashMap<>();
-        if (reason != null) dataMap.put("reason", reason);
         dataMap.put("silent", parsed.isSilent());
         if (supportedFlags.contains(Flag.ALT_BLOCKING)) dataMap.put("altBlocking", parsed.isAltBlocking());
         if (supportedFlags.contains(Flag.STAT_WIPE)) dataMap.put(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY, parsed.isStatWipe());
-        long duration = parsed.getDuration() > 0 ? parsed.getDuration() : getDefaultDuration();
-        if (duration > 0) dataMap.put("duration", duration);
         dataMap.put("issuedServer", CommandUtil.resolveIssuingServer(actor, platform));
 
         PunishmentCreateRequest request = new PunishmentCreateRequest(
@@ -85,15 +81,16 @@ public abstract class AbstractManualPunishmentCommand {
             reason,
             null, null,
             getOrdinal(),
-            duration,
+            parsed.getDuration(),
             dataMap,
             new ArrayList<>(),
             new ArrayList<>()
         );
 
+        Long confirmedDuration = supportedFlags.contains(Flag.DURATION) ? parsed.getDuration() : null;
         new PunishmentIssuer(platform, localeManager)
             .issue(actor, getHttpClient().createPunishmentWithResponse(request),
-                PunishmentKindText.ofOrdinal(localeManager, getOrdinal()), targetName, duration);
+                PunishmentKindText.ofOrdinal(localeManager, getOrdinal()), targetName, confirmedDuration);
     }
 
     public enum Flag {

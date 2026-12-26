@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features.voice;
 
+import gg.modl.minecraft.core.network.PageCollector;
 import gg.modl.minecraft.core.util.Uuids;
 import gg.modl.minecraft.core.voice.MemberVoiceSink;
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;
@@ -8,16 +9,15 @@ import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 public final class VoiceMuteRosterReconciler implements MemberVoiceSink {
     private final VoiceMuteRoster roster;
-    private String appliedEpoch = "";
-    private long appliedRevision = -1;
-    private @Nullable Round assembling;
+    private final PageCollector<List<VoiceMuteEntry>> pages = new PageCollector<>();
+    private @Nullable String appliedEpoch;
+    private long appliedRevision;
 
     public VoiceMuteRosterReconciler(VoiceMuteRoster roster) {
         this.roster = roster;
@@ -25,46 +25,27 @@ public final class VoiceMuteRosterReconciler implements MemberVoiceSink {
 
     @Override
     public synchronized void roster(VoiceMuteRosterEvent event) {
-        if (appliedEpoch.equals(event.getEpoch()) && event.getRevision() <= appliedRevision) return;
-        Round round = assembling;
-        if (round == null || !round.sameRound(event)) {
-            if (round != null && round.epoch.equals(event.getEpoch()) && round.revision > event.getRevision()) return;
-            round = new Round(event.getEpoch(), event.getRevision(), event.getPageCount());
-            assembling = round;
-        }
-        if (!round.accept(event)) return;
-        assembling = null;
-        appliedEpoch = round.epoch;
-        appliedRevision = round.revision;
-        roster.replaceAll(round.entries);
+        if (alreadyApplied(event)) return;
+        pages.accept(event.getEpoch(), event.getRevision(), event.getPage(), event.getPageCount(), event.getEntriesList())
+                .ifPresent(complete -> {
+                    appliedEpoch = event.getEpoch();
+                    appliedRevision = event.getRevision();
+                    roster.replaceAll(mutes(complete));
+                });
     }
 
-    private static final class Round {
-        private final String epoch;
-        private final long revision;
-        private final int pageCount;
-        private final Set<Integer> received = new HashSet<>();
-        private final Map<UUID, Long> entries = new HashMap<>();
+    private boolean alreadyApplied(VoiceMuteRosterEvent event) {
+        return event.getEpoch().equals(appliedEpoch) && Long.compareUnsigned(event.getRevision(), appliedRevision) <= 0;
+    }
 
-        private Round(String epoch, long revision, int pageCount) {
-            this.epoch = epoch;
-            this.revision = revision;
-            this.pageCount = pageCount;
-        }
-
-        private boolean sameRound(VoiceMuteRosterEvent event) {
-            return epoch.equals(event.getEpoch()) && revision == event.getRevision();
-        }
-
-        private boolean accept(VoiceMuteRosterEvent event) {
-            if (event.getPageCount() != pageCount || event.getPage() >= pageCount || !received.add(event.getPage())) {
-                return false;
-            }
-            for (VoiceMuteEntry entry : event.getEntriesList()) {
+    private static Map<UUID, Long> mutes(List<List<VoiceMuteEntry>> pages) {
+        Map<UUID, Long> mutes = new HashMap<>();
+        for (List<VoiceMuteEntry> page : pages) {
+            for (VoiceMuteEntry entry : page) {
                 UUID player = Uuids.parse(entry.getMinecraftUuid());
-                if (player != null) entries.put(player, entry.hasUntilMs() ? entry.getUntilMs() : VoiceMuteRoster.PERMANENT);
+                if (player != null) mutes.put(player, entry.hasUntilMs() ? entry.getUntilMs() : VoiceMuteRoster.PERMANENT);
             }
-            return received.size() == pageCount;
         }
+        return mutes;
     }
 }

@@ -88,7 +88,7 @@ class ServerFeaturesConfigUpdaterTest {
 
         ConfigUpdater.update(ServerFeaturesManagedConfigs.SERVER_FEATURES, dataFolder, LOGGER);
 
-        ServerFeaturesConfig config = ServerFeaturesConfig.load(dataFolder);
+        ServerFeaturesConfig config = ServerFeaturesConfig.load(dataFolder, LOGGER);
         assertEquals("Hub", config.getServerName());
         assertEquals(60, config.getReportCooldown());
     }

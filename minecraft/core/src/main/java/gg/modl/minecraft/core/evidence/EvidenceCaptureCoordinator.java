@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.evidence;
 
+import gg.modl.minecraft.api.MediaKind;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Throwables;
@@ -18,34 +19,36 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 public final class EvidenceCaptureCoordinator implements AutoCloseable {
-    public static final long VOICE_WAIT_MILLIS = 20_000L;
+    public static final long WAIT_MILLIS = 20_000L;
     private static final String THREAD_NAME = "modl-evidence";
 
     private final ScheduledExecutorService scheduler;
     private final EvidenceAttacher attacher;
     private final PluginLogger logger;
     private final boolean ownsScheduler;
-    private final long voiceWaitMillis;
+    private final long waitMillis;
 
     public EvidenceCaptureCoordinator(EvidenceAttacher attacher, PluginLogger logger) {
         this(Executors.newSingleThreadScheduledExecutor(task -> {
             Thread thread = new Thread(task, THREAD_NAME);
             thread.setDaemon(true);
             return thread;
-        }), attacher, logger, true, VOICE_WAIT_MILLIS);
+        }), attacher, logger, true, WAIT_MILLIS);
     }
 
     EvidenceCaptureCoordinator(ScheduledExecutorService scheduler, EvidenceAttacher attacher, PluginLogger logger,
-                               boolean ownsScheduler, long voiceWaitMillis) {
+                               boolean ownsScheduler, long waitMillis) {
         this.scheduler = scheduler;
         this.attacher = attacher;
         this.logger = logger;
         this.ownsScheduler = ownsScheduler;
-        this.voiceWaitMillis = voiceWaitMillis;
+        this.waitMillis = waitMillis;
     }
 
     public Gathering gather(CompletableFuture<@Nullable String> replay, List<CompletableFuture<VoiceClipOutcome>> voice) {
-        return new Gathering(replay, voice);
+        Gathering gathering = new Gathering(replay, voice);
+        gathering.start();
+        return gathering;
     }
 
     @Override
@@ -56,28 +59,17 @@ public final class EvidenceCaptureCoordinator implements AutoCloseable {
     public final class Gathering {
         private final CompletableFuture<@Nullable String> replay;
         private final List<CompletableFuture<VoiceClipOutcome>> voice = new ArrayList<>();
-        private final CompletableFuture<List<String>> voiceInTime = new CompletableFuture<>();
-        private final List<CompletableFuture<VoiceClipOutcome>> late = new ArrayList<>();
+        private final CompletableFuture<EvidenceCapture> ready = new CompletableFuture<>();
+        private final List<CompletableFuture<VoiceClipOutcome>> lateClips = new ArrayList<>();
         private final List<String> overflow = new ArrayList<>();
-        private final CompletableFuture<EvidenceCapture> ready;
 
+        private boolean settled;
+        private boolean replayLate;
         private @Nullable ScheduledFuture<?> deadline;
 
         private Gathering(CompletableFuture<@Nullable String> replay, List<CompletableFuture<VoiceClipOutcome>> clips) {
             this.replay = replay.exceptionally(failure -> null);
             for (CompletableFuture<VoiceClipOutcome> clip : clips) voice.add(clip.exceptionally(failure -> null));
-            this.ready = this.replay.thenCombine(voiceInTime, EvidenceCapture::new);
-            if (voice.isEmpty()) {
-                settleVoice();
-                return;
-            }
-            try {
-                expireAt(scheduler.schedule(this::settleVoice, voiceWaitMillis, TimeUnit.MILLISECONDS));
-            } catch (RejectedExecutionException stopped) {
-                settleVoice();
-            }
-            Futures.whenComplete(CompletableFuture.allOf(voice.toArray(new CompletableFuture<?>[0])),
-                    (done, failure) -> settleVoice(), logger);
         }
 
         public CompletableFuture<EvidenceCapture> ready() {
@@ -85,37 +77,68 @@ public final class EvidenceCaptureCoordinator implements AutoCloseable {
         }
 
         public void ticketCreated(String ticketId) {
-            List<CompletableFuture<VoiceClipOutcome>> pending;
+            List<CompletableFuture<VoiceClipOutcome>> pendingClips;
             List<String> beyondTheTicket;
+            boolean replayPending;
             synchronized (this) {
-                pending = new ArrayList<>(late);
+                pendingClips = new ArrayList<>(lateClips);
                 beyondTheTicket = new ArrayList<>(overflow);
+                replayPending = replayLate;
             }
-            for (String clipId : beyondTheTicket) attachLate(ticketId, clipId);
-            for (CompletableFuture<VoiceClipOutcome> clip : pending) {
+            if (replayPending) {
+                Futures.whenSucceeded(replay, replayId -> {
+                    if (replayId != null) attachLate(ticketId, MediaKind.REPLAY, replayId, "[replay] Could not attach a late replay");
+                }, logger);
+            }
+            for (String clipId : beyondTheTicket) attachLateClip(ticketId, clipId);
+            for (CompletableFuture<VoiceClipOutcome> clip : pendingClips) {
                 Futures.whenSucceeded(clip, outcome -> {
                     String clipId = outcome == null ? null : outcome.getClipId();
-                    if (clipId != null) attachLate(ticketId, clipId);
+                    if (clipId != null) attachLateClip(ticketId, clipId);
                 }, logger);
             }
         }
 
+        private void start() {
+            List<CompletableFuture<?>> evidence = new ArrayList<>(voice);
+            evidence.add(replay);
+            Futures.whenComplete(CompletableFuture.allOf(evidence.toArray(new CompletableFuture<?>[0])),
+                    (done, failure) -> settle(), logger);
+            if (ready.isDone()) return;
+            try {
+                expireAt(scheduler.schedule(this::settle, waitMillis, TimeUnit.MILLISECONDS));
+            } catch (RejectedExecutionException stopped) {
+                settle();
+            }
+        }
+
         private synchronized void expireAt(ScheduledFuture<?> scheduled) {
-            if (voiceInTime.isDone()) {
+            if (settled) {
                 scheduled.cancel(false);
                 return;
             }
             deadline = scheduled;
         }
 
-        private synchronized void settleVoice() {
-            if (voiceInTime.isDone()) return;
+        private void settle() {
+            EvidenceCapture capture = captureInTime();
+            if (capture != null) ready.complete(capture);
+        }
+
+        private synchronized @Nullable EvidenceCapture captureInTime() {
+            if (settled) return null;
+            settled = true;
             ScheduledFuture<?> scheduled = deadline;
             if (scheduled != null) scheduled.cancel(false);
+            replayLate = !replay.isDone();
+            return new EvidenceCapture(replayLate ? null : replay.getNow(null), clipsInTime());
+        }
+
+        private List<String> clipsInTime() {
             List<String> clipIds = new ArrayList<>();
             for (CompletableFuture<VoiceClipOutcome> clip : voice) {
                 if (!clip.isDone()) {
-                    late.add(clip);
+                    lateClips.add(clip);
                     continue;
                 }
                 VoiceClipOutcome outcome = clip.getNow(null);
@@ -124,14 +147,17 @@ public final class EvidenceCaptureCoordinator implements AutoCloseable {
                 if (clipIds.size() < VoiceCaptureLimits.CLIPS_PER_TICKET) clipIds.add(clipId);
                 else overflow.add(clipId);
             }
-            voiceInTime.complete(clipIds);
+            return clipIds;
         }
 
-        private void attachLate(String ticketId, String clipId) {
-            Futures.whenComplete(attacher.attachVoiceClips(ticketId, Collections.singletonList(clipId)), (done, failure) -> {
+        private void attachLateClip(String ticketId, String clipId) {
+            attachLate(ticketId, MediaKind.VOICE, clipId, "[voice] Could not attach a late voice clip");
+        }
+
+        private void attachLate(String ticketId, MediaKind kind, String mediaId, String problem) {
+            Futures.whenComplete(attacher.attach(ticketId, kind, Collections.singletonList(mediaId)), (done, failure) -> {
                 if (failure != null) {
-                    logger.warning("[voice] Could not attach a late voice clip to ticket " + ticketId + ": "
-                            + Throwables.rootCause(failure).getMessage());
+                    logger.warning(problem + " to ticket " + ticketId + ": " + Throwables.rootCause(failure).getMessage());
                 }
             }, logger);
         }

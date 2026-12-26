@@ -23,6 +23,7 @@ import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.util.ApiFailures;
+import gg.modl.minecraft.core.util.Java8Collections;
 import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.Test;
 import revxrsal.commands.Lamp;
@@ -101,6 +102,37 @@ class PardonCommandTest {
         assertFalse(pardoned.mutes().isChatMuted());
         assertTrue(unrelated.mutes().isChatMuted());
         assertSame(unrelated, registry.getProfile(unrelated.getUuid()));
+    }
+
+    @Test
+    void anEightCharacterTargetThatIsNoPunishmentIdIsPardonedOnceAsAPlayerName() {
+        List<PardonPlayerRequest> byName = new ArrayList<>();
+        List<String> byId = new ArrayList<>();
+        FakeModlHttpClient client = new FakeModlHttpClient() {
+            @Override
+            public CompletableFuture<PardonResponse> pardonPunishment(PardonPunishmentRequest request) {
+                byId.add(request.getPunishmentId());
+                return Java8Collections.failedFuture(new ApiClientException(404, "Punishment not found", "NOT_FOUND"));
+            }
+
+            @Override
+            public CompletableFuture<PardonResponse> pardonPlayer(PardonPlayerRequest request) {
+                byName.add(request);
+                return CompletableFuture.completedFuture(new PardonResponse(null, 200, 1, true));
+            }
+        };
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
+        MapLocaleManager localeManager = localeManager();
+        Lamp<CommandActor> lamp = gatedLamp(cache, localeManager);
+        lamp.register(new PardonCommand(TestHttpClients.connected(client), new FakePlatform(), cache, localeManager));
+        FakeCommandActor actor = pardoner(cache, UUID.randomUUID(), "staff-1");
+
+        lamp.dispatch(actor, "pardon NOTCH123 appealed");
+
+        assertEquals(Collections.singletonList("NOTCH123"), byId);
+        assertEquals(Collections.singletonList("NOTCH123"), playerNames(byName));
+        assertEquals("appealed", byName.get(0).getReason());
+        assertEquals(Collections.singletonList("Pardoned 1 Strafe of NOTCH123"), actor.messages());
     }
 
     @Test

@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,8 +16,8 @@ import java.util.function.Consumer;
 
 @Data
 public class PunishGuiConfig {
-    public static final int MAX_PUNISHMENT_SLOTS = 14;
     private static final String SECTION = "punish_gui";
+    private static final String MENU = "punish";
     private final Map<Integer, PunishSlotConfig> slots = new HashMap<>();
 
     @Data @NoArgsConstructor
@@ -45,50 +46,28 @@ public class PunishGuiConfig {
         });
     }
 
-    @SuppressWarnings("unchecked")
     private static PunishGuiConfig parse(Map<?, ?> section, Consumer<String> problems) {
         PunishGuiConfig config = new PunishGuiConfig();
-        for (Map.Entry<?, ?> entry : section.entrySet()) {
-            try {
-                int slotNumber;
-                Object key = entry.getKey();
-                if (key instanceof Integer) slotNumber = (Integer) key;
-                else if (key instanceof String) slotNumber = Integer.parseInt((String) key);
-                else continue;
-
-                if (slotNumber < 1 || slotNumber > MAX_PUNISHMENT_SLOTS) continue;
-
-                Object value = entry.getValue();
-                if (!(value instanceof Map)) {
-                    problems.accept("Skipping punish GUI slot " + slotNumber + ": expected a mapping but got "
-                            + (value == null ? "null" : value.getClass().getSimpleName()));
-                    continue;
-                }
-
-                config.slots.put(slotNumber, parseSlotConfig(slotNumber, (Map<String, Object>) value));
-            } catch (RuntimeException e) {
-                problems.accept("Skipping invalid punish GUI slot '" + entry.getKey() + "': " + e.getMessage());
-            }
-        }
+        config.slots.putAll(GuiSlots.<PunishSlotConfig>parse(section, Collections.<String>emptySet(), MENU,
+                (slotNumber, settings) -> parseSlot(slotNumber, settings, problems), problems));
         return config;
     }
 
-    private static PunishSlotConfig parseSlotConfig(int slotNumber, Map<String, Object> data) {
+    private static @Nullable PunishSlotConfig parseSlot(int slotNumber, Map<String, Object> settings, Consumer<String> problems) {
         PunishSlotConfig config = new PunishSlotConfig();
         config.setSlotNumber(slotNumber);
-
-        if (data.containsKey("enabled")) config.setEnabled(YamlValues.coerceBoolean(data.get("enabled"), config.isEnabled()));
-        Object item = data.get("item");
+        config.setEnabled(YamlValues.coerceBoolean(settings.get("enabled"), config.isEnabled()));
+        Object item = settings.get("item");
         if (item != null) config.setItem(String.valueOf(item));
-        if (data.containsKey("ordinal")) {
-            Object val = data.get("ordinal");
-            if (val instanceof Number) config.setOrdinal(((Number) val).intValue());
-            else if (val instanceof String) {
-                try { config.setOrdinal(Integer.parseInt((String) val)); } catch (NumberFormatException ignored) {}
+        Object ordinal = settings.get("ordinal");
+        if (ordinal != null) {
+            config.setOrdinal(YamlValues.coerceInt(ordinal));
+            if (config.getOrdinal() == null) {
+                problems.accept(MENU + " GUI slot " + slotNumber + ": ordinal '" + ordinal + "' is not a number");
+                return null;
             }
         }
-        if (data.containsKey("description")) config.setDescription(YamlValues.coerceStringList(data.get("description")));
-
+        if (settings.containsKey("description")) config.setDescription(YamlValues.coerceStringList(settings.get("description")));
         return config;
     }
 

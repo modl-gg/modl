@@ -148,7 +148,11 @@ public final class Imports {
     }
 
     public void cancel() {
-        boolean cancelledHere = cancelPreview() || cancelRunBeforeAcceptance();
+        if (cancelPreview()) {
+            reporter.say("import.cancelling");
+            return;
+        }
+        boolean cancelledHere = cancelRunBeforeAcceptance();
         if (cancelledHere) reporter.say("import.cancelling");
         request(ImportApi::getImportStatus)
                 .thenAccept(response -> cancelActive(response.getJob(), cancelledHere))

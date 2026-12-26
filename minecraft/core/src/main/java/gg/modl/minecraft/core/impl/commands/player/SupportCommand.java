@@ -16,6 +16,6 @@ public class SupportCommand {
     @Description("Request support")
     @PlayerOnly
     public void supportRequest(CommandActor actor) {
-        ticketUtil.submitPlayerFormTicket(actor, "support", TicketKind.SUPPORT, null);
+        ticketUtil.submitPlayerFormTicket(actor, TicketKind.SUPPORT, null);
     }
 }

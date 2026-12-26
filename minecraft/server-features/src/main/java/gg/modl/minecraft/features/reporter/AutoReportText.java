@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features.reporter;
 
+import gg.modl.minecraft.api.TextCut;
 import gg.modl.minecraft.api.http.request.TicketLimits;
 import gg.modl.minecraft.core.report.AnticheatReportLayout;
 import gg.modl.minecraft.features.reporter.detection.DetectionSource;
@@ -20,7 +21,7 @@ final class AutoReportText {
     }
 
     static String subject(String anticheatName, String checkName, String playerName, int vl) {
-        return TicketLimits.cut("[" + label(anticheatName) + "] " + label(checkName) + " - " + label(playerName)
+        return TextCut.cut("[" + label(anticheatName) + "] " + label(checkName) + " - " + label(playerName)
                 + " (VL: " + vl + ")", TicketLimits.SUBJECT);
     }
 
@@ -40,7 +41,7 @@ final class AutoReportText {
         int oldestListed = Math.max(0, records.size() - MAX_LISTED_VIOLATIONS);
         int next = records.size() - 1;
         while (next >= oldestListed) {
-            String line = TicketLimits.cut(records.get(next).toString(), MAX_VIOLATION_LINE_LENGTH);
+            String line = TextCut.cut(records.get(next).toString(), MAX_VIOLATION_LINE_LENGTH);
             int cost = lines.isEmpty() ? line.length() : line.length() + 1;
             if (used + cost > lineBudget) break;
             lines.addFirst(line);
@@ -53,6 +54,6 @@ final class AutoReportText {
     }
 
     private static String label(String value) {
-        return TicketLimits.cut(value, MAX_LABEL_LENGTH);
+        return TextCut.cut(value, MAX_LABEL_LENGTH);
     }
 }

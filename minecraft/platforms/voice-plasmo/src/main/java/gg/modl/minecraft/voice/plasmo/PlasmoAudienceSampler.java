@@ -2,56 +2,86 @@ package gg.modl.minecraft.voice.plasmo;
 
 import gg.modl.minecraft.core.voice.AudienceSampleClock;
 import gg.modl.minecraft.core.voice.VoiceEvidenceTap;
-import su.plo.slib.api.server.entity.player.McServerPlayer;
-import su.plo.slib.api.server.position.ServerPos3d;
-import su.plo.voice.api.server.player.VoicePlayer;
-import su.plo.voice.api.server.player.VoiceServerPlayer;
+import lombok.Value;
 
-import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
-final class PlasmoAudienceSampler implements PlasmoMuteListener.AudienceSink {
-    private final Supplier<Collection<VoiceServerPlayer>> players;
-    private final LongSupplier clock;
-    private final AudienceSampleClock sampleClock = new AudienceSampleClock();
+final class PlasmoAudienceSampler {
+    static final long ACTIVE_MILLIS = 500L;
 
-    PlasmoAudienceSampler(Supplier<Collection<VoiceServerPlayer>> players, LongSupplier clock) {
-        this.players = players;
+    private final LongSupplier clock;
+    private final Map<UUID, ActiveSources> speakers = new ConcurrentHashMap<>();
+
+    PlasmoAudienceSampler(LongSupplier clock) {
         this.clock = clock;
     }
 
-    @Override
-    public void speaking(VoiceEvidenceTap evidence, VoicePlayer speaker, short distance) {
-        if (!(speaker instanceof VoiceServerPlayer)) return;
-        UUID speakerId = PlasmoMuteListener.uuidOf(speaker);
-        if (!sampleClock.due(speakerId, clock.getAsLong(), false, distance)) return;
-        evidence.onAudience(speakerId, listeners((VoiceServerPlayer) speaker, distance, players.get()), VoiceEvidenceTap.NO_GROUP);
+    Optional<Audience> sample(UUID speaker, SourceUse use, Supplier<Set<UUID>> listeners) {
+        return speakers.computeIfAbsent(speaker, first -> new ActiveSources()).sample(use, clock.getAsLong(), listeners);
     }
 
-    @Override
-    public void forget(UUID speaker) {
-        sampleClock.forget(speaker);
+    void forget(UUID speaker) {
+        speakers.remove(speaker);
     }
 
-    static Set<UUID> listeners(VoiceServerPlayer speaker, short distance, Collection<VoiceServerPlayer> candidates) {
-        Set<UUID> listeners = new LinkedHashSet<>();
-        McServerPlayer source = speaker.getInstance();
-        ServerPos3d origin = source.getServerPosition();
-        String world = origin.getWorld().getKey();
-        double range = (double) distance * distance;
-        for (VoiceServerPlayer candidate : candidates) {
-            if (listeners.size() >= AudienceSampleClock.MAX_LISTENERS) break;
-            McServerPlayer listener = candidate.getInstance();
-            if (listener.getUuid().equals(source.getUuid())) continue;
-            if (!candidate.hasVoiceChat() || candidate.isVoiceDisabled()) continue;
-            ServerPos3d position = listener.getServerPosition();
-            if (!world.equals(position.getWorld().getKey())) continue;
-            if (origin.distanceSquared(position) <= range) listeners.add(listener.getUuid());
+    @Value
+    static class SourceUse {
+        UUID source;
+        short distance;
+        long groupHash;
+    }
+
+    @Value
+    static class Audience {
+        Set<UUID> listeners;
+        long groupHash;
+    }
+
+    private static final class ActiveSources {
+        private final Map<UUID, SourceSample> samples = new LinkedHashMap<>();
+
+        private synchronized Optional<Audience> sample(SourceUse use, long now, Supplier<Set<UUID>> listeners) {
+            boolean changed = samples.values().removeIf(sample -> now - sample.lastPacketAt > ACTIVE_MILLIS);
+            SourceSample current = samples.get(use.getSource());
+            if (current == null || !current.use.equals(use) || now - current.sampledAt >= AudienceSampleClock.INTERVAL_MILLIS) {
+                current = new SourceSample(use, now, listeners.get());
+                samples.put(use.getSource(), current);
+                changed = true;
+            }
+            current.lastPacketAt = now;
+            return changed ? Optional.of(union()) : Optional.empty();
         }
-        return listeners;
+
+        private Audience union() {
+            Set<UUID> listeners = new LinkedHashSet<>();
+            long groupHash = VoiceEvidenceTap.NO_GROUP;
+            for (SourceSample sample : samples.values()) {
+                listeners.addAll(sample.listeners);
+                if (groupHash == VoiceEvidenceTap.NO_GROUP) groupHash = sample.use.getGroupHash();
+            }
+            return new Audience(Collections.unmodifiableSet(listeners), groupHash);
+        }
+    }
+
+    private static final class SourceSample {
+        private final SourceUse use;
+        private final long sampledAt;
+        private final Set<UUID> listeners;
+        private long lastPacketAt;
+
+        private SourceSample(SourceUse use, long sampledAt, Set<UUID> listeners) {
+            this.use = use;
+            this.sampledAt = sampledAt;
+            this.listeners = listeners;
+        }
     }
 }

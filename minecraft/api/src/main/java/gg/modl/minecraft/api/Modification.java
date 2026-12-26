@@ -1,6 +1,5 @@
 package gg.modl.minecraft.api;
 
-import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -12,13 +11,13 @@ import java.util.function.Predicate;
 
 @NoArgsConstructor @AllArgsConstructor @Getter
 public final class Modification {
-    private @Nullable @SerializedName("type") Type type;
-    private @Nullable @SerializedName("issuerName") String issuer;
-    private @Nullable @SerializedName("date") Instant issued;
-    private @Nullable @SerializedName("effectiveDuration") Long effectiveDuration;
-    private @Nullable @SerializedName("reason") String reason;
-    private @Nullable @SerializedName("issuerId") String issuerId;
-    private @Nullable @SerializedName("appealTicketId") String appealTicketId;
+    private @Nullable Type type;
+    private @Nullable String issuer;
+    private @Nullable Instant issued;
+    private @Nullable Long effectiveDuration;
+    private @Nullable String reason;
+    private @Nullable String issuerId;
+    private @Nullable String appealTicketId;
 
     public Modification(@Nullable Type type, @Nullable String issuer, @Nullable Instant issued,
                         @Nullable Long effectiveDuration) {

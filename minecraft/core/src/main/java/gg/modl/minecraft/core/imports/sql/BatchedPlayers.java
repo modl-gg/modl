@@ -9,7 +9,6 @@ import org.jspecify.annotations.Nullable;
 import java.sql.SQLException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
@@ -21,13 +20,27 @@ public final class BatchedPlayers implements PlayerRecords {
     private final Keys keys;
     private final BatchLoader loader;
     private final Probe probe;
+    private final int batchSize;
     private final Deque<Outcome> ready = new ArrayDeque<>();
     private boolean exhausted;
 
     public BatchedPlayers(Keys keys, BatchLoader loader, Probe probe) {
+        this(keys, loader, probe, BATCH_SIZE);
+    }
+
+    public BatchedPlayers(Keys keys, BatchLoader loader, Probe probe, int batchSize) {
         this.keys = keys;
         this.loader = loader;
         this.probe = probe;
+        this.batchSize = batchSize;
+    }
+
+    public static <T> List<List<T>> chunks(List<T> values) {
+        List<List<T>> chunks = new ArrayList<>();
+        for (int start = 0; start < values.size(); start += BATCH_SIZE) {
+            chunks.add(values.subList(start, Math.min(values.size(), start + BATCH_SIZE)));
+        }
+        return chunks;
     }
 
     @Override
@@ -45,28 +58,29 @@ public final class BatchedPlayers implements PlayerRecords {
             exhausted = true;
             return;
         }
-        try {
-            queue(batch, loader.load(batch));
-        } catch (SQLException | RuntimeException failure) {
-            requireDatabase(failure);
-            for (String uuid : batch) loadAlone(uuid);
-        }
+        load(batch);
     }
 
     private List<String> nextKeys() throws SourceException {
         try {
-            return keys.next(BATCH_SIZE);
+            return keys.next(batchSize);
         } catch (SQLException | RuntimeException failure) {
             throw SourceException.failed(failure);
         }
     }
 
-    private void loadAlone(String uuid) throws SourceException {
+    private void load(List<String> batch) throws SourceException {
         try {
-            queue(Collections.singletonList(uuid), loader.load(Collections.singletonList(uuid)));
+            queue(batch, loader.load(batch));
         } catch (SQLException | RuntimeException failure) {
             requireDatabase(failure);
-            ready.addLast(Outcome.failed(new UnreadablePlayerException(uuid, failure)));
+            if (batch.size() == 1) {
+                ready.addLast(Outcome.failed(new UnreadablePlayerException(batch.get(0), failure)));
+                return;
+            }
+            int half = batch.size() / 2;
+            load(batch.subList(0, half));
+            load(batch.subList(half, batch.size()));
         }
     }
 

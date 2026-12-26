@@ -18,7 +18,6 @@ public class ReportsResponse extends StatusResponse {
         private String id, type, category, reporterName, reporterUuid, reportedPlayerUuid, reportedPlayerName,
                 subject, content, status, priority;
         private @Nullable Instant createdAt;
-        private List<String> assignedTo;
         private List<Object> chatMessages;
     }
 }

@@ -54,6 +54,10 @@ class HeldMutesTest {
             new PunishmentMessageService(new MapLocaleManager().withFallback(path -> path),
                     PanelUrl.of("https://panel.example.com")), false);
 
+    HeldMutesTest() {
+        profile.mutes().admit(Collections.<SimplePunishment>emptyList());
+    }
+
     @AfterEach
     void theSnapshotIsNeverAcknowledged() {
         assertEquals(Collections.emptyList(), acknowledgements);
@@ -151,7 +155,7 @@ class HeldMutesTest {
         platform.register(joining);
 
         executor.reconcileInForce(Collections.singletonList(
-                new SyncResponse.InForce(joining.getUuid().toString(), "Joining", ban("BAN00001"), null, null,
+                new SyncResponse.InForce(joining.getUuid().toString(), "Joining", ban("BAN00001"),
                     Collections.<SimplePunishment>emptyList())),
             HeldMutes.of(Collections.singletonList(joining), new Cache(registry)));
 
@@ -172,7 +176,7 @@ class HeldMutesTest {
     void aVoiceOnlyMuteInForceFillsOnlyTheVoiceSlot() {
         SimplePunishment voiceOnly = channelMute("VOICE001", false, true);
 
-        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, voiceOnly, voiceOnly, Collections.singletonList(voiceOnly)));
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, Collections.singletonList(voiceOnly)));
 
         assertNull(profile.mutes().held(MuteSlot.CHAT));
         assertSame(voiceOnly, profile.mutes().held(MuteSlot.VOICE));
@@ -184,7 +188,7 @@ class HeldMutesTest {
         profile.mutes().apply(channelMute("MUTE0001", false, true));
         SimplePunishment widened = channelMute("MUTE0001", true, true);
 
-        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, widened, widened, Collections.singletonList(widened)));
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, Collections.singletonList(widened)));
 
         assertSame(widened, profile.mutes().held(MuteSlot.CHAT));
         assertSame(widened, profile.mutes().held(MuteSlot.VOICE));
@@ -197,7 +201,7 @@ class HeldMutesTest {
         profile.mutes().apply(channelMute("MUTE0001", true, true));
         SimplePunishment narrowed = channelMute("MUTE0001", false, true);
 
-        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, narrowed, narrowed, Collections.singletonList(narrowed)));
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, Collections.singletonList(narrowed)));
 
         assertNull(profile.mutes().held(MuteSlot.CHAT));
         assertSame(narrowed, profile.mutes().held(MuteSlot.VOICE));
@@ -209,7 +213,7 @@ class HeldMutesTest {
         SimplePunishment chat = channelMute("CHAT0001", true, false);
         SimplePunishment voice = channelMute("VOICE001", false, true);
 
-        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, chat, voice, Arrays.asList(chat, voice)));
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, Arrays.asList(chat, voice)));
 
         assertSame(chat, profile.mutes().held(MuteSlot.CHAT));
         assertSame(voice, profile.mutes().held(MuteSlot.VOICE));
@@ -221,7 +225,7 @@ class HeldMutesTest {
         SimplePunishment chatOnly = channelMute("CHAT0001", true, false);
         SimplePunishment both = channelMute("BOTH0001", true, true);
 
-        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, chatOnly, both, Arrays.asList(chatOnly, both)));
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, Arrays.asList(chatOnly, both)));
         profile.mutes().end("CHAT0001");
 
         assertSame(both, profile.mutes().chat());
@@ -232,7 +236,7 @@ class HeldMutesTest {
     void aSecondDeliveryOfTheSameMutesIsStateAndAnnouncesNothing() {
         SimplePunishment chatOnly = channelMute("CHAT0001", true, false);
         SimplePunishment both = channelMute("BOTH0001", true, true);
-        SyncResponse.InForce inForce = new SyncResponse.InForce(uuid.toString(), "Muted", null, chatOnly, both,
+        SyncResponse.InForce inForce = new SyncResponse.InForce(uuid.toString(), "Muted", null,
             Arrays.asList(chatOnly, both));
 
         reconcile(inForce);
@@ -244,12 +248,29 @@ class HeldMutesTest {
         assertEquals(2, platform.broadcasts().size());
     }
 
+    @Test
+    void theFirstSnapshotOfAnAdoptedPlayerMutesWithoutAnnouncing() {
+        AbstractPlayer adopted = new AbstractPlayer(UUID.randomUUID(), "Adopted", true);
+        platform.register(adopted);
+        CachedProfile adoptedProfile = registry.createProfile(adopted.getUuid(), PlayerConnection.of(new Object()));
+        SimplePunishment held = mute("MUTE0001", null);
+        SyncResponse.InForce inForce = new SyncResponse.InForce(adopted.getUuid().toString(), "Adopted", null,
+            Collections.singletonList(held));
+
+        executor.reconcileInForce(Collections.singletonList(inForce),
+            HeldMutes.of(Collections.singletonList(adopted), new Cache(registry)));
+
+        assertSame(held, adoptedProfile.mutes().chat());
+        assertEquals(Collections.emptyList(), platform.sentMessages());
+        assertEquals(Collections.emptyList(), platform.broadcasts());
+    }
+
     private void reconcile(SyncResponse.InForce inForce) {
         executor.reconcileInForce(Collections.singletonList(inForce), HeldMutes.of(Collections.singletonList(player), new Cache(registry)));
     }
 
     private SyncResponse.InForce snapshot(@Nullable SimplePunishment ban, @Nullable SimplePunishment mute) {
-        return new SyncResponse.InForce(uuid.toString(), "Muted", ban, mute, null,
+        return new SyncResponse.InForce(uuid.toString(), "Muted", ban,
             mute != null ? Collections.singletonList(mute) : Collections.<SimplePunishment>emptyList());
     }
 

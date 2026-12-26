@@ -1,8 +1,7 @@
 package gg.modl.minecraft.features.resource;
 
 import gg.modl.minecraft.features.FeaturesResources;
-import gg.modl.minecraft.core.config.yaml.ConfigUpdate;
-import gg.modl.minecraft.core.config.yaml.ConfigUpdater;
+import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
 import gg.modl.minecraft.core.config.yaml.ManagedConfig;
 import gg.modl.minecraft.core.config.YamlFiles;
 import gg.modl.minecraft.core.util.PluginLogger;
@@ -24,11 +23,7 @@ public final class FeaturesYamlResource {
             resources.saveDefaultResource(config.getFileName());
         }
 
-        ConfigUpdate update = ConfigUpdater.update(config, resources.getDataFolder(), logger);
-        if (!update.getAddedPaths().isEmpty()) {
-            logger.info("[config] Added " + update.getAddedPaths().size() + " new option(s) to "
-                    + config.getFileName() + ": " + String.join(", ", update.getAddedPaths()));
-        }
+        CoreConfigBootstrap.apply(config, resources.getDataFolder(), logger);
     }
 
     public static Map<String, Object> loadMap(Path file) {

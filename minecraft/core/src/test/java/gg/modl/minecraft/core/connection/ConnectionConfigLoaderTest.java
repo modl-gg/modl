@@ -6,6 +6,8 @@ import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.support.TempConfigs;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +19,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -280,6 +283,31 @@ class ConnectionConfigLoaderTest {
         Files.delete(dataFolder.resolve(ConnectionConfig.FILE_NAME));
         assertEquals(Optional.empty(), loader(PlatformType.SPIGOT, DetectedForwarding.none()).readRemoteApiKey());
         assertFalse(Files.exists(dataFolder.resolve(ConnectionConfig.FILE_NAME)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"@hunter2", "%hunter2", "*hunter2", "!hunter2", "\"hunter2\\q\"", "\"hunter2\"rest\""})
+    void aBrokenSecretIsNamedByItsPositionAndNeverPrinted(String value) throws IOException {
+        TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME),
+                "mode: remote", "remote:", "  api-key: " + value, "  url: \"https://modl.example.com\"");
+
+        ConnectionConfigException refused = assertThrows(ConnectionConfigException.class,
+                () -> loader(PlatformType.SPIGOT, DetectedForwarding.none()).load());
+
+        assertTrue(refused.getMessage().matches("connection\\.yml is not valid YAML at line 3, column \\d+"), refused.getMessage());
+        assertNull(refused.getCause());
+        assertFalse(logger.warnings().toString().contains("hunter2"), logger.warnings().toString());
+    }
+
+    @Test
+    void aBrokenLegacyFileIsIgnoredWithoutPrintingItsContent() throws IOException {
+        TempConfigs.write(dataFolder.resolve(LegacyBootConfig.FILE_NAME), "mode: standalone", "api-key: @hunter2");
+
+        loader(PlatformType.SPIGOT, DetectedForwarding.none()).load();
+
+        assertTrue(logger.warnings().get(0).startsWith("Ignoring an unusable file: boot.yml is not valid YAML at line 2, column "),
+                logger.warnings().toString());
+        assertFalse(logger.warnings().toString().contains("hunter2"), logger.warnings().toString());
     }
 
     private ConnectionConfigLoader loader(PlatformType platform, DetectedForwarding forwarding) {

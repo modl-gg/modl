@@ -7,8 +7,8 @@ import gg.modl.minecraft.core.connection.ServerPropertiesFile;
 import gg.modl.minecraft.core.packet.PacketEventsRequirement;
 import gg.modl.minecraft.core.packet.PacketInterceptionPolicy;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.spigot.SpigotMainThread;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
-import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
@@ -22,10 +22,12 @@ import java.util.Set;
 public final class SpigotPluginHost implements PluginHost {
     private final JavaPlugin plugin;
     private final PluginLogger logger;
+    private final SpigotMainThread mainThread;
 
     public SpigotPluginHost(JavaPlugin plugin, PluginLogger logger) {
         this.plugin = plugin;
         this.logger = logger;
+        this.mainThread = new SpigotMainThread(plugin, new FoliaScheduler(plugin), FoliaScheduler.isFolia());
     }
 
     @Override
@@ -45,8 +47,7 @@ public final class SpigotPluginHost implements PluginHost {
 
     @Override
     public void runOnMainThread(Runnable task) {
-        if (FoliaScheduler.isFolia()) new FoliaScheduler(plugin).runGlobal(task);
-        else Bukkit.getScheduler().runTask(plugin, task);
+        mainThread.run(task);
     }
 
     @Override

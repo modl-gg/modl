@@ -62,6 +62,14 @@ final class PlayerGuards implements InventoryLocks {
         return visibility.hides(viewer, entity);
     }
 
+    boolean hidesFromList(UUID viewer, UUID listed) {
+        return hides(viewer, listed) || hiddenOnArrival(viewer, listed);
+    }
+
+    boolean isUnlistedForAnyone(UUID listed) {
+        return visibility.isHiddenFromAnyone(listed) || staffMode.arrivesVanished(listed);
+    }
+
     StaffModeCore staffMode() {
         return staffMode;
     }

@@ -3,7 +3,8 @@ package gg.modl.minecraft.core.impl.commands.staff;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.connection.PanelUrl;
-import gg.modl.minecraft.api.http.PanelUnavailableException;
+import gg.modl.minecraft.api.TextCut;
+import gg.modl.minecraft.api.http.ReportApi;
 import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
 import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
@@ -23,6 +24,7 @@ import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.util.CommandUtil;
+import gg.modl.minecraft.core.util.NewestFirst;
 import gg.modl.minecraft.core.util.Pagination;
 import gg.modl.minecraft.core.util.Permissions;
 import lombok.RequiredArgsConstructor;
@@ -33,19 +35,16 @@ import revxrsal.commands.annotation.Optional;
 import revxrsal.commands.annotation.Named;
 import revxrsal.commands.command.CommandActor;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor
 public class ReportsCommand {
     private static final NamedColor STATUS_OPEN_COLOR = NamedColor.GREEN, STATUS_CLOSED_COLOR = NamedColor.GRAY, STATUS_DEFAULT_COLOR = NamedColor.WHITE;
-    private static final int MAX_CONTENT_LENGTH = 80, TRUNCATED_LENGTH = 77;
-    private static final String OPEN_STATUS = "open", PLAYER_ENTRY_KEY = "print.reports.entry",
+    private static final int MAX_CONTENT_LENGTH = 80, ENTRIES_PER_PAGE = 8;
+    private static final String OPEN_STATUS = "open", ALL_STATUSES = "all", PLAYER_ENTRY_KEY = "print.reports.entry",
             OPEN_ENTRY_KEY = "print.reports.open_entry";
 
     private final HttpClientHolder httpClientHolder;
@@ -101,46 +100,34 @@ public class ReportsCommand {
                 String playerName = response.getData().getCurrentUsername();
                 UUID targetUuid = UUID.fromString(response.getData().getMinecraftUuid());
 
-                httpClientHolder.getClient().getPlayerReports(targetUuid, "all").thenAccept(reportsResponse -> {
-                    if (reportsResponse.isSuccess()) {
-                        displayReports(actor, playerName, reportsResponse.getReports(), page);
-                    } else displayReports(actor, playerName, listOf(), page);
-                }).exceptionally(throwable -> {
-                    if (throwable.getCause() instanceof PanelUnavailableException) {
-                        ChatTextActor.reply(actor, localeManager.text("api_errors.panel_unavailable"));
-                    } else displayReports(actor, playerName, listOf(), page);
-
-                    return null;
-                });
+                httpClientHolder.getClient().getPlayerReports(targetUuid, ALL_STATUSES, null, ReportApi.MAX_REPORTS)
+                        .thenAccept(answer -> printReports(actor,
+                                localeManager.text("print.reports.header", mapOf("player", playerName)),
+                                PLAYER_ENTRY_KEY, newestFirst(answer), page))
+                        .exceptionally(throwable -> reportFailure(actor, throwable));
             } else ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
-        }).exceptionally(throwable -> {
-            CommandUtil.handleException(actor, throwable, localeManager);
-            return null;
-        });
+        }).exceptionally(throwable -> reportFailure(actor, throwable));
     }
 
     private void printOpenReports(CommandActor actor, int page) {
-        httpClientHolder.getClient().getReports(OPEN_STATUS).thenAccept(response -> printReports(actor,
-                localeManager.text("print.reports.open_header"), OPEN_ENTRY_KEY, newestFirst(response), page))
-                .exceptionally(throwable -> CommandUtil.handleException(actor, throwable, localeManager, "print.reports.error"));
+        httpClientHolder.getClient().getReports(OPEN_STATUS, null, ReportApi.MAX_REPORTS).thenAccept(answer -> printReports(actor,
+                localeManager.text("print.reports.open_header"), OPEN_ENTRY_KEY, newestFirst(answer), page))
+                .exceptionally(throwable -> reportFailure(actor, throwable));
+    }
+
+    private Void reportFailure(CommandActor actor, Throwable failure) {
+        return CommandUtil.handleException(actor, failure, localeManager, "print.reports.error");
     }
 
     private static List<ReportsResponse.Report> newestFirst(ReportsResponse response) {
-        if (!response.isSuccess() || response.getReports() == null) return listOf();
-        List<ReportsResponse.Report> reports = new ArrayList<>(response.getReports());
-        reports.sort(Comparator.comparing(ReportsResponse.Report::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())));
-        return reports;
+        if (!response.isSuccess()) {
+            throw new IllegalStateException("The reports could not be loaded: status " + response.getStatus());
+        }
+        return NewestFirst.of(response.getReports(), ReportsResponse.Report::getCreatedAt);
     }
 
     private static String joinFlags(String first, @Nullable String rest) {
         return rest == null ? first : first + " " + rest;
-    }
-
-    private static final int ENTRIES_PER_PAGE = 8;
-
-    private void displayReports(CommandActor actor, String playerName, @Nullable List<ReportsResponse.Report> reports, int page) {
-        printReports(actor, localeManager.text("print.reports.header", mapOf("player", playerName)),
-                PLAYER_ENTRY_KEY, reports == null ? listOf() : reports, page);
     }
 
     private void printReports(CommandActor actor, ChatText header, String entryKey, List<ReportsResponse.Report> reports, int page) {
@@ -148,7 +135,8 @@ public class ReportsCommand {
 
         if (reports.isEmpty()) ChatTextActor.reply(actor, localeManager.text("print.reports.empty"));
         else PaginatedChatPrinter.printPageWithTotal(actor, localeManager, reports, ENTRIES_PER_PAGE, page,
-                "print.reports.total", (index, ordinal) -> replyReportEntry(actor, entryKey, reports.get(index), ordinal));
+                reports.size() >= ReportApi.MAX_REPORTS ? "print.reports.total_truncated" : "print.reports.total",
+                (index, ordinal) -> replyReportEntry(actor, entryKey, reports.get(index), ordinal));
 
         ChatTextActor.reply(actor, localeManager.text("print.reports.footer"));
     }
@@ -183,21 +171,17 @@ public class ReportsCommand {
 
         String content = report.getSubject() != null ? report.getSubject() : (report.getContent() != null ? report.getContent() : null);
         if (content != null && !content.isEmpty()) {
-            if (content.length() > MAX_CONTENT_LENGTH) {
-                content = content.substring(0, TRUNCATED_LENGTH) + "...";
-            }
-
-            ChatTextActor.reply(actor, localeManager.text("print.reports.entry_content", mapOf("content", content)));
+            ChatTextActor.reply(actor, localeManager.text("print.reports.entry_content",
+                    mapOf("content", TextCut.cutWithEllipsis(content, MAX_CONTENT_LENGTH))));
         }
     }
 
     private void openStaffReportsMenu(UUID senderUuid) {
-        boolean isAdmin = cache.hasPermission(senderUuid, Permissions.ADMIN);
         String senderName = CommandUtil.resolveSenderName(senderUuid, cache, platform);
 
         StaffReportsMenu menu = new StaffReportsMenu(
             platform, httpClientHolder.getClient(), senderUuid, senderName,
-            isAdmin, panelUrl, null
+            panelUrl, null
         );
         CirrusPlayerWrapper player = platform.getPlayerWrapper(senderUuid);
         if (player != null) MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), player, menu::display);

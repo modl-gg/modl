@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.imports.sql.DatabasePassword;
 import gg.modl.minecraft.core.imports.sql.EmbeddedDatabase;
 import gg.modl.minecraft.core.imports.sql.JdbcDriver;
 import gg.modl.minecraft.core.imports.sql.RemoteDatabase;
+import gg.modl.minecraft.core.imports.sql.SqlDialect;
 import gg.modl.minecraft.core.imports.sql.SqlSession;
 import gg.modl.minecraft.core.imports.support.ConfigFile;
 import gg.modl.minecraft.core.imports.support.PluginApi.PluginApiException;
@@ -95,20 +96,37 @@ public final class LibertyBansSource implements ImportSource {
             Object database = api.call("space.arim.libertybans.api.LibertyBans", "getDatabase", provider.get());
             Object connection = api.call("space.arim.libertybans.api.database.PunishmentDatabase", "getConnection", database);
             if (!(connection instanceof Connection)) throw new PluginApiException("LibertyBans gave no database connection");
-            return autoCommitting((Connection) connection);
+            return borrowed((Connection) connection);
         } catch (PluginApiException | SQLException | RuntimeException failure) {
             throw SourceException.failed(failure);
         }
     }
 
-    private static SqlSession autoCommitting(Connection connection) throws SQLException {
+    static SqlSession borrowed(Connection connection) throws SQLException {
         try {
+            if (SqlDialect.of(connection) == SqlDialect.POSTGRESQL) return streaming(connection);
             connection.setAutoCommit(true);
             return SqlSession.owning(connection, () -> { });
         } catch (SQLException | RuntimeException failure) {
             connection.close();
             throw failure;
         }
+    }
+
+    private static SqlSession streaming(Connection connection) throws SQLException {
+        boolean autoCommit = connection.getAutoCommit();
+        boolean readOnly = connection.isReadOnly();
+        connection.setReadOnly(true);
+        connection.setAutoCommit(false);
+        return SqlSession.borrowing(connection, () -> {
+            try {
+                connection.rollback();
+                connection.setReadOnly(readOnly);
+                connection.setAutoCommit(autoCommit);
+            } finally {
+                connection.close();
+            }
+        });
     }
 
     private static @Nullable Path embeddedDatabase(Path folder) {

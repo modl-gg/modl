@@ -1,7 +1,9 @@
 package gg.modl.minecraft.api.http.response;
 
+import gg.modl.minecraft.api.EnforcementCategory;
 import gg.modl.minecraft.api.Evidence;
 import gg.modl.minecraft.api.Modification;
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.Note;
 import gg.modl.minecraft.api.Punishment;
 import lombok.AllArgsConstructor;
@@ -39,6 +41,9 @@ public class PunishmentDetailResponse extends StatusResponse {
         private @Nullable List<Evidence> evidence;
         private @Nullable List<String> attachedTicketIds;
         private int typeOrdinal;
+        private @Nullable List<MuteSlot> channels;
+        private @Nullable Boolean voiceChoice;
+        private @Nullable EnforcementCategory category;
 
         public List<Modification> getModifications() {
             return modifications != null ? modifications : Collections.emptyList();
@@ -62,6 +67,9 @@ public class PunishmentDetailResponse extends StatusResponse {
                     .evidence(evidence != null ? new ArrayList<>(evidence) : new ArrayList<>())
                     .attachedTicketIds(attachedTicketIds != null ? new ArrayList<>(attachedTicketIds) : new ArrayList<>())
                     .dataMap(dataMap)
+                    .channels(channels)
+                    .voiceChoice(voiceChoice)
+                    .category(category)
                     .build();
         }
 

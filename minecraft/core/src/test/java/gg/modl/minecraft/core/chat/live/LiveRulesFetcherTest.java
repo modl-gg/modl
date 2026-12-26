@@ -119,6 +119,34 @@ class LiveRulesFetcherTest {
     }
 
     @Test
+    void aNewRevisionDuringTheBackoffIsFetchedAtOnceAndTheOldTimerDoesNothing() {
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OBSERVE, "r1"));
+        requests.get(0).completeExceptionally(new IllegalStateException("offline"));
+
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OBSERVE, "r2"));
+
+        assertEquals(2, requests.size());
+        assertTrue(retries.get(0).isCancelled());
+        retries.get(0).complete(null);
+        assertEquals(2, requests.size());
+        requests.get(1).complete(ruleSet("r2"));
+        assertEquals("r2", rules.revision());
+    }
+
+    @Test
+    void aFailureOfAnOlderRequestDoesNotDelayTheNewerOne() {
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OBSERVE, "r1"));
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OBSERVE, "r2"));
+
+        requests.get(0).completeExceptionally(new IllegalStateException("offline"));
+
+        assertTrue(waits.isEmpty());
+        assertTrue(logger.warnings.isEmpty());
+        requests.get(1).complete(ruleSet("r2"));
+        assertEquals("r2", rules.revision());
+    }
+
+    @Test
     void theBackoffIsCappedAndStopsWhenChatModerationTurnsOff() {
         fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OBSERVE, "r3"));
         for (int attempt = 0; attempt < 10; attempt++) {
@@ -140,8 +168,11 @@ class LiveRulesFetcherTest {
         requests.get(0).complete(invalidRuleSet("r4"));
 
         assertEquals(1, logger.warnings.size());
-        assertEquals(Collections.singletonList(LiveRulesFetcher.FIRST_RETRY_MILLIS), waits);
-        retries.get(0).complete(null);
+        String warning = logger.warnings.get(0);
+        assertTrue(warning.startsWith(LiveRulesFetcher.RULES_REFUSED_PREFIX), warning);
+        assertTrue(warning.contains("REGEX_RULE"), warning);
+        assertTrue(warning.endsWith(LiveRulesFetcher.RULES_REFUSED_SUFFIX), warning);
+        assertTrue(waits.isEmpty());
         fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OBSERVE, "r4"));
         assertEquals(1, requests.size());
         assertNull(rules.revision());

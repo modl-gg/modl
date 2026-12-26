@@ -26,7 +26,6 @@ import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -50,24 +49,34 @@ public class StaffModeHandler implements Listener {
     private final FeaturesLocaleManager localeManager;
     private final PluginLogger pluginLogger;
     private final StaffModeCore core;
+    private final InteractionHand interactionHand;
     private final SilentContainerGuard silentContainerGuard = new SilentContainerGuard();
+    private final RestrictedPlayerGuard restrictedPlayerGuard;
 
     public StaffModeHandler(JavaPlugin plugin, FreezeHandler freezeHandler, FeaturesLocaleManager localeManager,
                             PluginLogger pluginLogger, StaffModeConfig staffModeConfig, FeatureScheduler scheduler,
                             MemberActionSender actions, Supplier<String> serverName, SpigotChat chat) {
-        this.plugin = plugin;
-        this.localeManager = localeManager;
-        this.pluginLogger = pluginLogger;
-        this.core = new StaffModeCore(staffModeConfig, localeManager, pluginLogger, scheduler,
+        this(plugin, localeManager, pluginLogger, new StaffModeCore(staffModeConfig, localeManager, pluginLogger, scheduler,
                 freezeHandler.getFreezeCore(),
                 new SpigotStaffModeOps(plugin.getLogger(), new AsyncTeleporter(pluginLogger), scheduler, localeManager, chat),
                 new SpigotBelongings(plugin), StaffModePersistence.in(plugin.getDataFolder().toPath(), pluginLogger),
-                actions, serverName);
+                actions, serverName), InteractionHand.of(PlayerInteractEntityEvent.class));
+    }
+
+    StaffModeHandler(JavaPlugin plugin, FeaturesLocaleManager localeManager, PluginLogger pluginLogger,
+                     StaffModeCore core, InteractionHand interactionHand) {
+        this.plugin = plugin;
+        this.localeManager = localeManager;
+        this.pluginLogger = pluginLogger;
+        this.core = core;
+        this.interactionHand = interactionHand;
+        this.restrictedPlayerGuard = new RestrictedPlayerGuard(core::locksInventory);
     }
 
     public void register() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
         Bukkit.getPluginManager().registerEvents(silentContainerGuard, plugin);
+        Bukkit.getPluginManager().registerEvents(restrictedPlayerGuard, plugin);
         AdvancementAnnouncements.detect(core::announcesAdvancements, pluginLogger)
                 .ifPresent(announcements -> announcements.registerWith(plugin, this));
         HandSwapGuard.detect(core::locksInventory).ifPresent(guard -> guard.registerWith(plugin, this));
@@ -77,15 +86,12 @@ public class StaffModeHandler implements Listener {
     public void shutdown() {
         HandlerList.unregisterAll(this);
         HandlerList.unregisterAll(silentContainerGuard);
+        HandlerList.unregisterAll(restrictedPlayerGuard);
         core.shutdown();
     }
 
     public StaffModeCore getCore() {
         return core;
-    }
-
-    public boolean isInStaffMode(UUID uuid) {
-        return core.isInStaffMode(uuid);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -121,7 +127,7 @@ public class StaffModeHandler implements Listener {
                 event.setCancelled(true);
                 Inventory copy = SilentContainer.create(holder.getInventory().getSize(),
                         localeManager.text("staff_mode.silent_container.block_title",
-                                mapOf("container", block.getType().name())));
+                                mapOf("container", ContainerNames.of(block.getType()))));
                 copy.setContents(holder.getInventory().getContents());
                 player.openInventory(copy);
                 return;
@@ -142,7 +148,7 @@ public class StaffModeHandler implements Listener {
         }
         event.setCancelled(true);
 
-        if (event.getRightClicked() instanceof Player) {
+        if (event.getRightClicked() instanceof Player && interactionHand.isMain(event)) {
             Player clicked = (Player) event.getRightClicked();
             core.handleTargetSelect(uuid, player.getInventory().getHeldItemSlot(), clicked.getUniqueId());
         }
@@ -191,7 +197,9 @@ public class StaffModeHandler implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onDeath(PlayerDeathEvent event) {
-        if (!core.holdsBelongings(event.getEntity().getUniqueId())) return;
+        UUID uuid = event.getEntity().getUniqueId();
+        core.handlePlayerDeath(uuid);
+        if (!core.holdsBelongings(uuid)) return;
         event.getDrops().clear();
         event.setDroppedExp(0);
     }
@@ -213,11 +221,6 @@ public class StaffModeHandler implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onInventoryClick(InventoryClickEvent event) {
-        if (event.getWhoClicked() instanceof Player) cancelIfRestricted((Player) event.getWhoClicked(), event);
-    }
-
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onInventoryDrag(InventoryDragEvent event) {
         if (event.getWhoClicked() instanceof Player) cancelIfRestricted((Player) event.getWhoClicked(), event);
     }
 

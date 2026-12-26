@@ -19,6 +19,8 @@ public final class PluginConfiguration {
     private static final String LOCALE = "locale";
     private static final String SERVER = "server";
     private static final String SERVER_NAME = "name";
+    private static final String LOCALE_CONFIG = "locale_config";
+    private static final String DEFAULTS_APPLY = "the defaults apply";
     private static final String UPDATE_CHECKER = "update_checker";
     private static final String ENABLED = "enabled";
     private static final String COMMANDS = "commands";
@@ -94,11 +96,7 @@ public final class PluginConfiguration {
         String key = LIVE_MODERATION + "." + PRIVATE_MESSAGE_COMMANDS;
         Object packaged = PackagedConfig.section(LIVE_MODERATION).get(PRIVATE_MESSAGE_COMMANDS);
         if (!(packaged instanceof Map)) throw new IllegalStateException("The plugin jar's config.yml has no " + key);
-        Object configured = config.get(LIVE_MODERATION);
-        if (configured != null && !(configured instanceof Map)) {
-            logger.warning(LIVE_MODERATION + " in config.yml must be a section; private messages keep the default commands.");
-        }
-        Map<?, ?> live = configured instanceof Map ? (Map<?, ?>) configured : Collections.emptyMap();
+        Map<String, Object> live = sectionOf(config, LIVE_MODERATION, "private messages keep the default commands", logger);
         Object commands = live.containsKey(PRIVATE_MESSAGE_COMMANDS) ? live.get(PRIVATE_MESSAGE_COMMANDS) : packaged;
         if (commands == null) return PrivateMessageCommands.NONE;
         if (!(commands instanceof Map)) {
@@ -109,7 +107,7 @@ public final class PluginConfiguration {
         Map<String, Integer> textWords = new LinkedHashMap<>();
         for (Map.Entry<?, ?> entry : ((Map<?, ?>) commands).entrySet()) {
             String command = String.valueOf(entry.getKey()).trim();
-            int textWord = YamlValues.toInt(entry.getValue(), 0);
+            int textWord = YamlValues.coerceInt(entry.getValue(), 0);
             if (command.isEmpty() || !PrivateMessageCommands.acceptsTextWord(textWord)) {
                 logger.warning(key + "." + command + " in config.yml must be a word number from "
                         + PrivateMessageCommands.MIN_TEXT_WORD + " to " + PrivateMessageCommands.MAX_TEXT_WORD + "; it is skipped.");
@@ -122,36 +120,50 @@ public final class PluginConfiguration {
 
     static LoggingConfig loadLoggingConfig(Map<String, Object> config, PluginLogger logger) {
         Map<String, Object> defaults = PackagedConfig.section(LOGGING);
-        Object configured = config.get(LOGGING);
-        Map<?, ?> logging = configured instanceof Map ? (Map<?, ?>) configured : Collections.emptyMap();
-        if (configured != null && !(configured instanceof Map)) {
-            logger.warning("logging in config.yml must be a section; chat and command logging keep their defaults.");
-        }
+        Map<String, Object> logging = sectionOf(config, LOGGING, "chat and command logging keep their defaults", logger);
         return new LoggingConfig(
-                YamlValues.toBoolean(logging.get(LOG_CHAT), YamlValues.toBoolean(defaults.get(LOG_CHAT), true)),
-                YamlValues.toBoolean(logging.get(LOG_COMMANDS), YamlValues.toBoolean(defaults.get(LOG_COMMANDS), true)),
+                switchOf(logging, defaults, LOGGING, LOG_CHAT, logger),
+                switchOf(logging, defaults, LOGGING, LOG_COMMANDS, logger),
                 commandList(logging.containsKey(NEVER_LOGGED_COMMANDS) ? logging.get(NEVER_LOGGED_COMMANDS)
                         : defaults.get(NEVER_LOGGED_COMMANDS), LOGGING + "." + NEVER_LOGGED_COMMANDS, logger));
     }
 
     static CommandSourceSettings loadCommandSources(Map<String, Object> config, PluginLogger logger) {
         Map<String, Object> defaults = PackagedConfig.section(COMMAND_SOURCES);
-        Object configured = config.get(COMMAND_SOURCES);
-        Map<?, ?> sources = configured instanceof Map ? (Map<?, ?>) configured : Collections.emptyMap();
-        if (configured != null && !(configured instanceof Map)) {
-            logger.warning(COMMAND_SOURCES + " in config.yml must be a section; command blocks and /execute as stay off.");
-        }
+        Map<String, Object> sources = sectionOf(config, COMMAND_SOURCES, "command blocks and /execute as stay off", logger);
         return new CommandSourceSettings(
-                commandSourceSwitch(sources, defaults, COMMAND_BLOCKS, logger),
-                commandSourceSwitch(sources, defaults, EXECUTE_AS, logger));
+                switchOf(sources, defaults, COMMAND_SOURCES, COMMAND_BLOCKS, logger),
+                switchOf(sources, defaults, COMMAND_SOURCES, EXECUTE_AS, logger));
     }
 
-    private static boolean commandSourceSwitch(Map<?, ?> sources, Map<String, Object> defaults, String key,
-                                               PluginLogger logger) {
-        boolean shipped = packagedSwitch(defaults.get(key), COMMAND_SOURCES + "." + key);
-        Object configured = sources.get(key);
-        if (configured == null || configured instanceof Boolean) return configured == null ? shipped : (Boolean) configured;
-        logger.warning(COMMAND_SOURCES + "." + key + " in config.yml must be true or false; using " + shipped + ".");
+    static Map<String, Object> localeConfig(Map<String, Object> config, PluginLogger logger) {
+        return sectionOf(config, LOCALE_CONFIG, DEFAULTS_APPLY, logger);
+    }
+
+    private static Map<String, Object> sectionOf(Map<String, Object> config, String key, String consequence,
+                                                 PluginLogger logger) {
+        Object configured = config.get(key);
+        if (configured == null) return Collections.emptyMap();
+        if (!(configured instanceof Map)) {
+            logger.warning(key + " in config.yml must be a section; " + consequence + ".");
+            return Collections.emptyMap();
+        }
+        Map<String, Object> section = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : ((Map<?, ?>) configured).entrySet()) {
+            section.put(String.valueOf(entry.getKey()), entry.getValue());
+        }
+        return section;
+    }
+
+    private static boolean switchOf(Map<String, Object> section, Map<String, Object> defaults, String sectionKey, String key,
+                                    PluginLogger logger) {
+        String path = sectionKey + "." + key;
+        boolean shipped = packagedSwitch(defaults.get(key), path);
+        Object configured = section.get(key);
+        if (configured == null) return shipped;
+        Boolean switched = YamlValues.coerceBoolean(configured);
+        if (switched != null) return switched;
+        logger.warning(path + " in config.yml must be true or false; using " + shipped + ".");
         return shipped;
     }
 
@@ -174,22 +186,11 @@ public final class PluginConfiguration {
         return Collections.unmodifiableList(commands);
     }
 
-    @SuppressWarnings("unchecked")
     static Map<String, String> loadCommandAliases(Map<String, Object> config, PluginLogger logger) {
         Map<String, String> aliases = packagedCommandAliases();
-        try {
-            if (config.containsKey(COMMANDS)) {
-                Map<String, Object> commands = (Map<String, Object>) config.get(COMMANDS);
-                if (commands != null) {
-                    for (Map.Entry<String, Object> entry : commands.entrySet()) {
-                        Object rawValue = entry.getValue();
-                        boolean disabled = rawValue == null || String.valueOf(rawValue).trim().isEmpty();
-                        aliases.put(entry.getKey(), disabled ? "" : String.valueOf(rawValue));
-                    }
-                }
-            }
-        } catch (Exception e) {
-            logger.warning("Failed to load command aliases from config: " + e.getMessage());
+        for (Map.Entry<String, Object> entry : sectionOf(config, COMMANDS, DEFAULTS_APPLY, logger).entrySet()) {
+            String names = YamlValues.coerceString(entry.getValue(), "");
+            aliases.put(entry.getKey(), names.trim().isEmpty() ? "" : names);
         }
         return aliases;
     }
@@ -197,29 +198,14 @@ public final class PluginConfiguration {
     private static Map<String, String> packagedCommandAliases() {
         Map<String, String> aliases = new LinkedHashMap<>();
         for (Map.Entry<String, Object> entry : PackagedConfig.section(COMMANDS).entrySet()) {
-            aliases.put(entry.getKey(), entry.getValue() == null ? "" : String.valueOf(entry.getValue()));
+            aliases.put(entry.getKey(), YamlValues.coerceString(entry.getValue(), ""));
         }
         return aliases;
     }
 
-    @SuppressWarnings("unchecked")
     static UpdateCheckerConfig loadUpdateCheckerConfig(Map<String, Object> config, PluginLogger logger) {
-        boolean enabled = packagedSwitch(PackagedConfig.section(UPDATE_CHECKER).get(ENABLED), UPDATE_CHECKER + "." + ENABLED);
-
-        try {
-            if (config.containsKey(UPDATE_CHECKER)) {
-                Object updateCheckerNode = config.get(UPDATE_CHECKER);
-                if (updateCheckerNode instanceof Map) {
-                    Map<String, Object> updateChecker = (Map<String, Object>) updateCheckerNode;
-
-                    enabled = YamlValues.toBoolean(updateChecker.get(ENABLED), enabled);
-                }
-            }
-        } catch (Exception e) {
-            logger.warning("Failed to load update checker config: " + e.getMessage());
-        }
-
-        return new UpdateCheckerConfig(enabled);
+        return new UpdateCheckerConfig(switchOf(sectionOf(config, UPDATE_CHECKER, DEFAULTS_APPLY, logger),
+                PackagedConfig.section(UPDATE_CHECKER), UPDATE_CHECKER, ENABLED, logger));
     }
 
     static final class LoggingConfig {

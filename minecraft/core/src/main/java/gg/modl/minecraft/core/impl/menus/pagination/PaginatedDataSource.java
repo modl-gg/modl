@@ -145,12 +145,6 @@ public class PaginatedDataSource<T> {
         else loaded.completeExceptionally(failure);
     }
 
-    public boolean isFetching() {
-        synchronized (loadedItems) {
-            return inFlight != null;
-        }
-    }
-
     public static class FetchResult<T> {
         private final List<T> items;
         private final int totalCount;

@@ -1,11 +1,13 @@
 package gg.modl.minecraft.core.connection;
 
 import gg.modl.minecraft.core.boot.PlatformType;
+import gg.modl.minecraft.core.config.YamlProblems;
 import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
 import gg.modl.minecraft.core.config.yaml.CoreManagedConfigs;
 import gg.modl.minecraft.core.util.OwnerOnlyFiles;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.error.YAMLException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -126,13 +128,23 @@ public final class ConnectionConfigLoader {
         Object root;
         try (InputStream input = Files.newInputStream(file)) {
             root = new Yaml().load(input);
-        } catch (IOException | RuntimeException e) {
-            if (required) throw new ConnectionConfigException(file.getFileName() + " could not be read: " + e.getMessage(), e);
-            logger.warning("Ignoring unreadable " + file.getFileName() + ": " + e.getMessage());
-            return Collections.emptyMap();
+        } catch (IOException unreadable) {
+            return unusable(required, new ConnectionConfigException(
+                    file.getFileName() + " could not be read: " + unreadable.getMessage(), unreadable));
+        } catch (YAMLException malformed) {
+            return unusable(required, new ConnectionConfigException(
+                    file.getFileName() + " is " + YamlProblems.describePosition(malformed)));
+        } catch (RuntimeException malformed) {
+            return unusable(required, new ConnectionConfigException(file.getFileName() + " is not valid YAML"));
         }
         if (root instanceof Map) return (Map<?, ?>) root;
         if (required) throw new ConnectionConfigException(file.getFileName() + " must contain YAML keys and values.");
+        return Collections.emptyMap();
+    }
+
+    private Map<?, ?> unusable(boolean required, ConnectionConfigException problem) {
+        if (required) throw problem;
+        logger.warning("Ignoring an unusable file: " + problem.getMessage());
         return Collections.emptyMap();
     }
 }

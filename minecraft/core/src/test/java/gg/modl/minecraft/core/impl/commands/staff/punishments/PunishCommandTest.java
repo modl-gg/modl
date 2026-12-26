@@ -1,56 +1,44 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
-import gg.modl.minecraft.core.command.CommandOriginPolicy;
-import gg.modl.minecraft.core.command.CommandSourceSettings;
-import gg.modl.minecraft.api.Account;
-import gg.modl.minecraft.api.http.request.PlayerNameRequest;
+import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
-import gg.modl.minecraft.api.http.response.PlayerNameResponse;
-import gg.modl.minecraft.api.http.response.PunishmentCreateResponse;
-import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
-import gg.modl.minecraft.core.CommandAccessPolicy;
-import gg.modl.minecraft.core.HttpClientHolder;
-import gg.modl.minecraft.core.TestHttpClients;
-import gg.modl.minecraft.core.boot.CoreState;
-import gg.modl.minecraft.core.cache.Cache;
-import gg.modl.minecraft.core.cache.CachedProfileRegistry;
-import gg.modl.minecraft.core.command.PlayerTargets;
-import gg.modl.minecraft.core.mute.MuteLedgers;
-import gg.modl.minecraft.core.player.PlayerLookupService;
-import gg.modl.minecraft.core.player.PlayerName;
-import gg.modl.minecraft.core.staff.action.StaffActionGate;
+import gg.modl.minecraft.api.http.response.PunishmentTypesResponse.PunishmentTypeData;
 import gg.modl.minecraft.core.support.FakeCommandActor;
-import gg.modl.minecraft.core.support.FakeModlHttpClient;
-import gg.modl.minecraft.core.support.FakePlatform;
-import gg.modl.minecraft.core.support.MapLocaleManager;
+import gg.modl.minecraft.core.util.Permissions;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
-import revxrsal.commands.Lamp;
-import revxrsal.commands.command.CommandActor;
 
-import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
+import java.util.HashSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PunishCommandTest {
-    private static final UUID TARGET_UUID = UUID.fromString("123e4567-e89b-12d3-a456-426614174778");
-    private static final int CHEATING_ORDINAL = 12, BAD_SKIN_ORDINAL = 13;
+    private static final int CHEATING_ORDINAL = 12, BAD_SKIN_ORDINAL = 13, EVASION_ORDINAL = 14;
+
+    private final PunishmentCommandFixture commands = new PunishmentCommandFixture("Steve");
+
+    PunishCommandTest() {
+        commands.locale
+                .put("general.punishment_types_not_loaded", "Not loaded")
+                .put("general.invalid_punishment_type", "Types: {types}")
+                .put("general.no_permission_punishment", "You may not issue {type}")
+                .put("punishment_commands.invalid_severity", "Unknown severity")
+                .put("validation.permanent_skin_change_error", "{type} has no severity")
+                .put("validation.alt_blocking_not_supported", "{type} has no alt blocking")
+                .put("validation.stat_wiping_not_supported", "{type} has no stat wipe");
+        commands.types.update(Arrays.asList(cheating(), badSkin(), evasion()));
+    }
 
     @Test
     void theReasonIsSentOnlyAsTheReasonAndNotAsAStaffNote() {
-        List<PunishmentCreateRequest> requests = new ArrayList<>();
+        commands.fromConsole("punish Steve Cheating killaura");
 
-        punishFromConsole(requests, "punish Steve Cheating killaura");
-
-        assertEquals(1, requests.size());
-        PunishmentCreateRequest request = requests.get(0);
+        PunishmentCreateRequest request = commands.onlyPunishment();
         assertEquals("killaura", request.getReason());
         assertEquals(CHEATING_ORDINAL, request.getTypeOrdinal());
         assertTrue(request.getNotes().isEmpty());
@@ -58,67 +46,94 @@ class PunishCommandTest {
 
     @Test
     void aSkinRestrictedTypeLeavesTheBlockedIdentityToTheBackend() {
-        List<PunishmentCreateRequest> requests = new ArrayList<>();
+        commands.fromConsole("punish Steve Bad Skin");
 
-        punishFromConsole(requests, "punish Steve Bad Skin");
-
-        assertEquals(1, requests.size());
-        assertFalse(requests.get(0).getData().containsKey("blockedSkin"));
-        assertFalse(requests.get(0).getData().containsKey("blockedName"));
+        PunishmentCreateRequest request = commands.onlyPunishment();
+        assertFalse(request.getData().containsKey("blockedSkin"));
+        assertFalse(request.getData().containsKey("blockedName"));
     }
 
-    private static void punishFromConsole(List<PunishmentCreateRequest> requests, String command) {
-        FakePlatform platform = new FakePlatform();
-        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
-        MapLocaleManager localeManager = new MapLocaleManager()
-                .put("general.punishment_issued", "Issued {type} on {target}");
-        HttpClientHolder httpClient = TestHttpClients.connected(answering(requests));
-        PlayerTargets targets = new PlayerTargets(
-                new PlayerLookupService(platform, httpClient, Runnable::run, false), platform, localeManager);
-        StaffActionGate gate = new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null,
-                new CommandOriginPolicy(CommandSourceSettings.NONE));
-        PunishCommand punishCommand = new PunishCommand(httpClient, platform, cache, localeManager, targets, gate);
-        punishCommand.updatePunishmentTypesCache(Arrays.asList(cheating(), badSkin()));
-        Lamp<CommandActor> lamp = gatedLamp(gate);
-        lamp.register(punishCommand);
+    @Test
+    void theDataCarriesOnlyTheOptionsOfThePunishment() {
+        commands.fromConsole("punish Steve Cheating killaura -s");
 
-        lamp.dispatch(FakeCommandActor.console(), command);
+        PunishmentCreateRequest request = commands.onlyPunishment();
+        assertNull(request.getDuration());
+        assertEquals(new HashSet<>(Arrays.asList("altBlocking", Punishment.DATA_KEY_WIPE_AFTER_EXPIRY, "silent", "issuedServer")),
+                request.getData().keySet());
+        assertEquals(true, request.getData().get("silent"));
+        assertEquals(false, request.getData().get("altBlocking"));
+        assertEquals(false, request.getData().get(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY));
     }
 
-    private static PunishmentTypesResponse.PunishmentTypeData cheating() {
-        return new PunishmentTypesResponse.PunishmentTypeData("Cheating", "GAMEPLAY", "", "", null, null, null,
-                null, null, null, null, null, CHEATING_ORDINAL, CHEATING_ORDINAL, true, null);
+    @Test
+    void theOptionsATypeSupportsAndItsSeverityAreSent() {
+        commands.fromConsole("punish Steve Evasion -ab -sw -severity aggravated third account");
+
+        PunishmentCreateRequest request = commands.onlyPunishment();
+        assertEquals(EVASION_ORDINAL, request.getTypeOrdinal());
+        assertEquals(true, request.getData().get("altBlocking"));
+        assertEquals(true, request.getData().get(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY));
+        assertEquals("severe", request.getSeverity());
+        assertEquals("third account", request.getReason());
     }
 
-    private static PunishmentTypesResponse.PunishmentTypeData badSkin() {
-        return new PunishmentTypesResponse.PunishmentTypeData("Bad Skin", "SOCIAL", "", "", null, null, null,
-                null, null, null, true, null, BAD_SKIN_ORDINAL, BAD_SKIN_ORDINAL, true, null);
+    @Test
+    void anOptionTheTypeDoesNotSupportIsRefusedWithNothingSent() {
+        assertEquals("Cheating has no alt blocking", commands.fromConsole("punish Steve Cheating -ab").lastMessage());
+        assertEquals("Cheating has no stat wipe", commands.fromConsole("punish Steve Cheating -sw").lastMessage());
+        assertEquals("Bad Skin has no severity", commands.fromConsole("punish Steve Bad Skin -severe").lastMessage());
+
+        assertTrue(commands.punishments.isEmpty());
     }
 
-    private static FakeModlHttpClient answering(List<PunishmentCreateRequest> requests) {
-        Account target = new Account("id", TARGET_UUID,
-                Collections.singletonList(new Account.Username("Steve", Instant.ofEpochMilli(1_000L))),
-                null, null, null, null);
-        return new FakeModlHttpClient() {
-            @Override
-            public CompletableFuture<PlayerNameResponse> getPlayer(PlayerNameRequest request) {
-                return CompletableFuture.completedFuture(new PlayerNameResponse(null, target, 200));
-            }
+    @Test
+    void anUnknownSeverityIsRefusedWithNothingSent() {
+        assertEquals("Unknown severity", commands.fromConsole("punish Steve Cheating -severity extreme").lastMessage());
 
-            @Override
-            public CompletableFuture<PunishmentCreateResponse> createPunishmentWithResponse(PunishmentCreateRequest request) {
-                requests.add(request);
-                return CompletableFuture.completedFuture(new PunishmentCreateResponse(null, "PUN00001", 201));
-            }
-        };
+        assertTrue(commands.punishments.isEmpty());
     }
 
-    private static Lamp<CommandActor> gatedLamp(StaffActionGate gate) {
-        CommandAccessPolicy policy = new CommandAccessPolicy(gate);
-        Lamp.Builder<CommandActor> builder = Lamp.builder();
-        policy.install(builder);
-        builder.parameterTypes(types -> types.addParameterType(PlayerName.class,
-                (input, context) -> PlayerName.parse(input.readString())));
-        return builder.build();
+    @Test
+    void staffWhoMayIssueOnlyAnotherTypeAreRefusedWithNothingSent() {
+        String cheatingOnly = Permissions.PUNISHMENT_APPLY_PREFIX + CHEATING_ORDINAL;
+
+        FakeCommandActor refused = commands.fromStaff("punish Steve Evasion x", cheatingOnly);
+        assertEquals("You may not issue Evasion", refused.lastMessage());
+        assertTrue(commands.punishments.isEmpty());
+
+        commands.fromStaff("punish Steve Cheating x", cheatingOnly);
+        assertEquals(CHEATING_ORDINAL, commands.onlyPunishment().getTypeOrdinal());
+    }
+
+    @Test
+    void theTypesOfTheLastUpdateAreUsedWithoutAnyOwnCopy() {
+        commands.types.update(Collections.emptyList());
+        assertEquals("Not loaded", commands.fromConsole("punish Steve Cheating x").lastMessage());
+
+        commands.types.update(Arrays.asList(cheating(), badSkin()));
+        commands.fromConsole("punish Steve Cheating x");
+        commands.types.update(Collections.singletonList(badSkin()));
+
+        assertEquals("Types: Bad Skin", commands.fromConsole("punish Steve Cheating x").lastMessage());
+        assertEquals(CHEATING_ORDINAL, commands.onlyPunishment().getTypeOrdinal());
+    }
+
+    private static PunishmentTypeData cheating() {
+        return type("Cheating", CHEATING_ORDINAL, null, null);
+    }
+
+    private static PunishmentTypeData badSkin() {
+        return type("Bad Skin", BAD_SKIN_ORDINAL, null, true);
+    }
+
+    private static PunishmentTypeData evasion() {
+        return type("Evasion", EVASION_ORDINAL, true, null);
+    }
+
+    private static PunishmentTypeData type(String name, int ordinal, @Nullable Boolean supportsOptions,
+                                           @Nullable Boolean permanentUntilSkinChange) {
+        return new PunishmentTypeData(name, "GAMEPLAY", "", "", null, null, null, supportsOptions, supportsOptions,
+                null, permanentUntilSkinChange, null, ordinal, ordinal, true, null);
     }
 }

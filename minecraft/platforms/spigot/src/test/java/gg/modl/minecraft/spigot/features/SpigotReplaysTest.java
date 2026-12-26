@@ -1,23 +1,67 @@
 package gg.modl.minecraft.spigot.features;
 
+import com.github.retrooper.packetevents.protocol.potion.PotionType;
+import gg.modl.minecraft.replay.recording.RecordingSeed;
+import org.bukkit.WeatherType;
 import org.bukkit.World;
+import org.bukkit.entity.Player;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 class SpigotReplaysTest {
     @Test
-    void mapsBukkitInventorySlotsToMenuSlots() {
-        assertEquals(36, SpigotReplays.toProtocolSlot(0));
-        assertEquals(44, SpigotReplays.toProtocolSlot(8));
-        assertEquals(9, SpigotReplays.toProtocolSlot(9));
-        assertEquals(35, SpigotReplays.toProtocolSlot(35));
-        assertEquals(8, SpigotReplays.toProtocolSlot(36));
-        assertEquals(5, SpigotReplays.toProtocolSlot(39));
-        assertEquals(45, SpigotReplays.toProtocolSlot(40));
-        assertEquals(-1, SpigotReplays.toProtocolSlot(41));
+    void aRecordingOpensWithTheWeatherOfTheWorld() {
+        RecordingSeed seed = mock(RecordingSeed.class);
+
+        SpigotReplays.seedWeather(seed, playerIn(true, true, null));
+
+        verify(seed).weather(1f, 1f);
+    }
+
+    @Test
+    void thunderWithoutAStormIsNotWeatherAPlayerSees() {
+        RecordingSeed seed = mock(RecordingSeed.class);
+
+        SpigotReplays.seedWeather(seed, playerIn(false, true, null));
+
+        verify(seed).weather(0f, 0f);
+    }
+
+    @Test
+    void aPersonalWeatherWinsOverTheWeatherOfTheWorld() {
+        RecordingSeed seed = mock(RecordingSeed.class);
+
+        SpigotReplays.seedWeather(seed, playerIn(true, true, WeatherType.CLEAR));
+        verify(seed).weather(0f, 0f);
+
+        SpigotReplays.seedWeather(seed, playerIn(false, false, WeatherType.DOWNFALL));
+        verify(seed).weather(1f, 0f);
+    }
+
+    @Test
+    void aRecordingOpensWithTheActiveEffects() {
+        Player player = mock(Player.class);
+        when(player.getEntityId()).thenReturn(7);
+        when(player.getActivePotionEffects()).thenReturn(Arrays.asList(
+                new PotionEffect(PotionEffectType.SPEED, 200, 1, true, false),
+                new PotionEffect(PotionEffectType.JUMP, 100, 0)));
+        PotionType speed = mock(PotionType.class);
+        RecordingSeed seed = mock(RecordingSeed.class);
+
+        SpigotReplays.seedEffects(seed, player, type -> type == PotionEffectType.SPEED ? speed : null);
+
+        verify(seed).effect(7, speed, 1, 200, true, false);
+        verifyNoMoreInteractions(seed);
     }
 
     @Test
@@ -42,6 +86,16 @@ class SpigotReplaysTest {
 
         assertEquals("minecraft:overworld", SpigotReplays.levelName(overworld));
         assertEquals("minecraft:the_nether", SpigotReplays.levelName(nether));
+    }
+
+    private static Player playerIn(boolean storm, boolean thundering, @Nullable WeatherType personal) {
+        World world = mock(World.class);
+        when(world.hasStorm()).thenReturn(storm);
+        when(world.isThundering()).thenReturn(thundering);
+        Player player = mock(Player.class);
+        when(player.getWorld()).thenReturn(world);
+        when(player.getPlayerWeather()).thenReturn(personal);
+        return player;
     }
 
     public abstract static class KeyedWorld implements World {

@@ -21,11 +21,10 @@ import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.OffenseLevelText;
-import gg.modl.minecraft.core.impl.menus.util.ReportResolution;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.punishment.PunishmentKindText;
-import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
+import gg.modl.minecraft.core.staff.action.StaffRequirement;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.ApiFailures;
@@ -39,11 +38,11 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -53,8 +52,8 @@ public class PunishSeverityMenu extends BaseInspectMenu {
     private static final String SEVERITY_KEY = "menus.punish_severity.";
 
     private final PunishmentTypesResponse.PunishmentTypeData punishmentType;
-    private final @Nullable Consumer<CirrusPlayerWrapper> menuBackAction, rootBackAction;
-    private final PunishmentOptions options;
+    private final @Nullable Consumer<CirrusPlayerWrapper> rootBackAction;
+    private PunishmentOptions options;
     private @Nullable PunishmentPreviewResponse previewData;
     @Getter private final CompletableFuture<Void> dataFuture;
 
@@ -88,7 +87,6 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                                PunishmentOptions options) {
         super(platform, httpClient, viewerUuid, viewerName, target, menuBackAction, rootBackAction);
         this.punishmentType = punishmentType;
-        this.menuBackAction = menuBackAction;
         this.rootBackAction = rootBackAction;
         this.options = options;
 
@@ -108,15 +106,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
     private void buildMenu() {
         buildHeader();
 
-        Boolean singleSeverity = punishmentType.getSingleSeverityPunishment();
-        Boolean permUsername = punishmentType.getPermanentUntilUsernameChange();
-        Boolean permSkin = punishmentType.getPermanentUntilSkinChange();
-
-        boolean isSingleType = (singleSeverity != null && singleSeverity) ||
-                               (permUsername != null && permUsername) ||
-                               (permSkin != null && permSkin);
-
-        if (isSingleType)
+        if (punishmentType.issuesWithoutSeverity())
             buildSingleSeverityLayout();
         else
             buildMultiSeverityLayout();
@@ -187,8 +177,8 @@ public class PunishSeverityMenu extends BaseInspectMenu {
 
     private List<ChatText> previewLines(LocaleManager locale, PunishmentPreviewResponse.SeverityPreview preview) {
         List<ChatText> lines = new ArrayList<>();
-        lines.add(locale.text(SEVERITY_KEY + (preview.isPermanent() ? "preview_duration_permanent" : "preview_duration"),
-                mapOf("duration", String.valueOf(preview.getDurationFormatted()))));
+        if (preview.isPermanent()) lines.add(durationLine(locale, "preview_duration_permanent", null));
+        else if (preview.getDurationMs() > 0) lines.add(durationLine(locale, "preview_duration", preview.getDurationMs()));
         lines.add(locale.text(SEVERITY_KEY + "preview_type", mapOf("type", PunishmentKindText.ofWord(locale, preview.getPunishmentType()))));
         lines.add(locale.text(SEVERITY_KEY + "preview_points", mapOf("points", String.valueOf(preview.getPoints()))));
         lines.add(ChatText.empty());
@@ -199,6 +189,10 @@ public class PunishSeverityMenu extends BaseInspectMenu {
             lines.add(ChatText.empty());
         }
         return lines;
+    }
+
+    private static ChatText durationLine(LocaleManager locale, String key, @Nullable Long durationMs) {
+        return locale.text(SEVERITY_KEY + key, mapOf("duration", MenuItems.formatDuration(durationMs)));
     }
 
     private ChatText offenderLevelLine(LocaleManager locale, PunishmentPreviewResponse response,
@@ -214,9 +208,8 @@ public class PunishSeverityMenu extends BaseInspectMenu {
     private void buildToggleButtons() {
         LocaleManager locale = localeManager();
         StaffViewer viewer = new StaffViewer(platform, viewerUuid);
-        if (viewer.allows(StaffRequirements.VIEW_TICKETS) && viewer.allows(StaffRequirements.CLOSE_REPORTS)) {
-            buildLinkReportsButton(locale);
-        }
+        if (viewer.allows(StaffRequirements.VIEW_TICKETS) && mayLinkReports(viewer::allows)) buildLinkReportsButton(locale);
+        else remove(MenuSlots.SEVERITY_LINK_REPORTS);
 
         set(toggleItem(locale, "silent_mode", options.isSilent(),
                 options.isSilent() ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE, "silent_on", "silent_off")
@@ -243,6 +236,10 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                     voiceMute ? CirrusItemType.REDSTONE : CirrusItemType.GRAY_DYE, "voice_mute_on", "voice_mute_off")
                     .slot(MenuSlots.SEVERITY_VOICE_MUTE).actionHandler("toggleVoiceMute"));
         }
+    }
+
+    private static boolean mayLinkReports(Predicate<StaffRequirement> permitted) {
+        return permitted.test(StaffRequirements.LINK_PUNISHMENT_TICKETS) && permitted.test(StaffRequirements.CLOSE_REPORTS);
     }
 
     private void buildLinkReportsButton(LocaleManager locale) {
@@ -314,30 +311,26 @@ public class PunishSeverityMenu extends BaseInspectMenu {
     }
 
     private void issuePunishment(Click click, int severityLevel) {
-        boolean silentMode = options.isSilent();
-        boolean altBlocking = options.isAltBlocking();
-        boolean statWipe = options.isStatWipe();
-        List<String> linkedReportIds = options.getLinkedReportIds();
+        PunishmentOptions chosen = options;
+        List<String> linkedReportIds = chosen.getLinkedReportIds();
         StaffViewer viewer = new StaffViewer(platform, viewerUuid);
-        if (!linkedReportIds.isEmpty() && !viewer.authorize(StaffRequirements.CLOSE_REPORTS)) return;
+        if (!linkedReportIds.isEmpty() && !mayLinkReports(viewer::authorize)) return;
 
         viewer.promptOptionalFromMenu(click,
                 StaffRequirements.applyPunishment(punishmentType.getOrdinal()),
                 localeManager().text(SEVERITY_KEY + "reason_prompt", mapOf("player", targetName)),
                 (issuer, reason) -> {
-                    Optional<AuthorizedStaff> reportCloser = linkedReportIds.isEmpty()
-                            ? Optional.empty() : viewer.authorizeAs(StaffRequirements.CLOSE_REPORTS);
-                    if (!linkedReportIds.isEmpty() && !reportCloser.isPresent()) return;
+                    if (!linkedReportIds.isEmpty() && !mayLinkReports(viewer::authorize)) return;
 
                     String severityStr = severityLevel == SEVERITY_LEVEL_LENIENT ? "lenient"
                             : severityLevel == SEVERITY_LEVEL_REGULAR ? "regular" : "aggravated";
 
                     Map<String, Object> data = new HashMap<>();
-                    data.put("altBlocking", altBlocking);
-                    data.put(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY, statWipe);
-                    data.put("silent", silentMode);
+                    data.put("altBlocking", chosen.isAltBlocking());
+                    data.put(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY, chosen.isStatWipe());
+                    data.put("silent", chosen.isSilent());
                     data.put("issuedServer", platform.getPlayerServer(viewerUuid));
-                    Boolean voiceMute = options.getVoiceMute();
+                    Boolean voiceMute = chosen.getVoiceMute();
                     if (voiceMute != null && punishmentType.getVoiceToggleDefault() != null) {
                         data.put(Punishment.DATA_KEY_VOICE_MUTE, voiceMute);
                     }
@@ -371,9 +364,10 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                                 platform.runOnMainThread(() -> PluginServices.punishmentActions().sendPunishmentActions(viewerUuid, response.getPunishmentId()));
                             }
 
-                            reportCloser.ifPresent(closer -> MenuAsync.afterSave(platform, viewerUuid,
-                                    ReportResolution.resolveLinked(httpClient, linkedReportIds, viewerName,
-                                            response.getPunishmentId(), closer.actionIssuer(), this::sendMessage)));
+                            if (!linkedReportIds.isEmpty()) {
+                                sendMessage(localeManager.text(SEVERITY_KEY + "reports_resolved",
+                                        mapOf("count", String.valueOf(linkedReportIds.size()))));
+                            }
                         } else {
                             sendMessage(PluginServices.locale().text(SEVERITY_KEY + "issue_failed",
                                     mapOf("error", String.valueOf(response.getMessage()))));
@@ -391,42 +385,42 @@ public class PunishSeverityMenu extends BaseInspectMenu {
     }
 
     private void handleToggleSilent(Click click) {
-        rebuildWith(click.player(), options.withSilent(!options.isSilent()));
+        applyOptions(click, options.withSilent(!options.isSilent()));
     }
 
     private void handleToggleAltBlock(Click click) {
-        rebuildWith(click.player(), options.withAltBlocking(!options.isAltBlocking()));
+        applyOptions(click, options.withAltBlocking(!options.isAltBlocking()));
     }
 
     private void handleToggleStatWipe(Click click) {
-        rebuildWith(click.player(), options.withStatWipe(!options.isStatWipe()));
+        applyOptions(click, options.withStatWipe(!options.isStatWipe()));
     }
 
     private void handleToggleVoiceMute(Click click) {
         Boolean voiceToggleDefault = punishmentType.getVoiceToggleDefault();
         if (voiceToggleDefault == null) return;
-        rebuildWith(click.player(), options.withVoiceMute(!options.mutesVoice(voiceToggleDefault)));
+        applyOptions(click, options.withVoiceMute(!options.mutesVoice(voiceToggleDefault)));
     }
 
-    private void rebuildWith(CirrusPlayerWrapper player, PunishmentOptions options) {
-        PunishSeverityMenu m = new PunishSeverityMenu(platform, httpClient, viewerUuid, viewerName, target, punishmentType,
-                rootBackAction, menuBackAction, options);
-        MenuAsync.displayWhenLoaded(platform, m.getDataFuture(), player, m::display);
+    private void applyOptions(Click click, PunishmentOptions changed) {
+        options = changed;
+        buildMenu();
+        click.clickedMenu().update();
     }
 
     private void handleLinkReports(Click click) {
         StaffViewer viewer = new StaffViewer(platform, viewerUuid);
-        if (!viewer.authorize(StaffRequirements.VIEW_TICKETS) || !viewer.authorize(StaffRequirements.CLOSE_REPORTS)) return;
+        if (!viewer.authorize(StaffRequirements.VIEW_TICKETS) || !mayLinkReports(viewer::authorize)) return;
         Set<String> preSelected = new HashSet<>(options.getLinkedReportIds());
-        Consumer<Set<String>> onComplete = selectedIds ->
-                rebuildWith(click.player(), options.withLinkedReportIds(new ArrayList<>(selectedIds)));
-
-        Consumer<CirrusPlayerWrapper> backToSeverity = player ->
-                rebuildWith(player, options);
+        Consumer<Set<String>> onComplete = selectedIds -> {
+            options = options.withLinkedReportIds(new ArrayList<>(selectedIds));
+            buildMenu();
+            display(click.player());
+        };
 
         LinkReportsMenu linkMenu = new LinkReportsMenu(platform, httpClient, viewerUuid, viewerName,
                 new InspectChrome(platform, httpClient, viewerUuid, viewerName, target, rootBackAction, null),
-                targetAccount, preSelected, backToSeverity, onComplete);
+                targetAccount, preSelected, this::display, onComplete);
         MenuAsync.displayWhenLoaded(platform, linkMenu.getDataFuture(), click.player(), linkMenu::display);
     }
 }

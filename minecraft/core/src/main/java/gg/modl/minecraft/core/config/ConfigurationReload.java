@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.config;
 
-import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Throwables;
@@ -17,14 +16,14 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 public final class ConfigurationReload {
     private final Executor executor;
     private final LocaleManager localeManager;
-    private final Cache cache;
+    private final Runnable punishmentTypeRefresh;
     private final Runnable runtimeConfigurationReload;
 
-    public ConfigurationReload(Executor executor, LocaleManager localeManager, Cache cache,
+    public ConfigurationReload(Executor executor, LocaleManager localeManager, Runnable punishmentTypeRefresh,
                                Runnable runtimeConfigurationReload) {
         this.executor = executor;
         this.localeManager = localeManager;
-        this.cache = cache;
+        this.punishmentTypeRefresh = punishmentTypeRefresh;
         this.runtimeConfigurationReload = runtimeConfigurationReload;
     }
 
@@ -47,7 +46,7 @@ public final class ConfigurationReload {
     private void reloadNow() {
         runtimeConfigurationReload.run();
         localeManager.reloadLocale();
-        cache.clearPunishmentTypes();
+        punishmentTypeRefresh.run();
     }
 
     private ChatText outcome(@Nullable Throwable failure) {

@@ -26,8 +26,8 @@ class EvidenceCaptureCoordinatorTest {
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     private final List<String> attached = Collections.synchronizedList(new ArrayList<>());
     private final EvidenceCaptureCoordinator coordinator = new EvidenceCaptureCoordinator(scheduler,
-            (ticketId, clipIds) -> {
-                for (String clipId : clipIds) attached.add(ticketId + ":" + clipId);
+            (ticketId, kind, mediaIds) -> {
+                for (String mediaId : mediaIds) attached.add(ticketId + ":" + kind + ":" + mediaId);
                 return CompletableFuture.completedFuture(null);
             }, PluginLogger.fromJul(Logger.getLogger("modl-test")), false, 200L);
 
@@ -44,10 +44,10 @@ class EvidenceCaptureCoordinatorTest {
 
         clip.complete(VoiceClipOutcome.captured("clip-1"));
         assertFalse(gathering.ready().isDone());
-        replay.complete("replay://1");
+        replay.complete("replay-1");
 
         EvidenceCapture evidence = gathering.ready().get(5, TimeUnit.SECONDS);
-        assertEquals("replay://1", evidence.getReplayUrl());
+        assertEquals("replay-1", evidence.getReplayId());
         assertEquals(Collections.singletonList("clip-1"), evidence.getVoiceClipIds());
     }
 
@@ -62,7 +62,47 @@ class EvidenceCaptureCoordinatorTest {
         gathering.ticketCreated("ticket-1");
         slow.complete(VoiceClipOutcome.captured("clip-late"));
 
-        assertEquals(Collections.singletonList("ticket-1:clip-late"), attached);
+        assertEquals(Collections.singletonList("ticket-1:VOICE:clip-late"), attached);
+    }
+
+    @Test
+    void aSlowReplayDoesNotHoldTheTicketAndIsAttachedOnceItArrives() throws Exception {
+        CompletableFuture<String> slow = new CompletableFuture<>();
+        EvidenceCaptureCoordinator.Gathering gathering = coordinator.gather(slow,
+                Collections.singletonList(CompletableFuture.completedFuture(VoiceClipOutcome.captured("clip-1"))));
+
+        EvidenceCapture evidence = gathering.ready().get(5, TimeUnit.SECONDS);
+        assertNull(evidence.getReplayId());
+        assertEquals(Collections.singletonList("clip-1"), evidence.getVoiceClipIds());
+        gathering.ticketCreated("ticket-1");
+        assertTrue(attached.isEmpty());
+        slow.complete("replay-late");
+
+        assertEquals(Collections.singletonList("ticket-1:REPLAY:replay-late"), attached);
+    }
+
+    @Test
+    void aSlowReplayAndASlowClipAreBothAttachedLate() throws Exception {
+        CompletableFuture<String> slowReplay = new CompletableFuture<>();
+        CompletableFuture<VoiceClipOutcome> slowClip = new CompletableFuture<>();
+        EvidenceCaptureCoordinator.Gathering gathering = coordinator.gather(slowReplay, Collections.singletonList(slowClip));
+
+        assertEquals(EvidenceCapture.NONE, gathering.ready().get(5, TimeUnit.SECONDS));
+        gathering.ticketCreated("ticket-1");
+        slowClip.complete(VoiceClipOutcome.captured("clip-late"));
+        slowReplay.complete("replay-late");
+
+        assertEquals(Arrays.asList("ticket-1:VOICE:clip-late", "ticket-1:REPLAY:replay-late"), attached);
+    }
+
+    @Test
+    void aFailedReplayDoesNotDelayTheTicket() {
+        CompletableFuture<String> replay = new CompletableFuture<>();
+        EvidenceCaptureCoordinator.Gathering gathering = coordinator.gather(replay, Collections.emptyList());
+
+        replay.completeExceptionally(new IllegalStateException("replay failed"));
+
+        assertEquals(EvidenceCapture.NONE, gathering.ready().getNow(null));
     }
 
     @Test
@@ -78,7 +118,7 @@ class EvidenceCaptureCoordinatorTest {
         assertTrue(attached.isEmpty());
         gathering.ticketCreated("ticket-1");
 
-        assertEquals(Arrays.asList("ticket-1:clip-4", "ticket-1:clip-5"), attached);
+        assertEquals(Arrays.asList("ticket-1:VOICE:clip-4", "ticket-1:VOICE:clip-5"), attached);
     }
 
     @Test
@@ -91,7 +131,7 @@ class EvidenceCaptureCoordinatorTest {
                 CompletableFuture.completedFuture(VoiceClipOutcome.refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NOT_HEARD))));
 
         EvidenceCapture evidence = gathering.ready().get(5, TimeUnit.SECONDS);
-        assertNull(evidence.getReplayUrl());
+        assertNull(evidence.getReplayId());
         assertTrue(evidence.getVoiceClipIds().isEmpty());
     }
 

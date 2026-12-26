@@ -4,6 +4,7 @@ import gg.modl.update.AttemptClock;
 import gg.modl.update.HostLocks;
 
 import java.io.IOException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Path;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.TimeUnit;
@@ -31,6 +32,9 @@ final class EmbeddedServerLock implements AutoCloseable {
                 throw new CancellationException("The built-in panel start was cancelled");
             }
             throw new EmbeddedServerException("The built-in panel cannot start: " + refused.getMessage(), refused);
+        } catch (FileSystemException notCreated) {
+            throw EmbeddedServerException.acquisition("Could not create " + file + " (" + notCreated + "). Free disk space or fix"
+                    + " the permissions of " + file.getParent() + "; modl tries again on the next start.", notCreated);
         } catch (IOException unsupported) {
             throw EmbeddedServerException.acquisition("Could not lock " + file + " (" + unsupported.getMessage()
                     + "). Keep the plugins/modl folder on a file system that supports file locks.", unsupported);

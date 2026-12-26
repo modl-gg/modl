@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.config.UnreadableConfigFile;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.MarkupTemplate;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.YamlValues;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,8 @@ public final class StaffModeConfig {
     private static final String STAFF_SCOREBOARD = "staff_scoreboard";
     private static final String TARGET_SCOREBOARD = "target_scoreboard";
     private static final String DEFAULT_ITEM = "minecraft:stone";
+    private static final int FIRST_SLOT = 0;
+    private static final int LAST_SLOT = 8;
 
     private volatile Snapshot current;
 
@@ -122,12 +125,26 @@ public final class StaffModeConfig {
     }
 
     private static int slot(String path, @Nullable Object key) {
-        if (key instanceof Number) return ((Number) key).intValue();
-        try {
-            return Integer.parseInt(String.valueOf(key).trim());
-        } catch (NumberFormatException notANumber) {
-            throw invalidValue(path + " is not a hotbar slot number");
+        Integer slot = YamlValues.coerceInt(key);
+        if (slot == null || slot < FIRST_SLOT || slot > LAST_SLOT) {
+            throw invalidValue(path + " is not a hotbar slot from " + FIRST_SLOT + " to " + LAST_SLOT);
         }
+        return slot;
+    }
+
+    private static @Nullable HotbarAction action(Map<?, ?> item, String path) {
+        String name = text(item, path, "action", "").trim();
+        if (name.isEmpty()) return null;
+        return HotbarAction.parse(name)
+                .orElseThrow(() -> invalidValue(path + ".action is not a staff mode action: " + name));
+    }
+
+    private static boolean enabled(Map<?, ?> section, String path) {
+        Object value = section.get("enabled");
+        if (value == null) return false;
+        Boolean enabled = YamlValues.coerceBoolean(value);
+        if (enabled == null) throw invalidValue(path + ".enabled must be true or false");
+        return enabled;
     }
 
     private static HotbarItem parseHotbarItem(String path, @Nullable Object value) {
@@ -136,7 +153,7 @@ public final class StaffModeConfig {
         return new HotbarItem(
                 text(item, path, "item", DEFAULT_ITEM),
                 text(item, path, "name", ""),
-                text(item, path, "action", ""),
+                action(item, path),
                 optionalText(item, path, "toggle_item"),
                 optionalText(item, path, "toggle_name"),
                 lines(item, path, "lore"),
@@ -147,7 +164,7 @@ public final class StaffModeConfig {
         List<MarkupTemplate> lines = new ArrayList<>();
         for (String line : lines(raw, key, "lines")) lines.add(MarkupTemplate.parse(line));
         return new ScoreboardConfig(
-                Boolean.TRUE.equals(raw.get("enabled")),
+                enabled(raw, key),
                 MarkupTemplate.parse(text(raw, key, "title", "")),
                 ChatText.fromMarkup(text(raw, key, "vanish", "")),
                 Collections.unmodifiableList(lines));
@@ -208,7 +225,7 @@ public final class StaffModeConfig {
     public static class HotbarItem {
         String item;
         String name;
-        String action;
+        @Nullable HotbarAction action;
         @Nullable String toggleItem;
         @Nullable String toggleName;
         List<String> lore;

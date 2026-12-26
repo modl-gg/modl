@@ -10,8 +10,6 @@ import java.util.List;
 import java.util.Map;
 
 public final class ConfiguredCommandAliases {
-    private static final char NAMESPACE_SEPARATOR = ':';
-
     private final Map<String, List<String>> aliasesByKey;
 
     public ConfiguredCommandAliases(Map<String, String> rawAliases) {
@@ -72,14 +70,10 @@ public final class ConfiguredCommandAliases {
 
         LinkedHashSet<String> aliases = new LinkedHashSet<>();
         for (String token : rawValue.split("\\|")) {
-            String label = withoutNamespace(token.trim());
+            String label = CommandLabels.withoutNamespace(token).trim();
             if (!label.isEmpty()) aliases.add(label);
         }
 
         return Collections.unmodifiableList(new ArrayList<>(aliases));
-    }
-
-    private static String withoutNamespace(String alias) {
-        return alias.substring(alias.lastIndexOf(NAMESPACE_SEPARATOR) + 1).trim();
     }
 }

@@ -9,13 +9,16 @@ import gg.modl.minecraft.core.member.MemberSessionListener;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Optional;
+import java.util.function.Supplier;
+
 public final class MemberConnection {
     private final String configPath;
     private final PluginLogger logger;
     private final LifecycleFactory lifecycles;
     private final MemberLifecycle.StatusTimer statusTimer;
     private RemoteSettings settings;
-    private @Nullable MemberLifecycle lifecycle;
+    private volatile @Nullable MemberLifecycle lifecycle;
     private Runnable stopMissingKeyNotice = MemberConnection::nothingScheduled;
     private boolean started;
     private boolean stopped;
@@ -29,12 +32,14 @@ public final class MemberConnection {
         this.statusTimer = statusTimer;
     }
 
-    public static MemberConnection create(RemoteSettings settings, String configPath, StartupRequest request,
+    public static MemberConnection create(RemoteSettings settings, String configPath,
+                                          Supplier<Optional<String>> apiKeyOnDisk, StartupRequest request,
                                           BackendClientIdentity identity, boolean debugHttp, PluginLogger logger,
                                           MemberSessionListener listener) {
         return new MemberConnection(settings, configPath, logger,
-                remote -> MemberLifecycle.create(remote, configPath, request, identity, debugHttp, logger, listener),
-                MemberLifecycle.StatusTimer.DAEMON);
+                remote -> MemberLifecycle.create(remote, configPath, apiKeyOnDisk, request, identity, debugHttp, logger,
+                        listener),
+                MemberLifecycle.StatusTimer.daemon(logger));
     }
 
     static String missingKeyNotice(String configPath) {
@@ -74,16 +79,9 @@ public final class MemberConnection {
     }
 
     public ModlHttpClient httpClient() {
-        MemberLifecycle current;
-        synchronized (this) {
-            current = lifecycle;
-        }
+        MemberLifecycle current = lifecycle;
         if (current == null) throw new IllegalStateException("this server has no server key yet");
         return current.httpClient();
-    }
-
-    public synchronized boolean waitsForKey() {
-        return started && !stopped && lifecycle == null;
     }
 
     public synchronized void shutdown() {

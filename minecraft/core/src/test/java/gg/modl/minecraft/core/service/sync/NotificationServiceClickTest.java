@@ -15,6 +15,7 @@ import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.ManualScheduledExecutor;
+import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.support.TestNotifications;
 import gg.modl.minecraft.core.text.ChatText;
@@ -86,21 +87,106 @@ class NotificationServiceClickTest {
     }
 
     @Test
+    void aGameplayReportRunsTheTargetCommandUnderItsConfiguredName() {
+        FakePlatform platform = new FakePlatform();
+        NotificationService service = service(platform, new LocaleManager(), "goto");
+
+        service.processStaffNotification(gameplayReport());
+
+        assertEquals(TextClick.runCommand("/goto Steve"), platform.lastStaffTextBroadcast().runs().get(0).click());
+    }
+
+    @Test
+    void aGameplayReportOpensTheTicketWhenThereIsNoTargetCommand() {
+        FakePlatform platform = new FakePlatform();
+        NotificationService service = service(platform, new LocaleManager(), null);
+
+        service.processStaffNotification(gameplayReport());
+
+        TextRun link = platform.lastStaffTextBroadcast().runs().get(0);
+        assertEquals(TextClick.openUrl("https://panel.example.com/panel/tickets/PLAYER-1"), link.click());
+        assertEquals("Cheating", link.hover().plainText());
+    }
+
+    private static SyncResponse.StaffNotification gameplayReport() {
+        Map<String, Object> data = new HashMap<>();
+        data.put("ticketId", "PLAYER-1");
+        data.put("subject", "Cheating");
+        data.put("ticketType", "player");
+        data.put("category", "player");
+        data.put("reportedPlayer", "Steve");
+        return new SyncResponse.StaffNotification("ticket_PLAYER-1", "TICKET_CREATED", "Alex: reported Steve", data, 1L);
+    }
+
+    @Test
+    void aLongFirstReplyIsCutToTheHoverLimit() {
+        FakePlatform platform = new FakePlatform();
+        NotificationService service = service(platform, new LocaleManager());
+        Map<String, Object> data = new HashMap<>();
+        data.put("ticketId", "SUPPORT-1");
+        data.put("ticketType", "support");
+        data.put("firstReplyContent", String.join("", Collections.nCopies(300, "a")));
+
+        service.processStaffNotification(new SyncResponse.StaffNotification(
+                "ticket_SUPPORT-1", "TICKET_CREATED", "Alex: created SUPPORT-1", data, 1L));
+
+        String hover = platform.lastStaffTextBroadcast().runs().get(0).hover().plainText();
+        assertEquals(200, hover.length());
+        assertTrue(hover.endsWith("a..."));
+    }
+
+    @Test
+    void aTicketReplyNamesItsAuthorInTheServerLanguage() {
+        assertEquals("[Ticket] Mod<red> answered T-1 View", ticketLine("TICKET_REPLY", "Mod<red>", "https://panel.example.com/ticket/T-1"));
+        assertEquals("Reply: Mod<red> answered T-1", ticketLine("TICKET_REPLY", "Mod<red>", null));
+    }
+
+    @Test
+    void aTicketReplyWithoutAnAuthorShowsTheStoredMessage() {
+        assertEquals("[Ticket] stored message View", ticketLine("TICKET_REPLY", null, "https://panel.example.com/ticket/T-1"));
+    }
+
+    @Test
+    void aClosedTicketIsNamedInTheServerLanguage() {
+        assertEquals("[Ticket] T-1 was closed View", ticketLine("TICKET_CLOSED", null, "https://panel.example.com/ticket/T-1"));
+        assertEquals("Reply: T-1 was closed", ticketLine("TICKET_CLOSED", null, null));
+    }
+
+    private static String ticketLine(String type, String author, String ticketUrl) {
+        UUID playerUuid = UUID.randomUUID();
+        FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
+        LocaleManager localeManager = new MapLocaleManager()
+                .put("notification.ticket_reply", "Reply: {message}")
+                .put("notification.ticket_replied", "{author} answered {ticketId}")
+                .put("notification.ticket_closed", "{ticketId} was closed")
+                .put("notification.ticket_prefix", "[Ticket] ")
+                .put("messages.click_to_view", "View");
+        Map<String, Object> data = new HashMap<>();
+        data.put("ticketId", "T-1");
+        if (author != null) data.put("replyAuthor", author);
+        if (ticketUrl != null) data.put("ticketUrl", ticketUrl);
+
+        playerService(platform, localeManager, new CachedProfileRegistry(MuteLedgers.unscheduled()))
+                .processPlayerNotification(TestNotifications.player("n-1", "stored message", type, playerUuid.toString(), data));
+
+        return platform.lastText().plainText();
+    }
+
+    @Test
     void liveAndPendingDeliveriesUseTheSameTicketReplyTemplate() {
         UUID playerUuid = UUID.randomUUID();
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
         LocaleManager localeManager = new LocaleManager();
         CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
-        NotificationService service = new NotificationService(platform, TestHttpClients.connected(new AcknowledgingClient()),
-                new Cache(registry), new RecordingPluginLogger(), localeManager, PanelUrl.of("https://panel.example.com"),
-                new StaffAudiences(uuid -> true, new Cache(registry)), false);
+        NotificationService service = playerService(platform, localeManager, registry);
         SyncResponse.PlayerNotification notification = TestNotifications.player(
                 "reply-1", "Staff replied to your ticket", "TICKET_REPLY", playerUuid.toString(), null);
 
         service.processPlayerNotification(notification);
         String live = platform.lastMessage();
 
-        registry.createProfile(playerUuid, PlayerConnection.of(new Object())).addNotification(notification);
+        registry.createProfile(playerUuid, PlayerConnection.of(new Object())).addNotification(TestNotifications.player(
+                "reply-2", "Staff replied to your ticket", "TICKET_REPLY", playerUuid.toString(), null));
         deliverPendingAfterTheJoinDelay(service, platform, playerUuid);
 
         assertEquals(localeManager.text("notification.ticket_reply",
@@ -114,17 +200,15 @@ class NotificationServiceClickTest {
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
         LocaleManager localeManager = new LocaleManager();
         CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
-        NotificationService service = new NotificationService(platform, TestHttpClients.connected(new AcknowledgingClient()),
-                new Cache(registry), new RecordingPluginLogger(), localeManager, PanelUrl.of("https://panel.example.com"),
-                new StaffAudiences(uuid -> true, new Cache(registry)), false);
+        NotificationService service = playerService(platform, localeManager, registry);
         Map<String, Object> data = new HashMap<>();
         data.put("issuer", "Moderator");
         data.put("reason", "&cspam <red>now");
-        SyncResponse.PlayerNotification notification = TestNotifications.player(
-                "warning-1", "You have received a warning", "PLAYER_WARNING", playerUuid.toString(), data);
 
-        service.processPlayerNotification(notification);
-        registry.createProfile(playerUuid, PlayerConnection.of(new Object())).addNotification(notification);
+        service.processPlayerNotification(TestNotifications.player(
+                "warning-1", "You have received a warning", "PLAYER_WARNING", playerUuid.toString(), data));
+        registry.createProfile(playerUuid, PlayerConnection.of(new Object())).addNotification(TestNotifications.player(
+                "warning-2", "You have received a warning", "PLAYER_WARNING", playerUuid.toString(), data));
         deliverPendingAfterTheJoinDelay(service, platform, playerUuid);
 
         Map<String, String> values = new HashMap<>();
@@ -142,9 +226,7 @@ class NotificationServiceClickTest {
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
         CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
         CachedProfile profile = registry.createProfile(playerUuid, PlayerConnection.of(new Object()));
-        NotificationService service = new NotificationService(platform, TestHttpClients.connected(new AcknowledgingClient()),
-                new Cache(registry), new RecordingPluginLogger(), new LocaleManager(), PanelUrl.of("https://panel.example.com"),
-                new StaffAudiences(uuid -> true, new Cache(registry)), false);
+        NotificationService service = playerService(platform, new LocaleManager(), registry);
 
         service.processPlayerNotification(TestNotifications.player(
                 "broadcast-1", "Hello everyone", "TICKET_REPLY", "", null));
@@ -195,9 +277,7 @@ class NotificationServiceClickTest {
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
         LocaleManager localeManager = new LocaleManager();
         CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
-        NotificationService service = new NotificationService(platform, TestHttpClients.connected(new AcknowledgingClient()),
-                new Cache(registry), new RecordingPluginLogger(), localeManager, PanelUrl.of("https://panel.example.com"),
-                new StaffAudiences(uuid -> true, new Cache(registry)), false);
+        NotificationService service = playerService(platform, localeManager, registry);
 
         service.processPlayerNotification(TestNotifications.player(
                 "imported-1", "Welcome back", "IMPORTED_KIND", playerUuid.toString(), null));
@@ -349,7 +429,19 @@ class NotificationServiceClickTest {
         for (TextRun run : text.runs()) assertEquals(click, run.click());
     }
 
+    private static NotificationService playerService(FakePlatform platform, LocaleManager localeManager,
+                                                     CachedProfileRegistry registry) {
+        Cache cache = new Cache(registry);
+        return new NotificationService(platform, TestHttpClients.connected(new AcknowledgingClient()), cache,
+                new RecordingPluginLogger(), localeManager, PanelUrl.of("https://panel.example.com"),
+                new StaffAudiences(uuid -> true, cache), "target", false);
+    }
+
     private static NotificationService service(FakePlatform platform, LocaleManager localeManager) {
+        return service(platform, localeManager, "target");
+    }
+
+    private static NotificationService service(FakePlatform platform, LocaleManager localeManager, String targetCommand) {
         return new NotificationService(
                 platform,
                 null,
@@ -358,6 +450,7 @@ class NotificationServiceClickTest {
                 localeManager,
                 PanelUrl.of("https://panel.example.com"),
                 new StaffAudiences(uuid -> true, new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()))),
+                targetCommand,
                 false
         );
     }

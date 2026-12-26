@@ -1,9 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.player;
 
-import gg.modl.minecraft.api.MuteSlot;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.AbstractPlayer;
-import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.response.PlayerStandingResponse;
@@ -11,7 +9,6 @@ import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
-import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.config.ConfigManager;
@@ -39,9 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -50,6 +45,7 @@ class StandingCommandTest {
     Path tempDir;
 
     private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
+    private final Cache cache = new Cache(registry);
 
     @Test
     void standingReturnsWithoutWaitingForTheStandingRequest() {
@@ -97,24 +93,27 @@ class StandingCommandTest {
     }
 
     @Test
-    void standingOnlySetsItsCooldownOnTheSessionProfile() {
+    void aRejoinKeepsTheCooldown() {
         UUID playerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174107");
-        CachedProfile profile = registry.createProfile(playerUuid, PlayerConnection.of(new Object()));
-        SimplePunishment mute = new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0001", null, null, null, true, 1, false, true, false);
-        profile.mutes().apply(mute);
-        TestStandingCommand command = command(platform(playerUuid, true), httpClient(CompletableFuture.completedFuture(standing())));
-
+        AtomicInteger requests = new AtomicInteger();
+        TestStandingCommand command = command(platform(playerUuid, true),
+                countingHttpClient(CompletableFuture.completedFuture(standing()), requests));
+        PlayerConnection firstSession = PlayerConnection.of(new Object());
+        registry.createProfile(playerUuid, firstSession);
         command.standing(new TestActor(playerUuid));
 
-        assertSame(profile, registry.getProfile(playerUuid));
-        assertSame(mute, profile.mutes().held(MuteSlot.CHAT));
-        assertTrue(profile.getCooldowns().isOnCooldown("standing", 60_000));
+        registry.destroyProfile(playerUuid, firstSession);
+        registry.createProfile(playerUuid, PlayerConnection.of(new Object()));
+        TestActor rejoined = new TestActor(playerUuid);
+        command.standing(rejoined);
+
+        assertEquals(1, requests.get());
+        assertEquals(Collections.singletonList(message("standing.cooldown")), rejoined.messages());
     }
 
     @Test
     void aSecondStandingWhileTheFirstIsInFlightSendsNoSecondRequest() {
         UUID playerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174108");
-        registry.createProfile(playerUuid, PlayerConnection.of(new Object()));
         AtomicInteger requests = new AtomicInteger();
         TestStandingCommand command = command(platform(playerUuid, true),
                 countingHttpClient(new CompletableFuture<>(), requests));
@@ -130,15 +129,14 @@ class StandingCommandTest {
     @Test
     void aFailedStandingRequestLeavesNoCooldown() {
         UUID playerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174109");
-        CachedProfile profile = registry.createProfile(playerUuid, PlayerConnection.of(new Object()));
         CompletableFuture<PlayerStandingResponse> future = new CompletableFuture<>();
         TestStandingCommand command = command(platform(playerUuid, true), httpClient(future));
 
         command.standing(new TestActor(playerUuid));
-        assertTrue(profile.getCooldowns().isOnCooldown("standing", 60_000));
+        assertTrue(cache.getCooldowns().remainingMs(playerUuid, "standing", 60_000) > 0);
         future.completeExceptionally(new IllegalStateException("boom"));
 
-        assertFalse(profile.getCooldowns().isOnCooldown("standing", 60_000));
+        assertEquals(0, cache.getCooldowns().remainingMs(playerUuid, "standing", 60_000));
     }
 
     @Test
@@ -249,7 +247,6 @@ class StandingCommandTest {
     private TestStandingCommand command(FakePlatform platform, ModlHttpClient httpClient) {
         LocaleManager localeManager = new MapLocaleManager().withFallback(StandingCommandTest::message);
         ConfigManager configManager = new ConfigManager(tempDir, new RecordingPluginLogger());
-        Cache cache = new Cache(registry);
         return new TestStandingCommand(TestHttpClients.connected(httpClient), platform, localeManager, configManager, cache);
     }
 

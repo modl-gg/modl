@@ -59,7 +59,7 @@ public abstract class AbstractPardonCommand {
             if (response.hasPardoned()) {
                 ChatTextActor.reply(actor, localeManager.text("pardon.success_player",
                     mapOf("player", playerName, "type", displayType, "count", String.valueOf(response.getPardonedCount()))));
-                invalidatePlayerCache(playerName, scope);
+                if (scope != PardonScope.BAN) releaseCachedMutes(playerName);
             } else ChatTextActor.reply(actor, localeManager.text("pardon.no_active_punishment",
                     mapOf("player", playerName, "type", displayType)));
         }).exceptionally(throwable -> {
@@ -119,20 +119,13 @@ public abstract class AbstractPardonCommand {
         return reason == null ? "" : reason.trim();
     }
 
-    private void invalidatePlayerCache(String playerName, PardonScope scope) {
+    private void releaseCachedMutes(String playerName) {
         try {
             AbstractPlayer player = platform.getAbstractPlayer(playerName);
             if (player == null) return;
 
             CachedProfile profile = cache.getPlayerProfile(player.getUuid());
-            if (profile == null) return;
-
-            if (scope == PardonScope.BAN) profile.clearBan();
-            else if (scope == PardonScope.MUTE) profile.mutes().clearAll();
-            else {
-                profile.clearBan();
-                profile.mutes().clearAll();
-            }
+            if (profile != null) profile.mutes().clearAll();
         } catch (RuntimeException exception) {
             platform.getLogger().warning("Failed to invalidate cached punishment state for " + playerName + ": " + exception.getMessage());
         }

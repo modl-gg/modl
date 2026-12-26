@@ -1,8 +1,11 @@
 package gg.modl.minecraft.core.impl.commands;
 
+import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.core.PluginLoader;
+import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
+import gg.modl.minecraft.core.impl.commands.staff.PunishmentActionCommand;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -11,11 +14,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import revxrsal.commands.command.ExecutableCommand;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -27,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ModlHelpCommandTest {
     private static final String PANEL_LOGIN = "/modl panel ";
     private static final String PLAYER_PAGES = "2";
+    private static final String MODERATOR_PERMISSION = "staff.modactions";
 
     @TempDir
     Path dataDirectory;
@@ -67,37 +74,76 @@ class ModlHelpCommandTest {
 
     @Test
     void aStaffMemberIsShownThePanelLogin() {
-        UUID uuid = UUID.randomUUID();
-        loader.getCache().cacheStaffPermissions(uuid, "Helper", "helper", "Helper", null, Collections.<String>emptyList());
-        FakeCommandActor staff = new FakeCommandActor(uuid, "Helper");
+        String help = everyPage(staffMember(), "modl");
 
-        platform.lamp().dispatch(staff, "modl help 1");
-        platform.lamp().dispatch(staff, "modl help 2");
-
-        assertTrue(repliesOf(staff).contains(PANEL_LOGIN), repliesOf(staff));
+        assertTrue(help.contains(PANEL_LOGIN), help);
     }
 
     @Test
     void theConsoleIsNotShownThePanelLogin() {
-        FakeCommandActor console = FakeCommandActor.console();
+        String help = consoleHelp("modl");
 
-        for (int page = 1; page <= 4; page++) {
-            platform.lamp().dispatch(console, "modl help " + page);
-        }
-
-        assertFalse(repliesOf(console).contains(PANEL_LOGIN), repliesOf(console));
+        assertFalse(help.contains(PANEL_LOGIN), help);
     }
 
     @Test
-    void theConsoleSeesEveryCommandOfThePackagedConfiguration() {
+    void theConsoleSeesTheCommandsItCanRunAndNoPlayerOnlyOnes() {
         String help = consoleHelp("modl");
 
-        for (String usage : Arrays.asList("/iammuted <player> ", "/tclaim <id> <key> ", "/modl link <code> ", "/staffmenu ",
-                "/inspect <player> [-p] ", "/punish <player> [type] [reason] ", "/unmute <player> ", "/replay <",
-                "/voiceclip status <player> ", "/watchplayer <player> ", "/modl reload ", "/modl status ")) {
+        for (String usage : Arrays.asList("/inspect <player> [-p] ", "/punish <player> [type] [reason] ",
+                "/unban <player|id> [reason] ", "/unmute <player|id> [reason] ", "/pardon <player|id> [reason] ",
+                "/warn <player> <reason> [-s] ", "/freeze <player> ", "/replay <", "/voiceclip status <player> ",
+                "/watchplayer <player> ", "/modl reload ", "/modl import ", "/modl status ")) {
             assertTrue(help.contains(usage), usage + " is missing in " + help);
         }
+        for (String usage : Arrays.asList("/iammuted ", "/tclaim ", "/modl link ", "/staffmenu ", "/staffmode ",
+                "/localchat ", "/hackreport ")) {
+            assertFalse(help.contains(usage), usage + " is shown in " + help);
+        }
         assertFalse(help.contains("{command}"), help);
+    }
+
+    @Test
+    void everyRegisteredCommandHasAHelpEntryWithTextAndEveryEntryHasACommand() {
+        List<Class<?>> described = new ArrayList<>();
+        for (ModlHelpCommand.Entry entry : ModlHelpCommand.ENTRIES) {
+            described.add(entry.getCommand());
+            String key = "help." + entry.getLocaleKey();
+            assertTrue(loader.getLocaleManager().hasMessage(key + ".usage"), key + ".usage");
+            assertTrue(loader.getLocaleManager().hasMessage(key + ".description"), key + ".description");
+            assertTrue(isRegistered(entry), entry.getLocaleKey() + " describes no registered command");
+        }
+
+        for (ExecutableCommand<?> command : loader.getLamp().registry()) {
+            Class<?> declaring = command.function().method().getDeclaringClass();
+            if (declaring == PunishmentActionCommand.class || declaring == ModlHelpCommand.class) continue;
+            assertTrue(described.contains(declaring), command.path() + " has no help entry");
+        }
+    }
+
+    @Test
+    void staffSeeOnlyTheCommandsTheirPermissionsAllow() {
+        String helper = everyPage(staffMember(), "modl");
+        String moderator = everyPage(staffMember(MODERATOR_PERMISSION), "modl");
+
+        for (String usage : Arrays.asList("/replay ", "/freeze ", "/vanish ", "/modl reload ", "/modl status ")) {
+            assertFalse(helper.contains(usage), usage + " is shown in " + helper);
+        }
+        for (String usage : Arrays.asList("/replay ", "/freeze <player> ", "/vanish ")) {
+            assertTrue(moderator.contains(usage), usage + " is missing in " + moderator);
+        }
+    }
+
+    @Test
+    void punishIsShownOnlyToStaffWhoMayApplyOneOfTheConfiguredTypes() {
+        PluginServices.punishmentTypes().update(Collections.singletonList(new PunishmentTypesResponse.PunishmentTypeData(
+                "Cheating", "GAMEPLAY", "", "", null, null, null, null, null, null, null, null, 8, 8, true, null)));
+
+        String withTheType = everyPage(staffMember("punishment.apply.8"), "modl");
+        String withoutAType = everyPage(staffMember(MODERATOR_PERMISSION), "modl");
+
+        assertTrue(withTheType.contains("/punish "), withTheType);
+        assertFalse(withoutAType.contains("/punish "), withoutAType);
     }
 
     @Test
@@ -148,9 +194,30 @@ class ModlHelpCommandTest {
     }
 
     private String consoleHelp(String command) {
-        FakeCommandActor console = FakeCommandActor.console();
-        for (int page = 1; page <= 4; page++) platform.lamp().dispatch(console, command + " help " + page);
-        return repliesOf(console);
+        return everyPage(FakeCommandActor.console(), command);
+    }
+
+    private String everyPage(FakeCommandActor actor, String command) {
+        int page = 1;
+        platform.lamp().dispatch(actor, command + " help " + page);
+        while (repliesOf(actor).contains("/" + command + " help " + (page + 1))) {
+            page++;
+            platform.lamp().dispatch(actor, command + " help " + page);
+        }
+        return repliesOf(actor);
+    }
+
+    private boolean isRegistered(ModlHelpCommand.Entry entry) {
+        for (ExecutableCommand<?> command : loader.getLamp().registry()) {
+            if (entry.describes(command)) return true;
+        }
+        return false;
+    }
+
+    private FakeCommandActor staffMember(String... permissions) {
+        UUID uuid = UUID.randomUUID();
+        loader.getCache().cacheStaffPermissions(uuid, "Helper", "helper", "Helper", null, Arrays.asList(permissions));
+        return new FakeCommandActor(uuid, "Helper");
     }
 
     private String error(String key, Map<String, String> values) {

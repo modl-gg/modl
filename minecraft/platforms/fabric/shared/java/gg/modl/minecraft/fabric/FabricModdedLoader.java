@@ -9,17 +9,21 @@ import gg.modl.minecraft.fabric.compat.VerdictPayloads;
 import gg.modl.minecraft.fabric.features.FabricWorldGuards;
 import gg.modl.minecraft.modded.adapter.ModdedLoader;
 import gg.modl.minecraft.modded.adapter.ServerEvents;
+import gg.modl.minecraft.modded.adapter.compat.Ids;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.nio.file.Path;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 final class FabricModdedLoader implements ModdedLoader {
     private static final String DISPLAY_NAME = "Fabric";
+    private static final String LAST_COMMAND_PHASE = "modl:late";
 
     @Override
     public PlatformType platformType() {
@@ -89,8 +93,14 @@ final class FabricModdedLoader implements ModdedLoader {
         ServerLifecycleEvents.SERVER_STOPPING.register(stopping -> events.serverStopping());
         ServerTickEvents.END_SERVER_TICK.register(ticked -> events.serverTick());
         ServerPlayConnectionEvents.JOIN.register((handler, sender, joined) -> events.playerJoined(handler.player));
-        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> events.commandsRegistered(dispatcher));
+        registerCommandsLast((dispatcher, registries, environment) -> events.commandsRegistered(dispatcher));
         VerdictPayloads.listen();
         FabricWorldGuards.register();
+    }
+
+    static void registerCommandsLast(CommandRegistrationCallback commands) {
+        var last = Objects.requireNonNull(Ids.parse(LAST_COMMAND_PHASE));
+        CommandRegistrationCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, last);
+        CommandRegistrationCallback.EVENT.register(last, commands);
     }
 }

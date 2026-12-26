@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.impl.menus.inspect;
 
 import gg.modl.minecraft.api.PunishmentTypeClassifier;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse.PunishmentTypeData;
+import gg.modl.minecraft.core.config.GuiSlots;
 import gg.modl.minecraft.core.config.PunishGuiConfig;
 import gg.modl.minecraft.core.config.PunishGuiConfig.PunishSlotConfig;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -62,7 +63,7 @@ final class PunishMenuLayout {
                 .sorted(Comparator.comparingInt(PunishmentTypeData::getOrdinal))
                 .collect(Collectors.toList())
                 .iterator();
-        for (int slotNumber = 1; slotNumber <= PunishGuiConfig.MAX_PUNISHMENT_SLOTS && unplaced.hasNext(); slotNumber++) {
+        for (int slotNumber = 1; slotNumber <= GuiSlots.MAX && unplaced.hasNext(); slotNumber++) {
             if (placements.containsKey(slotNumber) || emptySlots.contains(slotNumber)) continue;
             PunishmentTypeData type = unplaced.next();
             placements.put(slotNumber, new Placement(slotNumber, type, defaultItem(type, typeItems),

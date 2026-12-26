@@ -13,14 +13,12 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 
-
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.RecentIds;
+import gg.modl.minecraft.core.util.Throwables;
 import gg.modl.minecraft.core.util.Uuids;
-import org.jspecify.annotations.Nullable;
 
 class PunishmentExecutor {
     private static final int EXECUTED_PUNISHMENT_CAPACITY = 1024;
@@ -54,15 +52,22 @@ class PunishmentExecutor {
                     punishment.isBan(), punishment.isMute(), punishment.isKick()));
         }
 
+        UUID uuid = Uuids.parse(playerUuid);
+        if (uuid == null) {
+            logger.warning("Ignored punishment " + punishment.getId() + " for the invalid player id " + playerUuid);
+            return;
+        }
         platform.runOnMainThread(() -> {
-            if (isAlreadyEnforced(playerUuid, punishment)) {
-                acknowledgePunishment(punishment.getId(), playerUuid, true);
-                return;
-            }
-            boolean success = executePunishment(playerUuid, username, punishment);
-            if (success) executed.markIfNew(punishment.getId());
-            acknowledgePunishment(punishment.getId(), playerUuid, success);
+            boolean reachesTarget = punishment.isKick() || isOnline(uuid);
+            boolean success = isAlreadyEnforced(uuid, punishment) || carryOut(uuid, username, punishment);
+            if (reachesTarget || !success) acknowledgePunishment(punishment.getId(), playerUuid, success);
         });
+    }
+
+    private boolean carryOut(UUID uuid, String username, SimplePunishment punishment) {
+        boolean success = executePunishment(uuid, username, punishment);
+        if (success) executed.markIfNew(punishment.getId());
+        return success;
     }
 
     void reconcileInForce(List<SyncResponse.InForce> snapshot, HeldMutes atRequest) {
@@ -85,15 +90,14 @@ class PunishmentExecutor {
         UUID uuid = Uuids.parse(inForce.getMinecraftUuid());
         if (uuid == null) return;
         SimplePunishment ban = inForce.getBan();
-        if (ban != null && !ban.isExpired() && isOnline(uuid) && !isAlreadyEnforced(uuid.toString(), ban)) {
+        if (ban != null && !ban.isExpired() && isOnline(uuid) && !isAlreadyEnforced(uuid, ban)) {
             if (executeBan(uuid, inForce.getUsername(), ban)) executed.markIfNew(ban.getId());
         }
         CachedProfile profile = cache.getPlayerProfile(uuid);
         if (profile == null) return;
-        for (SimplePunishment mute : profile.mutes().reconcile(atRequest.heldBy(uuid), inForce.heldMutes())) {
-            executed.markIfNew(mute.getId());
-            notifyMuted(uuid, inForce.getUsername(), mute);
-        }
+        List<SimplePunishment> arriving = profile.mutes().reconcile(atRequest.heldBy(uuid), inForce.getMutes());
+        for (SimplePunishment mute : inForce.getMutes()) executed.markIfNew(mute.getId());
+        for (SimplePunishment mute : arriving) notifyMuted(uuid, inForce.getUsername(), mute);
     }
 
     private boolean isOnline(UUID uuid) {
@@ -101,31 +105,40 @@ class PunishmentExecutor {
         return player != null && player.isOnline();
     }
 
-    private boolean isAlreadyEnforced(String playerUuid, SimplePunishment punishment) {
+    private boolean isAlreadyEnforced(UUID uuid, SimplePunishment punishment) {
         if (executed.contains(punishment.getId())) return true;
-        CachedProfile profile = cache.getPlayerProfile(UUID.fromString(playerUuid));
-        return profile != null && (profile.mutes().holds(punishment.getId()) || isCached(profile.getActiveBan(), punishment));
-    }
-
-    private static boolean isCached(@Nullable SimplePunishment cached, SimplePunishment delivered) {
-        return cached != null && delivered.getId().equals(cached.getId());
+        CachedProfile profile = cache.getPlayerProfile(uuid);
+        return profile != null && profile.mutes().holds(punishment.getId());
     }
 
     void processModifiedPunishment(SyncResponse.ModifiedPunishment modified) {
-        String playerUuid = modified.getMinecraftUuid();
-        String username = modified.getUsername();
+        UUID uuid = Uuids.parse(modified.getMinecraftUuid());
+        if (uuid == null) {
+            logger.warning("Ignored a punishment change for the invalid player id " + modified.getMinecraftUuid());
+            return;
+        }
         SyncResponse.PunishmentWithModifications punishment = modified.getPunishment();
-
+        SyncResponse.PunishmentOutcome outcome = punishment.getOutcome();
+        boolean ended = outcome != null ? outcome.isEnded() : endsEnforcement(punishment.getModifications());
         platform.runOnMainThread(() -> {
-            for (SyncResponse.PunishmentModification mod : punishment.getModifications()) {
-                applyModification(playerUuid, username, punishment.getId(), mod);
-            }
+            CachedProfile profile = cache.getPlayerProfile(uuid);
+            if (profile == null) return;
+            if (ended) profile.endPunishment(punishment.getId());
+            else if (outcome != null) profile.changePunishmentExpiry(punishment.getId(), outcome.getExpiration());
+            if (debugMode) logger.info("Applied a change of punishment " + punishment.getId() + " for " + modified.getUsername());
         });
     }
 
-    private boolean executePunishment(String playerUuid, String username, SimplePunishment punishment) {
+    private static boolean endsEnforcement(List<SyncResponse.PunishmentModification> modifications) {
+        for (SyncResponse.PunishmentModification modification : modifications) {
+            Modification.Type type = Modification.Type.fromName(modification.getType());
+            if (type != null && type.endsEnforcement()) return true;
+        }
+        return false;
+    }
+
+    private boolean executePunishment(UUID uuid, String username, SimplePunishment punishment) {
         try {
-            UUID uuid = UUID.fromString(playerUuid);
             if (punishment.isBan()) return executeBan(uuid, username, punishment);
             if (punishment.isMute()) return executeMute(uuid, username, punishment);
             if (punishment.isKick()) return executeKick(uuid, username, punishment);
@@ -196,59 +209,19 @@ class PunishmentExecutor {
         if (!punishment.isSilent()) platform.broadcast(punishmentMessages.formatPunishmentBroadcast(username, punishment));
     }
 
-    private void applyModification(String playerUuid, String username, String punishmentId,
-                                   SyncResponse.PunishmentModification modification) {
-        try {
-            UUID uuid = UUID.fromString(playerUuid);
-            Modification.Type modType = Modification.Type.fromName(modification.getType());
-            if (modType == null) {
-                logger.warning("Unknown modification type: " + modification.getType());
-                return;
-            }
-
-            if (modType.endsEnforcement()) {
-                handleEnforcementEnded(uuid, username, punishmentId, modType);
-            } else if (modType.isDurationChange()) {
-                handleDurationChange(uuid, username, punishmentId, modification.getEffectiveDuration(), modification.getTimestamp());
-            }
-        } catch (Exception e) {
-            logger.severe("Error handling punishment modification: " + e.getMessage());
-        }
-    }
-
-    private void handleEnforcementEnded(UUID uuid, String username, String punishmentId, Modification.Type cause) {
-        CachedProfile profile = cache.getPlayerProfile(uuid);
-        if (profile != null) profile.endPunishment(punishmentId);
-        if (debugMode) logger.info("Ended punishment " + punishmentId + " for " + username + " (" + cause + ")");
-    }
-
-    private void handleDurationChange(UUID uuid, String username, String punishmentId,
-                                       @Nullable Long newDuration, @Nullable Long modificationTimestamp) {
-        long changedAt = (modificationTimestamp != null) ? modificationTimestamp : System.currentTimeMillis();
-
-        CachedProfile profile = cache.getPlayerProfile(uuid);
-        if (profile != null) profile.changePunishmentDuration(punishmentId, newDuration, changedAt);
-
-        if (debugMode) {
-            String durationStr = newDuration != null ? newDuration + " ms" : "permanent";
-            logger.info("Updated punishment " + punishmentId + " duration for " + username + " to " + durationStr);
-        }
-    }
-
     private void acknowledgePunishment(String punishmentId, String playerUuid, boolean success) {
-        PunishmentAcknowledgeRequest request = new PunishmentAcknowledgeRequest(
-                punishmentId, playerUuid, Instant.now().toString(), null, success);
+        PunishmentAcknowledgeRequest request = new PunishmentAcknowledgeRequest(punishmentId, playerUuid, success);
 
         httpClientHolder.getClient().acknowledgePunishment(request)
                 .thenAccept(response -> {
                     if (debugMode) logger.info("Acknowledged punishment " + punishmentId + ": " + (success ? "SUCCESS" : "FAILED"));
                 })
                 .exceptionally(throwable -> {
-                    Throwable cause = throwable.getCause() != null ? throwable.getCause() : throwable;
+                    Throwable cause = Throwables.rootCause(throwable);
                     if (cause instanceof PanelUnavailableException) {
                         logger.warning("Failed to acknowledge punishment " + punishmentId + ": Panel temporarily unavailable");
                     } else {
-                        logger.warning("Failed to acknowledge punishment " + punishmentId + ": " + throwable.getMessage());
+                        logger.warning("Failed to acknowledge punishment " + punishmentId + ": " + cause.getMessage());
                     }
                     return null;
                 });

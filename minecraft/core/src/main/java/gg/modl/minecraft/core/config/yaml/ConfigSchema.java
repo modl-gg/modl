@@ -29,8 +29,4 @@ public final class ConfigSchema {
     public boolean isDynamic(String path) {
         return dynamicPaths.contains(path);
     }
-
-    public boolean isRootDynamic() {
-        return dynamicPaths.contains(ROOT);
-    }
 }

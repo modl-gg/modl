@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
+import gg.modl.minecraft.api.http.ReportApi;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.report.AnticheatReportLayout;
 import dev.simplix.cirrus.item.CirrusItem;
@@ -11,7 +12,6 @@ import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
-import gg.modl.minecraft.core.util.StringUtil;
 import gg.modl.minecraft.core.util.Uuids;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
@@ -31,12 +31,16 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 public final class ReportRenderUtil {
 
     public static final String ALL_REPORT_TYPES = "all";
+    public static final String OPEN_STATUS = "open";
     public static final String CONTENT = "content";
 
     public static final OptionCycle REPORT_TYPE_FILTERS = OptionCycle.of("menus.common.report_filters.",
             ALL_REPORT_TYPES, "gameplay", "chat");
 
-    private static final String GAMEPLAY_REPORT_TYPE = "gameplay";
+    public static final String GAMEPLAY_REPORT_TYPE = "gameplay";
+
+    private static final String CLOSED_STATUS = "closed";
+    private static final String DISMISS_HINT_KEY = "menus.report_actions.dismiss_hint";
     private static final String PLAYER_REPORT_TYPE = "player";
     private static final String CHAT_REPORT_TYPE = "chat";
 
@@ -72,28 +76,44 @@ public final class ReportRenderUtil {
         @Nullable Instant date;
     }
 
+    public static @Nullable String typeParameter(String typeFilter) {
+        return ALL_REPORT_TYPES.equals(typeFilter) ? null : typeFilter;
+    }
+
+    public static String oppositeStatus(String statusFilter) {
+        return OPEN_STATUS.equalsIgnoreCase(statusFilter) ? CLOSED_STATUS : OPEN_STATUS;
+    }
+
     public static boolean matchesStatusFilter(String statusFilter, String status) {
-        boolean wantOpen = "open".equalsIgnoreCase(statusFilter);
-        boolean isClosed = "closed".equalsIgnoreCase(status);
-        return wantOpen != isClosed;
+        boolean wantOpen = OPEN_STATUS.equalsIgnoreCase(statusFilter);
+        return wantOpen != isClosed(status);
+    }
+
+    public static boolean isClosed(@Nullable String status) {
+        return CLOSED_STATUS.equalsIgnoreCase(status);
     }
 
     public static CompletableFuture<List<LinkableReport>> loadLinkableReports(ModlHttpClient httpClient, UUID targetUuid) {
-        return httpClient.getPlayerReports(targetUuid, "Open").thenApply(response -> {
+        return httpClient.getPlayerReports(targetUuid, OPEN_STATUS, null, ReportApi.MAX_REPORTS).thenApply(response -> {
             List<LinkableReport> reports = new ArrayList<>();
-            if (response.isSuccess() && response.getReports() != null) {
-                for (ReportsResponse.Report report : response.getReports()) {
-                    reports.add(new LinkableReport(
-                            report.getId(),
-                            normalizeReportType(report),
-                            report.getReporterName(),
-                            getReportContent(report),
-                            report.getCreatedAt()
-                    ));
-                }
+            for (ReportsResponse.Report report : loadedReports(response)) {
+                reports.add(new LinkableReport(
+                        report.getId(),
+                        normalizeReportType(report),
+                        report.getReporterName(),
+                        getReportContent(report),
+                        report.getCreatedAt()
+                ));
             }
             return reports;
-        }).exceptionally(e -> new ArrayList<>());
+        });
+    }
+
+    public static List<ReportsResponse.Report> loadedReports(ReportsResponse response) {
+        if (!response.isSuccess() || response.getReports() == null) {
+            throw new IllegalStateException("The reports could not be loaded: status " + response.getStatus());
+        }
+        return response.getReports();
     }
 
     public static List<LinkableReport> filterLinkableReports(List<LinkableReport> reports, String currentFilter) {
@@ -117,7 +137,7 @@ public final class ReportRenderUtil {
         vars.put("date", report.getDate() != null ? MenuItems.formatDate(report.getDate()) : unknown);
         vars.put("reporter", report.getReporterName() != null ? report.getReporterName() : unknown);
         String localeKey = selected ? "menus.link_report_item_selected" : "menus.link_report_item_unselected";
-        List<ChatText> lore = buildLore(locale, localeKey + ".lore", vars, processContent(report.getContent()));
+        List<ChatText> lore = buildLore(locale, localeKey + ".lore", vars, ContentLore.of(report.getContent(), locale));
         ChatText title = locale.text(localeKey + ".title", vars);
         CirrusItemType itemType = selected ? CirrusItemType.LIME_DYE : getReportItemType(report.getType());
 
@@ -125,7 +145,7 @@ public final class ReportRenderUtil {
                 itemType,
                 CirrusText.element(title),
                 MenuItems.lore(lore)
-        ).actionHandler("toggleReport_" + report.getId());
+        );
     }
 
     public static void toggleReportSelection(Set<String> selectedReportIds, String reportId) {
@@ -177,30 +197,23 @@ public final class ReportRenderUtil {
         return Uuids.parse(report.getReportedPlayerUuid());
     }
 
-    public static List<String> processContent(String content) {
-        if (content == null || content.isEmpty()) return listOf();
-
-        content = StringUtil.unescapeNewlines(content);
-        content = content.replace("**", "").replace("```", "");
-
-        List<String> wrapped = new ArrayList<>();
-        for (String paragraph : content.split("\n"))
-            if (paragraph.trim().isEmpty())
-                wrapped.add("");
-            else
-                wrapped.addAll(MenuItems.wrapText(paragraph.trim(), 7));
-        return wrapped;
+    public static List<ChatText> reportLore(LocaleManager locale, String localeKey, Map<String, ?> vars, String content,
+                                            String status) {
+        List<ChatText> lore = buildLore(locale, localeKey, vars, ContentLore.of(content, locale));
+        if (!isClosed(status)) lore.add(locale.text(DISMISS_HINT_KEY));
+        else if (!lore.isEmpty() && MenuItems.isSpacer(lore.get(lore.size() - 1))) lore.remove(lore.size() - 1);
+        return lore;
     }
 
     public static List<ChatText> buildLore(LocaleManager locale, String localeKey, Map<String, ?> vars,
-                                         List<String> contentLines) {
+                                           List<ChatText> contentLines) {
         List<ChatText> templateLines = new ArrayList<>();
         for (ChatText line : locale.textLines(localeKey, vars))
             if (!line.isEmpty()) templateLines.add(line);
         return withLinePerValue(templateLines, CONTENT, contentLines);
     }
 
-    public static List<ChatText> withLinePerValue(List<ChatText> renderedLines, String name, List<String> textLines) {
+    public static List<ChatText> withLinePerValue(List<ChatText> renderedLines, String name, List<ChatText> valueLines) {
         String placeholder = "{" + name + "}";
         List<ChatText> lines = new ArrayList<>();
         for (ChatText line : renderedLines) {
@@ -208,7 +221,7 @@ public final class ReportRenderUtil {
                 lines.add(line);
                 continue;
             }
-            for (String textLine : textLines) lines.add(line.withValues(mapOf(name, textLine)));
+            for (ChatText valueLine : valueLines) lines.add(line.withValues(mapOf(name, valueLine)));
         }
         return lines;
     }

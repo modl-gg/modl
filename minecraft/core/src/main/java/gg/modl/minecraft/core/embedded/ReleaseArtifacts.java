@@ -10,6 +10,7 @@ import gg.modl.update.ReleaseVerificationException;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.SignedRelease;
 import gg.modl.update.UpdateFiles;
+import gg.modl.update.UpdateStateException;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -61,7 +62,7 @@ public final class ReleaseArtifacts {
         return trust;
     }
 
-    VerifiedArchive pinned(BooleanSupplier cancelled) {
+    VerifiedArchive pinned(BooleanSupplier cancelled) throws UpdateStateException {
         PayloadPin pinned = pin();
         ReleaseArtifact artifact = pinned.artifact();
         Path dropIn = dropInDirectory.resolve(artifact.file());
@@ -69,13 +70,13 @@ public final class ReleaseArtifacts {
         Path own = files.artifactPath(pinned.version(), artifact.kind());
         Optional<VerifiedArchive> kept = ownFile(own, artifact, pinned.version());
         if (kept.isPresent()) return kept.get();
-        if (offersUpdates()) requireListsPin(signedRelease(pinned.version(), Remedy.MANUAL, cancelled), pinned);
+        if (offersUpdates()) requireListsPin(signedRelease(pinned.version(), false, Remedy.MANUAL, cancelled), pinned);
         downloads.archive(pinned.version(), artifact, own, Remedy.MANUAL, cancelled);
         return downloaded(own, artifact, pinned.version(), Remedy.MANUAL);
     }
 
-    SignedRelease signedRelease(ReleaseVersion version, BooleanSupplier cancelled) {
-        return signedRelease(version, Remedy.NETWORK, cancelled);
+    SignedRelease signedRelease(ReleaseVersion version, boolean installed, BooleanSupplier cancelled) throws UpdateStateException {
+        return signedRelease(version, installed, Remedy.NETWORK, cancelled);
     }
 
     VerifiedArchive release(SignedRelease release, BooleanSupplier cancelled) {
@@ -107,7 +108,7 @@ public final class ReleaseArtifacts {
         } catch (ArtifactMismatchException mismatch) {
             throw EmbeddedServerException.integrity(dropIn + " does not match this modl plugin jar (" + mismatch.getMessage()
                     + "). Delete it so modl downloads it again, or replace it: "
-                    + downloads.manualRemedy(pinned.version(), pinned.artifact().file()), mismatch);
+                    + downloads.manualRemedy(pinned.version()), mismatch);
         } catch (IOException unreadable) {
             throw unreadableFile(dropIn, unreadable);
         }
@@ -132,15 +133,16 @@ public final class ReleaseArtifacts {
         } catch (ArtifactMismatchException mismatch) {
             delete(own);
             throw EmbeddedServerException.integrity("The downloaded " + artifact.file() + " is not a usable modl " + version
-                    + " archive (" + mismatch.getMessage() + "). " + remedy.text(downloads, version, artifact.file()), mismatch);
+                    + " archive (" + mismatch.getMessage() + "). " + remedy.text(downloads, version), mismatch);
         } catch (IOException unreadable) {
             throw unreadableFile(own, unreadable);
         }
     }
 
-    private SignedRelease signedRelease(ReleaseVersion version, Remedy remedy, BooleanSupplier cancelled) {
+    private SignedRelease signedRelease(ReleaseVersion version, boolean installed, Remedy remedy, BooleanSupplier cancelled)
+            throws UpdateStateException {
         Path envelope = files.envelope(version);
-        Optional<SignedRelease> kept = ownEnvelope(envelope, version);
+        Optional<SignedRelease> kept = ownEnvelope(envelope, version, installed);
         if (kept.isPresent()) return kept.get();
         byte[] downloaded;
         try {
@@ -151,10 +153,14 @@ public final class ReleaseArtifacts {
         }
         SignedRelease release;
         try {
-            release = verified(downloaded, version);
-        } catch (ReleaseVerificationException | IOException invalid) {
+            release = requireVersion(trust.verify(downloaded), version);
+        } catch (UpdateStateException damagedState) {
+            throw damagedState;
+        } catch (ReleaseVerificationException | ArtifactMismatchException invalid) {
             throw EmbeddedServerException.integrity("The modl release at " + downloads.envelopeUrl(version) + " does not verify ("
-                    + invalid.getMessage() + "). " + remedy.text(downloads, version, SignedRelease.ENVELOPE_FILE), invalid);
+                    + invalid.getMessage() + "). " + remedy.text(downloads, version), invalid);
+        } catch (IOException unwritable) {
+            throw unreadableFile(envelope, unwritable);
         }
         try {
             files.writeAtomically(envelope, downloaded);
@@ -164,10 +170,14 @@ public final class ReleaseArtifacts {
         return release;
     }
 
-    private Optional<SignedRelease> ownEnvelope(Path envelope, ReleaseVersion version) {
+    private Optional<SignedRelease> ownEnvelope(Path envelope, ReleaseVersion version, boolean installed)
+            throws UpdateStateException {
         try {
             if (!Files.isRegularFile(envelope) || Files.size(envelope) > SignedRelease.MAX_ENVELOPE_BYTES) return Optional.empty();
-            return Optional.of(verified(Files.readAllBytes(envelope), version));
+            byte[] kept = Files.readAllBytes(envelope);
+            return Optional.of(requireVersion(installed ? trust.verifyInstalled(kept) : trust.verify(kept), version));
+        } catch (UpdateStateException damagedState) {
+            throw damagedState;
         } catch (ReleaseVerificationException | ArtifactMismatchException damaged) {
             logger.warning(envelope + " does not verify (" + damaged.getMessage() + "). modl downloads it again.");
             delete(envelope);
@@ -177,8 +187,7 @@ public final class ReleaseArtifacts {
         }
     }
 
-    private SignedRelease verified(byte[] envelope, ReleaseVersion version) throws ReleaseVerificationException, IOException {
-        SignedRelease release = trust.verify(envelope);
+    private static SignedRelease requireVersion(SignedRelease release, ReleaseVersion version) throws ArtifactMismatchException {
         if (!release.version().equals(version)) {
             throw new ArtifactMismatchException("it is the release file of modl " + release.version() + ", not modl " + version);
         }
@@ -190,7 +199,7 @@ public final class ReleaseArtifacts {
         if (!listed.isPresent() || !listed.get().equals(pinned.artifact())) {
             throw EmbeddedServerException.integrity("The modl release at " + downloads.envelopeUrl(pinned.version())
                     + " does not list the " + pinned.artifact().file() + " this plugin jar pins. "
-                    + downloads.manualRemedy(pinned.version(), pinned.artifact().file()), null);
+                    + downloads.manualRemedy(pinned.version()), null);
         }
     }
 

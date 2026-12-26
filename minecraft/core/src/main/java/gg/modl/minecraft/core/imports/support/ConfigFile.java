@@ -1,11 +1,10 @@
 package gg.modl.minecraft.core.imports.support;
 
+import gg.modl.minecraft.core.config.YamlProblems;
 import gg.modl.minecraft.core.imports.source.SourceException;
 import org.jspecify.annotations.Nullable;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
-import org.yaml.snakeyaml.error.Mark;
-import org.yaml.snakeyaml.error.MarkedYAMLException;
 import org.yaml.snakeyaml.error.YAMLException;
 
 import java.io.IOException;
@@ -31,11 +30,10 @@ public final class ConfigFile {
         try (InputStream input = Files.newInputStream(file)) {
             Object loaded = safeYaml().load(input);
             return new ConfigFile(loaded instanceof Map ? (Map<?, ?>) loaded : Collections.emptyMap());
-        } catch (MarkedYAMLException unreadable) {
-            Mark mark = unreadable.getProblemMark();
-            String where = mark == null ? "" : " at line " + (mark.getLine() + 1) + ", column " + (mark.getColumn() + 1);
-            throw SourceException.failed("Could not read " + file + where);
-        } catch (IOException | YAMLException unreadable) {
+        } catch (YAMLException unreadable) {
+            if (unreadable.getCause() instanceof IOException) throw SourceException.failed("Could not read " + file);
+            throw SourceException.failed("Could not read " + file + ": " + YamlProblems.describePosition(unreadable));
+        } catch (IOException unreadable) {
             throw SourceException.failed("Could not read " + file);
         }
     }

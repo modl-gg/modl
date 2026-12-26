@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -87,10 +88,12 @@ final class ImportExportWriter implements AutoCloseable {
     private void writeUsernames(List<SourcePlayer.Username> usernames) throws IOException {
         json.name("usernames").beginArray();
         for (SourcePlayer.Username username : usernames) {
-            json.beginObject();
-            json.name("username").value(username.getName());
-            json.name("date").value(iso(username.getSeenAt()));
-            json.endObject();
+            for (String date : dates(username.getFirstSeenAt(), username.getLastSeenAt())) {
+                json.beginObject();
+                json.name("username").value(username.getName());
+                json.name("date").value(date);
+                json.endObject();
+            }
         }
         json.endArray();
     }
@@ -98,17 +101,21 @@ final class ImportExportWriter implements AutoCloseable {
     private void writeAddresses(List<SourcePlayer.Address> addresses) throws IOException {
         json.name("ipList").beginArray();
         for (SourcePlayer.Address address : addresses) {
-            List<Long> logins = new ArrayList<>(address.getLogins());
-            Collections.sort(logins);
             json.beginObject();
             json.name("ipAddress").value(address.getIp());
-            if (!logins.isEmpty()) json.name("firstLogin").value(iso(logins.get(0)));
+            json.name("firstLogin").value(iso(address.getFirstSeenAt()));
+            json.name("lastLogin").value(iso(address.getLastSeenAt()));
+            json.name("loginCount").value(address.getSightings());
             json.name("logins").beginArray();
-            for (long login : logins) json.value(iso(login));
+            for (String date : dates(address.getFirstSeenAt(), address.getLastSeenAt())) json.value(date);
             json.endArray();
             json.endObject();
         }
         json.endArray();
+    }
+
+    private static List<String> dates(long first, long last) {
+        return first == last ? Collections.singletonList(iso(first)) : Arrays.asList(iso(first), iso(last));
     }
 
     private void writeNote(SourcePunishment note) throws IOException {
@@ -143,15 +150,7 @@ final class ImportExportWriter implements AutoCloseable {
         String issuer = punishment.getIssuerName();
         if (issuer != null) json.name("issuerName").value(issuer);
         json.name("duration").value(punishment.getDuration());
-        json.name("notes").beginArray();
-        if (reason != null) {
-            json.beginObject();
-            json.name("text").value(reason);
-            if (issuer != null) json.name("issuerName").value(issuer);
-            json.name("date").value(issued);
-            json.endObject();
-        }
-        json.endArray();
+        json.name("notes").beginArray().endArray();
         writeRemoval(punishment.getRemoval(), punishment.getIssuedAt());
         writeData(punishment, widened);
         json.endObject();

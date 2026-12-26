@@ -27,8 +27,8 @@ public interface ReplayService {
         return getReplayStatus(playerUuid) != ReplayCaptureStatus.NO_SERVER_CONNECTED;
     }
 
-    default boolean offersCapture(UUID playerUuid) {
-        return getReplayStatus(playerUuid) == ReplayCaptureStatus.OK;
+    default CompletableFuture<Boolean> offersCapture(UUID playerUuid, String playerName) {
+        return CompletableFuture.completedFuture(getReplayStatus(playerUuid) == ReplayCaptureStatus.OK);
     }
 
     default void recordOnSuspicion(UUID playerUuid) {}

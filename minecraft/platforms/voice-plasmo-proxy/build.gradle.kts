@@ -32,10 +32,6 @@ dependencies {
     compileOnly(libs.plasmo.kotlin.stdlib) {
         isTransitive = false
     }
-
-    testImplementation(platform(libs.junit.bom))
-    testImplementation(libs.junit.jupiter)
-    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks.jar {

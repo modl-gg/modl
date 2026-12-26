@@ -18,7 +18,6 @@ public class TicketsResponse extends StatusResponse {
     public static class Ticket {
         private String id, type, category, subject, status, playerName, playerUuid, priority;
         private @Nullable String firstReplyContent;
-        private List<String> assignedTo;
         private @Nullable Instant createdAt, updatedAt;
         private boolean hasStaffResponse, locked;
         private int replyCount;

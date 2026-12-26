@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.support;
 
+import gg.modl.minecraft.api.MediaKind;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.VoiceExemptionStatus;
 import gg.modl.minecraft.api.http.request.DisruptiveMicrophone;
@@ -41,7 +42,6 @@ import gg.modl.minecraft.api.http.response.ChatLogsResponse;
 import gg.modl.minecraft.api.http.response.ClaimTicketResponse;
 import gg.modl.minecraft.api.http.response.CommandLogsResponse;
 import gg.modl.minecraft.api.http.response.CreateTicketResponse;
-import gg.modl.minecraft.api.http.response.DashboardStatsResponse;
 import gg.modl.minecraft.api.http.response.EvidenceUploadTokenResponse;
 import gg.modl.minecraft.api.http.response.LinkedAccountsResponse;
 import gg.modl.minecraft.api.http.response.OnlinePlayersResponse;
@@ -53,7 +53,6 @@ import gg.modl.minecraft.api.http.response.LoginCheckResponse;
 import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.PlayerLookupResponse;
 import gg.modl.minecraft.api.http.response.PlayerNameResponse;
-import gg.modl.minecraft.api.http.response.PlayerNoteCreateResponse;
 import gg.modl.minecraft.api.http.response.PlayerProfileResponse;
 import gg.modl.minecraft.api.http.response.PlayerStandingResponse;
 import gg.modl.minecraft.api.http.response.PunishmentCreateResponse;
@@ -75,8 +74,27 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class FakeModlHttpClient implements ModlHttpClient {
+    private final List<String> listRequests = new CopyOnWriteArrayList<>();
+
+    public final List<String> listRequests() {
+        return listRequests;
+    }
+
+    protected CompletableFuture<TicketsResponse> tickets() {
+        throw notStubbed("getTickets");
+    }
+
+    protected CompletableFuture<ReportsResponse> reports() {
+        throw notStubbed("getReports");
+    }
+
+    protected CompletableFuture<ReportsResponse> playerReports() {
+        throw notStubbed("getPlayerReports");
+    }
+
     protected UnsupportedOperationException notStubbed(String method) {
         return new UnsupportedOperationException(method);
     }
@@ -93,11 +111,6 @@ public class FakeModlHttpClient implements ModlHttpClient {
     @Override
     public CompletableFuture<PlayerStandingResponse> getPlayerStanding(UUID uuid) {
         throw notStubbed("getPlayerStanding");
-    }
-
-    @Override
-    public CompletableFuture<LinkedAccountsResponse> getLinkedAccounts(UUID uuid) {
-        throw notStubbed("getLinkedAccounts");
     }
 
     @Override
@@ -143,11 +156,6 @@ public class FakeModlHttpClient implements ModlHttpClient {
     @Override
     public CompletableFuture<Void> createPlayerNote(CreatePlayerNoteRequest request) {
         throw notStubbed("createPlayerNote");
-    }
-
-    @Override
-    public CompletableFuture<PlayerNoteCreateResponse> createPlayerNoteWithResponse(CreatePlayerNoteRequest request) {
-        throw notStubbed("createPlayerNoteWithResponse");
     }
 
     @Override
@@ -262,8 +270,9 @@ public class FakeModlHttpClient implements ModlHttpClient {
     }
 
     @Override
-    public CompletableFuture<TicketsResponse> getTickets(String status, String type) {
-        throw notStubbed("getTickets");
+    public CompletableFuture<TicketsResponse> getTickets(@Nullable String status, @Nullable String type, int limit) {
+        listRequests.add("tickets status=" + status + " type=" + type + " limit=" + limit);
+        return tickets();
     }
 
     @Override
@@ -277,24 +286,21 @@ public class FakeModlHttpClient implements ModlHttpClient {
     }
 
     @Override
-    public CompletableFuture<ReportsResponse> getReports(String status) {
-        throw notStubbed("getReports");
+    public CompletableFuture<ReportsResponse> getReports(String status, @Nullable String type, int limit) {
+        listRequests.add("reports status=" + status + " type=" + type + " limit=" + limit);
+        return reports();
     }
 
     @Override
-    public CompletableFuture<ReportsResponse> getPlayerReports(UUID playerUuid, String status) {
-        throw notStubbed("getPlayerReports");
+    public CompletableFuture<ReportsResponse> getPlayerReports(UUID playerUuid, String status, @Nullable String type,
+                                                               int limit) {
+        listRequests.add("player reports status=" + status + " type=" + type + " limit=" + limit);
+        return playerReports();
     }
 
     @Override
     public CompletableFuture<Void> dismissReport(String reportId, String dismissedBy, String reason, ActionIssuer issuer) {
         throw notStubbed("dismissReport");
-    }
-
-    @Override
-    public CompletableFuture<Void> resolveReport(String reportId, String resolvedBy, String resolution, String punishmentId,
-                                                 ActionIssuer issuer) {
-        throw notStubbed("resolveReport");
     }
 
     @Override
@@ -338,8 +344,8 @@ public class FakeModlHttpClient implements ModlHttpClient {
     }
 
     @Override
-    public CompletableFuture<Void> attachVoiceClips(String ticketId, List<String> clipIds) {
-        throw notStubbed("attachVoiceClips");
+    public CompletableFuture<Void> attachEvidence(String ticketId, MediaKind kind, List<String> mediaIds) {
+        throw notStubbed("attachEvidence");
     }
 
     @Override
@@ -399,11 +405,6 @@ public class FakeModlHttpClient implements ModlHttpClient {
     }
 
     @Override
-    public CompletableFuture<DashboardStatsResponse> getDashboardStats() {
-        throw notStubbed("getDashboardStats");
-    }
-
-    @Override
     public CompletableFuture<ImportJobResponse> startImport(StartImportJobRequest request) {
         throw notStubbed("startImport");
     }
@@ -432,5 +433,4 @@ public class FakeModlHttpClient implements ModlHttpClient {
     public CompletableFuture<ImportJobResponse> endImport(String jobId, EndImportJobRequest request) {
         throw notStubbed("endImport");
     }
-
 }

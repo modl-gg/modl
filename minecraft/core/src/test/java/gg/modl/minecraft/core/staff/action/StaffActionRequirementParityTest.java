@@ -21,20 +21,24 @@ import org.junit.jupiter.api.io.TempDir;
 import revxrsal.commands.command.CommandActor;
 import revxrsal.commands.command.ExecutableCommand;
 
+import java.lang.reflect.Method;
 import java.nio.file.Path;
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StaffActionRequirementParityTest {
     @TempDir
     Path dataDirectory;
 
     @Test
-    void everyAdaptedCommandIsGuardedExactlyLikeItsTypedService() {
+    void everyMethodOfAnAdaptedCommandIsGuardedExactlyLikeItsTypedService() {
         Map<Class<?>, StaffRequirement> expected = new LinkedHashMap<>();
         expected.put(FreezeCommand.class, FreezeActions.REQUIREMENT);
         expected.put(VanishCommand.class, VanishActions.REQUIREMENT);
@@ -51,21 +55,25 @@ class StaffActionRequirementParityTest {
         FakePlatform platform = new FakePlatform();
         PluginLoader loader = PluginLoader.create(platform, dataDirectory, new ChatMessageCache(),
                 () -> CoreState.RUNNING, new LoadedDriverLibraries(), false, false);
-        Map<Class<?>, StaffRequirement> actual = new HashMap<>();
+        List<String> mismatches = new ArrayList<>();
+        Set<Class<?>> guarded = new HashSet<>();
         try {
             for (ExecutableCommand<CommandActor> command : platform.lamp().registry()) {
-                Class<?> owner = command.function().method().getDeclaringClass();
-                if (expected.containsKey(owner)) {
-                    actual.put(owner, StaffRequirement.fromAnnotations(command.annotations()));
+                Method method = command.function().method();
+                StaffRequirement required = expected.get(method.getDeclaringClass());
+                if (required == null) continue;
+                guarded.add(method.getDeclaringClass());
+                StaffRequirement actual = StaffRequirement.fromAnnotations(command.annotations());
+                if (!required.equals(actual)) {
+                    mismatches.add(method.getDeclaringClass().getSimpleName() + "." + method.getName()
+                            + " needs " + actual + " instead of " + required);
                 }
             }
         } finally {
             loader.shutdown();
         }
 
-        for (Map.Entry<Class<?>, StaffRequirement> entry : expected.entrySet()) {
-            assertTrue(actual.containsKey(entry.getKey()), entry.getKey().getSimpleName() + " is not registered");
-            assertEquals(entry.getValue(), actual.get(entry.getKey()), entry.getKey().getSimpleName());
-        }
+        assertEquals(Collections.emptyList(), mismatches);
+        assertEquals(expected.keySet(), guarded);
     }
 }

@@ -1,7 +1,9 @@
 package gg.modl.minecraft.velocity;
 
+import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
+import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.PluginLogger;
@@ -13,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 
 import java.io.File;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -23,11 +27,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class VelocityMessagingTest {
     private final ProxyServer server = mock(ProxyServer.class);
     private final Player player = mock(Player.class);
+    private final ConsoleCommandSource console = mock(ConsoleCommandSource.class);
     private final UUID playerId = UUID.randomUUID();
     private final VelocityPlatform platform = new VelocityPlatform(new Object(), server, mock(Logger.class), new File("build"),
             "proxy", mock(PluginLogger.class), false, new VelocityConsoleInput(() -> false, () -> new StackTraceElement[0], () -> new StackTraceElement[0]));
@@ -36,6 +42,7 @@ class VelocityMessagingTest {
         when(player.getUniqueId()).thenReturn(playerId);
         when(server.getPlayer(playerId)).thenReturn(Optional.of(player));
         when(server.getAllPlayers()).thenReturn(List.of(player));
+        when(server.getConsoleCommandSource()).thenReturn(console);
     }
 
     @Test
@@ -67,6 +74,31 @@ class VelocityMessagingTest {
         platform.runForPlayer(gone, () -> ran.add("gone"));
 
         assertEquals(List.of(Thread.currentThread().getName()), ran);
+    }
+
+    @Test
+    void aBroadcastReachesThePlayersAndTheConsole() {
+        platform.broadcast(ChatText.literal("Chat was cleared"));
+
+        verify(player).sendMessage(Component.text("Chat was cleared"));
+        verify(console).sendMessage(Component.text("Chat was cleared"));
+    }
+
+    @Test
+    void clearingTheChatLeavesTheConsoleAlone() {
+        platform.clearChat(3);
+
+        verify(player).sendMessage(any(Component.class));
+        verifyNoInteractions(console);
+    }
+
+    @Test
+    void theOnlinePlayersCarryTheirAddresses() {
+        when(player.getUsername()).thenReturn("Steve");
+        when(player.getRemoteAddress()).thenReturn(new InetSocketAddress(InetAddress.getLoopbackAddress(), 25565));
+
+        assertEquals(List.of(new AbstractPlayer(playerId, "Steve", "127.0.0.1", true)),
+                List.copyOf(platform.getOnlinePlayers()));
     }
 
     @Test

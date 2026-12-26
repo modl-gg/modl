@@ -2,6 +2,8 @@ package gg.modl.minecraft.core.connection;
 
 import gg.modl.minecraft.core.boot.PlatformType;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -73,8 +75,30 @@ class ConnectionConfigValidatorTest {
                 () -> ConnectionConfigValidator.validate(behindProxy("ftp://modl.example.com", "server_key"),
                         PlatformType.SPIGOT));
 
-        assertTrue(refused.getMessage().startsWith("connection.yml: remote.url 'ftp://modl.example.com' must start with"),
+        assertTrue(refused.getMessage().startsWith("connection.yml: remote.url must start with"),
                 refused.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https://owner:hunter2@modl.example.com", "https://owner:hunter2/x@modl.example.com",
+            "https://hunter2 owner@modl.example.com", "ftp://owner:hunter2@modl.example.com"})
+    void aRefusedAddressIsNeverPrinted(String url) {
+        assertAddressRefused("remote.url", ConnectionConfig.builder().mode(ConnectionMode.REMOTE)
+                .remote(RemoteSettings.builder().url(url).apiKey("modl_key").build()).build());
+        assertAddressRefused("embedded.public-url", embedded(EmbeddedSettings.builder().publicUrl(url).build()));
+        assertAddressRefused("embedded.download-url", embedded(EmbeddedSettings.builder().downloadUrl(url).build()));
+    }
+
+    private static void assertAddressRefused(String key, ConnectionConfig config) {
+        ConnectionConfigException refused = assertThrows(ConnectionConfigException.class,
+                () -> ConnectionConfigValidator.validate(config, PlatformType.SPIGOT));
+
+        assertTrue(refused.getMessage().startsWith("connection.yml: " + key + " "), refused.getMessage());
+        assertFalse(refused.getMessage().contains("hunter2"), refused.getMessage());
+    }
+
+    private static ConnectionConfig embedded(EmbeddedSettings settings) {
+        return ConnectionConfig.builder().mode(ConnectionMode.EMBEDDED).embedded(settings).build();
     }
 
     @Test

@@ -73,7 +73,6 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     private final Object switching = new Object();
     private volatile CaptureState state = CaptureState.OFF;
     private volatile Set<UUID> watched = Collections.emptySet();
-    private volatile boolean everyoneWatched;
     private boolean closed;
 
     @Builder
@@ -127,6 +126,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     public void listenLive(boolean live) {
         synchronized (switching) {
             switchTo(state.withLive(live));
+            if (!live) recorder.forgetOwedSpeech();
         }
     }
 
@@ -139,8 +139,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     public void watch(Set<UUID> players, boolean everyone) {
         Set<UUID> previous = watched;
         watched = Collections.unmodifiableSet(new HashSet<>(players));
-        everyoneWatched = everyone;
-        shareWatched();
+        recorder.watched(players, everyone);
         Set<UUID> changed = new HashSet<>(previous);
         changed.addAll(players);
         for (UUID player : changed) {
@@ -148,14 +147,9 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         }
     }
 
-    private void shareWatched() {
-        recorder.watched(everyoneWatched ? admittedSpeakers() : watched);
-    }
-
     @Override
     public List<VoiceSegment> segments() {
         if (!liveActive()) return Collections.emptyList();
-        if (everyoneWatched) shareWatched();
         return recorder.segmenter().poll(clock.getAsLong());
     }
 
@@ -174,6 +168,10 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         if (closed) return;
         CaptureState next = changed.withPlugin(voicePlugin.get());
         VoiceEvidenceSettings effective = next.effective();
+        if (next.isListening() && !state.isListening()) {
+            next = next.withPeriod(state.getPeriod() + 1);
+            present.replaceAll((player, presence) -> presence.withExemptionKnown(false));
+        }
         state = next;
         share.request(effective.getMemoryShareBytes());
         recorder.policy(effective.policy());
@@ -181,6 +179,11 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
 
     public boolean active() {
         return state.isCapturing();
+    }
+
+    public long listeningPeriod() {
+        CaptureState current = state;
+        return current.isListening() ? current.getPeriod() : VoiceExemptions.NOT_LISTENING;
     }
 
     public int memoryShareMb() {
@@ -405,9 +408,9 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     private boolean admit(UUID speaker) {
         Presence presence = present.get(speaker);
         if (presence == null) return false;
-        if (presence.isAdmitted()) return true;
+        if (presence.isBufferable()) return true;
         Presence decided = present.computeIfPresent(speaker, this::decideAdmission);
-        return decided != null && decided.isAdmitted();
+        return decided != null && decided.isBufferable();
     }
 
     private Presence decideAdmission(UUID speaker, Presence presence) {
@@ -416,7 +419,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         }
         String name = names.apply(speaker);
         if (name == null) return presence;
-        recorder.noticed(speaker, name);
+        recorder.noticed(speaker, name, clock.getAsLong());
         recorder.rank(speaker, rankOf(speaker, presence));
         return presence.withAdmitted(true);
     }
@@ -452,12 +455,14 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     @Value
     @With
     private static class CaptureState {
-        static final CaptureState OFF = new CaptureState(VoiceEvidenceSettings.OFF, VoiceEvidenceSettings.OFF, false, null);
+        static final CaptureState OFF = new CaptureState(VoiceEvidenceSettings.OFF, VoiceEvidenceSettings.OFF, false, null,
+                VoiceExemptions.NOT_LISTENING);
 
         VoiceEvidenceSettings configured;
         VoiceEvidenceSettings liveOnly;
         boolean live;
         @Nullable VoicePlugin plugin;
+        long period;
 
         boolean isCapturing() {
             return plugin != null && configured.isEvidenceEnabled();
@@ -485,5 +490,9 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         boolean exemptionKnown;
         boolean reported;
         boolean admitted;
+
+        boolean isBufferable() {
+            return admitted && exemptionKnown;
+        }
     }
 }

@@ -23,8 +23,8 @@ class FailedResponseLoggingTest {
     private static final byte[] INVALID_CODE = "{\"message\":\"invalid_code\",\"code\":\"INVALID_ARGUMENT\"}"
             .getBytes(StandardCharsets.UTF_8);
 
-    private final LegacyJsonRoutes client = new LegacyJsonRoutes(TestConnections.to("http://localhost", "api-key"), false);
-    private final Logger logger = Logger.getLogger(LegacyJsonRoutes.class.getName());
+    private final JsonRoutes client = new JsonRoutes(TestConnections.to("http://localhost", "api-key"), false);
+    private final Logger logger = Logger.getLogger(JsonRoutes.class.getName());
     private final Recorder recorder = new Recorder();
 
     FailedResponseLoggingTest() {
@@ -82,7 +82,7 @@ class FailedResponseLoggingTest {
 
     @Test
     void debugModeShowsEveryRefusal() {
-        LegacyJsonRoutes debugClient = new LegacyJsonRoutes(TestConnections.to("http://localhost", "api-key"), true);
+        JsonRoutes debugClient = new JsonRoutes(TestConnections.to("http://localhost", "api-key"), true);
         try {
             debugClient.toError("V1-5", request(), 400, INVALID_CODE);
         } finally {

@@ -8,6 +8,7 @@ import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.http.ModlHttpClient;
+import gg.modl.minecraft.api.http.response.LinkedAccountsResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.impl.menus.base.PaginatedInspectListMenu;
@@ -65,28 +66,22 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
     @Override
     protected CompletableFuture<FetchResult<Account>> fetchPage(int page, int limit) {
         return httpClient.getLinkedAccounts(targetUuid, page, limit).thenApply(response -> {
-            if (response.getStatus() != 200) {
-                throw new IllegalStateException("The linked accounts page answered " + response.getStatus());
-            }
-            cacheSkinTextures(response.getLinkedAccounts());
-            return new FetchResult<>(response.getLinkedAccounts(), response.getTotalCount());
+            List<Account> accounts = loadedAccounts(response);
+            return new FetchResult<>(accounts, response.getTotalCount());
         });
     }
 
     private CompletableFuture<Void> loadLinkedAccounts() {
-        return httpClient.getLinkedAccounts(targetUuid, 1, PAGE_SIZE * INITIAL_LOAD_PAGES).thenAccept(response -> {
-            if (response.getStatus() == 200) {
-                List<Account> initialAccounts = new ArrayList<>(response.getLinkedAccounts());
-                cacheSkinTextures(initialAccounts);
-                dataSource.initialize(initialAccounts, response.getTotalCount());
-            }
-        });
+        return httpClient.getLinkedAccounts(targetUuid, 1, PAGE_SIZE * INITIAL_LOAD_PAGES).thenAccept(response ->
+                dataSource.initialize(loadedAccounts(response), response.getTotalCount()));
     }
 
-    private void cacheSkinTextures(List<Account> accounts) {
-        for (Account alt : accounts) {
-            SkinTextureCache.ensureCached(alt.getMinecraftUuid());
+    private static List<Account> loadedAccounts(LinkedAccountsResponse response) {
+        if (response.getStatus() != 200) {
+            throw new IllegalStateException("The linked accounts page answered " + response.getStatus());
         }
+        for (Account alt : response.getLinkedAccounts()) SkinTextureCache.ensureCached(alt.getMinecraftUuid());
+        return response.getLinkedAccounts();
     }
 
     @Override

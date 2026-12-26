@@ -1,6 +1,7 @@
 package gg.modl.minecraft.modded.adapter.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
 import gg.modl.minecraft.core.util.PluginLogger;
@@ -16,13 +17,17 @@ import revxrsal.commands.annotation.Command;
 import revxrsal.commands.command.CommandActor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 class RegisteredCommandRequirementsTest {
     private static final String ROOT = "modltest";
+    private static final String ANOTHER_MODS_CHILD = "toggle";
 
     private static CommandDispatcher<CommandSourceStack> dispatcher;
+    private static CommandNode<CommandSourceStack> anotherMod;
 
     @BeforeAll
     static void registerTheCommands() {
@@ -34,7 +39,20 @@ class RegisteredCommandRequirementsTest {
         lamp.register(new SampleCommands());
         commands.register(lamp);
         dispatcher = new CommandDispatcher<>();
+        anotherMod = dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal(ROOT)
+                .requires(source -> false)
+                .executes(context -> 1)
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal(ANOTHER_MODS_CHILD).executes(context -> 1)));
         commands.dispatcherBuilt(dispatcher);
+    }
+
+    @Test
+    void anotherModsCommandOfTheSameNameIsReplacedAsAWhole() {
+        CommandNode<CommandSourceStack> installed = dispatcher.getRoot().getChild(ROOT);
+
+        assertNotSame(anotherMod, installed);
+        assertNotSame(anotherMod.getCommand(), installed.getCommand());
+        assertNull(installed.getChild(ANOTHER_MODS_CHILD));
     }
 
     @Test

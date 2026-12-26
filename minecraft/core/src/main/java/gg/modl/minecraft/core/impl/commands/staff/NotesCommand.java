@@ -12,6 +12,7 @@ import gg.modl.minecraft.core.impl.menus.inspect.NotesMenu;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.CommandUtil;
+import gg.modl.minecraft.core.util.NewestFirst;
 import gg.modl.minecraft.core.util.NoteDisplay;
 import gg.modl.minecraft.core.util.Pagination;
 import lombok.RequiredArgsConstructor;
@@ -70,7 +71,7 @@ public class NotesCommand {
     private static final int ENTRIES_PER_PAGE = 8;
 
     private void displayNotes(CommandActor actor, String playerName, Account profile, int page) {
-        List<Note> notes = profile.getNotes();
+        List<Note> notes = NewestFirst.of(profile.getNotes(), Note::getDate);
         ChatTextActor.reply(actor, localeManager.text("print.notes.header", mapOf("player", playerName)));
 
         if (notes.isEmpty()) ChatTextActor.reply(actor, localeManager.text("print.notes.empty"));

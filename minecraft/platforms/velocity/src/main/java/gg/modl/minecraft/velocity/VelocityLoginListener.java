@@ -31,7 +31,7 @@ final class VelocityLoginListener {
         CompletableFuture<LoginVerdict> verdict;
         try {
             verdict = entrance.admit(new LoginAttempt(player.getUniqueId(), player.getUsername(),
-                    player.getRemoteAddress().getAddress().getHostAddress(), VelocityTextures.of(player)));
+                    VelocityAddresses.of(player), VelocityTextures.of(player)));
         } catch (RuntimeException failure) {
             apply(event, null, failure);
             return null;

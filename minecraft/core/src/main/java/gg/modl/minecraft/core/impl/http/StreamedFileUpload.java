@@ -31,7 +31,7 @@ public final class StreamedFileUpload implements ImportFileUpload {
     @Override
     public int send(String jobId, Path file) throws IOException {
         long length = Files.size(file);
-        HttpURLConnection request = connections.open(LegacyJsonRoutes.importJobFilePath(jobId));
+        HttpURLConnection request = connections.open(JsonRoutes.importJobFilePath(jobId));
         connection = request;
         try {
             request.setRequestMethod("PUT");

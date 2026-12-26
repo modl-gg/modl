@@ -1,12 +1,10 @@
 package gg.modl.minecraft.core.impl.http.proto;
 
 import gg.modl.minecraft.api.http.request.RolePermissionChange;
-import gg.modl.minecraft.api.http.response.DashboardStatsResponse;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.api.http.response.RolesListResponse;
 import gg.modl.minecraft.api.http.response.StaffListResponse;
 import gg.modl.minecraft.api.http.response.StaffPermissionsResponse;
-import gg.modl.proto.modl.v1.MinecraftDashboardStatsResponse;
 import gg.modl.proto.modl.v1.MinecraftPermission;
 import gg.modl.proto.modl.v1.MinecraftRole;
 import gg.modl.proto.modl.v1.MinecraftStaffPermissionsResponse;
@@ -111,21 +109,6 @@ public final class StaffRoleProtoMapper {
             proto.getIsDefault(),
             proto.getOrder(),
             proto.hasSuperAdmin() ? proto.getSuperAdmin() : null);
-    }
-
-    public static DashboardStatsResponse toDashboardStatsResponse(gg.modl.proto.modl.v1.MinecraftDashboardResponse proto) {
-        MinecraftDashboardStatsResponse stats = proto.getStats();
-        return new DashboardStatsResponse(
-            new DashboardStatsResponse.Stats(
-                stats.getUnresolvedReports(),
-                stats.getUnresolvedTickets(),
-                stats.getOnlineStaff(),
-                stats.getOnlinePlayers(),
-                stats.getActiveBans(),
-                stats.getActiveMutes(),
-                stats.getTotalActivePunishments(),
-                stats.getTotalPlayers()),
-            proto.getStatus());
     }
 
     public static PunishmentTypesResponse toPunishmentTypesResponse(gg.modl.proto.modl.v1.PunishmentTypesResponse proto) {

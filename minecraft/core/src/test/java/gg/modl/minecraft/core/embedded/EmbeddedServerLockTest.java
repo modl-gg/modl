@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -126,6 +127,20 @@ class EmbeddedServerLockTest {
         olderPlugin.close();
 
         next.get(WAIT_SECONDS, TimeUnit.SECONDS).close();
+    }
+
+    @Test
+    void aLockFileThatCannotBeCreatedNamesTheFileAndItsFolder() throws Exception {
+        Path parent = Files.createFile(folder.resolve("server"));
+        Path file = parent.resolve("server.lock");
+
+        EmbeddedServerException failure = assertThrows(EmbeddedServerException.class,
+                () -> EmbeddedServerLock.acquire(file, () -> false));
+
+        assertTrue(failure.getMessage().startsWith("Could not create " + file + " ("), failure.getMessage());
+        assertTrue(failure.getMessage().endsWith("Free disk space or fix the permissions of " + parent
+                + "; modl tries again on the next start."), failure.getMessage());
+        assertEquals(FailureClass.ACQUISITION, failure.failureClass());
     }
 
     private static Set<String> modlThreads() {

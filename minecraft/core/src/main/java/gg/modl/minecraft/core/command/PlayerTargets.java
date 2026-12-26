@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.network.ModerationSessionService;
 import gg.modl.minecraft.core.player.PlayerLookupService;
 import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.util.ApiFailures;
@@ -16,17 +17,21 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 @RequiredArgsConstructor
 public final class PlayerTargets {
     private final PlayerLookupService lookup;
     private final Platform platform;
     private final LocaleManager localeManager;
+    private final ModerationSessionService moderation;
 
     public void withOnlinePlayer(CommandActor actor, PlayerName name, Consumer<AbstractPlayer> action) {
-        AbstractPlayer player = platform.getAbstractPlayer(name.value());
-        if (player != null && player.isOnline()) action.accept(player);
-        else ChatTextActor.reply(actor, localeManager.text(ApiFailures.PLAYER_NOT_ONLINE_KEY));
+        withOnlinePlayer(actor, name, player -> true, action);
+    }
+
+    public void withVisibleOnlinePlayer(CommandActor actor, PlayerName name, Consumer<AbstractPlayer> action) {
+        withOnlinePlayer(actor, name, player -> !moderation.hiddenFrom(actor.uniqueId(), player.getUuid()), action);
     }
 
     public void withPlayer(CommandActor actor, PlayerName name, Consumer<AbstractPlayer> action) {
@@ -35,6 +40,13 @@ public final class PlayerTargets {
 
     public void withAccount(CommandActor actor, PlayerName name, Consumer<Account> action) {
         settleOnMainThread(actor, lookup.lookupAccount(name.value()), action);
+    }
+
+    private void withOnlinePlayer(CommandActor actor, PlayerName name, Predicate<AbstractPlayer> visible,
+                                  Consumer<AbstractPlayer> action) {
+        AbstractPlayer player = platform.getAbstractPlayer(name.value());
+        if (player != null && player.isOnline() && visible.test(player)) action.accept(player);
+        else ChatTextActor.reply(actor, localeManager.text(ApiFailures.PLAYER_NOT_ONLINE_KEY));
     }
 
     private <T> void settleOnMainThread(CommandActor actor, CompletableFuture<Optional<T>> found, Consumer<T> action) {

@@ -61,6 +61,10 @@ final class PayloadPlan {
         return start.target() == StartPlan.Target.COMMITTED;
     }
 
+    boolean runsInstalledVersion() {
+        return start.runsInstalledVersion();
+    }
+
     String transactionId() {
         UpdateTransaction attempt = start.pendingToWrite();
         if (attempt == null) throw new IllegalStateException("only an update attempt has a transaction");

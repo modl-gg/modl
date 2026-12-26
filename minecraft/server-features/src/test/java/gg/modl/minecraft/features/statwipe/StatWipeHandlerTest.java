@@ -65,6 +65,16 @@ class StatWipeHandlerTest {
     }
 
     @Test
+    void aServerWithoutCommandsHasNothingToWipe() {
+        StatWipeHandler handler = handler();
+
+        assertTrue(handler.execute("Steve", PLAYER, "punish01"));
+
+        assertTrue(dispatched.isEmpty());
+        assertTrue(warnings.isEmpty());
+    }
+
+    @Test
     void eachPunishmentRunsItsOwnWipe() {
         StatWipeHandler handler = handler("clearstats {player}");
 
@@ -111,16 +121,16 @@ class StatWipeHandlerTest {
 
     @Test
     void theCommandsAWipeDependsOnChangeOnlyWhenTheConfiguredListChanges() {
-        ServerFeaturesConfig config = ServerFeaturesConfig.builder()
+        ServerFeaturesConfig config = ServerFeaturesConfig.packaged().toBuilder()
                 .statWipeCommands(Collections.singletonList("clearstats {player}")).build();
         StatWipeHandler handler = new StatWipeHandler(logger(), config, players());
         List<String> before = handler.commands();
 
-        config.applyReloadableSettings(ServerFeaturesConfig.builder()
+        config.applyReloadableSettings(ServerFeaturesConfig.packaged().toBuilder()
                 .statWipeCommands(new ArrayList<>(Collections.singletonList("clearstats {player}"))).build());
         assertEquals(before, handler.commands());
 
-        config.applyReloadableSettings(ServerFeaturesConfig.builder()
+        config.applyReloadableSettings(ServerFeaturesConfig.packaged().toBuilder()
                 .statWipeCommands(Collections.singletonList("eco reset {player}")).build());
         assertEquals(Collections.singletonList("clearstats {player}"), before);
         assertEquals(Collections.singletonList("eco reset {player}"), handler.commands());
@@ -128,7 +138,7 @@ class StatWipeHandlerTest {
 
     private StatWipeHandler handler(String... commands) {
         return new StatWipeHandler(logger(),
-                ServerFeaturesConfig.builder().statWipeCommands(Arrays.asList(commands)).build(), players());
+                ServerFeaturesConfig.packaged().toBuilder().statWipeCommands(Arrays.asList(commands)).build(), players());
     }
 
     private FeaturePlayerProvider players() {

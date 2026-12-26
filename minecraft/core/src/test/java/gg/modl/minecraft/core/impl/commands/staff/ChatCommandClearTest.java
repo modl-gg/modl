@@ -23,9 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ChatCommandClearTest {
     private final FakePlatform platform = new FakePlatform();
     private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
-    private final ChatCommand command = new ChatCommand(platform, new Cache(registry), new LocaleManager(),
-            new StaffChatService(registry), new ChatManagementService(registry),
-            StaffChatConfig.packagedDefaults(), ChatManagementConfig.packagedDefaults());
+    private final Cache cache = new Cache(registry);
+    private final ChatCommand command = new ChatCommand(platform, cache, new LocaleManager(),
+            new StaffChatToggle(new StaffChatService(registry), StaffChatConfig.packagedDefaults(), new LocaleManager()),
+            new ChatManagementService(cache.getCooldowns()), ChatManagementConfig.packagedDefaults());
 
     @Test
     void theBlankLinesReachOnlyPlayersAndOnlyTheClearedLineIsBroadcast() {

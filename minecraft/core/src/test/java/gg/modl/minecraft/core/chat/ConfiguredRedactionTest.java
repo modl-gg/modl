@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.chat;
 
+import gg.modl.minecraft.core.command.ConfiguredCommandAliases;
 import gg.modl.redaction.CredentialCommandRedactor;
 import org.junit.jupiter.api.Test;
 
@@ -9,12 +10,14 @@ import java.util.Collections;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ConfiguredRedactionTest {
+    private static final ConfiguredCommandAliases NO_ALIASES = new ConfiguredCommandAliases(Collections.emptyMap());
+
     @Test
     void configuredAliasesOfModlSecretsAreRedacted() {
         CredentialCommandRedactor aliased = ConfiguredRedaction.redactor(
-                Collections.singletonMap("modl", "mod|panel"), Collections.emptyList(), Collections::singleton);
+                aliases("modl", "mod|panel"), Collections.emptyList(), Collections::singleton);
         CredentialCommandRedactor claimAliased = ConfiguredRedaction.redactor(
-                Collections.singletonMap("tclaim", "mine| "), Collections.emptyList(), Collections::singleton);
+                aliases("tclaim", "mine| "), Collections.emptyList(), Collections::singleton);
 
         assertEquals("/panel link [REDACTED]", aliased.redact("/panel link ABCD-1234"));
         assertEquals("/mod link [REDACTED]", aliased.redact("/mod link ABCD-1234"));
@@ -24,8 +27,19 @@ class ConfiguredRedactionTest {
     }
 
     @Test
+    void aNamespacedAliasIsRedactedUnderItsPlainNameAndABlankOneAddsNothing() {
+        CredentialCommandRedactor aliased = ConfiguredRedaction.redactor(
+                aliases("tclaim", "support:mine"), Collections.emptyList(), Collections::singleton);
+        CredentialCommandRedactor blank = ConfiguredRedaction.redactor(
+                aliases("tclaim", " | "), Collections.emptyList(), Collections::singleton);
+
+        assertEquals("/mine [REDACTED]", aliased.redact("/mine TICKET-1 access-key"));
+        assertEquals("/mine TICKET-1 access-key", blank.redact("/mine TICKET-1 access-key"));
+    }
+
+    @Test
     void configuredCommandsExtendTheBuiltInList() {
-        CredentialCommandRedactor configured = ConfiguredRedaction.redactor(Collections.emptyMap(),
+        CredentialCommandRedactor configured = ConfiguredRedaction.redactor(NO_ALIASES,
                 Arrays.asList("/MyAuth:Vault", "bank setpin", " ", ""), Collections::singleton);
 
         assertEquals("/vault [REDACTED]", configured.redact("/vault 9876"));
@@ -36,11 +50,15 @@ class ConfiguredRedactionTest {
 
     @Test
     void platformAliasesOfCredentialCommandsAreRedacted() {
-        CredentialCommandRedactor withAliases = ConfiguredRedaction.redactor(Collections.emptyMap(),
+        CredentialCommandRedactor withAliases = ConfiguredRedaction.redactor(NO_ALIASES,
                 Collections.emptyList(), label -> "lg".equals(label)
                         ? Arrays.asList("lg", "authme:login") : Collections.singleton(label));
 
         assertEquals("/lg [REDACTED]", withAliases.redact("/lg hunter2"));
         assertEquals("/tell Steve hello", withAliases.redact("/tell Steve hello"));
+    }
+
+    private static ConfiguredCommandAliases aliases(String command, String configured) {
+        return new ConfiguredCommandAliases(Collections.singletonMap(command, configured));
     }
 }

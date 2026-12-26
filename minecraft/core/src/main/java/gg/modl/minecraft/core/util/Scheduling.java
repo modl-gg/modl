@@ -27,7 +27,7 @@ public final class Scheduling {
         return () -> {
             try {
                 task.run();
-            } catch (RuntimeException failure) {
+            } catch (RuntimeException | Error failure) {
                 logger.warning("A scheduled modl task failed", failure);
             }
         };

@@ -6,6 +6,7 @@ import gg.modl.minecraft.core.connection.EmbeddedSettings;
 import gg.modl.minecraft.core.util.Hex;
 import gg.modl.minecraft.core.util.JavaRuntime;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.Throwables;
 import gg.modl.update.ArtifactMismatchException;
 import gg.modl.update.BuildContract;
 import gg.modl.update.EmbeddedHostContract.Inputs;
@@ -146,7 +147,7 @@ public final class EmbeddedServerHost {
                                                          EmbeddedServerLock lock, CompletableFuture<EmbeddedServerHandle> started)
             throws Exception {
         PayloadPlan current = PayloadPlan.deferringTheUpdate(artifacts.pin().version(), journal.read());
-        logger.warning("The update to " + update.describe() + " cannot be prepared (" + describe(unavailable) + "). Starting "
+        logger.warning("The update to " + update.describe() + " cannot be prepared (" + Throwables.describe(unavailable) + "). Starting "
                 + current.describe() + "; modl tries the update again on the next start.");
         return startPlanned(current, lock, started);
     }
@@ -154,12 +155,13 @@ public final class EmbeddedServerHost {
     private EmbeddedServerHandle startFallback(PayloadPlan failed, Throwable failure, EmbeddedServerLock lock,
                                                CompletableFuture<EmbeddedServerHandle> started) throws Exception {
         requireStillWanted(started);
-        String reason = describe(failure);
+        String reason = Throwables.describe(failure);
         Optional<String> refusal = journal.rollBackAfterStartFailure(failed.transactionId(), reason);
         if (refusal.isPresent()) {
             throw new EmbeddedServerException(failed.describe() + " did not start (" + reason + "). " + refusal.get()
                     + " Details are in " + paths.serverLog() + ".", failure);
         }
+        progress.beginStart();
         PayloadPlan fallback = plan();
         logger.warning(failed.describe() + " did not start (" + reason + "). Returning to " + fallback.describe() + ".");
         PortProbe.awaitAvailable(settings.bind(), configPath, portReleaseWaitMillis);
@@ -168,6 +170,9 @@ public final class EmbeddedServerHost {
 
     private InstalledPayload prepare(PayloadPlan plan, CompletableFuture<EmbeddedServerHandle> started) throws IOException {
         try (VerifiedArchive archive = acquire(plan, started)) {
+            if (plan.runsCommittedUpdate()) {
+                logger.info(journal.installedUpdateNotice(plan.version(), artifacts.pin().version()));
+            }
             InstalledPayload installed = install(archive, plan, started);
             directories.sweepForStart(artifacts.pin().version(), plan.versionsInUse());
             return installed;
@@ -176,14 +181,15 @@ public final class EmbeddedServerHost {
 
     private VerifiedArchive acquire(PayloadPlan plan, CompletableFuture<EmbeddedServerHandle> started) throws IOException {
         if (plan.source() == PayloadPlan.Source.PINNED) return artifacts.pinned(started::isCancelled);
-        SignedRelease release = artifacts.signedRelease(plan.version(), started::isCancelled);
+        SignedRelease release = artifacts.signedRelease(plan.version(), plan.runsInstalledVersion(), started::isCancelled);
         if (plan.runsCommittedUpdate()) requireEligible(release);
         return artifacts.release(release, started::isCancelled);
     }
 
-    private void requireEligible(SignedRelease release) throws IOException {
+    private void requireEligible(SignedRelease release) {
         ReleaseVersion host = artifacts.pin().version();
-        UpdateEligibility eligibility = EmbeddedEligibility.decide(release, host, release.version(), artifacts.trust());
+        UpdateEligibility eligibility = EmbeddedEligibility.decide(release, host, release.version(),
+                artifacts.trust().installedKeyIds());
         if (!eligibility.installable()) {
             throw new EmbeddedServerException("The installed update cannot run on this plugin: "
                     + EmbeddedEligibility.refusal(eligibility, release.version(), host));
@@ -268,11 +274,7 @@ public final class EmbeddedServerHost {
 
     private EmbeddedServerException asStartupFailure(Throwable failure) {
         if (failure instanceof EmbeddedServerException) return (EmbeddedServerException) failure;
-        return new EmbeddedServerException("The built-in panel failed to start: " + describe(failure)
+        return new EmbeddedServerException("The built-in panel failed to start: " + Throwables.describe(failure)
                 + ". Details are in " + paths.serverLog() + ".", failure);
-    }
-
-    private static String describe(Throwable failure) {
-        return failure.getMessage() != null ? failure.getMessage() : failure.getClass().getSimpleName();
     }
 }

@@ -8,15 +8,22 @@ import gg.modl.minecraft.core.imports.source.SourcePunishment;
 import gg.modl.minecraft.core.imports.source.SourceReader;
 import gg.modl.minecraft.core.imports.sql.JdbcDriver;
 import gg.modl.minecraft.core.imports.sql.SourceFixtures;
+import gg.modl.minecraft.core.imports.sql.SqlSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
 import java.net.InetAddress;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -29,6 +36,7 @@ import static gg.modl.minecraft.core.imports.sql.SourceFixtures.NOW;
 import static gg.modl.minecraft.core.imports.sql.SourceFixtures.punishment;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LibertyBansSourceTest {
@@ -215,6 +223,68 @@ class LibertyBansSourceTest {
             assertEquals("198.51.100.7", alice.getAddresses().get(0).getIp());
             assertTrue(players.get(MOD).getPunishments().isEmpty());
             assertEquals(1, reader.historyEntriesBefore(NOW - 365 * DAY));
+        }
+    }
+
+    @Test
+    void aRunningPostgresqlIsReadInAReadOnlyTransactionAndGetsItsConnectionBackAsItWas() throws Exception {
+        RecordingConnection recording = new RecordingConnection("PostgreSQL");
+
+        try (SqlSession session = LibertyBansSource.borrowed(recording.connection())) {
+            assertEquals(List.of("setReadOnly true", "setAutoCommit false"), recording.calls);
+            recording.calls.clear();
+            assertThrows(SQLException.class, () -> session.query("SELECT 1", row -> { }));
+            assertEquals(List.of("rollback"), recording.calls);
+            recording.calls.clear();
+        }
+
+        assertEquals(List.of("rollback", "setReadOnly false", "setAutoCommit true", "close"), recording.calls);
+    }
+
+    @Test
+    void aRunningDatabaseOfAnotherKindIsReadWithAutoCommit() throws Exception {
+        RecordingConnection recording = new RecordingConnection("MariaDB");
+
+        try (SqlSession session = LibertyBansSource.borrowed(recording.connection())) {
+            assertThrows(SQLException.class, () -> session.query("SELECT 1", row -> { }));
+        }
+
+        assertEquals(List.of("setAutoCommit true", "close"), recording.calls);
+    }
+
+    private static final class RecordingConnection {
+        private final List<String> calls = new ArrayList<>();
+        private final String product;
+        private boolean autoCommit = true;
+
+        private RecordingConnection(String product) {
+            this.product = product;
+        }
+
+        private Connection connection() {
+            return proxy(Connection.class, (proxy, method, arguments) -> {
+                switch (method.getName()) {
+                    case "getMetaData":
+                        return proxy(DatabaseMetaData.class, (metadata, asked, none) -> product);
+                    case "getAutoCommit":
+                        return autoCommit;
+                    case "isReadOnly":
+                        return false;
+                    case "prepareStatement":
+                        throw new SQLException("invalid byte sequence");
+                    case "setAutoCommit":
+                        autoCommit = (Boolean) arguments[0];
+                        break;
+                    default:
+                        break;
+                }
+                calls.add(arguments == null ? method.getName() : method.getName() + " " + arguments[0]);
+                return null;
+            });
+        }
+
+        private static <T> T proxy(Class<T> type, InvocationHandler handler) {
+            return type.cast(Proxy.newProxyInstance(RecordingConnection.class.getClassLoader(), new Class<?>[]{type}, handler));
         }
     }
 }

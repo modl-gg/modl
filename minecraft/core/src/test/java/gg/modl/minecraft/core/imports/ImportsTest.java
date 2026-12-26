@@ -173,6 +173,20 @@ class ImportsTest {
     }
 
     @Test
+    void cancellingAPreviewLeavesTheImportOfAnotherServerAlone() throws Exception {
+        database.holdQueriesUntilCancelled();
+        imports.preview("litebans");
+        await(database::holdsAQuery);
+        backend.withJob(ImportJobs.PROCESSING);
+
+        imports.cancel();
+        await(() -> console.contains("import.ended.cancelled"));
+
+        assertTrue(backend.ends().isEmpty());
+        assertFalse(console.contains("import.cancel_keeps_imported"));
+    }
+
+    @Test
     void anUncheckedErrorWhileCountingIsReportedAsUnreadableData() throws Exception {
         database.failWith(new IllegalStateException("driver bug"));
 

@@ -1,16 +1,21 @@
 package gg.modl.minecraft.core.impl.http.proto;
 
+import gg.modl.minecraft.api.EnforcementCategory;
 import gg.modl.minecraft.api.Evidence;
 import gg.modl.minecraft.api.Modification;
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.Note;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.http.response.PunishmentDetailResponse;
+import gg.modl.minecraft.api.http.response.RecentPunishmentsResponse;
+import gg.modl.proto.modl.v1.MuteChannel;
 import gg.modl.proto.modl.v1.PunishmentEvidence;
 import gg.modl.proto.modl.v1.PunishmentModification;
 import gg.modl.proto.modl.v1.PunishmentNote;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -178,5 +183,52 @@ class PunishmentProtoMapperTest {
         assertNull(detail.getStarted());
         assertNull(detail.getExpires());
         assertTrue(detail.isActive());
+    }
+
+    @Test
+    void aDetailKeepsItsChannelsVoiceChoiceAndCategory() {
+        Punishment muted = PunishmentProtoMapper.toDetailResponse(detail(detailEntry()
+                .addChannels(MuteChannel.MUTE_CHANNEL_CHAT).addChannels(MuteChannel.MUTE_CHANNEL_VOICE)
+                .setVoiceMute(true).setEffectiveCategory("MUTE"))).getPunishment().toPunishment();
+        Punishment unspecified = PunishmentProtoMapper.toDetailResponse(detail(detailEntry())).getPunishment().toPunishment();
+
+        assertEquals(Arrays.asList(MuteSlot.CHAT, MuteSlot.VOICE), muted.getChannels());
+        assertEquals(Boolean.TRUE, muted.getVoiceChoice());
+        assertEquals(EnforcementCategory.MUTE, muted.getCategory());
+        assertTrue(muted.isMuteType());
+        assertNull(unspecified.getVoiceChoice());
+        assertNull(unspecified.getCategory());
+    }
+
+    @Test
+    void aRecentPunishmentKeepsItsChannelsVoiceChoiceAndCategory() {
+        RecentPunishmentsResponse recent = PunishmentProtoMapper.toRecentResponse(
+                gg.modl.proto.modl.v1.RecentPunishmentsResponse.newBuilder()
+                        .addPunishments(recentEntry().addChannels(MuteChannel.MUTE_CHANNEL_CHAT).setVoiceMute(false)
+                                .setEffectiveCategory("MUTE"))
+                        .addPunishments(recentEntry())
+                        .build());
+
+        RecentPunishmentsResponse.RecentPunishment chatOnly = recent.getPunishments().get(0);
+        assertEquals(Collections.singletonList(MuteSlot.CHAT), chatOnly.getChannels());
+        assertEquals(Boolean.FALSE, chatOnly.getVoiceChoice());
+        assertEquals(EnforcementCategory.MUTE, chatOnly.getCategory());
+        assertNull(recent.getPunishments().get(1).getVoiceChoice());
+        assertNull(recent.getPunishments().get(1).getCategory());
+    }
+
+    private static gg.modl.proto.modl.v1.RecentPunishmentsResponse.RecentPunishment.Builder recentEntry() {
+        return gg.modl.proto.modl.v1.RecentPunishmentsResponse.RecentPunishment.newBuilder()
+                .setId("ABCDEFGH").setIssued(ISSUED_AT);
+    }
+
+    private static gg.modl.proto.modl.v1.PunishmentDetailResponse.PunishmentDetailEntry.Builder detailEntry() {
+        return gg.modl.proto.modl.v1.PunishmentDetailResponse.PunishmentDetailEntry.newBuilder()
+                .setId("ABCDEFGH").setIssuedAt(ISSUED_AT);
+    }
+
+    private static gg.modl.proto.modl.v1.PunishmentDetailResponse detail(
+            gg.modl.proto.modl.v1.PunishmentDetailResponse.PunishmentDetailEntry.Builder entry) {
+        return gg.modl.proto.modl.v1.PunishmentDetailResponse.newBuilder().setStatus(200).setPunishment(entry).build();
     }
 }

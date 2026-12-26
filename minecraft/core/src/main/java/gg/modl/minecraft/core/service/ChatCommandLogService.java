@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.service;
 
+import gg.modl.minecraft.api.TextCut;
 import gg.modl.minecraft.api.http.ChatLogEntry;
 import gg.modl.minecraft.api.http.CommandLogEntry;
 import gg.modl.minecraft.core.HttpClientHolder;
@@ -45,7 +46,7 @@ public class ChatCommandLogService {
                                List<String> ruleHits) {
         if (StringUtil.isBlank(message) || !policy.logsChat()) return;
         synchronized (chatBuffer) {
-            chatBuffer.add(new ChatLogEntry(uuid, username, clampToContractLength(message), server, System.currentTimeMillis(),
+            chatBuffer.add(new ChatLogEntry(uuid, username, TextCut.cut(message, MAX_CONTENT_LENGTH), server, System.currentTimeMillis(),
                     blocked, ruleHits));
         }
     }
@@ -56,7 +57,7 @@ public class ChatCommandLogService {
 
     public void addCommand(String uuid, String username, String command, String server) {
         if (StringUtil.isBlank(command) || !policy.logsCommand(command)) return;
-        String redacted = clampToContractLength(redact(command));
+        String redacted = TextCut.cut(redact(command), MAX_CONTENT_LENGTH);
         synchronized (commandBuffer) {
             commandBuffer.add(new CommandLogEntry(uuid, username, redacted, server, System.currentTimeMillis()));
         }
@@ -64,13 +65,6 @@ public class ChatCommandLogService {
 
     private String redact(String command) {
         return privateMessages.withoutText(commandRedactor.redact(command));
-    }
-
-    private static String clampToContractLength(String content) {
-        if (content.length() <= MAX_CONTENT_LENGTH) return content;
-        int end = Character.isHighSurrogate(content.charAt(MAX_CONTENT_LENGTH - 1))
-                ? MAX_CONTENT_LENGTH - 1 : MAX_CONTENT_LENGTH;
-        return content.substring(0, end);
     }
 
     public List<ChatLogEntry> drainChatBuffer() {

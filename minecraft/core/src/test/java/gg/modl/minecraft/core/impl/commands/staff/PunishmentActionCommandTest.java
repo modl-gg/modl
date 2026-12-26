@@ -1,6 +1,9 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
+import gg.modl.minecraft.api.EnforcementCategory;
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.http.request.ActionIssuer;
+import gg.modl.minecraft.api.http.response.PlayerProfileResponse;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ApiClientException;
@@ -12,12 +15,16 @@ import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.impl.menus.MenuScreen;
 import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
+import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
+import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
+import gg.modl.minecraft.core.support.TestAccounts;
 import gg.modl.minecraft.core.support.TestPluginServices;
 import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.text.TextRun;
@@ -27,6 +34,8 @@ import org.junit.jupiter.api.Test;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -112,6 +121,48 @@ class PunishmentActionCommandTest {
 
         assertEquals("No punishment BADID", actor.messages().get(0));
         assertEquals("No punishment ", actor.messages().get(1));
+    }
+
+    @Test
+    void theModifyMenuOfANewMuteHasItsVoiceSwitch() {
+        UUID senderUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174308");
+        UUID targetUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174309");
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
+        cache.cacheSkinTexture(targetUuid, "texture");
+        cache.cacheStaffPermissions(senderUuid, "Staff", "staff-1", "Moderator", null,
+                Arrays.asList(Permissions.PUNISHMENT_VIEW, Permissions.PUNISHMENT_MODIFY, Permissions.PUNISHMENT_MODIFY_OPTIONS));
+        LocaleManager locale = new LocaleManager();
+        PluginServices services = TestPluginServices.install(cache, locale);
+        PunishmentDetailResponse.PunishmentDetail mute = PunishmentDetailResponse.PunishmentDetail.builder()
+                .id("MUTE0001").playerUuid(targetUuid.toString()).playerName("Target").issuerName("Staff").type("Chat Abuse")
+                .typeOrdinal(6).issued(Instant.now()).started(Instant.now()).active(true).category(EnforcementCategory.MUTE)
+                .channels(Collections.singletonList(MuteSlot.CHAT)).voiceChoice(false).build();
+        FakeModlHttpClient httpClient = new FakeModlHttpClient() {
+            @Override
+            public CompletableFuture<PunishmentDetailResponse> getPunishmentDetail(String punishmentId) {
+                return CompletableFuture.completedFuture(new PunishmentDetailResponse(mute, 200));
+            }
+
+            @Override
+            public CompletableFuture<PlayerProfileResponse> getPlayerProfile(UUID uuid) {
+                return CompletableFuture.completedFuture(
+                        new PlayerProfileResponse(TestAccounts.account(targetUuid, "Target"), 200, 1, 0));
+            }
+        };
+
+        try (MenuScreen screen = MenuScreen.of(senderUuid)) {
+            FakePlatform platform = new FakePlatform()
+                    .register(new AbstractPlayer(senderUuid, "Staff", "203.0.113.24", true))
+                    .registerWrapper(senderUuid, screen.viewer());
+            new PunishmentActionCommand(TestHttpClients.connected(httpClient), platform, cache, locale,
+                    PanelUrl.of("https://panel.example.com"))
+                    .punishmentAction(new FakeCommandActor(senderUuid, "Staff"), "modify", "MUTE0001");
+
+            assertEquals("toggleVoiceMute",
+                    screen.menu().actionHandlerString(MenuSlots.MODIFY_FIRST_TYPE_OPTION).orElse(null));
+        } finally {
+            PluginServices.uninstall(services);
+        }
     }
 
     @Test

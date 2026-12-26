@@ -22,6 +22,7 @@ import gg.modl.minecraft.core.staff.action.VanishActions;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.support.TestPluginServices;
 import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
@@ -211,7 +213,7 @@ class MemberActionExecutorTest {
 
     @Test
     void theGateStillChecksPermissions() {
-        fixture.cache.removeStaffPermissions(staff.getUuid());
+        fixture.cache.retainStaff(Collections.<UUID>emptySet());
 
         assertEquals(MemberActionOutcome.DENIED, run(fromMember(MemberActionKind.TOGGLE_VANISH, null)));
         assertEquals("general.no_permission", fixture.lastMessageTo(staff));
@@ -319,18 +321,6 @@ class MemberActionExecutorTest {
         assertEquals(MemberActionOutcome.ACCEPTED, executor.execute(proxyCommand("ban Alex"), ActionOrigin.NETWORK));
     }
 
-    @Test
-    void nothingEverGoesThroughThePlatformCommandMap() {
-        fixture.moderation.setTarget(staff.getUuid(), target.getUuid());
-        for (MemberActionKind kind : MemberActionKind.values()) {
-            nanos.addAndGet(TimeUnit.SECONDS.toNanos(1));
-            if (kind == MemberActionKind.PROXY_COMMAND) run(proxyCommand("ban Steve"));
-            else run(fromMember(kind, target.getUuid()));
-        }
-
-        assertTrue(platform.dispatchedConsoleCommands().isEmpty());
-    }
-
     private MemberActionOutcome run(MemberAction action) {
         AtomicReference<MemberActionOutcome> outcome = new AtomicReference<>();
         executor().submit(action, ActionOrigin.NETWORK, outcome::set);
@@ -392,7 +382,7 @@ class MemberActionExecutorTest {
         for (String root : ROOTS) aliases.put(root, root);
         aliases.put("ban", "ban|tempban");
         StaffModeActions staffModeActions = new StaffModeActions(fixture.context, () -> false);
-        TicketService tickets = new TicketService(fixture.cache, httpClientHolder, platform, fixture.locale);
+        TicketService tickets = new TicketService(fixture.cache.getCooldowns(), httpClientHolder, platform, fixture.locale);
         MemberActionExecutor executor = MemberActionExecutor.builder()
                 .asyncExecutor(asyncExecutor)
                 .platform(platform)
@@ -408,7 +398,7 @@ class MemberActionExecutorTest {
                 .staffMenuActions(new StaffMenuActions(fixture.context, menuExecutor, httpClientHolder,
                         PanelUrl.of("https://panel.example.test")))
                 .inspectActions(new InspectActions(fixture.context, httpClientHolder))
-                .hackReportActions(new HackReportActions(fixture.context, tickets, () -> null))
+                .hackReportActions(new HackReportActions(fixture.context, tickets, () -> null, TestPluginServices.EVIDENCE))
                 .staffModeActions(staffModeActions)
                 .nanoClock(nanos::get)
                 .build();

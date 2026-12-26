@@ -12,10 +12,6 @@ public class SpigotFeaturesResources implements FeaturesResources {
         this.plugin = plugin;
     }
 
-    public JavaPlugin getPlugin() {
-        return plugin;
-    }
-
     @Override
     public Path getDataFolder() {
         return plugin.getDataFolder().toPath();

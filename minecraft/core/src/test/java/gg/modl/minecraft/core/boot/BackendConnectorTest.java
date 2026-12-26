@@ -6,11 +6,13 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -114,12 +116,62 @@ class BackendConnectorTest {
             if (attempts.incrementAndGet() < 3) throw new IOException("Connection refused");
             return new StartupResponse();
         }), REMEDY, logger, response -> connected.countDown(), failures -> 0,
-                () -> warningsSeenByListener.add(logger.warnings().size()));
+                failure -> warningsSeenByListener.add(logger.warnings().size()), BackendConnector.MISMATCH_RETRY_MILLIS);
 
         connector.connect();
 
         assertTrue(connected.await(5, TimeUnit.SECONDS));
         assertEquals(Arrays.asList(1, 2), warningsSeenByListener);
+    }
+
+    @Test
+    void aStartupCallThatMissesAClassIsTriedAgain() throws Exception {
+        AtomicInteger attempts = new AtomicInteger();
+        CountDownLatch connected = new CountDownLatch(1);
+        RecordingPluginLogger logger = new RecordingPluginLogger();
+        BackendConnector connector = new BackendConnector(new FakeStartupCall(() -> {
+            if (attempts.incrementAndGet() == 1) throw new NoClassDefFoundError("com/google/gson/Gson");
+            return new StartupResponse();
+        }), REMEDY, logger, response -> connected.countDown(), failures -> 0);
+
+        connector.connect();
+
+        assertTrue(connected.await(5, TimeUnit.SECONDS));
+        assertEquals(Collections.singletonList("Failed to connect to the modl server at " + SERVER_URL
+                + ", retrying in 0s (NoClassDefFoundError: com/google/gson/Gson)"), logger.warnings());
+    }
+
+    @Test
+    void aFailureAfterTheConnectionIsLoggedInsteadOfDisappearing() throws Exception {
+        RecordingPluginLogger logger = new RecordingPluginLogger();
+        BackendConnector connector = new BackendConnector(new FakeStartupCall(StartupResponse::new), REMEDY, logger,
+                response -> {
+                    throw new NoClassDefFoundError("com/google/protobuf/Message");
+                }, attempts -> 0);
+
+        connector.connect();
+
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (logger.warnings().isEmpty() && System.nanoTime() < deadline) TimeUnit.MILLISECONDS.sleep(5);
+        assertEquals(1, logger.warnings().size());
+        assertTrue(logger.warnings().get(0).startsWith("Connecting to the modl server failed"), logger.warnings().get(0));
+        assertTrue(logger.warnings().get(0).contains("com/google/protobuf/Message"), logger.warnings().get(0));
+    }
+
+    @Test
+    void aDelayedConnectionWaitsBeforeItsFirstAttempt() throws Exception {
+        AtomicLong firstAttemptNanos = new AtomicLong();
+        CountDownLatch connected = new CountDownLatch(1);
+        BackendConnector connector = new BackendConnector(new FakeStartupCall(() -> {
+            firstAttemptNanos.set(System.nanoTime());
+            return new StartupResponse();
+        }), REMEDY, new RecordingPluginLogger(), response -> connected.countDown(), failures -> 0);
+        long started = System.nanoTime();
+
+        connector.connectAfter(200);
+
+        assertTrue(connected.await(5, TimeUnit.SECONDS));
+        assertTrue(firstAttemptNanos.get() - started >= TimeUnit.MILLISECONDS.toNanos(200));
     }
 
     @Test

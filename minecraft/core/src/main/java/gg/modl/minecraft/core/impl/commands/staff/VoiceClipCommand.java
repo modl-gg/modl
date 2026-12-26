@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
 import gg.modl.minecraft.api.Account;
+import gg.modl.minecraft.api.MediaKind;
 import gg.modl.minecraft.api.http.request.CreateTicketRequest;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
@@ -13,7 +14,6 @@ import gg.modl.minecraft.core.command.RequiresPlayerView;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.player.PlayerName;
-import gg.modl.minecraft.core.service.ReportTicket;
 import gg.modl.minecraft.core.service.TicketKind;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.text.ChatText;
@@ -24,6 +24,7 @@ import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureOrder;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureService;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
+import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.voice.format.VoiceCaptureLimits;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -49,6 +50,9 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 public class VoiceClipCommand {
     public static final String ALIAS_KEY = "voiceclip";
 
+    private static final VoiceClipOutcome FAILED =
+            VoiceClipOutcome.refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_FAILED);
+
     private final HttpClientHolder httpClientHolder;
     private final Platform platform;
     private final LocaleManager localeManager;
@@ -69,7 +73,7 @@ public class VoiceClipCommand {
                     ? CompletableFuture.completedFuture(VoiceBufferState.OFF)
                     : voice.bufferState(account.getMinecraftUuid());
             Futures.whenComplete(state, (known, failure) -> reply(actor,
-                    "voiceclip.state." + stateKey(known == null ? VoiceBufferState.NOT_BUFFERED : known),
+                    "voiceclip.state." + stateKey(known == null ? VoiceBufferState.UNKNOWN : known),
                     mapOf("player", nameOf(account))), platform.getLogger());
         });
     }
@@ -111,28 +115,29 @@ public class VoiceClipCommand {
     private void authorize(CommandActor actor, AuthorizedStaff issuer, Account account, String reason, @Nullable String ticketId) {
         UUID uuid = account.getMinecraftUuid();
         String name = nameOf(account);
+        VoiceCaptureService voice = PluginServices.voice();
+        if (voice == null) {
+            reply(actor, "voiceclip.state.evidence_off", mapOf("player", name));
+            return;
+        }
         httpClientHolder.getClient().authorizeVoiceCapture(uuid.toString(), reason, ticketId, issuer.actionIssuer())
-                .thenAccept(ignored -> capture(actor, issuer, uuid, name, reason, ticketId))
+                .thenAccept(ignored -> capture(actor, issuer, voice, uuid, name, reason, ticketId))
                 .exceptionally(failure -> {
                     replyFailure(actor, "voiceclip.error", failure);
                     return null;
                 });
     }
 
-    private void capture(CommandActor actor, AuthorizedStaff issuer, UUID target, String name, String reason,
-                         @Nullable String ticketId) {
-        VoiceCaptureService voice = PluginServices.voice();
-        if (voice == null) {
-            reply(actor, "voiceclip.state.evidence_off", mapOf("player", name));
-            return;
-        }
+    private void capture(CommandActor actor, AuthorizedStaff issuer, VoiceCaptureService voice, UUID target, String name,
+                         String reason, @Nullable String ticketId) {
         reply(actor, "voiceclip.capturing", mapOf("player", name));
-        List<CompletableFuture<VoiceClipOutcome>> outcomes =
+        List<CompletableFuture<VoiceClipOutcome>> captures =
                 voice.captureVoice(VoiceCaptureOrder.staff(target, name, System.currentTimeMillis()));
-        Futures.whenComplete(CompletableFuture.allOf(outcomes.toArray(new CompletableFuture<?>[0])), (done, failure) -> {
+        Futures.whenComplete(CompletableFuture.allOf(captures.toArray(new CompletableFuture<?>[0])), (done, failure) -> {
+            List<VoiceClipOutcome> outcomes = settled(captures);
             List<String> clipIds = capturedClips(outcomes);
             if (clipIds.isEmpty()) {
-                reply(actor, "voiceclip.nothing_captured", mapOf("player", name));
+                reply(actor, VoiceClipRefusals.key(VoiceClipRefusals.mostTelling(outcomes)), mapOf("player", name));
             } else if (ticketId != null) {
                 attachTo(actor, ticketId, clipIds, name);
             } else {
@@ -142,7 +147,7 @@ public class VoiceClipCommand {
     }
 
     private void attachTo(CommandActor actor, String ticketId, List<String> clipIds, String name) {
-        httpClientHolder.getClient().attachVoiceClips(ticketId, clipIds)
+        httpClientHolder.getClient().attachEvidence(ticketId, MediaKind.VOICE, clipIds)
                 .thenAccept(ignored -> reply(actor, "voiceclip.attached", mapOf("player", name, "ticket", ticketId)))
                 .exceptionally(failure -> {
                     replyFailure(actor, "voiceclip.error", failure);
@@ -161,7 +166,7 @@ public class VoiceClipCommand {
                 .description(reason)
                 .reportedPlayerUuid(target.toString())
                 .reportedPlayerName(name)
-                .priority(ReportTicket.PRIORITY)
+                .priority(TicketKind.PRIORITY)
                 .createdServer(staff == null ? null : platform.getPlayerServer(staff))
                 .tags(listOf("voice"))
                 .voiceClipIds(clipIds)
@@ -181,12 +186,18 @@ public class VoiceClipCommand {
                 });
     }
 
-    static List<String> capturedClips(List<CompletableFuture<VoiceClipOutcome>> outcomes) {
+    static List<VoiceClipOutcome> settled(List<CompletableFuture<VoiceClipOutcome>> captures) {
+        List<VoiceClipOutcome> outcomes = new ArrayList<>();
+        for (CompletableFuture<VoiceClipOutcome> capture : captures) {
+            outcomes.add(capture.isCompletedExceptionally() ? FAILED : capture.getNow(FAILED));
+        }
+        return outcomes;
+    }
+
+    static List<String> capturedClips(List<VoiceClipOutcome> outcomes) {
         List<String> clipIds = new ArrayList<>();
-        for (CompletableFuture<VoiceClipOutcome> outcome : outcomes) {
-            if (outcome.isCompletedExceptionally()) continue;
-            VoiceClipOutcome done = outcome.getNow(null);
-            String clipId = done == null ? null : done.getClipId();
+        for (VoiceClipOutcome outcome : outcomes) {
+            String clipId = outcome.getClipId();
             if (clipId != null && !clipIds.contains(clipId)) clipIds.add(clipId);
         }
         return clipIds;
@@ -202,6 +213,8 @@ public class VoiceClipCommand {
                 return "not_buffered";
             case BUFFERED:
                 return "buffered";
+            case UNKNOWN:
+                return "unknown";
             default:
                 throw new IllegalArgumentException("Unknown buffer state " + state);
         }

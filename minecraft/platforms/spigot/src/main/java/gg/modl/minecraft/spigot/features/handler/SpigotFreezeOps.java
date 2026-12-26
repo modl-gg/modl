@@ -45,7 +45,7 @@ class SpigotFreezeOps implements FreezeOps {
         scheduler.runForPlayer(target, () -> {
             if (!frozen.test(target)) return;
             Player player = Bukkit.getPlayer(target);
-            if (player == null) return;
+            if (player == null || player.isDead()) return;
             player.leaveVehicle();
             player.setVelocity(new Vector(0, 0, 0));
             captureAnchor(target, player.getLocation());
@@ -67,21 +67,23 @@ class SpigotFreezeOps implements FreezeOps {
         anchors.put(uuid, FreezeAnchor.of(location));
     }
 
+    void forgetAnchor(UUID uuid) {
+        anchors.remove(uuid);
+    }
+
     void returnToAnchor(UUID uuid) {
         if (anchors.get(uuid) == null || !returning.add(uuid)) return;
         scheduler.runForPlayer(uuid, () -> startReturn(uuid), () -> returning.remove(uuid));
     }
 
-    void returnIfAway(UUID uuid) {
+    void keepAtAnchor(UUID uuid) {
         scheduler.runForPlayer(uuid, () -> {
-            if (awayFromAnchor(uuid) && returning.add(uuid)) startReturn(uuid);
+            Player player = Bukkit.getPlayer(uuid);
+            if (player == null || player.isDead() || !frozen.test(uuid)) return;
+            FreezeAnchor anchor = anchors.get(uuid);
+            if (anchor == null) captureAnchor(uuid, player.getLocation());
+            else if (!anchor.holds(player.getLocation()) && returning.add(uuid)) startReturn(uuid);
         });
-    }
-
-    private boolean awayFromAnchor(UUID uuid) {
-        FreezeAnchor anchor = anchors.get(uuid);
-        Player player = Bukkit.getPlayer(uuid);
-        return anchor != null && player != null && !player.isDead() && !anchor.holds(player.getLocation());
     }
 
     private void startReturn(UUID uuid) {

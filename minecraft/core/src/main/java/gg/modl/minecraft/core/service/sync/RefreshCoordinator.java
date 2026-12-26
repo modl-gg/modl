@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.staff.StaffPermissionService;
+import gg.modl.minecraft.core.util.LatestAnswer;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.jspecify.annotations.Nullable;
 
@@ -12,7 +13,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
 class RefreshCoordinator {
@@ -28,9 +28,7 @@ class RefreshCoordinator {
     private final PluginLogger logger;
     private final boolean debugMode;
     private final List<SyncService.PunishmentTypesRefreshListener> punishmentTypesListeners = new CopyOnWriteArrayList<>();
-    private final AtomicLong punishmentTypesRequested = new AtomicLong();
-    private final Object punishmentTypesApplyLock = new Object();
-    private long appliedPunishmentTypesGeneration;
+    private final LatestAnswer punishmentTypesAnswers = new LatestAnswer();
     private final Refresh staffPermissions;
     private final Refresh punishmentTypes;
 
@@ -67,13 +65,14 @@ class RefreshCoordinator {
     }
 
     private CompletableFuture<Boolean> loadPunishmentTypes() {
-        long generation = punishmentTypesRequested.incrementAndGet();
+        long ticket = punishmentTypesAnswers.begin();
         return httpClientHolder.getClient().getPunishmentTypes().thenApply(response -> {
             if (!response.isSuccess()) {
                 logger.warning("Failed to refresh punishment types: status " + response.getStatus());
                 return false;
             }
-            applyPunishmentTypes(generation, response.getData());
+            boolean newest = punishmentTypesAnswers.applyIfNewest(ticket, () -> publishPunishmentTypes(response.getData()));
+            if (!newest && debugMode) logger.info("Ignored punishment types that a newer answer replaced");
             return true;
         }).exceptionally(throwable -> {
             Throwable cause = throwable.getCause();
@@ -83,19 +82,12 @@ class RefreshCoordinator {
         });
     }
 
-    private void applyPunishmentTypes(long generation, List<PunishmentTypesResponse.PunishmentTypeData> types) {
-        synchronized (punishmentTypesApplyLock) {
-            if (generation <= appliedPunishmentTypesGeneration) {
-                if (debugMode) logger.info("Punishment types response " + generation + " superseded by " + appliedPunishmentTypesGeneration);
-                return;
-            }
-            appliedPunishmentTypesGeneration = generation;
-            for (SyncService.PunishmentTypesRefreshListener listener : punishmentTypesListeners) {
-                try {
-                    listener.onPunishmentTypesRefreshed(types);
-                } catch (Exception e) {
-                    logger.warning("Error notifying punishment types listener: " + e.getMessage());
-                }
+    private void publishPunishmentTypes(List<PunishmentTypesResponse.PunishmentTypeData> types) {
+        for (SyncService.PunishmentTypesRefreshListener listener : punishmentTypesListeners) {
+            try {
+                listener.onPunishmentTypesRefreshed(types);
+            } catch (Exception e) {
+                logger.warning("Error notifying punishment types listener: " + e.getMessage());
             }
         }
         if (debugMode) logger.info("Punishment types refreshed: " + types.size() + " types");

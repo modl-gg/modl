@@ -45,6 +45,7 @@ class NetworkCoreLinkTest {
             .availability(availability)
             .platform(platform)
             .featureSettings(new FeatureSettingsChannel(logger))
+            .replaysEnabled(() -> true)
             .voiceMutes(new VoiceMuteRoster(failure -> { }))
             .voiceEvidence(() -> true)
             .voiceWindowMillis(() -> 120_000L)

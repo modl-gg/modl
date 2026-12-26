@@ -55,6 +55,12 @@ public final class SwitchableReplayService implements ReplayService {
     }
 
     @Override
+    public CompletableFuture<Boolean> offersCapture(UUID playerUuid, String playerName) {
+        ReplayService recorder = current;
+        return recorder == null ? CompletableFuture.completedFuture(false) : recorder.offersCapture(playerUuid, playerName);
+    }
+
+    @Override
     public void recordOnSuspicion(UUID playerUuid) {
         ReplayService recorder = current;
         if (recorder != null) recorder.recordOnSuspicion(playerUuid);

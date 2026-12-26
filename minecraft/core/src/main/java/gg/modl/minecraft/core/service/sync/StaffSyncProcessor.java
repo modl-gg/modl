@@ -4,17 +4,13 @@ import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
-import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.minecraft.core.util.Uuids;
 import org.jspecify.annotations.Nullable;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -25,49 +21,30 @@ class StaffSyncProcessor {
     private final PluginLogger logger;
     private final LocaleManager localeManager;
     private final Staff2faService staff2faService;
-    private final boolean debugMode;
 
     StaffSyncProcessor(Platform platform, Cache cache, PluginLogger logger, LocaleManager localeManager,
-                       Staff2faService staff2faService, boolean debugMode) {
+                       Staff2faService staff2faService) {
         this.platform = platform;
         this.cache = cache;
         this.logger = logger;
         this.localeManager = localeManager;
         this.staff2faService = staff2faService;
-        this.debugMode = debugMode;
     }
 
-    void reconcileActiveStaff(List<SyncResponse.ActiveStaffMember> staffMembers, Map<UUID, @Nullable String> reportedIps) {
-        Set<UUID> activeStaffUuids = new HashSet<>();
-        for (SyncResponse.ActiveStaffMember staffMember : staffMembers) {
-            processActiveStaffMember(staffMember, reportedIps);
-            UUID uuid = Uuids.parse(staffMember.getMinecraftUuid());
-            if (uuid != null) activeStaffUuids.add(uuid);
-        }
-        evictStaleStaff(activeStaffUuids);
+    void processActiveStaff(List<SyncResponse.ActiveStaffMember> staffMembers, Map<UUID, @Nullable String> reportedIps) {
+        for (SyncResponse.ActiveStaffMember staffMember : staffMembers) processActiveStaffMember(staffMember, reportedIps);
     }
 
-    void processActiveStaffMember(SyncResponse.ActiveStaffMember staffMember, Map<UUID, @Nullable String> reportedIps) {
+    private void processActiveStaffMember(SyncResponse.ActiveStaffMember staffMember, Map<UUID, @Nullable String> reportedIps) {
         try {
             UUID uuid = UUID.fromString(staffMember.getMinecraftUuid());
             AbstractPlayer player = platform.getAbstractPlayer(uuid);
 
             if (player != null && player.isOnline()) {
                 handle2faForStaffMember(uuid, player, staffMember, reportedIps.get(uuid));
-                updateStaffMemberCache(uuid, staffMember);
             }
         } catch (Exception e) {
             logger.warning("Error processing staff member data: " + e.getMessage());
-        }
-    }
-
-    private void evictStaleStaff(Set<UUID> activeStaffUuids) {
-        for (CachedProfile profile : cache.getRegistry().getAllProfiles()) {
-            if (profile.getStaffMember() != null && !activeStaffUuids.contains(profile.getUuid())) {
-                profile.setStaffMember(null);
-                cache.removeStaffPermissions(profile.getUuid());
-                if (debugMode) logger.info("Evicted stale staff data for " + profile.getUuid());
-            }
         }
     }
 
@@ -93,23 +70,5 @@ class StaffSyncProcessor {
         if (panelName == null) panelName = inGameName;
         platform.staffBroadcast(localeManager.text("staff_notifications.join",
                 mapOf("staff", panelName, "in-game-name", inGameName, "server", platform.getServerName())));
-    }
-
-    private void updateStaffMemberCache(UUID uuid, SyncResponse.ActiveStaffMember staffMember) {
-        CachedProfile profile = cache.getPlayerProfile(uuid);
-        if (profile == null) return;
-
-        SyncResponse.ActiveStaffMember existing = profile.getStaffMember();
-        boolean isNew = existing == null;
-        boolean permissionsChanged = existing != null && !existing.getPermissions().equals(staffMember.getPermissions());
-
-        profile.setStaffMember(staffMember);
-
-        if (debugMode && (isNew || permissionsChanged)) {
-            logger.info(String.format("Staff member data %s for %s (%s) - Role: %s, Permissions: %s",
-                    isNew ? "loaded" : "updated",
-                    staffMember.getMinecraftUsername(), staffMember.getStaffUsername(),
-                    staffMember.getStaffRole(), staffMember.getPermissions()));
-        }
     }
 }

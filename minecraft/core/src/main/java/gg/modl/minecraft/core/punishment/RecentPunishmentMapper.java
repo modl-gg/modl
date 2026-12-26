@@ -29,6 +29,9 @@ public final class RecentPunishmentMapper {
                 .evidence(new ArrayList<>(source.getEvidence()))
                 .dataMap(new HashMap<>(source.getData()))
                 .attachedTicketIds(source.getAttachedTicketIds() != null ? new ArrayList<>(source.getAttachedTicketIds()) : null)
+                .channels(source.getChannels())
+                .voiceChoice(source.getVoiceChoice())
+                .category(source.getCategory())
                 .build();
     }
 }

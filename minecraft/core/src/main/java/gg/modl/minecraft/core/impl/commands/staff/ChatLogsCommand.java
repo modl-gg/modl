@@ -39,7 +39,7 @@ public class ChatLogsCommand extends AbstractLogCommand<ChatLogEntry> {
 
     @Override
     protected CompletableFuture<List<ChatLogEntry>> fetchEntries(String uuid) {
-        return logService.getChatLogs(httpClientHolder, uuid, 200);
+        return logService.getChatLogs(httpClientHolder, uuid, MAX_ENTRIES);
     }
 
     @Override protected long getTimestamp(ChatLogEntry entry) { return entry.getTimestamp(); }

@@ -26,7 +26,7 @@ final class EmbeddedServerProperties {
         properties.put("MODL_TRUSTED_PROXY", settings.trustsOnlyLoopbackProxies() ? EmbeddedSettings.TRUSTED_PROXY_LOOPBACK
                 : EmbeddedSettings.TRUSTED_PROXY_PRIVATE);
         putDatabase(properties, settings.getDatabase());
-        putAi(properties, settings.getAi());
+        putCapability(properties, "MODL_AI", "PROVIDER", settings.getAi());
         putCapability(properties, "MODL_TRANSCRIPTION", "PROVIDER", settings.getTranscription());
         putCapability(properties, "MODL_SCREENING", "KIND", settings.getScreening());
         putSmtp(properties, settings.getSmtp());
@@ -51,13 +51,6 @@ final class EmbeddedServerProperties {
         putSecretIfPresent(properties, prefix + "_API_KEY", capability.getApiKey());
         putIfPresent(properties, prefix + "_MODEL", capability.getModel());
         putIfPresent(properties, prefix + "_BASE_URL", capability.getBaseUrl());
-    }
-
-    private static void putAi(Map<String, String> properties, AiSettings ai) {
-        putIfPresent(properties, "MODL_AI_PROVIDER", ai.getProvider());
-        putSecretIfPresent(properties, "MODL_AI_API_KEY", ai.getApiKey());
-        putIfPresent(properties, "MODL_AI_MODEL", ai.getModel());
-        putIfPresent(properties, "MODL_AI_BASE_URL", ai.getBaseUrl());
     }
 
     private static void putSmtp(Map<String, String> properties, SmtpSettings smtp) {

@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.Modification;
 import gg.modl.minecraft.api.SimplePunishment;
+import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.api.http.request.PunishmentAcknowledgeRequest;
 import gg.modl.minecraft.core.TestHttpClients;
@@ -18,19 +19,24 @@ import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.util.Java8Collections;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -74,24 +80,41 @@ class PunishmentExecutorTest {
     }
 
     @Test
-    void anAppealDurationChangeMovesTheCachedExpiry() {
-        modify(MUTE_ID, Modification.Type.APPEAL_DURATION_CHANGE, DURATION);
+    void theOutcomeOfSeveralDurationChangesIsAppliedOnce() {
+        change(outcome(false, MODIFIED_AT + 2 * DURATION),
+                modification("MANUAL_DURATION_CHANGE", DURATION), modification("APPEAL_DURATION_CHANGE", 5 * DURATION));
 
-        assertEquals(MODIFIED_AT + DURATION, profile.mutes().held(MuteSlot.CHAT).getExpiration());
+        assertEquals(MODIFIED_AT + 2 * DURATION, profile.mutes().held(MuteSlot.CHAT).getExpiration());
     }
 
     @Test
-    void anAppealDurationChangeToPermanentClearsTheCachedExpiry() {
+    void anOutcomeWithoutAnExpiryMakesTheMutePermanent() {
         profile.mutes().apply(profile.mutes().held(MuteSlot.CHAT).withExpiration(MODIFIED_AT + DURATION));
 
-        modify(MUTE_ID, Modification.Type.APPEAL_DURATION_CHANGE, 0L);
+        change(outcome(false, null), modification("APPEAL_DURATION_CHANGE", 0L));
 
         assertNull(profile.mutes().held(MuteSlot.CHAT).getExpiration());
     }
 
     @Test
+    void anEndedOutcomeReleasesTheMuteWhateverTheListSays() {
+        change(outcome(true, null), modification("MANUAL_DURATION_CHANGE", DURATION));
+
+        assertFalse(profile.mutes().isChatMuted());
+    }
+
+    @Test
+    void durationChangesWithoutAnOutcomeChangeNothing() {
+        profile.mutes().apply(profile.mutes().held(MuteSlot.CHAT).withExpiration(MODIFIED_AT + DURATION));
+
+        change(null, modification("MANUAL_DURATION_CHANGE", 9 * DURATION));
+
+        assertEquals(MODIFIED_AT + DURATION, profile.mutes().held(MuteSlot.CHAT).getExpiration());
+    }
+
+    @Test
     void anAppealRejectionLeavesTheMuteWithoutAWarning() {
-        modify(MUTE_ID, Modification.Type.APPEAL_REJECT, 0L);
+        change(null, modification("APPEAL_REJECT", 0L));
 
         assertTrue(profile.mutes().isChatMuted());
         assertNull(profile.mutes().held(MuteSlot.CHAT).getExpiration());
@@ -104,9 +127,7 @@ class PunishmentExecutorTest {
     void aChangeThatServersDoNotEnforceLeavesTheMuteAndItsExpiryWithoutAWarning(String type) {
         profile.mutes().apply(profile.mutes().held(MuteSlot.CHAT).withExpiration(MODIFIED_AT + DURATION));
 
-        executor.processModifiedPunishment(new SyncResponse.ModifiedPunishment(player.toString(), "Player",
-                new SyncResponse.PunishmentWithModifications(MUTE_ID, Collections.singletonList(
-                        new SyncResponse.PunishmentModification(type, MODIFIED_AT, 0L)))));
+        change(null, modification(type, 0L));
 
         assertTrue(profile.mutes().isChatMuted());
         assertEquals(MODIFIED_AT + DURATION, profile.mutes().held(MuteSlot.CHAT).getExpiration());
@@ -115,7 +136,7 @@ class PunishmentExecutorTest {
 
     @Test
     void aPendingBanDeliveredTwiceByOverlappingSyncsIsEnforcedOnce() {
-        FakePlatform platform = new FakePlatform();
+        FakePlatform platform = new FakePlatform().register(new AbstractPlayer(player, "Player", true));
         List<PunishmentAcknowledgeRequest> acknowledgements = new ArrayList<>();
         PunishmentExecutor enforcing = enforcingExecutor(platform, acknowledgements);
         SyncResponse.PendingPunishment ban = new SyncResponse.PendingPunishment(player.toString(), "Player",
@@ -131,9 +152,9 @@ class PunishmentExecutorTest {
 
     @Test
     void aSilentPunishmentIsEnforcedWithoutAPublicBroadcast() {
-        FakePlatform platform = new FakePlatform();
-        List<PunishmentAcknowledgeRequest> acknowledgements = new ArrayList<>();
         UUID muted = UUID.randomUUID();
+        FakePlatform platform = new FakePlatform().register(new AbstractPlayer(muted, "Quiet", true));
+        List<PunishmentAcknowledgeRequest> acknowledgements = new ArrayList<>();
         CachedProfile mutedProfile = registry.createProfile(muted, PlayerConnection.of(new Object()));
 
         enforcingExecutor(platform, acknowledgements).processPendingPunishment(new SyncResponse.PendingPunishment(
@@ -268,13 +289,13 @@ class PunishmentExecutorTest {
     }
 
     private static List<SyncResponse.InForce> inForce(UUID muted, SimplePunishment mute) {
-        return Collections.singletonList(new SyncResponse.InForce(muted.toString(), "Toggled", null, null, null,
+        return Collections.singletonList(new SyncResponse.InForce(muted.toString(), "Toggled", null,
                 Collections.singletonList(mute)));
     }
 
     @Test
     void aPendingMuteThatIsAlreadyTheCachedActiveMuteIsNotAnnouncedAgain() {
-        FakePlatform platform = new FakePlatform();
+        FakePlatform platform = new FakePlatform().register(new AbstractPlayer(player, "Player", true));
         List<PunishmentAcknowledgeRequest> acknowledgements = new ArrayList<>();
 
         enforcingExecutor(platform, acknowledgements).processPendingPunishment(new SyncResponse.PendingPunishment(
@@ -285,12 +306,105 @@ class PunishmentExecutorTest {
         assertTrue(acknowledgements.get(0).isSuccess());
     }
 
+    @Test
+    void aBanOrMuteForAPlayerWhoIsNotHereIsAnnouncedButNotAcknowledged() {
+        FakePlatform platform = new FakePlatform();
+        List<PunishmentAcknowledgeRequest> acknowledgements = new ArrayList<>();
+        PunishmentExecutor enforcing = enforcingExecutor(platform, acknowledgements);
+        UUID absent = UUID.randomUUID();
+
+        enforcing.processPendingPunishment(pending(absent, "BAN", 2, "BAN00002"));
+        enforcing.processPendingPunishment(pending(absent, "MUTE", 1, "MUTE0009"));
+
+        assertEquals(2, platform.broadcasts().size());
+        assertEquals(Collections.emptyList(), acknowledgements);
+    }
+
+    @Test
+    void aPunishmentAnnouncedWhileThePlayerWasAwayIsAcknowledgedOnceTheyAreHereWithoutAnotherAnnouncement() {
+        FakePlatform platform = new FakePlatform();
+        List<PunishmentAcknowledgeRequest> acknowledgements = new ArrayList<>();
+        PunishmentExecutor enforcing = enforcingExecutor(platform, acknowledgements);
+        UUID returning = UUID.randomUUID();
+        SyncResponse.PendingPunishment mute = pending(returning, "MUTE", 1, "MUTE0010");
+
+        enforcing.processPendingPunishment(mute);
+        platform.register(new AbstractPlayer(returning, "Target", true));
+        enforcing.processPendingPunishment(mute);
+
+        assertEquals(1, platform.broadcasts().size());
+        assertEquals(Collections.singletonList(
+                new PunishmentAcknowledgeRequest("MUTE0010", returning.toString(), true)), acknowledgements);
+    }
+
+    @Test
+    void aKickForAPlayerWhoAlreadyLeftIsAcknowledged() {
+        List<PunishmentAcknowledgeRequest> acknowledgements = new ArrayList<>();
+        UUID absent = UUID.randomUUID();
+
+        enforcingExecutor(new FakePlatform(), acknowledgements).processPendingPunishment(pending(absent, "KICK", 0, "KICK0001"));
+
+        assertEquals(Collections.singletonList(new PunishmentAcknowledgeRequest("KICK0001", absent.toString(), true)),
+                acknowledgements);
+    }
+
+    @Test
+    void aMuteFromTheFirstSnapshotIsNotAnnouncedByALaterPush() {
+        UUID adopted = UUID.randomUUID();
+        FakePlatform platform = new FakePlatform().register(new AbstractPlayer(adopted, "Toggled", true));
+        registry.createProfile(adopted, PlayerConnection.of(new Object()));
+        PunishmentExecutor enforcing = enforcingExecutor(platform, new ArrayList<>());
+        SimplePunishment mute = chatAndVoice(false);
+
+        enforcing.reconcileInForce(inForce(adopted, mute), HeldMutes.of(platform.getOnlinePlayers(), new Cache(registry)));
+        enforcing.processPendingPunishment(new SyncResponse.PendingPunishment(adopted.toString(), "Toggled", mute));
+
+        assertEquals(Collections.emptyList(), platform.broadcasts());
+        assertEquals(Collections.emptyList(), platform.sentMessages());
+    }
+
+    @Test
+    void aRefusedAcknowledgementIsReportedAndTheBanStaysCarriedOut() {
+        FakePlatform platform = new FakePlatform().register(new AbstractPlayer(player, "Player", true));
+        PunishmentExecutor enforcing = enforcingExecutor(platform, request ->
+                Java8Collections.failedFuture(new ApiClientException(404, "Punishment not found")));
+
+        enforcing.processPendingPunishment(pending(player, "BAN", 2, "BAN00003"));
+
+        assertNotNull(platform.kickReason(player));
+        assertEquals(1, logger.warnings().size());
+        assertTrue(logger.warnings().get(0).contains("Failed to acknowledge punishment BAN00003"));
+    }
+
+    @Test
+    void aPunishmentForAnInvalidPlayerIdIsSkippedWithAWarning() {
+        List<PunishmentAcknowledgeRequest> acknowledgements = new ArrayList<>();
+
+        enforcingExecutor(new FakePlatform(), acknowledgements).processPendingPunishment(new SyncResponse.PendingPunishment(
+                "not-an-id", "Nobody", chatAndVoice(false)));
+
+        assertEquals(1, logger.warnings().size());
+        assertEquals(Collections.emptyList(), acknowledgements);
+    }
+
+    private static SyncResponse.PendingPunishment pending(UUID target, String category, int ordinal, String id) {
+        return new SyncResponse.PendingPunishment(target.toString(), "Target", new SimplePunishment(category, category, null,
+                "Reason", id, null, null, null, false, ordinal, false, true, false));
+    }
+
     private PunishmentExecutor enforcingExecutor(FakePlatform platform, List<PunishmentAcknowledgeRequest> acknowledgements) {
+        return enforcingExecutor(platform, request -> {
+            acknowledgements.add(request);
+            return CompletableFuture.completedFuture(null);
+        });
+    }
+
+    private PunishmentExecutor enforcingExecutor(FakePlatform platform,
+                                                 Function<PunishmentAcknowledgeRequest, CompletableFuture<Void>> acknowledge) {
         FakeModlHttpClient client = new FakeModlHttpClient() {
             @Override
             public CompletableFuture<Void> acknowledgePunishment(PunishmentAcknowledgeRequest request) {
-                acknowledgements.add(request);
-                return CompletableFuture.completedFuture(null);
+                return acknowledge.apply(request);
             }
         };
         MapLocaleManager locale = new MapLocaleManager().withFallback(path -> path);
@@ -300,12 +414,24 @@ class PunishmentExecutorTest {
     }
 
     private void modify(String punishmentId, Modification.Type type) {
-        modify(punishmentId, type, null);
+        change(punishmentId, null, modification(type.name(), null));
     }
 
-    private void modify(String punishmentId, Modification.Type type, Long duration) {
+    private void change(SyncResponse.@Nullable PunishmentOutcome outcome, SyncResponse.PunishmentModification... modifications) {
+        change(MUTE_ID, outcome, modifications);
+    }
+
+    private void change(String punishmentId, SyncResponse.@Nullable PunishmentOutcome outcome,
+                        SyncResponse.PunishmentModification... modifications) {
         executor.processModifiedPunishment(new SyncResponse.ModifiedPunishment(player.toString(), "Player",
-                new SyncResponse.PunishmentWithModifications(punishmentId, Collections.singletonList(
-                        new SyncResponse.PunishmentModification(type.name(), MODIFIED_AT, duration)))));
+                new SyncResponse.PunishmentWithModifications(punishmentId, Arrays.asList(modifications), outcome)));
+    }
+
+    private static SyncResponse.PunishmentOutcome outcome(boolean ended, @Nullable Long expiration) {
+        return new SyncResponse.PunishmentOutcome(ended, expiration);
+    }
+
+    private static SyncResponse.PunishmentModification modification(String type, @Nullable Long duration) {
+        return new SyncResponse.PunishmentModification(type, MODIFIED_AT, duration);
     }
 }

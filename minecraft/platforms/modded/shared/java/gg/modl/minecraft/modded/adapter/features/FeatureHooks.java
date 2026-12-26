@@ -1,17 +1,16 @@
 package gg.modl.minecraft.modded.adapter.features;
 
 import gg.modl.minecraft.modded.util.Scoped;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
@@ -41,9 +40,18 @@ public final class FeatureHooks {
         return guards == null || !guards.holdsBelongings(player.getUUID());
     }
 
-    public static boolean allowsTargeting(LivingEntity target) {
+    public static boolean allowsTargeting(@Nullable Entity target) {
+        return !isVanishedPlayer(target);
+    }
+
+    public static boolean ignoresBlockTriggers(Entity entity) {
+        return isVanishedPlayer(entity);
+    }
+
+    private static boolean isVanishedPlayer(@Nullable Entity entity) {
+        if (!(entity instanceof ServerPlayer player)) return false;
         PlayerGuards guards = guards();
-        return guards == null || !(target instanceof ServerPlayer) || !guards.isVanished(target.getUUID());
+        return guards != null && guards.isVanished(player.getUUID());
     }
 
     public static boolean allowsInventoryChange(ServerPlayer player) {
@@ -56,21 +64,22 @@ public final class FeatureHooks {
         return guards == null || guards.allowsAction(player.getUUID(), action);
     }
 
-    public static @Nullable Packet<?> playerInfoFor(ServerPlayer viewer, Packet<?> packet, PlayerList players) {
+    public static boolean namesHiddenPlayer(Packet<?> packet) {
+        if (!(packet instanceof ClientboundPlayerInfoUpdatePacket info)) return false;
         PlayerGuards guards = guards();
-        if (guards == null || !(packet instanceof ClientboundPlayerInfoUpdatePacket info)) return packet;
-        List<ServerPlayer> shown = new ArrayList<>();
-        boolean hidesAny = false;
-        for (ClientboundPlayerInfoUpdatePacket.Entry entry : info.entries()) {
-            if (guards.hiddenOnArrival(viewer.getUUID(), entry.profileId())) {
-                hidesAny = true;
-                continue;
-            }
-            @Nullable ServerPlayer listed = players.getPlayer(entry.profileId());
-            if (listed != null) shown.add(listed);
-        }
-        if (!hidesAny) return packet;
-        return shown.isEmpty() ? null : ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(shown);
+        return guards != null && ListedPlayers.namesHidden(guards, info);
+    }
+
+    public static @Nullable Packet<?> playerInfoFor(ServerPlayer viewer, Packet<?> packet, PlayerList players) {
+        if (!(packet instanceof ClientboundPlayerInfoUpdatePacket info)) return packet;
+        PlayerGuards guards = guards();
+        return guards == null ? packet : ListedPlayers.infoFor(guards, viewer, info, players);
+    }
+
+    public static List<ServerPlayer> listedFor(CommandSourceStack source, List<ServerPlayer> online) {
+        PlayerGuards guards = guards();
+        return guards == null || !(source.getEntity() instanceof ServerPlayer viewer)
+                ? online : ListedPlayers.visibleTo(guards, viewer, online);
     }
 
     public static boolean silencesJoin(ServerPlayer player) {

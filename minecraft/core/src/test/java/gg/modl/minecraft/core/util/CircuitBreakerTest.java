@@ -3,8 +3,16 @@ package gg.modl.minecraft.core.util;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -68,6 +76,59 @@ class CircuitBreakerTest {
     void halfOpenAllowsExactlyOneProbe() {
         CircuitBreaker breaker = halfOpenBreakerWithClaimedProbe();
         assertFalse(breaker.allowRequest());
+    }
+
+    @Test
+    void ofManyThreadsAskingAtOnceExactlyOneGetsTheProbe() throws Exception {
+        int threads = 16;
+        ExecutorService callers = Executors.newFixedThreadPool(threads);
+        try {
+            for (int round = 0; round < 200; round++) {
+                CircuitBreaker breaker = breaker(Duration.ZERO);
+                breaker.recordFailure();
+                CyclicBarrier start = new CyclicBarrier(threads);
+                List<Future<Boolean>> answers = new ArrayList<>();
+                for (int caller = 0; caller < threads; caller++) {
+                    answers.add(callers.submit(() -> {
+                        start.await(5, TimeUnit.SECONDS);
+                        return breaker.allowRequest();
+                    }));
+                }
+                int probes = 0;
+                for (Future<Boolean> answer : answers) if (answer.get(5, TimeUnit.SECONDS)) probes++;
+                assertEquals(1, probes);
+            }
+        } finally {
+            callers.shutdownNow();
+        }
+    }
+
+    @Test
+    void aProbeGivenBackWhileAnOlderRequestFailsLeavesTheBreakerAbleToProbeAgain() throws Exception {
+        ExecutorService callers = Executors.newFixedThreadPool(2);
+        try {
+            for (int round = 0; round < 2_000; round++) {
+                CircuitBreaker breaker = halfOpenBreakerWithClaimedProbe();
+                CyclicBarrier start = new CyclicBarrier(2);
+                Future<?> olderRequest = callers.submit(() -> {
+                    start.await(5, TimeUnit.SECONDS);
+                    breaker.recordFailure();
+                    return null;
+                });
+                Future<?> probe = callers.submit(() -> {
+                    start.await(5, TimeUnit.SECONDS);
+                    breaker.releaseProbe();
+                    return null;
+                });
+                olderRequest.get(5, TimeUnit.SECONDS);
+                probe.get(5, TimeUnit.SECONDS);
+
+                assertTrue(breaker.allowRequest());
+                assertFalse(breaker.allowRequest());
+            }
+        } finally {
+            callers.shutdownNow();
+        }
     }
 
     @Test

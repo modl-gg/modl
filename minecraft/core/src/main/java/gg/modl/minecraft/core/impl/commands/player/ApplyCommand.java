@@ -16,6 +16,6 @@ public class ApplyCommand {
     @Description("Submit a staff application")
     @PlayerOnly
     public void staffApplication(CommandActor actor) {
-        ticketUtil.submitPlayerFormTicket(actor, "staff", TicketKind.APPLICATION, "Application: ");
+        ticketUtil.submitPlayerFormTicket(actor, TicketKind.APPLICATION, "Application: ");
     }
 }

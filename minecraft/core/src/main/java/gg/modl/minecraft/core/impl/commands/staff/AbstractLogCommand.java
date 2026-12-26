@@ -17,6 +17,7 @@ import java.util.concurrent.CompletableFuture;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public abstract class AbstractLogCommand<T> {
+    protected static final int MAX_ENTRIES = 200;
     private static final int ENTRIES_PER_PAGE = 10;
 
     protected final HttpClientHolder httpClientHolder;
@@ -70,7 +71,8 @@ public abstract class AbstractLogCommand<T> {
             ChatTextActor.reply(actor, localeManager.text(localePrefix() + ".entry", Placeholders.merged(entryPlaceholders(entry, playerName, timestamp, server), entryPlayerText(entry))));
         });
 
-        ChatTextActor.reply(actor, localeManager.text(localePrefix() + ".footer", mapOf(
+        String footerKey = entries.size() >= MAX_ENTRIES ? ".footer_truncated" : ".footer";
+        ChatTextActor.reply(actor, localeManager.text(localePrefix() + footerKey, mapOf(
                 "page", String.valueOf(pg.getPage()),
                 "total_pages", String.valueOf(pg.getTotalPages()),
                 "total", String.valueOf(entries.size())

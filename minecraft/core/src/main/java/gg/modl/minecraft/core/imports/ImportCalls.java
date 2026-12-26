@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.imports;
 import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.ImportApi;
 import gg.modl.minecraft.core.imports.source.ImportProblem;
+import gg.modl.minecraft.core.util.TemporaryStatus;
 import lombok.RequiredArgsConstructor;
 
 import java.util.concurrent.CompletableFuture;
@@ -15,7 +16,6 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 final class ImportCalls {
     private static final long RESPONSE_WAIT_SECONDS = 30;
-    private static final int REQUEST_TIMEOUT = 408, TOO_MANY_REQUESTS = 429;
 
     private final ImportBackend backend;
     private final long retryDelayMillis;
@@ -58,8 +58,7 @@ final class ImportCalls {
     }
 
     private static boolean isFinalAnswer(Throwable failure) {
-        if (!(failure instanceof ApiClientException)) return false;
-        int status = ((ApiClientException) failure).getStatusCode();
-        return status != REQUEST_TIMEOUT && status != TOO_MANY_REQUESTS;
+        return failure instanceof ApiClientException
+                && !TemporaryStatus.isTemporary(((ApiClientException) failure).getStatusCode());
     }
 }

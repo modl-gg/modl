@@ -6,8 +6,6 @@ import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Scheduling;
-import gg.modl.proto.modl.v1.Ack;
-import gg.modl.proto.modl.v1.AckKind;
 import gg.modl.proto.modl.v1.ClientHello;
 import gg.modl.proto.modl.v1.ClientKind;
 import gg.modl.proto.modl.v1.Heartbeat;
@@ -38,10 +36,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
@@ -50,7 +47,7 @@ import java.util.function.Supplier;
 public final class RealtimeConnection {
     private static final String HOST_HEADER = "Host";
     private static final long HEARTBEAT_INTERVAL_SECONDS = 25;
-    private static final long INBOUND_LIVENESS_TIMEOUT_MILLIS = HEARTBEAT_INTERVAL_SECONDS * 3 * 1000;
+    static final long INBOUND_LIVENESS_TIMEOUT_MILLIS = HEARTBEAT_INTERVAL_SECONDS * 3 * 1000;
     static final int CONNECT_TIMEOUT_MILLIS = 10_000;
     private static final long MAX_RECONNECT_DELAY_MS = 30000;
     private static final long MAX_ADVISED_RECONNECT_DELAY_MS = 60000;
@@ -81,7 +78,7 @@ public final class RealtimeConnection {
     private volatile State state = State.DISCONNECTED;
     private boolean started;
     private @Nullable WebSocketClient client;
-    private @Nullable ScheduledFuture<?> heartbeatTask;
+    private @Nullable Runnable heartbeatCancel;
     private @Nullable Runnable handshakeDeadlineCancel;
     private boolean connectedOnce;
     private int reconnectAttempt;
@@ -117,11 +114,18 @@ public final class RealtimeConnection {
         this.serverInstanceId = serverInstanceId;
         this.logger = logger;
         this.debugMode = debugMode;
-        this.executor = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread thread = new Thread(r, "modl-realtime");
+        this.executor = newExecutor();
+    }
+
+    private static ScheduledExecutorService newExecutor() {
+        ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1, work -> {
+            Thread thread = new Thread(work, "modl-realtime");
             thread.setDaemon(true);
             return thread;
         });
+        executor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
+        executor.setRemoveOnCancelPolicy(true);
+        return executor;
     }
 
     public void register(PayloadCase payloadCase, RealtimeInbound handler) {
@@ -147,7 +151,15 @@ public final class RealtimeConnection {
     }
 
     public void stop() {
-        shutdown();
+        WebSocketClient open;
+        synchronized (stateLock) {
+            state = State.TERMINAL;
+            resumableWithNewKey = false;
+            open = detachClientLocked();
+        }
+        safeClose(open);
+        notifyListeners(ConnectionListener::onDisconnected);
+        executor.shutdown();
     }
 
     public boolean isConnected() {
@@ -204,33 +216,43 @@ public final class RealtimeConnection {
 
                 @Override
                 public void onMessage(ByteBuffer bytes) {
-                    handleBinaryMessage(this, bytes);
+                    markInbound(this);
+                    handOver(() -> handleBinaryMessage(this, bytes));
                 }
 
                 @Override
                 public void onClose(int code, String reason, boolean remote) {
-                    handleClose(this, code, reason);
+                    handOver(() -> handleClose(this, code, reason));
                 }
 
                 @Override
                 public void onError(Exception exception) {
-                    handleError(this, exception);
+                    handOver(() -> handleError(this, exception));
                 }
             };
 
-            synchronized (stateLock) {
-                if (state == State.TERMINAL) {
-                    safeClose(nextClient);
-                    return;
-                }
-                this.client = nextClient;
-                armHandshakeDeadlineLocked(nextClient);
-            }
-            nextClient.connect();
+            if (adopt(nextClient)) nextClient.connect();
         } catch (Exception e) {
             logger.warning("[Realtime] Failed to start WebSocket: " + e.getMessage());
             teardown();
             scheduleReconnect();
+        }
+    }
+
+    private boolean adopt(WebSocketClient pending) {
+        synchronized (stateLock) {
+            if (state == State.TERMINAL) return false;
+            client = pending;
+            armHandshakeDeadlineLocked(pending);
+            return true;
+        }
+    }
+
+    private void handOver(Runnable event) {
+        try {
+            Scheduling.after(executor, event, 0, TimeUnit.MILLISECONDS, logger);
+        } catch (RejectedExecutionException stopped) {
+            logger.debug("[Realtime] Dropped an event of a stopped connection");
         }
     }
 
@@ -243,39 +265,41 @@ public final class RealtimeConnection {
     private void onHandshakeDeadline(WebSocketClient pending) {
         synchronized (stateLock) {
             if (pending != client || state != State.CONNECTING) return;
-            handshakeDeadlineCancel = null;
-            releaseClientLocked();
+            detachClientLocked();
             state = State.DISCONNECTED;
         }
         logger.warning("[Realtime] No answer from the backend within "
             + (timings.getHandshakeTimeoutMillis() / 1000) + "s; reconnecting");
+        safeClose(pending);
         abort(pending);
         notifyListeners(ConnectionListener::onDisconnected);
         scheduleReconnect();
     }
 
     private void handleOpen(WebSocketClient openedClient) {
-        if (!isCurrent(openedClient)) return;
+        if (!isCurrent(openedClient)) {
+            safeClose(openedClient);
+            return;
+        }
         if (debugMode) logger.info("[Realtime] WebSocket connected, sending ClientHello");
         send(openedClient, buildClientHello());
         synchronized (stateLock) {
             if (state == State.TERMINAL || openedClient != client) return;
             lastInboundFrameMillis = System.currentTimeMillis();
             cancelHeartbeatLocked();
-            heartbeatTask = executor.scheduleAtFixedRate(() -> heartbeatTick(openedClient),
-                HEARTBEAT_INTERVAL_SECONDS, HEARTBEAT_INTERVAL_SECONDS, TimeUnit.SECONDS);
+            heartbeatCancel = Scheduling.withFixedDelay(executor, () -> heartbeatTick(openedClient),
+                HEARTBEAT_INTERVAL_SECONDS, HEARTBEAT_INTERVAL_SECONDS, TimeUnit.SECONDS, logger);
         }
+    }
+
+    private void markInbound(WebSocketClient source) {
+        if (isCurrent(source)) lastInboundFrameMillis = System.currentTimeMillis();
     }
 
     private void handleBinaryMessage(WebSocketClient source, ByteBuffer bytes) {
         if (!isCurrent(source)) return;
-        lastInboundFrameMillis = System.currentTimeMillis();
         try {
             RealtimeEnvelope envelope = RealtimeEnvelope.parseFrom(bytes);
-            if (!envelope.getEventId().isEmpty()) {
-                send(source, buildTransportAck(envelope.getEventId()));
-            }
-
             switch (envelope.getPayloadCase()) {
                 case SERVER_HELLO:
                     onServerHello(source, envelope);
@@ -328,39 +352,25 @@ public final class RealtimeConnection {
     }
 
     private void handleReconnectAdvice(ReconnectAdvice advice) {
-        if (advice.getAction() == ReconnectAction.RECONNECT_ACTION_STOP) {
-            logger.debug("[Realtime] Backend requested realtime stop: " + advice.getMessage());
-            stopFor(TerminationReason.STOPPED_BY_BACKEND);
-            return;
-        }
-        if (advice.getAction() == ReconnectAction.RECONNECT_ACTION_RECONNECT && advice.hasRetryAfterMs()) {
-            synchronized (stateLock) {
-                reconnectDelayOverrideMs = (long) advice.getRetryAfterMs();
-            }
-        }
-        if (advice.getAction() == ReconnectAction.RECONNECT_ACTION_RESYNC) {
-            notifyListeners(ConnectionListener::onResyncAdvised);
+        if (advice.getAction() != ReconnectAction.RECONNECT_ACTION_RECONNECT || !advice.hasRetryAfterMs()) return;
+        synchronized (stateLock) {
+            reconnectDelayOverrideMs = (long) advice.getRetryAfterMs();
         }
     }
 
     private void handleClose(WebSocketClient source, int code, String reason) {
         Optional<TerminationReason> termination = terminationForClose(code);
         boolean reconnect = !termination.isPresent();
-        boolean wasCurrent;
         synchronized (stateLock) {
-            if (source != client || state == State.TERMINAL) {
-                wasCurrent = false;
-            } else {
-                wasCurrent = true;
-                releaseClientLocked();
-                state = reconnect ? State.DISCONNECTED : State.TERMINAL;
-                resumableWithNewKey = termination.isPresent() && termination.get() == TerminationReason.CREDENTIALS_REJECTED;
-                if (isRateLimitedClose(code)) reconnectDelayOverrideMs = RATE_LIMITED_RECONNECT_DELAY_MS;
-                if (isVersionMismatchClose(code)) reconnectDelayOverrideMs = VERSION_MISMATCH_RECONNECT_DELAY_MS;
-                if (isSessionReplacedClose(code)) reconnectDelayOverrideMs = SESSION_REPLACED_RECONNECT_DELAY_MS;
-            }
+            if (source != client || state == State.TERMINAL) return;
+            detachClientLocked();
+            state = reconnect ? State.DISCONNECTED : State.TERMINAL;
+            resumableWithNewKey = termination.isPresent() && termination.get() == TerminationReason.CREDENTIALS_REJECTED;
+            if (isRateLimitedClose(code)) reconnectDelayOverrideMs = RATE_LIMITED_RECONNECT_DELAY_MS;
+            if (isVersionMismatchClose(code)) reconnectDelayOverrideMs = VERSION_MISMATCH_RECONNECT_DELAY_MS;
+            if (isSessionReplacedClose(code)) reconnectDelayOverrideMs = SESSION_REPLACED_RECONNECT_DELAY_MS;
         }
-        if (!wasCurrent) return;
+        safeClose(source);
         if (isVersionMismatchClose(code)) connections.report(versionMismatch(advertisedServerVersion));
         advertisedServerVersion = "";
         notifyListeners(ConnectionListener::onDisconnected);
@@ -392,17 +402,12 @@ public final class RealtimeConnection {
     }
 
     private void handleError(WebSocketClient source, Exception exception) {
-        boolean wasCurrent;
         synchronized (stateLock) {
-            if (source != client || state == State.TERMINAL) {
-                wasCurrent = false;
-            } else {
-                wasCurrent = true;
-                releaseClientLocked();
-                state = State.DISCONNECTED;
-            }
+            if (source != client || state == State.TERMINAL) return;
+            detachClientLocked();
+            state = State.DISCONNECTED;
         }
-        if (!wasCurrent) return;
+        safeClose(source);
         logger.debug("[Realtime] WebSocket error: " + exception.getMessage());
         notifyListeners(ConnectionListener::onDisconnected);
         scheduleReconnect();
@@ -428,46 +433,32 @@ public final class RealtimeConnection {
     }
 
     private void teardown() {
+        WebSocketClient open;
         synchronized (stateLock) {
             if (state == State.TERMINAL) return;
-            releaseClientLocked();
+            open = detachClientLocked();
             state = State.DISCONNECTED;
         }
+        safeClose(open);
         notifyListeners(ConnectionListener::onDisconnected);
-    }
-
-    private void stopFor(TerminationReason reason) {
-        if (shutdown()) notifyListeners(listener -> listener.onTerminated(reason));
-    }
-
-    private boolean shutdown() {
-        boolean wasActive = terminate();
-        executor.shutdownNow();
-        return wasActive;
-    }
-
-    private boolean terminate() {
-        boolean wasActive;
-        synchronized (stateLock) {
-            wasActive = state != State.TERMINAL;
-            state = State.TERMINAL;
-            resumableWithNewKey = false;
-            releaseClientLocked();
-        }
-        notifyListeners(ConnectionListener::onDisconnected);
-        return wasActive;
     }
 
     private void notifyListeners(Consumer<ConnectionListener> notification) {
         for (ConnectionListener listener : listeners) {
-            notification.accept(listener);
+            try {
+                notification.accept(listener);
+            } catch (RuntimeException failure) {
+                logger.warning("[Realtime] A connection listener failed", failure);
+            }
         }
     }
 
-    private void releaseClientLocked() {
+    private @Nullable WebSocketClient detachClientLocked() {
+        WebSocketClient detached = client;
+        client = null;
         cancelHeartbeatLocked();
         cancelHandshakeDeadlineLocked();
-        closeClientLocked();
+        return detached;
     }
 
     private void cancelHandshakeDeadlineLocked() {
@@ -479,22 +470,15 @@ public final class RealtimeConnection {
     }
 
     private void cancelHeartbeatLocked() {
-        ScheduledFuture<?> task = heartbeatTask;
-        if (task != null) {
-            task.cancel(false);
-            heartbeatTask = null;
+        Runnable cancel = heartbeatCancel;
+        if (cancel != null) {
+            cancel.run();
+            heartbeatCancel = null;
         }
     }
 
-    private void closeClientLocked() {
-        WebSocketClient open = client;
-        if (open != null) {
-            safeClose(open);
-            client = null;
-        }
-    }
-
-    private static void safeClose(WebSocketClient target) {
+    private static void safeClose(@Nullable WebSocketClient target) {
+        if (target == null) return;
         try {
             target.close();
         } catch (Exception ignored) {
@@ -606,14 +590,6 @@ public final class RealtimeConnection {
     private RealtimeEnvelope buildSubscribe() {
         return baseEnvelope()
             .setSubscribe(Subscribe.newBuilder().addAllTopics(topics))
-            .build();
-    }
-
-    private RealtimeEnvelope buildTransportAck(String eventId) {
-        return baseEnvelope()
-            .setAck(Ack.newBuilder()
-                .setKind(AckKind.ACK_KIND_TRANSPORT)
-                .setEventId(eventId))
             .build();
     }
 

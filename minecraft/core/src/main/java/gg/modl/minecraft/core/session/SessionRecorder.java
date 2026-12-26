@@ -5,13 +5,13 @@ import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.request.PlayerDisconnectRequest;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
-import gg.modl.minecraft.api.http.response.PlayerNotifications;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
+import gg.modl.minecraft.core.chat.live.LiveChatRules;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
 import gg.modl.minecraft.core.mute.MuteLedger;
 import gg.modl.minecraft.core.login.LoginMessages;
@@ -22,14 +22,16 @@ import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.Java8Collections;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Scheduling;
+import gg.modl.minecraft.core.util.TemporaryStatus;
+import gg.modl.minecraft.core.util.Throwables;
 import lombok.Builder;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
@@ -38,7 +40,7 @@ import java.util.concurrent.TimeUnit;
 public final class SessionRecorder {
     public static final long PROXY_JOIN_WAIT_SECONDS = 5;
     static final long FIRST_RETRY_MILLIS = 1_000, LONGEST_RETRY_MILLIS = 30_000;
-    private static final int UNAUTHENTICATED = 401, REQUEST_TIMEOUT = 408, CONFLICT = 409, TOO_MANY_REQUESTS = 429;
+    private static final int UNAUTHENTICATED = 401, CONFLICT = 409;
 
     private final Platform platform;
     private final HttpClientHolder httpClientHolder;
@@ -46,25 +48,23 @@ public final class SessionRecorder {
     private final SyncService syncService;
     private final LoginMessages messages;
     private final PunishmentMessageService punishmentMessages;
-    private final PluginLogger logger;
+    private final LiveChatRules liveRules;
     private final ScheduledExecutorService retries;
+    private final PluginLogger logger;
 
     @Builder
     private SessionRecorder(Platform platform, HttpClientHolder httpClientHolder, CachedProfileRegistry registry,
                             SyncService syncService, LoginMessages messages, PunishmentMessageService punishmentMessages,
-                            PluginLogger logger) {
+                            LiveChatRules liveRules, ScheduledExecutorService retries, PluginLogger logger) {
         this.platform = platform;
         this.httpClientHolder = httpClientHolder;
         this.registry = registry;
         this.syncService = syncService;
         this.messages = messages;
         this.punishmentMessages = punishmentMessages;
+        this.liveRules = liveRules;
+        this.retries = retries;
         this.logger = logger;
-        this.retries = Executors.newSingleThreadScheduledExecutor(runnable -> {
-            Thread thread = new Thread(runnable, "modl-session-recorder");
-            thread.setDaemon(true);
-            return thread;
-        });
     }
 
     public CompletableFuture<Void> recordJoin(Joining joining) {
@@ -86,6 +86,7 @@ public final class SessionRecorder {
 
     public void shutdown() {
         retries.shutdownNow();
+        for (CachedProfile profile : registry.getAllProfiles()) recordDisconnect(profile.getUuid(), profile);
     }
 
     private void attempt(Joining joining, long retryDelayMillis, CompletableFuture<Void> firstAttempt) {
@@ -116,15 +117,15 @@ public final class SessionRecorder {
     }
 
     private static boolean rejected(Throwable failure) {
-        Throwable cause = failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure;
+        Throwable cause = Throwables.rootCause(failure);
         if (!(cause instanceof ApiClientException)) return false;
         int status = ((ApiClientException) cause).getStatusCode();
-        return status >= 400 && status < 500 && status != UNAUTHENTICATED && status != REQUEST_TIMEOUT
-                && status != CONFLICT && status != TOO_MANY_REQUESTS;
+        return status != UNAUTHENTICATED && status != CONFLICT && !TemporaryStatus.isTemporary(status);
     }
 
     private void giveUp(Joining joining, Throwable failure) {
         joining.profile.joined(null);
+        joining.profile.mutes().admit(Collections.<SimplePunishment>emptyList());
         logger.warning("The panel refused to record the join of " + joining.username + ", so this session is not "
                 + "counted: " + failure.getMessage());
     }
@@ -153,14 +154,11 @@ public final class SessionRecorder {
             return;
         }
         joining.profile.mutes().reconcile(joining.admittedMutes, response.getActivePunishments().mutes());
-        PlayerNotifications pending = response.getPendingNotifications();
-        if (pending.getUnreadable() > 0) {
-            logger.warning("Skipped " + pending.getUnreadable() + " login notifications without an id, a message, and a type");
-        }
-        for (SyncResponse.PlayerNotification notification : pending.getNotifications()) {
-            joining.profile.addNotification(notification);
-        }
-        if (!pending.getNotifications().isEmpty()) syncService.deliverPendingNotifications(joining.uuid);
+        Long firstSeenAt = response.getFirstSeenAt();
+        if (firstSeenAt != null) liveRules.joined(joining.uuid, firstSeenAt);
+        List<SyncResponse.PlayerNotification> pending = response.getPendingNotifications();
+        for (SyncResponse.PlayerNotification notification : pending) joining.profile.addNotification(notification);
+        if (!pending.isEmpty()) syncService.deliverPendingNotifications(joining.uuid);
     }
 
     @Value

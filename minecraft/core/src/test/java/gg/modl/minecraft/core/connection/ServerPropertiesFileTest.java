@@ -7,9 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -46,11 +44,9 @@ class ServerPropertiesFileTest {
     }
 
     @Test
-    void includesTheQueryPortOnlyWhileQueryIsEnabled() throws IOException {
-        assertEquals(new LinkedHashSet<>(Arrays.asList(25700, 25710)),
-                read("server-port=25700", "enable-query=true", "query.port=25710").gamePorts());
-        assertEquals(Collections.singleton(25700), read("server-port=25700", "enable-query=false", "query.port=25710").gamePorts());
-        assertEquals(Collections.singleton(25700), read("server-port=25700", "enable-query=true").gamePorts());
+    void anEnabledQueryPortIsNotAGamePortBecauseItIsUdp() throws IOException {
+        assertEquals(Collections.singleton(25700),
+                read("server-port=25700", "enable-query=true", "query.port=8080").gamePorts());
     }
 
     @Test
