@@ -193,12 +193,12 @@ class PublicAppealControllerTest {
     void requestVerificationSendsCodeAndReturnsEmailHint() throws Exception {
         Ticket appeal = appealWithContactEmail();
         when(appealService.getAppealRaw(server, "APPEAL-1")).thenReturn(Optional.of(appeal));
-        when(verificationService.sendVerificationCode(eq(server), eq(appeal), eq(false), anyString())).thenReturn(new VerificationCodeSent("p***@example.com", 6));
+        when(verificationService.sendVerificationCode(eq(server), eq(appeal), eq(false), anyString())).thenReturn(new VerificationCodeSent("p***@e***.com", 6));
 
         mockMvc.perform(post(RESTMappingV1.PUBLIC_APPEALS + "/APPEAL-1/request-verification"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.success").value(true))
-            .andExpect(jsonPath("$.emailHint").value("p***@example.com"))
+            .andExpect(jsonPath("$.emailHint").value("p***@e***.com"))
             .andExpect(jsonPath("$.codeLength").value(6));
     }
 

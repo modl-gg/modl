@@ -185,8 +185,12 @@ function ReplayDialog({ replayId, panelLink, onClose }: ReplayDialogProps) {
     if (labelView === 'unmounted' && savedLabels !== null) draftStore.load(labelDraftsOf(savedLabels));
     setLabelView('open');
   };
+  const discardFailedLabels = () => {
+    setLabelView('unmounted');
+    toast({ title: t('pages.routeLoadFailed'), variant: 'destructive' });
+  };
   const labeling: ReplayLabeling | null = canLabel && labelView !== 'unmounted'
-    ? { replayId, open: labelView === 'open', store: draftStore, onClose: hideLabels }
+    ? { replayId, open: labelView === 'open', store: draftStore, onClose: hideLabels, onFailed: discardFailedLabels }
     : null;
 
   const closeOnceConfirmed = async (release: () => void) => {

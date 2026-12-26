@@ -88,7 +88,7 @@ class PublicRecordAccessServiceTest {
     void theContactEmailOfAnAppealIsHintedToo() {
         AccessResult result = service(true).authorize(server, ticket(Map.of("contactEmail", "player@example.com")), null);
 
-        assertEquals("p***@example.com", result.emailHint());
+        assertEquals("p***@e***.com", result.emailHint());
     }
 
     @Test
@@ -98,7 +98,7 @@ class PublicRecordAccessServiceTest {
         AccessResult deliveryOn = service(true).authorize(server, withEmail, null);
         AccessResult deliveryOff = service(false).authorize(server, withEmail, null);
 
-        assertEquals("p***@example.com", deliveryOn.emailHint());
+        assertEquals("p***@e***.com", deliveryOn.emailHint());
         assertNull(deliveryOff.emailHint());
     }
 
@@ -141,7 +141,7 @@ class PublicRecordAccessServiceTest {
         AccessResult result = service(true).authorize(server, opted, ACCESS_KEY);
 
         assertEquals(Access.TOKEN_REQUIRED, result.access());
-        assertEquals("p***@example.com", result.emailHint());
+        assertEquals("p***@e***.com", result.emailHint());
     }
 
     @Test

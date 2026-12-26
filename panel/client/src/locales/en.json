@@ -2147,6 +2147,7 @@
     "storageFull": "The server has no space left for uploads.",
     "evidenceLimit": "This upload link has reached its limit. Ask for a new link.",
     "alreadySubmitted": "This ticket was already submitted.",
+    "assigneeNotStaff": "One of the chosen people is no longer a staff member. Choose again.",
     "databaseMoving": "modl is moving to another database. Changes are paused until it restarts.",
     "inviteOwner": "This address belongs to the owner.",
     "inviteAlreadyStaff": "This address already belongs to a staff member.",

@@ -829,6 +829,25 @@ class TicketRepositoryContractTest {
     }
 
     @SqlContractTest
+    void attachedMediaIdsArePagedOncePerIdAndKind(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            harness.insert(ticket("K-1"), ticket("K-2"));
+            JooqTicketMediaRepository media = new JooqTicketMediaRepository(harness.database().dsl(),
+                harness.database().insertIfAbsent());
+            harness.database().unitOfWork().write(() -> {
+                media.attach(new TicketMedia("K-1", MediaKind.REPLAY, "b", NOW));
+                media.attach(new TicketMedia("K-2", MediaKind.REPLAY, "b", NOW));
+                media.attach(new TicketMedia("K-1", MediaKind.REPLAY, "a", NOW));
+                media.attach(new TicketMedia("K-1", MediaKind.REPLAY, "c", NOW));
+                media.attach(new TicketMedia("K-1", MediaKind.VOICE, "d", NOW));
+            });
+
+            assertEquals(List.of("a", "b"), media.findMediaIds(MediaKind.REPLAY, null, 2));
+            assertEquals(List.of("c"), media.findMediaIds(MediaKind.REPLAY, "b", 2));
+        }
+    }
+
+    @SqlContractTest
     void searchFiltersByAttachedMedia(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
             harness.insert(ticket("VOICE-1"), ticket("REPLAY-1"), ticket("BOTH-1"),

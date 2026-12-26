@@ -1,6 +1,5 @@
 package gg.modl.minecraft.spigot.features;
 
-import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.spigot.PlainItems;
 import org.bukkit.Bukkit;
@@ -10,6 +9,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,14 +38,14 @@ class InventoryReadsTest {
     private final FeatureScheduler scheduler = mock(FeatureScheduler.class);
     private final List<Runnable> nextTick = new ArrayList<>();
     private final Set<UUID> recorded = new HashSet<>(Arrays.asList(PLAYER));
-    private final List<Map<Integer, ItemStack>> reads = new ArrayList<>();
+    private final List<Map<Integer, Object>> reads = new ArrayList<>();
     private final List<Material> converted = new ArrayList<>();
     private final Player player = mock(Player.class);
     private final PlayerInventory inventory = mock(PlayerInventory.class);
-    private final org.bukkit.inventory.ItemStack[] contents = new org.bukkit.inventory.ItemStack[36];
-    private final InventoryReads inventories = new InventoryReads(scheduler, recorded::contains, item -> {
+    private final ItemStack[] contents = new ItemStack[36];
+    private final InventoryReads<Object> inventories = new InventoryReads<>(scheduler, recorded::contains, item -> {
         converted.add(item.getType());
-        return mock(ItemStack.class);
+        return new Object();
     }, (uuid, slots) -> reads.add(slots));
 
     @BeforeEach
@@ -53,13 +53,13 @@ class InventoryReadsTest {
         when(player.getUniqueId()).thenReturn(PLAYER);
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.getContents()).thenReturn(contents);
-        when(inventory.getArmorContents()).thenReturn(new org.bukkit.inventory.ItemStack[4]);
+        when(inventory.getArmorContents()).thenReturn(new ItemStack[4]);
         doAnswer(call -> nextTick.add(call.getArgument(1))).when(scheduler).runForPlayerLater(eq(PLAYER), any(Runnable.class), eq(1L));
     }
 
     @Test
     void severalChangesInOneTickCauseOneRead() {
-        contents[0] = new org.bukkit.inventory.ItemStack(Material.DIAMOND_SWORD);
+        contents[0] = new ItemStack(Material.DIAMOND_SWORD);
 
         inventories.onClick(click());
         inventories.onClick(click());
@@ -117,9 +117,9 @@ class InventoryReadsTest {
 
     @Test
     void onlyChangedItemsAreConvertedAgain() {
-        contents[0] = new org.bukkit.inventory.ItemStack(Material.DIAMOND_SWORD);
-        contents[9] = new org.bukkit.inventory.ItemStack(Material.DIRT, 4);
-        Map<Integer, ItemStack> seeded = inventories.menuSlots(PLAYER, inventory);
+        contents[0] = new ItemStack(Material.DIAMOND_SWORD);
+        contents[9] = new ItemStack(Material.DIRT, 4);
+        Map<Integer, Object> seeded = inventories.menuSlots(PLAYER, inventory);
         converted.clear();
 
         contents[9].setAmount(3);
@@ -134,9 +134,9 @@ class InventoryReadsTest {
 
     @Test
     void wornArmorIsReadIntoItsMenuSlots() {
-        org.bukkit.inventory.ItemStack[] armor = new org.bukkit.inventory.ItemStack[4];
-        armor[0] = new org.bukkit.inventory.ItemStack(Material.IRON_BOOTS);
-        armor[3] = new org.bukkit.inventory.ItemStack(Material.IRON_HELMET);
+        ItemStack[] armor = new ItemStack[4];
+        armor[0] = new ItemStack(Material.IRON_BOOTS);
+        armor[3] = new ItemStack(Material.IRON_HELMET);
         when(inventory.getArmorContents()).thenReturn(armor);
 
         assertEquals(new HashSet<>(Arrays.asList(5, 8)), inventories.menuSlots(PLAYER, inventory).keySet());

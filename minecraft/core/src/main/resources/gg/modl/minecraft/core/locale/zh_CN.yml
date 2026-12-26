@@ -1599,6 +1599,7 @@ import:
   preview:
     counts: "{source} 中有 {players} 名玩家的 {bans} 条封禁、{mutes} 条禁言、{warnings} 条警告、{kicks} 条踢出和 {notes} 条备注。"
     not_imported: "不会导入：{without_account} 条没有玩家账号的处罚。"
+    unreadable_end: "不会导入：{unreadable_end} 条结束时间无法读取的处罚。"
     scoped: "有 {ip_wide} 条 IP 范围和 {server_scoped} 条限定服务器的处罚。widen：在所有服务器上对该账号生效，且 IP 封禁还会封锁其小号。skip：不导入这些处罚。"
     ip_history: "有 {old_entries} 条 IP 历史（约 {old_megabytes} MB）早于 {days} 天。keep：保留导入的 IP 历史。standard：删除早于 {days} 天的 IP 历史。"
     ip_history_kept: "之前的导入保留了旧 IP 历史。standard 会终止保留并将其删除。"
@@ -1652,6 +1653,7 @@ server_features:
       unresolved: "&c之前保存你物品的操作尚未解决，因此已关闭管理员模式。请让服主检查控制台，然后重新进入。"
       held: "&c你的物品暂时无法归还。modl 会妥善保管，物品在归还前保持锁定。请让服主检查控制台。"
       record_missing: "&cmodl 没有找到你的管理员模式会话中保存的物品。请让服主检查控制台。"
+    setup_failed: "&c无法完成管理员模式的设置，因此已将其关闭。你的物品已归还。请让服主检查控制台。"
     unknown_player: "未知"
     scoreboard:
       vanish_on: "&a开"

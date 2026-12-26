@@ -42,7 +42,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
     public static class PunishmentWithPlayer {
         Punishment punishment;
         @Nullable UUID playerUuid;
-        String playerName;
+        @Nullable String playerName;
 
         static PunishmentWithPlayer from(RecentPunishmentsResponse.RecentPunishment recent) {
             return new PunishmentWithPlayer(RecentPunishmentMapper.toPunishment(recent),

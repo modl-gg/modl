@@ -49,8 +49,8 @@ public class StaffMembersMenu extends BaseStaffListMenu<StaffMembersMenu.StaffMe
         String panelName;
         String role;
         @Nullable UUID minecraftUuid;
-        String minecraftUsername;
-        String lastServer;
+        @Nullable String minecraftUsername;
+        @Nullable String lastServer;
         @Nullable Instant lastSeen;
         Long totalPlaytimeMs;
         int punishmentsIssuedCount;

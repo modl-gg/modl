@@ -58,7 +58,7 @@ public interface TicketRepository {
 
     void replaceAssignees(String id, Collection<String> assignees, Instant now);
 
-    void lock(String id);
+    void lock(Collection<String> ids);
 
     boolean addAssignee(String id, String assignee, Instant now);
 

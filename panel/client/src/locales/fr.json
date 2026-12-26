@@ -2155,6 +2155,7 @@
     "storageFull": "Le serveur n'a plus d'espace pour les fichiers.",
     "evidenceLimit": "Ce lien de téléversement a atteint sa limite. Demandez un nouveau lien.",
     "alreadySubmitted": "Ce ticket a déjà été soumis.",
+    "assigneeNotStaff": "L'une des personnes choisies n'est plus membre du staff. Choisissez à nouveau.",
     "databaseMoving": "modl passe à une autre base de données. Les modifications sont suspendues jusqu'à son redémarrage.",
     "inviteOwner": "Cette adresse appartient au propriétaire.",
     "inviteAlreadyStaff": "Cette adresse appartient déjà à un membre du staff.",

@@ -5,17 +5,12 @@ import gg.modl.minecraft.features.staffmode.StaffModeCore;
 import gg.modl.minecraft.modded.adapter.GameBootstrap;
 import gg.modl.minecraft.modded.adapter.compat.TestPlayers;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
-import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.PlayerList;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedConstruction;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -25,15 +20,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.when;
 
 class ListedPlayersTest {
-    private final EnumSet<Action> latencyOnly = EnumSet.of(Action.UPDATE_LATENCY);
     private final ServerPlayer viewer = TestPlayers.withId(UUID.randomUUID());
     private final ServerPlayer visible = TestPlayers.withId(UUID.randomUUID());
     private final ServerPlayer vanished = TestPlayers.withId(UUID.randomUUID());
-    private final PlayerList players = mock(PlayerList.class);
     private final StaffModeCore staffMode = mock(StaffModeCore.class);
     private final Visibility visibility = new Visibility();
     private final PlayerGuards guards = new PlayerGuards(mock(FreezeCore.class), staffMode, visibility);
@@ -43,27 +35,14 @@ class ListedPlayersTest {
         GameBootstrap.run();
     }
 
-    @BeforeEach
-    void playersAreOnline() {
-        for (ServerPlayer player : List.of(viewer, visible, vanished)) {
-            UUID uuid = player.getUUID();
-            when(players.getPlayer(uuid)).thenReturn(player);
-        }
-    }
-
     @Test
-    void aLatencyUpdateStaysOneWithoutTheHiddenPlayer() {
+    void everyEntryButTheHiddenPlayerStaysAsItWasEvenOneOfAnotherModsFakePlayer() {
         visibility.hide(viewer.getUUID(), vanished.getUUID());
-        ClientboundPlayerInfoUpdatePacket latency = latencyOf(visible, vanished);
-        List<List<?>> built = new ArrayList<>();
+        ServerPlayer fake = TestPlayers.withId(UUID.randomUUID());
+        ClientboundPlayerInfoUpdatePacket latency = latencyOf(visible, vanished, fake);
+        List<Entry> sent = latency.entries();
 
-        try (MockedConstruction<ClientboundPlayerInfoUpdatePacket> rebuilt = mockConstruction(
-                ClientboundPlayerInfoUpdatePacket.class, (packet, context) -> built.add(List.copyOf(context.arguments())))) {
-            Object shown = ListedPlayers.infoFor(guards, viewer, latency, players);
-
-            assertSame(rebuilt.constructed().get(0), shown);
-        }
-        assertEquals(List.of(List.of(latencyOnly, List.of(visible))), built);
+        assertEquals(List.of(sent.get(0), sent.get(2)), ListedPlayers.entriesFor(guards, viewer, latency));
     }
 
     @Test
@@ -71,14 +50,14 @@ class ListedPlayersTest {
         visibility.hide(visible.getUUID(), vanished.getUUID());
         ClientboundPlayerInfoUpdatePacket latency = latencyOf(visible, vanished);
 
-        assertSame(latency, ListedPlayers.infoFor(guards, viewer, latency, players));
+        assertSame(latency, ListedPlayers.infoFor(guards, viewer, latency));
     }
 
     @Test
     void anUpdateThatNamesOnlyTheHiddenPlayerIsNotSent() {
         when(staffMode.arrivesVanished(vanished.getUUID())).thenReturn(true);
 
-        assertNull(ListedPlayers.infoFor(guards, viewer, latencyOf(vanished), players));
+        assertNull(ListedPlayers.infoFor(guards, viewer, latencyOf(vanished)));
     }
 
     @Test
@@ -110,7 +89,6 @@ class ListedPlayersTest {
         }
         ClientboundPlayerInfoUpdatePacket packet = mock(ClientboundPlayerInfoUpdatePacket.class);
         when(packet.entries()).thenReturn(entries);
-        when(packet.actions()).thenReturn(latencyOnly);
         return packet;
     }
 }

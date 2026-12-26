@@ -40,7 +40,7 @@ public class TicketAssignmentService {
     private List<String> change(Server server, String ticketId, String staffEmail, AssigneeChange change) {
         changeAuthorizer.requirePermitted(server, staffEmail, ASSIGNMENT);
         return unitOfWork.write(() -> {
-            ticketRepository.lock(ticketId);
+            ticketRepository.lock(List.of(ticketId));
             String id = requireTicket(ticketId).getId();
             String name = assigneeNames.lock(server, staffEmail).orElseThrow(() -> new ForbiddenException(NO_STAFF_NAME));
             if (change.apply(id, name, clock.instant())) {

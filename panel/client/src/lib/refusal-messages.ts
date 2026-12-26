@@ -17,6 +17,7 @@ export const REFUSAL_KEYS: ReadonlyMap<string, string> = new Map([
   ['EVIDENCE_UPLOAD_LIMIT', 'refusals.evidenceLimit'],
   ['EVIDENCE_URL_INVALID', 'evidence.submitFailed'],
   ['TICKET_ALREADY_SUBMITTED', 'refusals.alreadySubmitted'],
+  ['TICKET_ASSIGNEE_NOT_STAFF', 'refusals.assigneeNotStaff'],
   ['TICKET_THREAD_FULL', 'publicReply.threadFull'],
   ['DATABASE_MOVING', 'refusals.databaseMoving'],
   ['STAFF_INVITE_EMAIL_INVALID', 'auth.invalidEmail'],

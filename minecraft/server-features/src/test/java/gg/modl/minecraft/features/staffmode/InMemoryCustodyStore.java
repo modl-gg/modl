@@ -11,10 +11,11 @@ import java.util.concurrent.CompletableFuture;
 
 final class InMemoryCustodyStore implements CustodyStore {
     final Map<UUID, CustodyRecord> records = new HashMap<>();
+    CompletableFuture<Void> diskReady = CompletableFuture.completedFuture(null);
 
     @Override
     public CompletableFuture<Optional<CustodyRecord>> load(UUID player) {
-        return CompletableFuture.completedFuture(Optional.ofNullable(records.get(player)));
+        return diskReady.thenApply(ready -> Optional.ofNullable(records.get(player)));
     }
 
     @Override

@@ -32,11 +32,12 @@ import { ticketRoutePath } from '@/components/tickets/ticket-view';
 import { useTicketListFilters } from '@/components/tickets/use-ticket-list-filters';
 import { useTicketSearchText } from '@/components/tickets/use-ticket-search-text';
 import { BulkActionBar } from '@/components/tickets/BulkActionBar';
-import { bulkTicketActions } from '@/lib/ticket-bulk-actions';
+import { assignableStaffNames, bulkTicketActions } from '@/lib/ticket-bulk-actions';
 import { isMediaKindId } from '@/lib/media-kind';
 import { TICKET_CATEGORIES, ticketCategoryLabelKey } from '@/lib/ticket-categories';
 import { TICKET_SORTS } from '@/lib/ticket-list-filters';
 import { toastFailure } from '@/lib/failure-toast';
+import { refusalText } from '@/lib/refusal-messages';
 import { allSelected } from '@/lib/ticket-selection';
 import { pageWindow } from '@/lib/page-window';
 import { LoadFailure } from '@/components/ui/load-failure';
@@ -321,11 +322,8 @@ const Tickets = () => {
   );
 
   const staffMembers = useMemo(
-    () => (staffData?.staff ?? []).map((s) => {
-      const name = s.username || (s.email.split('@')[0] ?? '');
-      return { value: name, label: name || t('common.unknown') };
-    }),
-    [staffData, t]
+    () => assignableStaffNames(staffData?.staff ?? []).map((name) => ({ value: name, label: name })),
+    [staffData]
   );
 
   const assigneeFilterOptions = useMemo(
@@ -378,7 +376,7 @@ const Tickets = () => {
           setSelectedTickets(new Set());
         },
         onError: (error) => {
-          toastFailure(error, { title: t('toast.error'), description: failureDescription });
+          toastFailure(error, { title: t('toast.error'), description: refusalText(error, t, failureDescription) });
         },
       },
     );

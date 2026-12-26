@@ -15,7 +15,7 @@ public abstract class ArrivalTabListMixin {
     @WrapOperation(method = "placeNewPlayer", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;send(Lnet/minecraft/network/protocol/Packet;)V"))
     private void modl$listForArrival(ServerGamePacketListenerImpl connection, Packet<?> packet, Operation<Void> send) {
-        @Nullable Packet<?> shown = FeatureHooks.playerInfoFor(connection.player, packet, (PlayerList) (Object) this);
+        @Nullable Packet<?> shown = FeatureHooks.playerInfoFor(connection.player, packet);
         if (shown != null) send.call(connection, shown);
     }
 }

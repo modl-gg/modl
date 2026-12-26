@@ -3,10 +3,14 @@ package gg.modl.minecraft.core.imports.support;
 import gg.modl.address.IpLiteral;
 import org.jspecify.annotations.Nullable;
 
+import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -52,6 +56,13 @@ public final class PlayerKeys {
     public static byte @Nullable [] bytesOfAddress(@Nullable String address) {
         InetAddress parsed = IpLiteral.parseOrNull(address);
         return parsed == null ? null : parsed.getAddress();
+    }
+
+    static List<byte[]> storedFormsOf(String address) {
+        InetAddress parsed = IpLiteral.parseOrNull(address);
+        if (parsed == null) return Collections.emptyList();
+        byte[] raw = parsed.getAddress();
+        return parsed instanceof Inet4Address ? Arrays.asList(raw, IpLiteral.ipv6Bytes(parsed)) : Collections.singletonList(raw);
     }
 
     public static boolean isAddressLiteral(@Nullable String value) {

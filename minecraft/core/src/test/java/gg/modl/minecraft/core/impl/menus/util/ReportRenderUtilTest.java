@@ -53,6 +53,7 @@ class ReportRenderUtilTest {
         assertEquals("Chat Report", ReportRenderUtil.getReportContent(report("Chat Report", "")));
         assertEquals("Chat Report", ReportRenderUtil.getReportContent(report("Chat Report", null)));
         assertEquals("spamming", ReportRenderUtil.getReportContent(report("Chat Report", "spamming")));
+        assertEquals("Chat Report", ReportRenderUtil.extractReportDetails("", "Chat Report"));
     }
 
     @Test
@@ -125,6 +126,17 @@ class ReportRenderUtilTest {
         } finally {
             PluginServices.uninstall(services);
         }
+    }
+
+    @Test
+    void aReportWithoutAReporterNameShowsTheLocaleTextForUnknown() {
+        MapLocaleManager locale = new MapLocaleManager().put("general.unknown", "Unbekannt")
+                .put("menus.link_report_item_unselected.title", "By {reporter}");
+
+        CirrusItem item = ReportRenderUtil.mapLinkableReport(
+                new ReportRenderUtil.LinkableReport("R-1", "chat", null, "", null), Collections.emptySet(), locale);
+
+        assertTrue(item.displayName().asLegacyText().endsWith("By Unbekannt"), item.displayName().asLegacyText());
     }
 
     @Test

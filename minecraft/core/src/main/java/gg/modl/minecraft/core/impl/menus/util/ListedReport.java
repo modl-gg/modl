@@ -13,8 +13,8 @@ import java.util.UUID;
 public class ListedReport {
     String id;
     String type;
-    String reporterName;
-    String reportedPlayerName;
+    @Nullable String reporterName;
+    @Nullable String reportedPlayerName;
     @Nullable UUID reportedPlayerUuid;
     String content;
     String status;

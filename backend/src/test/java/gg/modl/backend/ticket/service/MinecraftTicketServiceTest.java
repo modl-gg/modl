@@ -433,6 +433,19 @@ class MinecraftTicketServiceTest {
     }
 
     @SqlContractTest
+    void aReportWithoutAReporterNameSendsNone(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(
+                ticket("PLAYER-1").type(TicketCategory.PLAYER).reportedPlayerUuid(OTHER),
+                ticket("CHAT-1").type(TicketCategory.CHAT).reportedPlayerUuid(OTHER).creatorName("Reporter"));
+            MinecraftTicketService service = harness.minecraftService();
+
+            assertNull(service.getMinecraftReports(server, "open", "player", 10).getFirst().reporterName());
+            assertEquals("Reporter", service.getMinecraftReports(server, "open", "chat", 10).getFirst().reporterName());
+        }
+    }
+
+    @SqlContractTest
     void aHiddenTicketIsNeitherListedForItsAuthorNorLinked(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("SUPPORT-1").creatorUuid(CLAIMER), ticket("SUPPORT-2").creatorUuid(CLAIMER).hidden(true));

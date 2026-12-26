@@ -1599,6 +1599,7 @@ import:
   preview:
     counts: "Dados de {source}: banimentos {bans}, mutes {mutes}, avisos {warnings}, expulsões {kicks}, notas {notes}, jogadores {players}."
     not_imported: "Não importadas: punições sem conta de jogador ({without_account})."
+    unreadable_end: "Não importadas: punições com uma data de término ilegível ({unreadable_end})."
     scoped: "Punições por IP: {ip_wide}, limitadas a um servidor: {server_scoped}. widen: valem para a conta em todos os servidores, e os banimentos de IP também bloqueiam suas contas alternativas. skip: ficam de fora."
     ip_history: "Retenção do histórico de IP (dias): {days}. Entradas mais antigas: {old_entries} (cerca de {old_megabytes} MB). keep: o histórico de IP importado é mantido. standard: o histórico de IP mais antigo é apagado."
     ip_history_kept: "Uma importação anterior mantém o histórico de IP antigo. standard encerra isso e o apaga."
@@ -1652,6 +1653,7 @@ server_features:
       unresolved: "&cO modo staff foi desativado porque um salvamento anterior dos seus pertences não foi resolvido. Peça ao proprietário do servidor para verificar o console e depois entre novamente."
       held: "&cSeus pertences ainda não puderam ser devolvidos. O modl os mantém seguros, e seus itens ficam bloqueados até voltarem. Peça ao proprietário do servidor para verificar o console."
       record_missing: "&cO modl não encontrou pertences salvos da sua sessão no modo staff. Peça ao proprietário do servidor para verificar o console."
+    setup_failed: "&cO modo staff foi desativado porque não pôde ser configurado. Você recebeu seus pertences de volta. Peça ao proprietário do servidor para verificar o console."
     unknown_player: "Desconhecido"
     scoreboard:
       vanish_on: "&aLIGADO"

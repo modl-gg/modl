@@ -127,6 +127,7 @@ class PacketHandlersTest {
     private static final Vector3d POSITION = new Vector3d(1.5, 64, -2.5);
     private static final String LOADED_CHUNK = "3,-2";
     private static final int STATE = 16;
+    private static final int WEST_ON_THE_WIRE = 1;
 
     private record Row(PacketTypeCommon type, boolean received, ServerVersion version, Function<ServerVersion, Object> buffer,
                        Function<TappedRecording, List<String>> expected) {
@@ -545,7 +546,8 @@ class PacketHandlersTest {
     }
 
     private static WrapperPlayServerSpawnPainting spawnPainting() {
-        return new WrapperPlayServerSpawnPainting(ENTITY, ALEX, PaintingType.KEBAB, new Vector3i(4, 65, -3), Direction.WEST);
+        return new WrapperPlayServerSpawnPainting(ENTITY, ALEX, PaintingType.KEBAB, new Vector3i(4, 65, -3),
+                Direction.getByHorizontalIndex(WEST_ON_THE_WIRE));
     }
 
     private static List<String> painting(TappedRecording tapped, UUID uuid) {

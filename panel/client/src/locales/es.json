@@ -2155,6 +2155,7 @@
     "storageFull": "Al servidor no le queda espacio para archivos subidos.",
     "evidenceLimit": "Este enlace de subida alcanzó su límite. Pide un enlace nuevo.",
     "alreadySubmitted": "Este ticket ya se envió.",
+    "assigneeNotStaff": "Una de las personas elegidas ya no es miembro del staff. Elige de nuevo.",
     "databaseMoving": "modl se está trasladando a otra base de datos. Los cambios están en pausa hasta que se reinicie.",
     "inviteOwner": "Esta dirección pertenece al propietario.",
     "inviteAlreadyStaff": "Esta dirección ya pertenece a un miembro del staff.",

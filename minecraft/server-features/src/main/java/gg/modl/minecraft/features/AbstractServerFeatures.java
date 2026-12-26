@@ -31,6 +31,7 @@ import gg.modl.minecraft.core.network.MemberStatWipes;
 import gg.modl.minecraft.core.network.ReplayCaptureHandler;
 import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.TeardownStack;
 import gg.modl.minecraft.core.voice.LocaleVoiceTexts;
 import gg.modl.minecraft.core.voice.MemberVoiceSink;
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;
@@ -287,11 +288,17 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     public void disable() {
         StartedFeatures running = started;
         started = null;
-        if (running != null) running.moderationReconciler.stop();
-        stopModules();
-        onDisable();
-        voiceUploads.awaitStopped();
-        violationTracker.stopCleanupTask();
+        TeardownStack teardown = new TeardownStack(pluginLogger);
+        teardown.push("detach the anticheat integrations", this::detachAnticheats);
+        teardown.push("stop the violation cleanup", violationTracker::stopCleanupTask);
+        teardown.push("finish the voice clip uploads", voiceUploads::awaitStopped);
+        teardown.push("stop the server features of this platform", this::onDisable);
+        teardown.push("stop the server feature modules", this::stopModules);
+        if (running != null) teardown.push("stop the moderation updates", running.moderationReconciler::stop);
+        teardown.unwind();
+    }
+
+    private void detachAnticheats() {
         anticheats.listen(null);
         anticheats.disable();
     }

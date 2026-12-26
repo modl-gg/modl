@@ -743,6 +743,42 @@ class StaffModeCoreTest {
     }
 
     @Test
+    void aFailedSetupIsReportedToTheCoreAndTheStaffMemberOnce() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.hotbarFails = true;
+
+        core.enterStaffMode(staff);
+
+        assertTrue(ops.restored.contains(staff));
+        assertEquals(1, refusalsReported(staff));
+        assertEquals(Arrays.asList(localeManager.text("staff_mode.setup_failed").legacyText()), ops.messages.get(staff));
+        assertNotEquals("staff_mode.setup_failed", ops.messages.get(staff).get(0));
+    }
+
+    @Test
+    void belongingsThatCannotBeReturnedAfterAFailedSetupStayInCustody() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.hotbarFails = true;
+        ops.restoreFails = true;
+
+        core.enterStaffMode(staff);
+
+        assertFalse(core.isInStaffMode(staff));
+        assertTrue(core.isRestricted(staff));
+        assertFalse(custodyStore.records.get(staff).isReleased());
+
+        ops.restoreFails = false;
+        core.handlePlayerQuit(staff);
+
+        assertEquals(Arrays.asList(staff), ops.restored);
+        assertTrue(custodyStore.records.get(staff).isReleased());
+    }
+
+    @Test
     void aStaffMemberWhoseStaffModeIsRefusedAsTheyJoinDoesNotSeeVanishedStaff() throws IOException {
         StaffModeCore core = newCore(config());
         UUID staff = UUID.randomUUID();
@@ -752,8 +788,11 @@ class StaffModeCoreTest {
         core.enterStaffMode(staff);
         ops.connect(staff, "Staffer");
         ops.saveFails = true;
+        custodyStore.diskReady = new CompletableFuture<>();
 
         core.handlePlayerJoin(staff);
+        assertFalse(ops.hideCalls.contains(staff + "<-" + hidden));
+        custodyStore.diskReady.complete(null);
 
         assertFalse(core.isInStaffMode(staff));
         assertTrue(ops.hideCalls.contains(staff + "<-" + hidden));

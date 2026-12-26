@@ -189,7 +189,7 @@ class UpdateStatusServiceTest {
         DeploymentProfile profile = new DeploymentProfile.Docker();
         return new UpdateStatusService(repository, new ImmediateUnitOfWork(), mock(ReleaseChecker.class), policy,
             offered, installer, mock(UpdateFiles.class), properties, profile,
-            new UpdatePlanner(profile, BUILD, () -> 21), BUILD, mock(InstanceContext.class),
+            new UpdatePlanner(profile, BUILD, () -> 21), BUILD, instance(),
             mock(RefusedServers.class), mock(PanelActionAuditor.class));
     }
 

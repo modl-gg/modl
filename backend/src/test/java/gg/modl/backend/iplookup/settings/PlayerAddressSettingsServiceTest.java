@@ -14,6 +14,7 @@ import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import java.time.Instant;
@@ -32,7 +33,8 @@ class PlayerAddressSettingsServiceTest {
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final AtomicReference<PlayerAddressSettings> stored = new AtomicReference<>(PlayerAddressSettings.EMPTY);
     private final AtomicReference<AddressForwardingNotice> notice = new AtomicReference<>(AddressForwardingNotice.NONE);
-    private final PlayerAddressSettingsService service = new PlayerAddressSettingsService(store, auditor, new MutableClock(NOW));
+    private final PlayerAddressSettingsService service = new PlayerAddressSettingsService(store, auditor,
+        new ImmediateUnitOfWork(), new MutableClock(NOW));
 
     @BeforeEach
     @SuppressWarnings("unchecked")

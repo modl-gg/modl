@@ -15,9 +15,8 @@ public abstract class PlayerInfoBroadcastMixin {
     @Inject(method = "broadcastAll(Lnet/minecraft/network/protocol/Packet;)V", at = @At("HEAD"), cancellable = true)
     private void modl$hideFromPlayerInfo(Packet<?> packet, CallbackInfo callback) {
         if (!FeatureHooks.namesHiddenPlayer(packet)) return;
-        PlayerList players = (PlayerList) (Object) this;
-        for (ServerPlayer viewer : players.getPlayers()) {
-            @Nullable Packet<?> shown = FeatureHooks.playerInfoFor(viewer, packet, players);
+        for (ServerPlayer viewer : ((PlayerList) (Object) this).getPlayers()) {
+            @Nullable Packet<?> shown = FeatureHooks.playerInfoFor(viewer, packet);
             if (shown != null) viewer.connection.send(shown);
         }
         callback.cancel();

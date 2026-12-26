@@ -1599,6 +1599,7 @@ import:
   preview:
     counts: "Dati di {source}: ban {bans}, mute {mutes}, avvertimenti {warnings}, kick {kicks}, note {notes}, giocatori {players}."
     not_imported: "Non importate: punizioni senza account giocatore ({without_account})."
+    unreadable_end: "Non importate: punizioni con una data di fine illeggibile ({unreadable_end})."
     scoped: "Punizioni per IP: {ip_wide}, limitate a un server: {server_scoped}. widen: valgono per l'account su ogni server, e i ban IP bloccano anche i suoi account alternativi. skip: vengono escluse."
     ip_history: "Conservazione della cronologia IP (giorni): {days}. Voci più vecchie: {old_entries} (circa {old_megabytes} MB). keep: resta la cronologia IP importata. standard: la cronologia IP più vecchia viene eliminata."
     ip_history_kept: "Un'importazione precedente conserva la vecchia cronologia IP. standard vi pone fine e la elimina."
@@ -1652,6 +1653,7 @@ server_features:
       unresolved: "&cLa modalità staff è stata disattivata perché un salvataggio precedente dei tuoi oggetti non è risolto. Chiedi al proprietario del server di controllare la console, poi rientra."
       held: "&cNon è ancora stato possibile restituirti i tuoi oggetti. modl li custodisce al sicuro e i tuoi oggetti restano bloccati finché non tornano. Chiedi al proprietario del server di controllare la console."
       record_missing: "&cmodl non ha trovato oggetti salvati della tua sessione in modalità staff. Chiedi al proprietario del server di controllare la console."
+    setup_failed: "&cLa modalità staff è stata disattivata perché non è stato possibile configurarla. Hai riavuto i tuoi oggetti. Chiedi al proprietario del server di controllare la console."
     unknown_player: "Sconosciuto"
     scoreboard:
       vanish_on: "&aSÌ"

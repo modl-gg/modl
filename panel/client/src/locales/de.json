@@ -2147,6 +2147,7 @@
     "storageFull": "Der Server hat keinen Platz mehr für Uploads.",
     "evidenceLimit": "Dieser Upload-Link hat sein Limit erreicht. Bitte um einen neuen Link.",
     "alreadySubmitted": "Dieses Ticket wurde bereits eingereicht.",
+    "assigneeNotStaff": "Eine der ausgewählten Personen ist kein Teammitglied mehr. Wähle erneut aus.",
     "databaseMoving": "modl zieht in eine andere Datenbank um. Änderungen sind bis zum Neustart pausiert.",
     "inviteOwner": "Diese Adresse gehört dem Besitzer.",
     "inviteAlreadyStaff": "Diese Adresse gehört bereits zu einem Teammitglied.",

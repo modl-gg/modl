@@ -73,14 +73,14 @@ class PublicMediaControllerTest {
 
     @Test
     void theConfigNamesTheTypesAndTheLimitsOfAnonymousFiles() throws Exception {
-        when(validation.supportedTypes()).thenReturn(Map.of("ticket", List.of("image/png", "video/mp4")));
-        when(validation.publicSizeLimits()).thenReturn(Map.of("ticket", 64L * 1024 * 1024));
+        when(validation.supportedTypes()).thenReturn(Map.of("tickets", List.of("image/png", "video/mp4")));
+        when(validation.publicSizeLimits()).thenReturn(Map.of("tickets", 64L * 1024 * 1024));
 
         mockMvc.perform(get(RESTMappingV1.PUBLIC_MEDIA + "/config"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.supportedTypes.ticket.types[0]").value("image/png"))
-            .andExpect(jsonPath("$.supportedTypes.ticket.types[1]").value("video/mp4"))
-            .andExpect(jsonPath("$.fileSizeLimits.ticket").value(String.valueOf(64L * 1024 * 1024)));
+            .andExpect(jsonPath("$.supportedTypes.tickets.types[0]").value("image/png"))
+            .andExpect(jsonPath("$.supportedTypes.tickets.types[1]").value("video/mp4"))
+            .andExpect(jsonPath("$.fileSizeLimits.tickets").value(String.valueOf(64L * 1024 * 1024)));
     }
 
     @Test

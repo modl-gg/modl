@@ -2,6 +2,7 @@ package gg.modl.minecraft.spigot.features;
 
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.PacketEventsAPI;
+import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.protocol.potion.PotionType;
 import gg.modl.evidence.budget.EvidenceShare;
@@ -75,7 +76,7 @@ final class SpigotReplays implements ReplayService, Listener {
     private final ReplayDelivery delivery;
     private final NearbyEntitySeeder nearby;
     private final ReplayRecorder recorder;
-    private final InventoryReads inventories;
+    private final InventoryReads<ItemStack> inventories;
     private final ArmorPoints armor = ArmorPoints.ofServer();
     private final ChunkRefreshBudget refreshes = new ChunkRefreshBudget(SERVER_CHUNKS_PER_TICK, System::nanoTime);
 
@@ -86,7 +87,8 @@ final class SpigotReplays implements ReplayService, Listener {
         this.scheduler = scheduler;
         this.logger = logger;
         this.delivery = new ReplayDelivery(uploader, minecraftVersion, logger);
-        this.nearby = new NearbyEntitySeeder(new PacketEventsEntityStates(SpigotTrackingRanges.ofServer()), logger);
+        this.nearby = new NearbyEntitySeeder(new PacketEventsEntityStates(SpigotTrackingRanges.ofServer()),
+                VehicleSeats.ofServer(), logger);
         this.recorder = new ReplayRecorder(RecorderSettings.builder()
                 .windowSeconds(settings.getWindowSeconds())
                 .radiusBlocks(settings.getRadiusBlocks())
@@ -97,7 +99,7 @@ final class SpigotReplays implements ReplayService, Listener {
                 .build(), share, files, plugin.getLogger());
         this.recorder.recordEveryPlayer(settings.recordsEveryPlayer());
         this.recorder.open();
-        this.inventories = new InventoryReads(scheduler, recorder::isRecording, SpigotConversionUtil::fromBukkitItemStack,
+        this.inventories = new InventoryReads<>(scheduler, recorder::isRecording, SpigotConversionUtil::fromBukkitItemStack,
                 recorder::inventory);
     }
 

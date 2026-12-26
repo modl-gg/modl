@@ -308,16 +308,19 @@ public final class StaffCustody {
                     + store.describe(player), failure);
             return;
         }
+        boolean unchanged;
         try {
             if (!port.isAlive(player)) {
                 cancelSnapshot(player, session);
-            } else {
-                afterComparison(player, session, custodyId, port.isUnchanged(player, captured));
+                return;
             }
+            unchanged = port.isUnchanged(player, captured);
         } catch (RuntimeException | LinkageError checkFailure) {
             cancelSnapshot(player, session);
             refuse(player, session, CustodyNotice.NOT_SAVED, "their belongings could not be compared", checkFailure);
+            return;
         }
+        afterComparison(player, session, custodyId, unchanged);
     }
 
     private void afterComparison(UUID player, CustodySession session, UUID custodyId, boolean unchanged) {

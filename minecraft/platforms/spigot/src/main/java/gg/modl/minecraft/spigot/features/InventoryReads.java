@@ -1,6 +1,5 @@
 package gg.modl.minecraft.spigot.features;
 
-import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import gg.modl.minecraft.features.FeatureScheduler;
 import lombok.Value;
 import org.bukkit.Material;
@@ -13,6 +12,7 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.jspecify.annotations.Nullable;
 
@@ -26,21 +26,21 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-final class InventoryReads implements Listener {
+final class InventoryReads<T> implements Listener {
     private static final long NEXT_TICK = 1L;
     private static final int ARMOR_SLOTS = 4;
     private static final int BOOTS_MENU_SLOT = 8;
 
     private final FeatureScheduler scheduler;
     private final Predicate<UUID> recorded;
-    private final Function<org.bukkit.inventory.ItemStack, ItemStack> converter;
-    private final BiConsumer<UUID, Map<Integer, ItemStack>> recorder;
+    private final Function<ItemStack, T> converter;
+    private final BiConsumer<UUID, Map<Integer, T>> recorder;
     private final Set<UUID> pending = ConcurrentHashMap.newKeySet();
-    private final Map<UUID, Map<Integer, ConvertedItem>> lastReads = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<Integer, ConvertedItem<T>>> lastReads = new ConcurrentHashMap<>();
 
     InventoryReads(FeatureScheduler scheduler, Predicate<UUID> recorded,
-                   Function<org.bukkit.inventory.ItemStack, ItemStack> converter,
-                   BiConsumer<UUID, Map<Integer, ItemStack>> recorder) {
+                   Function<ItemStack, T> converter,
+                   BiConsumer<UUID, Map<Integer, T>> recorder) {
         this.scheduler = scheduler;
         this.recorded = recorded;
         this.converter = converter;
@@ -79,15 +79,15 @@ final class InventoryReads implements Listener {
         lastReads.clear();
     }
 
-    Map<Integer, ItemStack> menuSlots(UUID player, PlayerInventory inventory) {
-        Map<Integer, ConvertedItem> before = lastReads.getOrDefault(player, Collections.<Integer, ConvertedItem>emptyMap());
-        Map<Integer, ConvertedItem> current = new HashMap<>();
-        org.bukkit.inventory.ItemStack[] contents = inventory.getContents();
+    Map<Integer, T> menuSlots(UUID player, PlayerInventory inventory) {
+        Map<Integer, ConvertedItem<T>> before = lastReads.getOrDefault(player, Collections.<Integer, ConvertedItem<T>>emptyMap());
+        Map<Integer, ConvertedItem<T>> current = new HashMap<>();
+        ItemStack[] contents = inventory.getContents();
         for (int i = 0; i < contents.length; i++) put(current, before, toMenuSlot(i), contents[i]);
-        org.bukkit.inventory.ItemStack[] armor = inventory.getArmorContents();
+        ItemStack[] armor = inventory.getArmorContents();
         for (int i = 0; i < armor.length && i < ARMOR_SLOTS; i++) put(current, before, BOOTS_MENU_SLOT - i, armor[i]);
         lastReads.put(player, current);
-        Map<Integer, ItemStack> slots = new HashMap<>();
+        Map<Integer, T> slots = new HashMap<>();
         current.forEach((slot, item) -> slots.put(slot, item.getConverted()));
         return slots;
     }
@@ -101,12 +101,12 @@ final class InventoryReads implements Listener {
         }, NEXT_TICK);
     }
 
-    private void put(Map<Integer, ConvertedItem> current, Map<Integer, ConvertedItem> before, int slot,
-                     org.bukkit.inventory.@Nullable ItemStack item) {
+    private void put(Map<Integer, ConvertedItem<T>> current, Map<Integer, ConvertedItem<T>> before, int slot,
+                     @Nullable ItemStack item) {
         if (slot < 0 || item == null || item.getType() == Material.AIR) return;
-        ConvertedItem known = before.get(slot);
+        ConvertedItem<T> known = before.get(slot);
         current.put(slot, known != null && known.getOriginal().equals(item) ? known
-                : new ConvertedItem(item.clone(), converter.apply(item)));
+                : new ConvertedItem<>(item.clone(), converter.apply(item)));
     }
 
     static int toMenuSlot(int bukkitSlot) {
@@ -123,8 +123,8 @@ final class InventoryReads implements Listener {
     }
 
     @Value
-    private static class ConvertedItem {
-        org.bukkit.inventory.ItemStack original;
-        ItemStack converted;
+    private static class ConvertedItem<T> {
+        ItemStack original;
+        T converted;
     }
 }

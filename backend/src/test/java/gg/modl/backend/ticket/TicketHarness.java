@@ -44,6 +44,7 @@ import gg.modl.backend.ticket.service.AssigneeNames;
 import gg.modl.backend.ticket.service.ContactEmailPolicy;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
 import gg.modl.backend.ticket.service.PlayerTicketVisibility;
+import gg.modl.backend.ticket.service.TicketAssigneeReplacement;
 import gg.modl.backend.ticket.service.TicketAssignmentService;
 import gg.modl.backend.ticket.service.TicketClosureListener;
 import gg.modl.backend.ticket.service.PublicRecordAccessService;
@@ -208,6 +209,7 @@ public record TicketHarness(
             uploads(), announcer(), new ContactEmailPolicy(DELIVERY), changeAuthorizer, transitions(),
             reportCloser(),
             appender(),
+            assigneeReplacement(),
             panelInvalidation(),
             auditor,
             closures,
@@ -272,6 +274,10 @@ public record TicketHarness(
 
     public AssigneeNames assigneeNames() {
         return new AssigneeNames(staff, owners(), database.clock());
+    }
+
+    public TicketAssigneeReplacement assigneeReplacement() {
+        return new TicketAssigneeReplacement(tickets, assigneeNames());
     }
 
     public TicketAssignmentService assignments(TicketChangeAuthorizer changeAuthorizer) {

@@ -2147,6 +2147,7 @@
     "storageFull": "De server heeft geen ruimte meer voor uploads.",
     "evidenceLimit": "Deze uploadlink heeft zijn limiet bereikt. Vraag om een nieuwe link.",
     "alreadySubmitted": "Dit ticket is al ingediend.",
+    "assigneeNotStaff": "Een van de gekozen personen is geen staflid meer. Kies opnieuw.",
     "databaseMoving": "modl verhuist naar een andere database. Wijzigingen zijn gepauzeerd tot modl opnieuw is gestart.",
     "inviteOwner": "Dit adres is van de eigenaar.",
     "inviteAlreadyStaff": "Dit adres hoort al bij een staflid.",

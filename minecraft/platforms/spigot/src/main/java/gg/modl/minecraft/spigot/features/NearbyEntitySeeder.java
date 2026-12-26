@@ -17,10 +17,12 @@ final class NearbyEntitySeeder {
     static final int MAX_SEEDED_ENTITIES = 256;
 
     private final EntityStates states;
+    private final VehicleSeats seats;
     private final PluginLogger logger;
 
-    NearbyEntitySeeder(EntityStates states, PluginLogger logger) {
+    NearbyEntitySeeder(EntityStates states, VehicleSeats seats, PluginLogger logger) {
         this.states = states;
+        this.seats = seats;
         this.logger = logger;
     }
 
@@ -43,15 +45,14 @@ final class NearbyEntitySeeder {
     }
 
     private void seedRiders(RecordingSeed seed, Map<Integer, Entity> present) {
-        Map<Integer, List<Integer>> riders = new LinkedHashMap<>();
+        Map<Entity, List<Integer>> riders = new LinkedHashMap<>();
         present.forEach((id, entity) -> {
-            Entity vehicle = vehicleOf(entity);
-            if (vehicle != null && present.containsKey(vehicle.getEntityId())) {
-                riders.computeIfAbsent(vehicle.getEntityId(), first -> new ArrayList<>()).add(id);
-            }
+            Entity ridden = vehicleOf(entity);
+            Entity vehicle = ridden == null ? null : present.get(ridden.getEntityId());
+            if (vehicle != null) riders.computeIfAbsent(vehicle, first -> new ArrayList<>()).add(id);
         });
         riders.forEach((vehicle, passengers) ->
-                seed.passengers(vehicle, passengers.stream().mapToInt(Integer::intValue).toArray()));
+                seed.passengers(vehicle.getEntityId(), seats.inSeatOrder(vehicle, passengers)));
     }
 
     private static @Nullable Entity vehicleOf(Entity entity) {

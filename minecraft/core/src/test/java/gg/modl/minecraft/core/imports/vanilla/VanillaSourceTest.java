@@ -125,6 +125,55 @@ class VanillaSourceTest {
     }
 
     @Test
+    void aMuteWithAnUnreadableEndIsLeftOutAndCountedInsteadOfBecomingPermanent() throws Exception {
+        Path carol = root.resolve("plugins").resolve("Essentials").resolve("userdata").resolve(CAROL + ".yml");
+        SourceFixtures.write(carol, "last-account-name: Carol\nmuted: true\ntimestamps:\n  mute: tomorrow\n");
+        try (SourceReader reader = source().open()) {
+            SourceInventory inventory = reader.inventory();
+            Map<String, SourcePlayer> players = SourceFixtures.players(reader);
+
+            assertEquals(1, inventory.getMutes());
+            assertEquals(1, inventory.getUnreadableEnd());
+            assertTrue(players.get(CAROL).getPunishments().isEmpty());
+        }
+    }
+
+    @Test
+    void aBanWithAnUnreadableEndIsLeftOutAndCountedInsteadOfBecomingPermanent() throws Exception {
+        SourceFixtures.write(root.resolve("banned-players.json"), "["
+                + bannedUntil(ALICE, "\"tomorrow\"") + "," + bannedUntil(BOB, "{}") + "," + bannedUntil(CAROL, "null") + ","
+                + bannedUntil(DAVE, "\"Forever\"") + "," + bannedUntil(ERIN, "\"2026-07-01 00:00:00 +0000\"") + "]");
+        SourceFixtures.write(root.resolve("banned-ips.json"), """
+                [{"ip": "198.51.100.7", "created": "2026-05-30 00:00:00 +0000", "expires": "31.12.2026"}]
+                """);
+        try (SourceReader reader = source().open()) {
+            SourceInventory inventory = reader.inventory();
+            Map<String, SourcePlayer> players = SourceFixtures.players(reader);
+
+            assertEquals(6, inventory.getBans());
+            assertEquals(3, inventory.getUnreadableEnd());
+            assertEquals(0, inventory.getWithoutAccount());
+            assertEquals(3, inventory.leftOut());
+            assertTrue(players.get(ALICE).getPunishments().isEmpty());
+            assertFalse(players.containsKey(BOB));
+            assertEquals(0, onlyBan(players.get(CAROL)).getDuration());
+            assertEquals(0, onlyBan(players.get(DAVE)).getDuration());
+            assertEquals(33 * DAY, onlyBan(players.get(ERIN)).getDuration());
+        }
+    }
+
+    private static String bannedUntil(String uuid, String expires) {
+        return "{\"uuid\": \"" + uuid + "\", \"created\": \"2026-05-29 00:00:00 +0000\", \"expires\": " + expires + "}";
+    }
+
+    private static SourcePunishment onlyBan(SourcePlayer player) {
+        List<SourcePunishment> bans = player.getPunishments().stream()
+                .filter(punishment -> punishment.getKind() == PunishmentKind.BAN).toList();
+        assertEquals(1, bans.size());
+        return bans.get(0);
+    }
+
+    @Test
     void aPlayerWhoIsOnlyBannedKeepsTheNameOfTheBanList() throws Exception {
         SourceFixtures.write(root.resolve("banned-players.json"), "[" + bannedAs(DAVE, "Dave") + "," + bannedAs(ERIN, "not a name!")
                 + "," + bannedAs(ALICE, "OldAlice") + "," + bannedAs(BOB, "Bob") + "]");

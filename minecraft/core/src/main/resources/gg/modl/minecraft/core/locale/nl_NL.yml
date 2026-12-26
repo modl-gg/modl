@@ -1599,6 +1599,7 @@ import:
   preview:
     counts: "Gegevens in {source}: bans {bans}, mutes {mutes}, waarschuwingen {warnings}, kicks {kicks}, notities {notes}, spelers {players}."
     not_imported: "Niet geïmporteerd: straffen zonder spelersaccount ({without_account})."
+    unreadable_end: "Niet geïmporteerd: straffen met een onleesbare einddatum ({unreadable_end})."
     scoped: "IP-brede straffen: {ip_wide}, servergebonden: {server_scoped}. widen: ze gelden voor het account op elke server, en IP-bans blokkeren ook de alt-accounts ervan. skip: ze worden weggelaten."
     ip_history: "Bewaartermijn IP-geschiedenis (dagen): {days}. Oudere regels: {old_entries} (ongeveer {old_megabytes} MB). keep: de geïmporteerde IP-geschiedenis blijft. standard: oudere IP-geschiedenis wordt verwijderd."
     ip_history_kept: "Een eerdere import bewaart oude IP-geschiedenis. standard beëindigt dat en verwijdert die."
@@ -1652,6 +1653,7 @@ server_features:
       unresolved: "&cPersoneelsmodus is uitgezet omdat een eerdere opslag van je spullen niet is afgerond. Vraag de servereigenaar de console te controleren en verbind daarna opnieuw."
       held: "&cJe spullen konden nog niet worden teruggegeven. modl bewaart ze veilig en je items blijven vergrendeld tot ze terug zijn. Vraag de servereigenaar de console te controleren."
       record_missing: "&cmodl heeft geen opgeslagen spullen van je personeelsmodus-sessie gevonden. Vraag de servereigenaar de console te controleren."
+    setup_failed: "&cPersoneelsmodus is uitgezet omdat de modus niet kon worden ingesteld. Je hebt je spullen terug. Vraag de servereigenaar de console te controleren."
     unknown_player: "Onbekend"
     scoreboard:
       vanish_on: "&aAAN"

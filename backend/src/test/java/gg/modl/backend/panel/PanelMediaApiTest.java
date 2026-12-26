@@ -25,8 +25,8 @@ class PanelMediaApiTest {
         var response = api.panelGet("/v1/panel/media/config");
         JsonHelper.assertStatus(response, 200);
         var json = JsonHelper.parseObject(response.body());
-        assertTrue(json.getAsJsonObject("supportedTypes").has("ticket"));
-        assertTrue(json.getAsJsonObject("fileSizeLimits").get("ticket").getAsLong() > 0);
+        assertTrue(json.getAsJsonObject("supportedTypes").has("tickets"));
+        assertTrue(json.getAsJsonObject("fileSizeLimits").get("tickets").getAsLong() > 0);
     }
 
     @Test

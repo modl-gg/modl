@@ -23,10 +23,7 @@ public final class SoleOwners {
             if (entry.getAddress() != null) addresses.add(entry.getAddress());
         }
         List<byte[]> raw = new ArrayList<>();
-        for (String address : addresses) {
-            byte[] bytes = PlayerKeys.bytesOfAddress(address);
-            if (bytes != null) raw.add(bytes);
-        }
+        for (String address : addresses) raw.addAll(PlayerKeys.storedFormsOf(address));
         SoleOwners owners = new SoleOwners();
         for (List<byte[]> chunk : BatchedPlayers.chunks(raw)) lookup.find(chunk, owners);
         return owners;

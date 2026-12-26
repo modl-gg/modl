@@ -1,5 +1,6 @@
 package gg.modl.backend.settings.service;
 
+import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.service.SettingsDocumentService.RawSettingsState;
@@ -32,7 +33,8 @@ public final class CachedSettingsDocument<T> {
         if (cached != null) {
             return cached.settings();
         }
-        return publish(snapshotOf(documents.getRawState(type.id()))).settings();
+        Snapshot<T> stored = snapshotOf(documents.getRawState(type.id()));
+        return (UnitFrame.routesToWriter() ? stored : publish(stored)).settings();
     }
 
     public T update(UnaryOperator<T> change) {

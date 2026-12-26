@@ -6,7 +6,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.jspecify.annotations.Nullable;
@@ -70,10 +69,10 @@ public final class FeatureHooks {
         return guards != null && ListedPlayers.namesHidden(guards, info);
     }
 
-    public static @Nullable Packet<?> playerInfoFor(ServerPlayer viewer, Packet<?> packet, PlayerList players) {
+    public static @Nullable Packet<?> playerInfoFor(ServerPlayer viewer, Packet<?> packet) {
         if (!(packet instanceof ClientboundPlayerInfoUpdatePacket info)) return packet;
         PlayerGuards guards = guards();
-        return guards == null ? packet : ListedPlayers.infoFor(guards, viewer, info, players);
+        return guards == null ? packet : ListedPlayers.infoFor(guards, viewer, info);
     }
 
     public static List<ServerPlayer> listedFor(CommandSourceStack source, List<ServerPlayer> online) {

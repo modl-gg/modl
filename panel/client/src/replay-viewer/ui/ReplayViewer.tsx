@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { Progress } from '@/components/ui/progress';
 import { formatFileSize } from '@/utils/file-utils';
 import type { LoadedAssets } from '../assets/loadAssets';
@@ -25,6 +26,7 @@ export interface ReplayLabeling {
   readonly open: boolean;
   readonly store: LabelDraftStore;
   readonly onClose: () => void;
+  readonly onFailed: () => void;
 }
 
 export interface ReplayViewerProps {
@@ -112,15 +114,17 @@ function ReplayViewerSession({ source, shortcutScope, onRetry, labeling }: Repla
         {phase.kind === 'failed' && <FailureNotice message={t(LOAD_FAILURE_LABELS[phase.failure])} onRetry={isRetryable(phase.failure) ? onRetry : null} />}
       </div>
       {phase.kind === 'ready' && labeling !== null && (
-        <Suspense fallback={null}>
-          <LabelPanel
-            hidden={!labeling.open}
-            replayId={labeling.replayId}
-            player={phase.player}
-            store={labeling.store}
-            onClose={labeling.onClose}
-          />
-        </Suspense>
+        <ErrorBoundary resetKey={labeling.replayId} onFailed={labeling.onFailed}>
+          <Suspense fallback={null}>
+            <LabelPanel
+              hidden={!labeling.open}
+              replayId={labeling.replayId}
+              player={phase.player}
+              store={labeling.store}
+              onClose={labeling.onClose}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
     </div>
   );

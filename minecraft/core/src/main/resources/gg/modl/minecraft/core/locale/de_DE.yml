@@ -1599,6 +1599,7 @@ import:
   preview:
     counts: "Daten in {source}: Banns {bans}, Stummschaltungen {mutes}, Verwarnungen {warnings}, Kicks {kicks}, Notizen {notes}, Spieler {players}."
     not_imported: "Nicht importiert werden: Strafen ohne Spielerkonto ({without_account})."
+    unreadable_end: "Nicht importiert werden: Strafen mit unlesbarem Enddatum ({unreadable_end})."
     scoped: "IP-weite Strafen: {ip_wide}, serverbezogene: {server_scoped}. widen: Sie gelten für das Konto auf jedem Server, und IP-Banns sperren auch seine Zweitkonten. skip: Sie werden ausgelassen."
     ip_history: "Aufbewahrung des IP-Verlaufs (Tage): {days}. Ältere Einträge: {old_entries} (etwa {old_megabytes} MB). keep: Der importierte IP-Verlauf bleibt erhalten. standard: Älterer IP-Verlauf wird gelöscht."
     ip_history_kept: "Ein früherer Import bewahrt alten IP-Verlauf auf. standard beendet das und löscht ihn."
@@ -1652,6 +1653,7 @@ server_features:
       unresolved: "&cDer Teammodus wurde beendet, weil eine frühere Sicherung deiner Sachen nicht abgeschlossen ist. Bitte den Serverbetreiber, die Konsole zu prüfen, und verbinde dich dann neu."
       held: "&cDeine Sachen konnten noch nicht zurückgegeben werden. modl bewahrt sie sicher auf, und deine Items bleiben gesperrt, bis sie zurück sind. Bitte den Serverbetreiber, die Konsole zu prüfen."
       record_missing: "&cmodl hat keine gespeicherten Sachen aus deiner Teammodus-Sitzung gefunden. Bitte den Serverbetreiber, die Konsole zu prüfen."
+    setup_failed: "&cDer Teammodus wurde beendet, weil er nicht eingerichtet werden konnte. Du hast deine Sachen zurück. Bitte den Serverbetreiber, die Konsole zu prüfen."
     unknown_player: "Unbekannt"
     scoreboard:
       vanish_on: "&aAN"

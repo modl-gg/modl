@@ -1599,6 +1599,7 @@ import:
   preview:
     counts: "Données de {source} : bannissements {bans}, mutes {mutes}, avertissements {warnings}, expulsions {kicks}, notes {notes}, joueurs {players}."
     not_imported: "Non importées : sanctions sans compte de joueur ({without_account})."
+    unreadable_end: "Non importées : sanctions dont la date de fin est illisible ({unreadable_end})."
     scoped: "Sanctions par IP : {ip_wide}, limitées à un serveur : {server_scoped}. widen : elles s'appliquent au compte sur tous les serveurs, et les bannissements IP bloquent aussi ses comptes liés. skip : elles sont laissées de côté."
     ip_history: "Conservation de l'historique IP (jours) : {days}. Entrées plus anciennes : {old_entries} (environ {old_megabytes} Mo). keep : l'historique IP importé est conservé. standard : l'historique IP plus ancien est supprimé."
     ip_history_kept: "Une importation précédente conserve l'ancien historique IP. standard y met fin et le supprime."
@@ -1652,6 +1653,7 @@ server_features:
       unresolved: "&cLe mode staff a été désactivé car une sauvegarde précédente de tes affaires n'est pas résolue. Demande au propriétaire du serveur de vérifier la console, puis reconnecte-toi."
       held: "&cTes affaires n'ont pas encore pu être rendues. modl les garde en sécurité et tes objets restent verrouillés jusqu'à leur retour. Demande au propriétaire du serveur de vérifier la console."
       record_missing: "&cmodl n'a trouvé aucune affaire sauvegardée de ta session en mode staff. Demande au propriétaire du serveur de vérifier la console."
+    setup_failed: "&cLe mode staff a été désactivé car il n'a pas pu être mis en place. Tu as récupéré tes affaires. Demande au propriétaire du serveur de vérifier la console."
     unknown_player: "Inconnu"
     scoreboard:
       vanish_on: "&aOUI"

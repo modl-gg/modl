@@ -2,7 +2,9 @@ package gg.modl.backend.hostedimport.job;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -10,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.ConstraintViolations;
+import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.hostedimport.HostedArchiveFixture;
 import gg.modl.backend.hostedimport.ImportTestContexts;
 import gg.modl.backend.hostedimport.archive.HostedArchive;
@@ -32,9 +35,11 @@ import gg.modl.backend.hostedimport.storage.ReplayFileVerdict;
 import gg.modl.backend.log.repository.ChatLogRepository;
 import gg.modl.backend.log.repository.CommandLogRepository;
 import gg.modl.backend.log.repository.ImportedLogRepository;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.player.repository.PlayerImportRepository;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.service.ImportedPunishmentEnforcement;
+import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.service.StorageDeletionService;
@@ -63,6 +68,7 @@ class RefusedReplayFilesTest {
 
     private final ImmediateUnitOfWork unitOfWork = new ImmediateUnitOfWork();
     private final ReplayRepository replays = mock(ReplayRepository.class);
+    private final TicketMediaRepository ticketMedia = mock(TicketMediaRepository.class);
     private final ImportedReplayFiles replayFiles = mock(ImportedReplayFiles.class);
     private final StorageDeletionService deletion = mock(StorageDeletionService.class);
     private final Server server = TestServers.server("Server", "owner@example.com");
@@ -88,6 +94,26 @@ class RefusedReplayFilesTest {
         verify(replays, never()).insert(argThat(replay -> replay.getId().equals("refused")));
     }
 
+    @Test
+    void ticketsKeepOnlyTheReplaysThatWereStored() throws Exception {
+        when(replayFiles.check(any())).thenReturn(new ReplayFileVerdict.Kept(4));
+        when(ticketMedia.findMediaIds(eq(MediaKind.REPLAY), any(), anyInt())).thenReturn(List.of("kept", "not-exported", "refused"))
+            .thenReturn(List.of());
+        ReplayDocument kept = new ReplayDocument();
+        kept.setId("kept");
+        when(replays.findByIds(List.of("kept", "not-exported", "refused"))).thenReturn(List.of(kept));
+        AtomicBoolean clearedInAUnit = new AtomicBoolean();
+        when(ticketMedia.clear(MediaKind.REPLAY, Set.of("not-exported", "refused"))).thenAnswer(call -> {
+            clearedInAUnit.set(unitOfWork.insideWrite());
+            return 2L;
+        });
+
+        importReplays();
+
+        assertThat(clearedInAUnit).isTrue();
+        verify(ticketMedia).findMediaIds(MediaKind.REPLAY, "refused", InClauseChunks.CHUNK_SIZE);
+    }
+
     private void importReplays() throws Exception {
         HostedArchiveFixture fixture = new HostedArchiveFixture().object(KEPT, "kept").object(REFUSED, "refused")
             .line("replays", replay("refused", REFUSED)).line("replays", replay("kept", KEPT));
@@ -111,7 +137,7 @@ class RefusedReplayFilesTest {
 
     private PhaseStep replayStep() {
         RecordSteps steps = new RecordSteps(mock(PlayerImportRepository.class), mock(ImportedPunishmentEnforcement.class),
-            mock(PlayerRepository.class), mock(StoredPlayerIds.class), mock(TicketRepository.class), mock(TicketMediaRepository.class),
+            mock(PlayerRepository.class), mock(StoredPlayerIds.class), mock(TicketRepository.class), ticketMedia,
             mock(TicketAccessKeys.class), replays, replayFiles, deletion, mock(ChatLogRepository.class), mock(CommandLogRepository.class),
             mock(ImportedLogRepository.class), mock(LogIds.class), mock(HostedImportStateRepository.class));
         return steps.steps().stream().filter(step -> step.phase() == ImportPhase.REPLAYS).findFirst().orElseThrow();

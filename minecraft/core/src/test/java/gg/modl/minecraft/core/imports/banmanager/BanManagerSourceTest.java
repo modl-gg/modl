@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.imports.banmanager;
 
+import gg.modl.address.IpLiteral;
 import gg.modl.minecraft.core.imports.source.PunishmentKind;
 import gg.modl.minecraft.core.imports.source.PunishmentScope;
 import gg.modl.minecraft.core.imports.source.Removal;
@@ -114,6 +115,10 @@ class BanManagerSourceTest {
         return InetAddress.getByName(address).getAddress();
     }
 
+    private static byte[] mappedIp(String address) throws Exception {
+        return IpLiteral.ipv6Bytes(InetAddress.getByName(address));
+    }
+
     private static long seconds(long millis) {
         return millis / SECOND;
     }
@@ -204,6 +209,23 @@ class BanManagerSourceTest {
             assertEquals(3, reader.inventory().getWithoutAccount());
             assertTrue(players.values().stream().flatMap(player -> player.getPunishments().stream())
                     .noneMatch(punishment -> punishment.getId().equals("banmanager-ipban-1")));
+        }
+    }
+
+    @Test
+    void anAddressStoredAsMappedIpv6BelongsToTheAccountThatUsedIt() throws Exception {
+        try (Connection connection = openDatabase()) {
+            insert(connection, "INSERT INTO bm_player_history (player_id, name, ip, `join`, `leave`) VALUES (?, ?, ?, ?, ?)",
+                    uuid(BOB), "Bob", mappedIp("203.0.113.9"), seconds(NOW - 2 * DAY), seconds(NOW - 2 * DAY + HOUR));
+            insert(connection, "INSERT INTO bm_ip_bans (ip, reason, actor_id, created, updated, expires, silent) VALUES (?, ?, ?, ?, ?, 0, 0)",
+                    mappedIp("198.51.100.9"), "Mapped", uuid(CONSOLE), seconds(NOW - DAY), seconds(NOW - DAY));
+        }
+        try (SourceReader reader = source(false).open()) {
+            Map<String, SourcePlayer> players = SourceFixtures.players(reader);
+
+            assertTrue(punishment(players.get(BOB), "banmanager-ipban-2").isAttributedByAddress());
+            assertEquals(List.of("Mapped"), players.get(MOD).getPunishments().stream().map(SourcePunishment::getReason).toList());
+            assertEquals(1, reader.inventory().getWithoutAccount());
         }
     }
 

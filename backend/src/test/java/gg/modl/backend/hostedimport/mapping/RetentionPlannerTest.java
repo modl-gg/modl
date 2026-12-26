@@ -25,6 +25,8 @@ class RetentionPlannerTest {
         "false, 0, 40, false, 1",
         "true, 5000, 40, true, 365",
         "true, 20, 40, true, 70",
+        "true, 40, 40, true, 70",
+        "true, 400, 380, false, 365",
         "true, 20, 335, true, 365",
         "true, 20, 336, false, 365"
     })

@@ -67,6 +67,7 @@ public class TicketService {
     private final AppealWorkflowTransitionService appealTransitions;
     private final ReportCloser reportCloser;
     private final TicketReplyAppender replyAppender;
+    private final TicketAssigneeReplacement assigneeReplacement;
     private final TicketPanelInvalidation panelInvalidation;
     private final PanelActionAuditor auditor;
     private final TicketClosureListener closureListener;
@@ -225,13 +226,13 @@ public class TicketService {
                 : TicketHeaderPatch.builder().updatedAt(now);
             ticketRepository.updateHeader(id, ticket.getVersion(), patch.hidden(request.hidden()).data(data).build());
         }
-        if (request.assignedTo() != null) {
-            ticketRepository.replaceAssignees(id, TicketAssigneeUtil.normalizeCollection(request.assignedTo()), now);
-        }
 
         TicketReply storedReply = reply != null ? replyAppender.appendToDecidedTicket(id, reply, now) : null;
         if (note != null) {
             ticketRepository.appendNote(id, note, now);
+        }
+        if (request.assignedTo() != null) {
+            assigneeReplacement.replace(server, List.of(id), TicketAssigneeUtil.normalizeCollection(request.assignedTo()), now);
         }
 
         Ticket saved = requireTicket(id);
@@ -292,7 +293,7 @@ public class TicketService {
             Instant now = clock.instant();
             List<ClosedTicket> closed = new ArrayList<>();
             for (TicketSummary ticket : tickets) {
-                if (applyBulkUpdate(ticket, request, assignees, now)) {
+                if (applyBulkUpdate(ticket, request, now)) {
                     closed.add(ClosedTicket.of(ticket));
                 }
             }
@@ -302,13 +303,15 @@ public class TicketService {
                 unitOfWork.afterCommit(() -> closed.forEach(closedTicket -> ticketRepository.findById(closedTicket.id())
                     .ifPresent(reloaded -> notificationService.notifyTicketClosed(server, reloaded))));
             }
+            if (assignees != null) {
+                assigneeReplacement.replace(server, tickets.stream().map(TicketSummary::getId).toList(), assignees, now);
+            }
             auditor.recordStaffAction(server, staffEmail, "Bulk updated " + tickets.size() + " ticket(s)");
             return tickets.size();
         });
     }
 
-    private boolean applyBulkUpdate(TicketSummary ticket, BulkTicketUpdateRequest request,
-                                    @Nullable List<String> assignees, Instant now) {
+    private boolean applyBulkUpdate(TicketSummary ticket, BulkTicketUpdateRequest request, Instant now) {
         String id = ticket.getId();
         TicketStatus status = bulkStatus(ticket, request);
         bulkAppealTransition(ticket, request).ifPresent(appealTransitions::requireReopenableOnLockedPunishment);
@@ -323,9 +326,6 @@ public class TicketService {
         }
         if (request.removeLabels() != null && !request.removeLabels().isEmpty()) {
             ticketRepository.removeTags(id, request.removeLabels(), now);
-        }
-        if (assignees != null) {
-            ticketRepository.replaceAssignees(id, assignees, now);
         }
         return status != null && status.isTerminal() && !ticket.getStatus().isTerminal();
     }

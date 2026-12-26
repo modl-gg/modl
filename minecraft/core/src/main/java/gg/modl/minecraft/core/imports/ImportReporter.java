@@ -65,11 +65,13 @@ final class ImportReporter {
         values.put("ip_wide", String.valueOf(inventory.getIpWide()));
         values.put("server_scoped", String.valueOf(inventory.getServerScoped()));
         values.put("without_account", String.valueOf(inventory.getWithoutAccount()));
+        values.put("unreadable_end", String.valueOf(inventory.getUnreadableEnd()));
         values.put("days", String.valueOf(status.getIpHistoryDays()));
         values.put("old_entries", String.valueOf(oldHistoryEntries));
         values.put("old_megabytes", String.valueOf(mebibytesRoundedUp(oldHistoryEntries * BYTES_PER_HISTORY_ENTRY)));
         say("import.preview.counts", values);
         if (inventory.getWithoutAccount() > 0) say("import.preview.not_imported", values);
+        if (inventory.getUnreadableEnd() > 0) say("import.preview.unreadable_end", values);
         say("import.preview.scoped", values);
         say("import.preview.ip_history", values);
         if (status.getIpHistoryKeptBefore() != null) say("import.preview.ip_history_kept", values);

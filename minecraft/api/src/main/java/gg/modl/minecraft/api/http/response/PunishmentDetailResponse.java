@@ -32,7 +32,9 @@ public class PunishmentDetailResponse extends StatusResponse {
 
     @Getter @Builder @NoArgsConstructor @AllArgsConstructor
     public static class PunishmentDetail {
-        private String id, playerUuid, playerName, issuerName, type;
+        private String id, playerUuid;
+        private @Nullable String playerName;
+        private String issuerName, type;
         private @Nullable Instant issued, started, expires;
         private boolean active;
         private Map<String, Object> data;

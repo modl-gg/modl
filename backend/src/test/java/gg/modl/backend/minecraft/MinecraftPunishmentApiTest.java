@@ -15,6 +15,7 @@ import gg.modl.backend.support.JsonLists;
 import gg.modl.backend.support.TestDataProvider.PlayerInfo;
 import gg.modl.backend.support.TestDataProvider;
 import gg.modl.backend.support.TestPunishment;
+import gg.modl.proto.modl.v1.PlayerLoginRequest;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
@@ -167,6 +168,7 @@ class MinecraftPunishmentApiTest {
 
     @Test
     void everyTypeCanBeIssuedFromTheGame() throws Exception {
+        bringOnline(player);
         for (var type : TestDataProvider.getPunishmentTypes()) {
             if (type.ordinal() != Punishment.LINKED_BAN_TYPE_ORDINAL) {
                 try (TestPunishment punishment = punish(player, type.ordinal())) {
@@ -183,6 +185,15 @@ class MinecraftPunishmentApiTest {
                 assertEquals(target.uuid(), stored(punishment).get("playerUuid").getAsString());
             }
         }
+    }
+
+    private static void bringOnline(PlayerInfo target) throws Exception {
+        assertEquals(200, api.minecraftPostProto("/v3/minecraft/players/join", PlayerLoginRequest.newBuilder()
+            .setMinecraftUuid(target.uuid())
+            .setUsername(target.username())
+            .setIpAddress("127.0.0.1")
+            .setServerName("lobby")
+            .build()).statusCode());
     }
 
     private static TestPunishment punish(PlayerInfo target, int typeOrdinal) throws Exception {

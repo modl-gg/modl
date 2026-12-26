@@ -122,7 +122,7 @@ class SimplePunishmentViewGoldenTest {
     }
 
     @Test
-    void absentOptionalsStayInTheJsonAsNull() {
+    void absentOptionalsAreLeftOutOfTheJson() {
         Map<String, Object> data = new HashMap<>();
         Punishment punishment = punishment(6, "Mod", null, List.of(), List.of(autoNote()), data);
 
@@ -136,11 +136,8 @@ class SimplePunishmentViewGoldenTest {
               "typeOrdinal": 6,
               "ordinal": 6,
               "started": true,
-              "expiration": null,
-              "description": null,
               "issuerName": "Mod",
               "issuedAt": 1600000000000,
-              "playerDescription": null,
               "modifications": [],
               "silent": false
             }
@@ -155,7 +152,7 @@ class SimplePunishmentViewGoldenTest {
     }
 
     @Test
-    void aModificationWithoutADateOrIssuerKeepsItsFields() {
+    void aModificationWithoutADateOrIssuerLeavesTheDateOutAndNamesTheConsole() {
         Map<String, Object> data = new HashMap<>();
         data.put("reason", "griefing");
         PunishmentModification modification = new PunishmentModification(
@@ -173,15 +170,11 @@ class SimplePunishmentViewGoldenTest {
               "typeOrdinal": 6,
               "ordinal": 6,
               "started": true,
-              "expiration": null,
-              "description": null,
               "issuerName": "Unknown Staff",
               "issuedAt": 1600000000000,
-              "playerDescription": null,
               "modifications": [
                 {
                   "type": "MANUAL_PARDON",
-                  "timestamp": null,
                   "effectiveDuration": 0,
                   "issuerName": "Console"
                 }
@@ -214,11 +207,8 @@ class SimplePunishmentViewGoldenTest {
               "typeOrdinal": 6,
               "ordinal": 6,
               "started": true,
-              "expiration": null,
-              "description": null,
               "issuerName": "Mod",
               "issuedAt": 1600000000000,
-              "playerDescription": null,
               "modifications": [],
               "silent": false
             }

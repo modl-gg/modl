@@ -8,7 +8,7 @@ import java.util.List;
 public record MinecraftReportView(
     String id,
     @Nullable String type,
-    String reporterName,
+    @Nullable String reporterName,
     @Nullable String reporterUuid,
     @Nullable String reportedPlayerUuid,
     @Nullable String reportedPlayerName,

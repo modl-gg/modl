@@ -16,7 +16,11 @@ public class TicketsResponse extends StatusResponse {
 
     @Getter @Builder @NoArgsConstructor @AllArgsConstructor
     public static class Ticket {
-        private String id, type, category, subject, status, playerName, playerUuid, priority;
+        private String id, type;
+        private @Nullable String category, subject;
+        private String status;
+        private @Nullable String playerName, playerUuid;
+        private String priority;
         private @Nullable String firstReplyContent;
         private @Nullable Instant createdAt, updatedAt;
         private boolean hasStaffResponse, locked;

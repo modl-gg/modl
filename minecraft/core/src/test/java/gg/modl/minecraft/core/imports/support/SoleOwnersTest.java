@@ -29,7 +29,7 @@ class SoleOwnersTest {
     }
 
     @Test
-    void theOwnersOfManyAddressesAreLookedUpInChunksAndOnlyOncePerAddress() throws Exception {
+    void theOwnersOfManyAddressesAreLookedUpInChunksAndOnlyOncePerStoredForm() throws Exception {
         List<AddressPunishment> addressed = new ArrayList<>();
         for (int index = 0; index <= BatchedPlayers.BATCH_SIZE; index++) {
             String address = "10.0." + index / 256 + "." + index % 256;
@@ -44,7 +44,7 @@ class SoleOwnersTest {
             for (byte[] address : addresses) found.used(PlayerKeys.addressOrNull(address), "alice");
         });
 
-        assertEquals(List.of(BatchedPlayers.BATCH_SIZE, 1), chunks);
+        assertEquals(List.of(BatchedPlayers.BATCH_SIZE, BatchedPlayers.BATCH_SIZE, 2), chunks);
         assertEquals("alice", owners.soleOwner("10.0.0.0"));
     }
 

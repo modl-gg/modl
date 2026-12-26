@@ -2155,6 +2155,7 @@
     "storageFull": "O servidor não tem mais espaço para envios.",
     "evidenceLimit": "Este link de envio atingiu o limite. Peça um novo link.",
     "alreadySubmitted": "Este ticket já foi enviado.",
+    "assigneeNotStaff": "Uma das pessoas escolhidas não é mais membro da equipe. Escolha novamente.",
     "databaseMoving": "O modl está mudando para outro banco de dados. As alterações ficam pausadas até ele reiniciar.",
     "inviteOwner": "Este endereço pertence ao proprietário.",
     "inviteAlreadyStaff": "Este endereço já pertence a um membro da equipe.",

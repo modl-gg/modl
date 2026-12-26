@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
+import { mutationOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { create } from '@bufbuild/protobuf';
 import { timestampDate, type Timestamp } from '@bufbuild/protobuf/wkt';
 import {
@@ -28,11 +28,15 @@ import { importSettled } from '@/lib/import-settlement';
 import { toNum } from '@/lib/proto-ui';
 
 export const IMPORT_PATH = '/v1/panel/setup/import';
-const IMPORT_QUERY_KEY = [IMPORT_PATH] as const;
+export const IMPORT_QUERY_KEY = [IMPORT_PATH] as const;
 const PREVIEW_PATH = `${IMPORT_PATH}/preview`;
 const REPORT_PATH = `${IMPORT_PATH}/report`;
 const STAFF_PATH = `${IMPORT_PATH}/staff`;
 const ACTIVE_POLL_MS = 2_000;
+
+export function importPreviewQueryKey(importId: string) {
+  return [PREVIEW_PATH, importId] as const;
+}
 
 export type ImportStatusId =
   | 'none' | 'receiving' | 'downloading' | 'verifying' | 'review' | 'applying' | 'paused' | 'completed' | 'abandoned' | 'failed';
@@ -288,7 +292,7 @@ export function useHostedImport({ enabled = true }: { enabled?: boolean } = {}) 
 
 export function useHostedImportPreview(importId: string, enabled: boolean) {
   return useQuery({
-    queryKey: [PREVIEW_PATH, importId],
+    queryKey: importPreviewQueryKey(importId),
     enabled,
     queryFn: async (): Promise<ImportPreviewView> => {
       const preview = await protoFetch(HostedImportPreviewSchema, PREVIEW_PATH);
@@ -368,18 +372,20 @@ export function useHostedImportReport(importId: string, enabled: boolean) {
   });
 }
 
-function useImportMutation<Input>(send: (input: Input) => Promise<HostedImportState>) {
-  const queryClient = useQueryClient();
-  return useMutation({
+export function importMutationOptions<Input>(queryClient: QueryClient, send: (input: Input) => Promise<HostedImportState>) {
+  return mutationOptions({
     mutationFn: async (input: Input) => toState(await send(input)),
     onSuccess: (state) => {
       recordImportState(queryClient, state);
-      void queryClient.invalidateQueries({ queryKey: [PREVIEW_PATH] });
     },
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: IMPORT_QUERY_KEY });
     },
   });
+}
+
+function useImportMutation<Input>(send: (input: Input) => Promise<HostedImportState>) {
+  return useMutation(importMutationOptions(useQueryClient(), send));
 }
 
 const action = (path: string) => async (importId: string) => protoSend('POST', `${IMPORT_PATH}${path}`,

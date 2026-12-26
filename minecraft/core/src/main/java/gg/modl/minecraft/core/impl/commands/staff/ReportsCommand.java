@@ -27,6 +27,7 @@ import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.NewestFirst;
 import gg.modl.minecraft.core.util.Pagination;
 import gg.modl.minecraft.core.util.Permissions;
+import gg.modl.minecraft.core.util.StringUtil;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.annotation.Command;
@@ -169,8 +170,9 @@ public class ReportsCommand {
                 "player", reported
         )));
 
-        String content = report.getSubject() != null ? report.getSubject() : (report.getContent() != null ? report.getContent() : null);
-        if (content != null && !content.isEmpty()) {
+        String content = StringUtil.isBlank(report.getSubject())
+                ? ReportRenderUtil.extractReportDetails(report.getContent(), report.getSubject()) : report.getSubject();
+        if (!content.isEmpty()) {
             ChatTextActor.reply(actor, localeManager.text("print.reports.entry_content",
                     mapOf("content", TextCut.cutWithEllipsis(content, MAX_CONTENT_LENGTH))));
         }

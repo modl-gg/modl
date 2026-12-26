@@ -28,6 +28,8 @@ import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.TicketFormSettings;
+import gg.modl.backend.staff.repository.StaffPorts;
+import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
@@ -668,7 +670,7 @@ class TicketServiceTest {
 
     @SqlContractTest
     void bulkUpdateAppliesEveryChangeAndNotifiesOnlyNewlyClosed(DialectTarget target) {
-        try (TicketHarness harness = start(target)) {
+        try (TicketHarness harness = withStaff(start(target), "Amy", "Bob")) {
             harness.insert(ticket("A-1").tags(List.of("old")), ticket("A-2").status(TicketStatus.CLOSED).locked(true));
 
             int updated = harness.ticketService().bulkUpdateTickets(server, new BulkTicketUpdateRequest(
@@ -685,7 +687,7 @@ class TicketServiceTest {
 
     @SqlContractTest
     void aStaffNameWithACommaIsOneAssignee(DialectTarget target) {
-        try (TicketHarness harness = start(target)) {
+        try (TicketHarness harness = withStaff(start(target), "Smith, John")) {
             harness.insert(ticket("A-1"), ticket("A-2"));
 
             harness.ticketService().updateTicket(server, "A-1", update(null, null, null, List.of("Smith, John")), "mod@example.com");
@@ -694,6 +696,72 @@ class TicketServiceTest {
 
             assertEquals(List.of("smith, john"), harness.stored("A-1").getAssignedTo());
             assertEquals(List.of("smith, john"), harness.stored("A-2").getAssignedTo());
+        }
+    }
+
+    @SqlContractTest
+    void onlyStaffMembersCanBeAddedAsAssignees(DialectTarget target) {
+        try (TicketHarness harness = withStaff(start(target), "Amy")) {
+            harness.insert(ticket("A-1"), ticket("A-2"));
+            TicketService service = harness.ticketService();
+
+            ValidationException single = assertThrows(ValidationException.class, () -> service.updateTicket(server, "A-1",
+                update("closed", null, null, List.of("Amy", "Nobody")), "mod@example.com"));
+            ValidationException bulk = assertThrows(ValidationException.class, () -> service.bulkUpdateTickets(server,
+                new BulkTicketUpdateRequest(List.of("A-1", "A-2"), true, null, null, List.of("Nobody"), null), "mod@example.com"));
+
+            assertEquals(TicketAssigneeReplacement.ASSIGNEE_NOT_STAFF, single.getMachineCode());
+            assertEquals(TicketAssigneeReplacement.ASSIGNEE_NOT_STAFF, bulk.getMachineCode());
+            for (String id : List.of("A-1", "A-2")) {
+                assertEquals(TicketStatus.OPEN, harness.stored(id).getStatus());
+                assertEquals(List.of(), harness.stored(id).getAssignedTo());
+            }
+        }
+    }
+
+    @SqlContractTest
+    void aNameAlreadyOnTheTicketMayStayButIsNotAddedToAnotherTicket(DialectTarget target) {
+        try (TicketHarness harness = withStaff(start(target), "Amy")) {
+            harness.insert(ticket("A-1").assignedTo(List.of("former")), ticket("A-2"));
+            TicketService service = harness.ticketService();
+
+            service.updateTicket(server, "A-1", update(null, null, null, List.of("Former", "Amy")), "mod@example.com");
+            ValidationException refused = assertThrows(ValidationException.class, () -> service.bulkUpdateTickets(server,
+                new BulkTicketUpdateRequest(List.of("A-1", "A-2"), null, null, null, List.of("former"), null), "mod@example.com"));
+
+            assertEquals(TicketAssigneeReplacement.ASSIGNEE_NOT_STAFF, refused.getMachineCode());
+            assertEquals(List.of("amy", "former"), harness.stored("A-1").getAssignedTo());
+            assertEquals(List.of(), harness.stored("A-2").getAssignedTo());
+        }
+    }
+
+    @SqlContractTest
+    void theOwnerCanBeAssignedBeforeTheyHaveAStaffRecord(DialectTarget target) {
+        try (TicketHarness harness = withStaff(start(target), "Amy")) {
+            harness.insert(ticket("A-1"));
+
+            harness.ticketService().updateTicket(server, "A-1", update(null, null, null, List.of("Admin")), "mod@example.com");
+
+            assertEquals(List.of("admin"), harness.stored("A-1").getAssignedTo());
+            assertTrue(harness.staff().findByEmail("admin@example.com").isPresent());
+        }
+    }
+
+    @SqlContractTest
+    void anAddedAssigneeStaysLockedUntilTheAssignmentIsCommitted(DialectTarget target) throws Exception {
+        try (TicketHarness harness = withStaff(TicketHarness.start(target, dataDirectory), "Amy")) {
+            harness.insert(ticket("A-1"));
+            String amy = harness.staff().findByUsername("Amy").orElseThrow().requireId();
+            TicketService service = harness.ticketService();
+
+            boolean assigned = StaffPorts.whileUncommitted(harness.database(),
+                () -> service.updateTicket(server, "A-1", update(null, null, null, List.of("Amy")), "mod@example.com"),
+                () -> harness.database().unitOfWork().write(() -> {
+                    harness.staff().findByIdForUpdate(amy);
+                    return harness.tickets().isAssignee("amy");
+                }));
+
+            assertTrue(assigned);
         }
     }
 
@@ -926,6 +994,14 @@ class TicketServiceTest {
 
     private TicketHarness start(DialectTarget target) {
         return TicketHarness.start(target, dataDirectory, new RetryInjection());
+    }
+
+    private static TicketHarness withStaff(TicketHarness harness, String... usernames) {
+        StaffRepository staff = StaffPorts.on(harness.database()).staff();
+        for (int index = 0; index < usernames.length; index++) {
+            staff.insert(StaffPorts.member("staff" + index + "@example.com", usernames[index]));
+        }
+        return harness.withStaff(staff);
     }
 
     private static CreateTicketRequest create(String type, String subject, String email, Map<String, Object> formData,

@@ -1,5 +1,6 @@
 package gg.modl.backend.settings.service;
 
+import gg.modl.backend.database.UnitFrame;
 import org.jspecify.annotations.Nullable;
 import java.time.Clock;
 import java.time.Duration;
@@ -25,7 +26,9 @@ public final class SettingsCache<T> {
             return cached;
         }
         T loaded = loader.get();
-        slot.compareAndSet(observed, new Slot<>(loaded, now.plus(LIFETIME)));
+        if (!UnitFrame.routesToWriter()) {
+            slot.compareAndSet(observed, new Slot<>(loaded, now.plus(LIFETIME)));
+        }
         return loaded;
     }
 

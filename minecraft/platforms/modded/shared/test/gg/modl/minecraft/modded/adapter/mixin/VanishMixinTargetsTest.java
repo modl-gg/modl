@@ -1,6 +1,7 @@
 package gg.modl.minecraft.modded.adapter.mixin;
 
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.commands.ListPlayersCommand;
 import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.server.players.PlayerList;
@@ -58,6 +59,11 @@ class VanishMixinTargetsTest {
         assertTrue(TargetBytecode.callsIn(PLAYER_LIST, "tick").contains(PLAYER_LIST + ";" + BROADCAST));
         assertTrue(TargetBytecode.callsIn(PLAYER_LIST, "placeNewPlayer").contains(PLAYER_LIST + ";" + BROADCAST));
         assertTrue(TargetBytecode.refersTo(TargetBytecode.internalName(ServerPlayerGameMode.class), BROADCAST));
+    }
+
+    @Test
+    void aPlayerInfoUpdateKeepsItsEntriesInOneList() throws ReflectiveOperationException {
+        assertEquals(List.class, ClientboundPlayerInfoUpdatePacket.class.getDeclaredField("entries").getType());
     }
 
     private static boolean declares(Class<?> type, String method) throws IOException {

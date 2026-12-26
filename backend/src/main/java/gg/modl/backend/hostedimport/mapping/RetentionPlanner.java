@@ -29,9 +29,9 @@ public final class RetentionPlanner {
         int oldestReplay = facts.replays().oldestAgeDays();
         boolean replaysEnabled;
         int replayDays;
-        if (archivedReplays != null && (!archivedReplays.isEnabled() || archivedReplays.getDays() >= oldestReplay)) {
+        if (archivedReplays != null && keepsReplays(archivedReplays, facts.replays())) {
             replaysEnabled = archivedReplays.isEnabled();
-            replayDays = ReplayRetentionSettings.PERIOD.clamp(archivedReplays.getDays());
+            replayDays = daysOf(archivedReplays);
         } else if (oldestReplay + MARGIN_DAYS <= ReplayRetentionSettings.PERIOD.maxDays()) {
             replaysEnabled = true;
             replayDays = oldestReplay + MARGIN_DAYS;
@@ -46,7 +46,15 @@ public final class RetentionPlanner {
                                           ReplayRetentionSettings currentReplays, @Nullable ReplayRetentionSettings archivedReplays) {
         ReplayRetentionSettings replays = archivedReplays != null ? archivedReplays : currentReplays;
         return plan(RetentionChoice.STANDARD, facts, current.getChatLogDays(), current.getAuditLogDays(), replays.isEnabled(),
-            ReplayRetentionSettings.PERIOD.clamp(replays.getDays()), false);
+            daysOf(replays), false);
+    }
+
+    private static boolean keepsReplays(ReplayRetentionSettings retention, AgeHistogram replays) {
+        return !retention.isEnabled() || replays.olderThan(daysOf(retention)) == 0;
+    }
+
+    private static int daysOf(ReplayRetentionSettings retention) {
+        return ReplayRetentionSettings.PERIOD.clamp(retention.getDays());
     }
 
     private static RetentionPlan plan(RetentionChoice choice, ArchiveIndex.RetentionFacts facts, int chatDays, int auditDays,

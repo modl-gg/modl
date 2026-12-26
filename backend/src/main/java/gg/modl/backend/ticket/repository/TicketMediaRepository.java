@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 public interface TicketMediaRepository {
     boolean attach(TicketMedia media);
@@ -17,6 +18,8 @@ public interface TicketMediaRepository {
     Map<String, Set<String>> ticketIdsByMediaId(MediaKind kind, Collection<String> mediaIds);
 
     Set<String> findHeldByUnresolvedTicket(MediaKind kind, Collection<String> mediaIds);
+
+    List<String> findMediaIds(MediaKind kind, @Nullable String afterId, int limit);
 
     long clear(MediaKind kind, Collection<String> mediaIds);
 }

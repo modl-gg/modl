@@ -2,6 +2,7 @@ package gg.modl.backend.settings.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.MutableClock;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,14 @@ class SettingsCacheTest {
         cache.invalidate();
 
         assertThat(cache.get(() -> "second")).isEqualTo("second");
+    }
+
+    @Test
+    void aValueLoadedInsideAWriteUnitIsNotCachedBecauseTheUnitMayRollBack() {
+        String uncommitted = new ImmediateUnitOfWork().write(() -> cache.get(() -> "uncommitted"));
+
+        assertThat(uncommitted).isEqualTo("uncommitted");
+        assertThat(cache.get(() -> "committed")).isEqualTo("committed");
     }
 
     @Test

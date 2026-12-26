@@ -21,8 +21,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Record2;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -85,6 +87,17 @@ public class JooqTicketMediaRepository implements TicketMediaRepository {
             .and(TICKET_MEDIA.MEDIA_ID.in(chunk))
             .and(TICKETS.STATUS.ne(TicketStatus.CLOSED.getId()))
             .fetch(TICKET_MEDIA.MEDIA_ID)));
+    }
+
+    @Override
+    public List<String> findMediaIds(MediaKind kind, @Nullable String afterId, int limit) {
+        Condition ofKind = TICKET_MEDIA.MEDIA_KIND.eq(kind.id());
+        return dsl.selectDistinct(TICKET_MEDIA.MEDIA_ID)
+            .from(TICKET_MEDIA)
+            .where(afterId == null ? ofKind : ofKind.and(TICKET_MEDIA.MEDIA_ID.gt(afterId)))
+            .orderBy(TICKET_MEDIA.MEDIA_ID)
+            .limit(limit)
+            .fetch(TICKET_MEDIA.MEDIA_ID);
     }
 
     @Override

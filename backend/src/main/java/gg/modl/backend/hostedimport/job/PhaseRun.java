@@ -77,4 +77,9 @@ public final class PhaseRun {
         requireDisk();
         units.commitState(job.id(), position, issues(), write);
     }
+
+    void write(Runnable write) {
+        requireRunning();
+        units.write(write);
+    }
 }

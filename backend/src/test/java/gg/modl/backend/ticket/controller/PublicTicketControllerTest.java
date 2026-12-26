@@ -273,7 +273,7 @@ class PublicTicketControllerTest {
         Ticket ticket = ticket().data(Map.of("creatorEmail", "player@example.com")).build();
         when(ticketService.getTicketRaw(server, "TICKET-1")).thenReturn(Optional.of(ticket));
         when(verificationService.sendVerificationCode(eq(server), eq(ticket), anyBoolean(), any()))
-            .thenReturn(new VerificationCodeSent("p***@example.com", 6));
+            .thenReturn(new VerificationCodeSent("p***@e***.com", 6));
 
         mockMvc.perform(post(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/request-verification")
                 .header(RequestHeader.RECORD_TOKEN, ACCESS_KEY))
@@ -292,7 +292,7 @@ class PublicTicketControllerTest {
 
         mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1"))
             .andExpect(status().isForbidden())
-            .andExpect(jsonPath("$.emailHint").value("p***@example.com"))
+            .andExpect(jsonPath("$.emailHint").value("p***@e***.com"))
             .andExpect(jsonPath("$.message").value(
                 "Open the private link you received for this record, or verify your email, to continue"));
     }
@@ -355,7 +355,7 @@ class PublicTicketControllerTest {
             .andExpect(jsonPath("$.data.email").doesNotExist())
             .andExpect(jsonPath("$.data.contact_email").doesNotExist())
             .andExpect(jsonPath("$.data.playerUuid").doesNotExist())
-            .andExpect(jsonPath("$.replies[0].creatorIdentifier").value(""))
+            .andExpect(jsonPath("$.replies[0].creatorIdentifier").doesNotExist())
             .andExpect(jsonPath("$.creatorUuid").doesNotExist())
             .andExpect(jsonPath("$.reportedPlayer").value("Reported"))
             .andExpect(jsonPath("$.reportedPlayerUuid").doesNotExist())

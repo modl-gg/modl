@@ -42,6 +42,10 @@ public class RecordUnits {
         issues.clear();
     }
 
+    void write(Runnable write) {
+        inUnit(write);
+    }
+
     private <T> void commitRange(Batch<T> batch, List<Positioned<T>> range) {
         long position = range.getLast().position();
         ImportTally reported = range.stream().map(Positioned::reported).reduce(ImportTally.EMPTY, ImportTally::plus);

@@ -1599,6 +1599,7 @@ import:
   preview:
     counts: "{source}には{players}人のプレイヤーのBANが{bans}件、ミュートが{mutes}件、警告が{warnings}件、キックが{kicks}件、メモが{notes}件あります。"
     not_imported: "インポートされないもの: プレイヤーアカウントのない処罰{without_account}件。"
+    unreadable_end: "インポートされないもの: 終了日時を読み取れない処罰{unreadable_end}件。"
     scoped: "IP全体の処罰が{ip_wide}件、サーバー限定の処罰が{server_scoped}件あります。widen: 全サーバーでそのアカウントに適用され、IP BANはそのサブアカウントもブロックします。skip: 除外されます。"
     ip_history: "IP履歴{old_entries}件（約{old_megabytes} MB）が{days}日より前のものです。keep: インポートしたIP履歴を残します。standard: {days}日より前のIP履歴を削除します。"
     ip_history_kept: "以前のインポートが古いIP履歴を保持しています。standard はそれを終了して削除します。"
@@ -1652,6 +1653,7 @@ server_features:
       unresolved: "&c以前の所持品の保存が未解決のため、スタッフモードをオフにしました。サーバー管理者にコンソールの確認を依頼してから、再接続してください。"
       held: "&c所持品をまだ返却できませんでした。modl が安全に保管しており、返却されるまでアイテムはロックされます。サーバー管理者にコンソールの確認を依頼してください。"
       record_missing: "&cスタッフモードのセッションで保存された所持品が見つかりませんでした。サーバー管理者にコンソールの確認を依頼してください。"
+    setup_failed: "&cスタッフモードを準備できなかったため、オフにしました。所持品は返却されました。サーバー管理者にコンソールの確認を依頼してください。"
     unknown_player: "不明"
     scoreboard:
       vanish_on: "&aオン"

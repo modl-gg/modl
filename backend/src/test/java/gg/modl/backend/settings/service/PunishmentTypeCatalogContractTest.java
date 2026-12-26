@@ -209,6 +209,23 @@ class PunishmentTypeCatalogContractTest {
     }
 
     @SqlContractTest
+    void typesReadInsideAChangeThatRollsBackAreForgotten(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            PunishmentTypeCatalog catalog = kit.catalog();
+            PunishmentTypeEditor editor = editor(kit, catalog);
+            Runnable rolledBack = () -> {
+                editor.createPunishmentType(kit.server(), ACTOR, custom("Griefing"));
+                assertThat(catalog.snapshot().types()).extracting(PunishmentType::getName).contains("Griefing");
+                throw new IllegalStateException("rolled back");
+            };
+
+            assertThatThrownBy(() -> kit.unitOfWork().write(rolledBack)).hasMessage("rolled back");
+
+            assertThat(catalog.snapshot().types()).isEqualTo(DefaultPunishmentTypes.getAll());
+        }
+    }
+
+    @SqlContractTest
     void appealFormOptionsMappingsAndHiddenSectionsArePersisted(DialectTarget target) {
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
             AppealForm form = AppealForm.builder()

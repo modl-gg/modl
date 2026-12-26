@@ -37,7 +37,7 @@ final class ImportExporter {
         if (players > PlayerLimit.MAX_PLAYERS) {
             throw new ImportFailure(ImportEnding.EXPORT_FAILED, ImportProblem.TOO_MANY_PLAYERS, players + " players");
         }
-        progress.begin(players, inventory.getWithoutAccount());
+        progress.begin(players, inventory.leftOut());
         try (ImportExportWriter writer = new ImportExportWriter(source.id(), target, maxBytes, players, importedAt,
                 SourceSupport.plainText(warningText.get()))) {
             writeEverything(writer, choice, progress);

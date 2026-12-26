@@ -2,6 +2,7 @@ package gg.modl.backend.hostedimport.job;
 
 import static gg.modl.backend.database.jooq.Tables.TICKET_MEDIA;
 
+import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.hostedimport.mapping.ArchiveCollection;
 import gg.modl.backend.hostedimport.mapping.ImportedIds.IdKind;
@@ -220,6 +221,19 @@ public class RecordSteps {
             .write(batch -> writeReplays(run, batch))
             .build()
             .run(run);
+        detachReplaysNotStored(run);
+    }
+
+    private void detachReplaysNotStored(PhaseRun run) {
+        List<String> attached = ticketMedia.findMediaIds(MediaKind.REPLAY, null, InClauseChunks.CHUNK_SIZE);
+        while (!attached.isEmpty()) {
+            Set<String> missing = new LinkedHashSet<>(attached);
+            replays.findByIds(attached).forEach(replay -> missing.remove(replay.getId()));
+            if (!missing.isEmpty()) {
+                run.write(() -> ticketMedia.clear(MediaKind.REPLAY, missing));
+            }
+            attached = ticketMedia.findMediaIds(MediaKind.REPLAY, attached.getLast(), InClauseChunks.CHUNK_SIZE);
+        }
     }
 
     private void writeReplays(PhaseRun run, List<ImportedReplay> batch) {

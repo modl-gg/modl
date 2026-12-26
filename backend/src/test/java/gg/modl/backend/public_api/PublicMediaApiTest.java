@@ -25,8 +25,8 @@ class PublicMediaApiTest {
         var response = api.publicGet("/v1/public/media/config");
         JsonHelper.assertStatus(response, 200);
         var json = JsonHelper.parseObject(response.body());
-        assertTrue(json.getAsJsonObject("supportedTypes").has("ticket"));
-        assertTrue(json.getAsJsonObject("fileSizeLimits").has("ticket"));
+        assertTrue(json.getAsJsonObject("supportedTypes").has("tickets"));
+        assertTrue(json.getAsJsonObject("fileSizeLimits").has("tickets"));
     }
 
     @Test

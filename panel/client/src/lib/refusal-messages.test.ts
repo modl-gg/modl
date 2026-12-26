@@ -23,6 +23,7 @@ const REFUSAL_SOURCES = [
   'storage/service/EvidenceUploadService',
   'storage/service/MediaAccessService',
   'storage/service/UploadOrchestrationService',
+  'ticket/service/TicketAssigneeReplacement',
   'ticket/service/TicketEmailVerificationService',
   'ticket/service/TicketInputLimits',
   'ticket/service/TicketService',

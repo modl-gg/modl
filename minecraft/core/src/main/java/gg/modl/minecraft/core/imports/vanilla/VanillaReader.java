@@ -43,6 +43,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 final class VanillaReader implements SourceReader {
+    private static final String MUTE_END = "timestamps.mute";
+    private static final String EXPIRES = "expires";
     private static final String FOREVER = "forever";
     private static final String UNKNOWN_SOURCE = "(unknown)";
     private static final String USER_FILE = ".yml";
@@ -130,7 +132,12 @@ final class VanillaReader implements SourceReader {
                 String address = PlayerKeys.addressOrNull(firstText(user, "ip-address", "ipAddress"));
                 if (address != null && bannedAddresses.contains(address)) created.owners.used(address, uuid);
                 if (address != null || firstText(user, "last-account-name", "lastAccountName") != null) created.logins.add(login);
-                if (mute(uuid, user) != null) created.counts.counted(PunishmentKind.MUTE);
+                if (hasUnreadableMuteEnd(user)) {
+                    created.counts.counted(PunishmentKind.MUTE);
+                    created.counts.unreadableEnd();
+                } else if (mute(uuid, user) != null) {
+                    created.counts.counted(PunishmentKind.MUTE);
+                }
             }
             closeUsers();
         }
@@ -165,9 +172,9 @@ final class VanillaReader implements SourceReader {
     }
 
     private @Nullable SourcePunishment mute(String uuid, ConfigFile user) {
-        if (!user.bool("muted", false)) return null;
+        if (!user.bool("muted", false) || hasUnreadableMuteEnd(user)) return null;
         long now = context.now();
-        long until = number(user, "timestamps.mute", 0);
+        long until = number(user, MUTE_END, 0);
         if (until > 0 && until <= now) return null;
         String reason = firstText(user, "mute-reason", "muteReason");
         return SourcePunishment.builder()
@@ -187,6 +194,10 @@ final class VanillaReader implements SourceReader {
             found.counts.withoutAccount();
             return;
         }
+        if (hasUnreadableEnd(entry)) {
+            found.counts.unreadableEnd();
+            return;
+        }
         String name = text(entry, "name");
         if (name != null && SourceSupport.isPlayerName(name)) found.bannedNames.putIfAbsent(uuid, name);
         found.bans.computeIfAbsent(uuid, unseen -> new ArrayList<>())
@@ -203,6 +214,10 @@ final class VanillaReader implements SourceReader {
             found.counts.withoutAccount();
             return;
         }
+        if (hasUnreadableEnd(entry)) {
+            found.counts.unreadableEnd();
+            return;
+        }
         StringBuilder hex = new StringBuilder();
         for (byte part : raw) hex.append(String.format(Locale.ROOT, "%02x", part));
         found.bans.computeIfAbsent(owner, unseen -> new ArrayList<>())
@@ -212,9 +227,7 @@ final class VanillaReader implements SourceReader {
     private SourcePunishment ban(JsonObject entry, String idPrefix, PunishmentScope scope) {
         long now = context.now();
         Long created = LocalTimes.withOffset(text(entry, "created"));
-        String expiresText = text(entry, "expires");
-        Long expires = expiresText == null || FOREVER.equalsIgnoreCase(expiresText.trim()) ? null
-                : LocalTimes.withOffset(expiresText);
+        Long expires = LocalTimes.withOffset(text(entry, EXPIRES));
         long issued = created != null ? created : now;
         boolean lapsed = expires != null && expires <= now;
         return SourcePunishment.builder()
@@ -227,6 +240,18 @@ final class VanillaReader implements SourceReader {
                 .duration(expires != null ? SourcePunishment.durationBetween(issued, expires) : 0)
                 .inForce(!lapsed)
                 .build();
+    }
+
+    private static boolean hasUnreadableMuteEnd(ConfigFile user) {
+        return user.bool("muted", false) && user.value(MUTE_END) != null && wholeNumber(user.value(MUTE_END)) == null;
+    }
+
+    private static boolean hasUnreadableEnd(JsonObject entry) {
+        JsonElement expires = entry.get(EXPIRES);
+        if (expires == null || expires.isJsonNull()) return false;
+        String text = text(entry, EXPIRES);
+        if (text != null && FOREVER.equalsIgnoreCase(text.trim())) return false;
+        return LocalTimes.withOffset(text) == null;
     }
 
     private static @Nullable String issuer(@Nullable String source) {
@@ -308,12 +333,16 @@ final class VanillaReader implements SourceReader {
     }
 
     private static long number(ConfigFile user, String path, long fallback) {
-        Object value = user.value(path);
+        Long value = wholeNumber(user.value(path));
+        return value == null ? fallback : value;
+    }
+
+    private static @Nullable Long wholeNumber(@Nullable Object value) {
         if (value instanceof Number) return ((Number) value).longValue();
         try {
-            return value == null ? fallback : Long.parseLong(String.valueOf(value).trim());
+            return value == null ? null : Long.valueOf(String.valueOf(value).trim());
         } catch (NumberFormatException notNumber) {
-            return fallback;
+            return null;
         }
     }
 

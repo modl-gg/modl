@@ -180,7 +180,7 @@ public final class PunishmentProtoMapper {
         PunishmentDetailResponse.PunishmentDetail detail = PunishmentDetailResponse.PunishmentDetail.builder()
             .id(entry.getId())
             .playerUuid(entry.getPlayerUuid())
-            .playerName(entry.getPlayerName())
+            .playerName(ProtoConversions.emptyToNull(entry.getPlayerName()))
             .issuerName(entry.getIssuerName())
             .issued(ProtoConversions.instantFromMillis(entry.getIssuedAt()))
             .started(entry.hasStartedAt() ? ProtoConversions.instantFromMillis(entry.getStartedAt()) : null)
@@ -280,7 +280,7 @@ public final class PunishmentProtoMapper {
         proto.getEvidenceList().forEach(e -> evidence.add(PlayerProtoMapper.toEvidence(e)));
 
         return RecentPunishmentsResponse.RecentPunishment.builder()
-            .playerName(proto.getPlayerName())
+            .playerName(ProtoConversions.emptyToNull(proto.getPlayerName()))
             .playerUuid(proto.getPlayerUuid())
             .id(proto.getId())
             .issuerName(proto.getIssuerName())

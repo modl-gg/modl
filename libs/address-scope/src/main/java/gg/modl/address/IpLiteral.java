@@ -88,7 +88,7 @@ public final class IpLiteral {
         }
     }
 
-    private static byte[] ipv6Bytes(InetAddress address) {
+    public static byte[] ipv6Bytes(InetAddress address) {
         byte[] raw = address.getAddress();
         if (!(address instanceof Inet4Address)) {
             return raw;

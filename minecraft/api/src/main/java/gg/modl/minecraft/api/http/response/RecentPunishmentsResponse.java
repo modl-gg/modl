@@ -23,7 +23,8 @@ public class RecentPunishmentsResponse extends StatusResponse {
 
     @Getter @Builder @NoArgsConstructor @AllArgsConstructor
     public static class RecentPunishment {
-        private String playerName, playerUuid, id, issuerName;
+        private @Nullable String playerName;
+        private String playerUuid, id, issuerName;
         private @Nullable Instant issued, started;
         private String type;
         private @Nullable Integer typeOrdinal;

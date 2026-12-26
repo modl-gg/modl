@@ -119,6 +119,20 @@ class ReportsCommandTest {
     }
 
     @Test
+    void aReportWithoutASubjectShowsTheFirstLineOfItsContent() {
+        grant(Permissions.TICKET_VIEW_ALL);
+        openReports.add(report("content", "Alpha", Instant.parse("2026-06-02T10:00:00Z"), "", "**Fly** near spawn\n\nmore"));
+        openReports.add(report("subject", "Bravo", Instant.parse("2026-06-01T10:00:00Z"), "Reach", "Hits from far away"));
+        openReports.add(report("neither", "Carol", Instant.parse("2026-05-31T10:00:00Z"), "", ""));
+        FakeCommandActor actor = new FakeCommandActor(staff, "Staff");
+
+        command.reports(actor, "-p", null);
+
+        assertEquals(Arrays.asList("print.reports.open_header", "content Alpha Reporter", "Fly near spawn",
+                "subject Bravo Reporter", "Reach", "neither Carol Reporter", "1/1", "print.reports.footer"), actor.messages());
+    }
+
+    @Test
     void theWordPrintAlsoPrintsAllReports() {
         grant(Permissions.TICKET_VIEW_ALL);
         FakeCommandActor actor = new FakeCommandActor(staff, "Staff");
@@ -215,7 +229,12 @@ class ReportsCommandTest {
     }
 
     private static ReportsResponse.Report report(String id, String reported, @Nullable Instant createdAt, @Nullable String content) {
-        return new ReportsResponse.Report(id, "custom", null, "Reporter", null, null, reported, null, content, "Open",
+        return report(id, reported, createdAt, null, content);
+    }
+
+    private static ReportsResponse.Report report(String id, String reported, @Nullable Instant createdAt, @Nullable String subject,
+                                                 @Nullable String content) {
+        return new ReportsResponse.Report(id, "custom", null, "Reporter", null, null, reported, subject, content, "Open",
                 null, createdAt, Collections.emptyList());
     }
 

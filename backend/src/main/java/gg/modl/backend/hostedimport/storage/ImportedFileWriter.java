@@ -97,8 +97,16 @@ public class ImportedFileWriter {
         try {
             source.drainAndVerify();
         } catch (ImportFailure e) {
-            objectStorage.delete(key);
+            removeDamaged(key, e);
             throw e;
+        }
+    }
+
+    private void removeDamaged(String key, ImportFailure damage) {
+        try {
+            objectStorage.delete(key);
+        } catch (RuntimeException notDeleted) {
+            damage.addSuppressed(notDeleted);
         }
     }
 

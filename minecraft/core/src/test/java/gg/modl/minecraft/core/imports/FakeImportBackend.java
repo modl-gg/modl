@@ -42,6 +42,7 @@ final class FakeImportBackend implements ImportBackend, ImportApi {
     private volatile ApiClientException startRefusal;
     private volatile ApiClientException statusRefusal;
     private volatile long maxBytes = MAX_BYTES;
+    private volatile Runnable beforeUpload = () -> { };
 
     FakeImportBackend() {
         for (Call call : Call.values()) failures.put(call, new ConcurrentLinkedQueue<>());
@@ -54,6 +55,11 @@ final class FakeImportBackend implements ImportBackend, ImportApi {
 
     FakeImportBackend breakingTransfers(int count, String jobStatusAfterwards) {
         for (int transfer = 0; transfer < count; transfer++) jobStatusAfterBrokenTransfer.add(jobStatusAfterwards);
+        return this;
+    }
+
+    FakeImportBackend beforeEachUpload(Runnable action) {
+        beforeUpload = action;
         return this;
     }
 
@@ -105,6 +111,7 @@ final class FakeImportBackend implements ImportBackend, ImportApi {
         return new ImportFileUpload() {
             @Override
             public int send(String jobId, Path file) throws IOException {
+                beforeUpload.run();
                 uploads.add(Files.readAllBytes(file));
                 String statusAfterBreak = jobStatusAfterBrokenTransfer.poll();
                 if (statusAfterBreak != null) {

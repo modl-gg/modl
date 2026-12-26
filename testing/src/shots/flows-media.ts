@@ -18,6 +18,7 @@ const REPLAY_OPEN_TIMEOUT_MS = 45_000;
 const PAST_THE_STALE_TIME_MS = 60_000;
 const SHARE_TOKEN = /\/(?:replay|voice)\/([A-Za-z0-9_-]+)$/;
 const SHARE_DIALOG_CHUNK = /\/assets\/MediaShareDialog-[^/]+\.js$/;
+const LABEL_PANEL_CHUNK = /\/assets\/LabelPanel-[^/]+\.js$/;
 
 function clipPosition(context: FlowContext, within: Page | Locator): Locator {
   return within.getByRole("slider", { name: context.t("voiceClip.player.position") });
@@ -209,6 +210,26 @@ export const PLAYER_REPLAYS_RETRY: Flow = {
     await page.clock.setFixedTime(VIRTUAL_NOW + PAST_THE_STALE_TIME_MS);
     await responseDuring(page, path, async () => page.locator("body").dispatchEvent("visibilitychange"));
     await staysVisible(openReplay, "a failed refresh removed the loaded replays");
+  },
+};
+
+export const REPLAY_LABELS_NOT_LOADED: Flow = {
+  name: "a label panel that cannot load leaves the replay open",
+  async run(context) {
+    const replayId = await uploadReplay(context);
+    const page = await context.page(true);
+    await serveEmptyClientJar(page, REPLAY_VERSION);
+    await page.route(LABEL_PANEL_CHUNK, async (route) => route.abort());
+    await context.open(page, `/panel?replay=${encodeURIComponent(replayId)}`);
+    const labels = page.getByRole("button", { name: context.t("replayViewer.labels.title"), exact: true });
+    const viewer = page.getByRole("dialog").filter({ has: labels });
+    const controls = viewer.getByRole("button", { name: context.t("replayViewer.players"), exact: true });
+    await controls.waitFor({ timeout: REPLAY_OPEN_TIMEOUT_MS });
+    await Promise.all([page.waitForEvent("load"), labels.click()]);
+    await controls.waitFor({ timeout: REPLAY_OPEN_TIMEOUT_MS });
+    await labels.click();
+    await visible(page.getByText(context.t("pages.routeLoadFailed"), { exact: true }));
+    await staysVisible(controls, "a label panel that did not load closed the replay");
   },
 };
 

@@ -68,7 +68,7 @@ public abstract class ReportListMenu extends ChromeListMenu<ListedReport> {
         return NewestFirst.of(filtered, ListedReport::getDate);
     }
 
-    protected final CirrusItem reportItem(String localeKey, ListedReport report, String reportedPlayerName) {
+    protected final CirrusItem reportItem(String localeKey, ListedReport report, @Nullable String reportedPlayerName) {
         LocaleManager locale = localeManager();
 
         Map<String, Object> vars = new HashMap<>();

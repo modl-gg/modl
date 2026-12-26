@@ -12,6 +12,7 @@ import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.util.StringUtil;
 import gg.modl.minecraft.core.util.Uuids;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
@@ -71,7 +72,7 @@ public final class ReportRenderUtil {
     public static class LinkableReport {
         String id;
         String type;
-        String reporterName;
+        @Nullable String reporterName;
         String content;
         @Nullable Instant date;
     }
@@ -130,12 +131,11 @@ public final class ReportRenderUtil {
                                                LocaleManager locale) {
         boolean selected = selectedReportIds.contains(report.getId());
 
-        ChatText unknown = locale.text("general.unknown");
         Map<String, Object> vars = new HashMap<>();
         vars.put("id", report.getId());
         vars.put("type", reportTypeLabel(locale, report.getType()));
-        vars.put("date", report.getDate() != null ? MenuItems.formatDate(report.getDate()) : unknown);
-        vars.put("reporter", report.getReporterName() != null ? report.getReporterName() : unknown);
+        vars.put("date", report.getDate() != null ? MenuItems.formatDate(report.getDate()) : locale.orUnknown(null));
+        vars.put("reporter", locale.orUnknown(report.getReporterName()));
         String localeKey = selected ? "menus.link_report_item_selected" : "menus.link_report_item_unselected";
         List<ChatText> lore = buildLore(locale, localeKey + ".lore", vars, ContentLore.of(report.getContent(), locale));
         ChatText title = locale.text(localeKey + ".title", vars);
@@ -271,7 +271,7 @@ public final class ReportRenderUtil {
 
     public static String extractReportDetails(String content, String subject) {
         String trigger = AnticheatReportLayout.triggerLine(content);
-        return trigger != null ? cleanReportLine(trigger) : cleanReportLine(content != null ? content : subject);
+        return trigger != null ? cleanReportLine(trigger) : cleanReportLine(StringUtil.isBlank(content) ? subject : content);
     }
 
     private static String cleanReportLine(String text) {

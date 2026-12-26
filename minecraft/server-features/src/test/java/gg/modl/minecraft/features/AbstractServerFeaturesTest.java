@@ -184,6 +184,25 @@ class AbstractServerFeaturesTest {
     }
 
     @Test
+    void aPlatformThatFailsToStopStillLeavesNothingRunning() {
+        ThrowableRecordingLogger logger = new ThrowableRecordingLogger();
+        FakeFeatureScheduler scheduler = FakeFeatureScheduler.inline();
+        TestFeatures features = new TestFeatures(new TestContext(dataFolder, scheduler), ServerFeaturesConfig.load(dataFolder, LOGGER), logger);
+        features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(failure -> { }), Optional::empty, () -> null);
+        features.applyFeatureSettings(new FeatureSettings(true, true, true, true, 90, 48, 128, "Grim"));
+        assertEquals(1, features.grim.attaches);
+        assertEquals(1, scheduler.timers());
+        features.disableFailure = new IllegalStateException("the server refused");
+
+        features.disable();
+
+        assertEquals(1, features.grim.detaches);
+        assertEquals(0, scheduler.timers());
+        assertEquals(Collections.singletonList("Could not stop the server features of this platform while shutting down modl"),
+                logger.warningsWithThrowable);
+    }
+
+    @Test
     void aReloadedFileWithBrokenYamlIsReportedByLocationWithoutAStackTrace() throws IOException {
         writeReportCooldown(60);
         ThrowableRecordingLogger logger = new ThrowableRecordingLogger();
@@ -236,6 +255,7 @@ class AbstractServerFeaturesTest {
     private static final class TestFeatures extends AbstractServerFeatures {
         private final List<FeatureSettings> appliedReplaySettings = new ArrayList<>();
         private final CountingIntegration grim;
+        private RuntimeException disableFailure;
 
         private TestFeatures(FeaturesPluginContext context, ServerFeaturesConfig config) {
             this(context, config, new CountingIntegration());
@@ -300,6 +320,7 @@ class AbstractServerFeaturesTest {
 
         @Override
         protected void onDisable() {
+            if (disableFailure != null) throw disableFailure;
         }
     }
 
@@ -328,6 +349,7 @@ class AbstractServerFeaturesTest {
 
     private static final class CountingIntegration implements AnticheatIntegration {
         private int attaches;
+        private int detaches;
         private NoClassDefFoundError nextFailure;
 
         @Override
@@ -346,7 +368,7 @@ class AbstractServerFeaturesTest {
         @Override
         public AnticheatAttachment attach(AnticheatFlagSink sink) {
             attaches++;
-            return () -> { };
+            return () -> detaches++;
         }
     }
 

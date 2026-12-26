@@ -2147,6 +2147,7 @@
     "storageFull": "服务器已没有可用于上传的空间。",
     "evidenceLimit": "此上传链接已达到上限。请索取新链接。",
     "alreadySubmitted": "此工单已提交过。",
+    "assigneeNotStaff": "所选人员中有人已不再是工作人员。请重新选择。",
     "databaseMoving": "modl 正在迁移到其他数据库。在其重启之前，更改会暂停。",
     "inviteOwner": "此地址属于所有者。",
     "inviteAlreadyStaff": "此地址已属于一名工作人员。",

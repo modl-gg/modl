@@ -34,6 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
 import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 import software.amazon.awssdk.services.s3.model.S3Exception;
@@ -163,6 +164,7 @@ class OldCopyRemovalTest {
             .awsErrorDetails(AwsErrorDetails.builder().errorCode("NoSuchBucket").build())
             .build();
         when(client.getObjectAsBytes(any(GetObjectRequest.class))).thenThrow(missing);
+        when(client.headObject(any(HeadObjectRequest.class))).thenThrow(missing);
         when(client.listObjectsV2Paginator(any(ListObjectsV2Request.class)))
             .thenAnswer(invocation -> new ListObjectsV2Iterable(client, invocation.getArgument(0)));
         when(client.listObjectsV2(any(ListObjectsV2Request.class))).thenThrow(missing);

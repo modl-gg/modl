@@ -24,6 +24,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
@@ -43,7 +44,7 @@ final class ImportRun {
     private final ImportUploader uploader;
     private final ExportProgress progress = new ExportProgress();
     private final AtomicBoolean reporting = new AtomicBoolean();
-    private volatile @Nullable SourceReader reader;
+    private final AtomicReference<@Nullable SourceReader> reader = new AtomicReference<>();
     private volatile boolean accepted;
     private final PreviewedReader previewed;
     private int announcedPercent;
@@ -76,8 +77,9 @@ final class ImportRun {
 
     void execute() {
         SourceReader opened = readerFor(previewed.take(source.id()));
+        reader.set(opened);
         try {
-            publish(opened);
+            if (signal.isSet()) throw ImportFailure.cancelled();
             SourceInventory inventory = inventoryOf(opened);
             if (inventory.isEmpty()) {
                 runtime.getReporter().say(source, "import.nothing_to_import");
@@ -86,9 +88,13 @@ final class ImportRun {
             ImportJobResponse started = start();
             if (started != null) runJob(started.getJob(), started.getMaxUploadBytes(), opened, inventory);
         } finally {
-            reader = null;
-            opened.close();
+            closeReader();
         }
+    }
+
+    private void closeReader() {
+        SourceReader opened = reader.getAndSet(null);
+        if (opened != null) opened.close();
     }
 
     private SourceReader readerFor(@Nullable SourceReader kept) {
@@ -101,11 +107,6 @@ final class ImportRun {
         } finally {
             kept.close();
         }
-    }
-
-    private void publish(SourceReader opened) {
-        reader = opened;
-        if (signal.isSet()) throw ImportFailure.cancelled();
     }
 
     private SourceInventory inventoryOf(SourceReader opened) {
@@ -155,9 +156,7 @@ final class ImportRun {
             long every = runtime.getTimings().getReportEvery().toMillis();
             reports = runtime.getMonitor().scheduleWithFixedDelay(() -> watch(jobId), every, every, TimeUnit.MILLISECONDS);
             Path export = runtime.getFiles().export(jobId);
-            new ImportExporter(source, opened, signal, runtime.getLogger(), runtime.getWarningText())
-                    .export(export, inventory, scopedChoice, maxBytes, progress,
-                            Instant.ofEpochMilli(runtime.getClock().getAsLong()));
+            export(export, maxBytes, opened, inventory);
             beginUpload(jobId);
             uploader.upload(jobId, export);
             accepted = true;
@@ -175,6 +174,16 @@ final class ImportRun {
         runtime.getFiles().discardExport(jobId);
         runtime.getReporter().say(source, "import.processing_started");
         runtime.getFollower().follow(jobId);
+    }
+
+    private void export(Path export, long maxBytes, SourceReader opened, SourceInventory inventory) {
+        try {
+            new ImportExporter(source, opened, signal, runtime.getLogger(), runtime.getWarningText())
+                    .export(export, inventory, scopedChoice, maxBytes, progress,
+                            Instant.ofEpochMilli(runtime.getClock().getAsLong()));
+        } finally {
+            closeReader();
+        }
     }
 
     private void beginUpload(String jobId) {
@@ -253,7 +262,7 @@ final class ImportRun {
 
     private void interruptWork() {
         uploader.abort();
-        SourceReader running = reader;
+        SourceReader running = reader.get();
         if (running == null) return;
         try {
             running.cancelRunning();

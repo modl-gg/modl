@@ -8,7 +8,6 @@ import gg.modl.backend.iplookup.model.IpLookupAccess;
 import gg.modl.backend.iplookup.probe.IpLookupProbeService;
 import gg.modl.backend.iplookup.settings.PlayerAddressSettingsService;
 import gg.modl.backend.iplookup.settings.PlayerAddressSettingsView;
-import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.PlayerAddressLookupTestResponse;
 import gg.modl.proto.modl.v1.PlayerAddressSettingsResponse;
 import gg.modl.proto.modl.v1.SavePlayerAddressKeyRequest;
@@ -16,6 +15,7 @@ import gg.modl.proto.modl.v1.TestPlayerAddressLookupRequest;
 import gg.modl.proto.modl.v1.UpdatePlayerAddressSettingsRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,16 +42,9 @@ public class PanelPlayerAddressSettingsController {
     @PutMapping
     public PlayerAddressSettingsResponse updateSettings(@RequestBody @Valid UpdatePlayerAddressSettingsRequest body,
                                                         HttpServletRequest request) {
-        Server server = RequestUtil.getRequestServer(request);
-        String actor = RequestUtil.requireSessionEmail(request);
-        PlayerAddressSettingsView view = settingsService.view();
-        if (body.hasProvider()) {
-            view = settingsService.selectProvider(server, actor, body.getProvider());
-        }
-        if (body.hasSharedAccountLimit()) {
-            view = settingsService.setSharedAccountLimit(server, actor, body.getSharedAccountLimit());
-        }
-        return toResponse(view);
+        return toResponse(settingsService.update(RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request),
+            body.hasProvider() ? Optional.of(body.getProvider()) : Optional.empty(),
+            body.hasSharedAccountLimit() ? Optional.of(body.getSharedAccountLimit()) : Optional.empty()));
     }
 
     @PutMapping("/keys/{provider}")

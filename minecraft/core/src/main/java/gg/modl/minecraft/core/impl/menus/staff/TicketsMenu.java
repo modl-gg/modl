@@ -42,13 +42,14 @@ import java.util.function.Consumer;
 public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
     @Getter
     public static class Ticket {
-        private final String id, playerName, title;
+        private final String id;
+        private final @Nullable String playerName, title;
         private final @Nullable Instant created;
         private final String status;
         private final boolean hasStaffResponse;
 
-        public Ticket(String id, String playerName, String title, @Nullable Instant created, String status,
-                      boolean hasStaffResponse) {
+        public Ticket(String id, @Nullable String playerName, @Nullable String title, @Nullable Instant created,
+                      String status, boolean hasStaffResponse) {
             this.id = id;
             this.playerName = playerName;
             this.title = title;

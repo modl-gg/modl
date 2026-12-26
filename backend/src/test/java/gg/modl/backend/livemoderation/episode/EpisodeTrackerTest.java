@@ -64,10 +64,14 @@ class EpisodeTrackerTest {
         tracker.due(START.plus(EpisodeTracker.DEBOUNCE), NOTHING_OWED);
         Instant finished = START.plusSeconds(30);
         tracker.finished("p1", finished, 1, false);
-        tracker.offer(List.of(signal("p1", 1)), START.plusSeconds(31));
+        Instant firstSignalInTime = finished.plus(EpisodeTracker.RETRY_AFTER_NO_ANSWER).minus(EpisodeTracker.DEBOUNCE);
 
         assertThat(tracker.recentlyFlaggedUuids(START, 10)).containsExactly("uuid-p1");
-        assertThat(tracker.mayOpenEpisode("p1", 1, Set.of(), finished.plusSeconds(60), NOTHING_OWED)).isTrue();
+        assertThat(tracker.mayOpenEpisode("p1", 1, Set.of(), firstSignalInTime.minusMillis(1), NOTHING_OWED)).isFalse();
+        assertThat(tracker.mayOpenEpisode("p1", 1, Set.of(), firstSignalInTime, NOTHING_OWED)).isTrue();
+
+        tracker.offer(List.of(signal("p1", 1)), START.plusSeconds(31));
+
         assertThat(tracker.due(finished.plus(EpisodeTracker.RETRY_AFTER_NO_ANSWER), NOTHING_OWED).opening()).hasSize(1);
     }
 

@@ -15,8 +15,9 @@ public class ReportsResponse extends StatusResponse {
 
     @Getter @NoArgsConstructor @AllArgsConstructor
     public static class Report {
-        private String id, type, category, reporterName, reporterUuid, reportedPlayerUuid, reportedPlayerName,
-                subject, content, status, priority;
+        private String id, type, category;
+        private @Nullable String reporterName, reporterUuid, reportedPlayerUuid, reportedPlayerName;
+        private String subject, content, status, priority;
         private @Nullable Instant createdAt;
         private List<Object> chatMessages;
     }

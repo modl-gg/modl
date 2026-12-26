@@ -1,9 +1,9 @@
 package gg.modl.minecraft.modded.adapter.features;
 
+import gg.modl.minecraft.modded.adapter.mixin.PlayerInfoUpdateAccess;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.PlayerList;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -20,20 +20,26 @@ final class ListedPlayers {
         return false;
     }
 
-    static @Nullable Packet<?> infoFor(PlayerGuards guards, ServerPlayer viewer, ClientboundPlayerInfoUpdatePacket info,
-                                       PlayerList players) {
-        List<ServerPlayer> shown = new ArrayList<>();
-        boolean hidesAny = false;
+    static @Nullable Packet<?> infoFor(PlayerGuards guards, ServerPlayer viewer, ClientboundPlayerInfoUpdatePacket info) {
+        List<ClientboundPlayerInfoUpdatePacket.Entry> shown = entriesFor(guards, viewer, info);
+        if (shown.size() == info.entries().size()) return info;
+        return shown.isEmpty() ? null : withEntries(info, shown);
+    }
+
+    static List<ClientboundPlayerInfoUpdatePacket.Entry> entriesFor(PlayerGuards guards, ServerPlayer viewer,
+                                                                    ClientboundPlayerInfoUpdatePacket info) {
+        List<ClientboundPlayerInfoUpdatePacket.Entry> shown = new ArrayList<>(info.entries().size());
         for (ClientboundPlayerInfoUpdatePacket.Entry entry : info.entries()) {
-            if (guards.hidesFromList(viewer.getUUID(), entry.profileId())) {
-                hidesAny = true;
-                continue;
-            }
-            @Nullable ServerPlayer listed = players.getPlayer(entry.profileId());
-            if (listed != null) shown.add(listed);
+            if (!guards.hidesFromList(viewer.getUUID(), entry.profileId())) shown.add(entry);
         }
-        if (!hidesAny) return info;
-        return shown.isEmpty() ? null : new ClientboundPlayerInfoUpdatePacket(info.actions(), shown);
+        return shown;
+    }
+
+    private static ClientboundPlayerInfoUpdatePacket withEntries(ClientboundPlayerInfoUpdatePacket info,
+                                                                 List<ClientboundPlayerInfoUpdatePacket.Entry> entries) {
+        ClientboundPlayerInfoUpdatePacket update = new ClientboundPlayerInfoUpdatePacket(info.actions(), List.of());
+        ((PlayerInfoUpdateAccess) update).modl$setEntries(entries);
+        return update;
     }
 
     static List<ServerPlayer> visibleTo(PlayerGuards guards, ServerPlayer viewer, List<ServerPlayer> online) {

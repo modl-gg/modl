@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.hostedimport.archive.ArchiveManifest.StoredObjectRecord;
 import gg.modl.backend.hostedimport.archive.HostedArchive;
+import gg.modl.backend.hostedimport.archive.VerifiedEntryStream;
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.hostedimport.storage.ImportedKeyPlan.PlannedObject;
@@ -88,6 +89,22 @@ class ImportedFileWriterTest {
         doThrow(failure).when(storage).read(KEY);
 
         assertStorageUnavailable(() -> writer.write(mock(HostedArchive.class), planned(sha256(CONTENT)), 0));
+    }
+
+    @Test
+    void aDamagedFileThatCannotBeRemovedStillFailsAsDamaged() throws IOException {
+        VerifiedEntryStream source = mock(VerifiedEntryStream.class);
+        doThrow(new ImportFailure(ImportReason.ARCHIVE_CHECKSUM)).when(source).drainAndVerify();
+        PlannedObject planned = planned(sha256(CONTENT));
+        HostedArchive archive = mock(HostedArchive.class);
+        when(archive.open(planned.source().path(), planned.source().size(), planned.source().sha256())).thenReturn(source);
+        when(storage.stat(KEY)).thenReturn(Optional.empty());
+        StorageUnavailableException notDeleted = new StorageUnavailableException(Duration.ofSeconds(10));
+        doThrow(notDeleted).when(storage).delete(KEY);
+
+        assertThatThrownBy(() -> writer.write(archive, planned, 0))
+            .isInstanceOfSatisfying(ImportFailure.class, failure -> assertThat(failure.reason()).isEqualTo(ImportReason.ARCHIVE_CHECKSUM))
+            .hasSuppressedException(notDeleted);
     }
 
     private static Stream<RuntimeException> storageFailures() {

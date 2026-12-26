@@ -1599,6 +1599,7 @@ import:
   preview:
     counts: "{source} records: bans {bans}, mutes {mutes}, warnings {warnings}, kicks {kicks}, notes {notes}, players {players}."
     not_imported: "Not imported: punishments without a player account ({without_account})."
+    unreadable_end: "Not imported: punishments with an unreadable end date ({unreadable_end})."
     scoped: "IP-wide punishments: {ip_wide}, server-scoped: {server_scoped}. widen: they apply to the account on every server, and IP bans also block its alts. skip: they are left out."
     ip_history: "IP history retention (days): {days}. Older entries: {old_entries} (about {old_megabytes} MB). keep: the imported IP history stays. standard: older IP history is deleted."
     ip_history_kept: "An earlier import keeps old IP history. standard ends that and deletes it."
@@ -1652,6 +1653,7 @@ server_features:
       unresolved: "&cStaff mode was turned off because an earlier save of your belongings is unresolved. Ask the server owner to check the console, then rejoin."
       held: "&cYour belongings could not be returned yet. modl keeps them safe, and your items stay locked until they are back. Ask the server owner to check the console."
       record_missing: "&cmodl found no saved belongings from your staff mode session. Ask the server owner to check the console."
+    setup_failed: "&cStaff mode was turned off because it could not be set up. You have your belongings back. Ask the server owner to check the console."
     unknown_player: "Unknown"
     scoreboard:
       vanish_on: "&aON"

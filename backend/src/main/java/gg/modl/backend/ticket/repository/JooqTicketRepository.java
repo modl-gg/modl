@@ -443,10 +443,8 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
-    public void lock(String id) {
-        if (TextLimits.canMatch(TICKETS.ID, id)) {
-            childRows.lockRow(TICKETS, TICKETS.ID, id);
-        }
+    public void lock(Collection<String> ids) {
+        childRows.lockRows(TICKETS, TICKETS.ID, ticketKeys(ids));
     }
 
     @Override

@@ -15,9 +15,9 @@ final class ExportProgress {
     private volatile int total;
     private volatile boolean uploading;
 
-    void begin(int players, int punishmentsWithoutAccount) {
+    void begin(int players, int punishmentsLeftOut) {
         total = players;
-        skipped.set(punishmentsWithoutAccount);
+        skipped.set(punishmentsLeftOut);
     }
 
     void playerHandled() {

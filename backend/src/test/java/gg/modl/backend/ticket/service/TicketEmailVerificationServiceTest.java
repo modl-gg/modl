@@ -230,7 +230,7 @@ class TicketEmailVerificationServiceTest {
         try (TicketHarness harness = withContact(target)) {
             VerificationCodeSent sent = service(harness).sendVerificationCode(server, harness.stored(TICKET), false, NETWORK);
 
-            assertEquals("p***@example.com", sent.emailHint());
+            assertEquals("p***@e***.com", sent.emailHint());
         }
     }
 

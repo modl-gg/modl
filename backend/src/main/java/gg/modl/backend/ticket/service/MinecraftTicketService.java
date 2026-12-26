@@ -305,7 +305,7 @@ public class MinecraftTicketService {
         return new MinecraftReportView(
             ticket.getId(),
             ticket.getType().getId(),
-            ticket.getCreatorName() != null ? ticket.getCreatorName() : "Unknown",
+            ticket.getCreatorName(),
             ticket.getCreatorUuid(),
             ticket.getReportedPlayerUuid(),
             ticket.getReportedPlayer(),

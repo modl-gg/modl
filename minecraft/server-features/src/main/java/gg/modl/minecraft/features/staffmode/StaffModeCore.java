@@ -216,16 +216,16 @@ public class StaffModeCore {
     }
 
     private void setUpOrRollBack(UUID uuid) {
-        boolean applied = false;
         try {
             ops.currentLocation(uuid).ifPresent(location -> startingLocations.remember(uuid, location));
             applyStaffModeSetup(uuid);
-            applied = true;
-        } finally {
-            if (!applied) {
-                abandonStaffMode(uuid);
-                refuse(uuid);
+        } catch (RuntimeException | LinkageError failure) {
+            logger.warning("[staff-mode] Could not set up staff mode for " + uuid, failure);
+            abandonStaffMode(uuid);
+            if (!custody.holdsBelongings(uuid)) {
+                ops.sendMessage(uuid, localeManager.text("staff_mode.setup_failed"));
             }
+            refuse(uuid);
         }
     }
 

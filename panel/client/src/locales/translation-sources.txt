@@ -1144,6 +1144,7 @@ punishment.status 920e413c7d411b61
 punishment.unknownType c9a66082533aa3fa
 punishment.weeks cf64435fbb0dc732
 refusals.alreadySubmitted f80e77702b16a5fc
+refusals.assigneeNotStaff edf6666cf0824533
 refusals.changedElsewhere b36a8f875208f1f2
 refusals.databaseMoving 47abd0f32d951fb5
 refusals.evidenceLimit 8321e73150c35c96

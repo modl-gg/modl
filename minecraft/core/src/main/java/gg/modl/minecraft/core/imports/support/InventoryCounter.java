@@ -9,7 +9,7 @@ import java.util.Map;
 
 public final class InventoryCounter {
     private final Map<PunishmentKind, Integer> byKind = new EnumMap<>(PunishmentKind.class);
-    private int ipWide, serverScoped, withoutAccount;
+    private int ipWide, serverScoped, withoutAccount, unreadableEnd;
 
     public void counted(PunishmentKind kind) {
         counted(kind, 1);
@@ -32,6 +32,10 @@ public final class InventoryCounter {
         withoutAccount = (int) Math.min(Integer.MAX_VALUE, withoutAccount + rows);
     }
 
+    public void unreadableEnd() {
+        unreadableEnd++;
+    }
+
     public SourceInventory toInventory(int players) {
         return SourceInventory.builder()
                 .players(players)
@@ -43,6 +47,7 @@ public final class InventoryCounter {
                 .ipWide(ipWide)
                 .serverScoped(serverScoped)
                 .withoutAccount(withoutAccount)
+                .unreadableEnd(unreadableEnd)
                 .build();
     }
 

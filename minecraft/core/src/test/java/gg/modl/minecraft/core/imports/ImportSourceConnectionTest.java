@@ -79,6 +79,20 @@ class ImportSourceConnectionTest {
     }
 
     @Test
+    void theSourceIsClosedOnceEverythingIsReadAndNotHeldDuringTheUpload() throws Exception {
+        List<Integer> closesAtUpload = new CopyOnWriteArrayList<>();
+        backend.beforeEachUpload(() -> closesAtUpload.add(opened.get(0).closes()));
+        imports = imports();
+        previewed();
+
+        confirmed();
+        await(() -> console.contains("import.completed"));
+
+        assertEquals(Collections.singletonList(1), closesAtUpload);
+        assertEquals(1, opened.get(0).closes());
+    }
+
+    @Test
     void aConnectionThatCannotBeOpenedAgainEndsWithoutStartingAJob() throws Exception {
         imports = imports();
         previewed();

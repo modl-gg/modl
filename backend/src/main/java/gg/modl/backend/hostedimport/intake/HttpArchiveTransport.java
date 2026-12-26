@@ -28,7 +28,11 @@ public final class HttpArchiveTransport implements ArchiveTransport, AutoCloseab
     private final CloseableHttpClient client;
 
     public HttpArchiveTransport(PublicAddressResolver resolver) {
-        this.client = GuardedHttpClients.create(resolver, LIMITS);
+        this(GuardedHttpClients.create(resolver, LIMITS));
+    }
+
+    HttpArchiveTransport(CloseableHttpClient client) {
+        this.client = client;
     }
 
     @Override
@@ -50,7 +54,7 @@ public final class HttpArchiveTransport implements ArchiveTransport, AutoCloseab
         HttpEntity entity = response.getEntity();
         InputStream content = entity == null ? InputStream.nullInputStream() : entity.getContent();
         return new Response(response.getCode(), contentLength(response), header(response, "ETag"),
-            new ResponseBody(content, response));
+            new ResponseBody(content, request, response));
     }
 
     private static OptionalLong contentLength(ClassicHttpResponse response) {
@@ -72,15 +76,18 @@ public final class HttpArchiveTransport implements ArchiveTransport, AutoCloseab
     }
 
     private static final class ResponseBody extends FilterInputStream {
+        private final HttpGet request;
         private final ClassicHttpResponse response;
 
-        private ResponseBody(InputStream content, ClassicHttpResponse response) {
+        private ResponseBody(InputStream content, HttpGet request, ClassicHttpResponse response) {
             super(content);
+            this.request = request;
             this.response = response;
         }
 
         @Override
         public void close() throws IOException {
+            request.abort();
             response.close();
         }
     }
