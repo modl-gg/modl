@@ -14,6 +14,7 @@ Where each setting lives. A value set in `connection.yml` or an environment vari
 | Transcription | `embedded.transcription` | `MODL_TRANSCRIPTION_*` | Settings > Moderation > Transcription |
 | Live screening | `embedded.screening` | `MODL_SCREENING_*` | Settings > Moderation > Live moderation |
 | Database | `embedded.database` | `MODL_DATABASE_*` | Settings > System > Database |
+| Release mirror | `embedded.download-url` | `MODL_UPDATE_BASE_URL` | |
 | Upload storage, S3, upload limits, backups | | `MODL_STORAGE`, `MODL_S3_*`, `MODL_MAX_*`, `MODL_BACKUP_*` | Settings > System > Storage |
 | IP history, notifications, log, and replay retention | | `MODL_IP_HISTORY_DAYS`, `MODL_NOTIFICATION_EXPIRY_DAYS` | Settings > System > Data retention |
 | IP lookups, shared address limit | | | Settings > Moderation > Player addresses |
@@ -86,7 +87,7 @@ A fresh Paper, Folia, or Spigot server with proxy forwarding enabled, or a fresh
 
 ## Environment variables
 
-For `modl-server.jar` and Docker, in `.env` in the working directory or in the environment; `.env` wins over the environment. Empty values count as unset. `MODL_MAX_UPLOAD_MB`, `MODL_MAX_STORAGE_GB`, `MODL_BACKUP_KEEP`, and `MODL_BACKUP_HOUR` (Settings > System > Storage) and `MODL_IP_HISTORY_DAYS` and `MODL_NOTIFICATION_EXPIRY_DAYS` (Settings > System > Data retention) are also panel settings; a variable that is set wins and locks its field. `MODL_STORAGE` fixes the whole storage backend; `MODL_S3_*` apply only with it. Files uploaded under it stay in that storage when it is removed ([Database and Storage](Database-and-Storage#s3-compatible-storage)).
+For `modl-server.jar` and Docker, in `.env` in the working directory or in the environment; `.env` wins over the environment. In `.env`, put a value with `$`, `#`, quotes, or spaces in single quotes. Empty values count as unset. `MODL_MAX_UPLOAD_MB`, `MODL_MAX_STORAGE_GB`, `MODL_BACKUP_KEEP`, and `MODL_BACKUP_HOUR` (Settings > System > Storage) and `MODL_IP_HISTORY_DAYS` and `MODL_NOTIFICATION_EXPIRY_DAYS` (Settings > System > Data retention) are also panel settings; a variable that is set wins and locks its field. `MODL_STORAGE` fixes the whole storage backend; `MODL_S3_*` apply only with it. Files uploaded under it stay in that storage when it is removed ([Database and Storage](Database-and-Storage#s3-compatible-storage)).
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -113,10 +114,10 @@ For `modl-server.jar` and Docker, in `.env` in the working directory or in the e
 | `MODL_IP_HISTORY_DAYS` | `365` | Days an IP is kept after last seen, 1 to 3650. |
 | `MODL_NOTIFICATION_EXPIRY_DAYS` | `90` | Days an undelivered player notification is kept, 1 to 3650. |
 | `MODL_SMTP_HOST` | | SMTP server. Overrides the panel's email settings. |
-| `MODL_SMTP_PORT` | `587` | 465 uses implicit TLS. |
+| `MODL_SMTP_PORT` | `587` | 1 to 65535. 465 uses implicit TLS. |
 | `MODL_SMTP_USERNAME` | | |
 | `MODL_SMTP_PASSWORD` | | |
-| `MODL_SMTP_FROM` | | Sender. Required unless the username is an email address. |
+| `MODL_SMTP_FROM` | | Sender, a plain email address. Required unless the username is an email address. modl refuses to start with an invalid port or sender. |
 | `MODL_SMTP_STARTTLS` | `true` | Ignored on port 465. |
 | `MODL_AI_PROVIDER` | | [AI Moderation](AI-Moderation) provider id. Each variable fixes its field; a key also fixes the provider and base URL. |
 | `MODL_AI_API_KEY` | | |
@@ -137,16 +138,17 @@ For `modl-server.jar` and Docker, in `.env` in the working directory or in the e
 | `MODL_S3_BUCKET` | | Required with `s3`. |
 | `MODL_S3_ACCESS_KEY` | | Required with `s3`. |
 | `MODL_S3_SECRET_KEY` | | Required with `s3`. |
-| `MODL_S3_PUBLIC_URL` | endpoint/bucket | Public base URL of the bucket. Browsers load files from it without keys, so it must allow anonymous reads except under `modl_instance/replays/` ([Database and Storage](Database-and-Storage#s3-compatible-storage)). |
+| `MODL_S3_PUBLIC_URL` | endpoint/bucket | Public base URL of the bucket. Browsers load files from it without keys, so it must allow anonymous reads except under `modl_instance/replays/` and `modl_instance/voice/` ([Database and Storage](Database-and-Storage#s3-compatible-storage)). |
 | `MODL_MAX_UPLOAD_MB` | `100` | Largest single upload, 1 to 10240. |
 | `MODL_IMPORT_MAX_UPLOAD_MB` | `500` | Largest import file from another plugin. |
 | `MODL_MAX_STORAGE_GB` | `0` | Total upload storage, `0` = no limit. Set it on hosts with a disk quota. |
-| `MODL_STORAGE_UNATTACHED_UPLOAD_TTL` | `PT24H` | How long an upload never submitted is kept (ISO 8601). |
+| `MODL_STORAGE_UNATTACHED_UPLOAD_TTL` | `PT24H` | How long an upload never submitted, or an article file no article uses any more, is kept (ISO 8601, `PT1H` to `P30D`). |
 | `MODL_UPDATE_CHECK` | panel setting | `false` sends no update request. |
 | `MODL_PRE_UPDATE_BACKUP` | `true` | `false` skips the backup before an update. |
 | `MODL_ALLOW_DOWNGRADE` | `false` | Let an older modl start on a database a newer one used, when the schema did not change. |
 | `MODL_UPDATE_BASE_URL` | GitHub releases | Release mirror with the GitHub release layout. |
 | `MODL_UPDATE_API_URL` | GitHub API | Release list mirror. |
+| `MODL_SERVER_JAVA_OPTIONS` | | Extra Java options for the server JVM of a jar start ([Updating](Updating)). Read from the process environment, not from `.env`. With Docker use `JAVA_TOOL_OPTIONS`. |
 | `MODL_IMAGE_TAG` | `3.0` | Docker only: image tag. To update, set the `<version>@sha256:<digest>` the panel shows ([Updating](Updating)). |
 | `MODL_MEMORY_LIMIT` | no limit | Docker only: container memory limit, such as `2g`. |
 | `TZ` | `UTC` | Docker only: container time zone. |

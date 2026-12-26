@@ -4,7 +4,7 @@ Punishments, reports, tickets, appeals, alt detection, replays, and AI chat revi
 
 modl is a complete moderation and support system for Minecraft servers. It is free, open source under AGPL-3.0, and entirely yours: the panel runs inside your server or proxy (or on its own with Docker), stores everything in your own database, and needs no account or outside service. Your players and staff only ever see your server's name, logo, and domain.
 
-It runs on **Paper, Folia, Spigot, Velocity, and BungeeCord**, from 1.8.8 to the latest release, with the same features everywhere, and on **Fabric**, **NeoForge**, and **Forge** dedicated servers as a server-side mod (Fabric 1.20.1 to 26.4, NeoForge 1.21.1 to 26.4, Forge 1.20.1; everything except replays, and on NeoForge and Forge also without menus).
+It runs on **Paper, Folia, Spigot, Velocity, and BungeeCord**, from 1.8.8 to the latest release, and on **Fabric**, **NeoForge**, and **Forge** dedicated servers as a server-side mod (Fabric 1.20.1 to 26.4, NeoForge 1.21.1 to 26.4, Forge 1.20.1). The mods have no replays; menus on Fabric need a PacketEvents build for its Minecraft version ([Fabric](https://github.com/modl-gg/modl/wiki/Fabric)), and NeoForge and Forge have no menus. The panel needs Java 21, so servers on 1.8 to 1.16 use a panel on their proxy or on a separate host.
 
 [Source code](https://github.com/modl-gg/modl) | [Documentation](https://github.com/modl-gg/modl/wiki) | [Downloads](https://github.com/modl-gg/modl/releases) | [Discord](https://modl.gg/discord) | [Locale file](https://github.com/modl-gg/modl/blob/main/minecraft/core/src/main/resources/gg/modl/minecraft/core/locale/en_US.yml) | [Config file](https://github.com/modl-gg/modl/blob/main/minecraft/core/src/main/resources/config.yml)
 
@@ -55,7 +55,7 @@ Built to sanction players fairly and consistently while keeping moderator discre
 ### Replays
 
 - Record a player on request or with a report, then watch it in a **3D viewer in the browser**
-- Punish straight from the replay
+- Open the replay from the report, then punish from the same ticket
 
 ![Watching a replay in the panel](https://raw.githubusercontent.com/modl-gg/modl/main/listings/images/panel-replay.webp)
 

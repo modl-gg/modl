@@ -60,7 +60,7 @@ Settings for every tunnel:
 | Trust only the local agent | `embedded.trusted-proxy: "loopback"` | `MODL_TRUSTED_PROXY=loopback` |
 | Keep the port private | `embedded.bind-address: "127.0.0.1"` | jar: `MODL_BIND_ADDRESS=127.0.0.1`; Docker: port mapping `"127.0.0.1:${MODL_PORT:-8080}:8080"` in `docker-compose.yml` |
 
-Use `loopback` only when the agent runs on the same machine as the plugin or jar. With Docker, or the agent in another container, keep `private`. Without trusted proxy headers every visitor shares the agent's address, so rate limits and setup-code attempts count for all of them together.
+Use `loopback` only when the agent runs on the same machine as the plugin or jar. With Docker, or the agent in another container, keep `private`. Without trusted proxy headers every visitor shares the agent's address, so rate limits count for all of them together, and the limits per address for setup codes and sign-in do not apply.
 
 | Tunnel | Command (panel on port 8080) | Real client IP |
 |---|---|---|

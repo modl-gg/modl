@@ -1,6 +1,6 @@
 # Customizing the Public Pages
 
-The public pages are the homepage, the knowledgebase and its articles, the ticket and appeal forms, the player ticket view, and evidence upload. The staff panel, sign-in, and setup pages always keep the default look.
+The public pages are the homepage, the knowledgebase and its articles, the ticket and appeal forms, the player ticket view, evidence upload, and the moderation privacy page. The staff panel, sign-in, and setup pages always keep the default look.
 
 Search engines may index the homepage, the knowledgebase, the ticket and appeal forms, and the moderation privacy page. Every other page is sent with `X-Robots-Tag: noindex`.
 
@@ -56,7 +56,7 @@ The `page` element carries `data-modl-page`: `home`, `knowledgebase`, `article`,
 |---|---|---|
 | `page` | page root | all |
 | `footer` | source code link; on the homepage also the server name and footer links, when footer links are set | all |
-| `page-title` | main heading | knowledgebase, appeal, ticket, upload-evidence |
+| `page-title` | main heading | knowledgebase, appeal, ticket, upload-evidence, privacy |
 | `home-actions` | theme toggle and staff button | home |
 | `theme-toggle` | light and dark toggle | home |
 | `staff-link` | staff sign-in or panel button | home |
@@ -97,13 +97,13 @@ The `page` element carries `data-modl-page`: `home`, `knowledgebase`, `article`,
 | `submit-button` | main button of a form or reply | submit-ticket, appeal, ticket, upload-evidence |
 | `appeal-lookup` | punishment ID lookup | appeal |
 | `appeal-punishment` | punishment details | appeal |
-| `appeal-status` | appeal status and conversation | appeal |
+| `appeal-status` | status of an existing appeal | appeal |
 | `ticket-verification` | email verification | ticket |
 | `ticket` | ticket conversation | ticket |
 | `ticket-header` | ticket subject and details | ticket |
-| `message-list` | conversation | ticket, appeal |
-| `message` | one message | ticket, appeal |
-| `reply` | reply box | ticket, appeal |
+| `message-list` | conversation | ticket |
+| `message` | one message | ticket |
+| `reply` | reply box | ticket |
 | `evidence-dropzone` | file drop area | upload-evidence |
 | `evidence-files` | uploaded files | upload-evidence |
 

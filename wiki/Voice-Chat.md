@@ -77,13 +77,13 @@ A clip is a `.modlvoice` file (a stored ZIP of the manifest and one Ogg Opus tra
 
 ### Reports
 
-While voice evidence is on, the report menu's confirm step shows Attach Voice when the reporter heard the reported player within the buffer window and has voice reports left this hour; clicking it marks the report to save a clip of what the reporter heard. On a proxy network the core asks the servers both players were on whether the reporter heard the reported player there, and the clip comes from the servers the reported player was on within the buffer window (the 4 most recent, the most a ticket holds), so it still works after they switched servers or left. A reported player who quit is still captured from the buffer window.
+While voice evidence is on, the report menu's confirm step shows Attach Voice when the reporter heard the reported player within the buffer window and has voice reports left this hour; clicking it marks the report to save a clip of what the reporter heard. With Plasmo Voice, everyone the server sent the voice to counts as having heard it, groups included. On a proxy network the core asks the servers both players were on whether the reporter heard the reported player there, and the clip comes from the servers the reported player was on within the buffer window (the 4 most recent, the most a ticket holds), so it still works after they switched servers or left. A reported player who quit is still captured from the buffer window.
 
 | Rule | Value |
 |---|---|
 | Voice reports per reporter | 5 per hour |
 | Reuse | A second report of speech an earlier clip already holds, within the clip length, attaches that clip instead of saving a new one, also while the earlier clip is still uploading |
-| Wait for the clip | The ticket is created once the replay and the clip are ready, or after 20 seconds; a clip that arrives later is attached to the ticket when it uploads |
+| Wait for the clip | The ticket is created once the replay and the clip are ready, or after 20 seconds; a replay or clip that arrives later is attached to the ticket when it uploads |
 | Files | Written to `plugins/modl/voice/` (`config/modl/voice/` on mods), owner-only, and deleted after every upload |
 | Memory | The memory budget is shared with replays; together they never take more than a quarter of the server's heap. When voice's share is full, the longest buffers give up their oldest speech to whoever talks next, and the buffers of players who left are the first dropped. A clip makes room the same way, never from the speech it saves; when that is not enough it leaves out the quietest other speakers, and is refused only when the reported player and the reporter alone do not fit |
 
@@ -95,7 +95,7 @@ While voice evidence is on, the report menu's confirm step shows Attach Voice wh
 | `/voiceclip capture <player> <reason>` | Saves the player's recent voice to a new player ticket tagged `voice` (players only) |
 | `/voiceclip attach <ticket> <player> <reason>` | Saves it to an existing ticket (also from the console) |
 
-All three need `voice.capture` and the player view rule. Captures are limited to 10 per staff member per hour and audited with their reason when they start; `attach` needs a ticket that reports the captured player. They save the captured player and, when Speakers in staff captures includes them, the players they talk to.
+All three need `voice.capture` and the player view rule. When nothing was saved, `/voiceclip` answers with the reason. Captures are limited to 10 per staff member per hour and audited with their reason when they start; `attach` needs a ticket that reports the captured player. They save the captured player and, when Speakers in staff captures includes them, the players they talk to.
 
 ### Privacy
 
@@ -103,7 +103,7 @@ All three need `voice.capture` and the player view rule. Captures are limited to
 |---|---|
 | Live transcription | While [live voice moderation](Live-Moderation#live-voice) is on, the speech of the watched players (or everyone, when the owner chose that) is transcribed as they speak, also while voice evidence is off. Speech that is not flagged is never stored |
 | Notice first | A player is buffered only after they were shown the processing notice in chat, once per session, after they connect to voice chat |
-| Exemptions | Players with the server permission `modl.voice.exempt` (Paper and Folia) or Exempt from voice recording (player window, every server) are never buffered. Each server checks about a second after a join and every 60 seconds; until it knows, it buffers nobody it has not checked |
+| Exemptions | Players with the server permission `modl.voice.exempt` (Paper and Folia) or Exempt from voice recording (player window, every server) are never buffered. While voice evidence or live voice is on, each server checks about a second after a join and every 60 seconds, and repeats a failed check within a minute; until it knows, it buffers nobody it has not checked |
 | Live moderation | A clip saved by a live moderation flag holds the flagged player and, when Speakers in staff captures includes them, the players they talk to |
 | Encryption | Plasmo Voice encrypts voice packets; modl decrypts them only when it saves a clip. Without Plasmo Voice's encryption, voice evidence is off on that server |
 
@@ -130,13 +130,13 @@ In the player window, the Voice tab is owner only and every action takes a reaso
 
 | Action | Result |
 |---|---|
-| Export voice data | A ZIP of the player's own tracks from every clip, with `index.json` listing each clip, the clips the player reported, any that could not be read, the voice log entries, and the watch list entry, valid for 10 minutes. |
+| Export voice data | A ZIP of the player's own tracks and transcripts from every clip, with `index.json` listing each clip, the clips the player reported, and any that could not be read, and `live-voice.json` with the voice log and the watch list entry when there are any, valid for 10 minutes. |
 | Delete voice data | Deletes the clips of the player, removes the player's track and name from other clips, keeps kept clips, reports clips it could not rewrite, and deletes the player's voice log and watch list entry. |
 | Exempt from voice recording | The player's voice is no longer buffered. The server refuses new clips of the player with `VOICE_TARGET_EXEMPT` and removes the player's track from new clips of others. |
 
 ## Retention
 
-Voice clips are kept 10 days (1 to 365) and voice activity logs 7 days (1 to 90), Settings > System > Data retention ([Database and Storage](Database-and-Storage#retention)). A clip past its period that an open ticket, a punishment in force, or an open share link still needs is reduced to the reported player's track. When the total storage limit is full and a server uploads a new clip, the oldest clips nothing holds are removed to make room and the console prints:
+Voice clips are kept 10 days (1 to 365) and voice activity logs 7 days (1 to 90), Settings > System > Data retention ([Database and Storage](Database-and-Storage#retention)). A clip past its period that an open ticket, a punishment in force, or an open share link still needs is reduced to the reported player's track. An upload that never finished or was refused is removed after a day, also while a ticket or punishment holds it. When the total storage limit is full and a server uploads a new clip, the oldest clips nothing holds are removed to make room and the console prints:
 
 ```log
 Voice clips are being removed early: storage is full (9.8 GB of 10.0 GB).

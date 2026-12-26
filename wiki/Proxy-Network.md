@@ -56,7 +56,7 @@ While the panel is unreachable or the key is rejected, players can still join a 
 
 ## Options
 
-- `/proxycmd <command>` lets a backend server's console run a modl command (only modl commands) on the proxy. It is off for each key until you allow it in the key list. Commands that need the proxy's own console (`/modl status` and `/modl import`) are refused. The backend console shows whether the proxy ran or refused the command; over RCON that answer appears in the backend server's console. The command's own output appears in the proxy console.
+- `/proxycmd <command>` lets a backend server's console run a modl command (only modl commands) on the proxy. It is off for each key until you allow it in the key list. Commands that need the proxy's own console (`/modl status` and `/modl import`) are refused. The backend console shows whether the proxy ran or refused the command; over RCON that answer appears in the backend server's console. The command's own output appears in the proxy console. It works while exactly one proxy is connected to the panel; with several, run the command in the proxy's own console.
 - Revoking a key disconnects that server at once.
 - Give every server its own key. The network knows a backend server by its key's name, so two servers with the same key displace each other: each prints `Another server connected to the modl network` and reconnects after 60 seconds.
 - More than one proxy: host the panel apart and run every proxy in `remote` with its own "Standalone or proxy" key.
@@ -64,7 +64,7 @@ While the panel is unreachable or the key is rejected, players can still join a 
 
 ## Signed chat and mutes
 
-Clients 1.19.1 and newer sign chat, so a proxy cannot cancel it. modl on each backend server drops the messages the proxy denied (through its built-in SignedVelocity listeners on Paper 1.19.1+ with Velocity modern forwarding, otherwise through PacketEvents). A backend server without modl lets muted players on new clients chat.
+Clients 1.19.1 and newer sign chat, so a proxy cannot cancel it. modl on each backend server drops the messages the proxy denied (through its built-in SignedVelocity listeners on Paper 1.19.1+ with Velocity modern forwarding, by itself on Fabric, NeoForge, and Forge, otherwise through PacketEvents). A backend server without modl lets muted players on new clients chat.
 
 ## Voice chat
 

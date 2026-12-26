@@ -54,6 +54,7 @@ NeoForge 26.3 and 26.4 cannot run behind a proxy yet: Proxy-Compatible-Forge 1.3
 | `/modlserver` | `reload` needs operator level 2, from a player, the console, or RCON, as on Paper. |
 | Command blocks and `/execute as` | Off unless `command_sources` in `config.yml` allows them, as on Paper ([Commands](Commands#command-blocks-and-execute-as)). The server always sees the target of `/execute as`. |
 | Imports | `/modl import` offers the vanilla ban lists (`banned-players.json` and `banned-ips.json`); the other sources are Bukkit plugins. |
+| Same-named commands | modl's commands replace commands with the same name from other mods; change modl's names in `commands` in `config.yml` to keep both. |
 | Commands, punishments, staff mode, freeze, vanish, chat, and tickets | As on Paper. |
 
 ## Files
@@ -64,7 +65,7 @@ NeoForge 26.3 and 26.4 cannot run behind a proxy yet: Proxy-Compatible-Forge 1.3
 | `config/modl/config.yml`, `server-features.yml`, `staff_mode.yml`, `punish_gui.yml`, `report_gui.yml` | As in [Plugin Files](Plugin-Files) |
 | `config/modl/data/` | Database, uploads, backups (`embedded`) |
 | `config/modl/server/` | The built-in panel and its libraries (`embedded`) |
-| `config/modl/setup-code.txt` | Current setup code, until setup is done |
+| `config/modl/setup-code.txt` | Current setup code, until it is used |
 
 The mod carries its own libraries, so nothing is downloaded for it besides the built-in panel.
 

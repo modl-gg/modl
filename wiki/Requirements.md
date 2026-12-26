@@ -44,7 +44,7 @@ Tests run on Linux. Windows hosts are not tested.
 
 No other inbound port is needed; backend servers of a network use the same HTTP port.
 
-Outbound HTTPS:
+Outbound HTTPS from your servers:
 
 | Host | Why | Can be turned off |
 |---|---|---|
@@ -54,3 +54,12 @@ Outbound HTTPS:
 | The IP lookup provider you pick (`proxycheck.io`, `vpnapi.io`, IPHub, or `ipapi.is`) | Country and VPN detection of new player IPs, sent by the panel, never by the plugin | Off until you pick one in setup or Settings > Moderation > Player addresses; the Test button there sends only `1.1.1.1` |
 | `api.github.com`, `github.com` | Update checks, twice a day | Panel > Settings > System > Updates, `MODL_UPDATE_CHECK=false`, or `update_checker.enabled: false` in the plugin's `config.yml` |
 | Your SMTP, AI, transcription, screening, S3, and Discord hosts | Only when configured | |
+
+Hosts that browsers contact besides the panel:
+
+| Host | Who | Why |
+|---|---|---|
+| `mc-heads.net` | Staff and visitors | Player heads |
+| `piston-meta.mojang.com`, `piston-data.mojang.com` | Whoever plays a replay | Blocks, models, and textures of the recorded version |
+| `textures.minecraft.net` | Whoever plays a replay | Player skins |
+| Your S3 bucket | Staff and visitors | Uploads, when storage is on S3 |

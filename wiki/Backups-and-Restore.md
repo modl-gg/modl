@@ -8,7 +8,7 @@
 | `pre-update-<...>.zip` | before a new version first starts | 3 | database |
 | `pre-restore-<date>-<time>.zip` | before a restore changes anything | 3 | database |
 
-All are in `backups/` in the data folder. Set the nightly hour (0 to 23) and count (1 to 365) in Settings > System > Storage, or with `MODL_BACKUP_HOUR` and `MODL_BACKUP_KEEP`. The hour and the date and time in every backup file name are server time; with Docker they follow `TZ`. A nightly backup is written only if the disk keeps at least 1 GB or 5% free afterwards; to make room modl deletes the oldest nightly ones, always keeping the newest. Uploads (ticket files, replays, and voice clips) are not in automatic backups.
+All are in `backups/` in the data folder. Set the nightly hour (0 to 23) and count (1 to 365) in Settings > System > Storage, or with `MODL_BACKUP_HOUR` and `MODL_BACKUP_KEEP`. The hour and the date and time in every backup file name are server time; with Docker they follow `TZ`. A nightly backup is written only if the disk keeps at least 1 GB or 5% free afterwards; to make room modl deletes the oldest nightly ones, always keeping the newest. A nightly backup missed while modl was off is written at the next full hour after it starts; a new installation gets its first one then too. Uploads (ticket files, replays, and voice clips) are not in automatic backups.
 
 External databases get no nightly backups: schedule `backup` below or your database's dump tool, and prune old files yourself. Copy backups off the machine; they contain password hashes and secrets.
 
@@ -21,11 +21,12 @@ java -jar modl-server-<version>.jar backup --output modl-backup.zip --with-stora
 java -jar modl-server-<version>.jar restore --input modl-backup.zip
 ```
 
-- `backup` may run while modl runs. `--with-storage` adds uploads; it refuses while uploads are being moved or when they are on S3 (back up the bucket with your provider's tools).
-- `restore` needs modl stopped. It checks the whole file, saves a `pre-restore-` backup, then replaces modl's data (only modl's tables on an external database). It accepts nightly and `backup` files from this or an older modl 3 version, into any supported database. `--database-only` skips the uploads (required with S3).
+- `backup` may run while modl runs. `--with-storage` adds uploads; it refuses while uploads are being moved, when they are on S3 (back up the bucket with your provider's tools), and when `MODL_STORAGE=local` hides an S3 bucket chosen in the panel. In the last case remove `MODL_STORAGE`, move the files to local storage in Settings > System > Storage, and set it again.
+- `restore` needs modl stopped. It checks the whole file, saves a `pre-restore-` backup, then replaces modl's data (only modl's tables on an external database). It accepts nightly and `backup` files from this or an older modl 3 version, into any supported database. `--database-only` skips the uploads (required with S3); modl then keeps uploads made after the backup for 14 days, and restoring the `pre-restore-` backup within that time brings them back.
+- To return to the older version after Update now, follow [Going back](Updating#going-back-after-a-completed-update) first.
 - If a restore stops part way, run the same restore again before starting modl.
 - Backups leave out the mark of a database move, so a restored backup starts normally. While a move made in the panel waits for its restart, `backup`, `restore`, and `copy-database` refuse: start modl once, then run them.
-- A restore brings back players' voice data deleted after the backup; delete it again.
+- A restore brings back what was removed after the backup: staff accounts, server keys, share links, and players' voice data. Check them and remove them again.
 - When you copy `storage/` with other tools, copy it whole, including `storage/.meta/`.
 
 ### Plugin with a built-in panel

@@ -49,7 +49,9 @@ The owner changes these limits under AI provider > Usage limits.
 | 2 calls at once | 1 to 16 |
 | 4096 output tokens | 256 to 32,768 |
 
-An invalid or refused answer stores nothing. Changing the provider or model keeps automatic actions on.
+Every request counts as a call, retries included. The calls start again on the full hour and at 00:00 UTC; the limit per reporter counts the last 60 minutes. The output token limit also applies to the live model of [Live Moderation](Live-Moderation).
+
+One report has 2 minutes. An invalid or refused answer stores nothing. A report skipped because of a call limit, a pause, or a provider failure is tried again between 10 and 70 minutes after it was made; one past its reporter's limit is not. Changing the provider or model keeps automatic actions on.
 
 ## Verdicts and automated punishments
 
@@ -58,6 +60,7 @@ An invalid or refused answer stores nothing. Changing the provider or model keep
 | No violation | stored without a suggestion |
 | Violation quoting the reported player's chat, confidence 0.85 or higher, automated actions on | applied: the punishment is issued and the report closed and locked |
 | Violation below 0.85, or automated actions off | suggestion on the ticket |
+| Violation of a player who was punished after the quoted message, or is already serving a punishment of the same kind | suggestion on the ticket, which stays open |
 | Violation without a quote of the reported player's own chat | marked Unverified on the ticket, never applied |
 
 The ticket shows each quoted chat line under the verdict, as it appears in the chat log. A quote matches a line when it is the whole line or at least 3 characters of whole words from it; a quote that does not match is dropped and the verdict stays.

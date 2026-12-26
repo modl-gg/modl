@@ -38,7 +38,7 @@ Build the image from source: clone the repository, then `docker compose -f docke
    ```
 4. Open the `/setup` address it prints ([First Run](First-Run)). The code is also in `data/setup-code.txt`.
 
-Data goes to `./data` (`MODL_DATA_DIR`). Run it under a service manager, for example systemd:
+Data goes to `./data` (`MODL_DATA_DIR`). To run it under a service manager such as systemd, save the jar without its version as `/opt/modl/modl-server.jar`, put `.env` beside it, and create the user `modl` that owns the folder:
 
 ```ini
 [Unit]

@@ -13,13 +13,15 @@ Set it in Panel > Settings > General > Email, which checks the connection and lo
 | Email code (default) | 6 digits, valid 5 minutes, one new code per minute. A code takes 5 wrong tries. One network gets 20 wrong codes per address in 24 hours; after 200 wrong codes in 24 hours from anywhere, no codes are sent to that address for the rest of the window. |
 | Email and password | 12 to 128 characters, stored with Argon2id. One network gets 5 wrong passwords per account in 15 minutes, and an account gets 50 in an hour; once that hour's budget is spent, a network that signed in to that account in the last 30 days still gets one try per 15 minutes. |
 | Passkey | Needs HTTPS or `localhost`, and a Panel URL with a domain name (not an IP address); offered only when the panel is opened at its Panel URL, whose domain it is bound to. Sign-in picks the passkey from your device, no email needed. Up to 20 per account. |
-| `/modl panel` in game | One-time link, 2 minutes, for linked accounts. Refused on offline-mode servers without proxy forwarding unless `panel_login.allow_offline_mode: true`. |
+| `/modl panel` in game | One-time link, 2 minutes, for a Minecraft account you linked yourself with `/modl link` or that the owner assigned to you. Refused on offline-mode servers without proxy forwarding unless `panel_login.allow_offline_mode: true`. |
+
+The limits per network do not apply behind a reverse proxy on a local or private address while `trust-proxy-headers` is off, because every visitor then shares the proxy's address.
 
 The owner picks email code or password for everyone in Settings > Staff > Sign-in (password only once the owner has set one in Settings > Account > Security); passkeys and `/modl panel` work with either. Sessions last 14 days and can be signed out in Settings > Account > Security.
 
 Changing your email needs a code from your authenticator app, or else your current password, or else a code sent to your current address (printed to the console without SMTP), then a code sent to the new address.
 
-Adding a sign-in method (passkey, password, authenticator app, or linked Minecraft account) or removing a passkey from a session older than 15 minutes needs the same proof: a code from your authenticator app, or else your current password, or else a code sent to your current address.
+Adding a sign-in method (passkey, password, authenticator app, or linked Minecraft account) or removing a passkey needs the same proof when the session is older than 15 minutes or was opened with `/modl panel`: a code from your authenticator app, or else your current password, or else a code sent to your current address. Changing a password from such a session needs the current password.
 
 ## Two-factor
 

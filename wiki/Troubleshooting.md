@@ -16,15 +16,16 @@ Players cannot join until this is fixed.
 |---|---|
 | `PacketEvents is not installed, but modl needs PacketEvents 2.15.1 or newer` | Install or update PacketEvents and restart. |
 | `connection.yml: mode must be one of embedded, remote, behind-proxy`, or another `connection.yml:` line | Fix the named key and restart. |
+| `connection.yml is not valid YAML at line <n>, column <n>` | Fix that line and restart. Put a password or key that contains `@`, `%`, `*`, `!`, `#`, or `:` in single quotes. |
 | `remote.api-key is empty` | Paste the key ([Separate Panel](Separate-Panel#connect-servers), [Proxy Network](Proxy-Network)). |
 | `Port 8080 is already in use, so the built-in panel cannot start` | Free the port or change `embedded.port`. |
 | `embedded.port is <n>, the port players join on` | Give the panel a second port, or use a tunnel ([Panel Port and Tunnels](Panel-Port-and-Tunnels)). |
 | `embedded.port is <n>, the RCON port of this server` | Give the panel another port, or change `rcon.port` in `server.properties`. |
 | `is not allowed to listen on port` | Use a port of 1024 or above. |
 | `The built-in panel needs Java 21 or newer` | Update Java, or run the panel apart with `mode: remote`. |
-| `The built-in panel could not download modl-embedded-<version>.zip` | Allow outbound HTTPS to `github.com`, or download the URL in the message and put the file in `plugins/modl/server/`, or set `embedded.download-url` to a mirror. |
+| `The built-in panel could not download modl-embedded-<version>.zip` or `The built-in panel could not download modl-release.json` | Allow outbound HTTPS to `github.com`, or put `modl-embedded-<version>.zip` from the address in the message in `plugins/modl/server/`, or set `embedded.download-url` to a mirror. |
 | `The built-in panel could not download <library> from Maven Central` | Allow outbound HTTPS to `repo1.maven.org`; it retries on the next start. |
-| `The built-in panel could not save` | Free disk space or fix the permissions of the folder it names; it retries on the next start. |
+| `The built-in panel could not save` or `Could not create <file> (<cause>)` | Free disk space or fix the permissions of the folder it names; it retries on the next start. |
 | `modl-embedded-<version>.zip does not match this modl plugin jar` | The file is from another release or build, or damaged. Delete it to download it again, or use the file from the same release (for a jar you built, the same build's `dist/`). |
 | `The modl release at <url> does not verify` or `does not list the modl-embedded-<version>.zip this plugin jar pins` | The mirror serves another or an altered release. Fix it or put the file in by hand. |
 | `The built-in panel made no startup progress for 180 seconds` | Read `server.log`; usually a slow disk or network. Restart. |
@@ -34,7 +35,7 @@ Players cannot join until this is fixed.
 | `The Cloudflare Tunnel needs its token` or `is not a Cloudflare Tunnel token` | Copy only the token after `--token` from the Cloudflare dashboard. |
 | `Fabric Loader <version> does not let mods add libraries to the class path` | Run a Fabric Loader version this modl release supports ([Fabric](Fabric#versions)), or update modl. |
 
-Players see `The moderation system on this server is not running`, `is being updated` (version mismatch), `cannot accept players until PacketEvents ... is installed`, or `Connection to panel failed` while the plugin is still connecting or cannot reach the panel.
+Players see `The moderation system on this server is not running`, `is being updated` (version mismatch), `cannot accept players until PacketEvents ... is installed`, or `Connection to panel failed` while the plugin is still connecting or cannot reach the panel. They see `Connection to panel failed` for chat right after `/reload` too: modl holds chat until it knows who is muted, which ends when the panel answers.
 
 A Fabric server stops at start, before modl loads, when Fabric Loader refuses the mod:
 
@@ -55,19 +56,23 @@ A NeoForge or Forge server that stops at start with `Missing or unsupported mand
 | `This plugin is modl <a>, but the modl server at <url> runs <b>.` | Run the same MAJOR.MINOR on both, or the same release candidate exactly ([Updating](Updating)). |
 | `remote.url <url> sends the API key without encryption to a public address` | Use `https://` ([HTTPS and Reverse Proxy](HTTPS-and-Reverse-Proxy)). |
 | `[network] This server has no server key yet` | Create a Behind a proxy key, paste it into `remote.api-key`, and run `/modlserver reload`. Players can join meanwhile. |
-| `[network] The modl server rejected the server key; retrying` | The key was revoked or belongs to another panel; create a new one. |
+| `[network] The modl server rejected the server key; retrying` | The key was revoked or belongs to another panel. Create a new one and paste it into `remote.api-key`; modl reads it on its next retry. Players can join meanwhile. |
 | `[network] Another server connected to the modl network as <name> with this server key, so this server was disconnected` | Two servers use the same key. Give every server its own key ([Proxy Network](Proxy-Network)). |
 | `[network] This server's key is named <key>, but server-name in server-features.yml is <name>` | The network knows a server by its key's name. Use a key named after this server's name in the proxy config and set `server-name` to the same name. |
 | `[network] ... its websocket could not be opened` | Your reverse proxy blocks websocket upgrades on `/v1/realtime/ws`. |
 | `[Realtime] No answer from the backend within <n>s; reconnecting` | The panel accepted the live-update connection but did not answer it. Check that a reverse proxy passes websocket traffic on `/v1/realtime/ws`, and read the panel's `server.log`. |
 | `[Realtime] The modl server ended live updates (<reason>)` | The panel ended the live-update connection for good (realtime disabled or protocol mismatch). Bans and mutes still sync once a minute; fix the reason and restart the server or proxy. |
-| `[network] Staff tools on this server stay off: the modl server ended live updates (<reason>)` | The same on a server behind a proxy. Fix the reason and restart this server. |
+| `[network] Staff tools on this server stay off: the modl server ended live updates (<reason>)` | The same on a server behind a proxy: freezes, staff mode, and vanish end there. Fix the reason and restart this server. |
 | `[server-features] server-name is empty in server-features.yml` | Set it to the server's name in the proxy config. |
 | `[server-features] Failed to reload <file>: not valid YAML at line <n>, column <n>` or `Failed to reload <file>: <setting> must be a section` | Fix the file at that place and run `/modlserver reload` again. The previous settings stay active until then. |
 | `[config] Failed to reload <file>: not valid YAML at line <n>, column <n>` (`/modl reload` answers `Error reloading: <file>: ...`) | `config.yml`, `punish_gui.yml`, or `report_gui.yml` is broken at that place. Fix it and run `/modl reload` again. The previous settings stay active until then. |
 | `[config] Failed to load <file>: not valid YAML at line <n>, column <n>` | The same at startup: the defaults are used for that file until you fix it and run `/modl reload`. |
+| `<key> in config.yml must be true or false; using <default>.` | Write `true` or `false`. |
+| `<key> in server-features.yml must be <form>; using <value>.` | Give the key the form the line names and run `/modlserver reload`. |
+| `<key> in <file> has the wrong form (a section where a text belongs, or the reverse); using the bundled text.` | In your `locale/<locale>.yml`, write a text where the bundled file has a text and a section where it has a section. |
 | `[network] /proxycmd is disabled for this server's key` | Allow `/proxycmd` for that key in Settings > General > Minecraft servers. |
 | `[network] Refused /<command> from <server> console: this command does not run for another server's console.` | `/modl status` and `/modl import` run only in the proxy's own console; run them there. |
+| `<n> warnings/errors, see <file>` | The panel wrote warnings or errors to its own log. Open the file for the details. |
 | `This server has a maximum heap of <n> MiB` | Give the server at least 2 GB (`-Xmx2G`). |
 | `The built-in panel is listening on port <n>`, but the page does not open | The host does not forward that port ([Panel Port and Tunnels](Panel-Port-and-Tunnels)). |
 | `This server could not open the panel at <url>` | Same cause, or a tunnel that is down. Networks that cannot reach their own public address show it even when the page works. |
@@ -94,9 +99,14 @@ A separate panel that refuses to start prints `APPLICATION FAILED TO START` with
 | `The disk that holds the modl database is full, so modl cannot save changes` | Free disk space. Writes answer 503 `DATABASE_DISK_FULL` until then. |
 | `The data directory does not allow executing native libraries` | Set `MODL_SQLITE_NATIVE_DIR` or `embedded.database.sqlite-native-dir` ([Database and Storage](Database-and-Storage)). |
 | `Another process is using <data folder>/database. Give each server its own data directory.` | Another modl server runs on the same data folder. Stop it, or give this one its own `MODL_DATA_DIR`. |
+| `modl cannot reach its database (<reason>); waiting up to 150 seconds for it to answer.` | Start the database. modl goes on as soon as it answers. |
+| `modl could not reach its database (<reason>). Check that it runs, and check MODL_DATABASE_URL and its user name and password (embedded.database).` | The database did not answer within the wait, or it refused the user name or password. |
+| `This is a MariaDB server; choose MariaDB. Change the address in MODL_DATABASE_URL (embedded.database.url).` | Use `jdbc:mariadb://` for MariaDB and `jdbc:mysql://` for MySQL. |
+| `<database> <version> is older than <minimum>, which modl is tested with; upgrade the database server.` | modl runs, but upgrade the database. |
 | `Another modl server is using this database; waiting up to 150 seconds for it to stop.` | Stop the other server. After a crash the lock expires in about 2 minutes. |
 | `Another modl server is using this database. Stop it, or give each server its own database.` | The other server did not stop within the wait. Stop it and start again. |
 | `modl lost its database lock and stopped serving to protect your data. Restart the server.` | Restart. Requests answer 503 `DATABASE_UNAVAILABLE` until then. |
+| `modl could not reach its database for <n> seconds and stopped serving to protect your data. Restart the server once the database answers.` | The database was away for more than 80 seconds. Check it, then restart modl. Requests answer 503 `DATABASE_UNAVAILABLE` until then. |
 | `The stopped modl server still has open database connections and lost its database lock` | Restart the server before another modl server uses this database. |
 | `A restore of <backup> stopped before it finished replacing the uploaded files` | Stop modl and run the same restore again, or delete the named file to keep both as they are. |
 | `The database setting <name> is <value>; set it to <expected>` | Change it on the database server. |
@@ -107,7 +117,7 @@ A separate panel that refuses to start prints `APPLICATION FAILED TO START` with
 | `MODL_DATABASE_URL (connection.yml embedded.database.url) must not set useAffectedRows` | Remove `useAffectedRows` from the URL. |
 | `modl copied its data to <database>. Restart modl to finish the move; changes are paused until then.` | Restart modl. Changes answer 503 `DATABASE_MOVING` until then. |
 | `modl copied its data to <database> and exits now; its container restart policy starts it again on the new database.` | Nothing with the compose file. A container without a restart policy stays stopped: start it again. |
-| `Moving the database to <database> stopped: <reason>. modl keeps using <current>.` | Fix the reason, then press Move again in Settings > System > Database. `The copy does not hold every row` names the first tables whose counts differ. |
+| `Moving the database to <database> stopped: <reason>. modl keeps using <current>.` | Fix the reason, then press Move database again in Settings > System > Database. `The copy does not hold every row` names the first tables whose counts differ. |
 | `modl could not reach <database> (<reason>), so it keeps using <previous>.` | The move did not finish. Fix the connection, then move again. `another modl server is using it` means another server holds that database. |
 | `<database> does not hold the copy modl made (<reason>), so modl keeps using <previous>.` | The new database was emptied, restored, or replaced before the restart. Move again. `its modl tables are missing`: the tables were dropped; `it holds no record of this move`: it was restored or copied without the move; `it holds the copy of another move`: it holds the data of a different move. |
 | `modl cannot start: this database was moved to <database> at <time>.` | modl moved its data away from this database, which no longer receives changes. Use the database it names, or move back in the panel. To use this old copy anyway, start once with the `MODL_DATABASE_REOPEN=<move id>` the line names, then remove it. |
@@ -122,8 +132,9 @@ A separate panel that refuses to start prints `APPLICATION FAILED TO START` with
 | `An update from modl <a> to <b> is unfinished` | Start `<a>` to roll back or `<b>` to finish. |
 | `The backup before updating modl from <a> to <b> failed` | Free disk space or fix `backups/`; nothing was changed. |
 | `modl <b> has been starting for more than <n> minutes after the update from <a>` | It keeps running. Read the log; the line says how to go back ([Updating](Updating)). |
-| `The update to modl <b> cannot be prepared (<reason>). Starting modl <a>; modl tries the update again on the next start.` | The built-in panel could not download or verify the update. Fix the reason (network, mirror, disk) and restart the server, or put the file it names into `plugins/modl/server/`. |
+| `The update to modl <b> cannot be prepared (<reason>). Starting modl <a>; modl tries the update again on the next start.` | The built-in panel could not download or verify the update, or a jar could not read or copy it. Fix the reason (network, mirror, disk) and restart, or for a built-in panel put the file it names into `plugins/modl/server/`. |
 | `<file> is damaged (<reason>). modl downloads it again.` | Nothing; a file modl downloaded was incomplete. |
+| `modl <b>, installed with Update now, runs in place of this modl <a>.` | Expected after Update now. To return to `<a>`, see [Going back](Updating#going-back-after-a-completed-update). |
 | `The installed update cannot run on this plugin` | Replace the plugin jar with the version the line names. |
 | `The update to modl <b> did not start; returning to modl <a>` | The supervisor rolled back. Read `last-failure.json` and the server log, fix the cause, then update again. |
 | `The update from modl <a> to <b> did not finish and may have changed the database, and no pre-update backup exists, so modl cannot return to <a> by itself` | Pre-update backups were off. Fix the cause, then replace this modl with `<b>` (the server jar, the plugin, or the image tag) to finish the update, or restore your own backup, move the `pending.json` the line names away, and start `<a>`. |
@@ -136,7 +147,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 
 | Message | Fix |
 |---|---|
-| `Moving the uploaded files to <kind> storage stopped` | The text in parentheses names the cause, such as `The S3 endpoint could not be reached: Read timed out` (the endpoint is down, blocked, or its name does not resolve). Fix it, then press Retry in Settings > System > Storage. Files stay available meanwhile. |
+| `Moving the uploaded files to <kind> storage stopped` | The text in parentheses names the cause, such as `The S3 endpoint could not be reached: Read timed out` (the endpoint is down, blocked, or its name does not resolve). Fix it, then press Retry the copy in Settings > System > Storage. Files stay available meanwhile. |
 | `Moved the uploaded files to <kind> storage (...). The old copies were kept` | Remove them in Settings > System > Storage once you no longer need them. |
 | `MODL_STORAGE selects <kind> storage, but files uploaded earlier are still in the storage chosen in the panel` | They stay readable. To move them, remove `MODL_STORAGE`, move them in Settings > System > Storage, then set it again. |
 | `modl cannot start: the storage set by MODL_STORAGE cannot be used: <reason>.` | The bucket belongs to another modl installation (its `modl_instance/.modl-instance` differs) or holds files without that marker. Give each installation its own bucket; if the files are this installation's, store the text the line names as `modl_instance/.modl-instance`. |
@@ -171,7 +182,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | `Plasmo Voice encryption is unavailable; voice evidence is off on this server.` | Update Plasmo Voice; voice mutes still work, but no voice clips are saved on that server until then ([Voice Chat](Voice-Chat#console-lines)). |
 | A report offers no Attach Voice | The reporter did not hear the reported player within the buffer window, the reported player is exempt, voice evidence is off, or the reporter already saved 5 voice reports this hour ([Voice Chat](Voice-Chat#reports)). |
 | Bans reach online players up to a minute late | `realtime.enabled` is off, or the websocket on `/v1/realtime/ws` is blocked. |
-| `[stat-wipe] Failed for <name>; it stays pending without keeping the player out` | The stat-wipe commands did not run: on a proxy no server behind it was connected, or a command in `stat-wipe-commands` (`server-features.yml`) is unknown or was refused. The player can join meanwhile. The wipe runs again at their next join after you change `stat-wipe-commands` and run `/modlserver reload`, after a restart, or on a proxy once the connected servers change. |
+| `[stat-wipe] Failed for <name>; it stays pending without keeping the player out` | The stat-wipe commands did not run: on a proxy no server behind it was connected or one did not confirm the wipe, or a command in `stat-wipe-commands` (`server-features.yml`) is unknown or was refused. The player can join meanwhile. The wipe runs again at their next join after you change `stat-wipe-commands` and run `/modlserver reload`, after a restart, or on a proxy once the connected servers change. |
 | Players hang on "Encrypting..." behind a proxy with LimboAPI | Keep `proxy.packet_interception: auto` (or `disabled`). |
 | `Live moderation dropped <n> chat lines in the last minute: the queue is full.` | More chat reaches the panel than live moderation can check; the dropped lines are kept in the chat log but not checked. Give the panel more memory or CPU ([Live Moderation](Live-Moderation#console-lines)). |
 | `Live voice moderation fell back to watched players: transcription is behind.` | The local transcription server cannot keep up with every speaker. Use a faster model or machine, raise the live transcriptions at a time, or set Players to Watched players ([Live Moderation](Live-Moderation#live-voice)). |

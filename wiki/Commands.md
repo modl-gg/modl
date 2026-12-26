@@ -82,11 +82,11 @@ https://github.com/user-attachments/assets/624395db-d5af-4c94-8408-900165f51c13
 | `/voiceclip attach` | | `<ticket> <player> <reason>` | `voice.capture` and view players ([Voice Chat](Voice-Chat#staff-captures)) |
 | `/interceptnetworkchat` | `inc` | | `staff.intercept` (players only) |
 | `/verify` | | | staff, players only; with `staff_2fa.enabled` |
-| `/modl reload` | | | owner (Super Admin) or console; also the Reload button in the staff menu's settings |
+| `/modl reload` | | | owner (Super Admin) or console; also Reload modl in the staff menu's settings |
 
 View players: `punishment.view`, `punishment.modify`, or any `punishment.apply.<ordinal>`.
 
-`-p` (or `print`) prints to chat instead of opening a menu. Consoles and proxies without PacketEvents always print. `/reports` without a player lists the open reports. `/punish` with no type opens the punishment menu.
+`-p` (or `print`) prints to chat instead of opening a menu. Consoles, and servers and proxies without menus, always print. `/reports` without a player lists the open reports. `/punish` with no type opens the punishment menu.
 
 `/inspect` with an 8-character uppercase punishment id (`/inspect QPGGDOOF`, as `/history` lists it, without the `#`) prints that punishment; when no punishment has that id, it inspects the player of that name.
 
@@ -100,7 +100,7 @@ View players: `punishment.view`, `punishment.modify`, or any `punishment.apply.<
 
 Staff chat mode and `/interceptnetworkchat` last for one session: they start off every time you join (moving between servers of a network keeps them), so leaving the network, or a restart of the server that runs the core (the proxy on a network), turns both off. After a rejoin, switch staff chat mode on again before chatting.
 
-Vanished staff are hidden from players outside staff mode, with no join or leave message, also when they move to another server of the network. Advancements of vanished staff and staff in staff mode are not announced on Paper and Folia. In staff mode, a container a vanished staff member opens and a target's inventory open as read-only copies: items cannot be taken out or put in.
+Vanished staff are hidden from players outside staff mode, with no join or leave message, also when they move to another server of the network. Advancements of vanished staff and staff in staff mode are not announced on Paper, Folia, Fabric, NeoForge, and Forge. In staff mode, a container a vanished staff member opens and a target's inventory open as read-only copies: items cannot be taken out or put in.
 
 ## Console only
 
@@ -152,7 +152,7 @@ modl sees the target of `/execute as` on Fabric, NeoForge, and Forge, and on 1.8
 | `-sw`, `-stat-wipe` | `/ban`, `/blacklist`, `/punish` | Wipe stats when it ends; `/punish` refuses it if the type does not allow it |
 | `-lenient`, `-regular` (`-normal`), `-severe`, `-severity <level>` | `/punish` | Severity, default regular. Levels: `low`, `lenient`, `regular`, `normal`, `severe`, `aggravated`. Refused on single-severity and until-change types. The offense level comes from the player's history. |
 
-- `/ban` and `/mute` take a duration: a number with a unit, combinable (`1d12h`): `s`, `m` (minutes), `h`, `d`, `w`, `mo` (30 days). The first word made only of such terms is taken, anywhere in the arguments; other words (`h4x`, `m8`) stay in the reason. Without one they are permanent.
+- `/ban` and `/mute` take a duration: a number with a unit, combinable (`1d12h`): `s`, `sec`, `m`, `min`, `h`, `hr`, `d`, `w`, `mo` (30 days), or `y` (365 days), also in the plural or written out (`5mins`, `3days`). The first word made only of such terms is taken, anywhere in the arguments; other words (`h4x`, `m8`) stay in the reason. Without one they are permanent. The answer names the duration, or says that it is permanent.
 - `/punish` always uses the type's configured duration; a duration word becomes part of the reason.
 - `/punish` takes the configurable types (ordinal 6 and up, [Permissions](Permissions#punishment-types)); names match case-insensitively and may have up to 4 words: `/punish Steve Chat Abuse spam in chat -severe`. Use `/kick`, `/mute`, `/ban`, and `/blacklist` for the fixed types.
 - `/kick` needs the player online, as does Kick in the panel; for anyone else it answers `That player is not online.` and records nothing.
