@@ -190,14 +190,14 @@ export class PlasmoClient implements VoiceClient {
     throw new Error(`${this.username} got no Plasmo Voice config after pinging${where}${this.lastProblem === null ? "" : ` (${this.lastProblem})`}`);
   }
 
-  async speak(sample: VoiceSampleName, maxFrames?: number): Promise<number> {
+  async speak(sample: VoiceSampleName, maxFrames?: number, signal?: AbortSignal): Promise<number> {
     if (this.phase !== "connected") throw new Error(`${this.username} is not connected to Plasmo Voice`);
     let last = 0n;
     const frames = await playFrames(sample, maxFrames, (frame, sequence) => {
       last = sequence;
       const key = this.audioKey;
       this.sendUdp(PlasmoUdpType.playerAudio, playerAudioBody(key === null ? frame : encryptAudio(key, frame), sequence));
-    });
+    }, signal);
     this.link.send(PLASMO_CHANNEL, new ByteWriter().byte(PlasmoTcpType.playerAudioEnd).long(last).uuid(PROXIMITY_ACTIVATION_ID).short(PROXIMITY_DISTANCE).bytes());
     return frames;
   }

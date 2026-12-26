@@ -14,7 +14,7 @@ import type { SetupCodeSource } from "./lib/instance";
 import { doctorReport, instanceOverview } from "./lib/overview";
 import { errorDetail, offlineUuid } from "./lib/util";
 import { runSuite, scenarioCatalog, scenarioMatrix, suiteAutoUp } from "./scenarios/index";
-import { isMatrixTier, LOAD_TIER, MATRIX_TIERS, planMatrix, runMatrix } from "./matrix/index";
+import { ALL_TIERS, COVERED_TIERS, LOAD_TIER, MATRIX_TIERS, matrixRequest, planMatrix, runMatrix } from "./matrix/index";
 import { lineChoices } from "./lib/lines";
 import { resolvedUpOptions, UP_REQUEST_FIELDS, type UpRequestFields } from "./lib/up-request";
 import { MOD_LOADERS } from "./lib/mod-targets";
@@ -100,7 +100,8 @@ Bots (kept alive by a background daemon between calls)
 Scenarios
   scenario <name...|all> [--up <topology>] [--down] [--claim] [--retry-failed] [up flags]   --down also tears down on Ctrl+C; --claim boots with the setup deferred, then connects the servers and finishes the setup before the first scenario, and fails when a console prints a problem meanwhile; --retry-failed runs a failed scenario once more and reports a pass as flaky
   list
-  matrix [--tier ${MATRIX_TIERS.join("|")}] [--lanes <n>] [--memory <MB>] [--plan]
+  matrix [--tier ${MATRIX_TIERS.join("|")}|${ALL_TIERS}] [--only <scenario,...>] [--lines <line,...>] [--failed|--continue]
+         [--lanes <n>] [--memory <MB>] [--plan]
                                         run scenario jobs on parallel lanes (each boots fresh and tears down), longest first,
                                         as many at once as the lanes and Docker's memory allow; writes reports/matrix/<time>/summary.md;
                                         quick: standalone and network on latest; ci: standalone only; full: every Paper line and topology;
@@ -113,6 +114,11 @@ Scenarios
                                         every server the jobs need is installed once before the first job starts;
                                         a scenario's coverage decides whether it repeats on every line and topology or runs once;
                                         long jobs are split into parts by the timings learned in .cache/scenario-timings.json;
+                                        ${COVERED_TIERS.join(", ")} can share one run: --tier full,fabric, or --tier ${ALL_TIERS} for all of them;
+                                        --only and --lines run a part of the tier; --failed runs only what did not pass, or never ran, in the
+                                        saved runs of the last 14 days, on whatever build is there now;
+                                        --continue leaves out what passed in the last 3 days on exactly the same code, built files, and settings
+                                        (not for ${LOAD_TIER}); leave it out for the run before a release;
                                         --lanes defaults to one per 2 Docker CPUs (at most 5); lane n uses port slot n (MODL_TEST_SLOT);
                                         --memory is Docker's memory in MB (default: what Docker reports); with --lanes and --memory nothing asks Docker;
                                         --plan prints the jobs, the planned time, and the scenarios no tier runs with their reason, without running
@@ -299,14 +305,19 @@ async function main(argv: readonly string[]): Promise<number> {
       out(scenarioMatrix());
       return 0;
     case "matrix": {
-      const tier = flagText(flags, "tier") ?? "quick";
-      if (!isMatrixTier(tier)) throw new Error(`--tier must be one of ${MATRIX_TIERS.join(", ")}`);
+      const request = matrixRequest({
+        tier: flagText(flags, "tier"),
+        only: flagText(flags, "only"),
+        lines: flagText(flags, "lines"),
+        failed: flagSet(flags, "failed"),
+        continue: flagSet(flags, "continue"),
+      });
       const capacity = { lanes: flagPositiveInteger(flags, "lanes") ?? null, memoryMb: flagPositiveInteger(flags, "memory") ?? null };
       if (flagSet(flags, "plan")) {
-        out(await planMatrix(tier, capacity));
+        out(await planMatrix(request, capacity, logger));
         return 0;
       }
-      const report = await runMatrix(tier, capacity, logger);
+      const report = await runMatrix(request, capacity, logger);
       out(report);
       return report.ok ? 0 : 1;
     }

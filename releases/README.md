@@ -2,6 +2,8 @@
 
 `<version>.properties` states the policy of one release: `critical`, `minUpgradeFrom`, optional `requires.host`, `requires.launcher`, and `revokedKeys` (comma-separated key ids, only for a recovery release).
 
+Run the scenario tiers (`npm run cli -- matrix` in `testing/`) for a release without `--continue`, `--failed`, `--only`, or `--lines`, so every result comes from that run.
+
 The `modl-dist` files of a build outside a tag are unsigned, are uploaded even when that build's tests fail, and are deleted after 3 days (14 for a tag); never publish or install them as a release.
 
 ## Release keys

@@ -3,7 +3,10 @@ import { jsonField, jsonString } from "../lib/http";
 import { settings } from "../lib/settings";
 import { offlineUuid } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { isLinkedTo } from "./session-support";
+import { isLinkedTo, LINK_ANSWER } from "./session-support";
+
+const LINK_TIMEOUT_MS = 30_000;
+const LINK_CODE_REFUSED = /invalid|expired|not valid|unknown|already/i;
 
 function redactToken(text: string): string {
   return text.replace(/token=([A-Za-z0-9._~-]{4})[A-Za-z0-9._~-]*/g, "token=$1...");
@@ -35,7 +38,7 @@ export const panelLinkLogin = defineScenario({
     const bot = await t.step("the owner's player joins", async () => t.bot(settings().ownerPlayer));
 
     await t.step("/modl link <code> links the account to the owner", async () => {
-      const replies = await bot.runCommand(PlayerCommands.link(code), { timeoutMs: 8000 });
+      const replies = await bot.commandReply(PlayerCommands.link(code), LINK_ANSWER, LINK_TIMEOUT_MS);
       t.evidence("replies", replies.map((message) => message.text));
       const profile = await t.instance.profile();
       t.check("the profile carries the player's offline UUID", isLinkedTo(profile, bot.username), {
@@ -46,11 +49,11 @@ export const panelLinkLogin = defineScenario({
     });
 
     await t.step("a used link code is rejected", async () => {
-      const replies = await bot.runCommand(PlayerCommands.link(code), { timeoutMs: 8000 });
+      const replies = await bot.commandReply(PlayerCommands.link(code), LINK_CODE_REFUSED, LINK_TIMEOUT_MS);
       t.expectMatch(
         "reusing the code is refused",
         replies.map((message) => message.text),
-        /invalid|expired|not valid|unknown|already/i,
+        LINK_CODE_REFUSED,
       );
     });
 

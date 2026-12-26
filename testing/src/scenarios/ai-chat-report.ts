@@ -9,7 +9,7 @@ import { offlineUuid, sleep } from "../lib/util";
 import {
   aiSettings,
   enableAutomation,
-  fileChatReport,
+  fileChatReportOnceHeard,
   readAiSettings,
   restoreAiSettings,
   ROOMY_AI_LIMITS,
@@ -25,7 +25,7 @@ const PROVIDER = AI_STUB_PROVIDER;
 const CASE_TIMEOUT_MS = 180_000;
 const RESTART_TIMEOUT_MS = 420_000;
 const ANALYSIS_TIMEOUT_MS = 30_000;
-const POLL_MS = 1000;
+const POLL_MS = 500;
 const ABUSIVE_LINE = "you are all useless trash players";
 const SERVER_LOG = join("server", "logs", "server.log");
 const SUMMARY_LINE = /\d+ warnings\/errors, see \S+/;
@@ -55,11 +55,11 @@ async function useModel(t: ScenarioContext, stub: AiStub, model: string): Promis
 async function reportAbusiveChat(t: ScenarioContext): Promise<FiledReport> {
   const target = await t.bot(t.playerName("AiT"));
   const reporter = await t.bot(t.playerName("AiR"));
-  return { ticketId: await fileChatReport(target, reporter, ABUSIVE_LINE), target: target.username };
+  return { ticketId: await fileChatReportOnceHeard(target, reporter, ABUSIVE_LINE), target: target.username };
 }
 
 async function awaitAnalysis(t: ScenarioContext, report: FiledReport): Promise<unknown> {
-  const ticket = await ticketWithAnalysis(t, report.ticketId, ANALYSIS_TIMEOUT_MS);
+  const ticket = await ticketWithAnalysis(t, report.ticketId, ANALYSIS_TIMEOUT_MS, POLL_MS);
   t.require(ticket !== null, `ticket ${report.ticketId} received no AI analysis`);
   return ticket;
 }

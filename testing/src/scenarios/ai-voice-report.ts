@@ -13,7 +13,7 @@ import { Endpoints, ReportTranscriptionModes, SettingsErrors, TranscriptStatuses
 import { execInContainer, removeSidecar, startSidecar } from "../lib/docker";
 import { HttpStatus, apiErrorCode, jsonArray, jsonField, jsonString } from "../lib/http";
 import { decodeVoiceClipUpload, encodeVoiceClipUpload, encodeVoiceEvidence } from "../lib/minecraft-api";
-import { reportThroughMenus } from "../lib/report-menus";
+import { reportOfferingVoice } from "../lib/report-menus";
 import { offlineUuid, sleep } from "../lib/util";
 import { voiceClipFixture } from "../lib/voice-clip-fixture";
 import {
@@ -37,7 +37,6 @@ const STUB_TRANSCRIPT = "modl transcription test";
 const SERVER_NAME = "voice-report";
 const CASE_TIMEOUT_MS = 240_000;
 const ANALYSIS_TIMEOUT_MS = 120_000;
-const QUIET_MS = 20_000;
 const POLL_MS = 1000;
 const CLIP_LEAD_MS = 30_000;
 
@@ -161,6 +160,10 @@ function transcriptionUnderWay(transcript: unknown): boolean {
   });
 }
 
+function transcribedTracks(transcript: unknown): number {
+  return jsonArray(transcript, "tracks").filter((track) => jsonString(track, "status") === TranscriptStatuses.done).length;
+}
+
 async function awaitTranscript(t: ScenarioContext, report: FiledVoiceReport): Promise<unknown> {
   const deadline = Date.now() + ANALYSIS_TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -199,6 +202,12 @@ async function checkCharged(t: ScenarioContext, report: FiledVoiceReport, second
 
 async function clipDurationMs(t: ScenarioContext, clipId: string): Promise<number> {
   return Number(jsonField((await expectOk(t, "GET", Endpoints.voiceClip(clipId))).json, "durationMs") ?? 0);
+}
+
+async function checkOnlyTranscribed(t: ScenarioContext, stub: AiStub, requestsBefore: number, transcript: unknown): Promise<void> {
+  const sent = transcriptionRequests(await requestsSince(stub, requestsBefore));
+  t.check("one transcription was requested for each finished track of this clip and none for another clip",
+    sent.length === transcribedTracks(transcript), { sent, transcript });
 }
 
 function voiceQuotes(analysis: unknown): unknown[] {
@@ -277,23 +286,24 @@ export const aiVoiceReportApi = defineScenario({
         await checkCharged(t, report, secondsBefore, transcriptions.length);
       }, { timeoutMs: CASE_TIMEOUT_MS });
 
-      await t.step("a clip transcribed once is never sent again", async () => {
+      const requestsBeforeAsking = await t.step("a clip transcribed once is not queued again when staff ask for its transcript", async () => {
         const report = await fileVoiceReport(t, "Vr");
         await awaitTranscript(t, report);
         const before = (await stub.requests()).length;
         const again = await send(t, "POST", VoiceReportEndpoints.transcribe(report.clipId), { allTracks: false });
         t.check("the manual request answers", again.status === HttpStatus.ok, again.json);
-        await sleep(QUIET_MS / 2);
-        const sent = transcriptionRequests(await requestsSince(stub, before));
-        t.check("no target track was transcribed twice", sent.length === 0, sent);
+        const transcript = await transcriptOf(t, report);
+        t.check("no track waits for another transcription", !transcriptionUnderWay(transcript), transcript);
+        return before;
       }, { timeoutMs: CASE_TIMEOUT_MS });
 
-      await t.step("without automated voice actions the voice verdict stays a suggestion", async () => {
+      await t.step("without automated voice actions the voice verdict stays a suggestion, and only this newer clip was sent for transcription", async () => {
         await setVoiceReports(t, ReportTranscriptionModes.auto, { analyzeVoiceReports: true, allowAutomatedActionsFromVoice: false });
         const report = await fileVoiceReport(t, "Vs");
         const analysis = jsonField(await awaitAnalysis(t, report), "aiAnalysis");
         t.check("the verdict quotes voice", voiceQuotes(analysis).length > 0, analysis);
         t.check("it is not applied", jsonField(analysis, "wasAppliedAutomatically") !== true, analysis);
+        await checkOnlyTranscribed(t, stub, requestsBeforeAsking, await awaitTranscript(t, report));
       }, { timeoutMs: CASE_TIMEOUT_MS });
     });
   },
@@ -310,24 +320,27 @@ export const aiVoiceReportOnOpen = defineScenario({
         await setVoiceReports(t, ReportTranscriptionModes.onOpen, { analyzeVoiceReports: true, allowAutomatedActionsFromVoice: false });
       });
 
-      const report = await t.step("a voice-only report stays untranscribed while nobody opens it", async () => {
+      const report = await t.step("a voice-only report stays untranscribed while staff open only a newer one", async () => {
         const before = (await stub.requests()).length;
         const filed = await fileVoiceReport(t, "Oo");
-        await sleep(QUIET_MS);
+        const newer = await fileVoiceReport(t, "Oc");
+        await ticketOf(t, newer.ticketId);
+        const newerTranscript = await awaitTranscript(t, newer);
+        await awaitAnalysis(t, newer);
         const transcript = await transcriptOf(t, filed);
         t.check("no segment exists", segmentsOf(transcript).length === 0, transcript);
         const tracks = jsonArray(transcript, "tracks");
         t.check("every track is not requested", tracks.length > 0
           && tracks.every((track) => jsonString(track, "status") === TranscriptStatuses.notRequested), tracks);
-        t.check("nothing was sent for transcription", transcriptionRequests(await requestsSince(stub, before)).length === 0);
-        const analysis = jsonField(await ticketOf(t, filed.ticketId), "aiAnalysis");
-        t.check("the report has no analysis", !jsonString(analysis, "analysis"), analysis);
+        await checkOnlyTranscribed(t, stub, before, newerTranscript);
         return filed;
       }, { timeoutMs: CASE_TIMEOUT_MS });
 
       await t.step("opening the report transcribes the clip and then analyses it", async () => {
         const opened = await ticketOf(t, report.ticketId);
         t.evidence("opened", opened);
+        const analysisBefore = jsonField(opened, "aiAnalysis");
+        t.check("the report had no analysis when it was opened", !jsonString(analysisBefore, "analysis"), analysisBefore);
         const transcript = await awaitTranscript(t, report);
         const target = jsonArray(transcript, "tracks").find((track) => jsonString(track, "status") === TranscriptStatuses.done);
         t.check("the target track is done", target !== undefined, transcript);
@@ -358,7 +371,7 @@ export const aiVoiceReport = defineScenario({
 
       const secondsBefore = await t.step("the ledger is read", async () => reportSecondsToday(t));
       const report = await t.step("the report attaches the voice clip", async () => {
-        const outcome = await reportThroughMenus(reporter.bot, target.bot.username, true);
+        const outcome = await reportOfferingVoice(reporter.bot, target.bot.username);
         t.check("the confirm menu offers Attach Voice", outcome.voiceOffered);
         const [clipId] = await ticketVoiceClipIds(t, outcome.ticketId, 1);
         t.require(clipId, `ticket ${outcome.ticketId} has no voice clip`);

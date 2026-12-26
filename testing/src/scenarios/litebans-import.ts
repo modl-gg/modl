@@ -1,29 +1,18 @@
 import { ConsoleCommands, ConsolePatterns, Endpoints, ImportMessages, PlayerNotices } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import { createSeed, importFilesLeft, installLiteBansFixture, removeLiteBansFixture, type LiteBansSeed } from "../lib/litebans-fixture";
+import { requireLiteBansFixtureJar } from "../lib/product";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { awaitImportEnded, ensureSetupFinished, importedIdOf, isNoteOfKind, latestImportJob, latestImportStatus, playerProfile, typeOrdinalOf } from "./import-support";
+import { awaitImportEnded, ensureSetupFinished, importedIdOf, isNoteOfKind, latestImportJob, latestImportStatus, playerProfile, previewWhenIdle, typeOrdinalOf } from "./import-support";
 import { expectJoinRefused } from "./join-support";
 
 const IMPORT_TIMEOUT_MS = 600_000;
 const RESTART_TIMEOUT_MS = 420_000;
-const POLL_MS = 1000;
-const PREVIEW_IDLE_TIMEOUT_MS = 60_000;
+const PREVIEW_ANSWER_TIMEOUT_MS = 60_000;
 const IMPORTED_BAN_KICK_TIMEOUT_MS = 30_000;
 
-async function previewWhenIdle(t: ScenarioContext): Promise<void> {
-  const answers = new RegExp(`${ImportMessages.previewReady.source}|${ImportMessages.busyHere.source}`);
-  const deadline = Date.now() + PREVIEW_IDLE_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    const reply = await t.consoleExpect(ConsoleCommands.importPreview, answers, { timeoutMs: 60_000 });
-    if (reply.matched !== null && ImportMessages.previewReady.test(reply.matched)) return;
-    await t.sleep(POLL_MS);
-  }
-  t.fail(`the previous import still kept this server busy after ${PREVIEW_IDLE_TIMEOUT_MS.toString()}ms`);
-}
-
 async function startImport(t: ScenarioContext, choices: string): Promise<string> {
-  await previewWhenIdle(t);
+  await previewWhenIdle(t, ConsoleCommands.importPreview, PREVIEW_ANSWER_TIMEOUT_MS);
   await t.consoleExpect(ConsoleCommands.importConfirm(choices), ImportMessages.started, { timeoutMs: 60_000 });
   const id = jsonString(await latestImportJob(t), "id");
   t.require(id, "the started import has no id");
@@ -64,21 +53,14 @@ export const litebansImport = defineScenario({
   topologies: ["standalone", "remote"],
   coverage: COVERAGE.referenceLinePerBackend,
   lines: ["latest"],
+  requires: () => {
+    requireLiteBansFixtureJar();
+  },
   async run(t: ScenarioContext) {
     const core = t.coreServer;
     const serverDir = t.env.server(core).dataDir;
 
     await t.step("the modl setup is finished", async () => ensureSetupFinished(t), { timeoutMs: 120_000 });
-
-    await t.step(
-      "without LiteBans the command refuses",
-      async () => {
-        removeLiteBansFixture(serverDir);
-        await t.restart(core);
-        await t.consoleExpect(ConsoleCommands.importPreview, ImportMessages.liteBansMissing);
-      },
-      { timeoutMs: RESTART_TIMEOUT_MS },
-    );
 
     try {
       const seed = await t.step(
@@ -183,5 +165,9 @@ export const litebansImport = defineScenario({
         { timeoutMs: RESTART_TIMEOUT_MS, allowConsoleErrors: true },
       );
     }
+
+    await t.step("without LiteBans the command refuses", async () => {
+      await t.consoleExpect(ConsoleCommands.importPreview, ImportMessages.liteBansMissing);
+    });
   },
 });

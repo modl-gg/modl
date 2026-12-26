@@ -1,7 +1,7 @@
 import type { TestBot } from "../../lib/bots/bot";
 import { BotPool, entryTarget } from "../../lib/bots/pool";
 import { PlayerNotices } from "../../lib/contract";
-import { reportThroughMenus } from "../../lib/report-menus";
+import { reportOfferingVoice } from "../../lib/report-menus";
 import { sleep } from "../../lib/util";
 import type { VoiceClient } from "../../lib/voice/client";
 import { voiceClientFor } from "../../lib/voice/hosts";
@@ -81,7 +81,7 @@ async function joinVoice(context: VideoContext, bots: BotPool, voices: VoiceClie
 }
 
 async function reportWithVoice(reporter: TestBot, target: string): Promise<string> {
-  const { ticketId, voiceOffered } = await reportThroughMenus(reporter, target, true);
+  const { ticketId, voiceOffered } = await reportOfferingVoice(reporter, target);
   if (!voiceOffered) throw new Error("the report menu never offered Attach Voice");
   return ticketId;
 }

@@ -1,8 +1,11 @@
-import { Endpoints, SetupPhases } from "../lib/contract";
+import type { ConsoleResult } from "../lib/console";
+import { Endpoints, ImportMessages, SetupPhases } from "../lib/contract";
 import { HttpStatus, jsonField, jsonString } from "../lib/http";
 import type { ScenarioContext } from "./framework";
 
 const POLL_MS = 1000;
+const PREVIEW_IDLE_TIMEOUT_MS = 60_000;
+const PREVIEW_ANSWER = new RegExp(`${ImportMessages.previewReady.source}|${ImportMessages.busyHere.source}`);
 
 export async function ensureSetupFinished(t: ScenarioContext): Promise<void> {
   if ((await t.instance.setupStatus()).phase === SetupPhases.ready) return;
@@ -19,6 +22,20 @@ export async function latestImportStatus(t: ScenarioContext): Promise<unknown> {
 
 export async function latestImportJob(t: ScenarioContext): Promise<unknown> {
   return jsonField(await latestImportStatus(t), "job");
+}
+
+export async function previewWhenIdle(t: ScenarioContext, command: string, answerTimeoutMs: number): Promise<ConsoleResult> {
+  const deadline = Date.now() + PREVIEW_IDLE_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const reply = await t.consoleExpect(command, PREVIEW_ANSWER, { timeoutMs: answerTimeoutMs });
+    if (reply.matched !== null && ImportMessages.previewReady.test(reply.matched)) return reply;
+    await t.sleep(POLL_MS);
+  }
+  return t.fail(`the previous import still kept this server busy after ${PREVIEW_IDLE_TIMEOUT_MS.toString()}ms`);
+}
+
+export function detectedSources(line: string | null): string[] {
+  return line === null ? [] : (ImportMessages.detected.exec(line)?.[1]?.split(", ") ?? []);
 }
 
 export async function awaitImportEnded(t: ScenarioContext, jobId: string, timeoutMs: number): Promise<unknown> {

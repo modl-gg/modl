@@ -4,7 +4,7 @@ import type { LogMark } from "../lib/logs";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { reloadUnsupported } from "./applicability";
 import { viaDropAfterReload } from "./join-support";
-import { HELD_WITHIN_BLOCKS, measuredMovement, probeMovement, toggleFreeze } from "./movement-support";
+import { HELD_WITHIN_BLOCKS, measuredMovement, probeMovement, probeRelease, toggleFreeze } from "./movement-support";
 
 const MEMBER = "survival";
 
@@ -59,7 +59,7 @@ export const memberReloadResyncsFreeze = defineScenario({
 
     await t.step("unfreezing releases the target again", async () => {
       await toggleFreeze(t, target, StaffMessages.unfrozen);
-      const probe = await probeMovement(target);
+      const probe = await probeRelease(target);
       t.evidence("movement after the unfreeze", probe);
       if (await inconclusiveAfterLeaving(t, target, onMember, reloadedAt)) return;
       t.check("the target can move again", measuredMovement(t, probe, target.username) > HELD_WITHIN_BLOCKS, probe);

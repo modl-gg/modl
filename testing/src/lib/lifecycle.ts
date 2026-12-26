@@ -35,7 +35,7 @@ import { containerName, projectName, writeContainerIdentity } from "./topologies
 import { budgetedContainers, containerCpus, helperContainers } from "./topologies/cpu-budget";
 import { publishedPorts, TOPOLOGIES } from "./topologies/index";
 import { BOT_GATEWAY_SERVICE, botGatewayVersion, waitForBotGateway } from "./topologies/bot-gateway";
-import { RELEASE_MIRROR_SERVICE, ReleaseMirror } from "./topologies/release-mirror";
+import { ReleaseMirror } from "./topologies/release-mirror";
 import { runsVoiceRelay, VOICE_RELAY_SERVICE, waitForVoiceRelay } from "./topologies/voice-relay";
 import { loadPluginResources, removeInstalledJars } from "./topologies/server-files";
 import type { BootStep, PrepareContext, TopologyDefinition } from "./topologies/types";
@@ -96,6 +96,7 @@ function buildState(
     },
     memberDetection: reuse?.memberDetection ?? [],
     connectPending: true,
+    restartOwed: {},
     helperCpus: Object.fromEntries(helperContainers(options).flatMap(({ name }) => {
       const share = cpus.get(name);
       return share === undefined ? [] : [[name, share] as const];
@@ -190,21 +191,14 @@ export async function up(options: UpOptions, logger: Logger): Promise<UpReport> 
   const environment = new Environment(state, logger);
   const started = Date.now();
   logger.info(`starting ${definition.name}: ${Object.keys(state.servers).join(", ")}`);
-  if (options.updateFixture) {
-    await new ReleaseMirror(state.project).publishFiles("base");
-    await environment.composeUp([RELEASE_MIRROR_SERVICE]);
-  }
+  if (options.updateFixture) await new ReleaseMirror(state.project).publishFiles("base");
+  const helpers = helperContainers(options).map(({ name }) => name);
+  if (helpers.length > 0) await environment.composeUp(helpers);
   const steps = await bootSteps(definition, environment, options).catch((error: unknown) => {
     throw new Error(`${definition.name} did not come up: ${errorMessage(error)}\nInspect with "logs <server>" or "errors"; tear down with "down".`);
   });
-  if (botGatewayVersion(options) !== null) {
-    await environment.composeUp([BOT_GATEWAY_SERVICE]);
-    await waitForBotGateway(containerName(options.topology, BOT_GATEWAY_SERVICE));
-  }
-  if (runsVoiceRelay(options)) {
-    await environment.composeUp([VOICE_RELAY_SERVICE]);
-    await waitForVoiceRelay(containerName(options.topology, VOICE_RELAY_SERVICE));
-  }
+  if (botGatewayVersion(options) !== null) await waitForBotGateway(containerName(options.topology, BOT_GATEWAY_SERVICE));
+  if (runsVoiceRelay(options)) await waitForVoiceRelay(containerName(options.topology, VOICE_RELAY_SERVICE));
   state.bootedAt = new Date().toISOString();
   environment.save();
   return {

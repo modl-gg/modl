@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { HARNESS_SLOT } from "../lib/host-slot";
 import type { TimingPlace } from "../lib/scenario-timings";
-import { suiteVerdict, type SuiteResult } from "../scenarios/suite-summary";
+import type { SuiteResult } from "../scenarios/suite-summary";
+import { jobOutcome, matrixJob } from "./matrix-fixtures";
 import type { MatrixJob } from "./plan";
 import type { JobOutcome } from "./report";
 import { learnTimings, runPool } from "./run";
@@ -16,23 +17,11 @@ const TIMING_PLACE: TimingPlace = { topology: "standalone", line: "latest", vari
 const BOOT_PLACE: TimingPlace = { topology: "standalone", line: "latest", variant: "claimed" };
 
 function job(id: string, estimateSeconds: number, exclusive: MatrixJob["exclusive"] = null): MatrixJob {
-  return {
-    id,
-    topology: "standalone",
-    line: "latest",
-    timingPlace: TIMING_PLACE,
-    bootPlace: BOOT_PLACE,
-    scenarios: ["smoke"],
-    flags: [],
-    estimateSeconds,
-    memoryMb: 1000,
-    exclusive,
-    retryFailed: true,
-  };
+  return matrixJob({ id, estimateSeconds, exclusive, timingPlace: TIMING_PLACE, bootPlace: BOOT_PLACE, memoryMb: 1000 });
 }
 
 function outcome(finished: MatrixJob, lane: number, results: SuiteResult[] = []): JobOutcome {
-  return { job: finished, lane, seconds: 500, exitCode: 0, timedOut: false, summary: { topology: "standalone", line: "latest", ...suiteVerdict(results, null, { clean: true }) }, log: null, crash: null };
+  return jobOutcome(finished, results, { lane, seconds: 500 });
 }
 
 class HeldRunner {
@@ -100,6 +89,15 @@ await test("a job the matrix cannot run becomes a crashed outcome and the others
   ]);
 });
 
+await test("the results so far are handed on after every job, a crashed one included", async () => {
+  const saved: string[][] = [];
+  await runPool([job("broken", 200), job("fine", 100)], ONE_LANE, new AbortController().signal, async (started, lane) => {
+    if (started.id === "broken") throw new Error("docker is gone");
+    return Promise.resolve(outcome(started, lane));
+  }, (outcomes) => saved.push(outcomes.map((finished) => finished.job.id)));
+  assert.deepEqual(saved, [["broken"], ["broken", "fine"]]);
+});
+
 await test("an interrupted matrix waits for the running job and leaves the rest not started", async () => {
   const runner = new HeldRunner();
   const stop = new AbortController();
@@ -133,13 +131,25 @@ function learned(finished: JobOutcome): Recorded {
   return recorded;
 }
 
-await test("only passed scenarios teach their time, and every attempt counts against the boot time", () => {
-  const recorded = learned(outcome(job("suite", 600), FIRST_LANE, [
+await test("only passed scenarios teach their time, and a run with a failure or a second attempt teaches no boot time", () => {
+  const mixed = learned(outcome(job("suite", 600), FIRST_LANE, [
     { scenario: "smoke", status: "passed", seconds: 40 },
     { scenario: "report", status: "failed", seconds: 60 },
+  ]));
+  assert.deepEqual(mixed, { scenarios: [["smoke", TIMING_PLACE, 40]], boots: [], saves: 1 });
+  const flaky = learned(outcome(job("suite", 600), FIRST_LANE, [
+    { scenario: "smoke", status: "passed", seconds: 40 },
     { scenario: "alts", status: "passed", seconds: 30, firstAttempt: { seconds: 50, reason: "timed out" } },
   ]));
-  assert.deepEqual(recorded, { scenarios: [["smoke", TIMING_PLACE, 40], ["alts", TIMING_PLACE, 30]], boots: [[BOOT_PLACE, 320]], saves: 1 });
+  assert.deepEqual(flaky, { scenarios: [["smoke", TIMING_PLACE, 40], ["alts", TIMING_PLACE, 30]], boots: [], saves: 1 });
+});
+
+await test("the boot time of a clean run is what its scenarios leave of the job", () => {
+  const recorded = learned(outcome(job("suite", 600), FIRST_LANE, [
+    { scenario: "smoke", status: "passed", seconds: 40 },
+    { scenario: "alts", status: "passed", seconds: 30 },
+  ]));
+  assert.deepEqual(recorded.boots, [[BOOT_PLACE, 430]]);
 });
 
 await test("a run without a passed scenario teaches no boot time", () => {

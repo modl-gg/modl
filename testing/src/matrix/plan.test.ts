@@ -7,7 +7,7 @@ import { COVERAGE, notApplicableReason, type Coverage, type Scenario } from "../
 import { SCENARIOS } from "../scenarios/index";
 import { setupWizard } from "../scenarios/setup";
 import {
-  coveredPlaces, isDedicatedSetup, LOAD_TIER, leftToLoadTier, MATRIX_TIERS, matrixJobs, outsideEveryTier, placeOf, PRESET_OWNER, splitIntoParts, stageFlags, stageOptions, stageServes, SUITE_TIERS, tierPlan,
+  COVERED_TIERS, coveredPlaces, isDedicatedSetup, LOAD_TIER, leftToLoadTier, MATRIX_TIERS, matrixJobs, outsideEveryTier, placeOf, plannedScenarios, PRESET_OWNER, splitIntoParts, stageFlags, stageOptions, stageServes, SUITE_TIERS, tierPlan,
   type JobTimings, type MatrixJob, type Stage, type SuiteTier, type TierPlan,
 } from "./plan";
 
@@ -164,9 +164,9 @@ await test("every other tier runs no load scenario and names the ones it leaves 
     assert.equal(job.exclusive, null, job.id);
     assert.ok(job.retryFailed, job.id);
   }
-  const left = new Set(TIERS_WITH_LOAD.flatMap((tier) => leftToLoadTier(tier, timings)));
+  const left = new Set(TIERS_WITH_LOAD.flatMap((tier) => leftToLoadTier([tier], timings)));
   assert.deepEqual(left, new Set(matrixJobs(LOAD_TIER, timings).flatMap((job) => job.scenarios)));
-  assert.deepEqual(leftToLoadTier(LOAD_TIER, timings), []);
+  assert.deepEqual(leftToLoadTier([LOAD_TIER], timings), []);
 });
 
 await test("a scenario either runs in a tier or declares why none runs it", () => {
@@ -268,4 +268,42 @@ await test("a stage longer than the part target is split into parts that each bo
     assert.ok(job.scenarios.length > 0, job.id);
     assert.equal(job.estimateSeconds, 90 + 300 * job.scenarios.length, job.id);
   }
+});
+
+await test("a selection keeps the wizard first on an unclaimed server when it is wanted, and every other part on a claimed one", () => {
+  const timings = fixedTimings(30);
+  const place = "standalone@latest@defer-setup";
+  const at = (...names: string[]) => matrixJobs("full", timings, (planned) => planned.place === place && names.includes(planned.scenario));
+  const [both, ...others] = at(setupWizard.name, "smoke");
+  assert.deepEqual(others, []);
+  assert.deepEqual(both?.scenarios, [setupWizard.name, "smoke"]);
+  assert.deepEqual(both.flags, ["--defer-setup"]);
+  assert.deepEqual(at(setupWizard.name).map((job) => [job.scenarios, job.flags]), [[[setupWizard.name], ["--defer-setup"]]]);
+  assert.deepEqual(at("smoke").map((job) => [job.scenarios, job.flags]), [[["smoke"], ["--claim"]]]);
+});
+
+for (const tier of MATRIX_TIERS) {
+  await test(`the ${tier} tier splits into two selections that together hold each of its places once`, () => {
+    const timings = fixedTimings(300);
+    const keys = (jobs: readonly MatrixJob[]) => plannedScenarios(jobs).map(({ scenario, place }) => `${scenario} @ ${place}`).sort();
+    const whole = keys(matrixJobs(tier, timings));
+    const chosen = new Set(whole.filter((_, index) => index % 3 === 0));
+    const isChosen = ({ scenario, place }: { scenario: string; place: string }) => chosen.has(`${scenario} @ ${place}`);
+    const some = keys(matrixJobs(tier, timings, isChosen));
+    const rest = keys(matrixJobs(tier, timings, (planned) => !isChosen(planned)));
+    assert.equal(new Set(whole).size, whole.length);
+    assert.deepEqual(some, [...chosen]);
+    assert.deepEqual([...some, ...rest].sort(), whole);
+  });
+}
+
+await test("job ids stay unique across the tiers that can share a run, because every result is saved under its job", () => {
+  const ids = COVERED_TIERS.flatMap((tier) => matrixJobs(tier, fixedTimings(300))).map((job) => job.id);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+await test("only jobs whose topology runs the server jar need it", () => {
+  const jobs = matrixJobs("full", fixedTimings(30));
+  for (const job of jobs) assert.equal(job.needsServerJar, job.topology === "remote" && !job.flags.includes("compose"), job.id);
+  assert.ok(jobs.some((job) => job.needsServerJar) && jobs.some((job) => job.flags.includes("compose")));
 });

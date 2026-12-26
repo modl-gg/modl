@@ -4,13 +4,10 @@ import { entryText } from "../lib/log-entries";
 import type { LogMark } from "../lib/logs";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused } from "./join-support";
+import { withRecovery, type Recovery } from "./recovery";
 
 const BACKEND = "backend";
 const PAPER = "paper";
-
-interface Outage {
-  over: boolean;
-}
 
 async function unexpectedModlLines(t: ScenarioContext, since: LogMark): Promise<string[]> {
   const entries = await t.env.entries(PAPER, since);
@@ -20,7 +17,7 @@ async function unexpectedModlLines(t: ScenarioContext, since: LogMark): Promise<
     .filter((text) => !EXPECTED_MODL_LINES.some((rule) => rule.pattern.test(text)));
 }
 
-async function outageAndRecovery(t: ScenarioContext, outage: Outage): Promise<void> {
+async function outageAndRecovery(t: ScenarioContext, recovery: Recovery): Promise<void> {
   const log = t.env.log(PAPER);
   const since = await log.mark();
 
@@ -47,7 +44,7 @@ async function outageAndRecovery(t: ScenarioContext, outage: Outage): Promise<vo
     async () => {
       await t.env.startExisting(BACKEND);
       await t.env.waitForPanel();
-      outage.over = true;
+      recovery.recovered = true;
       const restored = await log.waitFor(ConsolePatterns.backendLinkRestored, { since, timeoutMs: 180_000 });
       t.evidence("restored notice", restored.text);
     },
@@ -68,21 +65,11 @@ export const remoteBackendOutage = defineScenario({
   topologies: ["remote"],
   coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
-    const outage: Outage = { over: false };
-    try {
-      await outageAndRecovery(t, outage);
-    } finally {
-      if (!outage.over) {
-        await t.step(
-          "the modl server is started again",
-          async () => {
-            await t.env.startExisting(BACKEND);
-            await t.env.waitForPanel();
-          },
-          { timeoutMs: 420_000, allowConsoleErrors: true },
-        );
-      }
-    }
+    const restore = async () => {
+      await t.env.startExisting(BACKEND);
+      await t.env.waitForPanel();
+    };
+    await withRecovery(t, { step: "the modl server is started again", restore, timeoutMs: 420_000 }, async (recovery) => outageAndRecovery(t, recovery));
 
     await t.step("players can join after recovery", async () => {
       const bot = await t.bot(t.playerName("Back"));

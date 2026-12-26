@@ -64,6 +64,7 @@ export const fabricWithoutPacketEvents = defineScenario({
   topologies: ["standalone"],
   coverage: COVERAGE.everywhere,
   lines: FABRIC_LINE_NAMES,
+  restartsCoreFirst: true,
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const dir = t.env.server(server).dataDir;
@@ -86,15 +87,11 @@ export const fabricWithoutPacketEvents = defineScenario({
       );
       await expectMenusUnavailable(t, server, "NoPE");
     } finally {
-      await t.step(
-        "PacketEvents is reinstalled",
-        async () => {
-          const restored = moveMods(dir, HELD_MODS, MODS_FOLDER, PACKETEVENTS_MOD);
-          t.evidence("restored mods", restored);
-          t.evidence("restart", await t.restart(server));
-        },
-        { timeoutMs: RESTART_TIMEOUT_MS },
-      );
+      await t.step("the PacketEvents mod is put back", () => {
+        const restored = moveMods(dir, HELD_MODS, MODS_FOLDER, PACKETEVENTS_MOD);
+        t.evidence("restored mods", restored);
+        t.oweRestart(server);
+      });
     }
   },
 });

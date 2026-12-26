@@ -1,23 +1,13 @@
 import type { TestBot } from "../lib/bots/bot";
 import { StaffMessages } from "../lib/contract";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { awaitPosition, HELD_WITHIN_BLOCKS, measuredMovement, probeMovement, toggleFreeze } from "./movement-support";
+import { awaitPosition, distance, HELD_WITHIN_BLOCKS, measuredMovement, probeMovement, probeRelease, toggleFreeze, type Place } from "./movement-support";
 import { memberNames } from "./network-support";
 
 const AWAY_FROM_SPAWN_BLOCKS = 200;
 const RESPAWNED_WITHIN_BLOCKS = 100;
 const RESPAWN_TIMEOUT_MS = 15_000;
 const POLL_MS = 100;
-
-interface Place {
-  x: number;
-  y: number;
-  z: number;
-}
-
-function distance(from: Place, to: Place): number {
-  return Math.hypot(to.x - from.x, to.z - from.z);
-}
 
 function placeOf(t: ScenarioContext, bot: TestBot): Place {
   const { position } = bot.status();
@@ -67,7 +57,7 @@ export const freezeSurvivesDeath = defineScenario({
 
     await t.step("the next freeze toggle releases the target", async () => {
       await toggleFreeze(t, target, StaffMessages.unfrozen);
-      const probe = await probeMovement(target);
+      const probe = await probeRelease(target);
       t.evidence("movement after the unfreeze", probe);
       t.check("the target can move again", measuredMovement(t, probe, name) > HELD_WITHIN_BLOCKS, probe);
     });

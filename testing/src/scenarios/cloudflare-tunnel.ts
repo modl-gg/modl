@@ -123,6 +123,7 @@ export const cloudflareTunnel = defineScenario({
   description: "embedded.tunnel with a well-formed but unknown token: the pinned cloudflared is downloaded and verified, the panel listens on 127.0.0.1 only, the not-connected notice appears with no other unexpected line, and /reload leaves no cloudflared behind",
   topologies: ["standalone"],
   coverage: COVERAGE.once,
+  restartsCoreFirst: true,
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const dir = t.env.server(server).dataDir;

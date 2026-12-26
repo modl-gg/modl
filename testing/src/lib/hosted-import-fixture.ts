@@ -3,13 +3,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { dateValue, everyTypeValue, javaLegacyUuid, longValue, objectIdValue } from "./extended-json";
 import { ARCHIVE_COLLECTIONS, buildHostedArchive, type ArchiveCollection, type ArchiveObject, type HostedArchiveContent } from "./hosted-archive";
+import type { PlatformLine } from "./lines";
 import { HARNESS_ROOT, REPO_ROOT } from "./paths";
 import { offlineUuid } from "./util";
 
 const RAW_BSON_LINE_FILE = join(HARNESS_ROOT, "fixtures", "hosted-import", "form-b-audit.ndjson");
 const OLD_FORMAT_REPLAY_FILE = join(REPO_ROOT, "libs", "replay-format", "src", "test", "resources", "fixtures", "v4", "golden.modlreplay");
 const DAY_MS = 86_400_000;
-const FILLER_PLAYERS = 120_000;
+const FILLER_PLAYERS_ON_PAPER = 120_000;
+const FILLER_PLAYERS_ON_MODS = 40_000;
 const DELETED_TYPE_ORDINAL = 42;
 const CHAT_LINES = 60;
 const OLD_LOG_AGE_DAYS = 400;
@@ -152,8 +154,12 @@ function notableCases(seed: FixtureCast, times: FixtureTimes, objects: FixtureOb
   ];
 }
 
-function fillerPlayers(times: FixtureTimes): Record<string, unknown>[] {
-  return Array.from({ length: FILLER_PLAYERS }, (_, index) => {
+export function fillerPlayerCount(line: Pick<PlatformLine, "loader">): number {
+  return line.loader === null ? FILLER_PLAYERS_ON_PAPER : FILLER_PLAYERS_ON_MODS;
+}
+
+function fillerPlayers(times: FixtureTimes, count: number): Record<string, unknown>[] {
+  return Array.from({ length: count }, (_, index) => {
     const name = `Fill${index}`;
     return { _id: `filler-${index}`, minecraftUuid: offlineUuid(name), usernames: [{ username: name, date: dateValue(times.old) }] };
   });
@@ -296,7 +302,7 @@ function archiveContent(
   };
 }
 
-export function createHostedImportFixture(playerName: (prefix: string) => string): HostedImportFixture {
+export function createHostedImportFixture(playerName: (prefix: string) => string, fillerCount: number): HostedImportFixture {
   const times = fixtureTimes();
   const objects = fixtureObjects();
   const storedObjects = Object.values(objects);
@@ -306,7 +312,7 @@ export function createHostedImportFixture(playerName: (prefix: string) => string
     ...cast,
     evidence: [objects.upper.content, objects.lower.content],
     expected: {
-      players: notable.length + FILLER_PLAYERS,
+      players: notable.length + fillerCount,
       punishments: notable.reduce((total, entry) => total + entry.punishments.length, 0),
       tickets: 1,
       files: storedObjects.length,
@@ -317,7 +323,7 @@ export function createHostedImportFixture(playerName: (prefix: string) => string
   const rawBsonLines = readFileSync(RAW_BSON_LINE_FILE, "utf8").split("\n").filter((line) => line !== "");
   const withRawBson = { ...shared, logs: [...(shared.logs ?? []), ...rawBsonLines] };
   const small = { ...withRawBson, players: notableLines };
-  const fillerLines = fillerPlayers(times).map((entry) => JSON.stringify(entry));
+  const fillerLines = fillerPlayers(times, fillerCount).map((entry) => JSON.stringify(entry));
   const full = { ...withRawBson, players: [...notableLines, ...fillerLines] };
 
   const smallArchive = buildHostedArchive(archiveContent(seed, times, small, storedObjects));

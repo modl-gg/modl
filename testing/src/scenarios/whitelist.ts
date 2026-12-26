@@ -7,6 +7,7 @@ import { makeOperator, offlineListName, removeOperator } from "./operator-suppor
 import { ownerSession } from "./session-support";
 
 const WHITELIST_CHANGED = /white-?list/i;
+const WHITELIST_OFF = /whitelist is (?:now|already) turned off|turned off the whitelist/i;
 const WHITELIST_REFUSAL = /not white-?listed/i;
 const JOIN_RECORDED_MS = 10_000;
 const POLL_MS = 250;
@@ -36,8 +37,11 @@ export const whitelist = defineScenario({
     const listed = offlineListName(t, "Listed");
     const operator = offlineListName(t, "Operator");
 
-    await t.consoleExpect("whitelist on", WHITELIST_CHANGED);
     try {
+      await t.step("the server whitelist is turned on", async () => {
+        await t.consoleExpect("whitelist on", WHITELIST_CHANGED);
+      });
+
       await t.step("a player missing from the whitelist is refused by the server", async () => {
         await expectJoinRefused(t, outsider, WHITELIST_REFUSAL);
       });
@@ -60,8 +64,13 @@ export const whitelist = defineScenario({
       });
     } finally {
       t.quitAllBots();
-      await t.consoleRun("whitelist off", { expect: WHITELIST_CHANGED, timeoutMs: 15_000 });
-      await removeOperator(t, operator);
+      try {
+        await t.step("the server whitelist is turned off again", async () => {
+          await t.consoleExpect("whitelist off", WHITELIST_OFF);
+        });
+      } finally {
+        await removeOperator(t, operator);
+      }
     }
   },
 });

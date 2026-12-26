@@ -1,6 +1,8 @@
+import { posix } from "node:path";
 import { ARTIFACTS, SOFTWARE_NAMES, type ArtifactId, type ArtifactRef, type ProxyArtifactId } from "../artifacts";
 import { readYamlValue, type ProxyBackend } from "../config-files";
-import { ConsolePatterns } from "../contract";
+import { ConsoleCommands, ConsolePatterns } from "../contract";
+import { readContainerFile } from "../docker";
 import { slotPort, TOPOLOGY_BASE_PORTS } from "../host-slot";
 import { panelHostJava } from "../java-runtime";
 import { lineOf, requireVelocity, type PlatformLine } from "../lines";
@@ -8,8 +10,8 @@ import { jarEntry, type ForwardingKind } from "../paper";
 import { LOG_START, type LogMark } from "../logs";
 import { settings } from "../settings";
 import { requireServer, type MemberDetection, type MinecraftKind, type TopologyName, type UpOptions } from "../state";
-import type { Awaitable } from "../util";
-import { bungeecordJvmOptions, cappedMemory, CONTAINER_PORTS, heapMegabytes, javaService, paperService, renderCompose, velocityJvmOptions } from "./compose";
+import { readTextFile, sleep, type Awaitable } from "../util";
+import { bungeecordJvmOptions, cappedMemory, CONTAINER_DATA_DIR, CONTAINER_PORTS, heapMegabytes, javaService, paperService, renderCompose, velocityJvmOptions } from "./compose";
 import { replaceServerKey, ServerKeyScopes } from "../server-keys";
 import {
   BEHIND_PROXY_MODE,
@@ -24,6 +26,7 @@ import {
   hasConnectionFile,
   installEmbeddedServer,
   installPlugins,
+  modlFolderOf,
   patchConnection,
   writeBungeeFiles,
   writeConnection,
@@ -50,6 +53,12 @@ const BASE_PORTS = TOPOLOGY_BASE_PORTS.network;
 const MEMBER_RCON_PORTS: Record<MemberName, number> = { lobby: slotPort(BASE_PORTS.lobbyRcon), survival: slotPort(BASE_PORTS.survivalRcon) };
 const MEMBER_PANEL_URL = `http://${PROXY}:${CONTAINER_PORTS.http}`;
 const VOICE_PORT = slotPort(BASE_PORTS.voice);
+
+const MEMBER_FAILED = new RegExp(`${ConsolePatterns.pluginFailed.source}|${ConsolePatterns.memberStartFailed.source}`, ConsolePatterns.pluginFailed.flags);
+const KEY_NOTICE_TIMEOUT_MS = 30_000;
+const KEY_IN_CONTAINER_TIMEOUT_MS = 30_000;
+const KEY_IN_CONTAINER_POLL_MS = 500;
+const NETWORK_LINK_TIMEOUT_MS = 120_000;
 
 const FIRST_START_MEMBER_NOTICES: readonly RegExp[] = [ConsolePatterns.memberWaitsForKey];
 
@@ -141,6 +150,13 @@ function hasServerKey(connection: MemberConnection): boolean {
     && typeof connection.serverKey === "string" && connection.serverKey !== "";
 }
 
+export function wrongMemberMode({ server, firstStart, writtenMode }: MemberDetection): string | null {
+  if (writtenMode === null || writtenMode === BEHIND_PROXY_MODE) return null;
+  return firstStart
+    ? `${server} wrote mode: ${writtenMode} instead of ${BEHIND_PROXY_MODE} on its first start, so modl did not detect the proxy forwarding`
+    : `${server} has mode: ${writtenMode} instead of ${BEHIND_PROXY_MODE} in its connection.yml`;
+}
+
 async function detectMemberMode(context: BootContext, name: MemberName, firstStart: boolean, since: LogMark): Promise<BootStep> {
   const started = Date.now();
   await context.waitForMinecraft(name, since, "none");
@@ -153,7 +169,46 @@ async function detectMemberMode(context: BootContext, name: MemberName, firstSta
   };
   context.state.memberDetection = [...context.state.memberDetection.filter((entry) => entry.server !== name), detection];
   context.save();
+  const wrongMode = wrongMemberMode(detection);
+  if (wrongMode !== null) throw new Error(wrongMode);
+  await context.log(name).waitFor(ConsolePatterns.memberBooted, { since, timeoutMs: settings().bootTimeoutMs, requireRunning: true, failOn: MEMBER_FAILED });
   return { step: `${name} started`, seconds: (Date.now() - started) / 1000, detail: detection };
+}
+
+type MemberConnectPath = "reload" | "restart";
+
+export function memberConnectPath(options: Pick<UpOptions, "voice">): MemberConnectPath {
+  return options.voice === "none" ? "reload" : "restart";
+}
+
+async function waitForConnectionInContainer(context: BootContext, name: MemberName): Promise<void> {
+  const { container, dataDir } = requireServer(context.state, name);
+  const written = readTextFile(connectionFile(dataDir));
+  const path = posix.join(CONTAINER_DATA_DIR, modlFolderOf(dataDir), "connection.yml");
+  const deadline = Date.now() + KEY_IN_CONTAINER_TIMEOUT_MS;
+  while ((await readContainerFile(container, path)) !== written) {
+    if (Date.now() >= deadline) throw new Error(`${name} still sees an older ${path} ${String(KEY_IN_CONTAINER_TIMEOUT_MS)} ms after the harness wrote its server key`);
+    await sleep(KEY_IN_CONTAINER_POLL_MS);
+  }
+}
+
+async function connectByReload(context: BootContext, name: MemberName): Promise<void> {
+  await waitForConnectionInContainer(context, name);
+  const since = await context.mark(name);
+  await context.console(name).send(ConsoleCommands.reloadServerFeatures);
+  await context.log(name).waitFor(ConsolePatterns.memberNetworkConnected, {
+    since,
+    timeoutMs: NETWORK_LINK_TIMEOUT_MS,
+    requireRunning: true,
+    failOn: ConsolePatterns.memberKeyRejected,
+  });
+}
+
+async function connectByRestart(context: BootContext, name: MemberName): Promise<void> {
+  await context.stopGracefully(name);
+  const since = await context.mark(name);
+  await context.startExisting(name);
+  await context.waitForMinecraft(name, since, "member");
 }
 
 async function connectMember(context: BootContext, name: MemberName): Promise<BootStep> {
@@ -163,13 +218,15 @@ async function connectMember(context: BootContext, name: MemberName): Promise<Bo
     await context.waitForMinecraft(name, LOG_START, "member");
     return { step: `${name} joined the modl network`, seconds: (Date.now() - started) / 1000, detail: { reconfigured: false } };
   }
+  const connectedBy = memberConnectPath(context.state.options);
+  if (connectedBy === "reload") {
+    await context.log(name).waitFor(ConsolePatterns.memberWaitsForKey, { since: LOG_START, timeoutMs: KEY_NOTICE_TIMEOUT_MS, requireRunning: true });
+  }
   const key = await replaceServerKey(context.instance, name, ServerKeyScopes.behindProxy);
   patchConnection(dir, memberConnectionPatches(MEMBER_PANEL_URL, key.secret));
-  await context.stopGracefully(name);
-  const restartMark = await context.mark(name);
-  await context.startExisting(name);
-  await context.waitForMinecraft(name, restartMark, "member");
-  return { step: `${name} joined the modl network`, seconds: (Date.now() - started) / 1000, detail: { reconfigured: true, key: key.id } };
+  if (connectedBy === "reload") await connectByReload(context, name);
+  else await connectByRestart(context, name);
+  return { step: `${name} joined the modl network`, seconds: (Date.now() - started) / 1000, detail: { reconfigured: true, connectedBy, key: key.id } };
 }
 
 function networkTopology(flavor: ProxyFlavor): TopologyDefinition {

@@ -97,6 +97,11 @@ export async function containerState(container: string): Promise<ContainerState>
   };
 }
 
+export function containerExit(state: ContainerState): string | null {
+  if (state.status !== "exited" && state.status !== "dead") return null;
+  return `exited (code ${String(state.exitCode)}${state.oomKilled ? ", OOM killed" : ""})`;
+}
+
 export async function containerLogs(container: string, since?: string): Promise<string> {
   const args = ["logs", "--timestamps"];
   if (since) args.push("--since", since);
@@ -134,6 +139,23 @@ export async function execInContainer(container: string, command: string[], opti
 export async function readContainerFile(container: string, path: string): Promise<string | null> {
   const result = await runDocker(["exec", container, "cat", path], { allowFailure: true, timeoutMs: 30_000 });
   return result.code === 0 ? result.stdout : null;
+}
+
+const CGROUP_MEMORY_STAT = "/sys/fs/cgroup/memory.stat";
+const UNRECLAIMABLE_MEMORY = ["anon", "shmem"] as const;
+
+export function unreclaimableMemoryMb(memoryStat: string): number | null {
+  const bytes = new Map(memoryStat.split("\n").map((line) => {
+    const [name = "", value = ""] = line.split(" ");
+    return [name, Number.parseInt(value, 10)] as const;
+  }));
+  const used = UNRECLAIMABLE_MEMORY.reduce((sum, name) => sum + (bytes.get(name) ?? Number.NaN), 0);
+  return Number.isNaN(used) ? null : Math.round(used / BYTES_PER_MEGABYTE);
+}
+
+export async function containerMemoryMb(container: string): Promise<number | null> {
+  const memoryStat = await readContainerFile(container, CGROUP_MEMORY_STAT);
+  return memoryStat === null ? null : unreclaimableMemoryMb(memoryStat);
 }
 
 export async function killContainer(container: string): Promise<CommandResult> {

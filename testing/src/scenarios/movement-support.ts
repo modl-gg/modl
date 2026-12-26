@@ -26,22 +26,46 @@ export async function awaitPosition(t: ScenarioContext, bot: TestBot, x: number,
   t.fail(`${bot.username} did not arrive at ${String(x)}, ${String(z)} within ${String(POSITION_TIMEOUT_MS)}ms (position: ${JSON.stringify(bot.status().position)})`);
 }
 
+export interface Place {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export function distance(from: Place, to: Place): number {
+  return Math.hypot(to.x - from.x, to.z - from.z);
+}
+
 export interface MovementProbe {
   moved: number | null;
-  from: { x: number; y: number; z: number } | null;
-  to: { x: number; y: number; z: number } | null;
+  from: Place | null;
+  to: Place | null;
   switchedServers: boolean;
 }
 
-export async function probeMovement(bot: TestBot, walkMs = 2000): Promise<MovementProbe> {
+export type Walker = Pick<TestBot, "connected" | "serverSwitches" | "status" | "wander">;
+
+const FULL_WALK_MS = 2000;
+const ONE_TURN_MS = 900;
+
+export async function probeMovement(bot: Walker, walkMs = FULL_WALK_MS): Promise<MovementProbe> {
   await sleep(500);
   const switches = bot.serverSwitches;
   const from = bot.status().position;
   await bot.wander(walkMs);
   await sleep(500);
   const to = bot.status().position;
-  const moved = from && to ? Math.hypot(to.x - from.x, to.z - from.z) : null;
+  const moved = from && to ? distance(from, to) : null;
   return { moved, from, to, switchedServers: bot.serverSwitches !== switches };
+}
+
+export async function probeRelease(bot: Walker): Promise<MovementProbe> {
+  const switches = bot.serverSwitches;
+  const turn = await probeMovement(bot, ONE_TURN_MS);
+  const moved = turn.moved !== null && turn.moved > HELD_WITHIN_BLOCKS;
+  if (moved || turn.switchedServers || !bot.connected) return turn;
+  const walk = await probeMovement(bot);
+  return { ...walk, switchedServers: bot.serverSwitches !== switches };
 }
 
 export function measuredMovement(t: ScenarioContext, probe: MovementProbe, who: string): number {

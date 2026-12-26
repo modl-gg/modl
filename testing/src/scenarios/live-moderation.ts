@@ -15,10 +15,12 @@ import {
   LiveRuleActions,
   LiveStaffTexts,
 } from "../lib/live-contract";
+import { SignInClient } from "../lib/sign-in";
 import { TOPOLOGY_NAMES } from "../lib/state";
 import { achievedPerSecond, steadyPace, type Pace } from "../lib/steady-pace";
 import { errorMessage, offlineUuid, sleep } from "../lib/util";
 import { fileChatReport, offerChatAbuse, ticketOf, ticketWithAnalysis } from "./ai-support";
+import { awaitChatFence, hasReceived } from "./chat-probe";
 import { COVERAGE, defineScenario, StepFailure, type ScenarioContext } from "./framework";
 import {
   automodTicket,
@@ -41,6 +43,7 @@ import {
 import { linkedOwnerBot } from "./join-support";
 import { scenarioProcesses } from "./scenario-processes";
 import { expectOk, send } from "./session-support";
+import { inviteStaff, removeStaff, type InvitedStaff } from "./staff-support";
 
 const BLOCK_WORD = "harnessblockterm";
 const WARN_WORD = "harnesswarnterm";
@@ -51,12 +54,17 @@ const DELIVERY_MS = 3000;
 const DELIVERY_POLL_MS = 100;
 const LOG_UPLOAD_MS = 20_000;
 const RAID_TIMEOUT_MS = 60_000;
+const RAID_TICKET_MS = 60_000;
+const RAID_ANSWER_MS = 2000;
 const POLL_MS = 1000;
 const CASE_TIMEOUT_MS = 240_000;
 const RAID_LINE = `join the ${FLAG_WORD} raid server right now everyone`;
 const RAIDERS = 5;
-const SEED_PLAYERS = 17;
-const SEED_ROUNDS = 3;
+const SEED_PLAYERS = 26;
+const SEED_ROUNDS = 2;
+const SEED_MODERATORS = 2;
+const SEED_TIMEOUT_MS = 630_000;
+const JUDGE_ROLE = "Moderator";
 const LOAD_PLAYERS = 40;
 const LOAD_PACE: Pace = { perSecond: 20, durationMs: 600_000, maxCatchUpMs: 2000 };
 const LOAD_MIN_PER_SECOND = 19;
@@ -91,12 +99,8 @@ function marker(prefix: string): string {
   return `${prefix}${Date.now().toString(36)}`;
 }
 
-function hasReceived(observer: TestBot, since: number, text: string): boolean {
-  return observer.messagesSince(since).some((message) => message.text.includes(text));
-}
-
-async function received(t: ScenarioContext, observer: TestBot, since: number, text: string): Promise<boolean> {
-  const deadline = Date.now() + DELIVERY_MS;
+async function received(t: ScenarioContext, observer: TestBot, since: number, text: string, timeoutMs = DELIVERY_MS): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
   while (!hasReceived(observer, since, text) && Date.now() < deadline) await t.sleep(DELIVERY_POLL_MS);
   return hasReceived(observer, since, text);
 }
@@ -111,13 +115,17 @@ async function awaitRulesLoaded(t: ScenarioContext, speaker: TestBot): Promise<v
   t.fail(`${speaker.username} was never told a message breaks the chat rules within ${RULES_PICKUP_MS / 1000} seconds`);
 }
 
-async function blockedMessage(t: ScenarioContext, speaker: TestBot, observer: TestBot, line: string): Promise<{ delivered: boolean; told: boolean }> {
-  const speakerSince = speaker.lastSeq;
-  const observerSince = observer.lastSeq;
+async function toldBlocked(speaker: TestBot, line: string): Promise<boolean> {
+  const since = speaker.lastSeq;
   speaker.chat(line);
-  const told = await speaker.awaitMessage(LivePlayerTexts.blocked, 8000, speakerSince).then(() => true, () => false);
-  const delivered = await received(t, observer, observerSince, line);
-  return { delivered, told };
+  return speaker.awaitMessage(LivePlayerTexts.blocked, 8000, since).then(() => true, () => false);
+}
+
+async function blockedMessage(t: ScenarioContext, speaker: TestBot, observer: TestBot, text: string, command = ""): Promise<{ delivered: boolean; told: boolean }> {
+  const since = observer.lastSeq;
+  const told = await toldBlocked(speaker, `${command}${text}`);
+  await awaitChatFence(t, speaker, observer, since, marker("fence"), command);
+  return { delivered: hasReceived(observer, since, text), told };
 }
 
 async function chatLogs(t: ScenarioContext, player: string): Promise<unknown[]> {
@@ -216,21 +224,19 @@ export const liveChatRules = defineScenario({
         const speakerSince = speaker.lastSeq;
         const observerSince = observer.lastSeq;
         speaker.chat(line);
-        await t.sleep(DELIVERY_MS);
-        t.check("the observer receives the line", hasReceived(observer, observerSince, line));
-        t.check("the speaker gets no rule message",
-          !speaker.messagesSince(speakerSince).some((message) => LivePlayerTexts.blocked.test(message.text) || LivePlayerTexts.warned.test(message.text)));
+        t.check("the observer receives the line", await received(t, observer, observerSince, line));
+        t.check("the speaker is told about the blocked line that follows", await toldBlocked(speaker, `${BLOCK_WORD} ${marker("after")}`));
+        const ruleMessages = speaker.messagesSince(speakerSince).map((message) => message.text)
+          .filter((text) => LivePlayerTexts.blocked.test(text) || LivePlayerTexts.warned.test(text));
+        t.check("the clean line itself brought no rule message", ruleMessages.length === 1, ruleMessages);
       });
 
       await t.step("a private message with a blocked term is not sent", async () => {
-        const text = `${BLOCK_WORD} ${marker("pm")}`;
         const speakerSince = speaker.lastSeq;
-        const observerSince = observer.lastSeq;
-        speaker.chat(`/tell ${observer.username} ${text}`);
-        const told = await speaker.awaitMessage(LivePlayerTexts.blocked, 8000, speakerSince).then(() => true, () => false);
+        const outcome = await blockedMessage(t, speaker, observer, `${BLOCK_WORD} ${marker("pm")}`, `/tell ${observer.username} `);
         t.evidence("speaker messages", speaker.messagesSince(speakerSince).map((message) => message.text));
-        t.check("the speaker is told the message was not sent", told);
-        t.check("the observer does not receive it", !(await received(t, observer, observerSince, text)));
+        t.check("the speaker is told the message was not sent", outcome.told);
+        t.check("the observer does not receive it", !outcome.delivered);
       });
 
       await t.step("a clean private message is delivered", async () => {
@@ -263,22 +269,46 @@ async function configureEscalation(t: ScenarioContext, stub: AiStub, policy: obj
   await setChatMode(t, LiveChatModes.observe);
 }
 
-async function decideAll(t: ScenarioContext, ticketId: string): Promise<number> {
+async function applyPending(t: ScenarioContext, judge: SignInClient, ticketIds: readonly string[]): Promise<number> {
   let decided = 0;
-  for (const episode of await episodesOf(t, ticketId)) {
-    const id = jsonString(episode, "id");
-    if (id === null || jsonString(episode, "decision") !== AutomodDecisions.pending) continue;
-    await expectOk(t, "POST", LiveEndpoints.decide(ticketId, id, "apply"));
-    decided += 1;
+  for (const ticketId of ticketIds) {
+    for (const episode of await episodesOf(t, ticketId)) {
+      const id = jsonString(episode, "id");
+      if (id === null || jsonString(episode, "decision") !== AutomodDecisions.pending) continue;
+      const applied = await judge.request(LiveEndpoints.decide(ticketId, id, "apply"), "POST");
+      t.require(applied.status === HttpStatus.ok || applied.status === HttpStatus.noContent,
+        `applying episode ${id} returned ${applied.status}: ${applied.text.slice(0, 400)}`);
+      decided += 1;
+    }
   }
   return decided;
+}
+
+async function applyBetween(t: ScenarioContext, judges: readonly SignInClient[], ticketIds: readonly string[]): Promise<number> {
+  const started = Date.now();
+  const shares = await Promise.all(judges.map(async (judge, index) => {
+    const decided = await applyPending(t, judge, ticketIds.filter((_, position) => position % judges.length === index));
+    return { decided, ms: Date.now() - started };
+  }));
+  t.evidence("decisions per staff member", shares);
+  return shares.reduce((total, share) => total + share.decided, 0);
+}
+
+async function removeEach(t: ScenarioContext, moderators: readonly InvitedStaff[]): Promise<void> {
+  const [moderator, ...others] = moderators;
+  if (moderator === undefined) return;
+  try {
+    await t.step("an invited moderator is removed", async () => removeStaff(t, t.instance.ownerSignIn(), moderator.staffId), { allowConsoleErrors: true });
+  } finally {
+    await removeEach(t, others);
+  }
 }
 
 async function flaggedEpisode(t: ScenarioContext, prefix: string): Promise<{ ticketId: string; episode: unknown }> {
   const bot = await t.bot(t.playerName(prefix));
   bot.chat(`you are all ${FLAG_WORD} players ${marker("act")}`);
-  const ticketId = await automodTicket(t, bot.username);
-  const episode = (await awaitEpisodes(t, ticketId, 1))[0];
+  const ticketId = await automodTicket(t, bot.username, POLL_MS);
+  const episode = (await awaitEpisodes(t, ticketId, 1, POLL_MS))[0];
   t.require(episode !== undefined, `the automod ticket of ${bot.username} has no episode`);
   return { ticketId, episode };
 }
@@ -295,6 +325,7 @@ export const liveChatEscalation = defineScenario({
   coverage: COVERAGE.once,
   async run(t: ScenarioContext) {
     const uncountedYet = termList("harness-run", LiveRuleActions.flag, marker("run"));
+    const moderators: InvitedStaff[] = [];
     const original = await t.step("the current live moderation and AI settings are read", async () => readOriginal(t, { ai: true }));
     try {
       const stub = await t.step("the AI stub starts", async () => AiStub.start(t.env.state.project), { timeoutMs: CASE_TIMEOUT_MS });
@@ -305,7 +336,7 @@ export const liveChatEscalation = defineScenario({
       const ticketId = await t.step("a flagged line opens an automod ticket", async () => {
         const before = (await stub.requests()).length;
         target.chat(`you are all ${FLAG_WORD} players`);
-        const id = await automodTicket(t, target.username);
+        const id = await automodTicket(t, target.username, POLL_MS);
         const sent = (await stub.requests()).slice(before);
         t.check("the live model was asked", sent.some((request) => request.model === LIVE_MODEL), sent);
         return id;
@@ -348,25 +379,34 @@ export const liveChatEscalation = defineScenario({
         t.check("the save is refused", refused.status === HttpStatus.conflict && apiErrorCode(refused) === LiveErrors.outcomeNotReady, refused.json);
       });
 
+      await t.step(`${String(SEED_MODERATORS)} moderators join the owner to judge episodes`, async () => {
+        for (let index = 0; index < SEED_MODERATORS; index += 1) moderators.push(await inviteStaff(t, t.instance.ownerSignIn(), JUDGE_ROLE));
+      });
+
       await t.step("agreed episodes lift the outcome over the readiness bar", async () => {
+        const flagOnce = (seeder: TestBot, round: number): void => seeder.chat(`${FLAG_WORD} round ${String(round)} ${marker("seed")}`);
         const seeders: TestBot[] = [];
-        for (let index = 0; index < SEED_PLAYERS; index += 1) seeders.push(await t.bot(t.playerName(`Seed${String(index)}`)));
+        for (let index = 0; index < SEED_PLAYERS; index += 1) {
+          const seeder = await t.bot(t.playerName(`Seed${String(index)}`));
+          flagOnce(seeder, 0);
+          seeders.push(seeder);
+        }
         const tickets = new Map<string, string>();
         for (let round = 0; round < SEED_ROUNDS; round += 1) {
-          for (const seeder of seeders) seeder.chat(`${FLAG_WORD} round ${String(round)} ${marker("seed")}`);
+          if (round > 0) for (const seeder of seeders) flagOnce(seeder, round);
           for (const seeder of seeders) {
-            const seeded = tickets.get(seeder.username) ?? await automodTicket(t, seeder.username);
+            const seeded = tickets.get(seeder.username) ?? await automodTicket(t, seeder.username, POLL_MS);
             tickets.set(seeder.username, seeded);
-            await awaitEpisodes(t, seeded, round + 1);
+            await awaitEpisodes(t, seeded, round + 1, POLL_MS);
           }
         }
-        let decided = 0;
-        for (const seeded of tickets.values()) decided += await decideAll(t, seeded);
+        const judges = [...moderators.map((moderator) => new SignInClient(moderator.session)), t.instance.ownerSignIn()];
+        const decided = await applyBetween(t, judges, [...tickets.values()]);
         t.check(`every seeded episode was applied (${String(decided)})`, decided === SEED_PLAYERS * SEED_ROUNDS);
         const stats = await outcomeStats(t, CHAT_ABUSE);
         t.evidence("stats", stats);
         t.check("the outcome is ready to act", jsonField(stats, "ready") === true, stats);
-      }, { timeoutMs: SEED_ROUNDS * (EPISODE_TIMEOUT_MS + 60_000) });
+      }, { timeoutMs: SEED_TIMEOUT_MS });
 
       await t.step("Act mutes on the next flagged line", async () => {
         await setPolicy(t, {
@@ -392,7 +432,11 @@ export const liveChatEscalation = defineScenario({
       }, { timeoutMs: EPISODE_TIMEOUT_MS + 60_000 });
     } finally {
       t.quitAllBots();
-      await stopStub(t, original);
+      try {
+        await removeEach(t, moderators);
+      } finally {
+        await stopStub(t, original);
+      }
     }
   },
 });
@@ -418,20 +462,20 @@ export const liveRaid = defineScenario({
         await setChatMode(t, LiveChatModes.measure);
         const since = staff.lastSeq;
         for (const raider of raiders) raider.chat(RAID_LINE);
-        await t.sleep(15_000);
+        for (const raider of raiders) await awaitLoggedLine(t, raider.username, RAID_LINE);
+        await t.sleep(RAID_ANSWER_MS);
         t.check("no raid alert", !staff.messagesSince(since).some((message) => LiveStaffTexts.raid.test(message.text)));
       }, { timeoutMs: CASE_TIMEOUT_MS });
 
       await t.step("in Observe the same line raises one raid alert and one escalation", async () => {
         await setChatMode(t, LiveChatModes.observe);
-        await t.sleep(5000);
         const before = (await stub.requests()).length;
         const since = staff.lastSeq;
         for (const raider of raiders) raider.chat(`${RAID_LINE} again`);
         const alert = await staff.awaitMessage(LiveStaffTexts.raid, RAID_TIMEOUT_MS, since).then(() => true, () => false);
         t.check("staff see the raid alert", alert);
         for (const raider of raiders) raider.chat(`${RAID_LINE} again`);
-        const opened = await Promise.all(raiders.map(async (raider) => findAutomodTicket(t, raider.username, 45_000)));
+        const opened = await Promise.all(raiders.map(async (raider) => findAutomodTicket(t, raider.username, RAID_TICKET_MS)));
         const alerts = staff.messagesSince(since).filter((message) => LiveStaffTexts.raid.test(message.text));
         t.check("the alert is sent once while the raid lasts", alerts.length === 1, alerts.map((message) => message.text));
         const escalations = (await stub.requests()).slice(before).filter((request) => request.model === LIVE_MODEL);

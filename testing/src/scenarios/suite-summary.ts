@@ -20,6 +20,12 @@ const KNOWN_BREAKAGE_RESULT = KNOWN_BREAKAGE_NOTE.extend({ scenario: z.string(),
 
 const TEARDOWN = z.object({ clean: z.boolean(), leftovers: z.string().optional() });
 
+const BOOT_PROBLEM = z.object({ server: z.string(), message: z.string() });
+
+const UNCLEAN_STOP = z.object({ server: z.string(), exitCode: z.number().nullable() });
+
+const USED_MEMORY = z.object({ server: z.string(), usedMb: z.number() });
+
 export const SUITE_SUMMARY = z.object({
   topology: z.enum(TOPOLOGY_NAMES).nullable(),
   line: z.enum(LINE_NAMES).nullable(),
@@ -34,6 +40,9 @@ export const SUITE_SUMMARY = z.object({
   teardown: TEARDOWN.nullable(),
   results: z.array(SUITE_RESULT),
   knownBreakages: z.array(KNOWN_BREAKAGE_RESULT),
+  bootProblems: z.array(BOOT_PROBLEM).default([]),
+  uncleanStops: z.array(UNCLEAN_STOP).default([]),
+  memory: z.array(USED_MEMORY).default([]),
 });
 
 export type SuiteSummary = z.infer<typeof SUITE_SUMMARY>;
@@ -42,6 +51,8 @@ export type SuiteStatus = SuiteResult["status"];
 export type KnownBreakageNote = z.infer<typeof KNOWN_BREAKAGE_NOTE>;
 export type KnownBreakageResult = z.infer<typeof KNOWN_BREAKAGE_RESULT>;
 export type Teardown = z.infer<typeof TEARDOWN>;
+
+export type SuiteObservations = Pick<SuiteSummary, "bootProblems" | "uncleanStops" | "memory">;
 
 export type SuiteCounts = Pick<SuiteSummary, "passed" | "failed" | "skipped" | "knownBroken" | "flaky" | "inconclusive">;
 

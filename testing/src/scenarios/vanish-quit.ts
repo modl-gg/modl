@@ -68,10 +68,10 @@ function quitAnnouncements(observer: TestBot, player: string, since: number): st
     .filter((text) => presenceAnnouncement(player).test(text));
 }
 
-async function quitSeenBy(t: ScenarioContext, observer: TestBot, player: string): Promise<string[]> {
+async function quitSeenBy(t: ScenarioContext, observer: TestBot, player: string, watch: (since: number) => Promise<unknown>): Promise<string[]> {
   const since = observer.lastSeq;
   await quitAndAwaitLeft(t, player);
-  await t.sleep(QUIT_ANNOUNCEMENT_WINDOW_MS);
+  await watch(since);
   return quitAnnouncements(observer, player, since);
 }
 
@@ -106,7 +106,7 @@ async function vanishAndQuit(t: ScenarioContext, observerName: string): Promise<
   });
 
   await t.step("the vanished owner leaves without a quit announcement", async () => {
-    const announcements = await quitSeenBy(t, observer, owner.username);
+    const announcements = await quitSeenBy(t, observer, owner.username, async () => t.sleep(QUIT_ANNOUNCEMENT_WINDOW_MS));
     t.evidence("announcements of the owner seen by the observer", announcements);
     t.check("the observer saw no announcement of the vanished owner", announcements.length === 0, announcements);
   });
@@ -127,7 +127,8 @@ async function vanishAndQuit(t: ScenarioContext, observerName: string): Promise<
   });
 
   await t.step("the visible owner's next quit is announced", async () => {
-    const announcements = await quitSeenBy(t, observer, visibleOwner.username);
+    const announcements = await quitSeenBy(t, observer, visibleOwner.username, async (since) =>
+      observer.awaitMessage(quitAnnouncement(visibleOwner.username), QUIT_ANNOUNCEMENT_WINDOW_MS, since).catch(() => null));
     t.evidence("announcements of the owner seen by the observer", announcements);
     t.check("the observer saw the owner leave", announcements.some((text) => quitAnnouncement(visibleOwner.username).test(text)), announcements);
   });

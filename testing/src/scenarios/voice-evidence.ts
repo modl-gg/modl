@@ -1,12 +1,12 @@
 import { ConsoleCommands, Endpoints, PlayerCommands, PlayerNotices, RECORD_EVERY_PLAYER, VOICE_STAFF_CAPTURE_AUDIT, VoiceClipLines, VoiceTrackRoles } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import { maxHeapMegabytes } from "../lib/jvm-heap";
-import { reportThroughMenus } from "../lib/report-menus";
+import { reportOfferingVoice, reportThroughMenus } from "../lib/report-menus";
 import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
-import { becomes, type VoiceClient } from "../lib/voice/client";
+import { becomes, speakFrames } from "../lib/voice/client";
 import { speechThatOverfills } from "../lib/voice/crowd-speech";
 import { VOICE_BUFFER_LIMITS } from "../lib/voice/recorder-limits";
-import { OPUS_FRAME_MS, opusSample, type VoiceSampleName } from "../lib/voice/samples";
+import { OPUS_FRAME_MS, opusSample } from "../lib/voice/samples";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { needsMenus } from "./applicability";
 import { linkedOwnerBot, quitAndAwaitLeft } from "./join-support";
@@ -28,6 +28,7 @@ import {
   speakTo,
   teleportAway,
   ticketVoiceClipIds,
+  ticketVoiceClipIdsNow,
   VOICE_EVIDENCE_TOPOLOGIES,
 } from "./voice-evidence-support";
 
@@ -39,10 +40,14 @@ const NETWORK_SURVIVAL = "survival";
 const SHED_REPORT_MS = 60_000;
 const EARLIER_SHED_CLEARS_MS = 75_000;
 const HEARD_SAMPLE_MS = 4000;
+const SHED_POLL_MS = 1000;
+const SPEECH_AFTER_SHED_MS = 5000;
+const NOTICE_QUIET_MS = 3000;
+const LATE_CLIP_MS = 10_000;
+const STAFF_CAPTURE_FRAMES = 75;
 
-async function speakFrames(voice: VoiceClient, sample: VoiceSampleName, frames: number): Promise<void> {
-  let left = frames;
-  while (left > 0) left -= await voice.speak(sample, left);
+async function sleepUntil(t: ScenarioContext, at: number): Promise<void> {
+  await t.sleep(Math.max(0, at - Date.now()));
 }
 
 async function serverFeatures(t: ScenarioContext, until: (features: unknown) => boolean, timeoutMs: number): Promise<unknown> {
@@ -58,6 +63,33 @@ async function serverFeatures(t: ScenarioContext, until: (features: unknown) => 
 
 function voiceFeature(features: unknown, field: string): unknown {
   return jsonField(jsonField(features, "voice"), field);
+}
+
+interface CrowdTalk {
+  framesPerSpeaker: number[];
+  endedAt: number;
+}
+
+async function talkUntilShed(t: ScenarioContext, crowd: readonly Speaker[], frames: number): Promise<CrowdTalk> {
+  const enough = new AbortController();
+  let endedAt: number | null = null;
+  const talk = async (): Promise<CrowdTalk> => {
+    const framesPerSpeaker = await Promise.all(crowd.map(async (speaker) => speakFrames(speaker.voice, BUDGET_CROWD.sample, frames, enough.signal)));
+    endedAt = Date.now();
+    return { framesPerSpeaker, endedAt };
+  };
+  const stopOnceShed = async (): Promise<void> => {
+    while (endedAt === null) {
+      if (voiceFeature(jsonField((await connectedServerFeatures(t))[0], "features"), "voiceBufferShed") === true) {
+        await t.sleep(SPEECH_AFTER_SHED_MS);
+        enough.abort();
+        return;
+      }
+      await t.sleep(SHED_POLL_MS);
+    }
+  };
+  const [talked] = await Promise.all([talk(), stopOnceShed()]);
+  return talked;
 }
 
 async function withEvidence(t: ScenarioContext, body: () => Promise<void>): Promise<void> {
@@ -83,13 +115,13 @@ export const voiceNotice = defineScenario({
       const bot = await t.bot(t.playerName("VnE"));
       const since = bot.lastSeq;
       const voice = await t.voice(bot);
-      await t.sleep(3000);
-      t.check("no processing notice while evidence is off", !bot.messagesSince(since).some((message) => PlayerNotices.voiceProcessingNotice.test(message.text)));
-      return { bot, voice, since };
+      return { bot, voice, since, joinedAt: Date.now() };
     });
-    await t.step("speech before the notice is not buffered", async () => {
+    await t.step("speech while evidence is off is not buffered and brings no notice", async () => {
       await early.voice.speak("pangram", 100);
       t.expectMatch("the early player is not buffered", await bufferState(t, early.bot.username), VoiceClipLines.evidenceOff(early.bot.username));
+      await sleepUntil(t, early.joinedAt + NOTICE_QUIET_MS);
+      t.check("no processing notice while evidence is off", !early.bot.messagesSince(early.since).some((message) => PlayerNotices.voiceProcessingNotice.test(message.text)));
     });
     await t.step("voice evidence is turned on with the acknowledgement", async () => setVoiceEvidence(t, true));
     try {
@@ -101,11 +133,9 @@ export const voiceNotice = defineScenario({
         t.expectMatch("the player is buffered", await bufferState(t, early.bot.username), VoiceClipLines.buffered(early.bot.username));
       });
       const late = await t.step("a player who joins voice now is told at once", async () => joinSpeaker(t, "VnL"));
-      await t.step("the notice is shown once per session", async () => {
+      const spokeAt = await t.step("the player who was told at once talks", async () => {
         await late.voice.speak("probe", 50);
-        await t.sleep(3000);
-        const notices = late.bot.messagesSince(0).filter((message) => PlayerNotices.voiceProcessingNotice.test(message.text));
-        t.check("the processing notice came exactly once", notices.length === 1, `${notices.length} notices`);
+        return Date.now();
       });
       const exemptName = t.playerName("VnX");
       await t.step("a player exempt in the panel is never captured", async () => {
@@ -134,6 +164,12 @@ export const voiceNotice = defineScenario({
         t.check("no clip of the exempt player is saved", !VoiceClipLines.ticketCreated(exemptName).test(line.text), line.text);
         await setExempt(t, voice.uuid, false);
       }, { timeoutMs: 240_000 });
+      await t.step("the notice is shown once per session", async () => {
+        await sleepUntil(t, spokeAt + NOTICE_QUIET_MS);
+        const notices = late.bot.messagesSince(0).filter((message) => PlayerNotices.voiceProcessingNotice.test(message.text));
+        t.check("the processing notice came exactly once", notices.length === 1, `${notices.length} notices`);
+        t.check(`${late.bot.username} is still connected`, late.bot.connected);
+      });
     } finally {
       await t.step("voice evidence is off again", async () => setVoiceEvidence(t, false));
     }
@@ -161,7 +197,7 @@ export const voiceEvidence = defineScenario({
       await t.step("the reporter answers", async () => speakTo(t, reporter, target));
 
       const first = await t.step("the report attaches a clip with the reporter's view", async () => {
-        const outcome = await reportThroughMenus(reporter.bot, target.bot.username, true);
+        const outcome = await reportOfferingVoice(reporter.bot, target.bot.username);
         t.check("the confirm menu offers Attach Voice", outcome.voiceOffered);
         const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);
         t.require(clips[0], `ticket ${outcome.ticketId} has no voice clip`);
@@ -172,24 +208,23 @@ export const voiceEvidence = defineScenario({
       }, { timeoutMs: 180_000 });
 
       await t.step("a second report of the same speech reuses the clip", async () => {
-        const outcome = await reportThroughMenus(second.bot, target.bot.username, true);
+        const outcome = await reportOfferingVoice(second.bot, target.bot.username);
         const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);
         t.require(clips[0], `ticket ${outcome.ticketId} has no voice clip`);
         t.check("the second report attaches the first clip", clips[0] === first, { first, second: clips[0] });
       }, { timeoutMs: 180_000 });
 
-      await t.step("a reporter who heard nothing gets no voice option", async () => {
+      const unheard = await t.step("a reporter who heard nothing gets no voice option", async () => {
         const far = await joinSpeaker(t, "VeF");
         await teleportAway(t, far.bot);
-        const outcome = await reportThroughMenus(far.bot, target.bot.username, true);
+        const outcome = await reportOfferingVoice(far.bot, target.bot.username);
         t.check("the confirm menu offers no Attach Voice", !outcome.voiceOffered);
-        const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1, 10_000);
-        t.check("the ticket has no voice clip", clips.length === 0, clips);
+        return { ticketId: outcome.ticketId, reportedAt: Date.now() };
       }, { timeoutMs: 120_000 });
 
       await t.step("a target who quit is still captured", async () => {
         const late = await joinSpeaker(t, "VeQ");
-        const ticket = await reportThroughMenus(late.bot, target.bot.username, false);
+        const ticket = await reportThroughMenus(late.bot, target.bot.username);
         await target.voice.speak("pangram", 150);
         await quitAndAwaitLeft(t, target.bot.username);
         await t.consoleExpect(ConsoleCommands.voiceClipAttach(ticket.ticketId, target.bot.username, "harness quit target"),
@@ -197,6 +232,12 @@ export const voiceEvidence = defineScenario({
         const clips = await ticketVoiceClipIds(t, ticket.ticketId, 1);
         t.check("the ticket holds the departed player's clip", clips.length > 0, clips);
       }, { timeoutMs: 240_000 });
+
+      await t.step("the report of the reporter who heard nothing never gets a clip", async () => {
+        await sleepUntil(t, unheard.reportedAt + LATE_CLIP_MS);
+        const clips = await ticketVoiceClipIdsNow(t, unheard.ticketId);
+        t.check("the ticket has no voice clip", clips.length === 0, clips);
+      });
     });
   },
 });
@@ -219,7 +260,7 @@ export const voiceEvidenceNetwork = defineScenario({
         await target.bot.awaitServerSwitch(switches);
       });
       await t.step("the report attaches the clip captured on the server where they talked", async () => {
-        const outcome = await reportThroughMenus(reporter.bot, target.bot.username, true);
+        const outcome = await reportOfferingVoice(reporter.bot, target.bot.username);
         t.check("the confirm menu offers Attach Voice", outcome.voiceOffered);
         const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);
         t.require(clips[0], `ticket ${outcome.ticketId} has no voice clip`);
@@ -270,8 +311,9 @@ export const voiceEvidenceBudget = defineScenario({
         for (let index = 0; index < BUDGET_CROWD.speakers; index += 1) crowd.push(await joinSpeaker(t, `Vb${String(index)}`));
         const speech = speechThatOverfills({ ...BUDGET_CROWD, sample: opusSample(BUDGET_CROWD.sample) });
         t.evidence("speech that overfills the share", speech);
-        await Promise.all(crowd.map(async (speaker) => speakFrames(speaker.voice, BUDGET_CROWD.sample, speech.framesPerSpeaker)));
-        const since = Date.now() - HEARD_SAMPLE_MS;
+        const talked = await talkUntilShed(t, crowd, speech.framesPerSpeaker);
+        t.evidence("frames each player spoke", talked.framesPerSpeaker);
+        const since = talked.endedAt - HEARD_SAMPLE_MS;
         t.evidence(`voice packets the reporter heard in the last ${String(HEARD_SAMPLE_MS / 1000)} seconds of the speech`, {
           heard: crowd.reduce((total, speaker) => total + reporter.voice.heardFrom(speaker.voice.uuid, since).length, 0),
           spoken: crowd.length * (HEARD_SAMPLE_MS / OPUS_FRAME_MS),
@@ -284,7 +326,7 @@ export const voiceEvidenceBudget = defineScenario({
       }, { timeoutMs: SHED_REPORT_MS + 30_000 });
       await t.step("a report still attaches a clip after shedding", async () => {
         await speakTo(t, target, reporter);
-        const outcome = await reportThroughMenus(reporter.bot, target.bot.username, true);
+        const outcome = await reportOfferingVoice(reporter.bot, target.bot.username);
         t.evidence("buffer state of the reported player", await bufferState(t, target.bot.username));
         t.check("the confirm menu offers Attach Voice", outcome.voiceOffered);
         const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);
@@ -309,7 +351,7 @@ export const voiceStaffCapture = defineScenario({
     await withEvidence(t, async () => {
       const staff = await t.step("a linked staff member is online", async () => linkedOwnerBot(t));
       const target = await t.step("the player joins voice", async () => joinSpeaker(t, "VsT"));
-      await t.step("the player talks", async () => target.voice.speak("pangram", 150));
+      await t.step("the player talks", async () => target.voice.speak("pangram", STAFF_CAPTURE_FRAMES));
       const ticketId = await t.step("staff capture the voice into a new ticket", async () => {
         const since = staff.lastSeq;
         staff.chat(PlayerCommands.voiceClipCapture(target.bot.username, "harness staff capture"));
@@ -321,7 +363,7 @@ export const voiceStaffCapture = defineScenario({
         return id;
       }, { timeoutMs: 180_000 });
       await t.step("the console attaches another capture to the ticket", async () => {
-        await target.voice.speak("pangram", 150);
+        await target.voice.speak("pangram", STAFF_CAPTURE_FRAMES);
         await t.consoleExpect(ConsoleCommands.voiceClipAttach(ticketId, target.bot.username, "harness console capture"),
           VoiceClipLines.attached(target.bot.username, ticketId), { timeoutMs: 120_000 });
       }, { timeoutMs: 180_000 });

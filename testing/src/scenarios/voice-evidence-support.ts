@@ -147,16 +147,20 @@ function voiceMediaIn(value: unknown, found: unknown[] = []): unknown[] {
   return found;
 }
 
+export async function ticketVoiceClipIdsNow(t: ScenarioContext, ticketId: string): Promise<string[]> {
+  const result = await t.instance.apiWithCredentials(Endpoints.ticket(ticketId));
+  t.require(result.status === HttpStatus.ok, `reading ticket ${ticketId} answered ${String(result.status)}`);
+  return [...new Set(voiceMediaIn(result.json).flatMap((media) => {
+    const id = jsonString(media, "id");
+    return id === null ? [] : [id];
+  }))];
+}
+
 export async function ticketVoiceClipIds(t: ScenarioContext, ticketId: string, expected: number, timeoutMs = CLIP_TIMEOUT_MS): Promise<string[]> {
   const deadline = Date.now() + timeoutMs;
   let ids: string[] = [];
   while (Date.now() < deadline) {
-    const result = await t.instance.apiWithCredentials(Endpoints.ticket(ticketId));
-    t.require(result.status === HttpStatus.ok, `reading ticket ${ticketId} answered ${String(result.status)}`);
-    ids = [...new Set(voiceMediaIn(result.json).flatMap((media) => {
-      const id = jsonString(media, "id");
-      return id === null ? [] : [id];
-    }))];
+    ids = await ticketVoiceClipIdsNow(t, ticketId);
     if (ids.length >= expected) return ids;
     await t.sleep(CLIP_POLL_MS);
   }

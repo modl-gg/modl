@@ -4,7 +4,7 @@ import { MOD_LOADERS, type ModLoaderId } from "../lib/mod-targets";
 import type { TimingPlace } from "../lib/scenario-timings";
 import { NEWEST_TESTED_JAVA } from "../lib/java-runtime";
 import { DEFAULT_LINE, DEFAULT_REMOTE_BACKEND, REMOTE_BACKEND_KINDS, type LineName, type TopologyName, type UpOptions, type VoicePlugin } from "../lib/state";
-import { corePlatform, dataHost, topologyMemoryMegabytes } from "../lib/topologies/index";
+import { corePlatform, dataHost, TOPOLOGIES, topologyMemoryMegabytes } from "../lib/topologies/index";
 import { upOptions, type UpRequest } from "../lib/up-request";
 import { voiceHostUnavailable } from "../lib/voice/hosts";
 import { alts } from "../scenarios/alts";
@@ -26,7 +26,7 @@ import { smoke } from "../scenarios/smoke";
 import { voiceMute, voiceMuteExpiry } from "../scenarios/voice-mute";
 import { whitelist } from "../scenarios/whitelist";
 
-const COVERED_TIERS = ["full", ...MOD_LOADERS] as const;
+export const COVERED_TIERS = ["full", ...MOD_LOADERS] as const;
 export const SUITE_TIERS = ["quick", "ci", ...COVERED_TIERS] as const;
 export type SuiteTier = (typeof SUITE_TIERS)[number];
 export const LOAD_TIER = "load";
@@ -55,6 +55,7 @@ export interface TierPlan {
 
 export interface MatrixJob {
   id: string;
+  place: string;
   topology: TopologyName;
   line: LineName;
   timingPlace: TimingPlace;
@@ -63,9 +64,20 @@ export interface MatrixJob {
   flags: string[];
   estimateSeconds: number;
   memoryMb: number;
+  needsServerJar: boolean;
   exclusive: Isolation | null;
   retryFailed: boolean;
 }
+
+export interface PlannedScenario {
+  scenario: string;
+  place: string;
+  line: LineName;
+}
+
+export type Wanted = (planned: PlannedScenario) => boolean;
+
+const EVERY_PLACE: Wanted = () => true;
 
 export interface PlannedJobs {
   suites: MatrixJob[];
@@ -86,7 +98,7 @@ const REFERENCE_LINE: LineName = DEFAULT_LINE;
 const BUNGEE_PLASMO_LINE: LineName = "1.21";
 export const PRESET_OWNER = "owner@modl.test";
 const DEFERRED: StageRequest = { deferSetup: true };
-export const SHARD_TARGET_SECONDS = 600;
+export const SHARD_TARGET_SECONDS = 1200;
 const JOB_HEADROOM_MB = 512;
 
 function covered(topology: TopologyName, line: LineName, request: StageRequest): Stage {
@@ -316,12 +328,14 @@ export function splitIntoParts<T>(pool: readonly T[], seconds: (item: T) => numb
 class JobPlanner {
   private readonly plan: TierPlan;
   private readonly timings: JobTimings;
+  private readonly wanted: Wanted;
   private readonly coveredStages: readonly Stage[];
   private readonly deferredStages: readonly Stage[];
 
-  constructor(plan: TierPlan, timings: JobTimings) {
+  constructor(plan: TierPlan, timings: JobTimings, wanted: Wanted) {
     this.plan = plan;
     this.timings = timings;
+    this.wanted = wanted;
     this.coveredStages = plan.stages.filter((stage) => stage.scenarios === null);
     this.deferredStages = this.coveredStages.filter((stage) => stage.request.deferSetup === true);
   }
@@ -346,17 +360,25 @@ class JobPlanner {
     if (unplaced.length > 0) throw new Error(`these scenarios apply to the plan but its coverage gives them no place: ${unplaced.map((scenario) => scenario.name).join(", ")}`);
   }
 
+  private wantedAt(stage: Stage, scenarios: readonly Scenario[]): Scenario[] {
+    const place = placeOf(stage);
+    return scenarios.filter((scenario) => this.wanted({ scenario: scenario.name, place, line: stage.line }));
+  }
+
   private scenariosAt(stage: Stage): Scenario[] {
     const place = placeOf(stage);
-    return SCENARIOS.filter((scenario) => scenario.setupPhase === undefined && coveredPlaces(scenario, this.plan, this.coveredStages, (candidate) => candidate.request).has(place));
+    return this.wantedAt(stage, SCENARIOS.filter((scenario) => scenario.setupPhase === undefined && coveredPlaces(scenario, this.plan, this.coveredStages, (candidate) => candidate.request).has(place)));
   }
 
   private suiteJobs(stage: Stage): MatrixJob[] {
-    if (stage.scenarios !== null) return [this.job(stage, stage.request, stage.scenarios, null)];
+    if (stage.scenarios !== null) {
+      const listedHere = this.wantedAt(stage, stage.scenarios);
+      return listedHere.length === 0 ? [] : [this.job(stage, stage.request, listedHere, null)];
+    }
     const options = stageOptions(stage);
     const timing = timingPlace(stage, stage.request);
     const seconds = (scenario: Scenario) => this.timings.scenarioSeconds(scenario.name, timing);
-    const wizard = options.deferSetup && notApplicableReason(setupWizard, options) === null ? [setupWizard] : [];
+    const wizard = options.deferSetup && notApplicableReason(setupWizard, options) === null ? this.wantedAt(stage, [setupWizard]) : [];
     const wizardSeconds = wizard.reduce((sum, scenario) => sum + seconds(scenario), 0);
     const shared = this.scenariosAt(stage).filter((scenario) => scenario.exclusive === undefined);
     const parts = splitIntoParts(shared, seconds, SHARD_TARGET_SECONDS, (scenario) => scenario.name, wizardSeconds)
@@ -375,17 +397,21 @@ class JobPlanner {
   private dedicatedSetupJobs(): MatrixJob[] {
     return SCENARIOS.filter(isDedicatedSetup).flatMap((scenario) => {
       const places = coveredPlaces(scenario, this.plan, this.deferredStages, (stage) => dedicatedRequest(stage, scenario));
-      return this.deferredStages.filter((stage) => places.has(placeOf(stage))).map((stage) => this.job(stage, dedicatedRequest(stage, scenario), [scenario], scenario.name));
+      return this.deferredStages
+        .filter((stage) => places.has(placeOf(stage)) && this.wantedAt(stage, [scenario]).length > 0)
+        .map((stage) => this.job(stage, dedicatedRequest(stage, scenario), [scenario], scenario.name));
     });
   }
 
   private job(stage: Stage, request: StageRequest, scenarios: readonly Scenario[], detail: string | null): MatrixJob {
     const place = timingPlace(stage, request);
     const boot = bootPlace(stage, request);
+    const options = stageOptions(stage, request);
     const exclusive = scenarios.find((scenario) => scenario.exclusive !== undefined)?.exclusive ?? null;
     const estimateSeconds = this.timings.bootSeconds(boot) + scenarios.reduce((sum, scenario) => sum + this.timings.scenarioSeconds(scenario.name, place), 0);
     return {
       id: jobId(stage, request, detail),
+      place: placeOf(stage),
       topology: stage.topology,
       line: stage.line,
       timingPlace: place,
@@ -393,19 +419,24 @@ class JobPlanner {
       scenarios: scenarios.map((scenario) => scenario.name),
       flags: stageFlags(request),
       estimateSeconds: Math.round(estimateSeconds),
-      memoryMb: topologyMemoryMegabytes(stageOptions(stage, request)) + JOB_HEADROOM_MB,
+      memoryMb: topologyMemoryMegabytes(options) + JOB_HEADROOM_MB,
+      needsServerJar: TOPOLOGIES[stage.topology].needsServerJar(options),
       exclusive,
       retryFailed: exclusive !== "load",
     };
   }
 }
 
-export function plannedJobs(tier: SuiteTier, timings: JobTimings): PlannedJobs {
-  return new JobPlanner(tierPlan(tier), timings).jobs();
+export function plannedJobs(tier: SuiteTier, timings: JobTimings, wanted: Wanted = EVERY_PLACE): PlannedJobs {
+  return new JobPlanner(tierPlan(tier), timings, wanted).jobs();
 }
 
-export function matrixJobs(tier: MatrixTier, timings: JobTimings): MatrixJob[] {
-  return tier === LOAD_TIER ? COVERED_TIERS.flatMap((suiteTier) => plannedJobs(suiteTier, timings).load) : plannedJobs(tier, timings).suites;
+export function matrixJobs(tier: MatrixTier, timings: JobTimings, wanted: Wanted = EVERY_PLACE): MatrixJob[] {
+  return tier === LOAD_TIER ? COVERED_TIERS.flatMap((suiteTier) => plannedJobs(suiteTier, timings, wanted).load) : plannedJobs(tier, timings, wanted).suites;
+}
+
+export function plannedScenarios(jobs: readonly MatrixJob[]): PlannedScenario[] {
+  return jobs.flatMap(({ scenarios, place, line }) => scenarios.map((scenario) => ({ scenario, place, line })));
 }
 
 export interface OutsideTiers {
@@ -417,6 +448,6 @@ export function outsideEveryTier(): OutsideTiers[] {
   return SCENARIOS.flatMap((scenario) => (scenario.outsideTiers === undefined ? [] : [{ scenario: scenario.name, reason: scenario.outsideTiers }]));
 }
 
-export function leftToLoadTier(tier: MatrixTier, timings: JobTimings): string[] {
-  return tier === LOAD_TIER ? [] : [...new Set(plannedJobs(tier, timings).load.flatMap((job) => job.scenarios))];
+export function leftToLoadTier(tiers: readonly MatrixTier[], timings: JobTimings): string[] {
+  return [...new Set(tiers.flatMap((tier) => (tier === LOAD_TIER ? [] : plannedJobs(tier, timings).load.flatMap((job) => job.scenarios))))];
 }

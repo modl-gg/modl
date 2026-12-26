@@ -5,7 +5,7 @@ import { PlayerCommands } from "../lib/contract";
 import type { ConsoleEntry } from "../lib/log-entries";
 import { timestampKey } from "../lib/logs";
 import { TOPOLOGY_NAMES } from "../lib/state";
-import { errorMessage } from "../lib/util";
+import { errorMessage, escapeRegExp } from "../lib/util";
 import { needsMenus } from "./applicability";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { quitAndAwaitLeft } from "./join-support";
@@ -13,6 +13,7 @@ import { GUI_UNAVAILABLE } from "./mod-servers";
 
 const BOOT_GRACE_NS = 20_000_000_000n;
 const MENU_TIMEOUT_MS = 8000;
+const OWN_CHAT_TIMEOUT_MS = 3000;
 
 function bootWindow(t: ScenarioContext, entries: readonly ConsoleEntry[]): ConsoleEntry[] {
   const bootedAt = t.env.state.bootedAt;
@@ -55,6 +56,7 @@ export const consoleAllowlist = defineScenario({
     const leaks = await t.step("the server library packages are indexed from the embedded archive", async () => {
       const index = await t.env.leakIndex();
       t.evidence("server-only packages", index.packages.size);
+      t.evidence("indexed jars", index.jars);
       t.check("the archive holds server-only packages", index.packages.size > 0);
       return index;
     });
@@ -67,11 +69,12 @@ export const consoleAllowlist = defineScenario({
       const marks = await t.env.markAll();
       const bot = await t.bot(t.playerName("Quiet"));
       const other = await t.bot(t.playerName("Calm"));
-      await bot.runCommand(`hello from ${bot.username}`, { timeoutMs: 3000 });
+      const greeting = `hello from ${bot.username}`;
+      await bot.commandReply(greeting, new RegExp(escapeRegExp(greeting)), OWN_CHAT_TIMEOUT_MS).catch((error: unknown) => t.note(`${greeting}: ${errorMessage(error)}`));
       for (const menu of [PlayerCommands.standing, PlayerCommands.report(other.username)]) {
         await useMenu(t, bot, menu);
       }
-      for (const player of [bot, other]) await quitAndAwaitLeft(t, player.username);
+      await quitAndAwaitLeft(t, bot.username, other.username);
       await t.sleep(4000);
       await auditServers(t, leaks, "activity", async (server) => t.env.entries(server, marks[server]));
     });

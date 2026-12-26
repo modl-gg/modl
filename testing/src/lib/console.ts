@@ -10,12 +10,19 @@ const RCON_TIMEOUT_MS = 10_000;
 const RCON_CONNECT_ATTEMPTS = 3;
 const RCON_RETRY_MS = 500;
 const QUIET_POLL_MS = 300;
+const ANSWER_POLL_MS = 100;
+const QUIET_SETTLE_MS = 1500;
+const QUIET_TIMEOUT_MS = 8000;
 
-export interface ConsoleRunOptions {
-  expect?: RegExp | undefined;
+export interface QuietRule {
   timeoutMs?: number | undefined;
   settleMs?: number | undefined;
   about?: RegExp | undefined;
+  until?: RegExp | undefined;
+}
+
+export interface ConsoleRunOptions extends QuietRule {
+  expect?: RegExp | undefined;
 }
 
 export interface ConsoleResult {
@@ -24,6 +31,27 @@ export interface ConsoleResult {
   since: LogMark;
   lines: string[];
   matched: string | null;
+}
+
+function linesAbout(lines: readonly string[], about: RegExp | undefined): string[] {
+  return lines.filter((line) => about === undefined || about.test(line));
+}
+
+export async function untilQuiet(printed: () => Promise<readonly string[]>, rule: QuietRule): Promise<string | null> {
+  const { until, about, settleMs = QUIET_SETTLE_MS, timeoutMs = QUIET_TIMEOUT_MS } = rule;
+  const deadline = Date.now() + timeoutMs;
+  let count = 0;
+  let lastGrowth = Date.now();
+  while (Date.now() < deadline && (count === 0 || Date.now() - lastGrowth < settleMs)) {
+    await sleep(until === undefined ? QUIET_POLL_MS : ANSWER_POLL_MS);
+    const lines = await printed();
+    const answer = until === undefined ? undefined : lines.find((line) => until.test(line));
+    if (answer !== undefined) return answer;
+    const next = linesAbout(lines, about).length;
+    if (next !== count) lastGrowth = Date.now();
+    count = next;
+  }
+  return null;
 }
 
 export class ServerConsole {
@@ -51,7 +79,7 @@ export class ServerConsole {
     await this.send(command);
     return options.expect
       ? this.collectUntilMatch(command, since, options.expect, options.timeoutMs ?? 20_000)
-      : this.collectUntilQuiet(command, since, options.settleMs ?? 1500, options.timeoutMs ?? 8000, options.about);
+      : this.collectUntilQuiet(command, since, options);
   }
 
   private async collectUntilMatch(command: string, since: LogMark, expect: RegExp, timeoutMs: number): Promise<ConsoleResult> {
@@ -59,18 +87,9 @@ export class ServerConsole {
     return { server: this.server.name, command, since, lines: await this.log.text(since), matched: hit?.text ?? null };
   }
 
-  private async collectUntilQuiet(command: string, since: LogMark, settleMs: number, timeoutMs: number, about?: RegExp): Promise<ConsoleResult> {
-    const deadline = Date.now() + timeoutMs;
-    const relevant = (lines: readonly string[]) => lines.filter((line) => about === undefined || about.test(line));
-    let count = 0;
-    let lastGrowth = Date.now();
-    while (Date.now() < deadline && (count === 0 || Date.now() - lastGrowth < settleMs)) {
-      await sleep(QUIET_POLL_MS);
-      const next = relevant(await this.log.printedSoFar(since)).length;
-      if (next !== count) lastGrowth = Date.now();
-      count = next;
-    }
-    return { server: this.server.name, command, since, lines: relevant(await this.log.text(since)), matched: null };
+  private async collectUntilQuiet(command: string, since: LogMark, rule: QuietRule): Promise<ConsoleResult> {
+    const matched = await untilQuiet(async () => this.log.printedSoFar(since), rule);
+    return { server: this.server.name, command, since, lines: linesAbout(await this.log.text(since), rule.about), matched };
   }
 
   private async connectRcon(port: number): Promise<Rcon> {

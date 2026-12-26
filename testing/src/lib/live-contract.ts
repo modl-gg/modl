@@ -68,6 +68,7 @@ export const LiveErrors = {
   ruleInvalid: "LIVE_RULE_INVALID",
   voiceOff: "LIVE_VOICE_OFF",
   speakerRefused: "VOICE_SEGMENT_SPEAKER_REFUSED",
+  segmentInvalid: "VOICE_SEGMENT_INVALID",
 } as const;
 
 export const LivePlayerTexts = {

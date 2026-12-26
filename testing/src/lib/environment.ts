@@ -1,6 +1,7 @@
 import { join, posix } from "node:path";
 import { consoleFor, type ServerConsole } from "./console";
 import { artifactPath, jarsUnder } from "./artifacts";
+import { cancellable } from "./cancellation";
 import { buildLeakIndex, type LeakIndex } from "./console-leaks";
 import { mayGrowIntoProblem, scanProblems, type ConsoleProblem } from "./console-policy";
 import {
@@ -14,13 +15,14 @@ import {
   SetupCodeFiles,
   stopCommand,
 } from "./contract";
-import { compose, containerLogs, containerState, execInContainer, killContainer, readContainerFile, startContainer, stopContainer } from "./docker";
+import { compose, containerExit, containerLogs, containerMemoryMb, containerState, execInContainer, killContainer, readContainerFile, startContainer, stopContainer } from "./docker";
 import { InstanceClient } from "./instance";
 import { lineOf } from "./lines";
 import type { Logger } from "./log";
 import { parseEntries, type ConsoleEntry } from "./log-entries";
 import { LogStreamError } from "./log-source";
 import { ContainerLog, LOG_START, type LogMark } from "./logs";
+import { OwedRestarts } from "./owed-restarts";
 import { REPORTS_DIR } from "./paths";
 import { EMBEDDED_PANEL_LOGS, keptPanelLog } from "./panel-log";
 import { requireEmbeddedArchive } from "./product";
@@ -48,12 +50,18 @@ export interface StopReport {
   exitCode: number | null;
 }
 
+export interface ServerMemory {
+  server: string;
+  usedMb: number;
+}
+
 export interface LifecycleReport {
   server: string;
   stop?: StopReport;
   readySeconds: number;
 }
 
+const MEMORY_READING_LIMIT_MS = 10_000;
 const RESTART_CODE_TIMEOUT_MS = 30_000;
 const PANEL_SPRING_START_MARGIN_MS = 60_000;
 const CORE_START_IDLE_MS = PANEL_STALL_TIMEOUT_MS + PANEL_SPRING_START_MARGIN_MS;
@@ -82,12 +90,18 @@ export class Environment {
   private instanceClient: InstanceClient | null = null;
   private leaks: Promise<LeakIndex> | null = null;
   private connectFailure: Error | null = null;
+  private readonly downOnPurpose = new Set<string>();
+  private readonly owed: OwedRestarts;
   readonly state: EnvironmentState;
   private readonly logger: Logger;
 
   constructor(state: EnvironmentState, logger: Logger) {
     this.state = state;
     this.logger = logger;
+    this.owed = new OwedRestarts(state.restartOwed, (times) => {
+      this.state.restartOwed = times;
+      this.save();
+    });
   }
 
   static current(logger: Logger): Environment {
@@ -100,6 +114,39 @@ export class Environment {
 
   async isRunning(name: string): Promise<boolean> {
     return (await containerState(this.server(name).container)).status === "running";
+  }
+
+  private async exitedServers(): Promise<{ name: string; exit: string }[]> {
+    const servers = await Promise.all(this.serverNames().map(async (name) => ({ name, exit: containerExit(await containerState(this.server(name).container)) })));
+    return servers.flatMap(({ name, exit }) => (exit === null ? [] : [{ name, exit }]));
+  }
+
+  async acceptStoppedServers(): Promise<void> {
+    for (const { name } of await this.exitedServers()) this.downOnPurpose.add(name);
+  }
+
+  async diedServers(): Promise<string[]> {
+    return (await this.exitedServers()).filter(({ name }) => !this.downOnPurpose.has(name)).map(({ name, exit }) => `${name} ${exit}`);
+  }
+
+  async usedMemory(): Promise<ServerMemory[]> {
+    const limit = AbortSignal.timeout(MEMORY_READING_LIMIT_MS);
+    const servers = await Promise.all(this.serverNames().map(async (name) => {
+      try {
+        return await cancellable(limit, async () => this.memoryOf(name));
+      } catch (error) {
+        this.logger.warn(`${name}: its memory use could not be read: ${errorMessage(error)}`);
+        return [];
+      }
+    }));
+    return servers.flat();
+  }
+
+  private async memoryOf(name: string): Promise<ServerMemory[]> {
+    if (!(await this.isRunning(name))) return [];
+    const usedMb = await containerMemoryMb(this.server(name).container);
+    if (usedMb === null) throw new Error("its container reports no memory figures");
+    return [{ server: name, usedMb }];
   }
 
   serverNames(): string[] {
@@ -317,9 +364,10 @@ export class Environment {
     while (Date.now() < deadline) {
       if (await this.instance.isHealthy()) return secondsSince(started);
       const state = await containerState(host.container);
-      if (state.status === "exited" || state.status === "dead") {
+      const exit = containerExit(state);
+      if (exit !== null) {
         const tail = (await containerLogs(host.container).catch(errorMessage)).trimEnd().split("\n").slice(-PANEL_HOST_LOG_TAIL).join("\n");
-        throw new Error(`${host.name} exited (code ${String(state.exitCode)}${state.oomKilled ? ", OOM killed" : ""}) before the panel became healthy:\n${tail}`);
+        throw new Error(`${host.name} ${exit} before the panel became healthy:\n${tail}`);
       }
       await sleep(PANEL_POLL_MS);
     }
@@ -360,12 +408,17 @@ export class Environment {
   async stopGracefully(name: string): Promise<StopReport> {
     const server = this.server(name);
     const before = await containerState(server.container);
-    if (before.status !== "running") return { server: name, wasRunning: false, graceful: true, exitCode: before.exitCode };
+    if (before.status !== "running") {
+      this.owed.stopped(name);
+      return { server: name, wasRunning: false, graceful: true, exitCode: before.exitCode };
+    }
+    this.downOnPurpose.add(name);
     if (server.hasConsole) {
       await this.console(name)
         .send(stopCommand(minecraftKind(server)))
         .catch((error: unknown) => this.logger.warn(`${name}: stop command failed: ${errorMessage(error)}`));
       if (await this.awaitStatus(server, (status) => status !== "running", 90_000)) {
+        this.owed.stopped(name);
         const after = await containerState(server.container);
         return { server: name, wasRunning: true, graceful: after.exitCode === 0, exitCode: after.exitCode };
       }
@@ -373,12 +426,40 @@ export class Environment {
     }
     await stopContainer(server.container, 30);
     const after = await containerState(server.container);
+    if (after.status !== "running") this.owed.stopped(name);
     const graceful = !server.hasConsole && (after.exitCode === 0 || after.exitCode === 143);
     return { server: name, wasRunning: true, graceful, exitCode: after.exitCode };
   }
 
   async startExisting(name: string): Promise<void> {
+    this.downOnPurpose.delete(name);
     await startContainer(this.server(name).container);
+  }
+
+  owedRestarts(): string[] {
+    return this.owed.servers();
+  }
+
+  restartOwedSince(name: string): string | null {
+    return this.owed.since(name);
+  }
+
+  oweRestart(name: string): void {
+    this.downOnPurpose.add(name);
+    this.owed.owe(name);
+  }
+
+  async settleOwedRestarts(names: readonly string[]): Promise<LifecycleReport[]> {
+    const reports: LifecycleReport[] = [];
+    for (const name of names) {
+      try {
+        reports.push(await this.restart(name));
+      } catch (error) {
+        this.owed.owe(name);
+        throw new Error(`${name} did not restart: ${errorMessage(error)}`, { cause: error });
+      }
+    }
+    return reports;
   }
 
   async restart(name: string): Promise<LifecycleReport> {
@@ -390,8 +471,9 @@ export class Environment {
 
   async kill(name: string): Promise<{ server: string; exitCode: number | null }> {
     const server = this.server(name);
+    this.downOnPurpose.add(name);
     await killContainer(server.container);
-    await this.awaitStatus(server, (status) => status !== "running", 30_000);
+    if (await this.awaitStatus(server, (status) => status !== "running", 30_000)) this.owed.stopped(name);
     return { server: name, exitCode: (await containerState(server.container)).exitCode };
   }
 

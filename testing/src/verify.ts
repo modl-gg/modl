@@ -1,7 +1,8 @@
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { gitBytes, gitPaths } from "./lib/git";
 import { createLogger } from "./lib/log";
 import { HARNESS_ROOT, REPO_ROOT } from "./lib/paths";
 import { removePath, writeJson } from "./lib/util";
@@ -12,21 +13,13 @@ const VERIFY_RECORD = join(HARNESS_ROOT, ".verify", "last.json");
 const VERIFY_LOGS = join(HARNESS_ROOT, ".verify", "logs");
 const log = createLogger("verify");
 
-function gitBytes(args: string[]): Buffer {
-  return execFileSync("git", ["-c", "core.quotePath=false", ...args], { cwd: REPO_ROOT, maxBuffer: 512 * 1024 * 1024, timeout: 60_000 });
-}
-
-function gitPaths(args: string[]): string[] {
-  return gitBytes([...args, "-z"]).toString("utf8").split("\0").filter((entry) => entry !== "");
-}
-
 export function changedFiles(): string[] {
-  return [...new Set([...gitPaths(["diff", "--name-only", "--no-renames", "HEAD"]), ...gitPaths(["ls-files", "--others", "--exclude-standard"])])].sort();
+  return [...new Set([...gitPaths(REPO_ROOT, ["diff", "--name-only", "--no-renames", "HEAD"]), ...gitPaths(REPO_ROOT, ["ls-files", "--others", "--exclude-standard"])])].sort();
 }
 
 export function diffFingerprint(): string {
-  const hash = createHash("sha256").update(gitBytes(["diff", "HEAD", "--binary"]));
-  for (const file of gitPaths(["ls-files", "--others", "--exclude-standard"]).sort()) {
+  const hash = createHash("sha256").update(gitBytes(REPO_ROOT, ["diff", "HEAD", "--binary"]));
+  for (const file of gitPaths(REPO_ROOT, ["ls-files", "--others", "--exclude-standard"]).sort()) {
     const path = join(REPO_ROOT, file);
     hash.update(file);
     if (existsSync(path) && statSync(path).isFile()) hash.update(readFileSync(path));

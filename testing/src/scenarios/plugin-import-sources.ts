@@ -24,6 +24,8 @@ export interface SeedNames {
 
 export type IpBanExpectation = "alt-blocking" | "unattributed" | "unowned" | "none";
 
+export type HistoryExpectation = "first-login" | "last-login" | "none";
+
 export interface PluginJar {
   artifact: ArtifactId;
   zipEntry?: string;
@@ -36,6 +38,7 @@ interface ProxyVariant {
   folders: readonly string[];
   jars: readonly PluginJar[];
   commands: SourcePlugin["commands"];
+  answers?: RegExp;
   modlCommandsOff?: readonly string[];
   seededOn?: string;
   carried?: readonly string[];
@@ -60,6 +63,7 @@ export interface SourcePlugin {
   prepare?: (t: ScenarioContext, pluginsDir: string) => Promise<void>;
   release?: (t: ScenarioContext) => Promise<void>;
   commands: (names: SeedNames, uuidOf: (name: string) => string) => string[];
+  answers?: RegExp;
   writes?: (serverDir: string, names: SeedNames) => void;
   cleanupCommands?: (serverDir: string, names: SeedNames) => string[];
   settled?: (serverDir: string, names: SeedNames) => boolean;
@@ -71,7 +75,7 @@ export interface SourcePlugin {
     ipBans: IpBanExpectation;
     pardonIssuer: string | null;
     lifted: boolean;
-    history: boolean;
+    history: HistoryExpectation;
   };
 }
 
@@ -82,6 +86,8 @@ function plainJar(artifact: ArtifactId, file: string): PluginJar {
 function notOnFolia(plugin: string): Partial<Record<LineName, string>> {
   return { folia: `${plugin} does not declare folia-supported in its plugin.yml, so Folia refuses to load it` };
 }
+
+const ADVANCEDBAN_ANSWERS = /AdvancedBan » \S+ was successfully (?:muted|warned|kicked|banned|unbanned)!/;
 
 export const ADVANCEDBAN: SourcePlugin = {
   scenario: "advancedban-import",
@@ -106,6 +112,7 @@ export const ADVANCEDBAN: SourcePlugin = {
         `ban ${names.banned} Cheating`,
         `ipban ${names.banned} ${IP_BAN_REASON}`,
       ],
+      answers: ADVANCEDBAN_ANSWERS,
       modlCommandsOff: ["ban", "mute", "warn", "kick", "unban"],
     },
   },
@@ -121,7 +128,8 @@ export const ADVANCEDBAN: SourcePlugin = {
     `advancedban:ban ${names.banned} Cheating`,
     `advancedban:ipban ${names.banned} ${IP_BAN_REASON}`,
   ],
-  expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: true, kicks: true, ipBans: "alt-blocking", pardonIssuer: null, lifted: true, history: false },
+  answers: ADVANCEDBAN_ANSWERS,
+  expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: true, kicks: true, ipBans: "alt-blocking", pardonIssuer: null, lifted: true, history: "none" },
 };
 
 function libertyBansJars(folder: string): PluginJar[] {
@@ -144,6 +152,8 @@ const LIBERTYBANS_COMMANDS: SourcePlugin["commands"] = (names) => [
   `libertybans ipban ${names.banned} ${IP_BAN_REASON}`,
 ];
 
+const LIBERTYBANS_ANSWERS = /LibertyBans » (?:Muted|Warned|Kicked|Banned|Unbanned) /;
+
 const LIBERTYBANS_ON_VELOCITY_4 = "LibertyBans 1.1.4 does not start on Velocity 4 (NoSuchMethodError TextComponent.ofChildren: the Adventure version of Velocity 4 removed it); it runs on Velocity 3, the 1.21 line";
 
 export const LIBERTYBANS: SourcePlugin = {
@@ -154,16 +164,20 @@ export const LIBERTYBANS: SourcePlugin = {
   lines: ["latest", "1.21", "folia"],
   coverage: COVERAGE.onePerCorePlatform,
   proxies: {
-    velocity: { lines: ["1.21"], folders: ["libertybans"], jars: libertyBansJars("libertybans"), commands: LIBERTYBANS_COMMANDS,
+    velocity: { lines: ["1.21"], folders: ["libertybans"], jars: libertyBansJars("libertybans"), commands: LIBERTYBANS_COMMANDS, answers: LIBERTYBANS_ANSWERS,
       unavailableOn: { latest: LIBERTYBANS_ON_VELOCITY_4, folia: LIBERTYBANS_ON_VELOCITY_4 } },
-    bungeecord: { lines: ["latest", "1.21", "legacy", "folia"], folders: ["LibertyBans"], jars: libertyBansJars("LibertyBans"), commands: LIBERTYBANS_COMMANDS },
+    bungeecord: { lines: ["latest", "1.21", "legacy", "folia"], folders: ["LibertyBans"], jars: libertyBansJars("LibertyBans"), commands: LIBERTYBANS_COMMANDS,
+      answers: LIBERTYBANS_ANSWERS },
   },
   folders: ["LibertyBans"],
   jars: libertyBansJars("LibertyBans"),
   runningDuringImport: true,
   commands: LIBERTYBANS_COMMANDS,
-  expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: true, kicks: true, ipBans: "unattributed", pardonIssuer: null, lifted: true, history: true },
+  answers: LIBERTYBANS_ANSWERS,
+  expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: true, kicks: true, ipBans: "unattributed", pardonIssuer: null, lifted: true, history: "first-login" },
 };
+
+const BANMANAGER_ANSWERS = / has been (?:temporarily muted|warned|permanently banned|unbanned)\b.* by Console/;
 
 const BANMANAGER_PROXY_COMMANDS: SourcePlugin["commands"] = (names) => [
   `bmtempmute ${names.muted} ${MUTE_HOURS.toString()}h Spam`,
@@ -199,7 +213,8 @@ export const BANMANAGER: SourcePlugin = {
     `banmanager:ban ${names.banned} Cheating`,
     `banmanager:banip ${names.banned} ${IP_BAN_REASON}`,
   ],
-  expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: true, kicks: false, ipBans: "unattributed", pardonIssuer: "Console", lifted: true, history: true },
+  answers: BANMANAGER_ANSWERS,
+  expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: true, kicks: false, ipBans: "unattributed", pardonIssuer: "Console", lifted: true, history: "first-login" },
 };
 
 const BANSYSTEM_MUTE_ID = 6;
@@ -209,6 +224,7 @@ const BANSYSTEM_MUTE_MILLIS = 24 * HOUR_MS;
 
 const BANSYSTEM_JAR: PluginJar = { artifact: "bansystemArchive", zipEntry: "BanSystem-3.1.jar", target: (pluginsDir) => join(pluginsDir, "BanSystem-3.1.jar") };
 const BANSYSTEM_CLASHES: readonly string[] = ["ban", "kick", "unban", "unmute", "history", "inspect"];
+const BANSYSTEM_ANSWERS = /BanSystem » (?:Du hast|Der Spieler) .*(?:gebannt|gekickt)/;
 const BANSYSTEM_COMMANDS: SourcePlugin["commands"] = (names, uuidOf) => [
   `ban ${names.muted} ${BANSYSTEM_MUTE_ID.toString()}`,
   `kick ${names.muted} AFK`,
@@ -228,9 +244,11 @@ export const BANSYSTEM: SourcePlugin = {
   proxies: {
     velocity: { lines: ["latest", "1.21", "folia"], folders: ["BanSystem", "floodgate"],
       jars: [BANSYSTEM_JAR, plainJar("floodgateVelocity", "floodgate-velocity.jar")], commands: BANSYSTEM_COMMANDS,
+      answers: BANSYSTEM_ANSWERS,
       modlCommandsOff: BANSYSTEM_CLASHES },
     bungeecord: { lines: ["latest", "1.21", "legacy", "folia"], folders: ["BanSystem", "floodgate"],
       jars: [BANSYSTEM_JAR, plainJar("floodgateBungeecord", "floodgate-bungee.jar")], commands: BANSYSTEM_COMMANDS,
+      answers: BANSYSTEM_ANSWERS,
       modlCommandsOff: BANSYSTEM_CLASHES },
   },
   folders: ["BanSystem"],
@@ -243,6 +261,7 @@ export const BANSYSTEM: SourcePlugin = {
     `bansystem:unban ${uuidOf(names.lifted)}`,
     `bansystem:ban ${names.banned} ${BANSYSTEM_BAN_ID}`,
   ],
+  answers: BANSYSTEM_ANSWERS,
   expects: {
     banReason: "Unerlaubte Clientmodifikation/Hackclient",
     muteMillis: BANSYSTEM_MUTE_MILLIS,
@@ -251,7 +270,7 @@ export const BANSYSTEM: SourcePlugin = {
     ipBans: "none",
     pardonIssuer: "Console",
     lifted: true,
-    history: true,
+    history: "last-login",
   },
 };
 
@@ -295,7 +314,7 @@ export const VANILLA: SourcePlugin = {
     const user = join(serverDir, "plugins", "Essentials", "userdata", `${offlineUuid(names.muted)}.yml`);
     return existsSync(user) && readFileSync(user, "utf8").includes('muted: true');
   },
-  expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: false, kicks: false, ipBans: "unattributed", pardonIssuer: null, lifted: false, history: true },
+  expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: false, kicks: false, ipBans: "unattributed", pardonIssuer: null, lifted: false, history: "none" },
 };
 
 const MOD_SERVER_CREATED = "2026-01-01 12:00:00 +0000";
@@ -323,7 +342,7 @@ export const VANILLA_ON_MODS: SourcePlugin = {
   runningDuringImport: true,
   commands: () => [],
   writes: vanillaBanLists,
-  expects: { banReason: "Cheating", muteMillis: null, warnings: false, kicks: false, ipBans: "unowned", pardonIssuer: null, lifted: false, history: true },
+  expects: { banReason: "Cheating", muteMillis: null, warnings: false, kicks: false, ipBans: "unowned", pardonIssuer: null, lifted: false, history: "none" },
 };
 
 export function readFromCopy(plugin: SourcePlugin, store: string): SourcePlugin {

@@ -18,8 +18,9 @@ import {
 import { setupStepEnum } from "../lib/setup-choices";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString, type HttpResult } from "../lib/http";
 import { HostedImportClient } from "../lib/hosted-import-client";
-import { createHostedImportFixture, type HostedImportFixture, type HostedImportSeed } from "../lib/hosted-import-fixture";
+import { createHostedImportFixture, fillerPlayerCount, type HostedImportFixture, type HostedImportSeed } from "../lib/hosted-import-fixture";
 import { setupStepStatus } from "../lib/instance";
+import { lineOf } from "../lib/lines";
 import type { LogMark } from "../lib/logs";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { requireNoPresetOwner } from "./setup";
@@ -347,7 +348,8 @@ export const hostedImport = defineScenario({
 
     await t.connectPendingServers("the servers waiting for the API key connect");
 
-    const fixture = await t.step("the synthetic export is built", () => createHostedImportFixture((prefix) => t.playerName(prefix)));
+    const fixture = await t.step("the synthetic export is built", () =>
+      createHostedImportFixture((prefix) => t.playerName(prefix), fillerPlayerCount(lineOf(t.env.state.options))));
     const { seed } = fixture;
 
     await t.step("callers, links and broken archives are refused without writing", async () => expectRefusals(t, client, fixture), {

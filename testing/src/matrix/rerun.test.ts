@@ -1,24 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
-import { suiteCounts, suiteVerdict, type SuiteResult } from "../scenarios/suite-summary";
+import { suiteCounts, type SuiteResult } from "../scenarios/suite-summary";
+import { jobOutcome, matrixJob } from "./matrix-fixtures";
 import type { MatrixJob } from "./plan";
 import { jobFailed, notProvenResults, type JobOutcome } from "./report";
 import { rerunAlone } from "./rerun";
 
-const LOAD_JOB: MatrixJob = {
-  id: "standalone-latest-live-load",
-  topology: "standalone",
-  line: "latest",
-  timingPlace: { topology: "standalone", line: "latest", variant: null },
-  bootPlace: { topology: "standalone", line: "latest", variant: "claimed" },
-  scenarios: ["live-load"],
-  flags: ["--claim"],
-  estimateSeconds: 700,
-  memoryMb: 3584,
-  exclusive: "load",
-  retryFailed: false,
-};
+const LOAD_JOB = matrixJob({ id: "standalone-latest-live-load", scenarios: ["live-load"], flags: ["--claim"], estimateSeconds: 700, exclusive: "load", retryFailed: false });
 
 const LATE = "the report was not analyzed in time";
 const passed: SuiteResult = { scenario: "live-load", status: "passed", report: "alone.json" };
@@ -26,8 +15,7 @@ const failed: SuiteResult = { scenario: "live-load", status: "failed", reason: L
 const inconclusive: SuiteResult = { scenario: "live-load", status: "inconclusive", reason: "the host was contended", report: "beside.json" };
 
 function outcome(job: MatrixJob, results: SuiteResult[], overrides: Partial<JobOutcome> = {}): JobOutcome {
-  const summary = { topology: job.topology, line: job.line, ...suiteVerdict(results, null, { clean: true }) };
-  return { job, lane: 0, seconds: 700, exitCode: summary.ok ? 0 : 1, timedOut: false, summary, log: null, crash: null, ...overrides };
+  return jobOutcome(job, results, { seconds: 700, ...overrides });
 }
 
 interface Rerun {
@@ -68,7 +56,7 @@ await test("an inconclusive run alone never rescues a failure, and two inconclus
   const afterFailure = await rerun(outcome(LOAD_JOB, [failed]), (job) => [outcome(job, [inconclusive])]);
   assert.equal(jobFailed(afterFailure.settled), true);
   const twice = await rerun(outcome(LOAD_JOB, [inconclusive]), (job) => [outcome(job, [inconclusive])]);
-  assert.equal(notProvenResults("load", [twice.settled]).length, 1);
+  assert.equal(notProvenResults(["load"], [twice.settled]).length, 1);
 });
 
 await test("a problem while the servers connected stays failed, whatever a run alone reports", async () => {
@@ -97,7 +85,7 @@ await test("a scenario that passed beside others but not alone takes the result 
     return settled;
   };
   assert.equal(jobFailed(await settledWith({ ...raid, status: "failed", reason: LATE })), true);
-  assert.equal(notProvenResults("load", [await settledWith({ ...raid, status: "inconclusive", reason: LATE })]).length, 1);
+  assert.equal(notProvenResults(["load"], [await settledWith({ ...raid, status: "inconclusive", reason: LATE })]).length, 1);
 });
 
 await test("a run alone that crashes, is interrupted, or never starts leaves the job unproven", async () => {

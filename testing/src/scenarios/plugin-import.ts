@@ -8,9 +8,10 @@ import { walkJar } from "../lib/jar";
 import { lineOf } from "../lib/lines";
 import type { LineName, TopologyName, UpOptions } from "../lib/state";
 import { modlDir } from "../lib/topologies/server-files";
+import type { LogMark } from "../lib/logs";
 import { errorMessage, offlineUuid, removePath } from "../lib/util";
 import { defineScenario, type Scenario, type ScenarioContext } from "./framework";
-import { awaitImportEnded, ensureSetupFinished, isNoteOfKind, latestImportJob, playerProfile, punishmentData, typeOrdinalOf } from "./import-support";
+import { awaitImportEnded, detectedSources, ensureSetupFinished, isNoteOfKind, latestImportJob, playerProfile, previewWhenIdle, punishmentData, typeOrdinalOf } from "./import-support";
 import { expectJoinRefused } from "./join-support";
 import {
   ADVANCEDBAN,
@@ -23,6 +24,7 @@ import {
   readFromCopy,
   VANILLA,
   VANILLA_ON_MODS,
+  type HistoryExpectation,
   type IpBanExpectation,
   type PluginJar,
   type ProxyPlatform,
@@ -38,6 +40,8 @@ const COMMAND_QUIET_MS = 700;
 const COMMAND_TIMEOUT_MS = 4000;
 const SETTLE_TIMEOUT_MS = 60_000;
 const SETTLE_POLL_MS = 1000;
+const PREVIEW_ANSWER_TIMEOUT_MS = 120_000;
+const COMPLETED_LINE_TIMEOUT_MS = 30_000;
 const BAN_ORDINAL = 2;
 const MUTE_ORDINAL = 1;
 const KICK_ORDINAL = 0;
@@ -48,6 +52,11 @@ const PROXY_OF: Partial<Record<TopologyName, ProxyPlatform>> = { network: "veloc
 const UNATTRIBUTED_IP_BANS: Readonly<Record<Extract<IpBanExpectation, "unattributed" | "unowned">, string>> = {
   unattributed: "the IP ban of an address every bot shared went to no account",
   unowned: "an IP ban of an address no account used went to no account",
+};
+
+const HISTORY_TIMES: Readonly<Record<Exclude<HistoryExpectation, "none">, string>> = {
+  "first-login": "first login",
+  "last-login": "last login",
 };
 
 async function placeJar(t: ScenarioContext, jar: PluginJar, pluginsDir: string): Promise<void> {
@@ -85,13 +94,15 @@ function removePlugin(plugin: SourcePlugin, serverDir: string, keepFolders: bool
   for (const file of plugin.cleanupFiles ?? []) removePath(join(serverDir, file));
 }
 
-function onTopology(plugin: SourcePlugin, topology: TopologyName): SourcePlugin {
+export function onTopology(plugin: SourcePlugin, topology: TopologyName): SourcePlugin {
   const platform = PROXY_OF[topology];
   if (platform === undefined) return plugin;
   const variant = plugin.proxies[platform];
   if (typeof variant === "string") throw new Error(`${plugin.scenario} does not run on ${topology}: ${variant}`);
   const placed: SourcePlugin = { ...plugin, lines: variant.lines, folders: variant.folders, jars: variant.jars, commands: variant.commands,
     modlCommandsOff: variant.modlCommandsOff ?? [] };
+  if (variant.answers === undefined) delete placed.answers;
+  else placed.answers = variant.answers;
   if (variant.seededOn !== undefined) placed.seededOn = variant.seededOn;
   if (variant.carried !== undefined) placed.carried = variant.carried;
   return placed;
@@ -169,7 +180,30 @@ function modificationsOf(punishment: unknown): unknown[] {
   return jsonArray(punishment, "modifications");
 }
 
-async function verifyImport(t: ScenarioContext, plugin: SourcePlugin, names: SeedNames): Promise<void> {
+export interface LoginTimes {
+  first: number;
+  last: number;
+}
+
+export function loginTimesOf(profile: unknown): LoginTimes {
+  const addresses = jsonArray(profile, "ipAddresses");
+  const times = (key: string) => addresses.map((address) => Date.parse(jsonString(address, key) ?? "")).filter((time) => !Number.isNaN(time));
+  return { first: Math.min(...times("firstLogin")), last: Math.max(...times("lastLogin")) };
+}
+
+async function importedLoginTimes(t: ScenarioContext, names: SeedNames): Promise<LoginTimes[]> {
+  return Promise.all([names.banned, names.muted, names.lifted].map(async (name) => loginTimesOf(await playerProfile(t, offlineUuid(name)))));
+}
+
+export function historyArrived(expected: Exclude<HistoryExpectation, "none">, before: readonly LoginTimes[], after: readonly LoginTimes[]): boolean {
+  return after.some((times, index) => {
+    const earlier = before[index];
+    if (earlier === undefined) return false;
+    return expected === "first-login" ? times.first < earlier.first : times.last > earlier.last;
+  });
+}
+
+async function verifyImport(t: ScenarioContext, plugin: SourcePlugin, names: SeedNames, loginsBefore: readonly LoginTimes[]): Promise<void> {
   const banned = await playerProfile(t, offlineUuid(names.banned));
   const muted = await playerProfile(t, offlineUuid(names.muted));
   const lifted = await playerProfile(t, offlineUuid(names.lifted));
@@ -221,14 +255,17 @@ async function verifyImport(t: ScenarioContext, plugin: SourcePlugin, names: See
     case "none":
       break;
   }
-  if (plugin.expects.history) {
-    t.check("the address history arrived", jsonArray(banned, "ipAddresses").length > 0, jsonArray(banned, "ipAddresses"));
+  t.check("the player has an address history", jsonArray(banned, "ipAddresses").length > 0, jsonArray(banned, "ipAddresses"));
+  const { history } = plugin.expects;
+  if (history !== "none") {
+    const loginsAfter = [banned, muted, lifted].map(loginTimesOf);
+    t.check(`the import brought the plugin's own ${HISTORY_TIMES[history]}`, historyArrived(history, loginsBefore, loginsAfter), { loginsBefore, loginsAfter });
   }
   t.check("the player names arrived", jsonArray(muted, "usernames").some((entry) => jsonString(entry, "username") === names.muted),
     jsonArray(muted, "usernames"));
 }
 
-interface Placement {
+export interface Placement {
   core: string;
   coreDir: string;
   holder: string;
@@ -249,9 +286,14 @@ interface ImportRun {
   pluginMayRun: boolean;
 }
 
-async function restartPlacement(t: ScenarioContext, placement: Placement): Promise<void> {
-  if (placement.holder !== placement.core) await t.restart(placement.holder);
-  await t.restart(placement.core);
+export function serversChangedBy({ plugin, placement }: Pick<ImportRun, "plugin" | "placement">): string[] {
+  const holder = plugin.jars.length > 0 ? [placement.holder] : [];
+  const core = (plugin.modlCommandsOff ?? []).length > 0 ? [placement.core] : [];
+  return [...new Set([...holder, ...core])];
+}
+
+async function restartServersOf(t: ScenarioContext, run: ImportRun): Promise<void> {
+  for (const server of serversChangedBy(run)) await t.restart(server);
 }
 
 async function seed(t: ScenarioContext, { plugin, placement, names }: ImportRun): Promise<void> {
@@ -259,7 +301,7 @@ async function seed(t: ScenarioContext, { plugin, placement, names }: ImportRun)
   await t.sleep(JOIN_SETTLE_MS);
   const about = new RegExp([names.banned, names.muted, names.lifted].flatMap((name) => [name, offlineUuid(name)]).join("|"), "i");
   for (const command of plugin.commands(names, offlineUuid)) {
-    await t.consoleRun(command, { server: placement.holder, about, settleMs: COMMAND_QUIET_MS, timeoutMs: COMMAND_TIMEOUT_MS });
+    await t.consoleRun(command, { server: placement.holder, about, until: plugin.answers, settleMs: COMMAND_QUIET_MS, timeoutMs: COMMAND_TIMEOUT_MS });
   }
   await t.sleep(COMMAND_QUIET_MS);
   plugin.writes?.(placement.holderDir, names);
@@ -318,11 +360,13 @@ async function clearLeftovers(t: ScenarioContext, run: ImportRun): Promise<void>
   removeCarried(run.plugin, run.placement);
 }
 
-async function leavePluginBehind(t: ScenarioContext, run: ImportRun): Promise<void> {
+async function leavePluginBehind(t: ScenarioContext, run: ImportRun): Promise<{ coreRestarted: boolean }> {
   await clearLeftovers(t, run);
+  const loaded = run.pluginMayRun || run.modlCommands.changed;
   run.modlCommands.restore();
-  await restartPlacement(t, run.placement);
+  if (loaded) await restartServersOf(t, run);
   run.pluginMayRun = false;
+  return { coreRestarted: loaded && serversChangedBy(run).includes(run.placement.core) };
 }
 
 function previewNumber(lines: readonly string[], pattern: RegExp): number | null {
@@ -330,23 +374,25 @@ function previewNumber(lines: readonly string[], pattern: RegExp): number | null
   return match?.[1] === undefined ? null : Number(match[1]);
 }
 
-async function runImport(t: ScenarioContext, plugin: SourcePlugin): Promise<void> {
+async function runImport(t: ScenarioContext, plugin: SourcePlugin): Promise<LogMark> {
   const detected = await t.consoleExpect(ConsoleCommands.importSources, ImportMessages.detected, { timeoutMs: 60_000 });
-  t.check(`${plugin.source} is detected`, (detected.matched ?? "").includes(plugin.source), detected.matched);
-  const preview = await t.consoleExpect(ConsoleCommands.importSourcePreview(plugin.source), ImportMessages.previewReady,
-    { timeoutMs: 120_000 });
+  t.check(`${plugin.source} is detected`, detectedSources(detected.matched).includes(plugin.source), detected.matched);
+  const preview = await previewWhenIdle(t, ConsoleCommands.importSourcePreview(plugin.source), PREVIEW_ANSWER_TIMEOUT_MS);
   const counts = preview.lines.map((line) => ImportMessages.previewCounts.exec(line)).find((match) => match !== null);
   t.evidence("preview", preview.lines);
   const seededMutes = plugin.expects.muteMillis === null ? 0 : 1;
   t.check("the preview counted the seeded punishments", counts !== undefined && Number(counts[1]) >= 2 && Number(counts[2]) >= seededMutes,
     counts ?? null);
-  if (plugin.expects.ipBans === "unowned") {
+  const { ipBans } = plugin.expects;
+  if (ipBans !== "none") {
     const scoped = previewNumber(preview.lines, ImportMessages.previewScoped);
-    const withoutAccount = previewNumber(preview.lines, ImportMessages.previewWithoutAccount);
     t.check("the preview read the IP ban as IP-wide", scoped !== null && scoped >= 1, preview.lines);
+  }
+  if (ipBans === "unattributed" || ipBans === "unowned") {
+    const withoutAccount = previewNumber(preview.lines, ImportMessages.previewWithoutAccount);
     t.check("the preview left the IP ban without an account out", withoutAccount !== null && withoutAccount >= 1, preview.lines);
   }
-  await t.consoleExpect(ConsoleCommands.importSourceConfirm(plugin.source, "widen keep"), ImportMessages.started, { timeoutMs: 120_000 });
+  const { since } = await t.consoleExpect(ConsoleCommands.importSourceConfirm(plugin.source, "widen keep"), ImportMessages.started, { timeoutMs: 120_000 });
   const id = jsonString(await latestImportJob(t), "id");
   t.require(id, "the started import has no id");
   const job = await awaitImportEnded(t, id, IMPORT_TIMEOUT_MS);
@@ -354,6 +400,7 @@ async function runImport(t: ScenarioContext, plugin: SourcePlugin): Promise<void
   t.check("the import completed", jsonString(job, "status") === "completed", job);
   t.check("the job names its source", jsonString(job, "type") === plugin.source, job);
   t.check("no player failed", Number(jsonField(job, "exportFailed") ?? 0) === 0, job);
+  return since;
 }
 
 async function installPlugin(t: ScenarioContext, run: ImportRun): Promise<void> {
@@ -363,8 +410,8 @@ async function installPlugin(t: ScenarioContext, run: ImportRun): Promise<void> 
   for (const jar of plugin.jars) await placeJar(t, jar, pluginsDir);
   await plugin.prepare?.(t, pluginsDir);
   modlCommands.turnOff(plugin.modlCommandsOff ?? []);
-  run.pluginMayRun = true;
-  await restartPlacement(t, placement);
+  run.pluginMayRun = plugin.jars.length > 0;
+  await restartServersOf(t, run);
 }
 
 function pluginImportScenario(source: SourcePlugin): Scenario {
@@ -390,7 +437,7 @@ function pluginImportScenario(source: SourcePlugin): Scenario {
       await t.step("the modl setup is finished", async () => ensureSetupFinished(t), { timeoutMs: 120_000 });
 
       try {
-        await t.step("the real plugin is installed", async () => installPlugin(t, run), {
+        await t.step(plugin.jars.length > 0 ? "the real plugin is installed" : "earlier ban lists are cleared", async () => installPlugin(t, run), {
           timeoutMs: 2 * RESTART_TIMEOUT_MS + 300_000,
           allowConsoleErrors: true,
         });
@@ -400,8 +447,7 @@ function pluginImportScenario(source: SourcePlugin): Scenario {
         try {
           if (!finished) {
             await t.step("the plugin and its data are removed again", async () => {
-              if (run.pluginMayRun || run.modlCommands.changed) await leavePluginBehind(t, run);
-              else await clearLeftovers(t, run);
+              await leavePluginBehind(t, run);
             }, { timeoutMs: 2 * RESTART_TIMEOUT_MS, allowConsoleErrors: true });
           }
         } finally {
@@ -424,10 +470,11 @@ async function importAndVerify(t: ScenarioContext, run: ImportRun): Promise<void
       "the plugin is removed and its data stays",
       async () => {
         removePlugin(plugin, placement.holderDir, true);
-        await t.restart(placement.holder);
+        run.modlCommands.restore();
+        await restartServersOf(t, run);
         run.pluginMayRun = false;
       },
-      { timeoutMs: RESTART_TIMEOUT_MS, allowConsoleErrors: true },
+      { timeoutMs: 2 * RESTART_TIMEOUT_MS, allowConsoleErrors: true },
     );
   }
 
@@ -437,18 +484,21 @@ async function importAndVerify(t: ScenarioContext, run: ImportRun): Promise<void
     });
   }
 
-  await t.step("modl imports the data", async () => runImport(t, plugin), {
+  const loginsBefore = await t.step("the logins modl recorded itself are read", async () => importedLoginTimes(t, names));
+
+  const confirmed = await t.step("modl imports the data", async () => runImport(t, plugin), {
     timeoutMs: IMPORT_TIMEOUT_MS + 300_000,
     allowConsoleErrors: plugin.runningDuringImport,
   });
 
-  await t.step("the imported punishments are right", async () => verifyImport(t, plugin, names), { timeoutMs: 120_000 });
+  await t.step("the imported punishments are right", async () => verifyImport(t, plugin, names, loginsBefore), { timeoutMs: 120_000 });
 
   await t.step(
     "without the plugin, modl itself refuses the banned player",
     async () => {
-      await leavePluginBehind(t, run);
+      const { coreRestarted } = await leavePluginBehind(t, run);
       await expectJoinRefused(t, names.banned, PlayerNotices.banned);
+      if (!coreRestarted) await t.env.log(placement.core).waitFor(ImportMessages.completed, { since: confirmed, timeoutMs: COMPLETED_LINE_TIMEOUT_MS });
     },
     { timeoutMs: 2 * RESTART_TIMEOUT_MS + 120_000, allowConsoleErrors: true },
   );

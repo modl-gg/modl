@@ -16,7 +16,7 @@ import {
   MediaShareExpiries,
   RECORD_EVERY_PLAYER,
 } from "../lib/contract";
-import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
+import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString, type HttpSession } from "../lib/http";
 import { REPORTS_DIR } from "../lib/paths";
 import { biomeAt, blockAtEnd, parseReplay, printable, stringAt, type ParsedReplay, type TimedEvent } from "../lib/replay-file";
 import { SECTION_BLOCKS_PER_AXIS } from "../lib/replay-limits";
@@ -155,9 +155,7 @@ async function recordScene(t: ScenarioContext, server: string, onDemand: boolean
   }, { timeoutMs: 180_000 });
   t.evidence("overworld replay", { id: captured.id, bytes: captured.file.length });
 
-  await t.step("a share link opens the replay without its chat, logged out, until it is revoked", async () => {
-    await checkShareLink(t, captured, target);
-  }, { timeoutMs: 150_000 });
+  const link = await t.step("a share link opens the replay without its chat, logged out", async () => openShareLink(t, captured, target));
 
   if (dataHost(t.env.state.options) === "embedded") {
     await t.step("no storage URL serves a replay file", async () => {
@@ -196,6 +194,10 @@ async function recordScene(t: ScenarioContext, server: string, onDemand: boolean
       await recordPair(t, ["Armored", walker]);
     }, { timeoutMs: 300_000 });
   }
+
+  await t.step("the share link counted one view and answers 404 once it is revoked", async () => {
+    await checkViewsAndRevoke(t, captured, link);
+  }, { timeoutMs: 150_000 });
 }
 
 async function recordingCommand(t: ScenarioContext, command: string, success: RegExp): Promise<string> {
@@ -256,7 +258,14 @@ async function awaitShareViews(t: ScenarioContext, replayId: string, shareId: st
   return views;
 }
 
-async function checkShareLink(t: ScenarioContext, captured: CapturedReplay, target: string): Promise<void> {
+interface OpenedShareLink {
+  token: string;
+  shareId: string;
+  fileUrl: string;
+  visitor: HttpSession;
+}
+
+async function openShareLink(t: ScenarioContext, captured: CapturedReplay, target: string): Promise<OpenedShareLink> {
   const created = await t.instance.apiWithCredentials(Endpoints.replayShares(captured.id),
     { method: "POST", json: { kind: MEDIA_KIND_REPLAY, expiry: MediaShareExpiries.sevenDays } });
   t.require(created.status === HttpStatus.ok, `creating a share link answered ${String(created.status)}: ${created.text}`);
@@ -284,6 +293,10 @@ async function checkShareLink(t: ScenarioContext, captured: CapturedReplay, targ
 
   const reopened = await visitor.request(Endpoints.sharedReplay(token), { auth: "none" });
   t.require(reopened.status === HttpStatus.ok, `reopening the shared replay answered ${String(reopened.status)}`);
+  return { token, shareId, fileUrl, visitor };
+}
+
+async function checkViewsAndRevoke(t: ScenarioContext, captured: CapturedReplay, { token, shareId, fileUrl, visitor }: OpenedShareLink): Promise<void> {
   const views = await awaitShareViews(t, captured.id, shareId);
   t.check("opening the link counts one view per visitor, downloads count none", views === 1, views);
 

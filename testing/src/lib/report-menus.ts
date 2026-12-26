@@ -14,8 +14,11 @@ export const VOICE_WILL_BE_CAPTURED = /Voice will be captured/i;
 
 export interface ReportOutcome {
   ticketId: string;
-  voiceOffered: boolean;
   confirmedAfter: number;
+}
+
+export interface VoiceReportOutcome extends ReportOutcome {
+  voiceOffered: boolean;
 }
 
 function requiredSlot(bot: TestBot, pattern: RegExp, menu: string): WindowSlot {
@@ -29,18 +32,31 @@ export async function passOptionalReplayStep(bot: TestBot): Promise<void> {
   await bot.clickAndAwaitWindow(requiredSlot(bot, REPLAY_STEP_SKIP, "replay step").slot);
 }
 
-export async function reportThroughMenus(reporter: TestBot, target: string, attachVoice: boolean): Promise<ReportOutcome> {
+async function openConfirmMenu(reporter: TestBot, target: string): Promise<void> {
   await reporter.openWindow(PlayerCommands.report(target));
   await reporter.clickAndAwaitWindow(requiredSlot(reporter, CATEGORY, "report menu").slot);
   await passOptionalReplayStep(reporter);
   await reporter.clickAndAwaitWindow(requiredSlot(reporter, SKIP_DETAILS, "details menu").slot);
-  const voice = await reporter.slotWithin(ATTACH_VOICE, VOICE_OFFER_MS);
-  if (voice !== null && attachVoice) await reporter.clickUntilShown(voice.slot, VOICE_WILL_BE_CAPTURED);
+}
+
+async function confirmReport(reporter: TestBot): Promise<ReportOutcome> {
   const confirm = requiredSlot(reporter, CONFIRM_REPORT, "confirm menu");
   const confirmedAfter = reporter.lastSeq;
   await reporter.clickSlot(confirm.slot);
   const message = await reporter.awaitMessage(REPORT_TICKET_ID, TICKET_ID_TIMEOUT_MS, confirmedAfter);
   const ticketId = REPORT_TICKET_ID.exec(message.text)?.[1];
   if (ticketId === undefined) throw new Error(`no ticket id in "${message.text}"`);
-  return { ticketId, voiceOffered: voice !== null, confirmedAfter };
+  return { ticketId, confirmedAfter };
+}
+
+export async function reportThroughMenus(reporter: TestBot, target: string): Promise<ReportOutcome> {
+  await openConfirmMenu(reporter, target);
+  return confirmReport(reporter);
+}
+
+export async function reportOfferingVoice(reporter: TestBot, target: string): Promise<VoiceReportOutcome> {
+  await openConfirmMenu(reporter, target);
+  const voice = await reporter.slotWithin(ATTACH_VOICE, VOICE_OFFER_MS);
+  if (voice !== null) await reporter.clickUntilShown(voice.slot, VOICE_WILL_BE_CAPTURED);
+  return { ...(await confirmReport(reporter)), voiceOffered: voice !== null };
 }

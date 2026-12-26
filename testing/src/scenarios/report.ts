@@ -23,7 +23,7 @@ export const report = defineScenario({
 
     const staffSince = staff.lastSeq;
     const ticketId = await t.step("the report is submitted through the menus", async () => {
-      const outcome = await reportThroughMenus(reporter, target.username, false);
+      const outcome = await reportThroughMenus(reporter, target.username);
       t.evidence("reporter chat", reporter.messagesSince(outcome.confirmedAfter).map((entry) => entry.text));
       return outcome.ticketId;
     });

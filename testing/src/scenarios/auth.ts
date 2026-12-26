@@ -10,7 +10,9 @@ import {
 } from "../lib/sign-in";
 import { setupStepStatus } from "../lib/instance";
 import type { TotpDevice } from "../lib/totp";
+import type { Awaitable } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
+import { fragmentToken, removeStaff, staffIdOf } from "./staff-support";
 
 const TOO_SHORT_PASSWORD = "too short";
 const STAFF_PASSWORD = "modl harness staff password";
@@ -50,15 +52,23 @@ async function removeOwnerPasskeys(t: ScenarioContext, owner: SignInClient): Pro
   }
 }
 
-async function restoreDefaults(t: ScenarioContext, device: TotpDevice | null): Promise<void> {
+type UnusedCode = () => Awaitable<string | undefined>;
+
+interface AuthenticatorCleanup {
+  unusedCode: UnusedCode | null;
+}
+
+async function restoreDefaults(t: ScenarioContext, unusedCode: UnusedCode | null): Promise<void> {
   const owner = ownerClient(t);
   await t.step("the sign-in settings are restored", async () => {
     try {
       const restored = await owner.updateSettings(SignInMethods.emailCode, false);
       t.check("email codes are the sign-in method and two-factor authentication is optional", restored.status === HttpStatus.ok, outcome(restored));
     } finally {
-      if (device !== null) {
-        const disabled = await owner.disableTotp(await device.nextCode());
+      if (unusedCode !== null) {
+        const code = await unusedCode();
+        t.require(code !== undefined, "no unused code is left to turn the owner's authenticator off");
+        const disabled = await owner.disableTotp(code);
         t.check("the owner's authenticator is off", disabled.status === HttpStatus.ok, outcome(disabled));
       }
     }
@@ -141,10 +151,12 @@ export const totpLogin = defineScenario({
     await t.instance.ensureOwnerSession();
     const owner = ownerClient(t);
     let device: TotpDevice | null = null;
+    const cleanup: AuthenticatorCleanup = { unusedCode: null };
     try {
       const recoveryCodes = await t.step("the owner enrols an authenticator app", async () => {
         await ensureOwnerPassword(t, owner);
         const enrolled = await owner.enrollTotp({ currentPassword: HARNESS_OWNER_PASSWORD });
+        cleanup.unusedCode = () => enrolled.recoveryCodes[1];
         device = enrolled.device;
         t.check("ten recovery codes are shown", enrolled.recoveryCodes.length === 10, enrolled.recoveryCodes.length);
         const switched = await owner.updateSettings(SignInMethods.password, false);
@@ -182,7 +194,7 @@ export const totpLogin = defineScenario({
         t.check("a reused recovery code is refused", apiErrorCode(reused) === SignInErrors.secondFactorInvalid, { status: reused.status });
       });
     } finally {
-      await restoreDefaults(t, device);
+      await restoreDefaults(t, cleanup.unusedCode);
     }
   },
 });
@@ -196,6 +208,7 @@ export const secondFactorRequired = defineScenario({
     await t.instance.ensureOwnerSession();
     const owner = ownerClient(t);
     let device: TotpDevice | null = null;
+    const cleanup: AuthenticatorCleanup = { unusedCode: null };
     try {
       await t.step("the owner starts without a second factor", async () => {
         await removeOwnerPasskeys(t, owner);
@@ -214,7 +227,9 @@ export const secondFactorRequired = defineScenario({
 
       await t.step("after enrolling, the requirement can be turned on", async () => {
         await ensureOwnerPassword(t, owner);
-        device = (await owner.enrollTotp({ currentPassword: HARNESS_OWNER_PASSWORD })).device;
+        const enrolled = await owner.enrollTotp({ currentPassword: HARNESS_OWNER_PASSWORD });
+        cleanup.unusedCode = () => enrolled.recoveryCodes[0];
+        device = enrolled.device;
         const required = await owner.updateSettings(SignInMethods.emailCode, true);
         t.check("the requirement is saved", required.status === HttpStatus.ok, { status: required.status, body: required.json });
       });
@@ -234,7 +249,7 @@ export const secondFactorRequired = defineScenario({
           && jsonField(security.json, "totpEnabled") === true, outcome(security));
       });
     } finally {
-      await restoreDefaults(t, device);
+      await restoreDefaults(t, cleanup.unusedCode);
     }
   },
 });
@@ -243,20 +258,9 @@ function outcome(result: HttpResult): { status: number; code: string | null } {
   return { status: result.status, code: apiErrorCode(result) };
 }
 
-function fragmentToken(link: string | null): string | null {
-  return link === null ? null : new URLSearchParams(new URL(link).hash.slice(1)).get("token");
-}
-
 async function announcedMethod(t: ScenarioContext): Promise<string | null> {
   const result = await t.instance.anonymousSession().request(Endpoints.publicSettings, { auth: "none" });
   return jsonString(result.json, "signInMethod");
-}
-
-async function staffIdOf(t: ScenarioContext, owner: SignInClient, email: string): Promise<string | null> {
-  const listed = await owner.request(Endpoints.staffSecurity);
-  t.require(listed.status === HttpStatus.ok, `the staff security list answered ${listed.status}`);
-  const entry = jsonArray(listed.json, "entries").find((candidate) => jsonString(candidate, "email")?.toLowerCase() === email.toLowerCase());
-  return jsonString(entry, "staffId");
 }
 
 async function staffNameOf(t: ScenarioContext, email: string): Promise<string | null> {
@@ -276,10 +280,7 @@ async function ownerStaffId(t: ScenarioContext, owner: SignInClient): Promise<st
 }
 
 async function removeStaffMember(t: ScenarioContext, owner: SignInClient, staffId: string): Promise<void> {
-  await t.step("the invited staff member is removed", async () => {
-    const removed = await owner.request(Endpoints.staffMember(staffId), "DELETE");
-    t.check("the removal is accepted", removed.status === HttpStatus.ok || removed.status === HttpStatus.noContent, outcome(removed));
-  }, { timeoutMs: RATE_LIMITED_STEP_TIMEOUT_MS, allowConsoleErrors: true });
+  await t.step("the invited staff member is removed", async () => removeStaff(t, owner, staffId), { timeoutMs: RATE_LIMITED_STEP_TIMEOUT_MS, allowConsoleErrors: true });
 }
 
 export const setupPasswordClaim = defineScenario({
@@ -441,10 +442,13 @@ export const passwordRestart = defineScenario({
     await t.instance.ensureOwnerSession();
     const owner = ownerClient(t);
     let device: TotpDevice | null = null;
+    const cleanup: AuthenticatorCleanup = { unusedCode: null };
     try {
       await t.step("the owner sets a password, enrols an authenticator and switches to password sign-in", async () => {
         await ensureOwnerPassword(t, owner);
-        device = (await owner.enrollTotp({ currentPassword: HARNESS_OWNER_PASSWORD })).device;
+        const enrolled = await owner.enrollTotp({ currentPassword: HARNESS_OWNER_PASSWORD });
+        cleanup.unusedCode = async () => enrolled.device.nextCode();
+        device = enrolled.device;
         const switched = await owner.updateSettings(SignInMethods.password, false);
         t.check("password sign-in is on", switched.status === HttpStatus.ok, outcome(switched));
       }, { timeoutMs: RATE_LIMITED_STEP_TIMEOUT_MS });
@@ -468,7 +472,7 @@ export const passwordRestart = defineScenario({
         t.check("the recovery codes are still there", jsonField(security.json, "recoveryCodesRemaining") === RECOVERY_CODE_COUNT, outcome(security));
       }, { timeoutMs: RATE_LIMITED_STEP_TIMEOUT_MS });
     } finally {
-      await restoreDefaults(t, device);
+      await restoreDefaults(t, cleanup.unusedCode);
     }
   },
 });

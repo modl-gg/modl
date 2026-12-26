@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { matrixJob } from "../matrix/matrix-fixtures";
 import { jobArguments } from "../matrix/run";
-import { stageFlags, type MatrixJob, type StageRequest } from "../matrix/plan";
+import { stageFlags, type StageRequest } from "../matrix/plan";
 import { parseArgs, type FlagTable } from "./cli-args";
 import { flagsOf } from "./cli-flags";
 
@@ -49,19 +50,7 @@ await test("a command accepts only its own flags and help", () => {
 });
 
 await test("everything the matrix passes to a job is a flag of the scenario command", () => {
-  const job: MatrixJob = {
-    id: "job",
-    topology: "remote",
-    line: "latest",
-    timingPlace: { topology: "remote", line: "latest", variant: null },
-    bootPlace: { topology: "remote", line: "latest", variant: null },
-    scenarios: ["smoke", "gui"],
-    flags: stageFlags(EVERY_STAGE_FLAG),
-    estimateSeconds: 1,
-    memoryMb: 1,
-    exclusive: null,
-    retryFailed: true,
-  };
+  const job = matrixJob({ topology: "remote", scenarios: ["smoke", "gui"], flags: stageFlags(EVERY_STAGE_FLAG) });
   assert.deepEqual(parseArgs(jobArguments(job), flagsOf("scenario")), {
     positional: ["scenario", "smoke", "gui"],
     flags: {

@@ -4,6 +4,7 @@ import { ConsoleCommands, ConsolePatterns, PlayerCommands, RECORD_EVERY_PLAYER }
 import { jsonField } from "../lib/http";
 import { LINES } from "../lib/lines";
 import { settings } from "../lib/settings";
+import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import { MOD_LINE_NAMES } from "../lib/state";
 import type { OneShotStart } from "../lib/mod-servers";
 import { modlDir, MOD_MODL_FOLDER } from "../lib/topologies/server-files";
@@ -13,7 +14,6 @@ import { awaitFeatures } from "./replay-support";
 
 const REPLAY_NOT_AVAILABLE = /Replay recording is not available on this server\./;
 export const GUI_UNAVAILABLE = /GUI menus are not available on this server\./;
-const REPLAYS_OFF = { enabled: false } as const;
 const REFUSED_STEP_TIMEOUT_MS = 900_000;
 const MODL_CONSOLE_TAG = "[modl]";
 const OUTPUT_TAIL_LINES = 40;
@@ -59,9 +59,9 @@ export async function expectRefusedStart(t: ScenarioContext, refused: RefusedSta
 export async function expectMenusUnavailable(t: ScenarioContext, server: string, playerPrefix: string): Promise<void> {
   const player = await t.step("a player joins", async () => t.bot(t.playerName(playerPrefix)));
   await t.step("/standing and /report answer that menus are not available", async () => {
-    const standing = await player.runCommand(PlayerCommands.standing, { timeoutMs: 8000 });
+    const standing = await player.commandReply(PlayerCommands.standing, GUI_UNAVAILABLE);
     t.expectMatch("/standing names the missing menus", standing.map((message) => message.text).join("\n"), GUI_UNAVAILABLE);
-    const report = await player.runCommand(PlayerCommands.report(settings().ownerPlayer), { timeoutMs: 8000 });
+    const report = await player.commandReply(PlayerCommands.report(settings().ownerPlayer), GUI_UNAVAILABLE);
     t.expectMatch("/report names the missing menus", report.map((message) => message.text).join("\n"), GUI_UNAVAILABLE);
   });
   await t.step("a console mute still applies", async () => {
@@ -103,7 +103,7 @@ export const modReplaysUnavailable = defineScenario({
       });
     } finally {
       await t.step("replays are switched off again", async () => {
-        await t.instance.updateReplaySettings(REPLAYS_OFF);
+        await t.instance.updateReplaySettings({ ...RECORD_EVERY_PLAYER, ...SETUP_REPLAY_CHOICE });
       });
     }
   },

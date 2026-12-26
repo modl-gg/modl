@@ -11,7 +11,9 @@ const REQUEST_TIMEOUT_MS = 60_000;
 export async function send(t: ScenarioContext, method: HttpMethod, path: string, json?: unknown, timeoutMs = REQUEST_TIMEOUT_MS): Promise<HttpResult> {
   const result = await t.instance.api(path, { method, json, timeoutMs });
   if (result.status !== HttpStatus.tooManyRequests) return result;
-  await sleep((retryAfterSeconds(result) ?? DEFAULT_RETRY_AFTER_SECONDS) * 1000);
+  const waitSeconds = retryAfterSeconds(result) ?? DEFAULT_RETRY_AFTER_SECONDS;
+  t.evidence("rate limited", { method, path, waitSeconds });
+  await sleep(waitSeconds * 1000);
   return t.instance.api(path, { method, json, timeoutMs });
 }
 
@@ -33,7 +35,7 @@ export function isLinkedTo(profile: Profile | null, player: string): boolean {
   return profile !== null && normalizeUuid(profile.minecraftUuid) === normalizeUuid(offlineUuid(player));
 }
 
-const LINK_ANSWER = /account/i;
+export const LINK_ANSWER = /account/i;
 
 export async function linkOwnerAccount(t: ScenarioContext, bot: TestBot): Promise<Profile> {
   const link = await t.instance.createMinecraftLinkCode();

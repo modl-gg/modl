@@ -45,6 +45,8 @@ export interface Scenario {
   setupPhase?: SetupPhase;
   exclusive?: Isolation;
   outsideTiers?: string;
+  restartsCoreFirst?: true;
+  requires?: () => void;
   unsupportedBy?(options: UpOptions): string | null;
   run(t: ScenarioContext): Promise<void>;
 }
@@ -58,6 +60,15 @@ export function notApplicableReason(scenario: Scenario, options: UpOptions): str
   if (scenario.lines && !scenario.lines.includes(options.line)) return `not applicable on the ${options.line} line (runs on ${scenario.lines.join(", ")})`;
   if (scenario.voice && !scenario.voice.some((plugin) => plugin === options.voice)) return `needs a voice plugin (up with --voice ${scenario.voice.join(" or --voice ")})`;
   return scenario.unsupportedBy?.(options) ?? null;
+}
+
+export function restartsDue(scenario: Scenario, owed: readonly string[], coreServer: string): string[] {
+  return scenario.restartsCoreFirst === true ? owed.filter((server) => server !== coreServer) : [...owed];
+}
+
+export function unkeptRestart(scenario: Scenario, coreServer: string, owedBefore: string | null, owedAfter: string | null): string | null {
+  if (scenario.restartsCoreFirst !== true || owedBefore === null || owedAfter !== owedBefore) return null;
+  return `${scenario.name} says it restarts ${coreServer} first, but it never stopped it`;
 }
 
 async function setupPhaseMismatch(scenario: Scenario, env: Environment): Promise<string | null> {
@@ -155,7 +166,7 @@ export function stepVerdict<T>(record: StepRecord, outcome: { value: T } | null)
 
 const DEFAULT_STEP_TIMEOUT_MS = 120_000;
 const VOICE_CONNECT_TIMEOUT_MS = 30_000;
-const CONNECT_MARGIN_MS = 240_000;
+const SERVER_START_MARGIN_MS = 240_000;
 
 async function withTimeout<T>(body: () => Awaitable<T>, ms: number): Promise<T> {
   const step = new AbortController();
@@ -434,7 +445,22 @@ export class ScenarioContext {
 
   async connectPendingServers(name: string): Promise<void> {
     if (!this.env.state.connectPending) return;
-    await this.step(name, async () => this.env.connectServers(), { timeoutMs: settings().bootTimeoutMs + CONNECT_MARGIN_MS });
+    await this.step(name, async () => this.env.connectServers(), { timeoutMs: settings().bootTimeoutMs + SERVER_START_MARGIN_MS });
+  }
+
+  async settleOwedRestarts(servers: readonly string[]): Promise<void> {
+    if (servers.length === 0) return;
+    await this.step(
+      "the servers whose settings were put back are restarted",
+      async () => this.evidence("restarts", await this.env.settleOwedRestarts(servers)),
+      { timeoutMs: servers.length * (settings().bootTimeoutMs + SERVER_START_MARGIN_MS) },
+    );
+  }
+
+  oweRestart(server: string): void {
+    this.quitAllBots();
+    this.env.oweRestart(server);
+    this.evidence("restart owed", server);
   }
 
   async consoleRun(command: string, options: ConsoleRunOptions & { server?: string } = {}): Promise<ConsoleResult> {
@@ -518,10 +544,16 @@ export async function runScenario(scenario: Scenario, env: Environment, logger: 
     report.knownOccurrences = [...(report.knownOccurrences ?? []), occurrence];
   });
   const context = new ScenarioContext(env, logger, report, joinRace);
+  const { coreServer } = env.state;
   try {
     if (!scenario.setupPhase) await context.connectPendingServers("the servers waiting for the API key are connected");
+    await context.settleOwedRestarts(restartsDue(scenario, env.owedRestarts(), coreServer));
+    const owedBefore = env.restartOwedSince(coreServer);
     await scenario.run(context);
+    context.quitAllBots();
     await context.finish();
+    const unkept = unkeptRestart(scenario, coreServer, owedBefore, env.restartOwedSince(coreServer));
+    if (unkept !== null) throw new StepFailure(unkept);
   } catch (thrown) {
     const error = context.failureOf(thrown);
     report.status = error instanceof InconclusiveStep ? "inconclusive" : "failed";

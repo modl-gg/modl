@@ -1,14 +1,15 @@
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { cancellable, cancellationError } from "../lib/cancellation";
-import { Environment } from "../lib/environment";
-import { down, up } from "../lib/lifecycle";
+import { Environment, type StopReport } from "../lib/environment";
+import { down, up, type UpReport } from "../lib/lifecycle";
 import type { Logger } from "../lib/log";
 import { lineSummary, lineTopologies, LINES, type LineSummary } from "../lib/lines";
 import { REPORTS_DIR } from "../lib/paths";
 import { REPORT_RETENTION_MS, removeOlderThan } from "../lib/retention";
 import { LINE_NAMES, readState, type LineName, type TopologyName, type UpOptions } from "../lib/state";
 import { resolvedUpOptions, upOptions, type UpRequest } from "../lib/up-request";
+import { errorMessage, truncate } from "../lib/util";
 import { aiChatReport } from "./ai-chat-report";
 import { aiVoiceReport, aiVoiceReportApi, aiVoiceReportOnOpen, transcriptionReal } from "./ai-voice-report";
 import { liveChatEscalation, liveChatRules, liveLoad, liveRaid } from "./live-moderation";
@@ -66,7 +67,7 @@ import { replayLoad, voiceLoad } from "./replay-load";
 import { report } from "./report";
 import { setupConfigClaim, setupNoConsole, setupWizard } from "./setup";
 import { runAttempts } from "./suite-attempts";
-import { suiteVerdict, type KnownBreakageNote, type SuiteResult, type SuiteSummary, type Teardown } from "./suite-summary";
+import { suiteVerdict, type KnownBreakageNote, type SuiteObservations, type SuiteResult, type SuiteSummary, type Teardown } from "./suite-summary";
 import { smoke } from "./smoke";
 import { updateCheck, updateDocker } from "./update-check";
 import { updateEmbedded, updateEmbeddedRollback } from "./update-embedded";
@@ -84,14 +85,13 @@ export const SCENARIOS: readonly Scenario[] = [
   hostedImport,
   smoke,
   panelLinkLogin,
-  passwordLogin,
   passwordStaff,
   passwordRestart,
-  totpLogin,
-  secondFactorRequired,
   banKick,
   whitelist,
   muteChat,
+  totpLogin,
+  secondFactorRequired,
   voiceMuteRuleChange,
   voiceMute,
   voiceMuteExpiry,
@@ -117,12 +117,12 @@ export const SCENARIOS: readonly Scenario[] = [
   liveVoice,
   liveLoad,
   alts,
+  passwordLogin,
   replay,
   replayLoad,
   voiceLoad,
   modReplaysUnavailable,
   menusUnavailable,
-  fabricWithoutPacketEvents,
   fabricUnsupportedMinecraft,
   neoforgeUnsupportedMinecraft,
   fabricWithoutFabricApi,
@@ -171,6 +171,7 @@ export const SCENARIOS: readonly Scenario[] = [
   embeddedDownload,
   cloudflareTunnel,
   missingPacketEvents,
+  fabricWithoutPacketEvents,
   panelPortInUse,
   wrongMemberApiKey,
   wrongRemoteApiKey,
@@ -186,6 +187,8 @@ if (UNKNOWN_SCENARIO_LINES.length > 0) {
 }
 
 export const SUITE_ALL = "all";
+
+const BOOT_PROBLEM_CHARS = 1000;
 
 export function scenarioByName(name: string): Scenario {
   const scenario = SCENARIOS.find((candidate) => candidate.name === name);
@@ -217,14 +220,43 @@ export function sameEnvironment(current: UpOptions, wanted: UpOptions): boolean 
   return isDeepStrictEqual({ ...current, fresh: false }, { ...wanted, fresh: false });
 }
 
-async function prepareEnvironment(wanted: UpOptions | null, logger: Logger): Promise<Environment> {
-  if (wanted) {
-    const current = readState();
-    if (current && current.topology !== wanted.topology) await down({ keepData: false }, logger);
-    const reusable = current !== null && !wanted.fresh && sameEnvironment(current.options, wanted);
-    if (!reusable) await up(wanted, logger);
+async function bootWanted(wanted: UpOptions | null, logger: Logger): Promise<UpReport | null> {
+  if (wanted === null) return null;
+  const current = readState();
+  if (current && current.topology !== wanted.topology) await down({ keepData: false }, logger);
+  const reusable = current !== null && !wanted.fresh && sameEnvironment(current.options, wanted);
+  return reusable ? null : up(wanted, logger);
+}
+
+interface PreparedEnvironment {
+  environment: Environment;
+  bootProblems: SuiteObservations["bootProblems"];
+}
+
+async function prepareEnvironment(wanted: UpOptions | null, logger: Logger): Promise<PreparedEnvironment> {
+  const booted = await bootWanted(wanted, logger);
+  const bootProblems = (booted?.problems ?? []).map(({ server, message }) => ({ server, message: truncate(message, BOOT_PROBLEM_CHARS) }));
+  for (const { server, message } of bootProblems) logger.warn(`${server} printed a console problem during its first boot: ${message}`);
+  const environment = Environment.current(logger);
+  if (booted === null) await environment.acceptStoppedServers();
+  return { environment, bootProblems };
+}
+
+async function memoryInUse(logger: Logger): Promise<SuiteObservations["memory"]> {
+  const state = readState();
+  if (state === null) return [];
+  try {
+    return await new Environment(state, logger).usedMemory();
+  } catch (error) {
+    logger.warn(`the memory use of the servers could not be read: ${errorMessage(error)}`);
+    return [];
   }
-  return Environment.current(logger);
+}
+
+function uncleanStopsOf(stopped: readonly StopReport[], logger: Logger): SuiteObservations["uncleanStops"] {
+  const unclean = stopped.filter((stop) => !stop.graceful).map(({ server, exitCode }) => ({ server, exitCode }));
+  for (const { server, exitCode } of unclean) logger.warn(`${server} did not stop cleanly at the teardown (exit code ${String(exitCode)})`);
+  return unclean;
 }
 
 function secondsOf(outcome: ScenarioReport): number | undefined {
@@ -286,18 +318,25 @@ function startOptions(options: SuiteOptions): UpOptions | null {
   return options.claim === true && options.autoUp !== null ? { ...options.autoUp, deferSetup: true } : options.autoUp;
 }
 
-async function runScenarios(names: readonly string[], options: SuiteOptions, logger: Logger, results: SuiteSummary["results"]): Promise<SuiteTarget> {
+async function runScenarios(names: readonly string[], options: SuiteOptions, logger: Logger, results: SuiteResult[], observed: SuiteObservations): Promise<SuiteTarget> {
   const breakages = KnownBreakages.load(SCENARIOS.map((scenario) => scenario.name));
-  const environment = await prepareEnvironment(startOptions(options), logger);
+  const { environment, bootProblems } = await prepareEnvironment(startOptions(options), logger);
+  observed.bootProblems = bootProblems;
   removeOlderThan(join(REPORTS_DIR, "scenarios", environment.state.topology), REPORT_RETENTION_MS);
-  const suite = { scenarios: resolveScenarios(names, environment.state.options), claim: options.claim === true, retryFailed: options.retryFailed === true };
-  await runAttempts(suite, async (scenario) => runAttempt(scenario, environment, breakages, logger), logger, results);
+  const suite = {
+    scenarios: resolveScenarios(names, environment.state.options),
+    claim: options.claim === true,
+    retryFailed: options.retryFailed === true,
+    leftRunning: !options.downAfter,
+  };
+  await runAttempts(suite, async (scenario) => runAttempt(scenario, environment, breakages, logger), environment, logger, results);
   return { topology: environment.state.topology, line: environment.state.options.line };
 }
 
 export async function runSuite(names: readonly string[], options: SuiteOptions, logger: Logger): Promise<SuiteSummary> {
-  const results: SuiteSummary["results"] = [];
-  const run = async () => runScenarios(names, options, logger, results);
+  const results: SuiteResult[] = [];
+  const observed: SuiteObservations = { bootProblems: [], uncleanStops: [], memory: [] };
+  const run = async () => runScenarios(names, options, logger, results, observed);
   let target: SuiteTarget | null = options.autoUp ?? readState()?.options ?? null;
   let interrupted: string | null = null;
   let teardown: Teardown | null = null;
@@ -308,11 +347,13 @@ export async function runSuite(names: readonly string[], options: SuiteOptions, 
     interrupted = cancellationError(options.signal).message;
   } finally {
     if (options.downAfter) {
+      if (interrupted === null) observed.memory = await memoryInUse(logger);
       const removal = await down({ keepData: false }, logger);
+      observed.uncleanStops = uncleanStopsOf(removal.stopped, logger);
       teardown = removal.clean ? { clean: true } : { clean: false, leftovers: JSON.stringify(removal.leftovers) };
     }
   }
-  return { topology: target?.topology ?? null, line: target?.line ?? null, ...suiteVerdict(results, interrupted, teardown) };
+  return { topology: target?.topology ?? null, line: target?.line ?? null, ...suiteVerdict(results, interrupted, teardown), ...observed };
 }
 
 export interface ScenarioMatrixEntry extends LineSummary {

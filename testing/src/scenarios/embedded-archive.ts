@@ -60,6 +60,7 @@ export const embeddedDropIn = defineScenario({
   description: "an archive in plugins/modl/server/ starts the built-in panel with no download, even when every release source is unreachable",
   topologies: ["standalone"],
   coverage: COVERAGE.everywhere,
+  restartsCoreFirst: true,
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const dir = t.env.server(server).dataDir;
@@ -79,14 +80,10 @@ export const embeddedDropIn = defineScenario({
         { timeoutMs: RESTART_TIMEOUT_MS },
       );
     } finally {
-      await t.step(
-        "the download address is reset",
-        async () => {
-          patchConnection(dir, { "embedded.download-url": "" });
-          t.evidence("restart", await t.restart(server));
-        },
-        STEP_OPTIONS,
-      );
+      await t.step("the download address is reset", () => {
+        patchConnection(dir, { "embedded.download-url": "" });
+        t.oweRestart(server);
+      });
     }
   },
 });
@@ -96,6 +93,7 @@ export const embeddedTamperedArchive = defineScenario({
   description: "an archive in plugins/modl/server/ that does not match the plugin jar's pin is refused: modl fails closed and names the file, and recovers once the right file is back",
   topologies: ["standalone"],
   coverage: COVERAGE.everywhere,
+  restartsCoreFirst: true,
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const dir = t.env.server(server).dataDir;

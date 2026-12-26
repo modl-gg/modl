@@ -11,19 +11,17 @@ import { chatSettlesTo, probeChat, type ChatOutcome } from "./chat-probe";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { reloadUnsupported } from "./applicability";
 import { viaDropAfterReload } from "./join-support";
+import { hearsSpeech, voiceSettlesTo, voiceStaysSilent } from "./voice-probe";
 
 const CHAT_AND_VOICE_TYPE = "HarnessVoiceMute";
 const VOICE_ONLY_TYPE = "HarnessVoiceOnly";
 const CHAT_ONLY_TYPE = "HarnessChatOnly";
-const PROBE_FRAMES = 25;
-const HEAR_WINDOW_MS = 4000;
 const SETTLE_MS = 20_000;
 const TYPE_PICKUP_MS = 60_000;
 const NOTICE_TIMEOUT_MS = 8000;
-const TEMP_MUTE_SECONDS = 20;
+const TEMP_MUTE_SECONDS = 12;
 const EXPIRY_MARGIN_MS = 25_000;
 const REJOIN_TIMEOUT_MS = 30_000;
-const SILENT_PROBES = 3;
 const NETWORK_MEMBER = "survival";
 const PROXY_STATUS_TIMEOUT_MS = 60_000;
 
@@ -34,23 +32,16 @@ interface Pair {
   listener: VoiceClient;
 }
 
-async function hearsOnce(t: ScenarioContext, pair: Pair): Promise<boolean> {
-  const since = Date.now();
-  await pair.speaker.speak("probe", PROBE_FRAMES);
-  const deadline = Date.now() + HEAR_WINDOW_MS;
-  while (Date.now() < deadline) {
-    if (pair.listener.heardFrom(pair.speaker.uuid, since).length > 0) return true;
-    await t.sleep(100);
-  }
-  return false;
+async function settlesTo(t: ScenarioContext, pair: Pair, wanted: "heard" | "silent"): Promise<boolean> {
+  const outcome = await voiceSettlesTo(pair, wanted, SETTLE_MS);
+  if (outcome !== wanted) t.evidence("last voice probe", outcome);
+  return outcome === wanted;
 }
 
-async function settlesTo(t: ScenarioContext, pair: Pair, heard: boolean): Promise<boolean> {
-  const deadline = Date.now() + SETTLE_MS;
-  while (Date.now() < deadline) {
-    if ((await hearsOnce(t, pair)) === heard) return true;
-  }
-  return false;
+async function staysSilent(t: ScenarioContext, pair: Pair): Promise<boolean> {
+  const outcome = await voiceStaysSilent(pair, SETTLE_MS);
+  if (outcome !== "silent") t.evidence("last voice probe", outcome);
+  return outcome === "silent";
 }
 
 async function chatBecomes(t: ScenarioContext, pair: Pair, wanted: ChatOutcome): Promise<boolean> {
@@ -69,7 +60,7 @@ async function joinPair(t: ScenarioContext, tag: string): Promise<Pair> {
 
 async function voiceReaches(t: ScenarioContext, pair: Pair, label: string): Promise<void> {
   await t.step(label, async () => {
-    t.check("the listener hears the speaker", await settlesTo(t, pair, true));
+    t.check("the listener hears the speaker", await settlesTo(t, pair, "heard"));
   });
 }
 
@@ -146,7 +137,7 @@ export const voiceMute = defineScenario({
     await t.step("a chat and voice mute silences the speaker and shows the muted notice on the action bar", async () => {
       const since = pair.speakerBot.lastSeq;
       await punish(t, target, CHAT_AND_VOICE_TYPE);
-      t.check("the listener no longer hears the speaker", await settlesTo(t, pair, false));
+      t.check("the listener no longer hears the speaker", await settlesTo(t, pair, "silent"));
       const notice = await pair.speakerBot.awaitActionBar(PlayerNotices.voiceMuted, NOTICE_TIMEOUT_MS, since);
       t.evidence("muted notice", notice.text);
       t.check("the speaker's chat is blocked too", await chatBecomes(t, pair, "refused"));
@@ -154,30 +145,30 @@ export const voiceMute = defineScenario({
 
     await t.step("unmute restores voice and chat", async () => {
       await unmute(t, pair);
-      t.check("the listener hears the speaker again", await settlesTo(t, pair, true));
+      t.check("the listener hears the speaker again", await settlesTo(t, pair, "heard"));
       t.check("the speaker's chat reaches the listener again", await chatBecomes(t, pair, "delivered"));
     });
 
     await t.step("a voice-only mute closes voice and leaves chat open", async () => {
       await punish(t, target, VOICE_ONLY_TYPE);
-      t.check("the listener no longer hears the speaker", await settlesTo(t, pair, false));
+      t.check("the listener no longer hears the speaker", await settlesTo(t, pair, "silent"));
       t.check("the speaker's chat still reaches the listener", await probeChat(t, pair.speakerBot, pair.listenerBot) === "delivered");
       await unmute(t, pair);
-      t.check("voice returns after the unmute", await settlesTo(t, pair, true));
+      t.check("voice returns after the unmute", await settlesTo(t, pair, "heard"));
     });
 
     await t.step("a chat-only mute blocks chat and leaves voice open", async () => {
       await punish(t, target, CHAT_ONLY_TYPE);
       t.check("the speaker's chat is blocked", await chatBecomes(t, pair, "refused"));
-      t.check("the listener still hears the speaker", await hearsOnce(t, pair));
+      t.check("the listener still hears the speaker", await hearsSpeech(pair));
     });
 
     await t.step("changing the chat-only type to voice only silences the muted speaker and reopens chat without a reconnect", async () => {
       await t.instance.setMuteTypeScope(types.chat, VoiceScopes.voice);
-      t.check("the listener no longer hears the speaker", await settlesTo(t, pair, false));
+      t.check("the listener no longer hears the speaker", await settlesTo(t, pair, "silent"));
       t.check("the speaker's chat reaches the listener again", await chatBecomes(t, pair, "delivered"));
       await t.instance.setMuteTypeScope(types.chat, VoiceScopes.chat);
-      t.check("changing it back reopens voice", await settlesTo(t, pair, true));
+      t.check("changing it back reopens voice", await settlesTo(t, pair, "heard"));
       t.check("changing it back blocks chat again", await chatBecomes(t, pair, "refused"));
       await unmute(t, pair);
     });
@@ -186,11 +177,11 @@ export const voiceMute = defineScenario({
 
     await t.step(`a muted speaker stays muted after moving to ${NETWORK_MEMBER}`, async () => {
       await punish(t, target, CHAT_AND_VOICE_TYPE);
-      t.check("the listener no longer hears the speaker", await settlesTo(t, pair, false));
+      t.check("the listener no longer hears the speaker", await settlesTo(t, pair, "silent"));
       await moveBoth(pair, NETWORK_MEMBER);
       t.check(`the speaker stays silent on ${NETWORK_MEMBER}`, await staysSilent(t, pair));
       await unmute(t, pair);
-      t.check(`the listener hears the speaker on ${NETWORK_MEMBER} after the unmute`, await settlesTo(t, pair, true));
+      t.check(`the listener hears the speaker on ${NETWORK_MEMBER} after the unmute`, await settlesTo(t, pair, "heard"));
     }, { timeoutMs: 240_000 });
   },
 });
@@ -209,7 +200,10 @@ export const voiceMuteExpiry = defineScenario({
       const issuedAt = Date.now();
       const duration = `${String(TEMP_MUTE_SECONDS)}s`;
       await t.consoleExpect(ConsoleCommands.tempMute(pair.speakerBot.username, duration, "harness voice expiry"), punishmentIssued("mute", pair.speakerBot.username));
-      t.check("the listener no longer hears the speaker", await settlesTo(t, pair, false));
+      const answeredAt = Date.now();
+      const silent = await settlesTo(t, pair, "silent");
+      t.evidence("times after the command was sent", { answeredMs: answeredAt - issuedAt, silentMs: Date.now() - issuedAt, runsOutMs: TEMP_MUTE_SECONDS * 1000 });
+      t.check("the listener no longer hears the speaker", silent);
       return issuedAt + TEMP_MUTE_SECONDS * 1000;
     });
 
@@ -218,7 +212,7 @@ export const voiceMuteExpiry = defineScenario({
       if (wait > 0) await t.sleep(wait);
       const deadline = Date.now() + EXPIRY_MARGIN_MS;
       let heard = false;
-      while (!heard && Date.now() < deadline) heard = await hearsOnce(t, pair);
+      while (!heard && Date.now() < deadline) heard = await hearsSpeech(pair);
       t.check(`the listener hears the speaker within ${String(EXPIRY_MARGIN_MS / 1000)} seconds of the expiry`, heard);
     }, { timeoutMs: 120_000 });
   },
@@ -242,21 +236,14 @@ export const voiceMuteNative = defineScenario({
     await t.step("a chat and voice mute silences the speaker through the native mute", async () => {
       await t.instance.ensureMuteType(CHAT_AND_VOICE_TYPE, VoiceScopes.chatAndVoice);
       await punish(t, pair.speakerBot.username, CHAT_AND_VOICE_TYPE);
-      t.check("the listener no longer hears the speaker", await settlesTo(t, pair, false));
+      t.check("the listener no longer hears the speaker", await settlesTo(t, pair, "silent"));
     });
     await t.step("unmute lifts the native mute", async () => {
       await unmute(t, pair);
-      t.check("the listener hears the speaker again", await settlesTo(t, pair, true));
+      t.check("the listener hears the speaker again", await settlesTo(t, pair, "heard"));
     });
   },
 });
-
-async function staysSilent(t: ScenarioContext, pair: Pair): Promise<boolean> {
-  for (let probe = 0; probe < SILENT_PROBES; probe++) {
-    if (await hearsOnce(t, pair)) return false;
-  }
-  return true;
-}
 
 class PairAcrossReloads {
   private readonly t: ScenarioContext;
@@ -353,8 +340,8 @@ export const voiceMuteReload = defineScenario({
     await voiceReaches(t, pair, "voice reaches the listener before the reloads");
 
     const reloads = new PairAcrossReloads(t, pair);
-    const heard = async (): Promise<boolean> => settlesTo(t, pair, true);
-    const silent = async (): Promise<boolean> => settlesTo(t, pair, false);
+    const heard = async (): Promise<boolean> => settlesTo(t, pair, "heard");
+    const silent = async (): Promise<boolean> => settlesTo(t, pair, "silent");
     await reloads.reload("/reload with a replaced modl jar before any mute", replaceJar);
     await t.step("the first muted speech after the replaced-jar /reload is silenced", async () => {
       await reloads.measure("the listener hears the speaker after the reload", heard);

@@ -37,17 +37,17 @@ export async function awaitOnEntryAndOneMember(entry: () => Promise<unknown>, me
   }
 }
 
-export async function quitAndAwaitLeft(t: ScenarioContext, player: string): Promise<void> {
-  const left = leftServer(player);
+export async function quitAndAwaitLeft(t: ScenarioContext, ...players: readonly string[]): Promise<void> {
   const watched = async (server: string) => {
     const log = t.env.log(server);
     const since = await log.mark();
-    return async () => log.waitFor(left, { since, timeoutMs: LEFT_TIMEOUT_MS });
+    return async (player: string) => log.waitFor(leftServer(player), { since, timeoutMs: LEFT_TIMEOUT_MS });
   };
   const entry = await watched(t.env.state.entryServer);
   const members = await Promise.all(memberNames(t).map(watched));
-  t.quitBot(player);
-  await awaitOnEntryAndOneMember(entry, members);
+  for (const player of players) t.quitBot(player);
+  await Promise.all(players.map(async (player) =>
+    awaitOnEntryAndOneMember(async () => entry(player), members.map((member) => async () => member(player)))));
   await sleep(DISCONNECT_HANDLERS_MS);
 }
 

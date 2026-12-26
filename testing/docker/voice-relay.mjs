@@ -59,5 +59,7 @@ async function relay(stream) {
   }
 }
 
+process.on("SIGTERM", () => process.exit(0));
+
 const server = createServer({ noDelay: true }, relay);
 server.listen(PORT, "0.0.0.0", () => console.log(`${READY_LINE} on ${String(PORT)}/tcp for ${TARGET_HOST}:${String(PORT)}/udp`));

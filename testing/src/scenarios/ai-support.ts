@@ -4,12 +4,14 @@ import { AI_STUB_PROVIDER } from "../lib/ai-stub";
 import type { TestBot } from "../lib/bots/bot";
 import { Endpoints, REPORT_TICKET_ID } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
-import { sleep } from "../lib/util";
+import { escapeRegExp, sleep } from "../lib/util";
 import type { ScenarioContext } from "./framework";
 import { expectOk, send } from "./session-support";
 
 export const ROOMY_AI_LIMITS = { callsPerHour: 1000, callsPerDay: 10_000, reportsPerReporterPerHour: 50, concurrentCalls: 2, maxOutputTokens: 4096 };
 const CHAT_CAPTURE_MS = 1500;
+const CHAT_DELIVERY_MS = 5000;
+const CHAT_CAPTURE_GRACE_MS = 300;
 const TICKET_MESSAGE_MS = 20_000;
 const POLL_MS = 1000;
 const CONNECTION_REMOVED: readonly number[] = [HttpStatus.ok, HttpStatus.noContent, HttpStatus.notFound];
@@ -68,6 +70,18 @@ export async function enableAutomation(t: ScenarioContext): Promise<void> {
 export async function fileChatReport(target: TestBot, reporter: TestBot, line: string): Promise<string> {
   target.chat(line);
   await sleep(CHAT_CAPTURE_MS);
+  return reportChatOf(target, reporter);
+}
+
+export async function fileChatReportOnceHeard(target: TestBot, reporter: TestBot, line: string): Promise<string> {
+  const since = reporter.lastSeq;
+  target.chat(line);
+  await reporter.awaitMessage(new RegExp(escapeRegExp(line)), CHAT_DELIVERY_MS, since);
+  await sleep(CHAT_CAPTURE_GRACE_MS);
+  return reportChatOf(target, reporter);
+}
+
+async function reportChatOf(target: TestBot, reporter: TestBot): Promise<string> {
   const command = `/chatreport ${target.username}`;
   const replies = (await reporter.commandReply(command, REPORT_TICKET_ID, TICKET_MESSAGE_MS)).map((message) => message.text);
   const ticketId = replies.map((text) => REPORT_TICKET_ID.exec(text)?.[1]).find((id) => id !== undefined);
@@ -79,12 +93,12 @@ export async function ticketOf(t: ScenarioContext, ticketId: string): Promise<un
   return (await expectOk(t, "GET", Endpoints.ticket(ticketId))).json;
 }
 
-export async function ticketWithAnalysis(t: ScenarioContext, ticketId: string, timeoutMs: number): Promise<unknown> {
+export async function ticketWithAnalysis(t: ScenarioContext, ticketId: string, timeoutMs: number, pollMs = POLL_MS): Promise<unknown> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const ticket = await ticketOf(t, ticketId);
     if (jsonString(jsonField(ticket, "aiAnalysis"), "analysis")) return ticket;
-    await sleep(POLL_MS);
+    await sleep(pollMs);
   }
   return null;
 }

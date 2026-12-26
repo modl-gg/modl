@@ -7,7 +7,7 @@ import { offerChatAbuse, readAiSettings, restoreAiSettings, type OriginalAiSetti
 import type { ScenarioContext } from "./framework";
 import { expectOk, ownerSession, send } from "./session-support";
 
-const POLL_MS = 1000;
+const EPISODE_POLL_MS = 3000;
 export const EPISODE_TIMEOUT_MS = 150_000;
 export const LIVE_MODEL = "stub-violation";
 export const ROOMY_ESCALATION = {
@@ -84,29 +84,32 @@ export async function stopStub(t: ScenarioContext, original: OriginalLive): Prom
   }
 }
 
-export async function automodTicket(t: ScenarioContext, player: string): Promise<string> {
-  const id = await findAutomodTicket(t, player, EPISODE_TIMEOUT_MS);
+export async function automodTicket(t: ScenarioContext, player: string, pollMs = EPISODE_POLL_MS): Promise<string> {
+  const id = await findAutomodTicket(t, player, EPISODE_TIMEOUT_MS, pollMs);
   return id ?? t.fail(`no automod ticket was opened for ${player}`);
 }
 
-export async function findAutomodTicket(t: ScenarioContext, player: string, timeoutMs: number): Promise<string | null> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const result = await expectOk(t, "GET", LiveEndpoints.playerTickets(offlineUuid(player)));
-    const ticket = jsonArray(result.json, "tickets").find((candidate) => jsonString(candidate, "subject") === AUTOMOD_SUBJECT(player));
-    const id = jsonString(ticket, "id");
-    if (id !== null) return id;
-    await sleep(POLL_MS * 3);
-  }
-  return null;
+export async function automodTicketNow(t: ScenarioContext, player: string): Promise<string | null> {
+  const result = await expectOk(t, "GET", LiveEndpoints.playerTickets(offlineUuid(player)));
+  return jsonString(jsonArray(result.json, "tickets").find((candidate) => jsonString(candidate, "subject") === AUTOMOD_SUBJECT(player)), "id");
 }
 
-export async function awaitEpisodes(t: ScenarioContext, ticketId: string, count: number): Promise<unknown[]> {
+export async function findAutomodTicket(t: ScenarioContext, player: string, timeoutMs: number, pollMs = EPISODE_POLL_MS): Promise<string | null> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const id = await automodTicketNow(t, player);
+    if (id !== null) return id;
+    await sleep(pollMs);
+  }
+  return automodTicketNow(t, player);
+}
+
+export async function awaitEpisodes(t: ScenarioContext, ticketId: string, count: number, pollMs = EPISODE_POLL_MS): Promise<unknown[]> {
   const deadline = Date.now() + EPISODE_TIMEOUT_MS;
   while (Date.now() < deadline) {
     const episodes = await episodesOf(t, ticketId);
     if (episodes.length >= count) return episodes;
-    await sleep(POLL_MS * 3);
+    await sleep(pollMs);
   }
   return t.fail(`ticket ${ticketId} never reached ${String(count)} episodes`);
 }

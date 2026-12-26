@@ -168,9 +168,9 @@ export class SvcClient implements VoiceClient {
     throw new Error(`${this.username} did not finish the Simple Voice Chat UDP handshake${where} (${this.phase}${this.lastProblem === null ? "" : `, ${this.lastProblem}`})`);
   }
 
-  async speak(sample: VoiceSampleName, maxFrames?: number): Promise<number> {
+  async speak(sample: VoiceSampleName, maxFrames?: number, signal?: AbortSignal): Promise<number> {
     if (this.phase !== "connected") throw new Error(`${this.username} is not connected to Simple Voice Chat`);
-    return playFrames(sample, maxFrames, (frame, sequence) => this.send(SvcPacketType.mic, micBody(frame, sequence, false)));
+    return playFrames(sample, maxFrames, (frame, sequence) => this.send(SvcPacketType.mic, micBody(frame, sequence, false)), signal);
   }
 
   heardFrom(speaker: string, since: number): HeardPacket[] {

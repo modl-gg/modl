@@ -1,16 +1,18 @@
-import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { CACHE_DIR } from "./paths";
 import { MOD_LOADERS } from "./mod-targets";
-import { writeJson } from "./util";
+import { readJson, writeJson } from "./util";
 
 const TIMINGS_FILE = join(CACHE_DIR, "scenario-timings.json");
 const DEFAULT_SCENARIO_SECONDS = 45;
 const DEFAULT_BOOT_SECONDS = 90;
-const WEIGHT_OF_LATEST = 0.5;
+export const KEPT_SAMPLES = 5;
 const BOOT_ENTRY = "boot";
-const TIMINGS = z.record(z.string(), z.number().nonnegative());
+const SECONDS = z.number().nonnegative();
+const TIMINGS = z.record(z.string(), z.union([SECONDS.transform((value) => [value]), z.array(SECONDS).min(1)]));
+
+type Samples = Readonly<Record<string, readonly number[]>>;
 
 export interface TimingPlace {
   topology: string;
@@ -35,16 +37,14 @@ function average(values: readonly number[]): number | null {
 }
 
 export class ScenarioTimings {
-  private readonly seconds: Map<string, number>;
+  private readonly recorded: Map<string, readonly number[]>;
 
-  private constructor(seconds: Map<string, number>) {
-    this.seconds = seconds;
+  private constructor(recorded: Map<string, readonly number[]>) {
+    this.recorded = recorded;
   }
 
-  static load(): ScenarioTimings {
-    if (!existsSync(TIMINGS_FILE)) return new ScenarioTimings(new Map());
-    const parsed = TIMINGS.safeParse(JSON.parse(readFileSync(TIMINGS_FILE, "utf8")));
-    return new ScenarioTimings(new Map(parsed.success ? Object.entries(parsed.data) : []));
+  static load(file = TIMINGS_FILE): ScenarioTimings {
+    return new ScenarioTimings(new Map(Object.entries(readJson<Samples>(file, TIMINGS, {}))));
   }
 
   scenarioSeconds(scenario: string, place: TimingPlace): number {
@@ -63,19 +63,18 @@ export class ScenarioTimings {
     this.record(entryKey(BOOT_ENTRY, place), seconds);
   }
 
-  save(): void {
-    writeJson(TIMINGS_FILE, Object.fromEntries([...this.seconds.entries()].sort(([left], [right]) => left.localeCompare(right))));
+  save(file = TIMINGS_FILE): void {
+    writeJson(file, Object.fromEntries([...this.recorded.entries()].sort(([left], [right]) => left.localeCompare(right))));
   }
 
   private estimate(entry: string, place: TimingPlace): number | null {
-    const exact = this.seconds.get(entryKey(entry, place));
-    if (exact !== undefined) return exact;
-    const matching = (prefix: string) => average([...this.seconds.entries()].filter(([key]) => key.startsWith(prefix)).map(([, value]) => value));
+    const exact = this.recorded.get(entryKey(entry, place));
+    if (exact !== undefined) return Math.min(...exact);
+    const matching = (prefix: string) => average([...this.recorded.entries()].filter(([key]) => key.startsWith(prefix)).map(([, samples]) => Math.min(...samples)));
     return matching(`${entry}|${placeTopology(place)}|`) ?? matching(`${entry}|${place.topology}|`) ?? matching(`${entry}|`);
   }
 
   private record(key: string, seconds: number): void {
-    const previous = this.seconds.get(key);
-    this.seconds.set(key, previous === undefined ? seconds : previous * (1 - WEIGHT_OF_LATEST) + seconds * WEIGHT_OF_LATEST);
+    this.recorded.set(key, [...(this.recorded.get(key) ?? []), seconds].slice(-KEPT_SAMPLES));
   }
 }

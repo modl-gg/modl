@@ -7,7 +7,7 @@ import { HARNESS_LANE, HARNESS_ROOT } from "../lib/paths";
 import type { ScenarioTimings } from "../lib/scenario-timings";
 import { errorMessage } from "../lib/util";
 import type { MatrixJob } from "./plan";
-import { JOB_TIMEOUT_MS, outcomeCounts, parseSummary, stopReason, type JobOutcome } from "./report";
+import { jobTimeoutMs, minutes, outcomeCounts, parseSummary, stopReason, type JobOutcome, type JobRun } from "./report";
 import { activeJob, nextJobIndex, startOrder, type ActiveJob, type Capacity } from "./schedule";
 
 const KILL_GRACE_MS = 120_000;
@@ -66,11 +66,13 @@ async function settledRun(job: MatrixJob, lane: number, run: JobRunner): Promise
   try {
     return await run(job, lane);
   } catch (error) {
-    return { job, lane, seconds: Math.round((Date.now() - started) / 1000), exitCode: 1, timedOut: false, summary: null, log: null, crash: errorMessage(error) };
+    return { job, lane, seconds: Math.round((Date.now() - started) / 1000), exitCode: 1, timedOut: false, summary: null, log: null, crash: errorMessage(error), inputsUnchanged: false };
   }
 }
 
-export async function runPool(jobs: readonly MatrixJob[], capacity: Capacity, stopping: AbortSignal, run: JobRunner): Promise<PoolResult> {
+export async function runPool(
+  jobs: readonly MatrixJob[], capacity: Capacity, stopping: AbortSignal, run: JobRunner, onOutcome: (outcomes: readonly JobOutcome[]) => void = () => undefined,
+): Promise<PoolResult> {
   const pending = startOrder(jobs);
   const freeLanes = Array.from({ length: capacity.lanes }, (_, index) => HARNESS_SLOT + index);
   const active = new Map<number, Promise<void>>();
@@ -83,6 +85,7 @@ export async function runPool(jobs: readonly MatrixJob[], capacity: Capacity, st
     const finished = async () => {
       try {
         outcomes.push(await settledRun(job, lane, run));
+        onOutcome(outcomes);
       } finally {
         admitted.delete(lane);
         active.delete(lane);
@@ -116,9 +119,10 @@ export function jobArguments(job: MatrixJob): string[] {
   return ["scenario", ...job.scenarios, "--up", job.topology, "--line", job.line, "--fresh", "--down", ...(job.retryFailed ? ["--retry-failed"] : []), ...job.flags];
 }
 
-export async function runJob(job: MatrixJob, lane: number, cpus: number, outDir: string, logger: Logger): Promise<JobOutcome> {
+export async function runJob(job: MatrixJob, lane: number, cpus: number, outDir: string, logger: Logger): Promise<JobRun> {
   const log = join(outDir, `${job.id}.log`);
   const args = ["--import", "tsx", "src/cli.ts", ...jobArguments(job)];
+  const timeoutMs = jobTimeoutMs(job);
   const started = Date.now();
   logger.info(`[lane ${String(lane)}] ${job.id}: starting (about ${String(Math.round(job.estimateSeconds / 60))} min)`);
   const stream = createWriteStream(log);
@@ -134,10 +138,10 @@ export async function runJob(job: MatrixJob, lane: number, cpus: number, outDir:
     running.add(child);
     const interrupt = setTimeout(() => {
       timedOut = true;
-      stream.write(`\n[matrix] ${job.id} ran past ${String(JOB_TIMEOUT_MS / 60_000)} min; interrupting it\n`);
+      stream.write(`\n[matrix] ${job.id} ran past ${minutes(timeoutMs / 1000)} min; interrupting it\n`);
       child.kill("SIGINT");
-    }, JOB_TIMEOUT_MS);
-    const kill = setTimeout(() => child.kill("SIGKILL"), JOB_TIMEOUT_MS + KILL_GRACE_MS);
+    }, timeoutMs);
+    const kill = setTimeout(() => child.kill("SIGKILL"), timeoutMs + KILL_GRACE_MS);
     child.stdout.on("data", (chunk: Buffer) => {
       stdout += chunk.toString("utf8");
       stream.write(chunk);
@@ -160,7 +164,7 @@ export async function runJob(job: MatrixJob, lane: number, cpus: number, outDir:
   stream.end();
   const seconds = Math.round((Date.now() - started) / 1000);
   const summary = parseSummary(stdout);
-  const outcome: JobOutcome = { job, lane, seconds, exitCode, timedOut, summary, log, crash: null };
+  const outcome: JobRun = { job, lane, seconds, exitCode, timedOut, summary, log, crash: null };
   const counts = summary ? outcomeCounts(summary) : `exit ${String(exitCode)}`;
   const stopped = stopReason(outcome);
   logger.info(`[lane ${String(lane)}] ${job.id}: ${counts}${stopped === null ? "" : `, ${stopped}`} in ${String(seconds)} s`);
@@ -169,17 +173,16 @@ export async function runJob(job: MatrixJob, lane: number, cpus: number, outDir:
 
 type TimingRecorder = Pick<ScenarioTimings, "recordScenario" | "recordBoot" | "save">;
 
-export function learnTimings(timings: TimingRecorder, outcome: JobOutcome): void {
+export function learnTimings(timings: TimingRecorder, outcome: JobRun): void {
   const summary = outcome.summary;
   if (summary === null || outcome.timedOut || summary.interrupted !== null) return;
-  const place = outcome.job.timingPlace;
   let scenarioSeconds = 0;
   for (const result of summary.results) {
-    scenarioSeconds += result.firstAttempt?.seconds ?? 0;
     if (result.seconds === undefined) continue;
     scenarioSeconds += result.seconds;
-    if (result.status === "passed") timings.recordScenario(result.scenario, place, result.seconds);
+    if (result.status === "passed") timings.recordScenario(result.scenario, outcome.job.timingPlace, result.seconds);
   }
-  if (summary.results.some((result) => result.status === "passed" && result.seconds !== undefined)) timings.recordBoot(outcome.job.bootPlace, Math.max(0, outcome.seconds - scenarioSeconds));
+  const everyFirstAttemptPassed = summary.results.every((result) => result.status === "passed" && result.firstAttempt === undefined);
+  if (everyFirstAttemptPassed && scenarioSeconds > 0) timings.recordBoot(outcome.job.bootPlace, Math.max(0, outcome.seconds - scenarioSeconds));
   timings.save();
 }

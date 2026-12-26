@@ -21,7 +21,7 @@ const COMMAND_FLAGS: Readonly<Record<string, FlagTable>> = {
   cmd: { server: "value", expect: "value", timeout: "value" },
   logs: { "since-mark": "boolean", "tail": "value", "grep": "value", "level": "value" },
   api: { auth: "value" },
-  matrix: { plan: "boolean", tier: "value", lanes: "value", memory: "value" },
+  matrix: { plan: "boolean", tier: "value", only: "value", lines: "value", failed: "boolean", continue: "boolean", lanes: "value", memory: "value" },
   errors: { "since-mark": "boolean" },
   audit: { "since-mark": "boolean" },
   "setup-code": { file: "boolean" },

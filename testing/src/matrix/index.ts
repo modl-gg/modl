@@ -6,22 +6,30 @@ import type { Logger } from "../lib/log";
 import { REPORTS_DIR } from "../lib/paths";
 import { REPORT_RETENTION_MS, removeOlderThan } from "../lib/retention";
 import { ScenarioTimings } from "../lib/scenario-timings";
-import { errorMessage, writeJson, writeText } from "../lib/util";
-import type { SuiteSummary } from "../scenarios/suite-summary";
+import { errorMessage } from "../lib/util";
+import { isFlaky, type SuiteSummary } from "../scenarios/suite-summary";
+import { requireBuiltFiles } from "./built-files";
 import { estimatedCapacity, matrixCapacity, type CapacityRequest } from "./capacity";
 import { installServers } from "./installs";
-import { leftToLoadTier, matrixJobs, outsideEveryTier, type MatrixJob, type MatrixTier, type OutsideTiers } from "./plan";
-import { flakyResults, inconclusiveResults, jobFailed, markdown, minutes, notCoveredNotice, notProvenResults } from "./report";
+import { outsideEveryTier, type MatrixJob, type MatrixTier, type OutsideTiers } from "./plan";
+import { flakyResults, inconclusiveResults, jobFailed, jobsWithoutOutcome, minutes, notProvenResults, type JobOutcome } from "./report";
 import { rerunAlone } from "./rerun";
 import { forwardSignals, learnTimings, runJob, runPool } from "./run";
+import { RunInputs } from "./run-inputs";
+import { loadSavedRuns, saveRun } from "./saved-runs";
 import { jobCpus, runsAlone, simulatedSeconds, startOrder } from "./schedule";
+import { selectJobs, type MatrixHistory, type MatrixRequest } from "./selection";
 
-export { isMatrixTier, LOAD_TIER, MATRIX_TIERS } from "./plan";
-export type { CapacityRequest } from "./capacity";
+export { COVERED_TIERS, LOAD_TIER, MATRIX_TIERS } from "./plan";
+export { ALL_TIERS, matrixRequest } from "./selection";
+
+const MATRIX_REPORTS_DIR = join(REPORTS_DIR, "matrix");
 
 export interface MatrixPlan {
-  tier: MatrixTier;
+  tiers: readonly MatrixTier[];
+  partial: boolean;
   notCovered: string | null;
+  carried: number;
   outsideEveryTier: OutsideTiers[];
   lanes: number | null;
   memoryBudgetMb: number | null;
@@ -30,14 +38,22 @@ export interface MatrixPlan {
   jobs: { id: string; scenarios: string[]; estimateMinutes: number; memoryMb: number; exclusive: MatrixJob["exclusive"]; runsAlone: boolean | null }[];
 }
 
-export async function planMatrix(tier: MatrixTier, request: CapacityRequest): Promise<MatrixPlan> {
-  const estimate = await estimatedCapacity(request);
+function savedHistory(request: MatrixRequest, inputs: string | null): MatrixHistory {
+  const now = Date.now();
+  return { runs: request.savedResults === null ? [] : loadSavedRuns(MATRIX_REPORTS_DIR, now), inputs, now };
+}
+
+export async function planMatrix(request: MatrixRequest, capacityRequest: CapacityRequest, logger: Logger): Promise<MatrixPlan> {
+  const inputs = request.savedResults === "carry-passes" ? (await RunInputs.capture(logger)).fingerprint : null;
+  const selected = selectJobs(request, ScenarioTimings.load(), savedHistory(request, inputs));
+  const estimate = await estimatedCapacity(capacityRequest);
   const capacity = estimate.known ? estimate.capacity : null;
-  const timings = ScenarioTimings.load();
-  const jobs = startOrder(matrixJobs(tier, timings));
+  const jobs = startOrder(selected.jobs);
   return {
-    tier,
-    notCovered: notCoveredNotice(leftToLoadTier(tier, timings)),
+    tiers: request.tiers,
+    partial: selected.partial,
+    notCovered: selected.notCovered,
+    carried: selected.carried.length,
     outsideEveryTier: outsideEveryTier(),
     lanes: estimate.known ? estimate.capacity.lanes : estimate.lanes,
     memoryBudgetMb: capacity?.memoryBudgetMb ?? null,
@@ -56,9 +72,11 @@ export async function planMatrix(tier: MatrixTier, request: CapacityRequest): Pr
 
 export interface MatrixReport {
   ok: boolean;
+  partial: boolean;
   notCovered: string | null;
   summary: string;
   jobs: number;
+  carried: number;
   failed: number;
   flaky: number;
   inconclusive: number;
@@ -67,71 +85,78 @@ export interface MatrixReport {
   notStarted: number;
 }
 
-export async function runMatrix(tier: MatrixTier, request: CapacityRequest, logger: Logger): Promise<MatrixReport> {
-  const reports = join(REPORTS_DIR, "matrix");
-  removeOlderThan(reports, REPORT_RETENTION_MS);
-  const outDir = join(reports, new Date().toISOString().replace(/[:.]/g, "-"));
-  mkdirSync(outDir, { recursive: true });
-  const capacity = await matrixCapacity(request);
+function annotateGitHub(outcomes: readonly JobOutcome[]): void {
+  for (const { outcome, result } of flakyResults(outcomes)) {
+    process.stdout.write(`::warning title=Flaky scenario::${outcome.job.id} / ${result.scenario} passed only on its second attempt: ${(result.firstAttempt?.reason ?? "").replace(/\n/g, " ")}\n`);
+  }
+  for (const { outcome, result } of inconclusiveResults(outcomes)) {
+    process.stdout.write(`::warning title=Inconclusive scenario::${outcome.job.id} / ${result.scenario}: ${(result.reason ?? "").replace(/\n/g, " ")}\n`);
+  }
+}
+
+export async function runMatrix(request: MatrixRequest, capacityRequest: CapacityRequest, logger: Logger): Promise<MatrixReport> {
+  removeOlderThan(MATRIX_REPORTS_DIR, REPORT_RETENTION_MS);
   const timings = ScenarioTimings.load();
-  const jobs = matrixJobs(tier, timings);
-  const notCovered = notCoveredNotice(leftToLoadTier(tier, timings));
+  const inputs = await RunInputs.capture(logger);
+  const { jobs, partial, notCovered, carried } = selectJobs(request, timings, savedHistory(request, inputs.fingerprint));
+  requireBuiltFiles(jobs);
+  const capacity = await matrixCapacity(capacityRequest);
   const plannedSeconds = simulatedSeconds(jobs, capacity);
   logger.info(`${String(jobs.length)} jobs on ${String(capacity.lanes)} lanes with ${String(capacity.memoryBudgetMb)} MB for containers, planned ${minutes(plannedSeconds)} min`);
   if (notCovered !== null) logger.warn(notCovered);
-  const started = Date.now();
+  if (carried.length > 0) logger.info(`${String(carried.length)} passes carried over from earlier runs on the same inputs`);
+  const startedAt = new Date();
+  const outDir = join(MATRIX_REPORTS_DIR, startedAt.toISOString().replace(/[:.]/g, "-"));
+  mkdirSync(outDir, { recursive: true });
+  const save = (outcomes: readonly JobOutcome[], finished: boolean) => saveRun(outDir, {
+    tiers: request.tiers, startedAt, finished, partial, notCovered, capacity, jobs, outcomes, carried, seconds: (Date.now() - startedAt.getTime()) / 1000, plannedSeconds,
+  }, inputs.fingerprint);
+  const saveProgress = (outcomes: readonly JobOutcome[]) => {
+    try {
+      save(outcomes, false);
+    } catch (error) {
+      logger.warn(`could not save the results so far: ${errorMessage(error)}`);
+    }
+  };
+  save([], false);
   const signals = forwardSignals();
   const prepare = async (line: MatrixJob["line"]) => lineNamed(line).paper.prepare(logger);
   await cancellable(signals.stopping, async () => installServers(jobs.map((job) => job.line), capacity.lanes, prepare, logger));
-  const execute = async (job: MatrixJob, lane: number) => {
+  const execute = async (job: MatrixJob, lane: number): Promise<JobOutcome> => {
     const outcome = await runJob(job, lane, jobCpus(job, capacity), outDir, logger);
     try {
       learnTimings(timings, outcome);
     } catch (error) {
       logger.warn(`could not record the timings of ${job.id}: ${errorMessage(error)}`);
     }
-    return outcome;
+    return { ...outcome, inputsUnchanged: await inputs.unchanged() };
   };
-  const pool = await runPool(jobs, capacity, signals.stopping, execute);
+  const pool = await runPool(jobs, capacity, signals.stopping, execute, saveProgress);
   const finished = jobs.map((entry) => pool.outcomes.find((outcome) => outcome.job === entry)).filter((outcome) => outcome !== undefined);
   const outcomes = await rerunAlone(finished, async (reruns) => {
     logger.warn(`running alone what did not pass beside other load jobs: ${reruns.map((job) => job.id).join(", ")}`);
     return (await runPool(reruns, capacity, signals.stopping, execute)).outcomes;
   });
   signals.release();
-  const notStarted = jobs.filter((entry) => pool.notStarted.includes(entry));
-  if (notStarted.length > 0) logger.info(`matrix interrupted: ${String(notStarted.length)} queued jobs were not started`);
-  const summaryFile = join(outDir, "summary.md");
-  writeText(summaryFile, markdown({ tier, notCovered, capacity, outcomes, notStarted, seconds: (Date.now() - started) / 1000, plannedSeconds }));
-  writeJson(join(outDir, "summary.json"), {
-    tier,
-    notCovered,
-    capacity,
-    plannedSeconds: Math.round(plannedSeconds),
-    jobs: outcomes.map((outcome) => ({ job: outcome.job, lane: outcome.lane, seconds: outcome.seconds, exitCode: outcome.exitCode, timedOut: outcome.timedOut, crash: outcome.crash, summary: outcome.summary })),
-    notStarted: notStarted.map((job) => job.id),
-  });
+  const notStarted = jobsWithoutOutcome({ jobs, outcomes }).length;
+  if (notStarted > 0) logger.info(`matrix interrupted: ${String(notStarted)} queued jobs were not started`);
+  const summary = save(outcomes, true);
   const failed = outcomes.filter(jobFailed).length;
-  const notProven = notProvenResults(tier, outcomes).length;
-  const total = (count: (summary: SuiteSummary) => number) => outcomes.reduce((sum, outcome) => sum + (outcome.summary === null ? 0 : count(outcome.summary)), 0);
-  if (process.env["GITHUB_ACTIONS"] === "true") {
-    for (const { outcome, result } of flakyResults(outcomes)) {
-      process.stdout.write(`::warning title=Flaky scenario::${outcome.job.id} / ${result.scenario} passed only on its second attempt: ${(result.firstAttempt?.reason ?? "").replace(/\n/g, " ")}\n`);
-    }
-    for (const { outcome, result } of inconclusiveResults(outcomes)) {
-      process.stdout.write(`::warning title=Inconclusive scenario::${outcome.job.id} / ${result.scenario}: ${(result.reason ?? "").replace(/\n/g, " ")}\n`);
-    }
-  }
+  const notProven = notProvenResults(request.tiers, outcomes).length;
+  const total = (count: (suite: SuiteSummary) => number) => outcomes.reduce((sum, outcome) => sum + (outcome.summary === null ? 0 : count(outcome.summary)), 0);
+  if (process.env["GITHUB_ACTIONS"] === "true") annotateGitHub(outcomes);
   return {
-    ok: failed === 0 && notProven === 0 && notStarted.length === 0,
+    ok: failed === 0 && notProven === 0 && notStarted === 0,
+    partial,
     notCovered,
-    summary: summaryFile,
+    summary,
     jobs: outcomes.length,
+    carried: carried.length,
     failed,
-    flaky: total((summary) => summary.flaky),
-    inconclusive: total((summary) => summary.inconclusive),
+    flaky: total((suite) => suite.flaky) + carried.filter(({ result }) => isFlaky(result)).length,
+    inconclusive: total((suite) => suite.inconclusive),
     notProven,
-    knownBroken: total((summary) => summary.knownBroken),
-    notStarted: notStarted.length,
+    knownBroken: total((suite) => suite.knownBroken),
+    notStarted,
   };
 }

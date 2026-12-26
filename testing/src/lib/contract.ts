@@ -32,6 +32,7 @@ export const ConsolePatterns = {
   gameHostPortHint: /This server runs on a game host(?: \(its game port is \d+\))?, which only forwards the ports it allocates to the server\. Add an allocation for port \d+ in the host panel's Network tab, or set embedded\.port in \S+ to an extra port it already allocated\./,
   memberWaitsForKey:
     /\[network\] This server has no server key yet \(remote\.api-key in \S+ is empty\), so modl stays idle\. Players can still join; the proxy enforces bans and mutes\. Create a key in Panel > Settings > General > Minecraft servers > Add server, choose Behind a proxy, paste it into remote\.api-key, and run \/modlserver reload\./,
+  memberStartFailed: /modl failed to start in behind-proxy mode/,
   memberFoundKey: /\[network\] Found a server key in remote\.api-key; connecting to the modl server at \S+\./,
   panelUnreachable: /This server could not open the panel at \S+\. If you cannot open it in your browser either, the port is not forwarded to this server or the tunnel is down; see \S+\. Some networks cannot reach their own public address, so if the page opens for you, ignore this\./,
   panelLoopbackUnreachable:
@@ -274,7 +275,7 @@ export const ImportMessages = {
   previewCounts: new RegExp(`${IMPORT_SOURCE} records: bans (\\d+), mutes (\\d+), warnings (\\d+), kicks (\\d+), notes (\\d+), players (\\d+)\\.`),
   previewWithoutAccount: /Not imported: punishments without a player account \((\d+)\)\./,
   previewScoped: /IP-wide punishments: (\d+), server-scoped: (\d+)\./,
-  detected: /Found here: [a-z, ]+\. Supported: [a-z, ]+\./,
+  detected: /Found here: ([a-z, ]+)\. Supported: [a-z, ]+\./,
   busyHere: /An import check or import is already running here\./,
   choicesRequired: /Both choices are required: \/modl import [a-z]+ confirm/,
   started: new RegExp(`${IMPORT_SOURCE} import started \\((?:widen|skip), (?:keep|standard)\\)\\.`),
@@ -678,6 +679,7 @@ export const ConsoleCommands = {
   modlVersion: "modl",
   modlStatus: "modl status",
   modlReload: "modl reload",
+  reloadServerFeatures: "modlserver reload",
   velocityPlayerList: "glist all",
 } as const;
 

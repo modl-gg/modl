@@ -1,13 +1,10 @@
 import { ConsolePatterns, PlayerNotices } from "../lib/contract";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused } from "./join-support";
+import { withRecovery, type Recovery } from "./recovery";
 
 const BACKEND = "backend";
 const PAPER = "paper";
-
-interface Recovery {
-  recovered: boolean;
-}
 
 async function lateBootstrap(t: ScenarioContext, recovery: Recovery): Promise<void> {
   await t.step("the modl server is stopped", async () => {
@@ -47,10 +44,10 @@ async function lateBootstrap(t: ScenarioContext, recovery: Recovery): Promise<vo
       await t.env.waitForPanel();
       const booted = await t.env.log(PAPER).waitFor(ConsolePatterns.pluginBooted, { since: paperSince, timeoutMs: 240_000 });
       t.evidence("late bootstrap", booted.text);
-      recovery.recovered = true;
     },
     { timeoutMs: 420_000, allowConsoleErrors: true },
   );
+  recovery.recovered = true;
 }
 
 export const remoteLateBackend = defineScenario({
@@ -59,22 +56,12 @@ export const remoteLateBackend = defineScenario({
   topologies: ["remote"],
   coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
-    const recovery: Recovery = { recovered: false };
-    try {
-      await lateBootstrap(t, recovery);
-    } finally {
-      if (!recovery.recovered) {
-        await t.step(
-          "the modl server and Paper are started again",
-          async () => {
-            await t.env.startExisting(BACKEND);
-            await t.env.waitForPanel();
-            t.evidence("paper restart", await t.restart(PAPER));
-          },
-          { timeoutMs: 420_000, allowConsoleErrors: true },
-        );
-      }
-    }
+    const restore = async () => {
+      await t.env.startExisting(BACKEND);
+      await t.env.waitForPanel();
+      t.evidence("paper restart", await t.restart(PAPER));
+    };
+    await withRecovery(t, { step: "the modl server and Paper are started again", restore, timeoutMs: 420_000 }, async (recovery) => lateBootstrap(t, recovery));
 
     await t.step("players can join after recovery", async () => {
       const bot = await t.bot(t.playerName("Late"));

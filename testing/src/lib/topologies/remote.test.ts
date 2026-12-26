@@ -56,6 +56,7 @@ function composeState(cpus: number | null): EnvironmentState {
     memberDetection: [],
     connectPending: false,
     helperCpus: {},
+    restartOwed: {},
   };
 }
 

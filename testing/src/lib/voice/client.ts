@@ -12,7 +12,7 @@ export interface VoiceClient {
   readonly uuid: string;
   connect(timeoutMs: number): Promise<void>;
   rejoin(since: number, timeoutMs: number): Promise<void>;
-  speak(sample: VoiceSampleName, maxFrames?: number): Promise<number>;
+  speak(sample: VoiceSampleName, maxFrames?: number, signal?: AbortSignal): Promise<number>;
   heardFrom(speaker: string, since: number): HeardPacket[];
   close(): void;
 }
@@ -32,18 +32,25 @@ export class HeardLog {
   }
 }
 
-export async function playFrames(sample: VoiceSampleName, maxFrames: number | undefined, send: (frame: Buffer, sequence: bigint) => void): Promise<number> {
+export async function playFrames(sample: VoiceSampleName, maxFrames: number | undefined, send: (frame: Buffer, sequence: bigint) => void, signal?: AbortSignal): Promise<number> {
   const frames = opusSample(sample).slice(0, maxFrames);
   const started = Date.now();
   let sequence = 0n;
   for (const frame of frames) {
+    if (signal?.aborted === true) break;
     send(frame, sequence);
     sequence += 1n;
     const due = started + Number(sequence) * OPUS_FRAME_MS;
     const wait = due - Date.now();
     if (wait > 0) await sleep(wait);
   }
-  return frames.length;
+  return Number(sequence);
+}
+
+export async function speakFrames(voice: Pick<VoiceClient, "speak">, sample: VoiceSampleName, frames: number, signal?: AbortSignal): Promise<number> {
+  let spoken = 0;
+  while (spoken < frames && signal?.aborted !== true) spoken += await voice.speak(sample, frames - spoken, signal);
+  return spoken;
 }
 
 export async function becomes(condition: () => boolean, timeoutMs: number): Promise<boolean> {

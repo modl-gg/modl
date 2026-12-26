@@ -1,10 +1,11 @@
 import { patchYamlFile, YamlSnapshot } from "../lib/config-files";
-import { CommandBlockCommands, CommandSourceMessages, ConsoleCommands, ConsolePatterns, PlayerNotices, SignCommands } from "../lib/contract";
+import { CommandBlockCommands, CommandSourceMessages, ConsoleCommands, ConsolePatterns, SignCommands } from "../lib/contract";
 import { isModLine, lineOf } from "../lib/lines";
 import { MOD_LINE_NAMES } from "../lib/state";
 import { modlConfigFile } from "../lib/topologies/server-files";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import type { TestBot } from "../lib/bots/bot";
+import { awaitWarningFence, shownWarnings, warningReason } from "./warning-support";
 
 const COMMAND_BLOCKS = "command_sources.command_blocks";
 const EXECUTE_AS = "command_sources.execute_as";
@@ -13,7 +14,6 @@ const BLOCK = { x: 0, y: 200, z: 0 } as const;
 const SIGN = { x: 4, y: 201, z: 1 } as const;
 const OUTPUT_TIMEOUT_MS = 10_000;
 const OUTPUT_POLL_MS = 500;
-const NO_WARNING_WAIT_MS = 3_000;
 const WARN_REASON = "command source check";
 
 interface Players {
@@ -56,14 +56,15 @@ async function setSwitches(t: ScenarioContext, commandBlocks: boolean, executeAs
 }
 
 async function expectWarned(t: ScenarioContext, target: TestBot, since: number): Promise<void> {
-  const notice = await target.awaitMessage(PlayerNotices.warned, OUTPUT_TIMEOUT_MS, since);
-  t.check(`${target.username} is warned`, PlayerNotices.warned.test(notice.text), notice.text);
+  await target.awaitMessage(warningReason(WARN_REASON), OUTPUT_TIMEOUT_MS, since);
+  const shown = shownWarnings(target, since, WARN_REASON);
+  t.check(`${target.username} is warned`, shown.notices > 0 && shown.withReason > 0, shown.texts);
 }
 
 async function expectNotWarned(t: ScenarioContext, target: TestBot, since: number): Promise<void> {
-  await t.sleep(NO_WARNING_WAIT_MS);
-  const notices = target.messagesSince(since).filter((message) => PlayerNotices.warned.test(message.text));
-  t.check(`${target.username} is not warned`, notices.length === 0, notices.map((message) => message.text));
+  await awaitWarningFence(t, target);
+  const shown = shownWarnings(target, since, WARN_REASON);
+  t.check(`${target.username} is not warned, except by the console warning sent afterwards`, shown.notices === 1 && shown.withReason === 0, shown.texts);
 }
 
 async function refusedThenAllowed(t: ScenarioContext, players: Players, modded: boolean): Promise<void> {

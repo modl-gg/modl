@@ -2,7 +2,7 @@ import { LIVE_TRANSCRIPTION_ACKNOWLEDGEMENT } from "../lib/acknowledgements";
 import { CHAT_ABUSE } from "../lib/ai-moderation-settings";
 import { AiStub, PROBE_TRANSCRIPTION_MODEL, TRANSCRIPTION_STUB_PROVIDER, type StubRequest } from "../lib/ai-stub";
 import { Endpoints, VoiceReportEndpoints } from "../lib/contract";
-import { HttpStatus, jsonArray, jsonField, jsonObject, jsonString } from "../lib/http";
+import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonObject, jsonString } from "../lib/http";
 import {
   AutomodDecisions,
   LiveEndpoints,
@@ -14,13 +14,14 @@ import {
   VoiceLogKinds,
 } from "../lib/live-contract";
 import { encodeVoiceSegment } from "../lib/minecraft-api";
-import { errorMessage, sleep } from "../lib/util";
+import { errorMessage } from "../lib/util";
 import type { VoiceClient } from "../lib/voice/client";
 import { segmentDueMs, WATCH_LIST_REFRESH_MS } from "../lib/voice/recorder-limits";
 import { oggSample } from "../lib/voice/samples";
 import { largestSegmentBytes, smallestSegmentBytes } from "../lib/voice/segment-audio";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import {
+  automodTicketNow,
   awaitEpisodes,
   connectStub,
   findAutomodTicket,
@@ -44,11 +45,14 @@ const CASE_TIMEOUT_MS = 240_000;
 const SPEECH_TIMEOUT_MS = 120_000;
 const TRANSCRIPTION_MS = 60_000;
 const SEGMENT_DELIVERY_MS = 5000;
+const WATCH_LIST_MS = 3 * WATCH_LIST_REFRESH_MS;
 const WATCH_LIST_DELIVERY_MS = 2000;
+const UNREADABLE_AUDIO = Uint8Array.of(0);
+const SPEAK_AGAIN_MS = 50_000;
 const MICROPHONE_REPORT_MS = 180_000;
 const UNWATCHED_ROUNDS = 3;
 const POLL_MS = 1000;
-const NO_TICKET_MS = 10_000;
+const NO_TICKET_MS = 12_000;
 
 const WATCH_LIST_VOICE = {
   scope: LiveVoiceScopes.watched,
@@ -85,13 +89,31 @@ async function restoreVoice(t: ScenarioContext, original: OriginalLive, transcri
   }
 }
 
-async function sendSegment(t: ScenarioContext, speaker: Speaker): Promise<{ status: number; body: string }> {
+interface SegmentAnswer {
+  status: number;
+  code: string | null;
+  body: string;
+}
+
+async function sendSegment(t: ScenarioContext, speaker: Speaker, audio: Uint8Array = oggSample("probe")): Promise<SegmentAnswer> {
   const result = await t.instance.apiWithCredentials(Endpoints.minecraftVoiceSegments, {
     method: "POST",
     auth: "api-key",
-    protobuf: encodeVoiceSegment(speaker.voice.uuid, playServer(t), oggSample("probe")),
+    protobuf: encodeVoiceSegment(speaker.voice.uuid, playServer(t), audio),
   });
-  return { status: result.status, body: result.text.slice(0, 400) };
+  return { status: result.status, code: apiErrorCode(result), body: result.text.slice(0, 400) };
+}
+
+async function awaitWatched(t: ScenarioContext, speaker: Speaker): Promise<void> {
+  const deadline = Date.now() + WATCH_LIST_MS;
+  for (;;) {
+    const answer = await sendSegment(t, speaker, UNREADABLE_AUDIO);
+    if (answer.status === HttpStatus.badRequest && answer.code === LiveErrors.segmentInvalid) return;
+    t.require(answer.status === HttpStatus.forbidden && answer.code === LiveErrors.speakerRefused,
+      `an unreadable segment of ${speaker.bot.username} answered ${String(answer.status)}: ${answer.body}`);
+    t.require(Date.now() < deadline, `the backend still refused to hear ${speaker.bot.username} ${String(WATCH_LIST_MS / 1000)} seconds after staff started watching`);
+    await t.sleep(POLL_MS);
+  }
 }
 
 async function voiceLogs(t: ScenarioContext, speaker: Speaker): Promise<unknown[]> {
@@ -103,17 +125,32 @@ interface OpenMicrophone {
 }
 
 function openMicrophone(voice: VoiceClient): OpenMicrophone {
-  let open = true;
+  const closed = new AbortController();
   const stayNoisy = async (): Promise<void> => {
-    while (open) await voice.speak("pink-noise");
+    while (!closed.signal.aborted) await voice.speak("pink-noise", undefined, closed.signal);
   };
   const ended = stayNoisy().then(() => null, errorMessage);
   return {
     close: async () => {
-      open = false;
+      closed.abort();
       return ended;
     },
   };
+}
+
+interface Speech {
+  startedAt: number;
+  endedAt: number;
+  failure: string | null;
+}
+
+async function speakRounds(voice: VoiceClient, rounds: number): Promise<Speech> {
+  const startedAt = Date.now();
+  const speak = async (): Promise<void> => {
+    for (let round = 0; round < rounds; round += 1) await voice.speak("probe");
+  };
+  const failure = await speak().then(() => null, errorMessage);
+  return { startedAt, endedAt: Date.now(), failure };
 }
 
 async function transcribedSince(stub: AiStub, before: number): Promise<StubRequest[]> {
@@ -139,19 +176,18 @@ async function speakOnceTranscribed(t: ScenarioContext, stub: AiStub, speaker: S
 }
 
 async function leftNoText(t: ScenarioContext, speaker: Speaker): Promise<void> {
-  t.check("no automod ticket was opened for speech that breaks no rule", await findAutomodTicket(t, speaker.bot.username, POLL_MS) === null);
+  t.check("no automod ticket was opened for speech that breaks no rule", await automodTicketNow(t, speaker.bot.username) === null);
   t.check("no text was logged for speech that breaks no rule", (await voiceLogs(t, speaker)).length === 0);
 }
 
-async function speakUntil<T>(t: ScenarioContext, speaker: Speaker, missing: string, result: () => Promise<T | null>): Promise<T> {
+async function ticketForSpeech(t: ScenarioContext, speaker: Speaker): Promise<string> {
   const deadline = Date.now() + SPEECH_TIMEOUT_MS;
-  while (Date.now() < deadline) {
+  for (;;) {
+    const ticketId = await findAutomodTicket(t, speaker.bot.username, SPEAK_AGAIN_MS, POLL_MS);
+    if (ticketId !== null) return ticketId;
+    t.require(Date.now() < deadline, `no automod ticket was opened for the speech of ${speaker.bot.username} within ${String(SPEECH_TIMEOUT_MS / 1000)} seconds`);
     await speaker.voice.speak("probe");
-    await sleep(POLL_MS * 2);
-    const found = await result();
-    if (found !== null) return found;
   }
-  return t.fail(`${speaker.bot.username} talked for ${String(SPEECH_TIMEOUT_MS / 1000)} seconds, but ${missing}`);
 }
 
 export const liveVoice = defineScenario({
@@ -191,31 +227,32 @@ export const liveVoice = defineScenario({
       const microphone = openMicrophone(noisy.voice);
       const clean = await t.step("a player who breaks no rule joins voice and is told", async () => joinSpeaker(t, "LvC"));
       const watched = await t.step("the player who will be flagged joins voice and is told", async () => joinSpeaker(t, "LvW"));
-      const unwatched = await t.step("another player joins voice and is told", async () => joinSpeaker(t, "LvU"));
-
       await t.step("staff watch two of the players", async () => {
         for (const player of [clean, watched]) await expectOk(t, "POST", LiveEndpoints.watch(player.voice.uuid), { hours: 1, reason: "harness live voice" });
-        await t.sleep(WATCH_LIST_REFRESH_MS + WATCH_LIST_DELIVERY_MS);
+      });
+      const unwatched = await t.step("another player joins voice and is told", async () => joinSpeaker(t, "LvU"));
+
+      await t.step("the watch list is in force and nothing was transcribed so far", async () => {
+        for (const player of [clean, watched]) await awaitWatched(t, player);
+        await t.sleep(WATCH_LIST_DELIVERY_MS);
+        const early = await transcribedSince(stub, transcribedBefore);
+        t.check("nothing was sent for transcription before a watched player spoke", early.length === 0, audioEvidence(early));
       });
 
-      await t.step("the speech of a player nobody watches is never transcribed", async () => {
-        const startedAt = Date.now();
-        for (let round = 0; round < UNWATCHED_ROUNDS; round += 1) await unwatched.voice.speak("probe");
-        const delivered = startedAt + segmentDueMs(Date.now() - startedAt) + SEGMENT_DELIVERY_MS;
-        await t.sleep(Math.max(0, delivered - Date.now()));
-        const sent = await transcribedSince(stub, transcribedBefore);
-        t.check("nothing was sent for transcription", sent.length === 0, audioEvidence(sent));
-      }, { timeoutMs: CASE_TIMEOUT_MS });
-
+      const unwatchedSpeech = speakRounds(unwatched.voice, UNWATCHED_ROUNDS);
       await t.step("a segment of an unwatched player is refused", async () => {
         const refused = await sendSegment(t, unwatched);
-        t.check("the backend answers 403 with its code", refused.status === HttpStatus.forbidden && refused.body.includes(LiveErrors.speakerRefused), refused);
+        t.check("the backend answers 403 with its code", refused.status === HttpStatus.forbidden && refused.code === LiveErrors.speakerRefused, refused);
       });
 
-      await t.step("speech that breaks no rule is transcribed and leaves nothing behind", async () => {
-        const early = await transcribedSince(stub, transcribedBefore);
-        t.require(early.length === 0, `speech was transcribed before a watched player spoke: ${JSON.stringify(audioEvidence(early))}`);
-        await speakOnceTranscribed(t, stub, clean, transcribedBefore);
+      await t.step("speech of a watched player that breaks no rule is transcribed", async () =>
+        speakOnceTranscribed(t, stub, clean, transcribedBefore), { timeoutMs: CASE_TIMEOUT_MS });
+
+      await t.step("the speech of a player nobody watches is never transcribed, and speech that breaks no rule leaves nothing behind", async () => {
+        const { startedAt, endedAt, failure } = await unwatchedSpeech;
+        t.require(failure === null, `${unwatched.bot.username} could not talk: ${failure ?? ""}`);
+        const delivered = startedAt + segmentDueMs(endedAt - startedAt) + SEGMENT_DELIVERY_MS;
+        await t.sleep(Math.max(0, delivered - Date.now()));
         await leftNoText(t, clean);
         const sent = await transcribedSince(stub, transcribedBefore);
         t.evidence("transcribed audio", audioEvidence(sent));
@@ -230,9 +267,8 @@ export const liveVoice = defineScenario({
         await watched.voice.speak("probe");
         const stored = await t.env.storedObjects(VOICE_FOLDER);
         t.check("the speech that breaks no rule has still stored no audio", stored.length === storedBefore.length, { storedBefore, stored });
-        const ticketId = await speakUntil(t, watched, "no automod ticket was opened", async () =>
-          findAutomodTicket(t, watched.bot.username, POLL_MS));
-        const episodes = await awaitEpisodes(t, ticketId, 1);
+        const ticketId = await ticketForSpeech(t, watched);
+        const episodes = await awaitEpisodes(t, ticketId, 1, POLL_MS);
         t.evidence("episodes", episodes);
         const first = episodes[0];
         t.require(first !== undefined, "the automod ticket has no episode");
@@ -264,6 +300,7 @@ export const liveVoice = defineScenario({
           await t.sleep(POLL_MS);
           logged = await voiceLogs(t, noisy);
         }
+        if (logged.length > 0) await t.sleep(NO_TICKET_MS);
         const failure = await microphone.close();
         t.require(failure === null, `${noisy.bot.username} could not keep the microphone open: ${failure ?? ""}`);
         logged = await voiceLogs(t, noisy);
@@ -275,7 +312,7 @@ export const liveVoice = defineScenario({
         const health = (await expectOk(t, "GET", LiveEndpoints.health)).json;
         t.evidence("health", health);
         t.check("the health lines count it", Number(jsonField(health, "disruptiveMicrophonesLastHour") ?? 0) >= 1, health);
-        const [noisyTicket, unwatchedTicket] = await Promise.all([noisy, unwatched].map(async (player) => findAutomodTicket(t, player.bot.username, NO_TICKET_MS)));
+        const [noisyTicket, unwatchedTicket] = await Promise.all([noisy, unwatched].map(async (player) => automodTicketNow(t, player.bot.username)));
         t.check("no automod ticket was opened", noisyTicket === null, noisyTicket);
         t.check("no automod ticket was opened for the player nobody watches", unwatchedTicket === null, unwatchedTicket);
         const unwatchedLog = await voiceLogs(t, unwatched);
@@ -296,7 +333,7 @@ export const liveVoice = defineScenario({
         await saveVoice(t, LiveVoiceModes.off);
         const refused = await sendSegment(t, watched);
         for (const player of [clean, watched]) await send(t, "DELETE", LiveEndpoints.watch(player.voice.uuid));
-        t.check("the backend answers 409 with its code", refused.status === HttpStatus.conflict && refused.body.includes(LiveErrors.voiceOff), refused);
+        t.check("the backend answers 409 with its code", refused.status === HttpStatus.conflict && refused.code === LiveErrors.voiceOff, refused);
       });
     } finally {
       t.quitAllBots();
