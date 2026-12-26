@@ -139,30 +139,6 @@ public interface VoiceClipManifestOrBuilder extends
       int index);
 
   /**
-   * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-   */
-  java.util.List<gg.modl.proto.modl.v1.MutedAttempt> 
-      getMutedAttemptsList();
-  /**
-   * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-   */
-  gg.modl.proto.modl.v1.MutedAttempt getMutedAttempts(int index);
-  /**
-   * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-   */
-  int getMutedAttemptsCount();
-  /**
-   * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-   */
-  java.util.List<? extends gg.modl.proto.modl.v1.MutedAttemptOrBuilder> 
-      getMutedAttemptsOrBuilderList();
-  /**
-   * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-   */
-  gg.modl.proto.modl.v1.MutedAttemptOrBuilder getMutedAttemptsOrBuilder(
-      int index);
-
-  /**
    * <code>uint32 sample_rate = 12 [json_name = "sampleRate", (.buf.validate.field) = { ... }</code>
    * @return The sampleRate.
    */

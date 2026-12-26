@@ -124,60 +124,65 @@ public final class KnowledgebaseProto extends com.google.protobuf.GeneratedFile 
       "equest\022,\n\005title\030\001 \001(\tB\026\272H\023r\021\020\001\030\200\0022\n(?s)." +
       "*\\S.*R\005title\0221\n\007content\030\002 \001(\tB\027\272H\024r\022\020\001\030\320" +
       "\206\0032\n(?s).*\\S.*R\007content\022\"\n\nis_visible\030\003 " +
-      "\001(\010H\000R\tisVisible\210\001\001B\r\n\013_is_visible\"\256\001\n\024U" +
+      "\001(\010H\000R\tisVisible\210\001\001B\r\n\013_is_visible\"\373\001\n\024U" +
       "pdateArticleRequest\022#\n\005title\030\001 \001(\tB\010\272H\005r" +
       "\003\030\200\002H\000R\005title\210\001\001\022(\n\007content\030\002 \001(\tB\t\272H\006r\004" +
       "\030\320\206\003H\001R\007content\210\001\001\022\"\n\nis_visible\030\003 \001(\010H\002" +
-      "R\tisVisible\210\001\001B\010\n\006_titleB\n\n\010_contentB\r\n\013" +
-      "_is_visible\"C\n\016ReorderRequest\0221\n\003ids\030\001 \003" +
-      "(\tB\037\272H\034\222\001\031\010\001\020\310\001\"\022r\020\020\001\030@2\n(?s).*\\S.*R\003ids" +
-      "\"\302\002\n\034KnowledgebaseArticleResponse\022\016\n\002id\030" +
-      "\001 \001(\tR\002id\022\024\n\005title\030\002 \001(\tR\005title\022\022\n\004slug\030" +
-      "\003 \001(\tR\004slug\022\030\n\007content\030\004 \001(\tR\007content\022\037\n" +
-      "\013category_id\030\005 \001(\tR\ncategoryId\022\030\n\007ordina" +
-      "l\030\006 \001(\005R\007ordinal\022\035\n\nis_visible\030\007 \001(\010R\tis" +
-      "Visible\0229\n\ncreated_at\030\010 \001(\0132\032.google.pro" +
-      "tobuf.TimestampR\tcreatedAt\0229\n\nupdated_at" +
-      "\030\t \001(\0132\032.google.protobuf.TimestampR\tupda" +
-      "tedAt\"v\n KnowledgebaseArticleStubRespons" +
-      "e\022\016\n\002id\030\001 \001(\tR\002id\022\024\n\005title\030\002 \001(\tR\005title\022" +
-      "\022\n\004slug\030\003 \001(\tR\004slug\022\030\n\007ordinal\030\004 \001(\005R\007or" +
-      "dinal\"\250\002\n\035KnowledgebaseCategoryResponse\022" +
-      "\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022\022\n\004s" +
-      "lug\030\003 \001(\tR\004slug\022 \n\013description\030\004 \001(\tR\013de" +
-      "scription\022\030\n\007ordinal\030\005 \001(\005R\007ordinal\022\035\n\ni" +
-      "s_visible\030\006 \001(\010R\tisVisible\0229\n\ncreated_at" +
-      "\030\007 \001(\0132\032.google.protobuf.TimestampR\tcrea" +
-      "tedAt\0229\n\nupdated_at\030\010 \001(\0132\032.google.proto" +
-      "buf.TimestampR\tupdatedAt\"\206\002\n.PanelKnowle" +
-      "dgebaseCategoryWithArticlesResponse\022\016\n\002i" +
-      "d\030\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022\022\n\004slug\030" +
-      "\003 \001(\tR\004slug\022 \n\013description\030\004 \001(\tR\013descri" +
-      "ption\022\030\n\007ordinal\030\005 \001(\005R\007ordinal\022\035\n\nis_vi" +
-      "sible\030\006 \001(\010R\tisVisible\022A\n\010articles\030\007 \003(\013" +
-      "2%.modl.v1.KnowledgebaseArticleResponseR" +
-      "\010articles\"\354\001\n/PublicKnowledgebaseCategor" +
-      "yWithArticlesResponse\022\016\n\002id\030\001 \001(\tR\002id\022\022\n" +
+      "R\tisVisible\210\001\001\0223\n\023expected_updated_at\030\004 " +
+      "\001(\003H\003R\021expectedUpdatedAt\210\001\001B\010\n\006_titleB\n\n" +
+      "\010_contentB\r\n\013_is_visibleB\026\n\024_expected_up" +
+      "dated_at\"C\n\016ReorderRequest\0221\n\003ids\030\001 \003(\tB" +
+      "\037\272H\034\222\001\031\010\001\020\310\001\"\022r\020\020\001\030@2\n(?s).*\\S.*R\003ids\"\302\002" +
+      "\n\034KnowledgebaseArticleResponse\022\016\n\002id\030\001 \001" +
+      "(\tR\002id\022\024\n\005title\030\002 \001(\tR\005title\022\022\n\004slug\030\003 \001" +
+      "(\tR\004slug\022\030\n\007content\030\004 \001(\tR\007content\022\037\n\013ca" +
+      "tegory_id\030\005 \001(\tR\ncategoryId\022\030\n\007ordinal\030\006" +
+      " \001(\005R\007ordinal\022\035\n\nis_visible\030\007 \001(\010R\tisVis" +
+      "ible\0229\n\ncreated_at\030\010 \001(\0132\032.google.protob" +
+      "uf.TimestampR\tcreatedAt\0229\n\nupdated_at\030\t " +
+      "\001(\0132\032.google.protobuf.TimestampR\tupdated" +
+      "At\"\266\001\n KnowledgebaseArticleStubResponse\022" +
+      "\016\n\002id\030\001 \001(\tR\002id\022\024\n\005title\030\002 \001(\tR\005title\022\022\n" +
+      "\004slug\030\003 \001(\tR\004slug\022\030\n\007ordinal\030\004 \001(\005R\007ordi" +
+      "nal\022\037\n\013category_id\030\005 \001(\tR\ncategoryId\022\035\n\n" +
+      "is_visible\030\006 \001(\010R\tisVisible\"\250\002\n\035Knowledg" +
+      "ebaseCategoryResponse\022\016\n\002id\030\001 \001(\tR\002id\022\022\n" +
       "\004name\030\002 \001(\tR\004name\022\022\n\004slug\030\003 \001(\tR\004slug\022 \n" +
       "\013description\030\004 \001(\tR\013description\022\030\n\007ordin" +
-      "al\030\005 \001(\005R\007ordinal\022E\n\010articles\030\006 \003(\0132).mo" +
-      "dl.v1.KnowledgebaseArticleStubResponseR\010" +
-      "articles\"\177\n$PanelKnowledgebaseCategories" +
-      "Response\022W\n\ncategories\030\001 \003(\01327.modl.v1.P" +
-      "anelKnowledgebaseCategoryWithArticlesRes" +
-      "ponseR\ncategories\"\201\001\n%PublicKnowledgebas" +
-      "eCategoriesResponse\022X\n\ncategories\030\001 \003(\0132" +
-      "8.modl.v1.PublicKnowledgebaseCategoryWit" +
-      "hArticlesResponseR\ncategories\"b\n\035Knowled" +
-      "gebaseArticlesResponse\022A\n\010articles\030\001 \003(\013" +
-      "2%.modl.v1.KnowledgebaseArticleResponseR" +
-      "\010articles\"`\n\033KnowledgebaseSearchResponse" +
-      "\022A\n\010articles\030\001 \003(\0132%.modl.v1.Knowledgeba" +
-      "seArticleResponseR\010articles\"8\n\034Knowledge" +
-      "baseMessageResponse\022\030\n\007message\030\001 \001(\tR\007me" +
-      "ssageBh\n\025gg.modl.proto.modl.v1B\022Knowledg" +
-      "ebaseProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002" +
-      "\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
+      "al\030\005 \001(\005R\007ordinal\022\035\n\nis_visible\030\006 \001(\010R\ti" +
+      "sVisible\0229\n\ncreated_at\030\007 \001(\0132\032.google.pr" +
+      "otobuf.TimestampR\tcreatedAt\0229\n\nupdated_a" +
+      "t\030\010 \001(\0132\032.google.protobuf.TimestampR\tupd" +
+      "atedAt\"\243\002\n.PanelKnowledgebaseCategoryWit" +
+      "hArticlesResponse\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004nam" +
+      "e\030\002 \001(\tR\004name\022\022\n\004slug\030\003 \001(\tR\004slug\022 \n\013des" +
+      "cription\030\004 \001(\tR\013description\022\030\n\007ordinal\030\005" +
+      " \001(\005R\007ordinal\022\035\n\nis_visible\030\006 \001(\010R\tisVis" +
+      "ible\022N\n\rarticle_stubs\030\010 \003(\0132).modl.v1.Kn" +
+      "owledgebaseArticleStubResponseR\014articleS" +
+      "tubsJ\004\010\007\020\010R\010articles\"\354\001\n/PublicKnowledge" +
+      "baseCategoryWithArticlesResponse\022\016\n\002id\030\001" +
+      " \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022\022\n\004slug\030\003 \001" +
+      "(\tR\004slug\022 \n\013description\030\004 \001(\tR\013descripti" +
+      "on\022\030\n\007ordinal\030\005 \001(\005R\007ordinal\022E\n\010articles" +
+      "\030\006 \003(\0132).modl.v1.KnowledgebaseArticleStu" +
+      "bResponseR\010articles\"\177\n$PanelKnowledgebas" +
+      "eCategoriesResponse\022W\n\ncategories\030\001 \003(\0132" +
+      "7.modl.v1.PanelKnowledgebaseCategoryWith" +
+      "ArticlesResponseR\ncategories\"\201\001\n%PublicK" +
+      "nowledgebaseCategoriesResponse\022X\n\ncatego" +
+      "ries\030\001 \003(\01328.modl.v1.PublicKnowledgebase" +
+      "CategoryWithArticlesResponseR\ncategories" +
+      "\"b\n\035KnowledgebaseArticlesResponse\022A\n\010art" +
+      "icles\030\001 \003(\0132%.modl.v1.KnowledgebaseArtic" +
+      "leResponseR\010articles\"r\n\033KnowledgebaseSea" +
+      "rchResponse\022C\n\007results\030\002 \003(\0132).modl.v1.K" +
+      "nowledgebaseArticleStubResponseR\007results" +
+      "J\004\010\001\020\002R\010articles\"8\n\034KnowledgebaseMessage" +
+      "Response\022\030\n\007message\030\001 \001(\tR\007messageBh\n\025gg" +
+      ".modl.proto.modl.v1B\022KnowledgebaseProtoP" +
+      "\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GP" +
+      "BMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -208,7 +213,7 @@ public final class KnowledgebaseProto extends com.google.protobuf.GeneratedFile 
     internal_static_modl_v1_UpdateArticleRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_UpdateArticleRequest_descriptor,
-        new java.lang.String[] { "Title", "Content", "IsVisible", });
+        new java.lang.String[] { "Title", "Content", "IsVisible", "ExpectedUpdatedAt", });
     internal_static_modl_v1_ReorderRequest_descriptor =
       getDescriptor().getMessageType(4);
     internal_static_modl_v1_ReorderRequest_fieldAccessorTable = new
@@ -226,7 +231,7 @@ public final class KnowledgebaseProto extends com.google.protobuf.GeneratedFile 
     internal_static_modl_v1_KnowledgebaseArticleStubResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_KnowledgebaseArticleStubResponse_descriptor,
-        new java.lang.String[] { "Id", "Title", "Slug", "Ordinal", });
+        new java.lang.String[] { "Id", "Title", "Slug", "Ordinal", "CategoryId", "IsVisible", });
     internal_static_modl_v1_KnowledgebaseCategoryResponse_descriptor =
       getDescriptor().getMessageType(7);
     internal_static_modl_v1_KnowledgebaseCategoryResponse_fieldAccessorTable = new
@@ -238,7 +243,7 @@ public final class KnowledgebaseProto extends com.google.protobuf.GeneratedFile 
     internal_static_modl_v1_PanelKnowledgebaseCategoryWithArticlesResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PanelKnowledgebaseCategoryWithArticlesResponse_descriptor,
-        new java.lang.String[] { "Id", "Name", "Slug", "Description", "Ordinal", "IsVisible", "Articles", });
+        new java.lang.String[] { "Id", "Name", "Slug", "Description", "Ordinal", "IsVisible", "ArticleStubs", });
     internal_static_modl_v1_PublicKnowledgebaseCategoryWithArticlesResponse_descriptor =
       getDescriptor().getMessageType(9);
     internal_static_modl_v1_PublicKnowledgebaseCategoryWithArticlesResponse_fieldAccessorTable = new
@@ -268,7 +273,7 @@ public final class KnowledgebaseProto extends com.google.protobuf.GeneratedFile 
     internal_static_modl_v1_KnowledgebaseSearchResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_KnowledgebaseSearchResponse_descriptor,
-        new java.lang.String[] { "Articles", });
+        new java.lang.String[] { "Results", });
     internal_static_modl_v1_KnowledgebaseMessageResponse_descriptor =
       getDescriptor().getMessageType(14);
     internal_static_modl_v1_KnowledgebaseMessageResponse_fieldAccessorTable = new

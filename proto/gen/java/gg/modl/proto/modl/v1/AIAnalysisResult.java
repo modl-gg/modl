@@ -29,7 +29,6 @@ private static final long serialVersionUID = 0L;
   }
   private AIAnalysisResult() {
     analysis_ = "";
-    rawResponse_ = "";
     appliedBy_ = "";
     quotes_ = java.util.Collections.emptyList();
     punishmentId_ = "";
@@ -719,45 +718,6 @@ private static final long serialVersionUID = 0L;
     return createdAt_;
   }
 
-  public static final int RAW_RESPONSE_FIELD_NUMBER = 4;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object rawResponse_ = "";
-  /**
-   * <code>string raw_response = 4 [json_name = "rawResponse"];</code>
-   * @return The rawResponse.
-   */
-  @java.lang.Override
-  public java.lang.String getRawResponse() {
-    java.lang.Object ref = rawResponse_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      rawResponse_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string raw_response = 4 [json_name = "rawResponse"];</code>
-   * @return The bytes for rawResponse.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getRawResponseBytes() {
-    java.lang.Object ref = rawResponse_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      rawResponse_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int WAS_APPLIED_AUTOMATICALLY_FIELD_NUMBER = 5;
   private boolean wasAppliedAutomatically_ = false;
   /**
@@ -949,9 +909,6 @@ private static final long serialVersionUID = 0L;
     if (createdAt_ != 0L) {
       output.writeInt64(3, createdAt_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(rawResponse_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 4, rawResponse_);
-    }
     if (wasAppliedAutomatically_ != false) {
       output.writeBool(5, wasAppliedAutomatically_);
     }
@@ -984,9 +941,6 @@ private static final long serialVersionUID = 0L;
     if (createdAt_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(3, createdAt_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(rawResponse_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(4, rawResponse_);
     }
     if (wasAppliedAutomatically_ != false) {
       size += com.google.protobuf.CodedOutputStream
@@ -1048,8 +1002,6 @@ private static final long serialVersionUID = 0L;
     }
     if (getCreatedAt()
         != other.getCreatedAt()) return false;
-    if (!getRawResponse()
-        .equals(other.getRawResponse())) return false;
     if (getWasAppliedAutomatically()
         != other.getWasAppliedAutomatically()) return false;
     if (getDismissed()
@@ -1088,8 +1040,6 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + CREATED_AT_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getCreatedAt());
-    hash = (37 * hash) + RAW_RESPONSE_FIELD_NUMBER;
-    hash = (53 * hash) + getRawResponse().hashCode();
     hash = (37 * hash) + WAS_APPLIED_AUTOMATICALLY_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getWasAppliedAutomatically());
@@ -1256,7 +1206,6 @@ private static final long serialVersionUID = 0L;
         suggestedActionBuilder_ = null;
       }
       createdAt_ = 0L;
-      rawResponse_ = "";
       wasAppliedAutomatically_ = false;
       dismissed_ = false;
       appliedBy_ = "";
@@ -1266,7 +1215,7 @@ private static final long serialVersionUID = 0L;
         quotes_ = null;
         quotesBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000040);
       unverified_ = false;
       punishmentId_ = "";
       return this;
@@ -1303,9 +1252,9 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartialRepeatedFields(gg.modl.proto.modl.v1.AIAnalysisResult result) {
       if (quotesBuilder_ == null) {
-        if (((bitField0_ & 0x00000080) != 0)) {
+        if (((bitField0_ & 0x00000040) != 0)) {
           quotes_ = java.util.Collections.unmodifiableList(quotes_);
-          bitField0_ = (bitField0_ & ~0x00000080);
+          bitField0_ = (bitField0_ & ~0x00000040);
         }
         result.quotes_ = quotes_;
       } else {
@@ -1329,22 +1278,19 @@ private static final long serialVersionUID = 0L;
         result.createdAt_ = createdAt_;
       }
       if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.rawResponse_ = rawResponse_;
-      }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.wasAppliedAutomatically_ = wasAppliedAutomatically_;
       }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.dismissed_ = dismissed_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
+      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.appliedBy_ = appliedBy_;
         to_bitField0_ |= 0x00000002;
       }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
+      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.unverified_ = unverified_;
       }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
+      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.punishmentId_ = punishmentId_;
         to_bitField0_ |= 0x00000004;
       }
@@ -1374,11 +1320,6 @@ private static final long serialVersionUID = 0L;
       if (other.getCreatedAt() != 0L) {
         setCreatedAt(other.getCreatedAt());
       }
-      if (!other.getRawResponse().isEmpty()) {
-        rawResponse_ = other.rawResponse_;
-        bitField0_ |= 0x00000008;
-        onChanged();
-      }
       if (other.getWasAppliedAutomatically() != false) {
         setWasAppliedAutomatically(other.getWasAppliedAutomatically());
       }
@@ -1387,14 +1328,14 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasAppliedBy()) {
         appliedBy_ = other.appliedBy_;
-        bitField0_ |= 0x00000040;
+        bitField0_ |= 0x00000020;
         onChanged();
       }
       if (quotesBuilder_ == null) {
         if (!other.quotes_.isEmpty()) {
           if (quotes_.isEmpty()) {
             quotes_ = other.quotes_;
-            bitField0_ = (bitField0_ & ~0x00000080);
+            bitField0_ = (bitField0_ & ~0x00000040);
           } else {
             ensureQuotesIsMutable();
             quotes_.addAll(other.quotes_);
@@ -1407,7 +1348,7 @@ private static final long serialVersionUID = 0L;
             quotesBuilder_.dispose();
             quotesBuilder_ = null;
             quotes_ = other.quotes_;
-            bitField0_ = (bitField0_ & ~0x00000080);
+            bitField0_ = (bitField0_ & ~0x00000040);
             quotesBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetQuotesFieldBuilder() : null;
@@ -1421,7 +1362,7 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasPunishmentId()) {
         punishmentId_ = other.punishmentId_;
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000100;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -1465,24 +1406,19 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 24
-            case 34: {
-              rawResponse_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
-              break;
-            } // case 34
             case 40: {
               wasAppliedAutomatically_ = input.readBool();
-              bitField0_ |= 0x00000010;
+              bitField0_ |= 0x00000008;
               break;
             } // case 40
             case 48: {
               dismissed_ = input.readBool();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 48
             case 58: {
               appliedBy_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000040;
+              bitField0_ |= 0x00000020;
               break;
             } // case 58
             case 66: {
@@ -1500,12 +1436,12 @@ private static final long serialVersionUID = 0L;
             } // case 66
             case 72: {
               unverified_ = input.readBool();
-              bitField0_ |= 0x00000100;
+              bitField0_ |= 0x00000080;
               break;
             } // case 72
             case 82: {
               punishmentId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000200;
+              bitField0_ |= 0x00000100;
               break;
             } // case 82
             default: {
@@ -1748,78 +1684,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object rawResponse_ = "";
-    /**
-     * <code>string raw_response = 4 [json_name = "rawResponse"];</code>
-     * @return The rawResponse.
-     */
-    public java.lang.String getRawResponse() {
-      java.lang.Object ref = rawResponse_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        rawResponse_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string raw_response = 4 [json_name = "rawResponse"];</code>
-     * @return The bytes for rawResponse.
-     */
-    public com.google.protobuf.ByteString
-        getRawResponseBytes() {
-      java.lang.Object ref = rawResponse_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        rawResponse_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string raw_response = 4 [json_name = "rawResponse"];</code>
-     * @param value The rawResponse to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRawResponse(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      rawResponse_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string raw_response = 4 [json_name = "rawResponse"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRawResponse() {
-      rawResponse_ = getDefaultInstance().getRawResponse();
-      bitField0_ = (bitField0_ & ~0x00000008);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string raw_response = 4 [json_name = "rawResponse"];</code>
-     * @param value The bytes for rawResponse to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRawResponseBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      rawResponse_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-
     private boolean wasAppliedAutomatically_ ;
     /**
      * <code>bool was_applied_automatically = 5 [json_name = "wasAppliedAutomatically"];</code>
@@ -1837,7 +1701,7 @@ private static final long serialVersionUID = 0L;
     public Builder setWasAppliedAutomatically(boolean value) {
 
       wasAppliedAutomatically_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1846,7 +1710,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearWasAppliedAutomatically() {
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000008);
       wasAppliedAutomatically_ = false;
       onChanged();
       return this;
@@ -1869,7 +1733,7 @@ private static final long serialVersionUID = 0L;
     public Builder setDismissed(boolean value) {
 
       dismissed_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1878,7 +1742,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearDismissed() {
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       dismissed_ = false;
       onChanged();
       return this;
@@ -1890,7 +1754,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the appliedBy field is set.
      */
     public boolean hasAppliedBy() {
-      return ((bitField0_ & 0x00000040) != 0);
+      return ((bitField0_ & 0x00000020) != 0);
     }
     /**
      * <code>optional string applied_by = 7 [json_name = "appliedBy"];</code>
@@ -1934,7 +1798,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       appliedBy_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1944,7 +1808,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearAppliedBy() {
       appliedBy_ = getDefaultInstance().getAppliedBy();
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000020);
       onChanged();
       return this;
     }
@@ -1958,7 +1822,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       appliedBy_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1966,9 +1830,9 @@ private static final long serialVersionUID = 0L;
     private java.util.List<gg.modl.proto.modl.v1.AiEvidenceQuote> quotes_ =
       java.util.Collections.emptyList();
     private void ensureQuotesIsMutable() {
-      if (!((bitField0_ & 0x00000080) != 0)) {
+      if (!((bitField0_ & 0x00000040) != 0)) {
         quotes_ = new java.util.ArrayList<gg.modl.proto.modl.v1.AiEvidenceQuote>(quotes_);
-        bitField0_ |= 0x00000080;
+        bitField0_ |= 0x00000040;
        }
     }
 
@@ -2112,7 +1976,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearQuotes() {
       if (quotesBuilder_ == null) {
         quotes_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000080);
+        bitField0_ = (bitField0_ & ~0x00000040);
         onChanged();
       } else {
         quotesBuilder_.clear();
@@ -2189,7 +2053,7 @@ private static final long serialVersionUID = 0L;
         quotesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.AiEvidenceQuote, gg.modl.proto.modl.v1.AiEvidenceQuote.Builder, gg.modl.proto.modl.v1.AiEvidenceQuoteOrBuilder>(
                 quotes_,
-                ((bitField0_ & 0x00000080) != 0),
+                ((bitField0_ & 0x00000040) != 0),
                 getParentForChildren(),
                 isClean());
         quotes_ = null;
@@ -2214,7 +2078,7 @@ private static final long serialVersionUID = 0L;
     public Builder setUnverified(boolean value) {
 
       unverified_ = value;
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -2223,7 +2087,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearUnverified() {
-      bitField0_ = (bitField0_ & ~0x00000100);
+      bitField0_ = (bitField0_ & ~0x00000080);
       unverified_ = false;
       onChanged();
       return this;
@@ -2235,7 +2099,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the punishmentId field is set.
      */
     public boolean hasPunishmentId() {
-      return ((bitField0_ & 0x00000200) != 0);
+      return ((bitField0_ & 0x00000100) != 0);
     }
     /**
      * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
@@ -2279,7 +2143,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       punishmentId_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -2289,7 +2153,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearPunishmentId() {
       punishmentId_ = getDefaultInstance().getPunishmentId();
-      bitField0_ = (bitField0_ & ~0x00000200);
+      bitField0_ = (bitField0_ & ~0x00000100);
       onChanged();
       return this;
     }
@@ -2303,7 +2167,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       punishmentId_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }

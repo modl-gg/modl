@@ -56,19 +56,6 @@ private static final long serialVersionUID = 0L;
   }
 
   private int bitField0_;
-  public static final int SERVER_EXISTS_FIELD_NUMBER = 1;
-  private boolean serverExists_ = false;
-  /**
-   * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
-   * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-   *     See modl/v1/settings.proto;l=264
-   * @return The serverExists.
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public boolean getServerExists() {
-    return serverExists_;
-  }
-
   public static final int SERVER_DISPLAY_NAME_FIELD_NUMBER = 2;
   @SuppressWarnings("serial")
   private volatile java.lang.Object serverDisplayName_ = "";
@@ -186,36 +173,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int TICKET_FORMS_FIELD_NUMBER = 5;
-  private com.google.protobuf.Struct ticketForms_;
-  /**
-   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-   * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-   *     See modl/v1/settings.proto;l=271
-   * @return Whether the ticketForms field is set.
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public boolean hasTicketForms() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-   * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-   *     See modl/v1/settings.proto;l=271
-   * @return The ticketForms.
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public com.google.protobuf.Struct getTicketForms() {
-    return ticketForms_ == null ? com.google.protobuf.Struct.getDefaultInstance() : ticketForms_;
-  }
-  /**
-   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public com.google.protobuf.StructOrBuilder getTicketFormsOrBuilder() {
-    return ticketForms_ == null ? com.google.protobuf.Struct.getDefaultInstance() : ticketForms_;
-  }
-
   public static final int DEFAULT_LANGUAGE_FIELD_NUMBER = 8;
   @SuppressWarnings("serial")
   private volatile java.lang.Object defaultLanguage_ = "";
@@ -292,7 +249,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasTheme() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.modl.v1.PublicTheme theme = 12 [json_name = "theme"];</code>
@@ -396,7 +353,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasTicketFormSettings() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
@@ -439,9 +396,6 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
-    if (serverExists_ != false) {
-      output.writeBool(1, serverExists_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(serverDisplayName_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 2, serverDisplayName_);
     }
@@ -450,9 +404,6 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(homepageIconUrl_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 4, homepageIconUrl_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      output.writeMessage(5, getTicketForms());
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(defaultLanguage_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 8, defaultLanguage_);
@@ -463,7 +414,7 @@ private static final long serialVersionUID = 0L;
     if (signInMethod_ != gg.modl.proto.modl.v1.SignInMethod.SIGN_IN_METHOD_UNSPECIFIED.getNumber()) {
       output.writeEnum(10, signInMethod_);
     }
-    if (((bitField0_ & 0x00000002) != 0)) {
+    if (((bitField0_ & 0x00000001) != 0)) {
       output.writeMessage(12, getTheme());
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(customCssRevision_)) {
@@ -472,7 +423,7 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(passkeyRpId_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 14, passkeyRpId_);
     }
-    if (((bitField0_ & 0x00000004) != 0)) {
+    if (((bitField0_ & 0x00000002) != 0)) {
       output.writeMessage(15, getTicketFormSettings());
     }
     if (homepageEnabled_ != false) {
@@ -482,10 +433,6 @@ private static final long serialVersionUID = 0L;
   }
   private int computeSerializedSize_0() {
     int size = 0;
-    if (serverExists_ != false) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(1, serverExists_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(serverDisplayName_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(2, serverDisplayName_);
     }
@@ -494,10 +441,6 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(homepageIconUrl_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(4, homepageIconUrl_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(5, getTicketForms());
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(defaultLanguage_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(8, defaultLanguage_);
@@ -510,7 +453,7 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(10, signInMethod_);
     }
-    if (((bitField0_ & 0x00000002) != 0)) {
+    if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(12, getTheme());
     }
@@ -520,7 +463,7 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(passkeyRpId_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(14, passkeyRpId_);
     }
-    if (((bitField0_ & 0x00000004) != 0)) {
+    if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(15, getTicketFormSettings());
     }
@@ -552,19 +495,12 @@ private static final long serialVersionUID = 0L;
     }
     gg.modl.proto.modl.v1.PublicSettingsResponse other = (gg.modl.proto.modl.v1.PublicSettingsResponse) obj;
 
-    if (getServerExists()
-        != other.getServerExists()) return false;
     if (!getServerDisplayName()
         .equals(other.getServerDisplayName())) return false;
     if (!getPanelIconUrl()
         .equals(other.getPanelIconUrl())) return false;
     if (!getHomepageIconUrl()
         .equals(other.getHomepageIconUrl())) return false;
-    if (hasTicketForms() != other.hasTicketForms()) return false;
-    if (hasTicketForms()) {
-      if (!getTicketForms()
-          .equals(other.getTicketForms())) return false;
-    }
     if (!getDefaultLanguage()
         .equals(other.getDefaultLanguage())) return false;
     if (getEmailDelivery()
@@ -597,19 +533,12 @@ private static final long serialVersionUID = 0L;
     }
     int hash = 41;
     hash = (19 * hash) + getDescriptor().hashCode();
-    hash = (37 * hash) + SERVER_EXISTS_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getServerExists());
     hash = (37 * hash) + SERVER_DISPLAY_NAME_FIELD_NUMBER;
     hash = (53 * hash) + getServerDisplayName().hashCode();
     hash = (37 * hash) + PANEL_ICON_URL_FIELD_NUMBER;
     hash = (53 * hash) + getPanelIconUrl().hashCode();
     hash = (37 * hash) + HOMEPAGE_ICON_URL_FIELD_NUMBER;
     hash = (53 * hash) + getHomepageIconUrl().hashCode();
-    if (hasTicketForms()) {
-      hash = (37 * hash) + TICKET_FORMS_FIELD_NUMBER;
-      hash = (53 * hash) + getTicketForms().hashCode();
-    }
     hash = (37 * hash) + DEFAULT_LANGUAGE_FIELD_NUMBER;
     hash = (53 * hash) + getDefaultLanguage().hashCode();
     hash = (37 * hash) + EMAIL_DELIVERY_FIELD_NUMBER;
@@ -762,7 +691,6 @@ private static final long serialVersionUID = 0L;
     private void maybeForceBuilderInitialization() {
       if (com.google.protobuf.GeneratedMessage
               .alwaysUseFieldBuilders) {
-        internalGetTicketFormsFieldBuilder();
         internalGetThemeFieldBuilder();
         internalGetTicketFormSettingsFieldBuilder();
       }
@@ -771,15 +699,9 @@ private static final long serialVersionUID = 0L;
     public Builder clear() {
       super.clear();
       bitField0_ = 0;
-      serverExists_ = false;
       serverDisplayName_ = "";
       panelIconUrl_ = "";
       homepageIconUrl_ = "";
-      ticketForms_ = null;
-      if (ticketFormsBuilder_ != null) {
-        ticketFormsBuilder_.dispose();
-        ticketFormsBuilder_ = null;
-      }
       defaultLanguage_ = "";
       emailDelivery_ = false;
       signInMethod_ = 0;
@@ -830,52 +752,43 @@ private static final long serialVersionUID = 0L;
     private void buildPartial0(gg.modl.proto.modl.v1.PublicSettingsResponse result) {
       int from_bitField0_ = bitField0_;
       if (((from_bitField0_ & 0x00000001) != 0)) {
-        result.serverExists_ = serverExists_;
-      }
-      if (((from_bitField0_ & 0x00000002) != 0)) {
         result.serverDisplayName_ = serverDisplayName_;
       }
-      if (((from_bitField0_ & 0x00000004) != 0)) {
+      if (((from_bitField0_ & 0x00000002) != 0)) {
         result.panelIconUrl_ = panelIconUrl_;
       }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
+      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.homepageIconUrl_ = homepageIconUrl_;
       }
-      int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.ticketForms_ = ticketFormsBuilder_ == null
-            ? ticketForms_
-            : ticketFormsBuilder_.build();
-        to_bitField0_ |= 0x00000001;
-      }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
+      if (((from_bitField0_ & 0x00000008) != 0)) {
         result.defaultLanguage_ = defaultLanguage_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.emailDelivery_ = emailDelivery_;
       }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
+      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.signInMethod_ = signInMethod_;
       }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.theme_ = themeBuilder_ == null
             ? theme_
             : themeBuilder_.build();
-        to_bitField0_ |= 0x00000002;
+        to_bitField0_ |= 0x00000001;
       }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
+      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.customCssRevision_ = customCssRevision_;
       }
-      if (((from_bitField0_ & 0x00000400) != 0)) {
+      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.passkeyRpId_ = passkeyRpId_;
       }
-      if (((from_bitField0_ & 0x00000800) != 0)) {
+      if (((from_bitField0_ & 0x00000200) != 0)) {
         result.ticketFormSettings_ = ticketFormSettingsBuilder_ == null
             ? ticketFormSettings_
             : ticketFormSettingsBuilder_.build();
-        to_bitField0_ |= 0x00000004;
+        to_bitField0_ |= 0x00000002;
       }
-      if (((from_bitField0_ & 0x00001000) != 0)) {
+      if (((from_bitField0_ & 0x00000400) != 0)) {
         result.homepageEnabled_ = homepageEnabled_;
       }
       result.bitField0_ |= to_bitField0_;
@@ -893,30 +806,24 @@ private static final long serialVersionUID = 0L;
 
     public Builder mergeFrom(gg.modl.proto.modl.v1.PublicSettingsResponse other) {
       if (other == gg.modl.proto.modl.v1.PublicSettingsResponse.getDefaultInstance()) return this;
-      if (other.getServerExists() != false) {
-        setServerExists(other.getServerExists());
-      }
       if (!other.getServerDisplayName().isEmpty()) {
         serverDisplayName_ = other.serverDisplayName_;
-        bitField0_ |= 0x00000002;
+        bitField0_ |= 0x00000001;
         onChanged();
       }
       if (!other.getPanelIconUrl().isEmpty()) {
         panelIconUrl_ = other.panelIconUrl_;
-        bitField0_ |= 0x00000004;
+        bitField0_ |= 0x00000002;
         onChanged();
       }
       if (!other.getHomepageIconUrl().isEmpty()) {
         homepageIconUrl_ = other.homepageIconUrl_;
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000004;
         onChanged();
-      }
-      if (other.hasTicketForms()) {
-        mergeTicketForms(other.getTicketForms());
       }
       if (!other.getDefaultLanguage().isEmpty()) {
         defaultLanguage_ = other.defaultLanguage_;
-        bitField0_ |= 0x00000020;
+        bitField0_ |= 0x00000008;
         onChanged();
       }
       if (other.getEmailDelivery() != false) {
@@ -930,12 +837,12 @@ private static final long serialVersionUID = 0L;
       }
       if (!other.getCustomCssRevision().isEmpty()) {
         customCssRevision_ = other.customCssRevision_;
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000080;
         onChanged();
       }
       if (!other.getPasskeyRpId().isEmpty()) {
         passkeyRpId_ = other.passkeyRpId_;
-        bitField0_ |= 0x00000400;
+        bitField0_ |= 0x00000100;
         onChanged();
       }
       if (other.hasTicketFormSettings()) {
@@ -968,75 +875,63 @@ private static final long serialVersionUID = 0L;
             case 0:
               done = true;
               break;
-            case 8: {
-              serverExists_ = input.readBool();
-              bitField0_ |= 0x00000001;
-              break;
-            } // case 8
             case 18: {
               serverDisplayName_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000002;
+              bitField0_ |= 0x00000001;
               break;
             } // case 18
             case 26: {
               panelIconUrl_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000004;
+              bitField0_ |= 0x00000002;
               break;
             } // case 26
             case 34: {
               homepageIconUrl_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
+              bitField0_ |= 0x00000004;
               break;
             } // case 34
-            case 42: {
-              input.readMessage(
-                  internalGetTicketFormsFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 42
             case 66: {
               defaultLanguage_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000008;
               break;
             } // case 66
             case 72: {
               emailDelivery_ = input.readBool();
-              bitField0_ |= 0x00000040;
+              bitField0_ |= 0x00000010;
               break;
             } // case 72
             case 80: {
               signInMethod_ = input.readEnum();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000020;
               break;
             } // case 80
             case 98: {
               input.readMessage(
                   internalGetThemeFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00000100;
+              bitField0_ |= 0x00000040;
               break;
             } // case 98
             case 106: {
               customCssRevision_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000200;
+              bitField0_ |= 0x00000080;
               break;
             } // case 106
             case 114: {
               passkeyRpId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000400;
+              bitField0_ |= 0x00000100;
               break;
             } // case 114
             case 122: {
               input.readMessage(
                   internalGetTicketFormSettingsFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00000800;
+              bitField0_ |= 0x00000200;
               break;
             } // case 122
             case 128: {
               homepageEnabled_ = input.readBool();
-              bitField0_ |= 0x00001000;
+              bitField0_ |= 0x00000400;
               break;
             } // case 128
             default: {
@@ -1055,44 +950,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     private int bitField0_;
-
-    private boolean serverExists_ ;
-    /**
-     * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
-     * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-     *     See modl/v1/settings.proto;l=264
-     * @return The serverExists.
-     */
-    @java.lang.Override
-    @java.lang.Deprecated public boolean getServerExists() {
-      return serverExists_;
-    }
-    /**
-     * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
-     * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-     *     See modl/v1/settings.proto;l=264
-     * @param value The serverExists to set.
-     * @return This builder for chaining.
-     */
-    @java.lang.Deprecated public Builder setServerExists(boolean value) {
-
-      serverExists_ = value;
-      bitField0_ |= 0x00000001;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
-     * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-     *     See modl/v1/settings.proto;l=264
-     * @return This builder for chaining.
-     */
-    @java.lang.Deprecated public Builder clearServerExists() {
-      bitField0_ = (bitField0_ & ~0x00000001);
-      serverExists_ = false;
-      onChanged();
-      return this;
-    }
 
     private java.lang.Object serverDisplayName_ = "";
     /**
@@ -1137,7 +994,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       serverDisplayName_ = value;
-      bitField0_ |= 0x00000002;
+      bitField0_ |= 0x00000001;
       onChanged();
       return this;
     }
@@ -1147,7 +1004,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearServerDisplayName() {
       serverDisplayName_ = getDefaultInstance().getServerDisplayName();
-      bitField0_ = (bitField0_ & ~0x00000002);
+      bitField0_ = (bitField0_ & ~0x00000001);
       onChanged();
       return this;
     }
@@ -1161,7 +1018,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       serverDisplayName_ = value;
-      bitField0_ |= 0x00000002;
+      bitField0_ |= 0x00000001;
       onChanged();
       return this;
     }
@@ -1209,7 +1066,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       panelIconUrl_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
@@ -1219,7 +1076,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearPanelIconUrl() {
       panelIconUrl_ = getDefaultInstance().getPanelIconUrl();
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000002);
       onChanged();
       return this;
     }
@@ -1233,7 +1090,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       panelIconUrl_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
@@ -1281,7 +1138,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       homepageIconUrl_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1291,7 +1148,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearHomepageIconUrl() {
       homepageIconUrl_ = getDefaultInstance().getHomepageIconUrl();
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000004);
       onChanged();
       return this;
     }
@@ -1305,132 +1162,9 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       homepageIconUrl_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
-    }
-
-    private com.google.protobuf.Struct ticketForms_;
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Struct, com.google.protobuf.Struct.Builder, com.google.protobuf.StructOrBuilder> ticketFormsBuilder_;
-    /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-     * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-     *     See modl/v1/settings.proto;l=271
-     * @return Whether the ticketForms field is set.
-     */
-    @java.lang.Deprecated public boolean hasTicketForms() {
-      return ((bitField0_ & 0x00000010) != 0);
-    }
-    /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-     * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-     *     See modl/v1/settings.proto;l=271
-     * @return The ticketForms.
-     */
-    @java.lang.Deprecated public com.google.protobuf.Struct getTicketForms() {
-      if (ticketFormsBuilder_ == null) {
-        return ticketForms_ == null ? com.google.protobuf.Struct.getDefaultInstance() : ticketForms_;
-      } else {
-        return ticketFormsBuilder_.getMessage();
-      }
-    }
-    /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder setTicketForms(com.google.protobuf.Struct value) {
-      if (ticketFormsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ticketForms_ = value;
-      } else {
-        ticketFormsBuilder_.setMessage(value);
-      }
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder setTicketForms(
-        com.google.protobuf.Struct.Builder builderForValue) {
-      if (ticketFormsBuilder_ == null) {
-        ticketForms_ = builderForValue.build();
-      } else {
-        ticketFormsBuilder_.setMessage(builderForValue.build());
-      }
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder mergeTicketForms(com.google.protobuf.Struct value) {
-      if (ticketFormsBuilder_ == null) {
-        if (((bitField0_ & 0x00000010) != 0) &&
-          ticketForms_ != null &&
-          ticketForms_ != com.google.protobuf.Struct.getDefaultInstance()) {
-          getTicketFormsBuilder().mergeFrom(value);
-        } else {
-          ticketForms_ = value;
-        }
-      } else {
-        ticketFormsBuilder_.mergeFrom(value);
-      }
-      if (ticketForms_ != null) {
-        bitField0_ |= 0x00000010;
-        onChanged();
-      }
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder clearTicketForms() {
-      bitField0_ = (bitField0_ & ~0x00000010);
-      ticketForms_ = null;
-      if (ticketFormsBuilder_ != null) {
-        ticketFormsBuilder_.dispose();
-        ticketFormsBuilder_ = null;
-      }
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public com.google.protobuf.Struct.Builder getTicketFormsBuilder() {
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return internalGetTicketFormsFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public com.google.protobuf.StructOrBuilder getTicketFormsOrBuilder() {
-      if (ticketFormsBuilder_ != null) {
-        return ticketFormsBuilder_.getMessageOrBuilder();
-      } else {
-        return ticketForms_ == null ?
-            com.google.protobuf.Struct.getDefaultInstance() : ticketForms_;
-      }
-    }
-    /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Struct, com.google.protobuf.Struct.Builder, com.google.protobuf.StructOrBuilder> 
-        internalGetTicketFormsFieldBuilder() {
-      if (ticketFormsBuilder_ == null) {
-        ticketFormsBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            com.google.protobuf.Struct, com.google.protobuf.Struct.Builder, com.google.protobuf.StructOrBuilder>(
-                getTicketForms(),
-                getParentForChildren(),
-                isClean());
-        ticketForms_ = null;
-      }
-      return ticketFormsBuilder_;
     }
 
     private java.lang.Object defaultLanguage_ = "";
@@ -1476,7 +1210,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       defaultLanguage_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1486,7 +1220,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearDefaultLanguage() {
       defaultLanguage_ = getDefaultInstance().getDefaultLanguage();
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000008);
       onChanged();
       return this;
     }
@@ -1500,7 +1234,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       defaultLanguage_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1522,7 +1256,7 @@ private static final long serialVersionUID = 0L;
     public Builder setEmailDelivery(boolean value) {
 
       emailDelivery_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1531,7 +1265,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearEmailDelivery() {
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000010);
       emailDelivery_ = false;
       onChanged();
       return this;
@@ -1552,7 +1286,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setSignInMethodValue(int value) {
       signInMethod_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1573,7 +1307,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setSignInMethod(gg.modl.proto.modl.v1.SignInMethod value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000020;
       signInMethod_ = value.getNumber();
       onChanged();
       return this;
@@ -1583,7 +1317,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearSignInMethod() {
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000020);
       signInMethod_ = 0;
       onChanged();
       return this;
@@ -1597,7 +1331,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the theme field is set.
      */
     public boolean hasTheme() {
-      return ((bitField0_ & 0x00000100) != 0);
+      return ((bitField0_ & 0x00000040) != 0);
     }
     /**
      * <code>.modl.v1.PublicTheme theme = 12 [json_name = "theme"];</code>
@@ -1620,7 +1354,7 @@ private static final long serialVersionUID = 0L;
       } else {
         themeBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -1634,7 +1368,7 @@ private static final long serialVersionUID = 0L;
       } else {
         themeBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -1643,7 +1377,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeTheme(gg.modl.proto.modl.v1.PublicTheme value) {
       if (themeBuilder_ == null) {
-        if (((bitField0_ & 0x00000100) != 0) &&
+        if (((bitField0_ & 0x00000040) != 0) &&
           theme_ != null &&
           theme_ != gg.modl.proto.modl.v1.PublicTheme.getDefaultInstance()) {
           getThemeBuilder().mergeFrom(value);
@@ -1654,7 +1388,7 @@ private static final long serialVersionUID = 0L;
         themeBuilder_.mergeFrom(value);
       }
       if (theme_ != null) {
-        bitField0_ |= 0x00000100;
+        bitField0_ |= 0x00000040;
         onChanged();
       }
       return this;
@@ -1663,7 +1397,7 @@ private static final long serialVersionUID = 0L;
      * <code>.modl.v1.PublicTheme theme = 12 [json_name = "theme"];</code>
      */
     public Builder clearTheme() {
-      bitField0_ = (bitField0_ & ~0x00000100);
+      bitField0_ = (bitField0_ & ~0x00000040);
       theme_ = null;
       if (themeBuilder_ != null) {
         themeBuilder_.dispose();
@@ -1676,7 +1410,7 @@ private static final long serialVersionUID = 0L;
      * <code>.modl.v1.PublicTheme theme = 12 [json_name = "theme"];</code>
      */
     public gg.modl.proto.modl.v1.PublicTheme.Builder getThemeBuilder() {
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000040;
       onChanged();
       return internalGetThemeFieldBuilder().getBuilder();
     }
@@ -1751,7 +1485,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       customCssRevision_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -1761,7 +1495,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearCustomCssRevision() {
       customCssRevision_ = getDefaultInstance().getCustomCssRevision();
-      bitField0_ = (bitField0_ & ~0x00000200);
+      bitField0_ = (bitField0_ & ~0x00000080);
       onChanged();
       return this;
     }
@@ -1775,7 +1509,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       customCssRevision_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -1823,7 +1557,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       passkeyRpId_ = value;
-      bitField0_ |= 0x00000400;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -1833,7 +1567,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearPasskeyRpId() {
       passkeyRpId_ = getDefaultInstance().getPasskeyRpId();
-      bitField0_ = (bitField0_ & ~0x00000400);
+      bitField0_ = (bitField0_ & ~0x00000100);
       onChanged();
       return this;
     }
@@ -1847,7 +1581,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       passkeyRpId_ = value;
-      bitField0_ |= 0x00000400;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -1860,7 +1594,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the ticketFormSettings field is set.
      */
     public boolean hasTicketFormSettings() {
-      return ((bitField0_ & 0x00000800) != 0);
+      return ((bitField0_ & 0x00000200) != 0);
     }
     /**
      * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
@@ -1883,7 +1617,7 @@ private static final long serialVersionUID = 0L;
       } else {
         ticketFormSettingsBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00000200;
       onChanged();
       return this;
     }
@@ -1897,7 +1631,7 @@ private static final long serialVersionUID = 0L;
       } else {
         ticketFormSettingsBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00000200;
       onChanged();
       return this;
     }
@@ -1906,7 +1640,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeTicketFormSettings(gg.modl.proto.modl.v1.TicketFormSettings value) {
       if (ticketFormSettingsBuilder_ == null) {
-        if (((bitField0_ & 0x00000800) != 0) &&
+        if (((bitField0_ & 0x00000200) != 0) &&
           ticketFormSettings_ != null &&
           ticketFormSettings_ != gg.modl.proto.modl.v1.TicketFormSettings.getDefaultInstance()) {
           getTicketFormSettingsBuilder().mergeFrom(value);
@@ -1917,7 +1651,7 @@ private static final long serialVersionUID = 0L;
         ticketFormSettingsBuilder_.mergeFrom(value);
       }
       if (ticketFormSettings_ != null) {
-        bitField0_ |= 0x00000800;
+        bitField0_ |= 0x00000200;
         onChanged();
       }
       return this;
@@ -1926,7 +1660,7 @@ private static final long serialVersionUID = 0L;
      * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
      */
     public Builder clearTicketFormSettings() {
-      bitField0_ = (bitField0_ & ~0x00000800);
+      bitField0_ = (bitField0_ & ~0x00000200);
       ticketFormSettings_ = null;
       if (ticketFormSettingsBuilder_ != null) {
         ticketFormSettingsBuilder_.dispose();
@@ -1939,7 +1673,7 @@ private static final long serialVersionUID = 0L;
      * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
      */
     public gg.modl.proto.modl.v1.TicketFormSettings.Builder getTicketFormSettingsBuilder() {
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00000200;
       onChanged();
       return internalGetTicketFormSettingsFieldBuilder().getBuilder();
     }
@@ -1988,7 +1722,7 @@ private static final long serialVersionUID = 0L;
     public Builder setHomepageEnabled(boolean value) {
 
       homepageEnabled_ = value;
-      bitField0_ |= 0x00001000;
+      bitField0_ |= 0x00000400;
       onChanged();
       return this;
     }
@@ -1997,7 +1731,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearHomepageEnabled() {
-      bitField0_ = (bitField0_ & ~0x00001000);
+      bitField0_ = (bitField0_ & ~0x00000400);
       homepageEnabled_ = false;
       onChanged();
       return this;

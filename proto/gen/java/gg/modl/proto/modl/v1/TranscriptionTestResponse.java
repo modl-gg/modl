@@ -51,7 +51,6 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.TranscriptionTestResponse.class, gg.modl.proto.modl.v1.TranscriptionTestResponse.Builder.class);
   }
 
-  private int bitField0_;
   public static final int SUCCESS_FIELD_NUMBER = 1;
   private boolean success_ = false;
   /**
@@ -131,25 +130,6 @@ private static final long serialVersionUID = 0L;
     return latencyMs_;
   }
 
-  public static final int UPSTREAM_STATUS_FIELD_NUMBER = 5;
-  private int upstreamStatus_ = 0;
-  /**
-   * <code>optional int32 upstream_status = 5 [json_name = "upstreamStatus"];</code>
-   * @return Whether the upstreamStatus field is set.
-   */
-  @java.lang.Override
-  public boolean hasUpstreamStatus() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>optional int32 upstream_status = 5 [json_name = "upstreamStatus"];</code>
-   * @return The upstreamStatus.
-   */
-  @java.lang.Override
-  public int getUpstreamStatus() {
-    return upstreamStatus_;
-  }
-
   public static final int RESOLVED_SCOPE_FIELD_NUMBER = 6;
   private int resolvedScope_ = 0;
   /**
@@ -194,9 +174,6 @@ private static final long serialVersionUID = 0L;
     if (latencyMs_ != 0L) {
       output.writeInt64(4, latencyMs_);
     }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      output.writeInt32(5, upstreamStatus_);
-    }
     if (resolvedScope_ != gg.modl.proto.modl.v1.AiResolvedScope.AI_RESOLVED_SCOPE_UNSPECIFIED.getNumber()) {
       output.writeEnum(6, resolvedScope_);
     }
@@ -218,10 +195,6 @@ private static final long serialVersionUID = 0L;
     if (latencyMs_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(4, latencyMs_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt32Size(5, upstreamStatus_);
     }
     if (resolvedScope_ != gg.modl.proto.modl.v1.AiResolvedScope.AI_RESOLVED_SCOPE_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
@@ -258,11 +231,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getText())) return false;
     if (getLatencyMs()
         != other.getLatencyMs()) return false;
-    if (hasUpstreamStatus() != other.hasUpstreamStatus()) return false;
-    if (hasUpstreamStatus()) {
-      if (getUpstreamStatus()
-          != other.getUpstreamStatus()) return false;
-    }
     if (resolvedScope_ != other.resolvedScope_) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
@@ -285,10 +253,6 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + LATENCY_MS_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getLatencyMs());
-    if (hasUpstreamStatus()) {
-      hash = (37 * hash) + UPSTREAM_STATUS_FIELD_NUMBER;
-      hash = (53 * hash) + getUpstreamStatus();
-    }
     hash = (37 * hash) + RESOLVED_SCOPE_FIELD_NUMBER;
     hash = (53 * hash) + resolvedScope_;
     hash = (29 * hash) + getUnknownFields().hashCode();
@@ -426,7 +390,6 @@ private static final long serialVersionUID = 0L;
       failure_ = 0;
       text_ = "";
       latencyMs_ = 0L;
-      upstreamStatus_ = 0;
       resolvedScope_ = 0;
       return this;
     }
@@ -473,15 +436,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000008) != 0)) {
         result.latencyMs_ = latencyMs_;
       }
-      int to_bitField0_ = 0;
       if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.upstreamStatus_ = upstreamStatus_;
-        to_bitField0_ |= 0x00000001;
-      }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.resolvedScope_ = resolvedScope_;
       }
-      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -509,9 +466,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getLatencyMs() != 0L) {
         setLatencyMs(other.getLatencyMs());
-      }
-      if (other.hasUpstreamStatus()) {
-        setUpstreamStatus(other.getUpstreamStatus());
       }
       if (other.resolvedScope_ != 0) {
         setResolvedScopeValue(other.getResolvedScopeValue());
@@ -560,14 +514,9 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 32
-            case 40: {
-              upstreamStatus_ = input.readInt32();
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 40
             case 48: {
               resolvedScope_ = input.readEnum();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 48
             default: {
@@ -775,46 +724,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private int upstreamStatus_ ;
-    /**
-     * <code>optional int32 upstream_status = 5 [json_name = "upstreamStatus"];</code>
-     * @return Whether the upstreamStatus field is set.
-     */
-    @java.lang.Override
-    public boolean hasUpstreamStatus() {
-      return ((bitField0_ & 0x00000010) != 0);
-    }
-    /**
-     * <code>optional int32 upstream_status = 5 [json_name = "upstreamStatus"];</code>
-     * @return The upstreamStatus.
-     */
-    @java.lang.Override
-    public int getUpstreamStatus() {
-      return upstreamStatus_;
-    }
-    /**
-     * <code>optional int32 upstream_status = 5 [json_name = "upstreamStatus"];</code>
-     * @param value The upstreamStatus to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUpstreamStatus(int value) {
-
-      upstreamStatus_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional int32 upstream_status = 5 [json_name = "upstreamStatus"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUpstreamStatus() {
-      bitField0_ = (bitField0_ & ~0x00000010);
-      upstreamStatus_ = 0;
-      onChanged();
-      return this;
-    }
-
     private int resolvedScope_ = 0;
     /**
      * <code>.modl.v1.AiResolvedScope resolved_scope = 6 [json_name = "resolvedScope"];</code>
@@ -830,7 +739,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setResolvedScopeValue(int value) {
       resolvedScope_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -851,7 +760,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setResolvedScope(gg.modl.proto.modl.v1.AiResolvedScope value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       resolvedScope_ = value.getNumber();
       onChanged();
       return this;
@@ -861,7 +770,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearResolvedScope() {
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       resolvedScope_ = 0;
       onChanged();
       return this;

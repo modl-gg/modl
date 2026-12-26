@@ -50,19 +50,4 @@ public interface RecordedVoiceClipLabelOrBuilder extends
    */
   com.google.protobuf.ByteString
       getLabelledByBytes();
-
-  /**
-   * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-   * @return Whether the labelledAt field is set.
-   */
-  boolean hasLabelledAt();
-  /**
-   * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-   * @return The labelledAt.
-   */
-  com.google.protobuf.Timestamp getLabelledAt();
-  /**
-   * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-   */
-  com.google.protobuf.TimestampOrBuilder getLabelledAtOrBuilder();
 }

@@ -131,30 +131,6 @@ public interface AccountOrBuilder extends
       int index);
 
   /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
-   */
-  @java.lang.Deprecated java.util.List<com.google.protobuf.Struct> 
-      getPendingNotificationsList();
-  /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
-   */
-  @java.lang.Deprecated com.google.protobuf.Struct getPendingNotifications(int index);
-  /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
-   */
-  @java.lang.Deprecated int getPendingNotificationsCount();
-  /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
-   */
-  @java.lang.Deprecated java.util.List<? extends com.google.protobuf.StructOrBuilder> 
-      getPendingNotificationsOrBuilderList();
-  /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
-   */
-  @java.lang.Deprecated com.google.protobuf.StructOrBuilder getPendingNotificationsOrBuilder(
-      int index);
-
-  /**
    * <code>.google.protobuf.Struct data = 8 [json_name = "data"];</code>
    * @return Whether the data field is set.
    */

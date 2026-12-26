@@ -50,6 +50,7 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.SyncPunishmentWithModifications.class, gg.modl.proto.modl.v1.SyncPunishmentWithModifications.Builder.class);
   }
 
+  private int bitField0_;
   public static final int ID_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private volatile java.lang.Object id_ = "";
@@ -130,6 +131,32 @@ private static final long serialVersionUID = 0L;
     return modifications_.get(index);
   }
 
+  public static final int OUTCOME_FIELD_NUMBER = 3;
+  private gg.modl.proto.modl.v1.SyncPunishmentOutcome outcome_;
+  /**
+   * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+   * @return Whether the outcome field is set.
+   */
+  @java.lang.Override
+  public boolean hasOutcome() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+   * @return The outcome.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.SyncPunishmentOutcome getOutcome() {
+    return outcome_ == null ? gg.modl.proto.modl.v1.SyncPunishmentOutcome.getDefaultInstance() : outcome_;
+  }
+  /**
+   * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.SyncPunishmentOutcomeOrBuilder getOutcomeOrBuilder() {
+    return outcome_ == null ? gg.modl.proto.modl.v1.SyncPunishmentOutcome.getDefaultInstance() : outcome_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -150,6 +177,9 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < modifications_.size(); i++) {
       output.writeMessage(2, modifications_.get(i));
     }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeMessage(3, getOutcome());
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -166,6 +196,10 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(3, getOutcome());
+    }
     return size;
   }
   @java.lang.Override
@@ -194,6 +228,11 @@ private static final long serialVersionUID = 0L;
         .equals(other.getId())) return false;
     if (!getModificationsList()
         .equals(other.getModificationsList())) return false;
+    if (hasOutcome() != other.hasOutcome()) return false;
+    if (hasOutcome()) {
+      if (!getOutcome()
+          .equals(other.getOutcome())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -210,6 +249,10 @@ private static final long serialVersionUID = 0L;
     if (getModificationsCount() > 0) {
       hash = (37 * hash) + MODIFICATIONS_FIELD_NUMBER;
       hash = (53 * hash) + getModificationsList().hashCode();
+    }
+    if (hasOutcome()) {
+      hash = (37 * hash) + OUTCOME_FIELD_NUMBER;
+      hash = (53 * hash) + getOutcome().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -330,13 +373,20 @@ private static final long serialVersionUID = 0L;
 
     // Construct using gg.modl.proto.modl.v1.SyncPunishmentWithModifications.newBuilder()
     private Builder() {
-
+      maybeForceBuilderInitialization();
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessage.BuilderParent parent) {
       super(parent);
-
+      maybeForceBuilderInitialization();
+    }
+    private void maybeForceBuilderInitialization() {
+      if (com.google.protobuf.GeneratedMessage
+              .alwaysUseFieldBuilders) {
+        internalGetModificationsFieldBuilder();
+        internalGetOutcomeFieldBuilder();
+      }
     }
     @java.lang.Override
     public Builder clear() {
@@ -350,6 +400,11 @@ private static final long serialVersionUID = 0L;
         modificationsBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000002);
+      outcome_ = null;
+      if (outcomeBuilder_ != null) {
+        outcomeBuilder_.dispose();
+        outcomeBuilder_ = null;
+      }
       return this;
     }
 
@@ -399,6 +454,14 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000001) != 0)) {
         result.id_ = id_;
       }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.outcome_ = outcomeBuilder_ == null
+            ? outcome_
+            : outcomeBuilder_.build();
+        to_bitField0_ |= 0x00000001;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -444,6 +507,9 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
+      if (other.hasOutcome()) {
+        mergeOutcome(other.getOutcome());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -486,6 +552,13 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 18
+            case 26: {
+              input.readMessage(
+                  internalGetOutcomeFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 26
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -807,6 +880,125 @@ private static final long serialVersionUID = 0L;
         modifications_ = null;
       }
       return modificationsBuilder_;
+    }
+
+    private gg.modl.proto.modl.v1.SyncPunishmentOutcome outcome_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.SyncPunishmentOutcome, gg.modl.proto.modl.v1.SyncPunishmentOutcome.Builder, gg.modl.proto.modl.v1.SyncPunishmentOutcomeOrBuilder> outcomeBuilder_;
+    /**
+     * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+     * @return Whether the outcome field is set.
+     */
+    public boolean hasOutcome() {
+      return ((bitField0_ & 0x00000004) != 0);
+    }
+    /**
+     * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+     * @return The outcome.
+     */
+    public gg.modl.proto.modl.v1.SyncPunishmentOutcome getOutcome() {
+      if (outcomeBuilder_ == null) {
+        return outcome_ == null ? gg.modl.proto.modl.v1.SyncPunishmentOutcome.getDefaultInstance() : outcome_;
+      } else {
+        return outcomeBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+     */
+    public Builder setOutcome(gg.modl.proto.modl.v1.SyncPunishmentOutcome value) {
+      if (outcomeBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        outcome_ = value;
+      } else {
+        outcomeBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+     */
+    public Builder setOutcome(
+        gg.modl.proto.modl.v1.SyncPunishmentOutcome.Builder builderForValue) {
+      if (outcomeBuilder_ == null) {
+        outcome_ = builderForValue.build();
+      } else {
+        outcomeBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+     */
+    public Builder mergeOutcome(gg.modl.proto.modl.v1.SyncPunishmentOutcome value) {
+      if (outcomeBuilder_ == null) {
+        if (((bitField0_ & 0x00000004) != 0) &&
+          outcome_ != null &&
+          outcome_ != gg.modl.proto.modl.v1.SyncPunishmentOutcome.getDefaultInstance()) {
+          getOutcomeBuilder().mergeFrom(value);
+        } else {
+          outcome_ = value;
+        }
+      } else {
+        outcomeBuilder_.mergeFrom(value);
+      }
+      if (outcome_ != null) {
+        bitField0_ |= 0x00000004;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+     */
+    public Builder clearOutcome() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      outcome_ = null;
+      if (outcomeBuilder_ != null) {
+        outcomeBuilder_.dispose();
+        outcomeBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncPunishmentOutcome.Builder getOutcomeBuilder() {
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return internalGetOutcomeFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncPunishmentOutcomeOrBuilder getOutcomeOrBuilder() {
+      if (outcomeBuilder_ != null) {
+        return outcomeBuilder_.getMessageOrBuilder();
+      } else {
+        return outcome_ == null ?
+            gg.modl.proto.modl.v1.SyncPunishmentOutcome.getDefaultInstance() : outcome_;
+      }
+    }
+    /**
+     * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.SyncPunishmentOutcome, gg.modl.proto.modl.v1.SyncPunishmentOutcome.Builder, gg.modl.proto.modl.v1.SyncPunishmentOutcomeOrBuilder> 
+        internalGetOutcomeFieldBuilder() {
+      if (outcomeBuilder_ == null) {
+        outcomeBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.SyncPunishmentOutcome, gg.modl.proto.modl.v1.SyncPunishmentOutcome.Builder, gg.modl.proto.modl.v1.SyncPunishmentOutcomeOrBuilder>(
+                getOutcome(),
+                getParentForChildren(),
+                isClean());
+        outcome_ = null;
+      }
+      return outcomeBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.SyncPunishmentWithModifications)

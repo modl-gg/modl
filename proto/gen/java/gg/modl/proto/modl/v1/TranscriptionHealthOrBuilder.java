@@ -67,12 +67,6 @@ public interface TranscriptionHealthOrBuilder extends
   com.google.protobuf.TimestampOrBuilder getPausedUntilOrBuilder();
 
   /**
-   * <code>int64 report_seconds_this_hour = 5 [json_name = "reportSecondsThisHour"];</code>
-   * @return The reportSecondsThisHour.
-   */
-  long getReportSecondsThisHour();
-
-  /**
    * <code>int64 report_seconds_today = 6 [json_name = "reportSecondsToday"];</code>
    * @return The reportSecondsToday.
    */

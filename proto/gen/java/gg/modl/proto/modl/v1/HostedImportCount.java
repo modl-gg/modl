@@ -110,17 +110,6 @@ private static final long serialVersionUID = 0L;
     return imported_;
   }
 
-  public static final int CHANGED_FIELD_NUMBER = 4;
-  private long changed_ = 0L;
-  /**
-   * <code>int64 changed = 4 [json_name = "changed"];</code>
-   * @return The changed.
-   */
-  @java.lang.Override
-  public long getChanged() {
-    return changed_;
-  }
-
   public static final int SKIPPED_FIELD_NUMBER = 5;
   private long skipped_ = 0L;
   /**
@@ -155,9 +144,6 @@ private static final long serialVersionUID = 0L;
     if (imported_ != 0L) {
       output.writeInt64(3, imported_);
     }
-    if (changed_ != 0L) {
-      output.writeInt64(4, changed_);
-    }
     if (skipped_ != 0L) {
       output.writeInt64(5, skipped_);
     }
@@ -175,10 +161,6 @@ private static final long serialVersionUID = 0L;
     if (imported_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(3, imported_);
-    }
-    if (changed_ != 0L) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt64Size(4, changed_);
     }
     if (skipped_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
@@ -214,8 +196,6 @@ private static final long serialVersionUID = 0L;
         != other.getTotal()) return false;
     if (getImported()
         != other.getImported()) return false;
-    if (getChanged()
-        != other.getChanged()) return false;
     if (getSkipped()
         != other.getSkipped()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -237,9 +217,6 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + IMPORTED_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getImported());
-    hash = (37 * hash) + CHANGED_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
-        getChanged());
     hash = (37 * hash) + SKIPPED_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getSkipped());
@@ -377,7 +354,6 @@ private static final long serialVersionUID = 0L;
       subject_ = "";
       total_ = 0L;
       imported_ = 0L;
-      changed_ = 0L;
       skipped_ = 0L;
       return this;
     }
@@ -422,9 +398,6 @@ private static final long serialVersionUID = 0L;
         result.imported_ = imported_;
       }
       if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.changed_ = changed_;
-      }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.skipped_ = skipped_;
       }
     }
@@ -451,9 +424,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getImported() != 0L) {
         setImported(other.getImported());
-      }
-      if (other.getChanged() != 0L) {
-        setChanged(other.getChanged());
       }
       if (other.getSkipped() != 0L) {
         setSkipped(other.getSkipped());
@@ -497,14 +467,9 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 24
-            case 32: {
-              changed_ = input.readInt64();
-              bitField0_ |= 0x00000008;
-              break;
-            } // case 32
             case 40: {
               skipped_ = input.readInt64();
-              bitField0_ |= 0x00000010;
+              bitField0_ |= 0x00000008;
               break;
             } // case 40
             default: {
@@ -660,38 +625,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private long changed_ ;
-    /**
-     * <code>int64 changed = 4 [json_name = "changed"];</code>
-     * @return The changed.
-     */
-    @java.lang.Override
-    public long getChanged() {
-      return changed_;
-    }
-    /**
-     * <code>int64 changed = 4 [json_name = "changed"];</code>
-     * @param value The changed to set.
-     * @return This builder for chaining.
-     */
-    public Builder setChanged(long value) {
-
-      changed_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int64 changed = 4 [json_name = "changed"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearChanged() {
-      bitField0_ = (bitField0_ & ~0x00000008);
-      changed_ = 0L;
-      onChanged();
-      return this;
-    }
-
     private long skipped_ ;
     /**
      * <code>int64 skipped = 5 [json_name = "skipped"];</code>
@@ -709,7 +642,7 @@ private static final long serialVersionUID = 0L;
     public Builder setSkipped(long value) {
 
       skipped_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -718,7 +651,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearSkipped() {
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000008);
       skipped_ = 0L;
       onChanged();
       return this;

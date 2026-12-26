@@ -133,11 +133,13 @@ message VoiceClipResponse {
 }
 
 message RecordedVoiceClipLabel {
+  reserved 5;
+  reserved "labelled_at";
+
   uint32 track_index = 1 [json_name = "trackIndex"];
   VoiceClipVerdict verdict = 2;
   string notes = 3;
   string labelled_by = 4 [json_name = "labelledBy"];
-  google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];
 }
 
 enum VoiceClipVerdict {
@@ -199,11 +201,12 @@ message VoiceDataExportResponse {
 }
 
 message VoiceDataPurgeResponse {
+  reserved 4, 5;
+  reserved "deleted_voice_logs", "deleted_watch_entries";
+
   int32 deleted_clips = 1 [json_name = "deletedClips"];
   int32 rewritten_clips = 2 [json_name = "rewrittenClips"];
   int32 preserved_clips = 3 [json_name = "preservedClips"];
-  int32 deleted_voice_logs = 4 [json_name = "deletedVoiceLogs"];
-  int32 deleted_watch_entries = 5 [json_name = "deletedWatchEntries"];
   int32 failed_clips = 6 [json_name = "failedClips"];
 }
 

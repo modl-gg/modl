@@ -45,10 +45,4 @@ public interface SyncOnlinePlayerOrBuilder extends
    */
   com.google.protobuf.ByteString
       getIpAddressBytes();
-
-  /**
-   * <code>int64 session_duration_ms = 4 [json_name = "sessionDurationMs"];</code>
-   * @return The sessionDurationMs.
-   */
-  long getSessionDurationMs();
 }

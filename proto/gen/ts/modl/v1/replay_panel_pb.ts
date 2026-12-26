@@ -2,8 +2,8 @@
 // @generated from file modl/v1/replay_panel.proto (package modl.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/replay_panel.proto.
  */
 export const file_modl_v1_replay_panel: GenFile = /*@__PURE__*/
-  fileDesc("Chptb2RsL3YxL3JlcGxheV9wYW5lbC5wcm90bxIHbW9kbC52MSKBBgoZU3VibWl0UmVwbGF5TGFiZWxzUmVxdWVzdBJLCgdwbGF5ZXJzGAEgAygLMi4ubW9kbC52MS5TdWJtaXRSZXBsYXlMYWJlbHNSZXF1ZXN0LlJlcGxheUxhYmVsQgq6SAeSAQQIARAUGpYFCgtSZXBsYXlMYWJlbBIfCgR1dWlkGAEgASgJQhG6SA5yDBABGEAyBi4qXFMuKhIcCgtwbGF5ZXJfbmFtZRgCIAEoCUIHukgEcgIYQBIxCgd2ZXJkaWN0GAMgASgJQiC6SB1yGxggUgVsZWdpdFIIY2hlYXRpbmdSBnVuc3VyZRIdCgpjb25maWRlbmNlGAQgASgFQgm6SAYaBBhkKAASVAoGY2hlYXRzGAUgAygLMjoubW9kbC52MS5TdWJtaXRSZXBsYXlMYWJlbHNSZXF1ZXN0LlJlcGxheUxhYmVsLkNoZWF0RGV0YWlsQgi6SAWSAQIQFBIXCgVub3RlcxgGIAEoCUIIukgFcgMY0A8a1QEKC0NoZWF0RGV0YWlsEm0KBHR5cGUYASABKAlCX7pIXHJaGEBSA2FpbVIHdHJpZ2dlclILc3RyYWZlX3d0YXBSCmNvbm5lY3Rpb25SCHNjYWZmb2xkUgphdXRvbWF0aW9uUgh4cmF5X2VzcFIIbW92ZW1lbnRSBW90aGVyElcKC3RpbWVfcmFuZ2VzGAIgAygLMjgubW9kbC52MS5TdWJtaXRSZXBsYXlMYWJlbHNSZXF1ZXN0LlJlcGxheUxhYmVsLlRpbWVSYW5nZUIIukgFkgECEDIargEKCVRpbWVSYW5nZRIeCghzdGFydF9tcxgBIAEoA0IMukgJIgcYgLiZKSgAEhwKBmVuZF9tcxgCIAEoA0IMukgJIgcYgLiZKSgAOmO6SGAaXgoadGltZV9yYW5nZS5lbmRfYWZ0ZXJfc3RhcnQSImVuZF9tcyBtdXN0IG5vdCBiZSBiZWZvcmUgc3RhcnRfbXMaHHRoaXMuZW5kX21zID49IHRoaXMuc3RhcnRfbXMiJQoTUmVwbGF5TGFiZWxSZXNwb25zZRIOCgZzdGF0dXMYASABKAkigAIKE1BhbmVsUmVwbGF5UmVzcG9uc2USEQoJcmVwbGF5X2lkGAEgASgJEhIKCm1jX3ZlcnNpb24YAiABKAkSDgoGc3RhdHVzGAMgASgJEhEKCWZpbGVfc2l6ZRgEIAEoAxISCgpjcmVhdGVkX2F0GAUgASgDEhMKC3RhcmdldF91dWlkGAYgASgJEhMKC3RhcmdldF9uYW1lGAcgASgJEg8KB2xhYmVsZWQYCCABKAgSEgoKcmVwbGF5X3VybBgJIAEoCRIWCgltYXJrZXJfbXMYCiABKANIAIgBARIWCg5mb3JtYXRfdmVyc2lvbhgLIAEoDUIMCgpfbWFya2VyX21zIrcBChZSZXBsYXlTZXR0aW5nc0VudmVsb3BlEiUKBGRhdGEYASABKAsyFy5tb2RsLnYxLlJlcGxheVNldHRpbmdzEioKBG1ldGEYAiABKAsyFS5tb2RsLnYxLlNldHRpbmdzTWV0YVIFX21ldGESNwoOY2hvaWNlX21hZGVfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSACIAQFCEQoPX2Nob2ljZV9tYWRlX2F0InMKG1VwZGF0ZVJlcGxheVNldHRpbmdzUmVxdWVzdBIhChBleHBlY3RlZF92ZXJzaW9uGAEgASgDQge6SAQiAigAEjEKCHNldHRpbmdzGAIgASgLMhcubW9kbC52MS5SZXBsYXlTZXR0aW5nc0IGukgDyAEBIlIKGENyZWF0ZVJlcGxheVNoYXJlUmVxdWVzdBI2CgZleHBpcnkYASABKA4yGi5tb2RsLnYxLlJlcGxheVNoYXJlRXhwaXJ5Qgq6SAeCAQQQASAAIsUCCgtSZXBsYXlTaGFyZRIKCgJpZBgBIAEoCRISCgpjcmVhdGVkX2J5GAIgASgJEi4KCmNyZWF0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjMKCmV4cGlyZXNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSACIAQESMwoKcmV2b2tlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIAYgBARISCgp2aWV3X2NvdW50GAYgASgDEjcKDmxhc3Rfdmlld2VkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgCiAEBQg0KC19leHBpcmVzX2F0Qg0KC19yZXZva2VkX2F0QhEKD19sYXN0X3ZpZXdlZF9hdCJcChlDcmVhdGVSZXBsYXlTaGFyZVJlc3BvbnNlEiMKBXNoYXJlGAEgASgLMhQubW9kbC52MS5SZXBsYXlTaGFyZRINCgV0b2tlbhgCIAEoCRILCgN1cmwYAyABKAkiPAoUUmVwbGF5U2hhcmVzUmVzcG9uc2USJAoGc2hhcmVzGAEgAygLMhQubW9kbC52MS5SZXBsYXlTaGFyZSLBAQoUU2hhcmVkUmVwbGF5UmVzcG9uc2USEwoLdGFyZ2V0X25hbWUYASABKAkSEwoLc2VydmVyX25hbWUYAiABKAkSEgoKbWNfdmVyc2lvbhgDIAEoCRIuCgpjcmVhdGVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIWCg5mb3JtYXRfdmVyc2lvbhgFIAEoDRIRCglmaWxlX3NpemUYBiABKAMSEAoIZmlsZV91cmwYByABKAkqwQEKEVJlcGxheVNoYXJlRXhwaXJ5EiMKH1JFUExBWV9TSEFSRV9FWFBJUllfVU5TUEVDSUZJRUQQABIfChtSRVBMQVlfU0hBUkVfRVhQSVJZX09ORV9EQVkQARIiCh5SRVBMQVlfU0hBUkVfRVhQSVJZX1NFVkVOX0RBWVMQAhIjCh9SRVBMQVlfU0hBUkVfRVhQSVJZX1RISVJUWV9EQVlTEAMSHQoZUkVQTEFZX1NIQVJFX0VYUElSWV9ORVZFUhAEQmYKFWdnLm1vZGwucHJvdG8ubW9kbC52MUIQUmVwbGF5UGFuZWxQcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp, file_buf_validate_validate, file_modl_v1_replay, file_modl_v1_settings]);
+  fileDesc("Chptb2RsL3YxL3JlcGxheV9wYW5lbC5wcm90bxIHbW9kbC52MSKBBgoZU3VibWl0UmVwbGF5TGFiZWxzUmVxdWVzdBJLCgdwbGF5ZXJzGAEgAygLMi4ubW9kbC52MS5TdWJtaXRSZXBsYXlMYWJlbHNSZXF1ZXN0LlJlcGxheUxhYmVsQgq6SAeSAQQIARAUGpYFCgtSZXBsYXlMYWJlbBIfCgR1dWlkGAEgASgJQhG6SA5yDBABGEAyBi4qXFMuKhIcCgtwbGF5ZXJfbmFtZRgCIAEoCUIHukgEcgIYQBIxCgd2ZXJkaWN0GAMgASgJQiC6SB1yGxggUgVsZWdpdFIIY2hlYXRpbmdSBnVuc3VyZRIdCgpjb25maWRlbmNlGAQgASgFQgm6SAYaBBhkKAASVAoGY2hlYXRzGAUgAygLMjoubW9kbC52MS5TdWJtaXRSZXBsYXlMYWJlbHNSZXF1ZXN0LlJlcGxheUxhYmVsLkNoZWF0RGV0YWlsQgi6SAWSAQIQFBIXCgVub3RlcxgGIAEoCUIIukgFcgMY0A8a1QEKC0NoZWF0RGV0YWlsEm0KBHR5cGUYASABKAlCX7pIXHJaGEBSA2FpbVIHdHJpZ2dlclILc3RyYWZlX3d0YXBSCmNvbm5lY3Rpb25SCHNjYWZmb2xkUgphdXRvbWF0aW9uUgh4cmF5X2VzcFIIbW92ZW1lbnRSBW90aGVyElcKC3RpbWVfcmFuZ2VzGAIgAygLMjgubW9kbC52MS5TdWJtaXRSZXBsYXlMYWJlbHNSZXF1ZXN0LlJlcGxheUxhYmVsLlRpbWVSYW5nZUIIukgFkgECEDIargEKCVRpbWVSYW5nZRIeCghzdGFydF9tcxgBIAEoA0IMukgJIgcYgLiZKSgAEhwKBmVuZF9tcxgCIAEoA0IMukgJIgcYgLiZKSgAOmO6SGAaXgoadGltZV9yYW5nZS5lbmRfYWZ0ZXJfc3RhcnQSImVuZF9tcyBtdXN0IG5vdCBiZSBiZWZvcmUgc3RhcnRfbXMaHHRoaXMuZW5kX21zID49IHRoaXMuc3RhcnRfbXMiJQoTUmVwbGF5TGFiZWxSZXNwb25zZRIOCgZzdGF0dXMYASABKAkiqQIKE1BhbmVsUmVwbGF5UmVzcG9uc2USEQoJcmVwbGF5X2lkGAEgASgJEhIKCm1jX3ZlcnNpb24YAiABKAkSDgoGc3RhdHVzGAMgASgJEhEKCWZpbGVfc2l6ZRgEIAEoAxISCgpjcmVhdGVkX2F0GAUgASgDEhMKC3RhcmdldF91dWlkGAYgASgJEhMKC3RhcmdldF9uYW1lGAcgASgJEhIKCnJlcGxheV91cmwYCSABKAkSFgoOZm9ybWF0X3ZlcnNpb24YCyABKA0SPgoGbGFiZWxzGAwgAygLMi4ubW9kbC52MS5TdWJtaXRSZXBsYXlMYWJlbHNSZXF1ZXN0LlJlcGxheUxhYmVsSgQICBAJSgQIChALUgdsYWJlbGVkUgltYXJrZXJfbXMitwEKFlJlcGxheVNldHRpbmdzRW52ZWxvcGUSJQoEZGF0YRgBIAEoCzIXLm1vZGwudjEuUmVwbGF5U2V0dGluZ3MSKgoEbWV0YRgCIAEoCzIVLm1vZGwudjEuU2V0dGluZ3NNZXRhUgVfbWV0YRI3Cg5jaG9pY2VfbWFkZV9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIAIgBAUIRCg9fY2hvaWNlX21hZGVfYXQicwobVXBkYXRlUmVwbGF5U2V0dGluZ3NSZXF1ZXN0EiEKEGV4cGVjdGVkX3ZlcnNpb24YASABKANCB7pIBCICKAASMQoIc2V0dGluZ3MYAiABKAsyFy5tb2RsLnYxLlJlcGxheVNldHRpbmdzQga6SAPIAQEiwQEKFFNoYXJlZFJlcGxheVJlc3BvbnNlEhMKC3RhcmdldF9uYW1lGAEgASgJEhMKC3NlcnZlcl9uYW1lGAIgASgJEhIKCm1jX3ZlcnNpb24YAyABKAkSLgoKY3JlYXRlZF9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFgoOZm9ybWF0X3ZlcnNpb24YBSABKA0SEQoJZmlsZV9zaXplGAYgASgDEhAKCGZpbGVfdXJsGAcgASgJQmYKFWdnLm1vZGwucHJvdG8ubW9kbC52MUIQUmVwbGF5UGFuZWxQcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp, file_buf_validate_validate, file_modl_v1_replay, file_modl_v1_settings]);
 
 /**
  * @generated from message modl.v1.SubmitReplayLabelsRequest
@@ -179,24 +179,19 @@ export type PanelReplayResponse = Message<"modl.v1.PanelReplayResponse"> & {
   targetName: string;
 
   /**
-   * @generated from field: bool labeled = 8;
-   */
-  labeled: boolean;
-
-  /**
    * @generated from field: string replay_url = 9;
    */
   replayUrl: string;
 
   /**
-   * @generated from field: optional int64 marker_ms = 10;
-   */
-  markerMs?: bigint | undefined;
-
-  /**
    * @generated from field: uint32 format_version = 11;
    */
   formatVersion: number;
+
+  /**
+   * @generated from field: repeated modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12;
+   */
+  labels: SubmitReplayLabelsRequest_ReplayLabel[];
 };
 
 /**
@@ -256,114 +251,6 @@ export const UpdateReplaySettingsRequestSchema: GenMessage<UpdateReplaySettingsR
   messageDesc(file_modl_v1_replay_panel, 4);
 
 /**
- * @generated from message modl.v1.CreateReplayShareRequest
- */
-export type CreateReplayShareRequest = Message<"modl.v1.CreateReplayShareRequest"> & {
-  /**
-   * @generated from field: modl.v1.ReplayShareExpiry expiry = 1;
-   */
-  expiry: ReplayShareExpiry;
-};
-
-/**
- * Describes the message modl.v1.CreateReplayShareRequest.
- * Use `create(CreateReplayShareRequestSchema)` to create a new message.
- */
-export const CreateReplayShareRequestSchema: GenMessage<CreateReplayShareRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_replay_panel, 5);
-
-/**
- * @generated from message modl.v1.ReplayShare
- */
-export type ReplayShare = Message<"modl.v1.ReplayShare"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string created_by = 2;
-   */
-  createdBy: string;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp created_at = 3;
-   */
-  createdAt?: Timestamp | undefined;
-
-  /**
-   * @generated from field: optional google.protobuf.Timestamp expires_at = 4;
-   */
-  expiresAt?: Timestamp | undefined;
-
-  /**
-   * @generated from field: optional google.protobuf.Timestamp revoked_at = 5;
-   */
-  revokedAt?: Timestamp | undefined;
-
-  /**
-   * @generated from field: int64 view_count = 6;
-   */
-  viewCount: bigint;
-
-  /**
-   * @generated from field: optional google.protobuf.Timestamp last_viewed_at = 7;
-   */
-  lastViewedAt?: Timestamp | undefined;
-};
-
-/**
- * Describes the message modl.v1.ReplayShare.
- * Use `create(ReplayShareSchema)` to create a new message.
- */
-export const ReplayShareSchema: GenMessage<ReplayShare> = /*@__PURE__*/
-  messageDesc(file_modl_v1_replay_panel, 6);
-
-/**
- * @generated from message modl.v1.CreateReplayShareResponse
- */
-export type CreateReplayShareResponse = Message<"modl.v1.CreateReplayShareResponse"> & {
-  /**
-   * @generated from field: modl.v1.ReplayShare share = 1;
-   */
-  share?: ReplayShare | undefined;
-
-  /**
-   * @generated from field: string token = 2;
-   */
-  token: string;
-
-  /**
-   * @generated from field: string url = 3;
-   */
-  url: string;
-};
-
-/**
- * Describes the message modl.v1.CreateReplayShareResponse.
- * Use `create(CreateReplayShareResponseSchema)` to create a new message.
- */
-export const CreateReplayShareResponseSchema: GenMessage<CreateReplayShareResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_replay_panel, 7);
-
-/**
- * @generated from message modl.v1.ReplaySharesResponse
- */
-export type ReplaySharesResponse = Message<"modl.v1.ReplaySharesResponse"> & {
-  /**
-   * @generated from field: repeated modl.v1.ReplayShare shares = 1;
-   */
-  shares: ReplayShare[];
-};
-
-/**
- * Describes the message modl.v1.ReplaySharesResponse.
- * Use `create(ReplaySharesResponseSchema)` to create a new message.
- */
-export const ReplaySharesResponseSchema: GenMessage<ReplaySharesResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_replay_panel, 8);
-
-/**
  * @generated from message modl.v1.SharedReplayResponse
  */
 export type SharedReplayResponse = Message<"modl.v1.SharedReplayResponse"> & {
@@ -408,41 +295,5 @@ export type SharedReplayResponse = Message<"modl.v1.SharedReplayResponse"> & {
  * Use `create(SharedReplayResponseSchema)` to create a new message.
  */
 export const SharedReplayResponseSchema: GenMessage<SharedReplayResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_replay_panel, 9);
-
-/**
- * @generated from enum modl.v1.ReplayShareExpiry
- */
-export enum ReplayShareExpiry {
-  /**
-   * @generated from enum value: REPLAY_SHARE_EXPIRY_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * @generated from enum value: REPLAY_SHARE_EXPIRY_ONE_DAY = 1;
-   */
-  ONE_DAY = 1,
-
-  /**
-   * @generated from enum value: REPLAY_SHARE_EXPIRY_SEVEN_DAYS = 2;
-   */
-  SEVEN_DAYS = 2,
-
-  /**
-   * @generated from enum value: REPLAY_SHARE_EXPIRY_THIRTY_DAYS = 3;
-   */
-  THIRTY_DAYS = 3,
-
-  /**
-   * @generated from enum value: REPLAY_SHARE_EXPIRY_NEVER = 4;
-   */
-  NEVER = 4,
-}
-
-/**
- * Describes the enum modl.v1.ReplayShareExpiry.
- */
-export const ReplayShareExpirySchema: GenEnum<ReplayShareExpiry> = /*@__PURE__*/
-  enumDesc(file_modl_v1_replay_panel, 0);
+  messageDesc(file_modl_v1_replay_panel, 5);
 

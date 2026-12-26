@@ -39,4 +39,28 @@ public interface HomepageSettingsEnvelopeOrBuilder extends
    * <code>.modl.v1.SettingsMeta meta = 2 [json_name = "_meta"];</code>
    */
   gg.modl.proto.modl.v1.SettingsMetaOrBuilder getMetaOrBuilder();
+
+  /**
+   * <code>repeated .modl.v1.HomepageCardDraft cards = 3 [json_name = "cards"];</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.HomepageCardDraft> 
+      getCardsList();
+  /**
+   * <code>repeated .modl.v1.HomepageCardDraft cards = 3 [json_name = "cards"];</code>
+   */
+  gg.modl.proto.modl.v1.HomepageCardDraft getCards(int index);
+  /**
+   * <code>repeated .modl.v1.HomepageCardDraft cards = 3 [json_name = "cards"];</code>
+   */
+  int getCardsCount();
+  /**
+   * <code>repeated .modl.v1.HomepageCardDraft cards = 3 [json_name = "cards"];</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.HomepageCardDraftOrBuilder> 
+      getCardsOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.HomepageCardDraft cards = 3 [json_name = "cards"];</code>
+   */
+  gg.modl.proto.modl.v1.HomepageCardDraftOrBuilder getCardsOrBuilder(
+      int index);
 }

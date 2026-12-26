@@ -47,34 +47,34 @@ public interface CreateAppealRequestOrBuilder extends
       getEmailBytes();
 
   /**
-   * <code>optional string reason = 4 [json_name = "reason"];</code>
+   * <code>optional string reason = 4 [json_name = "reason", (.buf.validate.field) = { ... }</code>
    * @return Whether the reason field is set.
    */
   boolean hasReason();
   /**
-   * <code>optional string reason = 4 [json_name = "reason"];</code>
+   * <code>optional string reason = 4 [json_name = "reason", (.buf.validate.field) = { ... }</code>
    * @return The reason.
    */
   java.lang.String getReason();
   /**
-   * <code>optional string reason = 4 [json_name = "reason"];</code>
+   * <code>optional string reason = 4 [json_name = "reason", (.buf.validate.field) = { ... }</code>
    * @return The bytes for reason.
    */
   com.google.protobuf.ByteString
       getReasonBytes();
 
   /**
-   * <code>optional string evidence = 5 [json_name = "evidence"];</code>
+   * <code>optional string evidence = 5 [json_name = "evidence", (.buf.validate.field) = { ... }</code>
    * @return Whether the evidence field is set.
    */
   boolean hasEvidence();
   /**
-   * <code>optional string evidence = 5 [json_name = "evidence"];</code>
+   * <code>optional string evidence = 5 [json_name = "evidence", (.buf.validate.field) = { ... }</code>
    * @return The evidence.
    */
   java.lang.String getEvidence();
   /**
-   * <code>optional string evidence = 5 [json_name = "evidence"];</code>
+   * <code>optional string evidence = 5 [json_name = "evidence", (.buf.validate.field) = { ... }</code>
    * @return The bytes for evidence.
    */
   com.google.protobuf.ByteString
@@ -96,35 +96,35 @@ public interface CreateAppealRequestOrBuilder extends
   com.google.protobuf.StructOrBuilder getAdditionalDataOrBuilder();
 
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   java.util.List<com.google.protobuf.Value> 
       getAttachmentsList();
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   com.google.protobuf.Value getAttachments(int index);
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   int getAttachmentsCount();
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   java.util.List<? extends com.google.protobuf.ValueOrBuilder> 
       getAttachmentsOrBuilderList();
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   com.google.protobuf.ValueOrBuilder getAttachmentsOrBuilder(
       int index);
 
   /**
-   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   int getFieldLabelsCount();
   /**
-   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   boolean containsFieldLabels(
       java.lang.String key);
@@ -135,12 +135,12 @@ public interface CreateAppealRequestOrBuilder extends
   java.util.Map<java.lang.String, java.lang.String>
   getFieldLabels();
   /**
-   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   java.util.Map<java.lang.String, java.lang.String>
   getFieldLabelsMap();
   /**
-   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   /* nullable */
 java.lang.String getFieldLabelsOrDefault(
@@ -148,7 +148,7 @@ java.lang.String getFieldLabelsOrDefault(
       /* nullable */
 java.lang.String defaultValue);
   /**
-   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   java.lang.String getFieldLabelsOrThrow(
       java.lang.String key);

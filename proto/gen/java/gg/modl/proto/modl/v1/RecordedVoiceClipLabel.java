@@ -51,7 +51,6 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.RecordedVoiceClipLabel.class, gg.modl.proto.modl.v1.RecordedVoiceClipLabel.Builder.class);
   }
 
-  private int bitField0_;
   public static final int TRACK_INDEX_FIELD_NUMBER = 1;
   private int trackIndex_ = 0;
   /**
@@ -159,32 +158,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int LABELLED_AT_FIELD_NUMBER = 5;
-  private com.google.protobuf.Timestamp labelledAt_;
-  /**
-   * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-   * @return Whether the labelledAt field is set.
-   */
-  @java.lang.Override
-  public boolean hasLabelledAt() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-   * @return The labelledAt.
-   */
-  @java.lang.Override
-  public com.google.protobuf.Timestamp getLabelledAt() {
-    return labelledAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : labelledAt_;
-  }
-  /**
-   * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-   */
-  @java.lang.Override
-  public com.google.protobuf.TimestampOrBuilder getLabelledAtOrBuilder() {
-    return labelledAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : labelledAt_;
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -211,9 +184,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(labelledBy_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 4, labelledBy_);
     }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      output.writeMessage(5, getLabelledAt());
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -231,10 +201,6 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(labelledBy_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(4, labelledBy_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(5, getLabelledAt());
     }
     return size;
   }
@@ -267,11 +233,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getNotes())) return false;
     if (!getLabelledBy()
         .equals(other.getLabelledBy())) return false;
-    if (hasLabelledAt() != other.hasLabelledAt()) return false;
-    if (hasLabelledAt()) {
-      if (!getLabelledAt()
-          .equals(other.getLabelledAt())) return false;
-    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -291,10 +252,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getNotes().hashCode();
     hash = (37 * hash) + LABELLED_BY_FIELD_NUMBER;
     hash = (53 * hash) + getLabelledBy().hashCode();
-    if (hasLabelledAt()) {
-      hash = (37 * hash) + LABELLED_AT_FIELD_NUMBER;
-      hash = (53 * hash) + getLabelledAt().hashCode();
-    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -414,19 +371,13 @@ private static final long serialVersionUID = 0L;
 
     // Construct using gg.modl.proto.modl.v1.RecordedVoiceClipLabel.newBuilder()
     private Builder() {
-      maybeForceBuilderInitialization();
+
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessage.BuilderParent parent) {
       super(parent);
-      maybeForceBuilderInitialization();
-    }
-    private void maybeForceBuilderInitialization() {
-      if (com.google.protobuf.GeneratedMessage
-              .alwaysUseFieldBuilders) {
-        internalGetLabelledAtFieldBuilder();
-      }
+
     }
     @java.lang.Override
     public Builder clear() {
@@ -436,11 +387,6 @@ private static final long serialVersionUID = 0L;
       verdict_ = 0;
       notes_ = "";
       labelledBy_ = "";
-      labelledAt_ = null;
-      if (labelledAtBuilder_ != null) {
-        labelledAtBuilder_.dispose();
-        labelledAtBuilder_ = null;
-      }
       return this;
     }
 
@@ -486,14 +432,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000008) != 0)) {
         result.labelledBy_ = labelledBy_;
       }
-      int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.labelledAt_ = labelledAtBuilder_ == null
-            ? labelledAt_
-            : labelledAtBuilder_.build();
-        to_bitField0_ |= 0x00000001;
-      }
-      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -523,9 +461,6 @@ private static final long serialVersionUID = 0L;
         labelledBy_ = other.labelledBy_;
         bitField0_ |= 0x00000008;
         onChanged();
-      }
-      if (other.hasLabelledAt()) {
-        mergeLabelledAt(other.getLabelledAt());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -571,13 +506,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 34
-            case 42: {
-              input.readMessage(
-                  internalGetLabelledAtFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 42
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -821,125 +749,6 @@ private static final long serialVersionUID = 0L;
       bitField0_ |= 0x00000008;
       onChanged();
       return this;
-    }
-
-    private com.google.protobuf.Timestamp labelledAt_;
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> labelledAtBuilder_;
-    /**
-     * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-     * @return Whether the labelledAt field is set.
-     */
-    public boolean hasLabelledAt() {
-      return ((bitField0_ & 0x00000010) != 0);
-    }
-    /**
-     * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-     * @return The labelledAt.
-     */
-    public com.google.protobuf.Timestamp getLabelledAt() {
-      if (labelledAtBuilder_ == null) {
-        return labelledAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : labelledAt_;
-      } else {
-        return labelledAtBuilder_.getMessage();
-      }
-    }
-    /**
-     * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-     */
-    public Builder setLabelledAt(com.google.protobuf.Timestamp value) {
-      if (labelledAtBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        labelledAt_ = value;
-      } else {
-        labelledAtBuilder_.setMessage(value);
-      }
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-     */
-    public Builder setLabelledAt(
-        com.google.protobuf.Timestamp.Builder builderForValue) {
-      if (labelledAtBuilder_ == null) {
-        labelledAt_ = builderForValue.build();
-      } else {
-        labelledAtBuilder_.setMessage(builderForValue.build());
-      }
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-     */
-    public Builder mergeLabelledAt(com.google.protobuf.Timestamp value) {
-      if (labelledAtBuilder_ == null) {
-        if (((bitField0_ & 0x00000010) != 0) &&
-          labelledAt_ != null &&
-          labelledAt_ != com.google.protobuf.Timestamp.getDefaultInstance()) {
-          getLabelledAtBuilder().mergeFrom(value);
-        } else {
-          labelledAt_ = value;
-        }
-      } else {
-        labelledAtBuilder_.mergeFrom(value);
-      }
-      if (labelledAt_ != null) {
-        bitField0_ |= 0x00000010;
-        onChanged();
-      }
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-     */
-    public Builder clearLabelledAt() {
-      bitField0_ = (bitField0_ & ~0x00000010);
-      labelledAt_ = null;
-      if (labelledAtBuilder_ != null) {
-        labelledAtBuilder_.dispose();
-        labelledAtBuilder_ = null;
-      }
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-     */
-    public com.google.protobuf.Timestamp.Builder getLabelledAtBuilder() {
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return internalGetLabelledAtFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-     */
-    public com.google.protobuf.TimestampOrBuilder getLabelledAtOrBuilder() {
-      if (labelledAtBuilder_ != null) {
-        return labelledAtBuilder_.getMessageOrBuilder();
-      } else {
-        return labelledAt_ == null ?
-            com.google.protobuf.Timestamp.getDefaultInstance() : labelledAt_;
-      }
-    }
-    /**
-     * <code>.google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> 
-        internalGetLabelledAtFieldBuilder() {
-      if (labelledAtBuilder_ == null) {
-        labelledAtBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder>(
-                getLabelledAt(),
-                getParentForChildren(),
-                isClean());
-        labelledAt_ = null;
-      }
-      return labelledAtBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.RecordedVoiceClipLabel)

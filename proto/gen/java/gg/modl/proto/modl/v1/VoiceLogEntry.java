@@ -169,17 +169,6 @@ private static final long serialVersionUID = 0L;
     return continuousMs_;
   }
 
-  public static final int BYTES_PER_SECOND_FIELD_NUMBER = 6;
-  private int bytesPerSecond_ = 0;
-  /**
-   * <code>uint32 bytes_per_second = 6 [json_name = "bytesPerSecond", (.buf.validate.field) = { ... }</code>
-   * @return The bytesPerSecond.
-   */
-  @java.lang.Override
-  public int getBytesPerSecond() {
-    return bytesPerSecond_;
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -209,9 +198,6 @@ private static final long serialVersionUID = 0L;
     if (continuousMs_ != 0) {
       output.writeUInt32(5, continuousMs_);
     }
-    if (bytesPerSecond_ != 0) {
-      output.writeUInt32(6, bytesPerSecond_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -233,10 +219,6 @@ private static final long serialVersionUID = 0L;
     if (continuousMs_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeUInt32Size(5, continuousMs_);
-    }
-    if (bytesPerSecond_ != 0) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeUInt32Size(6, bytesPerSecond_);
     }
     return size;
   }
@@ -271,8 +253,6 @@ private static final long serialVersionUID = 0L;
     if (kind_ != other.kind_) return false;
     if (getContinuousMs()
         != other.getContinuousMs()) return false;
-    if (getBytesPerSecond()
-        != other.getBytesPerSecond()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -295,8 +275,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + kind_;
     hash = (37 * hash) + CONTINUOUS_MS_FIELD_NUMBER;
     hash = (53 * hash) + getContinuousMs();
-    hash = (37 * hash) + BYTES_PER_SECOND_FIELD_NUMBER;
-    hash = (53 * hash) + getBytesPerSecond();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -433,7 +411,6 @@ private static final long serialVersionUID = 0L;
       startedAt_ = 0L;
       kind_ = 0;
       continuousMs_ = 0;
-      bytesPerSecond_ = 0;
       return this;
     }
 
@@ -482,9 +459,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000010) != 0)) {
         result.continuousMs_ = continuousMs_;
       }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
-        result.bytesPerSecond_ = bytesPerSecond_;
-      }
     }
 
     @java.lang.Override
@@ -517,9 +491,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getContinuousMs() != 0) {
         setContinuousMs(other.getContinuousMs());
-      }
-      if (other.getBytesPerSecond() != 0) {
-        setBytesPerSecond(other.getBytesPerSecond());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -570,11 +541,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000010;
               break;
             } // case 40
-            case 48: {
-              bytesPerSecond_ = input.readUInt32();
-              bitField0_ |= 0x00000020;
-              break;
-            } // case 48
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -848,38 +814,6 @@ private static final long serialVersionUID = 0L;
     public Builder clearContinuousMs() {
       bitField0_ = (bitField0_ & ~0x00000010);
       continuousMs_ = 0;
-      onChanged();
-      return this;
-    }
-
-    private int bytesPerSecond_ ;
-    /**
-     * <code>uint32 bytes_per_second = 6 [json_name = "bytesPerSecond", (.buf.validate.field) = { ... }</code>
-     * @return The bytesPerSecond.
-     */
-    @java.lang.Override
-    public int getBytesPerSecond() {
-      return bytesPerSecond_;
-    }
-    /**
-     * <code>uint32 bytes_per_second = 6 [json_name = "bytesPerSecond", (.buf.validate.field) = { ... }</code>
-     * @param value The bytesPerSecond to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBytesPerSecond(int value) {
-
-      bytesPerSecond_ = value;
-      bitField0_ |= 0x00000020;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>uint32 bytes_per_second = 6 [json_name = "bytesPerSecond", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearBytesPerSecond() {
-      bitField0_ = (bitField0_ & ~0x00000020);
-      bytesPerSecond_ = 0;
       onChanged();
       return this;
     }

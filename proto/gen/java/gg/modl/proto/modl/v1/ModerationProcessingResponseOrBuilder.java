@@ -17,12 +17,6 @@ public interface ModerationProcessingResponseOrBuilder extends
   boolean getVoiceEvidence();
 
   /**
-   * <code>uint32 voice_window_seconds = 2 [json_name = "voiceWindowSeconds"];</code>
-   * @return The voiceWindowSeconds.
-   */
-  int getVoiceWindowSeconds();
-
-  /**
    * <code>uint32 voice_clip_days = 3 [json_name = "voiceClipDays"];</code>
    * @return The voiceClipDays.
    */

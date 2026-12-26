@@ -77,10 +77,4 @@ public interface ScreeningHealthOrBuilder extends
    * @return The tokensToday.
    */
   long getTokensToday();
-
-  /**
-   * <code>int64 requests_today = 7 [json_name = "requestsToday"];</code>
-   * @return The requestsToday.
-   */
-  long getRequestsToday();
 }

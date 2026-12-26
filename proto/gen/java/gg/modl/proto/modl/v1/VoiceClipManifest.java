@@ -34,7 +34,6 @@ private static final long serialVersionUID = 0L;
     reason_ = 0;
     tracks_ = java.util.Collections.emptyList();
     audience_ = java.util.Collections.emptyList();
-    mutedAttempts_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -332,47 +331,6 @@ private static final long serialVersionUID = 0L;
     return audience_.get(index);
   }
 
-  public static final int MUTED_ATTEMPTS_FIELD_NUMBER = 11;
-  @SuppressWarnings("serial")
-  private java.util.List<gg.modl.proto.modl.v1.MutedAttempt> mutedAttempts_;
-  /**
-   * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-   */
-  @java.lang.Override
-  public java.util.List<gg.modl.proto.modl.v1.MutedAttempt> getMutedAttemptsList() {
-    return mutedAttempts_;
-  }
-  /**
-   * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-   */
-  @java.lang.Override
-  public java.util.List<? extends gg.modl.proto.modl.v1.MutedAttemptOrBuilder> 
-      getMutedAttemptsOrBuilderList() {
-    return mutedAttempts_;
-  }
-  /**
-   * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-   */
-  @java.lang.Override
-  public int getMutedAttemptsCount() {
-    return mutedAttempts_.size();
-  }
-  /**
-   * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.MutedAttempt getMutedAttempts(int index) {
-    return mutedAttempts_.get(index);
-  }
-  /**
-   * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.MutedAttemptOrBuilder getMutedAttemptsOrBuilder(
-      int index) {
-    return mutedAttempts_.get(index);
-  }
-
   public static final int SAMPLE_RATE_FIELD_NUMBER = 12;
   private int sampleRate_ = 0;
   /**
@@ -428,9 +386,6 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < audience_.size(); i++) {
       output.writeMessage(10, audience_.get(i));
     }
-    for (int i = 0; i < mutedAttempts_.size(); i++) {
-      output.writeMessage(11, mutedAttempts_.get(i));
-    }
     if (sampleRate_ != 0) {
       output.writeUInt32(12, sampleRate_);
     }
@@ -485,15 +440,6 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
-
-        {
-          final int count = mutedAttempts_.size();
-          for (int i = 0; i < count; i++) {
-            size += com.google.protobuf.CodedOutputStream
-              .computeMessageSizeNoTag(mutedAttempts_.get(i));
-          }
-          size += 1 * count;
-        }
     if (sampleRate_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeUInt32Size(12, sampleRate_);
@@ -544,8 +490,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getTracksList())) return false;
     if (!getAudienceList()
         .equals(other.getAudienceList())) return false;
-    if (!getMutedAttemptsList()
-        .equals(other.getMutedAttemptsList())) return false;
     if (getSampleRate()
         != other.getSampleRate()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -585,10 +529,6 @@ private static final long serialVersionUID = 0L;
     if (getAudienceCount() > 0) {
       hash = (37 * hash) + AUDIENCE_FIELD_NUMBER;
       hash = (53 * hash) + getAudienceList().hashCode();
-    }
-    if (getMutedAttemptsCount() > 0) {
-      hash = (37 * hash) + MUTED_ATTEMPTS_FIELD_NUMBER;
-      hash = (53 * hash) + getMutedAttemptsList().hashCode();
     }
     hash = (37 * hash) + SAMPLE_RATE_FIELD_NUMBER;
     hash = (53 * hash) + getSampleRate();
@@ -725,7 +665,6 @@ private static final long serialVersionUID = 0L;
         internalGetVoicePluginFieldBuilder();
         internalGetTracksFieldBuilder();
         internalGetAudienceFieldBuilder();
-        internalGetMutedAttemptsFieldBuilder();
       }
     }
     @java.lang.Override
@@ -758,13 +697,6 @@ private static final long serialVersionUID = 0L;
         audienceBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000200);
-      if (mutedAttemptsBuilder_ == null) {
-        mutedAttempts_ = java.util.Collections.emptyList();
-      } else {
-        mutedAttempts_ = null;
-        mutedAttemptsBuilder_.clear();
-      }
-      bitField0_ = (bitField0_ & ~0x00000400);
       sampleRate_ = 0;
       return this;
     }
@@ -817,15 +749,6 @@ private static final long serialVersionUID = 0L;
       } else {
         result.audience_ = audienceBuilder_.build();
       }
-      if (mutedAttemptsBuilder_ == null) {
-        if (((bitField0_ & 0x00000400) != 0)) {
-          mutedAttempts_ = java.util.Collections.unmodifiableList(mutedAttempts_);
-          bitField0_ = (bitField0_ & ~0x00000400);
-        }
-        result.mutedAttempts_ = mutedAttempts_;
-      } else {
-        result.mutedAttempts_ = mutedAttemptsBuilder_.build();
-      }
     }
 
     private void buildPartial0(gg.modl.proto.modl.v1.VoiceClipManifest result) {
@@ -858,7 +781,7 @@ private static final long serialVersionUID = 0L;
             : voicePluginBuilder_.build();
         to_bitField0_ |= 0x00000001;
       }
-      if (((from_bitField0_ & 0x00000800) != 0)) {
+      if (((from_bitField0_ & 0x00000400) != 0)) {
         result.sampleRate_ = sampleRate_;
       }
       result.bitField0_ |= to_bitField0_;
@@ -958,32 +881,6 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
-      if (mutedAttemptsBuilder_ == null) {
-        if (!other.mutedAttempts_.isEmpty()) {
-          if (mutedAttempts_.isEmpty()) {
-            mutedAttempts_ = other.mutedAttempts_;
-            bitField0_ = (bitField0_ & ~0x00000400);
-          } else {
-            ensureMutedAttemptsIsMutable();
-            mutedAttempts_.addAll(other.mutedAttempts_);
-          }
-          onChanged();
-        }
-      } else {
-        if (!other.mutedAttempts_.isEmpty()) {
-          if (mutedAttemptsBuilder_.isEmpty()) {
-            mutedAttemptsBuilder_.dispose();
-            mutedAttemptsBuilder_ = null;
-            mutedAttempts_ = other.mutedAttempts_;
-            bitField0_ = (bitField0_ & ~0x00000400);
-            mutedAttemptsBuilder_ = 
-              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
-                 internalGetMutedAttemptsFieldBuilder() : null;
-          } else {
-            mutedAttemptsBuilder_.addAllMessages(other.mutedAttempts_);
-          }
-        }
-      }
       if (other.getSampleRate() != 0) {
         setSampleRate(other.getSampleRate());
       }
@@ -1079,22 +976,9 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 82
-            case 90: {
-              gg.modl.proto.modl.v1.MutedAttempt m =
-                  input.readMessage(
-                      gg.modl.proto.modl.v1.MutedAttempt.parser(),
-                      extensionRegistry);
-              if (mutedAttemptsBuilder_ == null) {
-                ensureMutedAttemptsIsMutable();
-                mutedAttempts_.add(m);
-              } else {
-                mutedAttemptsBuilder_.addMessage(m);
-              }
-              break;
-            } // case 90
             case 96: {
               sampleRate_ = input.readUInt32();
-              bitField0_ |= 0x00000800;
+              bitField0_ |= 0x00000400;
               break;
             } // case 96
             default: {
@@ -2065,240 +1949,6 @@ private static final long serialVersionUID = 0L;
       return audienceBuilder_;
     }
 
-    private java.util.List<gg.modl.proto.modl.v1.MutedAttempt> mutedAttempts_ =
-      java.util.Collections.emptyList();
-    private void ensureMutedAttemptsIsMutable() {
-      if (!((bitField0_ & 0x00000400) != 0)) {
-        mutedAttempts_ = new java.util.ArrayList<gg.modl.proto.modl.v1.MutedAttempt>(mutedAttempts_);
-        bitField0_ |= 0x00000400;
-       }
-    }
-
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.MutedAttempt, gg.modl.proto.modl.v1.MutedAttempt.Builder, gg.modl.proto.modl.v1.MutedAttemptOrBuilder> mutedAttemptsBuilder_;
-
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public java.util.List<gg.modl.proto.modl.v1.MutedAttempt> getMutedAttemptsList() {
-      if (mutedAttemptsBuilder_ == null) {
-        return java.util.Collections.unmodifiableList(mutedAttempts_);
-      } else {
-        return mutedAttemptsBuilder_.getMessageList();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public int getMutedAttemptsCount() {
-      if (mutedAttemptsBuilder_ == null) {
-        return mutedAttempts_.size();
-      } else {
-        return mutedAttemptsBuilder_.getCount();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public gg.modl.proto.modl.v1.MutedAttempt getMutedAttempts(int index) {
-      if (mutedAttemptsBuilder_ == null) {
-        return mutedAttempts_.get(index);
-      } else {
-        return mutedAttemptsBuilder_.getMessage(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public Builder setMutedAttempts(
-        int index, gg.modl.proto.modl.v1.MutedAttempt value) {
-      if (mutedAttemptsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureMutedAttemptsIsMutable();
-        mutedAttempts_.set(index, value);
-        onChanged();
-      } else {
-        mutedAttemptsBuilder_.setMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public Builder setMutedAttempts(
-        int index, gg.modl.proto.modl.v1.MutedAttempt.Builder builderForValue) {
-      if (mutedAttemptsBuilder_ == null) {
-        ensureMutedAttemptsIsMutable();
-        mutedAttempts_.set(index, builderForValue.build());
-        onChanged();
-      } else {
-        mutedAttemptsBuilder_.setMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public Builder addMutedAttempts(gg.modl.proto.modl.v1.MutedAttempt value) {
-      if (mutedAttemptsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureMutedAttemptsIsMutable();
-        mutedAttempts_.add(value);
-        onChanged();
-      } else {
-        mutedAttemptsBuilder_.addMessage(value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public Builder addMutedAttempts(
-        int index, gg.modl.proto.modl.v1.MutedAttempt value) {
-      if (mutedAttemptsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureMutedAttemptsIsMutable();
-        mutedAttempts_.add(index, value);
-        onChanged();
-      } else {
-        mutedAttemptsBuilder_.addMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public Builder addMutedAttempts(
-        gg.modl.proto.modl.v1.MutedAttempt.Builder builderForValue) {
-      if (mutedAttemptsBuilder_ == null) {
-        ensureMutedAttemptsIsMutable();
-        mutedAttempts_.add(builderForValue.build());
-        onChanged();
-      } else {
-        mutedAttemptsBuilder_.addMessage(builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public Builder addMutedAttempts(
-        int index, gg.modl.proto.modl.v1.MutedAttempt.Builder builderForValue) {
-      if (mutedAttemptsBuilder_ == null) {
-        ensureMutedAttemptsIsMutable();
-        mutedAttempts_.add(index, builderForValue.build());
-        onChanged();
-      } else {
-        mutedAttemptsBuilder_.addMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public Builder addAllMutedAttempts(
-        java.lang.Iterable<? extends gg.modl.proto.modl.v1.MutedAttempt> values) {
-      if (mutedAttemptsBuilder_ == null) {
-        ensureMutedAttemptsIsMutable();
-        com.google.protobuf.AbstractMessageLite.Builder.addAll(
-            values, mutedAttempts_);
-        onChanged();
-      } else {
-        mutedAttemptsBuilder_.addAllMessages(values);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public Builder clearMutedAttempts() {
-      if (mutedAttemptsBuilder_ == null) {
-        mutedAttempts_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000400);
-        onChanged();
-      } else {
-        mutedAttemptsBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public Builder removeMutedAttempts(int index) {
-      if (mutedAttemptsBuilder_ == null) {
-        ensureMutedAttemptsIsMutable();
-        mutedAttempts_.remove(index);
-        onChanged();
-      } else {
-        mutedAttemptsBuilder_.remove(index);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public gg.modl.proto.modl.v1.MutedAttempt.Builder getMutedAttemptsBuilder(
-        int index) {
-      return internalGetMutedAttemptsFieldBuilder().getBuilder(index);
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public gg.modl.proto.modl.v1.MutedAttemptOrBuilder getMutedAttemptsOrBuilder(
-        int index) {
-      if (mutedAttemptsBuilder_ == null) {
-        return mutedAttempts_.get(index);  } else {
-        return mutedAttemptsBuilder_.getMessageOrBuilder(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public java.util.List<? extends gg.modl.proto.modl.v1.MutedAttemptOrBuilder> 
-         getMutedAttemptsOrBuilderList() {
-      if (mutedAttemptsBuilder_ != null) {
-        return mutedAttemptsBuilder_.getMessageOrBuilderList();
-      } else {
-        return java.util.Collections.unmodifiableList(mutedAttempts_);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public gg.modl.proto.modl.v1.MutedAttempt.Builder addMutedAttemptsBuilder() {
-      return internalGetMutedAttemptsFieldBuilder().addBuilder(
-          gg.modl.proto.modl.v1.MutedAttempt.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public gg.modl.proto.modl.v1.MutedAttempt.Builder addMutedAttemptsBuilder(
-        int index) {
-      return internalGetMutedAttemptsFieldBuilder().addBuilder(
-          index, gg.modl.proto.modl.v1.MutedAttempt.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.MutedAttempt muted_attempts = 11 [json_name = "mutedAttempts", (.buf.validate.field) = { ... }</code>
-     */
-    public java.util.List<gg.modl.proto.modl.v1.MutedAttempt.Builder> 
-         getMutedAttemptsBuilderList() {
-      return internalGetMutedAttemptsFieldBuilder().getBuilderList();
-    }
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.MutedAttempt, gg.modl.proto.modl.v1.MutedAttempt.Builder, gg.modl.proto.modl.v1.MutedAttemptOrBuilder> 
-        internalGetMutedAttemptsFieldBuilder() {
-      if (mutedAttemptsBuilder_ == null) {
-        mutedAttemptsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
-            gg.modl.proto.modl.v1.MutedAttempt, gg.modl.proto.modl.v1.MutedAttempt.Builder, gg.modl.proto.modl.v1.MutedAttemptOrBuilder>(
-                mutedAttempts_,
-                ((bitField0_ & 0x00000400) != 0),
-                getParentForChildren(),
-                isClean());
-        mutedAttempts_ = null;
-      }
-      return mutedAttemptsBuilder_;
-    }
-
     private int sampleRate_ ;
     /**
      * <code>uint32 sample_rate = 12 [json_name = "sampleRate", (.buf.validate.field) = { ... }</code>
@@ -2316,7 +1966,7 @@ private static final long serialVersionUID = 0L;
     public Builder setSampleRate(int value) {
 
       sampleRate_ = value;
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00000400;
       onChanged();
       return this;
     }
@@ -2325,7 +1975,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearSampleRate() {
-      bitField0_ = (bitField0_ & ~0x00000800);
+      bitField0_ = (bitField0_ & ~0x00000400);
       sampleRate_ = 0;
       onChanged();
       return this;

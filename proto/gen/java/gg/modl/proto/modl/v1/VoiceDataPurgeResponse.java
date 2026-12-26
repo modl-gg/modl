@@ -81,28 +81,6 @@ private static final long serialVersionUID = 0L;
     return preservedClips_;
   }
 
-  public static final int DELETED_VOICE_LOGS_FIELD_NUMBER = 4;
-  private int deletedVoiceLogs_ = 0;
-  /**
-   * <code>int32 deleted_voice_logs = 4 [json_name = "deletedVoiceLogs"];</code>
-   * @return The deletedVoiceLogs.
-   */
-  @java.lang.Override
-  public int getDeletedVoiceLogs() {
-    return deletedVoiceLogs_;
-  }
-
-  public static final int DELETED_WATCH_ENTRIES_FIELD_NUMBER = 5;
-  private int deletedWatchEntries_ = 0;
-  /**
-   * <code>int32 deleted_watch_entries = 5 [json_name = "deletedWatchEntries"];</code>
-   * @return The deletedWatchEntries.
-   */
-  @java.lang.Override
-  public int getDeletedWatchEntries() {
-    return deletedWatchEntries_;
-  }
-
   public static final int FAILED_CLIPS_FIELD_NUMBER = 6;
   private int failedClips_ = 0;
   /**
@@ -137,12 +115,6 @@ private static final long serialVersionUID = 0L;
     if (preservedClips_ != 0) {
       output.writeInt32(3, preservedClips_);
     }
-    if (deletedVoiceLogs_ != 0) {
-      output.writeInt32(4, deletedVoiceLogs_);
-    }
-    if (deletedWatchEntries_ != 0) {
-      output.writeInt32(5, deletedWatchEntries_);
-    }
     if (failedClips_ != 0) {
       output.writeInt32(6, failedClips_);
     }
@@ -161,14 +133,6 @@ private static final long serialVersionUID = 0L;
     if (preservedClips_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt32Size(3, preservedClips_);
-    }
-    if (deletedVoiceLogs_ != 0) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt32Size(4, deletedVoiceLogs_);
-    }
-    if (deletedWatchEntries_ != 0) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt32Size(5, deletedWatchEntries_);
     }
     if (failedClips_ != 0) {
       size += com.google.protobuf.CodedOutputStream
@@ -204,10 +168,6 @@ private static final long serialVersionUID = 0L;
         != other.getRewrittenClips()) return false;
     if (getPreservedClips()
         != other.getPreservedClips()) return false;
-    if (getDeletedVoiceLogs()
-        != other.getDeletedVoiceLogs()) return false;
-    if (getDeletedWatchEntries()
-        != other.getDeletedWatchEntries()) return false;
     if (getFailedClips()
         != other.getFailedClips()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -227,10 +187,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getRewrittenClips();
     hash = (37 * hash) + PRESERVED_CLIPS_FIELD_NUMBER;
     hash = (53 * hash) + getPreservedClips();
-    hash = (37 * hash) + DELETED_VOICE_LOGS_FIELD_NUMBER;
-    hash = (53 * hash) + getDeletedVoiceLogs();
-    hash = (37 * hash) + DELETED_WATCH_ENTRIES_FIELD_NUMBER;
-    hash = (53 * hash) + getDeletedWatchEntries();
     hash = (37 * hash) + FAILED_CLIPS_FIELD_NUMBER;
     hash = (53 * hash) + getFailedClips();
     hash = (29 * hash) + getUnknownFields().hashCode();
@@ -367,8 +323,6 @@ private static final long serialVersionUID = 0L;
       deletedClips_ = 0;
       rewrittenClips_ = 0;
       preservedClips_ = 0;
-      deletedVoiceLogs_ = 0;
-      deletedWatchEntries_ = 0;
       failedClips_ = 0;
       return this;
     }
@@ -413,12 +367,6 @@ private static final long serialVersionUID = 0L;
         result.preservedClips_ = preservedClips_;
       }
       if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.deletedVoiceLogs_ = deletedVoiceLogs_;
-      }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.deletedWatchEntries_ = deletedWatchEntries_;
-      }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.failedClips_ = failedClips_;
       }
     }
@@ -443,12 +391,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getPreservedClips() != 0) {
         setPreservedClips(other.getPreservedClips());
-      }
-      if (other.getDeletedVoiceLogs() != 0) {
-        setDeletedVoiceLogs(other.getDeletedVoiceLogs());
-      }
-      if (other.getDeletedWatchEntries() != 0) {
-        setDeletedWatchEntries(other.getDeletedWatchEntries());
       }
       if (other.getFailedClips() != 0) {
         setFailedClips(other.getFailedClips());
@@ -492,19 +434,9 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 24
-            case 32: {
-              deletedVoiceLogs_ = input.readInt32();
-              bitField0_ |= 0x00000008;
-              break;
-            } // case 32
-            case 40: {
-              deletedWatchEntries_ = input.readInt32();
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 40
             case 48: {
               failedClips_ = input.readInt32();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000008;
               break;
             } // case 48
             default: {
@@ -620,70 +552,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private int deletedVoiceLogs_ ;
-    /**
-     * <code>int32 deleted_voice_logs = 4 [json_name = "deletedVoiceLogs"];</code>
-     * @return The deletedVoiceLogs.
-     */
-    @java.lang.Override
-    public int getDeletedVoiceLogs() {
-      return deletedVoiceLogs_;
-    }
-    /**
-     * <code>int32 deleted_voice_logs = 4 [json_name = "deletedVoiceLogs"];</code>
-     * @param value The deletedVoiceLogs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDeletedVoiceLogs(int value) {
-
-      deletedVoiceLogs_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int32 deleted_voice_logs = 4 [json_name = "deletedVoiceLogs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDeletedVoiceLogs() {
-      bitField0_ = (bitField0_ & ~0x00000008);
-      deletedVoiceLogs_ = 0;
-      onChanged();
-      return this;
-    }
-
-    private int deletedWatchEntries_ ;
-    /**
-     * <code>int32 deleted_watch_entries = 5 [json_name = "deletedWatchEntries"];</code>
-     * @return The deletedWatchEntries.
-     */
-    @java.lang.Override
-    public int getDeletedWatchEntries() {
-      return deletedWatchEntries_;
-    }
-    /**
-     * <code>int32 deleted_watch_entries = 5 [json_name = "deletedWatchEntries"];</code>
-     * @param value The deletedWatchEntries to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDeletedWatchEntries(int value) {
-
-      deletedWatchEntries_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int32 deleted_watch_entries = 5 [json_name = "deletedWatchEntries"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDeletedWatchEntries() {
-      bitField0_ = (bitField0_ & ~0x00000010);
-      deletedWatchEntries_ = 0;
-      onChanged();
-      return this;
-    }
-
     private int failedClips_ ;
     /**
      * <code>int32 failed_clips = 6 [json_name = "failedClips"];</code>
@@ -701,7 +569,7 @@ private static final long serialVersionUID = 0L;
     public Builder setFailedClips(int value) {
 
       failedClips_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -710,7 +578,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearFailedClips() {
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000008);
       failedClips_ = 0;
       onChanged();
       return this;

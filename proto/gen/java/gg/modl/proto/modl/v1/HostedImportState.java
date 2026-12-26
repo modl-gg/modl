@@ -30,10 +30,7 @@ private static final long serialVersionUID = 0L;
   private HostedImportState() {
     status_ = 0;
     importId_ = "";
-    blockers_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
     phase_ = 0;
-    reasonCode_ = "";
     archiveSha256_ = "";
     fileName_ = "";
     reason_ = 0;
@@ -127,51 +124,6 @@ private static final long serialVersionUID = 0L;
     return eligible_;
   }
 
-  public static final int BLOCKERS_FIELD_NUMBER = 4;
-  @SuppressWarnings("serial")
-  private com.google.protobuf.LazyStringArrayList blockers_ =
-      com.google.protobuf.LazyStringArrayList.emptyList();
-  /**
-   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-   *     See modl/v1/hosted_import.proto;l=150
-   * @return A list containing the blockers.
-   */
-  @java.lang.Deprecated public com.google.protobuf.ProtocolStringList
-      getBlockersList() {
-    return blockers_;
-  }
-  /**
-   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-   *     See modl/v1/hosted_import.proto;l=150
-   * @return The count of blockers.
-   */
-  @java.lang.Deprecated public int getBlockersCount() {
-    return blockers_.size();
-  }
-  /**
-   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-   *     See modl/v1/hosted_import.proto;l=150
-   * @param index The index of the element to return.
-   * @return The blockers at the given index.
-   */
-  @java.lang.Deprecated public java.lang.String getBlockers(int index) {
-    return blockers_.get(index);
-  }
-  /**
-   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-   *     See modl/v1/hosted_import.proto;l=150
-   * @param index The index of the value to return.
-   * @return The bytes of the blockers at the given index.
-   */
-  @java.lang.Deprecated public com.google.protobuf.ByteString
-      getBlockersBytes(int index) {
-    return blockers_.getByteString(index);
-  }
-
   public static final int PHASE_FIELD_NUMBER = 5;
   private int phase_ = 0;
   /**
@@ -232,60 +184,6 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public long getPhaseTotal() {
     return phaseTotal_;
-  }
-
-  public static final int REASON_CODE_FIELD_NUMBER = 10;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object reasonCode_ = "";
-  /**
-   * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
-   * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
-   *     See modl/v1/hosted_import.proto;l=156
-   * @return The reasonCode.
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public java.lang.String getReasonCode() {
-    java.lang.Object ref = reasonCode_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      reasonCode_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
-   * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
-   *     See modl/v1/hosted_import.proto;l=156
-   * @return The bytes for reasonCode.
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public com.google.protobuf.ByteString
-      getReasonCodeBytes() {
-    java.lang.Object ref = reasonCode_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      reasonCode_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int REQUIRED_BYTES_FIELD_NUMBER = 11;
-  private long requiredBytes_ = 0L;
-  /**
-   * <code>int64 required_bytes = 11 [json_name = "requiredBytes"];</code>
-   * @return The requiredBytes.
-   */
-  @java.lang.Override
-  public long getRequiredBytes() {
-    return requiredBytes_;
   }
 
   public static final int ARCHIVE_SHA256_FIELD_NUMBER = 12;
@@ -548,9 +446,6 @@ private static final long serialVersionUID = 0L;
     if (eligible_ != false) {
       output.writeBool(3, eligible_);
     }
-    for (int i = 0; i < blockers_.size(); i++) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 4, blockers_.getRaw(i));
-    }
     if (phase_ != gg.modl.proto.modl.v1.HostedImportPhase.HOSTED_IMPORT_PHASE_UNSPECIFIED.getNumber()) {
       output.writeEnum(5, phase_);
     }
@@ -565,12 +460,6 @@ private static final long serialVersionUID = 0L;
     }
     if (phaseTotal_ != 0L) {
       output.writeInt64(9, phaseTotal_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(reasonCode_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 10, reasonCode_);
-    }
-    if (requiredBytes_ != 0L) {
-      output.writeInt64(11, requiredBytes_);
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(archiveSha256_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 12, archiveSha256_);
@@ -621,14 +510,6 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(3, eligible_);
     }
-    {
-      int dataSize = 0;
-      for (int i = 0; i < blockers_.size(); i++) {
-        dataSize += computeStringSizeNoTag(blockers_.getRaw(i));
-      }
-      size += dataSize;
-      size += 1 * getBlockersList().size();
-    }
     if (phase_ != gg.modl.proto.modl.v1.HostedImportPhase.HOSTED_IMPORT_PHASE_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(5, phase_);
@@ -648,13 +529,6 @@ private static final long serialVersionUID = 0L;
     if (phaseTotal_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(9, phaseTotal_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(reasonCode_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(10, reasonCode_);
-    }
-    if (requiredBytes_ != 0L) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt64Size(11, requiredBytes_);
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(archiveSha256_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(12, archiveSha256_);
@@ -731,8 +605,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getImportId())) return false;
     if (getEligible()
         != other.getEligible()) return false;
-    if (!getBlockersList()
-        .equals(other.getBlockersList())) return false;
     if (phase_ != other.phase_) return false;
     if (getReceivedBytes()
         != other.getReceivedBytes()) return false;
@@ -742,10 +614,6 @@ private static final long serialVersionUID = 0L;
         != other.getPhaseDone()) return false;
     if (getPhaseTotal()
         != other.getPhaseTotal()) return false;
-    if (!getReasonCode()
-        .equals(other.getReasonCode())) return false;
-    if (getRequiredBytes()
-        != other.getRequiredBytes()) return false;
     if (!getArchiveSha256()
         .equals(other.getArchiveSha256())) return false;
     if (getCanDiscard()
@@ -785,10 +653,6 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + ELIGIBLE_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getEligible());
-    if (getBlockersCount() > 0) {
-      hash = (37 * hash) + BLOCKERS_FIELD_NUMBER;
-      hash = (53 * hash) + getBlockersList().hashCode();
-    }
     hash = (37 * hash) + PHASE_FIELD_NUMBER;
     hash = (53 * hash) + phase_;
     hash = (37 * hash) + RECEIVED_BYTES_FIELD_NUMBER;
@@ -803,11 +667,6 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + PHASE_TOTAL_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getPhaseTotal());
-    hash = (37 * hash) + REASON_CODE_FIELD_NUMBER;
-    hash = (53 * hash) + getReasonCode().hashCode();
-    hash = (37 * hash) + REQUIRED_BYTES_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
-        getRequiredBytes());
     hash = (37 * hash) + ARCHIVE_SHA256_FIELD_NUMBER;
     hash = (53 * hash) + getArchiveSha256().hashCode();
     hash = (37 * hash) + CAN_DISCARD_FIELD_NUMBER;
@@ -976,15 +835,11 @@ private static final long serialVersionUID = 0L;
       status_ = 0;
       importId_ = "";
       eligible_ = false;
-      blockers_ =
-          com.google.protobuf.LazyStringArrayList.emptyList();
       phase_ = 0;
       receivedBytes_ = 0L;
       totalBytes_ = 0L;
       phaseDone_ = 0L;
       phaseTotal_ = 0L;
-      reasonCode_ = "";
-      requiredBytes_ = 0L;
       archiveSha256_ = "";
       canDiscard_ = false;
       canResume_ = false;
@@ -1042,62 +897,52 @@ private static final long serialVersionUID = 0L;
         result.eligible_ = eligible_;
       }
       if (((from_bitField0_ & 0x00000008) != 0)) {
-        blockers_.makeImmutable();
-        result.blockers_ = blockers_;
-      }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.phase_ = phase_;
       }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.receivedBytes_ = receivedBytes_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
+      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.totalBytes_ = totalBytes_;
       }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
+      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.phaseDone_ = phaseDone_;
       }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
+      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.phaseTotal_ = phaseTotal_;
       }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
-        result.reasonCode_ = reasonCode_;
-      }
-      if (((from_bitField0_ & 0x00000400) != 0)) {
-        result.requiredBytes_ = requiredBytes_;
-      }
-      if (((from_bitField0_ & 0x00000800) != 0)) {
+      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.archiveSha256_ = archiveSha256_;
       }
-      if (((from_bitField0_ & 0x00001000) != 0)) {
+      if (((from_bitField0_ & 0x00000200) != 0)) {
         result.canDiscard_ = canDiscard_;
       }
-      if (((from_bitField0_ & 0x00002000) != 0)) {
+      if (((from_bitField0_ & 0x00000400) != 0)) {
         result.canResume_ = canResume_;
       }
-      if (((from_bitField0_ & 0x00004000) != 0)) {
+      if (((from_bitField0_ & 0x00000800) != 0)) {
         result.canAbandon_ = canAbandon_;
       }
-      if (((from_bitField0_ & 0x00008000) != 0)) {
+      if (((from_bitField0_ & 0x00001000) != 0)) {
         result.maxChunkBytes_ = maxChunkBytes_;
       }
       int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00010000) != 0)) {
+      if (((from_bitField0_ & 0x00002000) != 0)) {
         result.updatedAt_ = updatedAtBuilder_ == null
             ? updatedAt_
             : updatedAtBuilder_.build();
         to_bitField0_ |= 0x00000001;
       }
-      if (((from_bitField0_ & 0x00020000) != 0)) {
+      if (((from_bitField0_ & 0x00004000) != 0)) {
         result.fileName_ = fileName_;
       }
-      if (((from_bitField0_ & 0x00040000) != 0)) {
+      if (((from_bitField0_ & 0x00008000) != 0)) {
         result.canFinish_ = canFinish_;
       }
-      if (((from_bitField0_ & 0x00080000) != 0)) {
+      if (((from_bitField0_ & 0x00010000) != 0)) {
         result.reason_ = reason_;
       }
-      if (((from_bitField0_ & 0x00100000) != 0)) {
+      if (((from_bitField0_ & 0x00020000) != 0)) {
         blockedBy_.makeImmutable();
         result.blockedBy_ = blockedBy_;
       }
@@ -1127,16 +972,6 @@ private static final long serialVersionUID = 0L;
       if (other.getEligible() != false) {
         setEligible(other.getEligible());
       }
-      if (!other.blockers_.isEmpty()) {
-        if (blockers_.isEmpty()) {
-          blockers_ = other.blockers_;
-          bitField0_ |= 0x00000008;
-        } else {
-          ensureBlockersIsMutable();
-          blockers_.addAll(other.blockers_);
-        }
-        onChanged();
-      }
       if (other.phase_ != 0) {
         setPhaseValue(other.getPhaseValue());
       }
@@ -1152,17 +987,9 @@ private static final long serialVersionUID = 0L;
       if (other.getPhaseTotal() != 0L) {
         setPhaseTotal(other.getPhaseTotal());
       }
-      if (!other.getReasonCode().isEmpty()) {
-        reasonCode_ = other.reasonCode_;
-        bitField0_ |= 0x00000200;
-        onChanged();
-      }
-      if (other.getRequiredBytes() != 0L) {
-        setRequiredBytes(other.getRequiredBytes());
-      }
       if (!other.getArchiveSha256().isEmpty()) {
         archiveSha256_ = other.archiveSha256_;
-        bitField0_ |= 0x00000800;
+        bitField0_ |= 0x00000100;
         onChanged();
       }
       if (other.getCanDiscard() != false) {
@@ -1182,7 +1009,7 @@ private static final long serialVersionUID = 0L;
       }
       if (!other.getFileName().isEmpty()) {
         fileName_ = other.fileName_;
-        bitField0_ |= 0x00020000;
+        bitField0_ |= 0x00004000;
         onChanged();
       }
       if (other.getCanFinish() != false) {
@@ -1195,7 +1022,7 @@ private static final long serialVersionUID = 0L;
         if (blockedBy_.isEmpty()) {
           blockedBy_ = other.blockedBy_;
           blockedBy_.makeImmutable();
-          bitField0_ |= 0x00100000;
+          bitField0_ |= 0x00020000;
         } else {
           ensureBlockedByIsMutable();
           blockedBy_.addAll(other.blockedBy_);
@@ -1241,91 +1068,76 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 24
-            case 34: {
-              ensureBlockersIsMutable();
-              blockers_.add(input.readStringRequireUtf8());
-              break;
-            } // case 34
             case 40: {
               phase_ = input.readEnum();
-              bitField0_ |= 0x00000010;
+              bitField0_ |= 0x00000008;
               break;
             } // case 40
             case 48: {
               receivedBytes_ = input.readInt64();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 48
             case 56: {
               totalBytes_ = input.readInt64();
-              bitField0_ |= 0x00000040;
+              bitField0_ |= 0x00000020;
               break;
             } // case 56
             case 64: {
               phaseDone_ = input.readInt64();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000040;
               break;
             } // case 64
             case 72: {
               phaseTotal_ = input.readInt64();
-              bitField0_ |= 0x00000100;
+              bitField0_ |= 0x00000080;
               break;
             } // case 72
-            case 82: {
-              reasonCode_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000200;
-              break;
-            } // case 82
-            case 88: {
-              requiredBytes_ = input.readInt64();
-              bitField0_ |= 0x00000400;
-              break;
-            } // case 88
             case 98: {
               archiveSha256_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000800;
+              bitField0_ |= 0x00000100;
               break;
             } // case 98
             case 104: {
               canDiscard_ = input.readBool();
-              bitField0_ |= 0x00001000;
+              bitField0_ |= 0x00000200;
               break;
             } // case 104
             case 112: {
               canResume_ = input.readBool();
-              bitField0_ |= 0x00002000;
+              bitField0_ |= 0x00000400;
               break;
             } // case 112
             case 120: {
               canAbandon_ = input.readBool();
-              bitField0_ |= 0x00004000;
+              bitField0_ |= 0x00000800;
               break;
             } // case 120
             case 128: {
               maxChunkBytes_ = input.readInt32();
-              bitField0_ |= 0x00008000;
+              bitField0_ |= 0x00001000;
               break;
             } // case 128
             case 138: {
               input.readMessage(
                   internalGetUpdatedAtFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00010000;
+              bitField0_ |= 0x00002000;
               break;
             } // case 138
             case 146: {
               fileName_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00020000;
+              bitField0_ |= 0x00004000;
               break;
             } // case 146
             case 152: {
               canFinish_ = input.readBool();
-              bitField0_ |= 0x00040000;
+              bitField0_ |= 0x00008000;
               break;
             } // case 152
             case 160: {
               reason_ = input.readEnum();
-              bitField0_ |= 0x00080000;
+              bitField0_ |= 0x00010000;
               break;
             } // case 160
             case 168: {
@@ -1517,135 +1329,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private com.google.protobuf.LazyStringArrayList blockers_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
-    private void ensureBlockersIsMutable() {
-      if (!blockers_.isModifiable()) {
-        blockers_ = new com.google.protobuf.LazyStringArrayList(blockers_);
-      }
-      bitField0_ |= 0x00000008;
-    }
-    /**
-     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-     *     See modl/v1/hosted_import.proto;l=150
-     * @return A list containing the blockers.
-     */
-    @java.lang.Deprecated public com.google.protobuf.ProtocolStringList
-        getBlockersList() {
-      blockers_.makeImmutable();
-      return blockers_;
-    }
-    /**
-     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-     *     See modl/v1/hosted_import.proto;l=150
-     * @return The count of blockers.
-     */
-    @java.lang.Deprecated public int getBlockersCount() {
-      return blockers_.size();
-    }
-    /**
-     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-     *     See modl/v1/hosted_import.proto;l=150
-     * @param index The index of the element to return.
-     * @return The blockers at the given index.
-     */
-    @java.lang.Deprecated public java.lang.String getBlockers(int index) {
-      return blockers_.get(index);
-    }
-    /**
-     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-     *     See modl/v1/hosted_import.proto;l=150
-     * @param index The index of the value to return.
-     * @return The bytes of the blockers at the given index.
-     */
-    @java.lang.Deprecated public com.google.protobuf.ByteString
-        getBlockersBytes(int index) {
-      return blockers_.getByteString(index);
-    }
-    /**
-     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-     *     See modl/v1/hosted_import.proto;l=150
-     * @param index The index to set the value at.
-     * @param value The blockers to set.
-     * @return This builder for chaining.
-     */
-    @java.lang.Deprecated public Builder setBlockers(
-        int index, java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      ensureBlockersIsMutable();
-      blockers_.set(index, value);
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-     *     See modl/v1/hosted_import.proto;l=150
-     * @param value The blockers to add.
-     * @return This builder for chaining.
-     */
-    @java.lang.Deprecated public Builder addBlockers(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      ensureBlockersIsMutable();
-      blockers_.add(value);
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-     *     See modl/v1/hosted_import.proto;l=150
-     * @param values The blockers to add.
-     * @return This builder for chaining.
-     */
-    @java.lang.Deprecated public Builder addAllBlockers(
-        java.lang.Iterable<java.lang.String> values) {
-      ensureBlockersIsMutable();
-      com.google.protobuf.AbstractMessageLite.Builder.addAll(
-          values, blockers_);
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-     *     See modl/v1/hosted_import.proto;l=150
-     * @return This builder for chaining.
-     */
-    @java.lang.Deprecated public Builder clearBlockers() {
-      blockers_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
-      bitField0_ = (bitField0_ & ~0x00000008);;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-     *     See modl/v1/hosted_import.proto;l=150
-     * @param value The bytes of the blockers to add.
-     * @return This builder for chaining.
-     */
-    @java.lang.Deprecated public Builder addBlockersBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      ensureBlockersIsMutable();
-      blockers_.add(value);
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-
     private int phase_ = 0;
     /**
      * <code>.modl.v1.HostedImportPhase phase = 5 [json_name = "phase"];</code>
@@ -1661,7 +1344,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setPhaseValue(int value) {
       phase_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1682,7 +1365,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setPhase(gg.modl.proto.modl.v1.HostedImportPhase value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       phase_ = value.getNumber();
       onChanged();
       return this;
@@ -1692,7 +1375,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearPhase() {
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000008);
       phase_ = 0;
       onChanged();
       return this;
@@ -1715,7 +1398,7 @@ private static final long serialVersionUID = 0L;
     public Builder setReceivedBytes(long value) {
 
       receivedBytes_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1724,7 +1407,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearReceivedBytes() {
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       receivedBytes_ = 0L;
       onChanged();
       return this;
@@ -1747,7 +1430,7 @@ private static final long serialVersionUID = 0L;
     public Builder setTotalBytes(long value) {
 
       totalBytes_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1756,7 +1439,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearTotalBytes() {
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000020);
       totalBytes_ = 0L;
       onChanged();
       return this;
@@ -1779,7 +1462,7 @@ private static final long serialVersionUID = 0L;
     public Builder setPhaseDone(long value) {
 
       phaseDone_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -1788,7 +1471,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearPhaseDone() {
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000040);
       phaseDone_ = 0L;
       onChanged();
       return this;
@@ -1811,7 +1494,7 @@ private static final long serialVersionUID = 0L;
     public Builder setPhaseTotal(long value) {
 
       phaseTotal_ = value;
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -1820,122 +1503,8 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearPhaseTotal() {
-      bitField0_ = (bitField0_ & ~0x00000100);
+      bitField0_ = (bitField0_ & ~0x00000080);
       phaseTotal_ = 0L;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object reasonCode_ = "";
-    /**
-     * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
-     *     See modl/v1/hosted_import.proto;l=156
-     * @return The reasonCode.
-     */
-    @java.lang.Deprecated public java.lang.String getReasonCode() {
-      java.lang.Object ref = reasonCode_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        reasonCode_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
-     *     See modl/v1/hosted_import.proto;l=156
-     * @return The bytes for reasonCode.
-     */
-    @java.lang.Deprecated public com.google.protobuf.ByteString
-        getReasonCodeBytes() {
-      java.lang.Object ref = reasonCode_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        reasonCode_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
-     *     See modl/v1/hosted_import.proto;l=156
-     * @param value The reasonCode to set.
-     * @return This builder for chaining.
-     */
-    @java.lang.Deprecated public Builder setReasonCode(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      reasonCode_ = value;
-      bitField0_ |= 0x00000200;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
-     *     See modl/v1/hosted_import.proto;l=156
-     * @return This builder for chaining.
-     */
-    @java.lang.Deprecated public Builder clearReasonCode() {
-      reasonCode_ = getDefaultInstance().getReasonCode();
-      bitField0_ = (bitField0_ & ~0x00000200);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
-     * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
-     *     See modl/v1/hosted_import.proto;l=156
-     * @param value The bytes for reasonCode to set.
-     * @return This builder for chaining.
-     */
-    @java.lang.Deprecated public Builder setReasonCodeBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      reasonCode_ = value;
-      bitField0_ |= 0x00000200;
-      onChanged();
-      return this;
-    }
-
-    private long requiredBytes_ ;
-    /**
-     * <code>int64 required_bytes = 11 [json_name = "requiredBytes"];</code>
-     * @return The requiredBytes.
-     */
-    @java.lang.Override
-    public long getRequiredBytes() {
-      return requiredBytes_;
-    }
-    /**
-     * <code>int64 required_bytes = 11 [json_name = "requiredBytes"];</code>
-     * @param value The requiredBytes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRequiredBytes(long value) {
-
-      requiredBytes_ = value;
-      bitField0_ |= 0x00000400;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int64 required_bytes = 11 [json_name = "requiredBytes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRequiredBytes() {
-      bitField0_ = (bitField0_ & ~0x00000400);
-      requiredBytes_ = 0L;
       onChanged();
       return this;
     }
@@ -1983,7 +1552,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       archiveSha256_ = value;
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -1993,7 +1562,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearArchiveSha256() {
       archiveSha256_ = getDefaultInstance().getArchiveSha256();
-      bitField0_ = (bitField0_ & ~0x00000800);
+      bitField0_ = (bitField0_ & ~0x00000100);
       onChanged();
       return this;
     }
@@ -2007,7 +1576,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       archiveSha256_ = value;
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -2029,7 +1598,7 @@ private static final long serialVersionUID = 0L;
     public Builder setCanDiscard(boolean value) {
 
       canDiscard_ = value;
-      bitField0_ |= 0x00001000;
+      bitField0_ |= 0x00000200;
       onChanged();
       return this;
     }
@@ -2038,7 +1607,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearCanDiscard() {
-      bitField0_ = (bitField0_ & ~0x00001000);
+      bitField0_ = (bitField0_ & ~0x00000200);
       canDiscard_ = false;
       onChanged();
       return this;
@@ -2061,7 +1630,7 @@ private static final long serialVersionUID = 0L;
     public Builder setCanResume(boolean value) {
 
       canResume_ = value;
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00000400;
       onChanged();
       return this;
     }
@@ -2070,7 +1639,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearCanResume() {
-      bitField0_ = (bitField0_ & ~0x00002000);
+      bitField0_ = (bitField0_ & ~0x00000400);
       canResume_ = false;
       onChanged();
       return this;
@@ -2093,7 +1662,7 @@ private static final long serialVersionUID = 0L;
     public Builder setCanAbandon(boolean value) {
 
       canAbandon_ = value;
-      bitField0_ |= 0x00004000;
+      bitField0_ |= 0x00000800;
       onChanged();
       return this;
     }
@@ -2102,7 +1671,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearCanAbandon() {
-      bitField0_ = (bitField0_ & ~0x00004000);
+      bitField0_ = (bitField0_ & ~0x00000800);
       canAbandon_ = false;
       onChanged();
       return this;
@@ -2125,7 +1694,7 @@ private static final long serialVersionUID = 0L;
     public Builder setMaxChunkBytes(int value) {
 
       maxChunkBytes_ = value;
-      bitField0_ |= 0x00008000;
+      bitField0_ |= 0x00001000;
       onChanged();
       return this;
     }
@@ -2134,7 +1703,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearMaxChunkBytes() {
-      bitField0_ = (bitField0_ & ~0x00008000);
+      bitField0_ = (bitField0_ & ~0x00001000);
       maxChunkBytes_ = 0;
       onChanged();
       return this;
@@ -2148,7 +1717,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the updatedAt field is set.
      */
     public boolean hasUpdatedAt() {
-      return ((bitField0_ & 0x00010000) != 0);
+      return ((bitField0_ & 0x00002000) != 0);
     }
     /**
      * <code>.google.protobuf.Timestamp updated_at = 17 [json_name = "updatedAt"];</code>
@@ -2171,7 +1740,7 @@ private static final long serialVersionUID = 0L;
       } else {
         updatedAtBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00002000;
       onChanged();
       return this;
     }
@@ -2185,7 +1754,7 @@ private static final long serialVersionUID = 0L;
       } else {
         updatedAtBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00002000;
       onChanged();
       return this;
     }
@@ -2194,7 +1763,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeUpdatedAt(com.google.protobuf.Timestamp value) {
       if (updatedAtBuilder_ == null) {
-        if (((bitField0_ & 0x00010000) != 0) &&
+        if (((bitField0_ & 0x00002000) != 0) &&
           updatedAt_ != null &&
           updatedAt_ != com.google.protobuf.Timestamp.getDefaultInstance()) {
           getUpdatedAtBuilder().mergeFrom(value);
@@ -2205,7 +1774,7 @@ private static final long serialVersionUID = 0L;
         updatedAtBuilder_.mergeFrom(value);
       }
       if (updatedAt_ != null) {
-        bitField0_ |= 0x00010000;
+        bitField0_ |= 0x00002000;
         onChanged();
       }
       return this;
@@ -2214,7 +1783,7 @@ private static final long serialVersionUID = 0L;
      * <code>.google.protobuf.Timestamp updated_at = 17 [json_name = "updatedAt"];</code>
      */
     public Builder clearUpdatedAt() {
-      bitField0_ = (bitField0_ & ~0x00010000);
+      bitField0_ = (bitField0_ & ~0x00002000);
       updatedAt_ = null;
       if (updatedAtBuilder_ != null) {
         updatedAtBuilder_.dispose();
@@ -2227,7 +1796,7 @@ private static final long serialVersionUID = 0L;
      * <code>.google.protobuf.Timestamp updated_at = 17 [json_name = "updatedAt"];</code>
      */
     public com.google.protobuf.Timestamp.Builder getUpdatedAtBuilder() {
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00002000;
       onChanged();
       return internalGetUpdatedAtFieldBuilder().getBuilder();
     }
@@ -2302,7 +1871,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       fileName_ = value;
-      bitField0_ |= 0x00020000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return this;
     }
@@ -2312,7 +1881,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearFileName() {
       fileName_ = getDefaultInstance().getFileName();
-      bitField0_ = (bitField0_ & ~0x00020000);
+      bitField0_ = (bitField0_ & ~0x00004000);
       onChanged();
       return this;
     }
@@ -2326,7 +1895,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       fileName_ = value;
-      bitField0_ |= 0x00020000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return this;
     }
@@ -2348,7 +1917,7 @@ private static final long serialVersionUID = 0L;
     public Builder setCanFinish(boolean value) {
 
       canFinish_ = value;
-      bitField0_ |= 0x00040000;
+      bitField0_ |= 0x00008000;
       onChanged();
       return this;
     }
@@ -2357,7 +1926,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearCanFinish() {
-      bitField0_ = (bitField0_ & ~0x00040000);
+      bitField0_ = (bitField0_ & ~0x00008000);
       canFinish_ = false;
       onChanged();
       return this;
@@ -2378,7 +1947,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setReasonValue(int value) {
       reason_ = value;
-      bitField0_ |= 0x00080000;
+      bitField0_ |= 0x00010000;
       onChanged();
       return this;
     }
@@ -2399,7 +1968,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setReason(gg.modl.proto.modl.v1.HostedImportReason value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00080000;
+      bitField0_ |= 0x00010000;
       reason_ = value.getNumber();
       onChanged();
       return this;
@@ -2409,7 +1978,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearReason() {
-      bitField0_ = (bitField0_ & ~0x00080000);
+      bitField0_ = (bitField0_ & ~0x00010000);
       reason_ = 0;
       onChanged();
       return this;
@@ -2420,7 +1989,7 @@ private static final long serialVersionUID = 0L;
       if (!blockedBy_.isModifiable()) {
         blockedBy_ = makeMutableCopy(blockedBy_);
       }
-      bitField0_ |= 0x00100000;
+      bitField0_ |= 0x00020000;
     }
     /**
      * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
@@ -2493,7 +2062,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearBlockedBy() {
       blockedBy_ = emptyIntList();
-      bitField0_ = (bitField0_ & ~0x00100000);
+      bitField0_ = (bitField0_ & ~0x00020000);
       onChanged();
       return this;
     }

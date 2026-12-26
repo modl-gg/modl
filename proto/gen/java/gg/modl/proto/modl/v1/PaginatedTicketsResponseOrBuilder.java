@@ -63,4 +63,16 @@ public interface PaginatedTicketsResponseOrBuilder extends
    * <code>.modl.v1.PaginatedTicketsResponse.PaginatedTicketsFiltersInfo filters = 3 [json_name = "filters"];</code>
    */
   gg.modl.proto.modl.v1.PaginatedTicketsResponse.PaginatedTicketsFiltersInfoOrBuilder getFiltersOrBuilder();
+
+  /**
+   * <code>int64 open = 4 [json_name = "open"];</code>
+   * @return The open.
+   */
+  long getOpen();
+
+  /**
+   * <code>int64 closed = 5 [json_name = "closed"];</code>
+   * @return The closed.
+   */
+  long getClosed();
 }

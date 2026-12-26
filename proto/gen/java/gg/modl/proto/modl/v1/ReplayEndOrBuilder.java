@@ -33,10 +33,4 @@ public interface ReplayEndOrBuilder extends
    * @return The keyframeCount.
    */
   int getKeyframeCount();
-
-  /**
-   * <code>bool truncated = 5 [json_name = "truncated"];</code>
-   * @return The truncated.
-   */
-  boolean getTruncated();
 }

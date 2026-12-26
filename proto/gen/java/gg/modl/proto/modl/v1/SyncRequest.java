@@ -31,8 +31,6 @@ private static final long serialVersionUID = 0L;
     lastSyncTimestamp_ = "";
     onlinePlayers_ = java.util.Collections.emptyList();
     serverName_ = "";
-    chatLogs_ = java.util.Collections.emptyList();
-    commandLogs_ = java.util.Collections.emptyList();
     serverInstanceId_ = "";
   }
 
@@ -182,88 +180,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int CHAT_LOGS_FIELD_NUMBER = 4;
-  @SuppressWarnings("serial")
-  private java.util.List<gg.modl.proto.modl.v1.SyncChatLogEntry> chatLogs_;
-  /**
-   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public java.util.List<gg.modl.proto.modl.v1.SyncChatLogEntry> getChatLogsList() {
-    return chatLogs_;
-  }
-  /**
-   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public java.util.List<? extends gg.modl.proto.modl.v1.SyncChatLogEntryOrBuilder> 
-      getChatLogsOrBuilderList() {
-    return chatLogs_;
-  }
-  /**
-   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public int getChatLogsCount() {
-    return chatLogs_.size();
-  }
-  /**
-   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncChatLogEntry getChatLogs(int index) {
-    return chatLogs_.get(index);
-  }
-  /**
-   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncChatLogEntryOrBuilder getChatLogsOrBuilder(
-      int index) {
-    return chatLogs_.get(index);
-  }
-
-  public static final int COMMAND_LOGS_FIELD_NUMBER = 5;
-  @SuppressWarnings("serial")
-  private java.util.List<gg.modl.proto.modl.v1.SyncCommandLogEntry> commandLogs_;
-  /**
-   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public java.util.List<gg.modl.proto.modl.v1.SyncCommandLogEntry> getCommandLogsList() {
-    return commandLogs_;
-  }
-  /**
-   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public java.util.List<? extends gg.modl.proto.modl.v1.SyncCommandLogEntryOrBuilder> 
-      getCommandLogsOrBuilderList() {
-    return commandLogs_;
-  }
-  /**
-   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public int getCommandLogsCount() {
-    return commandLogs_.size();
-  }
-  /**
-   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncCommandLogEntry getCommandLogs(int index) {
-    return commandLogs_.get(index);
-  }
-  /**
-   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncCommandLogEntryOrBuilder getCommandLogsOrBuilder(
-      int index) {
-    return commandLogs_.get(index);
-  }
-
   public static final int SERVER_INSTANCE_ID_FIELD_NUMBER = 7;
   @SuppressWarnings("serial")
   private volatile java.lang.Object serverInstanceId_ = "";
@@ -334,12 +250,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 3, serverName_);
     }
-    for (int i = 0; i < chatLogs_.size(); i++) {
-      output.writeMessage(4, chatLogs_.get(i));
-    }
-    for (int i = 0; i < commandLogs_.size(); i++) {
-      output.writeMessage(5, commandLogs_.get(i));
-    }
     if (((bitField0_ & 0x00000002) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 7, serverInstanceId_);
     }
@@ -362,24 +272,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(3, serverName_);
     }
-
-        {
-          final int count = chatLogs_.size();
-          for (int i = 0; i < count; i++) {
-            size += com.google.protobuf.CodedOutputStream
-              .computeMessageSizeNoTag(chatLogs_.get(i));
-          }
-          size += 1 * count;
-        }
-
-        {
-          final int count = commandLogs_.size();
-          for (int i = 0; i < count; i++) {
-            size += com.google.protobuf.CodedOutputStream
-              .computeMessageSizeNoTag(commandLogs_.get(i));
-          }
-          size += 1 * count;
-        }
     if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(7, serverInstanceId_);
     }
@@ -416,10 +308,6 @@ private static final long serialVersionUID = 0L;
       if (!getServerName()
           .equals(other.getServerName())) return false;
     }
-    if (!getChatLogsList()
-        .equals(other.getChatLogsList())) return false;
-    if (!getCommandLogsList()
-        .equals(other.getCommandLogsList())) return false;
     if (hasServerInstanceId() != other.hasServerInstanceId()) return false;
     if (hasServerInstanceId()) {
       if (!getServerInstanceId()
@@ -445,14 +333,6 @@ private static final long serialVersionUID = 0L;
     if (hasServerName()) {
       hash = (37 * hash) + SERVER_NAME_FIELD_NUMBER;
       hash = (53 * hash) + getServerName().hashCode();
-    }
-    if (getChatLogsCount() > 0) {
-      hash = (37 * hash) + CHAT_LOGS_FIELD_NUMBER;
-      hash = (53 * hash) + getChatLogsList().hashCode();
-    }
-    if (getCommandLogsCount() > 0) {
-      hash = (37 * hash) + COMMAND_LOGS_FIELD_NUMBER;
-      hash = (53 * hash) + getCommandLogsList().hashCode();
     }
     if (hasServerInstanceId()) {
       hash = (37 * hash) + SERVER_INSTANCE_ID_FIELD_NUMBER;
@@ -598,20 +478,6 @@ private static final long serialVersionUID = 0L;
       }
       bitField0_ = (bitField0_ & ~0x00000002);
       serverName_ = "";
-      if (chatLogsBuilder_ == null) {
-        chatLogs_ = java.util.Collections.emptyList();
-      } else {
-        chatLogs_ = null;
-        chatLogsBuilder_.clear();
-      }
-      bitField0_ = (bitField0_ & ~0x00000008);
-      if (commandLogsBuilder_ == null) {
-        commandLogs_ = java.util.Collections.emptyList();
-      } else {
-        commandLogs_ = null;
-        commandLogsBuilder_.clear();
-      }
-      bitField0_ = (bitField0_ & ~0x00000010);
       serverInstanceId_ = "";
       return this;
     }
@@ -655,24 +521,6 @@ private static final long serialVersionUID = 0L;
       } else {
         result.onlinePlayers_ = onlinePlayersBuilder_.build();
       }
-      if (chatLogsBuilder_ == null) {
-        if (((bitField0_ & 0x00000008) != 0)) {
-          chatLogs_ = java.util.Collections.unmodifiableList(chatLogs_);
-          bitField0_ = (bitField0_ & ~0x00000008);
-        }
-        result.chatLogs_ = chatLogs_;
-      } else {
-        result.chatLogs_ = chatLogsBuilder_.build();
-      }
-      if (commandLogsBuilder_ == null) {
-        if (((bitField0_ & 0x00000010) != 0)) {
-          commandLogs_ = java.util.Collections.unmodifiableList(commandLogs_);
-          bitField0_ = (bitField0_ & ~0x00000010);
-        }
-        result.commandLogs_ = commandLogs_;
-      } else {
-        result.commandLogs_ = commandLogsBuilder_.build();
-      }
     }
 
     private void buildPartial0(gg.modl.proto.modl.v1.SyncRequest result) {
@@ -685,7 +533,7 @@ private static final long serialVersionUID = 0L;
         result.serverName_ = serverName_;
         to_bitField0_ |= 0x00000001;
       }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
+      if (((from_bitField0_ & 0x00000008) != 0)) {
         result.serverInstanceId_ = serverInstanceId_;
         to_bitField0_ |= 0x00000002;
       }
@@ -740,61 +588,9 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000004;
         onChanged();
       }
-      if (chatLogsBuilder_ == null) {
-        if (!other.chatLogs_.isEmpty()) {
-          if (chatLogs_.isEmpty()) {
-            chatLogs_ = other.chatLogs_;
-            bitField0_ = (bitField0_ & ~0x00000008);
-          } else {
-            ensureChatLogsIsMutable();
-            chatLogs_.addAll(other.chatLogs_);
-          }
-          onChanged();
-        }
-      } else {
-        if (!other.chatLogs_.isEmpty()) {
-          if (chatLogsBuilder_.isEmpty()) {
-            chatLogsBuilder_.dispose();
-            chatLogsBuilder_ = null;
-            chatLogs_ = other.chatLogs_;
-            bitField0_ = (bitField0_ & ~0x00000008);
-            chatLogsBuilder_ = 
-              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
-                 internalGetChatLogsFieldBuilder() : null;
-          } else {
-            chatLogsBuilder_.addAllMessages(other.chatLogs_);
-          }
-        }
-      }
-      if (commandLogsBuilder_ == null) {
-        if (!other.commandLogs_.isEmpty()) {
-          if (commandLogs_.isEmpty()) {
-            commandLogs_ = other.commandLogs_;
-            bitField0_ = (bitField0_ & ~0x00000010);
-          } else {
-            ensureCommandLogsIsMutable();
-            commandLogs_.addAll(other.commandLogs_);
-          }
-          onChanged();
-        }
-      } else {
-        if (!other.commandLogs_.isEmpty()) {
-          if (commandLogsBuilder_.isEmpty()) {
-            commandLogsBuilder_.dispose();
-            commandLogsBuilder_ = null;
-            commandLogs_ = other.commandLogs_;
-            bitField0_ = (bitField0_ & ~0x00000010);
-            commandLogsBuilder_ = 
-              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
-                 internalGetCommandLogsFieldBuilder() : null;
-          } else {
-            commandLogsBuilder_.addAllMessages(other.commandLogs_);
-          }
-        }
-      }
       if (other.hasServerInstanceId()) {
         serverInstanceId_ = other.serverInstanceId_;
-        bitField0_ |= 0x00000020;
+        bitField0_ |= 0x00000008;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -844,35 +640,9 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 26
-            case 34: {
-              gg.modl.proto.modl.v1.SyncChatLogEntry m =
-                  input.readMessage(
-                      gg.modl.proto.modl.v1.SyncChatLogEntry.parser(),
-                      extensionRegistry);
-              if (chatLogsBuilder_ == null) {
-                ensureChatLogsIsMutable();
-                chatLogs_.add(m);
-              } else {
-                chatLogsBuilder_.addMessage(m);
-              }
-              break;
-            } // case 34
-            case 42: {
-              gg.modl.proto.modl.v1.SyncCommandLogEntry m =
-                  input.readMessage(
-                      gg.modl.proto.modl.v1.SyncCommandLogEntry.parser(),
-                      extensionRegistry);
-              if (commandLogsBuilder_ == null) {
-                ensureCommandLogsIsMutable();
-                commandLogs_.add(m);
-              } else {
-                commandLogsBuilder_.addMessage(m);
-              }
-              break;
-            } // case 42
             case 58: {
               serverInstanceId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000008;
               break;
             } // case 58
             default: {
@@ -1277,481 +1047,13 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.util.List<gg.modl.proto.modl.v1.SyncChatLogEntry> chatLogs_ =
-      java.util.Collections.emptyList();
-    private void ensureChatLogsIsMutable() {
-      if (!((bitField0_ & 0x00000008) != 0)) {
-        chatLogs_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncChatLogEntry>(chatLogs_);
-        bitField0_ |= 0x00000008;
-       }
-    }
-
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.SyncChatLogEntry, gg.modl.proto.modl.v1.SyncChatLogEntry.Builder, gg.modl.proto.modl.v1.SyncChatLogEntryOrBuilder> chatLogsBuilder_;
-
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public java.util.List<gg.modl.proto.modl.v1.SyncChatLogEntry> getChatLogsList() {
-      if (chatLogsBuilder_ == null) {
-        return java.util.Collections.unmodifiableList(chatLogs_);
-      } else {
-        return chatLogsBuilder_.getMessageList();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public int getChatLogsCount() {
-      if (chatLogsBuilder_ == null) {
-        return chatLogs_.size();
-      } else {
-        return chatLogsBuilder_.getCount();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncChatLogEntry getChatLogs(int index) {
-      if (chatLogsBuilder_ == null) {
-        return chatLogs_.get(index);
-      } else {
-        return chatLogsBuilder_.getMessage(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder setChatLogs(
-        int index, gg.modl.proto.modl.v1.SyncChatLogEntry value) {
-      if (chatLogsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureChatLogsIsMutable();
-        chatLogs_.set(index, value);
-        onChanged();
-      } else {
-        chatLogsBuilder_.setMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder setChatLogs(
-        int index, gg.modl.proto.modl.v1.SyncChatLogEntry.Builder builderForValue) {
-      if (chatLogsBuilder_ == null) {
-        ensureChatLogsIsMutable();
-        chatLogs_.set(index, builderForValue.build());
-        onChanged();
-      } else {
-        chatLogsBuilder_.setMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addChatLogs(gg.modl.proto.modl.v1.SyncChatLogEntry value) {
-      if (chatLogsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureChatLogsIsMutable();
-        chatLogs_.add(value);
-        onChanged();
-      } else {
-        chatLogsBuilder_.addMessage(value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addChatLogs(
-        int index, gg.modl.proto.modl.v1.SyncChatLogEntry value) {
-      if (chatLogsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureChatLogsIsMutable();
-        chatLogs_.add(index, value);
-        onChanged();
-      } else {
-        chatLogsBuilder_.addMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addChatLogs(
-        gg.modl.proto.modl.v1.SyncChatLogEntry.Builder builderForValue) {
-      if (chatLogsBuilder_ == null) {
-        ensureChatLogsIsMutable();
-        chatLogs_.add(builderForValue.build());
-        onChanged();
-      } else {
-        chatLogsBuilder_.addMessage(builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addChatLogs(
-        int index, gg.modl.proto.modl.v1.SyncChatLogEntry.Builder builderForValue) {
-      if (chatLogsBuilder_ == null) {
-        ensureChatLogsIsMutable();
-        chatLogs_.add(index, builderForValue.build());
-        onChanged();
-      } else {
-        chatLogsBuilder_.addMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addAllChatLogs(
-        java.lang.Iterable<? extends gg.modl.proto.modl.v1.SyncChatLogEntry> values) {
-      if (chatLogsBuilder_ == null) {
-        ensureChatLogsIsMutable();
-        com.google.protobuf.AbstractMessageLite.Builder.addAll(
-            values, chatLogs_);
-        onChanged();
-      } else {
-        chatLogsBuilder_.addAllMessages(values);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder clearChatLogs() {
-      if (chatLogsBuilder_ == null) {
-        chatLogs_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000008);
-        onChanged();
-      } else {
-        chatLogsBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder removeChatLogs(int index) {
-      if (chatLogsBuilder_ == null) {
-        ensureChatLogsIsMutable();
-        chatLogs_.remove(index);
-        onChanged();
-      } else {
-        chatLogsBuilder_.remove(index);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncChatLogEntry.Builder getChatLogsBuilder(
-        int index) {
-      return internalGetChatLogsFieldBuilder().getBuilder(index);
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncChatLogEntryOrBuilder getChatLogsOrBuilder(
-        int index) {
-      if (chatLogsBuilder_ == null) {
-        return chatLogs_.get(index);  } else {
-        return chatLogsBuilder_.getMessageOrBuilder(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public java.util.List<? extends gg.modl.proto.modl.v1.SyncChatLogEntryOrBuilder> 
-         getChatLogsOrBuilderList() {
-      if (chatLogsBuilder_ != null) {
-        return chatLogsBuilder_.getMessageOrBuilderList();
-      } else {
-        return java.util.Collections.unmodifiableList(chatLogs_);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncChatLogEntry.Builder addChatLogsBuilder() {
-      return internalGetChatLogsFieldBuilder().addBuilder(
-          gg.modl.proto.modl.v1.SyncChatLogEntry.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncChatLogEntry.Builder addChatLogsBuilder(
-        int index) {
-      return internalGetChatLogsFieldBuilder().addBuilder(
-          index, gg.modl.proto.modl.v1.SyncChatLogEntry.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public java.util.List<gg.modl.proto.modl.v1.SyncChatLogEntry.Builder> 
-         getChatLogsBuilderList() {
-      return internalGetChatLogsFieldBuilder().getBuilderList();
-    }
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.SyncChatLogEntry, gg.modl.proto.modl.v1.SyncChatLogEntry.Builder, gg.modl.proto.modl.v1.SyncChatLogEntryOrBuilder> 
-        internalGetChatLogsFieldBuilder() {
-      if (chatLogsBuilder_ == null) {
-        chatLogsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
-            gg.modl.proto.modl.v1.SyncChatLogEntry, gg.modl.proto.modl.v1.SyncChatLogEntry.Builder, gg.modl.proto.modl.v1.SyncChatLogEntryOrBuilder>(
-                chatLogs_,
-                ((bitField0_ & 0x00000008) != 0),
-                getParentForChildren(),
-                isClean());
-        chatLogs_ = null;
-      }
-      return chatLogsBuilder_;
-    }
-
-    private java.util.List<gg.modl.proto.modl.v1.SyncCommandLogEntry> commandLogs_ =
-      java.util.Collections.emptyList();
-    private void ensureCommandLogsIsMutable() {
-      if (!((bitField0_ & 0x00000010) != 0)) {
-        commandLogs_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncCommandLogEntry>(commandLogs_);
-        bitField0_ |= 0x00000010;
-       }
-    }
-
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.SyncCommandLogEntry, gg.modl.proto.modl.v1.SyncCommandLogEntry.Builder, gg.modl.proto.modl.v1.SyncCommandLogEntryOrBuilder> commandLogsBuilder_;
-
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public java.util.List<gg.modl.proto.modl.v1.SyncCommandLogEntry> getCommandLogsList() {
-      if (commandLogsBuilder_ == null) {
-        return java.util.Collections.unmodifiableList(commandLogs_);
-      } else {
-        return commandLogsBuilder_.getMessageList();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public int getCommandLogsCount() {
-      if (commandLogsBuilder_ == null) {
-        return commandLogs_.size();
-      } else {
-        return commandLogsBuilder_.getCount();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncCommandLogEntry getCommandLogs(int index) {
-      if (commandLogsBuilder_ == null) {
-        return commandLogs_.get(index);
-      } else {
-        return commandLogsBuilder_.getMessage(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder setCommandLogs(
-        int index, gg.modl.proto.modl.v1.SyncCommandLogEntry value) {
-      if (commandLogsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureCommandLogsIsMutable();
-        commandLogs_.set(index, value);
-        onChanged();
-      } else {
-        commandLogsBuilder_.setMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder setCommandLogs(
-        int index, gg.modl.proto.modl.v1.SyncCommandLogEntry.Builder builderForValue) {
-      if (commandLogsBuilder_ == null) {
-        ensureCommandLogsIsMutable();
-        commandLogs_.set(index, builderForValue.build());
-        onChanged();
-      } else {
-        commandLogsBuilder_.setMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addCommandLogs(gg.modl.proto.modl.v1.SyncCommandLogEntry value) {
-      if (commandLogsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureCommandLogsIsMutable();
-        commandLogs_.add(value);
-        onChanged();
-      } else {
-        commandLogsBuilder_.addMessage(value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addCommandLogs(
-        int index, gg.modl.proto.modl.v1.SyncCommandLogEntry value) {
-      if (commandLogsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureCommandLogsIsMutable();
-        commandLogs_.add(index, value);
-        onChanged();
-      } else {
-        commandLogsBuilder_.addMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addCommandLogs(
-        gg.modl.proto.modl.v1.SyncCommandLogEntry.Builder builderForValue) {
-      if (commandLogsBuilder_ == null) {
-        ensureCommandLogsIsMutable();
-        commandLogs_.add(builderForValue.build());
-        onChanged();
-      } else {
-        commandLogsBuilder_.addMessage(builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addCommandLogs(
-        int index, gg.modl.proto.modl.v1.SyncCommandLogEntry.Builder builderForValue) {
-      if (commandLogsBuilder_ == null) {
-        ensureCommandLogsIsMutable();
-        commandLogs_.add(index, builderForValue.build());
-        onChanged();
-      } else {
-        commandLogsBuilder_.addMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addAllCommandLogs(
-        java.lang.Iterable<? extends gg.modl.proto.modl.v1.SyncCommandLogEntry> values) {
-      if (commandLogsBuilder_ == null) {
-        ensureCommandLogsIsMutable();
-        com.google.protobuf.AbstractMessageLite.Builder.addAll(
-            values, commandLogs_);
-        onChanged();
-      } else {
-        commandLogsBuilder_.addAllMessages(values);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder clearCommandLogs() {
-      if (commandLogsBuilder_ == null) {
-        commandLogs_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000010);
-        onChanged();
-      } else {
-        commandLogsBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder removeCommandLogs(int index) {
-      if (commandLogsBuilder_ == null) {
-        ensureCommandLogsIsMutable();
-        commandLogs_.remove(index);
-        onChanged();
-      } else {
-        commandLogsBuilder_.remove(index);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncCommandLogEntry.Builder getCommandLogsBuilder(
-        int index) {
-      return internalGetCommandLogsFieldBuilder().getBuilder(index);
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncCommandLogEntryOrBuilder getCommandLogsOrBuilder(
-        int index) {
-      if (commandLogsBuilder_ == null) {
-        return commandLogs_.get(index);  } else {
-        return commandLogsBuilder_.getMessageOrBuilder(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public java.util.List<? extends gg.modl.proto.modl.v1.SyncCommandLogEntryOrBuilder> 
-         getCommandLogsOrBuilderList() {
-      if (commandLogsBuilder_ != null) {
-        return commandLogsBuilder_.getMessageOrBuilderList();
-      } else {
-        return java.util.Collections.unmodifiableList(commandLogs_);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncCommandLogEntry.Builder addCommandLogsBuilder() {
-      return internalGetCommandLogsFieldBuilder().addBuilder(
-          gg.modl.proto.modl.v1.SyncCommandLogEntry.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncCommandLogEntry.Builder addCommandLogsBuilder(
-        int index) {
-      return internalGetCommandLogsFieldBuilder().addBuilder(
-          index, gg.modl.proto.modl.v1.SyncCommandLogEntry.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public java.util.List<gg.modl.proto.modl.v1.SyncCommandLogEntry.Builder> 
-         getCommandLogsBuilderList() {
-      return internalGetCommandLogsFieldBuilder().getBuilderList();
-    }
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.SyncCommandLogEntry, gg.modl.proto.modl.v1.SyncCommandLogEntry.Builder, gg.modl.proto.modl.v1.SyncCommandLogEntryOrBuilder> 
-        internalGetCommandLogsFieldBuilder() {
-      if (commandLogsBuilder_ == null) {
-        commandLogsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
-            gg.modl.proto.modl.v1.SyncCommandLogEntry, gg.modl.proto.modl.v1.SyncCommandLogEntry.Builder, gg.modl.proto.modl.v1.SyncCommandLogEntryOrBuilder>(
-                commandLogs_,
-                ((bitField0_ & 0x00000010) != 0),
-                getParentForChildren(),
-                isClean());
-        commandLogs_ = null;
-      }
-      return commandLogsBuilder_;
-    }
-
     private java.lang.Object serverInstanceId_ = "";
     /**
      * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
      * @return Whether the serverInstanceId field is set.
      */
     public boolean hasServerInstanceId() {
-      return ((bitField0_ & 0x00000020) != 0);
+      return ((bitField0_ & 0x00000008) != 0);
     }
     /**
      * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
@@ -1795,7 +1097,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       serverInstanceId_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1805,7 +1107,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearServerInstanceId() {
       serverInstanceId_ = getDefaultInstance().getServerInstanceId();
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000008);
       onChanged();
       return this;
     }
@@ -1819,7 +1121,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       serverInstanceId_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }

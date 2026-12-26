@@ -115,11 +115,13 @@ message TranscriptionPrices {
 }
 
 message TranscriptionHealth {
+  reserved 5;
+  reserved "report_seconds_this_hour";
+
   google.protobuf.Timestamp last_success_at = 1 [json_name = "lastSuccessAt"];
   AiFailure last_failure = 2 [json_name = "lastFailure"];
   google.protobuf.Timestamp last_failure_at = 3 [json_name = "lastFailureAt"];
   google.protobuf.Timestamp paused_until = 4 [json_name = "pausedUntil"];
-  int64 report_seconds_this_hour = 5 [json_name = "reportSecondsThisHour"];
   int64 report_seconds_today = 6 [json_name = "reportSecondsToday"];
   int64 live_seconds_this_hour = 7 [json_name = "liveSecondsThisHour"];
   int64 live_seconds_today = 8 [json_name = "liveSecondsToday"];
@@ -218,11 +220,13 @@ message TestTranscriptionConnectionRequest {
 }
 
 message TranscriptionTestResponse {
+  reserved 5;
+  reserved "upstream_status";
+
   bool success = 1;
   AiFailure failure = 2;
   string text = 3;
   int64 latency_ms = 4 [json_name = "latencyMs"];
-  optional int32 upstream_status = 5 [json_name = "upstreamStatus"];
   AiResolvedScope resolved_scope = 6 [json_name = "resolvedScope"];
 }
 

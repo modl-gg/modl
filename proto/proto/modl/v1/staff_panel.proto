@@ -31,6 +31,7 @@ message AcceptInvitationRequest {
     max_len: 128
   }];
   optional string password = 2 [(buf.validate.field).string.max_len = 1024];
+  optional string username = 3 [(buf.validate.field).string.max_len = 64];
 }
 
 message AssignMinecraftPlayerRequest {
@@ -52,6 +53,7 @@ message RoleRequest {
       string: {max_len: 128}
     }
   }];
+  optional int64 expected_updated_at = 4;
 }
 
 message ReorderRolesRequest {
@@ -69,6 +71,15 @@ enum StaffMemberKind {
   STAFF_MEMBER_KIND_INVITATION = 2;
 }
 
+enum StaffMemberAction {
+  STAFF_MEMBER_ACTION_UNSPECIFIED = 0;
+  STAFF_MEMBER_ACTION_CHANGE_ROLE = 1;
+  STAFF_MEMBER_ACTION_REMOVE = 2;
+  STAFF_MEMBER_ACTION_ASSIGN_MINECRAFT_PLAYER = 3;
+  STAFF_MEMBER_ACTION_RESEND_INVITATION = 4;
+  STAFF_MEMBER_ACTION_CANCEL_INVITATION = 5;
+}
+
 message StaffResponse {
   string id = 1;
   string email = 2;
@@ -80,10 +91,17 @@ message StaffResponse {
   string assigned_minecraft_username = 7;
   int64 created_at = 8;
   StaffMemberKind kind = 9;
+  repeated StaffMemberAction allowed_actions = 10;
+}
+
+message GrantableRole {
+  string id = 1;
+  string name = 2;
 }
 
 message PanelStaffListResponse {
   repeated StaffResponse staff = 1;
+  repeated GrantableRole grantable_roles = 2;
 }
 
 message InviteResultResponse {
@@ -134,10 +152,6 @@ message RoleResponse {
   int32 user_count = 7;
   int64 created_at = 8;
   int64 updated_at = 9;
-}
-
-message RoleDetailResponse {
-  RoleResponse role = 1;
 }
 
 message RoleMutationResponse {

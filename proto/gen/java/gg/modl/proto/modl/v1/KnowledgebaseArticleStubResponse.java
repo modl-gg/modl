@@ -31,6 +31,7 @@ private static final long serialVersionUID = 0L;
     id_ = "";
     title_ = "";
     slug_ = "";
+    categoryId_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -179,6 +180,56 @@ private static final long serialVersionUID = 0L;
     return ordinal_;
   }
 
+  public static final int CATEGORY_ID_FIELD_NUMBER = 5;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object categoryId_ = "";
+  /**
+   * <code>string category_id = 5 [json_name = "categoryId"];</code>
+   * @return The categoryId.
+   */
+  @java.lang.Override
+  public java.lang.String getCategoryId() {
+    java.lang.Object ref = categoryId_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      categoryId_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string category_id = 5 [json_name = "categoryId"];</code>
+   * @return The bytes for categoryId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getCategoryIdBytes() {
+    java.lang.Object ref = categoryId_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      categoryId_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int IS_VISIBLE_FIELD_NUMBER = 6;
+  private boolean isVisible_ = false;
+  /**
+   * <code>bool is_visible = 6 [json_name = "isVisible"];</code>
+   * @return The isVisible.
+   */
+  @java.lang.Override
+  public boolean getIsVisible() {
+    return isVisible_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -205,6 +256,12 @@ private static final long serialVersionUID = 0L;
     if (ordinal_ != 0) {
       output.writeInt32(4, ordinal_);
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(categoryId_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 5, categoryId_);
+    }
+    if (isVisible_ != false) {
+      output.writeBool(6, isVisible_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -221,6 +278,13 @@ private static final long serialVersionUID = 0L;
     if (ordinal_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt32Size(4, ordinal_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(categoryId_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(5, categoryId_);
+    }
+    if (isVisible_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(6, isVisible_);
     }
     return size;
   }
@@ -254,6 +318,10 @@ private static final long serialVersionUID = 0L;
         .equals(other.getSlug())) return false;
     if (getOrdinal()
         != other.getOrdinal()) return false;
+    if (!getCategoryId()
+        .equals(other.getCategoryId())) return false;
+    if (getIsVisible()
+        != other.getIsVisible()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -273,6 +341,11 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getSlug().hashCode();
     hash = (37 * hash) + ORDINAL_FIELD_NUMBER;
     hash = (53 * hash) + getOrdinal();
+    hash = (37 * hash) + CATEGORY_ID_FIELD_NUMBER;
+    hash = (53 * hash) + getCategoryId().hashCode();
+    hash = (37 * hash) + IS_VISIBLE_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getIsVisible());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -408,6 +481,8 @@ private static final long serialVersionUID = 0L;
       title_ = "";
       slug_ = "";
       ordinal_ = 0;
+      categoryId_ = "";
+      isVisible_ = false;
       return this;
     }
 
@@ -453,6 +528,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000008) != 0)) {
         result.ordinal_ = ordinal_;
       }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.categoryId_ = categoryId_;
+      }
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.isVisible_ = isVisible_;
+      }
     }
 
     @java.lang.Override
@@ -484,6 +565,14 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getOrdinal() != 0) {
         setOrdinal(other.getOrdinal());
+      }
+      if (!other.getCategoryId().isEmpty()) {
+        categoryId_ = other.categoryId_;
+        bitField0_ |= 0x00000010;
+        onChanged();
+      }
+      if (other.getIsVisible() != false) {
+        setIsVisible(other.getIsVisible());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -529,6 +618,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 32
+            case 42: {
+              categoryId_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 42
+            case 48: {
+              isVisible_ = input.readBool();
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 48
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -790,6 +889,110 @@ private static final long serialVersionUID = 0L;
     public Builder clearOrdinal() {
       bitField0_ = (bitField0_ & ~0x00000008);
       ordinal_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object categoryId_ = "";
+    /**
+     * <code>string category_id = 5 [json_name = "categoryId"];</code>
+     * @return The categoryId.
+     */
+    public java.lang.String getCategoryId() {
+      java.lang.Object ref = categoryId_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        categoryId_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string category_id = 5 [json_name = "categoryId"];</code>
+     * @return The bytes for categoryId.
+     */
+    public com.google.protobuf.ByteString
+        getCategoryIdBytes() {
+      java.lang.Object ref = categoryId_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        categoryId_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string category_id = 5 [json_name = "categoryId"];</code>
+     * @param value The categoryId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCategoryId(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      categoryId_ = value;
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string category_id = 5 [json_name = "categoryId"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCategoryId() {
+      categoryId_ = getDefaultInstance().getCategoryId();
+      bitField0_ = (bitField0_ & ~0x00000010);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string category_id = 5 [json_name = "categoryId"];</code>
+     * @param value The bytes for categoryId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCategoryIdBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      categoryId_ = value;
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+
+    private boolean isVisible_ ;
+    /**
+     * <code>bool is_visible = 6 [json_name = "isVisible"];</code>
+     * @return The isVisible.
+     */
+    @java.lang.Override
+    public boolean getIsVisible() {
+      return isVisible_;
+    }
+    /**
+     * <code>bool is_visible = 6 [json_name = "isVisible"];</code>
+     * @param value The isVisible to set.
+     * @return This builder for chaining.
+     */
+    public Builder setIsVisible(boolean value) {
+
+      isVisible_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool is_visible = 6 [json_name = "isVisible"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearIsVisible() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      isVisible_ = false;
       onChanged();
       return this;
     }

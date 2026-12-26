@@ -55,46 +55,41 @@ public final class HomepageProto extends com.google.protobuf.GeneratedFile {
       descriptor;
   static {
     java.lang.String[] descriptorData = {
-      "\n\026modl/v1/homepage.proto\022\007modl.v1\032\037googl" +
-      "e/protobuf/timestamp.proto\"\313\006\n\024HomepageC" +
-      "ardResponse\022\016\n\002id\030\001 \001(\tR\002id\022\024\n\005title\030\002 \001" +
-      "(\tR\005title\022 \n\013description\030\003 \001(\tR\013descript" +
-      "ion\022\022\n\004icon\030\004 \001(\tR\004icon\022\035\n\nicon_color\030\005 " +
-      "\001(\tR\ticonColor\022\037\n\013action_type\030\006 \001(\tR\nact" +
-      "ionType\022\035\n\naction_url\030\007 \001(\tR\tactionUrl\022\037" +
-      "\n\013category_id\030\t \001(\tR\ncategoryId\022)\n\020backg" +
-      "round_color\030\n \001(\tR\017backgroundColor\022\030\n\007or" +
-      "dinal\030\013 \001(\005R\007ordinal\022\035\n\nis_enabled\030\014 \001(\010" +
-      "R\tisEnabled\0229\n\ncreated_at\030\r \001(\0132\032.google" +
-      ".protobuf.TimestampR\tcreatedAt\0229\n\nupdate" +
-      "d_at\030\016 \001(\0132\032.google.protobuf.TimestampR\t" +
-      "updatedAt\022J\n\010category\030\017 \001(\0132..modl.v1.Ho" +
-      "mepageCardResponse.EmbeddedCategoryR\010cat" +
-      "egory\032\263\001\n\020EmbeddedCategory\022\016\n\002id\030\001 \001(\tR\002" +
-      "id\022\022\n\004name\030\002 \001(\tR\004name\022\022\n\004slug\030\003 \001(\tR\004sl" +
-      "ug\022 \n\013description\030\004 \001(\tR\013description\022E\n\010" +
-      "articles\030\005 \003(\0132).modl.v1.HomepageCardRes" +
-      "ponse.ArticleStubR\010articles\032a\n\013ArticleSt" +
-      "ub\022\016\n\002id\030\001 \001(\tR\002id\022\024\n\005title\030\002 \001(\tR\005title" +
-      "\022\022\n\004slug\030\003 \001(\tR\004slug\022\030\n\007ordinal\030\004 \001(\005R\007o" +
-      "rdinalJ\004\010\010\020\tR\022action_button_text\"R\n\033Publ" +
-      "icHomepageCardsResponse\0223\n\005cards\030\001 \003(\0132\035" +
-      ".modl.v1.HomepageCardResponseR\005cardsBc\n\025" +
-      "gg.modl.proto.modl.v1B\rHomepageProtoP\001\242\002" +
-      "\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMe" +
-      "tadata\352\002\010Modl::V1b\006proto3"
+      "\n\026modl/v1/homepage.proto\022\007modl.v1\"\276\005\n\024Ho" +
+      "mepageCardResponse\022\016\n\002id\030\001 \001(\tR\002id\022\024\n\005ti" +
+      "tle\030\002 \001(\tR\005title\022 \n\013description\030\003 \001(\tR\013d" +
+      "escription\022\022\n\004icon\030\004 \001(\tR\004icon\022\037\n\013action" +
+      "_type\030\006 \001(\tR\nactionType\022\035\n\naction_url\030\007 " +
+      "\001(\tR\tactionUrl\022\030\n\007ordinal\030\013 \001(\005R\007ordinal" +
+      "\022J\n\010category\030\017 \001(\0132..modl.v1.HomepageCar" +
+      "dResponse.EmbeddedCategoryR\010category\032\263\001\n" +
+      "\020EmbeddedCategory\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004nam" +
+      "e\030\002 \001(\tR\004name\022\022\n\004slug\030\003 \001(\tR\004slug\022 \n\013des" +
+      "cription\030\004 \001(\tR\013description\022E\n\010articles\030" +
+      "\005 \003(\0132).modl.v1.HomepageCardResponse.Art" +
+      "icleStubR\010articles\032a\n\013ArticleStub\022\016\n\002id\030" +
+      "\001 \001(\tR\002id\022\024\n\005title\030\002 \001(\tR\005title\022\022\n\004slug\030" +
+      "\003 \001(\tR\004slug\022\030\n\007ordinal\030\004 \001(\005R\007ordinalJ\004\010" +
+      "\005\020\006J\004\010\010\020\tJ\004\010\t\020\nJ\004\010\n\020\013J\004\010\014\020\rJ\004\010\r\020\016J\004\010\016\020\017R" +
+      "\nicon_colorR\022action_button_textR\013categor" +
+      "y_idR\020background_colorR\nis_enabledR\ncrea" +
+      "ted_atR\nupdated_at\"R\n\033PublicHomepageCard" +
+      "sResponse\0223\n\005cards\030\001 \003(\0132\035.modl.v1.Homep" +
+      "ageCardResponseR\005cardsBc\n\025gg.modl.proto." +
+      "modl.v1B\rHomepageProtoP\001\242\002\003MXX\252\002\007Modl.V1" +
+      "\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl:" +
+      ":V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
-          com.google.protobuf.TimestampProto.getDescriptor(),
         });
     internal_static_modl_v1_HomepageCardResponse_descriptor =
       getDescriptor().getMessageType(0);
     internal_static_modl_v1_HomepageCardResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_HomepageCardResponse_descriptor,
-        new java.lang.String[] { "Id", "Title", "Description", "Icon", "IconColor", "ActionType", "ActionUrl", "CategoryId", "BackgroundColor", "Ordinal", "IsEnabled", "CreatedAt", "UpdatedAt", "Category", });
+        new java.lang.String[] { "Id", "Title", "Description", "Icon", "ActionType", "ActionUrl", "Ordinal", "Category", });
     internal_static_modl_v1_HomepageCardResponse_EmbeddedCategory_descriptor =
       internal_static_modl_v1_HomepageCardResponse_descriptor.getNestedType(0);
     internal_static_modl_v1_HomepageCardResponse_EmbeddedCategory_fieldAccessorTable = new
@@ -114,7 +109,6 @@ public final class HomepageProto extends com.google.protobuf.GeneratedFile {
         internal_static_modl_v1_PublicHomepageCardsResponse_descriptor,
         new java.lang.String[] { "Cards", });
     descriptor.resolveAllFeaturesImmutable();
-    com.google.protobuf.TimestampProto.getDescriptor();
   }
 
   // @@protoc_insertion_point(outer_class_scope)

@@ -50,14 +50,10 @@ message Account {
   repeated NoteEntry notes = 4;
   repeated IPEntry ip_addresses = 5 [json_name = "ipAddresses"];
   repeated PunishmentResponse punishments = 6;
-  repeated google.protobuf.Struct pending_notifications = 7 [
-    json_name = "pendingNotifications",
-    deprecated = true
-  ];
   google.protobuf.Struct data = 8;
 
-  reserved 9;
-  reserved "player_notifications";
+  reserved 7, 9;
+  reserved "pending_notifications", "player_notifications";
 }
 
 message SyncPlayerNotification {
@@ -241,14 +237,11 @@ message PlayerLoginCheckResponse {
 
 message PlayerJoinResponse {
   repeated SimplePunishment active_punishments = 1 [json_name = "activePunishments"];
-  repeated google.protobuf.Struct pending_notifications = 2 [
-    json_name = "pendingNotifications",
-    deprecated = true
-  ];
   optional int64 session_started_at = 3 [json_name = "sessionStartedAt"];
-  reserved 5;
-  reserved "voice_exempt";
+  reserved 2, 5;
+  reserved "pending_notifications", "voice_exempt";
   repeated SyncPlayerNotification player_notifications = 4 [json_name = "playerNotifications"];
+  optional int64 first_seen_at = 6 [json_name = "firstSeenAt"];
 }
 
 message PlayerGetResponse {
@@ -269,18 +262,14 @@ message PlayerLookupResponse {
   int32 status = 3;
 
   message PlayerLookupData {
-    reserved 9;
-    reserved "punishments_url";
+    reserved 5, 6, 7, 9, 10;
+    reserved "current_server", "ip_address", "country", "punishments_url", "tickets_url";
 
     string minecraft_uuid = 1 [json_name = "minecraftUuid"];
     string current_username = 2 [json_name = "currentUsername"];
     string first_seen = 3 [json_name = "firstSeen"];
     string last_seen = 4 [json_name = "lastSeen"];
-    string current_server = 5 [json_name = "currentServer"];
-    string ip_address = 6 [json_name = "ipAddress"];
-    string country = 7;
     string profile_url = 8 [json_name = "profileUrl"];
-    string tickets_url = 10 [json_name = "ticketsUrl"];
     repeated string previous_usernames = 11 [json_name = "previousUsernames"];
     PlayerLookupPunishmentStats punishment_stats = 12 [json_name = "punishmentStats"];
     repeated PlayerLookupRecentPunishment recent_punishments = 13 [json_name = "recentPunishments"];
@@ -289,14 +278,15 @@ message PlayerLookupResponse {
   }
 
   message PlayerLookupPunishmentStats {
-    string status = 1;
+    reserved 1, 8;
+    reserved "status", "points";
+
     int32 total_punishments = 2 [json_name = "totalPunishments"];
     int32 active_punishments = 3 [json_name = "activePunishments"];
     int32 bans = 4;
     int32 mutes = 5;
     int32 kicks = 6;
     int32 warnings = 7;
-    int32 points = 8;
   }
 
   message PlayerLookupRecentPunishment {

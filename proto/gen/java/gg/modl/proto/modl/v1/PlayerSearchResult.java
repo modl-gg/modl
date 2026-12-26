@@ -31,7 +31,6 @@ private static final long serialVersionUID = 0L;
     uuid_ = "";
     username_ = "";
     status_ = "";
-    lastOnline_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -169,45 +168,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int LAST_ONLINE_FIELD_NUMBER = 4;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object lastOnline_ = "";
-  /**
-   * <code>string last_online = 4 [json_name = "lastOnline"];</code>
-   * @return The lastOnline.
-   */
-  @java.lang.Override
-  public java.lang.String getLastOnline() {
-    java.lang.Object ref = lastOnline_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      lastOnline_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string last_online = 4 [json_name = "lastOnline"];</code>
-   * @return The bytes for lastOnline.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getLastOnlineBytes() {
-    java.lang.Object ref = lastOnline_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      lastOnline_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int IS_ONLINE_FIELD_NUMBER = 5;
   private boolean isOnline_ = false;
   /**
@@ -242,9 +202,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(status_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 3, status_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(lastOnline_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 4, lastOnline_);
-    }
     if (isOnline_ != false) {
       output.writeBool(5, isOnline_);
     }
@@ -260,9 +217,6 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(status_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(3, status_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(lastOnline_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(4, lastOnline_);
     }
     if (isOnline_ != false) {
       size += com.google.protobuf.CodedOutputStream
@@ -298,8 +252,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getUsername())) return false;
     if (!getStatus()
         .equals(other.getStatus())) return false;
-    if (!getLastOnline()
-        .equals(other.getLastOnline())) return false;
     if (getIsOnline()
         != other.getIsOnline()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -319,8 +271,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getUsername().hashCode();
     hash = (37 * hash) + STATUS_FIELD_NUMBER;
     hash = (53 * hash) + getStatus().hashCode();
-    hash = (37 * hash) + LAST_ONLINE_FIELD_NUMBER;
-    hash = (53 * hash) + getLastOnline().hashCode();
     hash = (37 * hash) + IS_ONLINE_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getIsOnline());
@@ -458,7 +408,6 @@ private static final long serialVersionUID = 0L;
       uuid_ = "";
       username_ = "";
       status_ = "";
-      lastOnline_ = "";
       isOnline_ = false;
       return this;
     }
@@ -503,9 +452,6 @@ private static final long serialVersionUID = 0L;
         result.status_ = status_;
       }
       if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.lastOnline_ = lastOnline_;
-      }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.isOnline_ = isOnline_;
       }
     }
@@ -535,11 +481,6 @@ private static final long serialVersionUID = 0L;
       if (!other.getStatus().isEmpty()) {
         status_ = other.status_;
         bitField0_ |= 0x00000004;
-        onChanged();
-      }
-      if (!other.getLastOnline().isEmpty()) {
-        lastOnline_ = other.lastOnline_;
-        bitField0_ |= 0x00000008;
         onChanged();
       }
       if (other.getIsOnline() != false) {
@@ -584,14 +525,9 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 26
-            case 34: {
-              lastOnline_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
-              break;
-            } // case 34
             case 40: {
               isOnline_ = input.readBool();
-              bitField0_ |= 0x00000010;
+              bitField0_ |= 0x00000008;
               break;
             } // case 40
             default: {
@@ -827,78 +763,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object lastOnline_ = "";
-    /**
-     * <code>string last_online = 4 [json_name = "lastOnline"];</code>
-     * @return The lastOnline.
-     */
-    public java.lang.String getLastOnline() {
-      java.lang.Object ref = lastOnline_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        lastOnline_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string last_online = 4 [json_name = "lastOnline"];</code>
-     * @return The bytes for lastOnline.
-     */
-    public com.google.protobuf.ByteString
-        getLastOnlineBytes() {
-      java.lang.Object ref = lastOnline_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        lastOnline_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string last_online = 4 [json_name = "lastOnline"];</code>
-     * @param value The lastOnline to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLastOnline(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      lastOnline_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string last_online = 4 [json_name = "lastOnline"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLastOnline() {
-      lastOnline_ = getDefaultInstance().getLastOnline();
-      bitField0_ = (bitField0_ & ~0x00000008);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string last_online = 4 [json_name = "lastOnline"];</code>
-     * @param value The bytes for lastOnline to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLastOnlineBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      lastOnline_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-
     private boolean isOnline_ ;
     /**
      * <code>bool is_online = 5 [json_name = "isOnline"];</code>
@@ -916,7 +780,7 @@ private static final long serialVersionUID = 0L;
     public Builder setIsOnline(boolean value) {
 
       isOnline_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -925,7 +789,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearIsOnline() {
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000008);
       isOnline_ = false;
       onChanged();
       return this;

@@ -112,7 +112,23 @@ printf 'missing.txt\n' >> "$repo/surfaces.txt"
 expect fail "a listed fixture that does not exist fails"
 git -C "$repo" checkout -q -- surfaces.txt
 
-git -C "$repo" checkout -q -- protocol.txt
+printf 'contract.txt\nstate.txt\nlater.txt\n' > "$repo/surfaces.txt"
+expect fail "a line removed from the list fails"
+git -C "$repo" checkout -q -- surfaces.txt
+
+rm "$repo/protocol.txt"
+printf 'exit 76\n' > "$repo/moved.txt"
+printf 'contract.txt\nmoved.txt\nstate.txt\nlater.txt\n' > "$repo/surfaces.txt"
+expect fail "a renamed fixture with an updated line fails"
+rm "$repo/moved.txt"
+git -C "$repo" checkout -q -- surfaces.txt protocol.txt
+
+printf 'contract.txt\nstate.txt\nlater.txt\nprotocol.txt' > "$repo/surfaces.txt"
+expect pass "a last line without a newline is read"
+printf 'exit 76\n' > "$repo/protocol.txt"
+expect fail "a changed fixture on a last line without a newline fails"
+git -C "$repo" checkout -q -- surfaces.txt protocol.txt
+
 commit "keep everything"
 git_quiet tag v3.0.0-rc.2
 printf 'header 1\nkey a text\nkey b flag\n' > "$repo/contract.txt"
@@ -133,6 +149,14 @@ git_quiet checkout -q main
 printf 'header 1\nkey a text\nkey b flag\nkey c number\n' > "$repo/contract.txt"
 release 3.0.6
 expect pass "a release that is not an ancestor is not the reference"
+
+rm "$repo/surfaces.txt"
+release 4.0.0
+commit "a release without a list"
+git_quiet tag v4.0.0
+printf 'contract.txt\nprotocol.txt\nstate.txt\nlater.txt\n' > "$repo/surfaces.txt"
+release 4.0.1
+expect pass "a previous release without a list freezes nothing"
 
 [ "$failures" = 0 ] || { echo "$failures frozen surface case(s) failed"; exit 1; }
 echo "frozen-surfaces.sh passes every case"

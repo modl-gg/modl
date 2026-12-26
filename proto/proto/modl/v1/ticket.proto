@@ -21,7 +21,7 @@ message MinecraftCreateTicketRequest {
   }];
   string type = 3 [(buf.validate.field).string = {
     min_len: 1
-    pattern: "(?i)^(bug|bug[ _-]?report|player|player[ _-]?report|chat|chat[ _-]?report|appeal|ban[ _-]?appeal|application|staff|staff[ _-]?application|apply|support|general[ _-]?support)$"
+    max_len: 32
   }];
   optional string subject = 4 [(buf.validate.field).string.max_len = 256];
   optional string description = 5 [(buf.validate.field).string.max_len = 10000];
@@ -43,10 +43,14 @@ message MinecraftCreateTicketRequest {
     items: {
       string: {
         max_len: 64
+        pattern: "(?s).*\\S.*"
       }
     }
   }];
-  optional string priority = 10 [(buf.validate.field).string.pattern = "(?i)^(low|minor|normal|medium|default|standard|high|urgent|critical|highest)$"];
+  optional string priority = 10 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 32
+  }];
   optional string created_server = 11 [(buf.validate.field).string.max_len = 64];
   optional string replay_url = 12 [(buf.validate.field).string.max_len = 2048];
   optional string automated_source = 13 [(buf.validate.field).string = {
@@ -122,6 +126,7 @@ message MinecraftTicketsByIdsRequest {
       string: {
         min_len: 1
         max_len: 64
+        pattern: "(?s).*\\S.*"
       }
     }
   }];

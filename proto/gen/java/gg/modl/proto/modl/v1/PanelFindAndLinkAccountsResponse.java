@@ -99,17 +99,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int LINKED_ACCOUNTS_FOUND_FIELD_NUMBER = 3;
-  private int linkedAccountsFound_ = 0;
-  /**
-   * <code>int32 linked_accounts_found = 3 [json_name = "linkedAccountsFound"];</code>
-   * @return The linkedAccountsFound.
-   */
-  @java.lang.Override
-  public int getLinkedAccountsFound() {
-    return linkedAccountsFound_;
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -130,9 +119,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(message_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 2, message_);
     }
-    if (linkedAccountsFound_ != 0) {
-      output.writeInt32(3, linkedAccountsFound_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -143,10 +129,6 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(message_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(2, message_);
-    }
-    if (linkedAccountsFound_ != 0) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt32Size(3, linkedAccountsFound_);
     }
     return size;
   }
@@ -176,8 +158,6 @@ private static final long serialVersionUID = 0L;
         != other.getSuccess()) return false;
     if (!getMessage()
         .equals(other.getMessage())) return false;
-    if (getLinkedAccountsFound()
-        != other.getLinkedAccountsFound()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -194,8 +174,6 @@ private static final long serialVersionUID = 0L;
         getSuccess());
     hash = (37 * hash) + MESSAGE_FIELD_NUMBER;
     hash = (53 * hash) + getMessage().hashCode();
-    hash = (37 * hash) + LINKED_ACCOUNTS_FOUND_FIELD_NUMBER;
-    hash = (53 * hash) + getLinkedAccountsFound();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -329,7 +307,6 @@ private static final long serialVersionUID = 0L;
       bitField0_ = 0;
       success_ = false;
       message_ = "";
-      linkedAccountsFound_ = 0;
       return this;
     }
 
@@ -369,9 +346,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000002) != 0)) {
         result.message_ = message_;
       }
-      if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.linkedAccountsFound_ = linkedAccountsFound_;
-      }
     }
 
     @java.lang.Override
@@ -393,9 +367,6 @@ private static final long serialVersionUID = 0L;
         message_ = other.message_;
         bitField0_ |= 0x00000002;
         onChanged();
-      }
-      if (other.getLinkedAccountsFound() != 0) {
-        setLinkedAccountsFound(other.getLinkedAccountsFound());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -431,11 +402,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 18
-            case 24: {
-              linkedAccountsFound_ = input.readInt32();
-              bitField0_ |= 0x00000004;
-              break;
-            } // case 24
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -553,38 +519,6 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       message_ = value;
       bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-
-    private int linkedAccountsFound_ ;
-    /**
-     * <code>int32 linked_accounts_found = 3 [json_name = "linkedAccountsFound"];</code>
-     * @return The linkedAccountsFound.
-     */
-    @java.lang.Override
-    public int getLinkedAccountsFound() {
-      return linkedAccountsFound_;
-    }
-    /**
-     * <code>int32 linked_accounts_found = 3 [json_name = "linkedAccountsFound"];</code>
-     * @param value The linkedAccountsFound to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLinkedAccountsFound(int value) {
-
-      linkedAccountsFound_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int32 linked_accounts_found = 3 [json_name = "linkedAccountsFound"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLinkedAccountsFound() {
-      bitField0_ = (bitField0_ & ~0x00000004);
-      linkedAccountsFound_ = 0;
       onChanged();
       return this;
     }

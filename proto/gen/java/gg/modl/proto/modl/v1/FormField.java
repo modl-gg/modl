@@ -35,7 +35,6 @@ private static final long serialVersionUID = 0L;
     options_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
     sectionId_ = "";
-    goToSection_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -322,45 +321,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int GO_TO_SECTION_FIELD_NUMBER = 9;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object goToSection_ = "";
-  /**
-   * <code>string go_to_section = 9 [json_name = "goToSection", (.buf.validate.field) = { ... }</code>
-   * @return The goToSection.
-   */
-  @java.lang.Override
-  public java.lang.String getGoToSection() {
-    java.lang.Object ref = goToSection_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      goToSection_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string go_to_section = 9 [json_name = "goToSection", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for goToSection.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getGoToSectionBytes() {
-    java.lang.Object ref = goToSection_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      goToSection_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int OPTION_SECTION_MAPPING_FIELD_NUMBER = 10;
   private static final class OptionSectionMappingDefaultEntryHolder {
     static final com.google.protobuf.MapEntry<
@@ -478,9 +438,6 @@ java.lang.String defaultValue) {
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(sectionId_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 8, sectionId_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(goToSection_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 9, goToSection_);
-    }
     com.google.protobuf.GeneratedMessage
       .serializeStringMapTo(
         output,
@@ -521,9 +478,6 @@ java.lang.String defaultValue) {
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(sectionId_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(8, sectionId_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(goToSection_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(9, goToSection_);
     }
     for (java.util.Map.Entry<java.lang.String, java.lang.String> entry
          : internalGetOptionSectionMapping().getMap().entrySet()) {
@@ -575,8 +529,6 @@ java.lang.String defaultValue) {
         != other.getOrder()) return false;
     if (!getSectionId()
         .equals(other.getSectionId())) return false;
-    if (!getGoToSection()
-        .equals(other.getGoToSection())) return false;
     if (!internalGetOptionSectionMapping().equals(
         other.internalGetOptionSectionMapping())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -609,8 +561,6 @@ java.lang.String defaultValue) {
     hash = (53 * hash) + getOrder();
     hash = (37 * hash) + SECTION_ID_FIELD_NUMBER;
     hash = (53 * hash) + getSectionId().hashCode();
-    hash = (37 * hash) + GO_TO_SECTION_FIELD_NUMBER;
-    hash = (53 * hash) + getGoToSection().hashCode();
     if (!internalGetOptionSectionMapping().getMap().isEmpty()) {
       hash = (37 * hash) + OPTION_SECTION_MAPPING_FIELD_NUMBER;
       hash = (53 * hash) + internalGetOptionSectionMapping().hashCode();
@@ -777,7 +727,6 @@ java.lang.String defaultValue) {
           com.google.protobuf.LazyStringArrayList.emptyList();
       order_ = 0;
       sectionId_ = "";
-      goToSection_ = "";
       internalGetMutableOptionSectionMapping().clear();
       return this;
     }
@@ -838,9 +787,6 @@ java.lang.String defaultValue) {
         result.sectionId_ = sectionId_;
       }
       if (((from_bitField0_ & 0x00000100) != 0)) {
-        result.goToSection_ = goToSection_;
-      }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
         result.optionSectionMapping_ = internalGetOptionSectionMapping();
         result.optionSectionMapping_.makeImmutable();
       }
@@ -899,14 +845,9 @@ java.lang.String defaultValue) {
         bitField0_ |= 0x00000080;
         onChanged();
       }
-      if (!other.getGoToSection().isEmpty()) {
-        goToSection_ = other.goToSection_;
-        bitField0_ |= 0x00000100;
-        onChanged();
-      }
       internalGetMutableOptionSectionMapping().mergeFrom(
           other.internalGetOptionSectionMapping());
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -971,18 +912,13 @@ java.lang.String defaultValue) {
               bitField0_ |= 0x00000080;
               break;
             } // case 66
-            case 74: {
-              goToSection_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000100;
-              break;
-            } // case 74
             case 82: {
               com.google.protobuf.MapEntry<java.lang.String, java.lang.String>
               optionSectionMapping__ = input.readMessage(
                   OptionSectionMappingDefaultEntryHolder.defaultEntry.getParserForType(), extensionRegistry);
               internalGetMutableOptionSectionMapping().getMutableMap().put(
                   optionSectionMapping__.getKey(), optionSectionMapping__.getValue());
-              bitField0_ |= 0x00000200;
+              bitField0_ |= 0x00000100;
               break;
             } // case 82
             default: {
@@ -1537,78 +1473,6 @@ java.lang.String defaultValue) {
       return this;
     }
 
-    private java.lang.Object goToSection_ = "";
-    /**
-     * <code>string go_to_section = 9 [json_name = "goToSection", (.buf.validate.field) = { ... }</code>
-     * @return The goToSection.
-     */
-    public java.lang.String getGoToSection() {
-      java.lang.Object ref = goToSection_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        goToSection_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string go_to_section = 9 [json_name = "goToSection", (.buf.validate.field) = { ... }</code>
-     * @return The bytes for goToSection.
-     */
-    public com.google.protobuf.ByteString
-        getGoToSectionBytes() {
-      java.lang.Object ref = goToSection_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        goToSection_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string go_to_section = 9 [json_name = "goToSection", (.buf.validate.field) = { ... }</code>
-     * @param value The goToSection to set.
-     * @return This builder for chaining.
-     */
-    public Builder setGoToSection(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      goToSection_ = value;
-      bitField0_ |= 0x00000100;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string go_to_section = 9 [json_name = "goToSection", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearGoToSection() {
-      goToSection_ = getDefaultInstance().getGoToSection();
-      bitField0_ = (bitField0_ & ~0x00000100);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string go_to_section = 9 [json_name = "goToSection", (.buf.validate.field) = { ... }</code>
-     * @param value The bytes for goToSection to set.
-     * @return This builder for chaining.
-     */
-    public Builder setGoToSectionBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      goToSection_ = value;
-      bitField0_ |= 0x00000100;
-      onChanged();
-      return this;
-    }
-
     private com.google.protobuf.MapField<
         java.lang.String, java.lang.String> optionSectionMapping_;
     private com.google.protobuf.MapField<java.lang.String, java.lang.String>
@@ -1628,7 +1492,7 @@ java.lang.String defaultValue) {
       if (!optionSectionMapping_.isMutable()) {
         optionSectionMapping_ = optionSectionMapping_.copy();
       }
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return optionSectionMapping_;
     }
@@ -1688,7 +1552,7 @@ java.lang.String defaultValue) {
       return map.get(key);
     }
     public Builder clearOptionSectionMapping() {
-      bitField0_ = (bitField0_ & ~0x00000200);
+      bitField0_ = (bitField0_ & ~0x00000100);
       internalGetMutableOptionSectionMapping().getMutableMap()
           .clear();
       return this;
@@ -1709,7 +1573,7 @@ java.lang.String defaultValue) {
     @java.lang.Deprecated
     public java.util.Map<java.lang.String, java.lang.String>
         getMutableOptionSectionMapping() {
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       return internalGetMutableOptionSectionMapping().getMutableMap();
     }
     /**
@@ -1722,7 +1586,7 @@ java.lang.String defaultValue) {
       java.util.Objects.requireNonNull(value, "map value");
       internalGetMutableOptionSectionMapping().getMutableMap()
           .put(key, value);
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       return this;
     }
     /**
@@ -1732,7 +1596,7 @@ java.lang.String defaultValue) {
         java.util.Map<java.lang.String, java.lang.String> values) {
       internalGetMutableOptionSectionMapping().getMutableMap()
           .putAll(values);
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       return this;
     }
 

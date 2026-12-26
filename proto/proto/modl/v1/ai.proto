@@ -275,9 +275,11 @@ message AiModelsResponse {
 }
 
 message AiTestResponse {
+  reserved 5;
+  reserved "upstream_status";
+
   bool success = 1;
   AiFailure failure = 2;
   AiOutputMode output_mode = 3 [json_name = "outputMode"];
   int64 latency_ms = 4 [json_name = "latencyMs"];
-  optional int32 upstream_status = 5 [json_name = "upstreamStatus"];
 }

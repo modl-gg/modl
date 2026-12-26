@@ -168,17 +168,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int SESSION_DURATION_MS_FIELD_NUMBER = 4;
-  private long sessionDurationMs_ = 0L;
-  /**
-   * <code>int64 session_duration_ms = 4 [json_name = "sessionDurationMs"];</code>
-   * @return The sessionDurationMs.
-   */
-  @java.lang.Override
-  public long getSessionDurationMs() {
-    return sessionDurationMs_;
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -202,9 +191,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(ipAddress_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 3, ipAddress_);
     }
-    if (sessionDurationMs_ != 0L) {
-      output.writeInt64(4, sessionDurationMs_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -217,10 +203,6 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(ipAddress_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(3, ipAddress_);
-    }
-    if (sessionDurationMs_ != 0L) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt64Size(4, sessionDurationMs_);
     }
     return size;
   }
@@ -252,8 +234,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getUsername())) return false;
     if (!getIpAddress()
         .equals(other.getIpAddress())) return false;
-    if (getSessionDurationMs()
-        != other.getSessionDurationMs()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -271,9 +251,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getUsername().hashCode();
     hash = (37 * hash) + IP_ADDRESS_FIELD_NUMBER;
     hash = (53 * hash) + getIpAddress().hashCode();
-    hash = (37 * hash) + SESSION_DURATION_MS_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
-        getSessionDurationMs());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -408,7 +385,6 @@ private static final long serialVersionUID = 0L;
       uuid_ = "";
       username_ = "";
       ipAddress_ = "";
-      sessionDurationMs_ = 0L;
       return this;
     }
 
@@ -451,9 +427,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000004) != 0)) {
         result.ipAddress_ = ipAddress_;
       }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.sessionDurationMs_ = sessionDurationMs_;
-      }
     }
 
     @java.lang.Override
@@ -482,9 +455,6 @@ private static final long serialVersionUID = 0L;
         ipAddress_ = other.ipAddress_;
         bitField0_ |= 0x00000004;
         onChanged();
-      }
-      if (other.getSessionDurationMs() != 0L) {
-        setSessionDurationMs(other.getSessionDurationMs());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -525,11 +495,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 26
-            case 32: {
-              sessionDurationMs_ = input.readInt64();
-              bitField0_ |= 0x00000008;
-              break;
-            } // case 32
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -759,38 +724,6 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       ipAddress_ = value;
       bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-
-    private long sessionDurationMs_ ;
-    /**
-     * <code>int64 session_duration_ms = 4 [json_name = "sessionDurationMs"];</code>
-     * @return The sessionDurationMs.
-     */
-    @java.lang.Override
-    public long getSessionDurationMs() {
-      return sessionDurationMs_;
-    }
-    /**
-     * <code>int64 session_duration_ms = 4 [json_name = "sessionDurationMs"];</code>
-     * @param value The sessionDurationMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSessionDurationMs(long value) {
-
-      sessionDurationMs_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int64 session_duration_ms = 4 [json_name = "sessionDurationMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSessionDurationMs() {
-      bitField0_ = (bitField0_ & ~0x00000008);
-      sessionDurationMs_ = 0L;
       onChanged();
       return this;
     }

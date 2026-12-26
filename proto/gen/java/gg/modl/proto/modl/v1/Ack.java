@@ -30,7 +30,6 @@ private static final long serialVersionUID = 0L;
   private Ack() {
     kind_ = 0;
     eventId_ = "";
-    correlationId_ = "";
     detail_ = "";
   }
 
@@ -110,53 +109,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int CORRELATION_ID_FIELD_NUMBER = 3;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object correlationId_ = "";
-  /**
-   * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-   * @return Whether the correlationId field is set.
-   */
-  @java.lang.Override
-  public boolean hasCorrelationId() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-   * @return The correlationId.
-   */
-  @java.lang.Override
-  public java.lang.String getCorrelationId() {
-    java.lang.Object ref = correlationId_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      correlationId_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-   * @return The bytes for correlationId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getCorrelationIdBytes() {
-    java.lang.Object ref = correlationId_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      correlationId_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int DETAIL_FIELD_NUMBER = 4;
   @SuppressWarnings("serial")
   private volatile java.lang.Object detail_ = "";
@@ -166,7 +118,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasDetail() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>optional string detail = 4 [json_name = "detail"];</code>
@@ -225,9 +177,6 @@ private static final long serialVersionUID = 0L;
       com.google.protobuf.GeneratedMessage.writeString(output, 2, eventId_);
     }
     if (((bitField0_ & 0x00000001) != 0)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 3, correlationId_);
-    }
-    if (((bitField0_ & 0x00000002) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 4, detail_);
     }
     getUnknownFields().writeTo(output);
@@ -242,9 +191,6 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.GeneratedMessage.computeStringSize(2, eventId_);
     }
     if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(3, correlationId_);
-    }
-    if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(4, detail_);
     }
     return size;
@@ -274,11 +220,6 @@ private static final long serialVersionUID = 0L;
     if (kind_ != other.kind_) return false;
     if (!getEventId()
         .equals(other.getEventId())) return false;
-    if (hasCorrelationId() != other.hasCorrelationId()) return false;
-    if (hasCorrelationId()) {
-      if (!getCorrelationId()
-          .equals(other.getCorrelationId())) return false;
-    }
     if (hasDetail() != other.hasDetail()) return false;
     if (hasDetail()) {
       if (!getDetail()
@@ -299,10 +240,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + kind_;
     hash = (37 * hash) + EVENT_ID_FIELD_NUMBER;
     hash = (53 * hash) + getEventId().hashCode();
-    if (hasCorrelationId()) {
-      hash = (37 * hash) + CORRELATION_ID_FIELD_NUMBER;
-      hash = (53 * hash) + getCorrelationId().hashCode();
-    }
     if (hasDetail()) {
       hash = (37 * hash) + DETAIL_FIELD_NUMBER;
       hash = (53 * hash) + getDetail().hashCode();
@@ -440,7 +377,6 @@ private static final long serialVersionUID = 0L;
       bitField0_ = 0;
       kind_ = 0;
       eventId_ = "";
-      correlationId_ = "";
       detail_ = "";
       return this;
     }
@@ -483,12 +419,8 @@ private static final long serialVersionUID = 0L;
       }
       int to_bitField0_ = 0;
       if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.correlationId_ = correlationId_;
-        to_bitField0_ |= 0x00000001;
-      }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
         result.detail_ = detail_;
-        to_bitField0_ |= 0x00000002;
+        to_bitField0_ |= 0x00000001;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -513,14 +445,9 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000002;
         onChanged();
       }
-      if (other.hasCorrelationId()) {
-        correlationId_ = other.correlationId_;
-        bitField0_ |= 0x00000004;
-        onChanged();
-      }
       if (other.hasDetail()) {
         detail_ = other.detail_;
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000004;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -557,14 +484,9 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 18
-            case 26: {
-              correlationId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000004;
-              break;
-            } // case 26
             case 34: {
               detail_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
+              bitField0_ |= 0x00000004;
               break;
             } // case 34
             default: {
@@ -708,92 +630,13 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object correlationId_ = "";
-    /**
-     * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-     * @return Whether the correlationId field is set.
-     */
-    public boolean hasCorrelationId() {
-      return ((bitField0_ & 0x00000004) != 0);
-    }
-    /**
-     * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-     * @return The correlationId.
-     */
-    public java.lang.String getCorrelationId() {
-      java.lang.Object ref = correlationId_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        correlationId_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-     * @return The bytes for correlationId.
-     */
-    public com.google.protobuf.ByteString
-        getCorrelationIdBytes() {
-      java.lang.Object ref = correlationId_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        correlationId_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-     * @param value The correlationId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCorrelationId(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      correlationId_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCorrelationId() {
-      correlationId_ = getDefaultInstance().getCorrelationId();
-      bitField0_ = (bitField0_ & ~0x00000004);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-     * @param value The bytes for correlationId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCorrelationIdBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      correlationId_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object detail_ = "";
     /**
      * <code>optional string detail = 4 [json_name = "detail"];</code>
      * @return Whether the detail field is set.
      */
     public boolean hasDetail() {
-      return ((bitField0_ & 0x00000008) != 0);
+      return ((bitField0_ & 0x00000004) != 0);
     }
     /**
      * <code>optional string detail = 4 [json_name = "detail"];</code>
@@ -837,7 +680,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       detail_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -847,7 +690,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearDetail() {
       detail_ = getDefaultInstance().getDetail();
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000004);
       onChanged();
       return this;
     }
@@ -861,7 +704,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       detail_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }

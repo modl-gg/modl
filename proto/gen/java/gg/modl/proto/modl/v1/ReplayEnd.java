@@ -92,17 +92,6 @@ private static final long serialVersionUID = 0L;
     return keyframeCount_;
   }
 
-  public static final int TRUNCATED_FIELD_NUMBER = 5;
-  private boolean truncated_ = false;
-  /**
-   * <code>bool truncated = 5 [json_name = "truncated"];</code>
-   * @return The truncated.
-   */
-  @java.lang.Override
-  public boolean getTruncated() {
-    return truncated_;
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -129,9 +118,6 @@ private static final long serialVersionUID = 0L;
     if (keyframeCount_ != 0) {
       output.writeUInt32(4, keyframeCount_);
     }
-    if (truncated_ != false) {
-      output.writeBool(5, truncated_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -151,10 +137,6 @@ private static final long serialVersionUID = 0L;
     if (keyframeCount_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeUInt32Size(4, keyframeCount_);
-    }
-    if (truncated_ != false) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(5, truncated_);
     }
     return size;
   }
@@ -188,8 +170,6 @@ private static final long serialVersionUID = 0L;
         != other.getSectionCount()) return false;
     if (getKeyframeCount()
         != other.getKeyframeCount()) return false;
-    if (getTruncated()
-        != other.getTruncated()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -209,9 +189,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getSectionCount();
     hash = (37 * hash) + KEYFRAME_COUNT_FIELD_NUMBER;
     hash = (53 * hash) + getKeyframeCount();
-    hash = (37 * hash) + TRUNCATED_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getTruncated());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -347,7 +324,6 @@ private static final long serialVersionUID = 0L;
       eventCount_ = 0;
       sectionCount_ = 0;
       keyframeCount_ = 0;
-      truncated_ = false;
       return this;
     }
 
@@ -393,9 +369,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000008) != 0)) {
         result.keyframeCount_ = keyframeCount_;
       }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.truncated_ = truncated_;
-      }
     }
 
     @java.lang.Override
@@ -421,9 +394,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getKeyframeCount() != 0) {
         setKeyframeCount(other.getKeyframeCount());
-      }
-      if (other.getTruncated() != false) {
-        setTruncated(other.getTruncated());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -469,11 +439,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 32
-            case 40: {
-              truncated_ = input.readBool();
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 40
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -615,38 +580,6 @@ private static final long serialVersionUID = 0L;
     public Builder clearKeyframeCount() {
       bitField0_ = (bitField0_ & ~0x00000008);
       keyframeCount_ = 0;
-      onChanged();
-      return this;
-    }
-
-    private boolean truncated_ ;
-    /**
-     * <code>bool truncated = 5 [json_name = "truncated"];</code>
-     * @return The truncated.
-     */
-    @java.lang.Override
-    public boolean getTruncated() {
-      return truncated_;
-    }
-    /**
-     * <code>bool truncated = 5 [json_name = "truncated"];</code>
-     * @param value The truncated to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTruncated(boolean value) {
-
-      truncated_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>bool truncated = 5 [json_name = "truncated"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTruncated() {
-      bitField0_ = (bitField0_ & ~0x00000010);
-      truncated_ = false;
       onChanged();
       return this;
     }

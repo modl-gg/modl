@@ -35,35 +35,6 @@ public interface PunishmentAcknowledgeRequestOrBuilder extends
       getPlayerUuidBytes();
 
   /**
-   * <code>string executed_at = 3 [json_name = "executedAt", (.buf.validate.field) = { ... }</code>
-   * @return The executedAt.
-   */
-  java.lang.String getExecutedAt();
-  /**
-   * <code>string executed_at = 3 [json_name = "executedAt", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for executedAt.
-   */
-  com.google.protobuf.ByteString
-      getExecutedAtBytes();
-
-  /**
-   * <code>optional string error_message = 4 [json_name = "errorMessage", (.buf.validate.field) = { ... }</code>
-   * @return Whether the errorMessage field is set.
-   */
-  boolean hasErrorMessage();
-  /**
-   * <code>optional string error_message = 4 [json_name = "errorMessage", (.buf.validate.field) = { ... }</code>
-   * @return The errorMessage.
-   */
-  java.lang.String getErrorMessage();
-  /**
-   * <code>optional string error_message = 4 [json_name = "errorMessage", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for errorMessage.
-   */
-  com.google.protobuf.ByteString
-      getErrorMessageBytes();
-
-  /**
    * <code>bool success = 5 [json_name = "success"];</code>
    * @return The success.
    */

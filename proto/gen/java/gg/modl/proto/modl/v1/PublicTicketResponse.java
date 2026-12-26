@@ -29,16 +29,13 @@ private static final long serialVersionUID = 0L;
   }
   private PublicTicketResponse() {
     id_ = "";
-    idAlias_ = "";
     type_ = "";
     subject_ = "";
     status_ = "";
     creatorName_ = "";
-    creator_ = "";
     reportedBy_ = "";
     category_ = "";
     replies_ = java.util.Collections.emptyList();
-    messages_ = java.util.Collections.emptyList();
     reportedPlayer_ = "";
     chatMessages_ = java.util.Collections.emptyList();
   }
@@ -972,45 +969,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int ID_ALIAS_FIELD_NUMBER = 2;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object idAlias_ = "";
-  /**
-   * <code>string id_alias = 2 [json_name = "_id"];</code>
-   * @return The idAlias.
-   */
-  @java.lang.Override
-  public java.lang.String getIdAlias() {
-    java.lang.Object ref = idAlias_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      idAlias_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string id_alias = 2 [json_name = "_id"];</code>
-   * @return The bytes for idAlias.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getIdAliasBytes() {
-    java.lang.Object ref = idAlias_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      idAlias_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int TYPE_FIELD_NUMBER = 3;
   @SuppressWarnings("serial")
   private volatile java.lang.Object type_ = "";
@@ -1167,45 +1125,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int CREATOR_FIELD_NUMBER = 7;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object creator_ = "";
-  /**
-   * <code>string creator = 7 [json_name = "creator"];</code>
-   * @return The creator.
-   */
-  @java.lang.Override
-  public java.lang.String getCreator() {
-    java.lang.Object ref = creator_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      creator_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string creator = 7 [json_name = "creator"];</code>
-   * @return The bytes for creator.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getCreatorBytes() {
-    java.lang.Object ref = creator_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      creator_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int REPORTED_BY_FIELD_NUMBER = 9;
   @SuppressWarnings("serial")
   private volatile java.lang.Object reportedBy_ = "";
@@ -1269,32 +1188,6 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public com.google.protobuf.TimestampOrBuilder getCreatedOrBuilder() {
     return created_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : created_;
-  }
-
-  public static final int DATE_FIELD_NUMBER = 11;
-  private com.google.protobuf.Timestamp date_;
-  /**
-   * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-   * @return Whether the date field is set.
-   */
-  @java.lang.Override
-  public boolean hasDate() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-   * @return The date.
-   */
-  @java.lang.Override
-  public com.google.protobuf.Timestamp getDate() {
-    return date_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : date_;
-  }
-  /**
-   * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-   */
-  @java.lang.Override
-  public com.google.protobuf.TimestampOrBuilder getDateOrBuilder() {
-    return date_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : date_;
   }
 
   public static final int CATEGORY_FIELD_NUMBER = 12;
@@ -1388,47 +1281,6 @@ private static final long serialVersionUID = 0L;
     return replies_.get(index);
   }
 
-  public static final int MESSAGES_FIELD_NUMBER = 15;
-  @SuppressWarnings("serial")
-  private java.util.List<gg.modl.proto.modl.v1.PublicTicketReply> messages_;
-  /**
-   * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<gg.modl.proto.modl.v1.PublicTicketReply> getMessagesList() {
-    return messages_;
-  }
-  /**
-   * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<? extends gg.modl.proto.modl.v1.PublicTicketReplyOrBuilder> 
-      getMessagesOrBuilderList() {
-    return messages_;
-  }
-  /**
-   * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-   */
-  @java.lang.Override
-  public int getMessagesCount() {
-    return messages_.size();
-  }
-  /**
-   * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PublicTicketReply getMessages(int index) {
-    return messages_.get(index);
-  }
-  /**
-   * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PublicTicketReplyOrBuilder getMessagesOrBuilder(
-      int index) {
-    return messages_.get(index);
-  }
-
   public static final int DATA_FIELD_NUMBER = 18;
   private com.google.protobuf.Struct data_;
   /**
@@ -1437,7 +1289,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasData() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.google.protobuf.Struct data = 18 [json_name = "data"];</code>
@@ -1463,7 +1315,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasFormData() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.google.protobuf.Struct form_data = 19 [json_name = "formData"];</code>
@@ -1600,9 +1452,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(id_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, id_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(idAlias_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 2, idAlias_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(type_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 3, type_);
     }
@@ -1615,17 +1464,11 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(creatorName_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 6, creatorName_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(creator_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 7, creator_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(reportedBy_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 9, reportedBy_);
     }
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeMessage(10, getCreated());
-    }
-    if (((bitField0_ & 0x00000002) != 0)) {
-      output.writeMessage(11, getDate());
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(category_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 12, category_);
@@ -1636,13 +1479,10 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < replies_.size(); i++) {
       output.writeMessage(14, replies_.get(i));
     }
-    for (int i = 0; i < messages_.size(); i++) {
-      output.writeMessage(15, messages_.get(i));
-    }
-    if (((bitField0_ & 0x00000004) != 0)) {
+    if (((bitField0_ & 0x00000002) != 0)) {
       output.writeMessage(18, getData());
     }
-    if (((bitField0_ & 0x00000008) != 0)) {
+    if (((bitField0_ & 0x00000004) != 0)) {
       output.writeMessage(19, getFormData());
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(reportedPlayer_)) {
@@ -1664,9 +1504,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(id_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(1, id_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(idAlias_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(2, idAlias_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(type_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(3, type_);
     }
@@ -1679,19 +1516,12 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(creatorName_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(6, creatorName_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(creator_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(7, creator_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(reportedBy_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(9, reportedBy_);
     }
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(10, getCreated());
-    }
-    if (((bitField0_ & 0x00000002) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(11, getDate());
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(category_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(12, category_);
@@ -1709,20 +1539,11 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
-
-        {
-          final int count = messages_.size();
-          for (int i = 0; i < count; i++) {
-            size += com.google.protobuf.CodedOutputStream
-              .computeMessageSizeNoTag(messages_.get(i));
-          }
-          size += 1 * count;
-        }
-    if (((bitField0_ & 0x00000004) != 0)) {
+    if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(18, getData());
     }
-    if (((bitField0_ & 0x00000008) != 0)) {
+    if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(19, getFormData());
     }
@@ -1772,8 +1593,6 @@ private static final long serialVersionUID = 0L;
 
     if (!getId()
         .equals(other.getId())) return false;
-    if (!getIdAlias()
-        .equals(other.getIdAlias())) return false;
     if (!getType()
         .equals(other.getType())) return false;
     if (!getSubject()
@@ -1782,8 +1601,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getStatus())) return false;
     if (!getCreatorName()
         .equals(other.getCreatorName())) return false;
-    if (!getCreator()
-        .equals(other.getCreator())) return false;
     if (!getReportedBy()
         .equals(other.getReportedBy())) return false;
     if (hasCreated() != other.hasCreated()) return false;
@@ -1791,19 +1608,12 @@ private static final long serialVersionUID = 0L;
       if (!getCreated()
           .equals(other.getCreated())) return false;
     }
-    if (hasDate() != other.hasDate()) return false;
-    if (hasDate()) {
-      if (!getDate()
-          .equals(other.getDate())) return false;
-    }
     if (!getCategory()
         .equals(other.getCategory())) return false;
     if (getLocked()
         != other.getLocked()) return false;
     if (!getRepliesList()
         .equals(other.getRepliesList())) return false;
-    if (!getMessagesList()
-        .equals(other.getMessagesList())) return false;
     if (hasData() != other.hasData()) return false;
     if (hasData()) {
       if (!getData()
@@ -1835,8 +1645,6 @@ private static final long serialVersionUID = 0L;
     hash = (19 * hash) + getDescriptor().hashCode();
     hash = (37 * hash) + ID_FIELD_NUMBER;
     hash = (53 * hash) + getId().hashCode();
-    hash = (37 * hash) + ID_ALIAS_FIELD_NUMBER;
-    hash = (53 * hash) + getIdAlias().hashCode();
     hash = (37 * hash) + TYPE_FIELD_NUMBER;
     hash = (53 * hash) + getType().hashCode();
     hash = (37 * hash) + SUBJECT_FIELD_NUMBER;
@@ -1845,17 +1653,11 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getStatus().hashCode();
     hash = (37 * hash) + CREATOR_NAME_FIELD_NUMBER;
     hash = (53 * hash) + getCreatorName().hashCode();
-    hash = (37 * hash) + CREATOR_FIELD_NUMBER;
-    hash = (53 * hash) + getCreator().hashCode();
     hash = (37 * hash) + REPORTED_BY_FIELD_NUMBER;
     hash = (53 * hash) + getReportedBy().hashCode();
     if (hasCreated()) {
       hash = (37 * hash) + CREATED_FIELD_NUMBER;
       hash = (53 * hash) + getCreated().hashCode();
-    }
-    if (hasDate()) {
-      hash = (37 * hash) + DATE_FIELD_NUMBER;
-      hash = (53 * hash) + getDate().hashCode();
     }
     hash = (37 * hash) + CATEGORY_FIELD_NUMBER;
     hash = (53 * hash) + getCategory().hashCode();
@@ -1865,10 +1667,6 @@ private static final long serialVersionUID = 0L;
     if (getRepliesCount() > 0) {
       hash = (37 * hash) + REPLIES_FIELD_NUMBER;
       hash = (53 * hash) + getRepliesList().hashCode();
-    }
-    if (getMessagesCount() > 0) {
-      hash = (37 * hash) + MESSAGES_FIELD_NUMBER;
-      hash = (53 * hash) + getMessagesList().hashCode();
     }
     if (hasData()) {
       hash = (37 * hash) + DATA_FIELD_NUMBER;
@@ -2021,9 +1819,7 @@ private static final long serialVersionUID = 0L;
       if (com.google.protobuf.GeneratedMessage
               .alwaysUseFieldBuilders) {
         internalGetCreatedFieldBuilder();
-        internalGetDateFieldBuilder();
         internalGetRepliesFieldBuilder();
-        internalGetMessagesFieldBuilder();
         internalGetDataFieldBuilder();
         internalGetFormDataFieldBuilder();
         internalGetChatMessagesFieldBuilder();
@@ -2034,22 +1830,15 @@ private static final long serialVersionUID = 0L;
       super.clear();
       bitField0_ = 0;
       id_ = "";
-      idAlias_ = "";
       type_ = "";
       subject_ = "";
       status_ = "";
       creatorName_ = "";
-      creator_ = "";
       reportedBy_ = "";
       created_ = null;
       if (createdBuilder_ != null) {
         createdBuilder_.dispose();
         createdBuilder_ = null;
-      }
-      date_ = null;
-      if (dateBuilder_ != null) {
-        dateBuilder_.dispose();
-        dateBuilder_ = null;
       }
       category_ = "";
       locked_ = false;
@@ -2059,14 +1848,7 @@ private static final long serialVersionUID = 0L;
         replies_ = null;
         repliesBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00001000);
-      if (messagesBuilder_ == null) {
-        messages_ = java.util.Collections.emptyList();
-      } else {
-        messages_ = null;
-        messagesBuilder_.clear();
-      }
-      bitField0_ = (bitField0_ & ~0x00002000);
+      bitField0_ = (bitField0_ & ~0x00000200);
       data_ = null;
       if (dataBuilder_ != null) {
         dataBuilder_.dispose();
@@ -2084,7 +1866,7 @@ private static final long serialVersionUID = 0L;
         chatMessages_ = null;
         chatMessagesBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00020000);
+      bitField0_ = (bitField0_ & ~0x00002000);
       emailAuthEnabled_ = false;
       creatorLinked_ = false;
       return this;
@@ -2121,27 +1903,18 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartialRepeatedFields(gg.modl.proto.modl.v1.PublicTicketResponse result) {
       if (repliesBuilder_ == null) {
-        if (((bitField0_ & 0x00001000) != 0)) {
+        if (((bitField0_ & 0x00000200) != 0)) {
           replies_ = java.util.Collections.unmodifiableList(replies_);
-          bitField0_ = (bitField0_ & ~0x00001000);
+          bitField0_ = (bitField0_ & ~0x00000200);
         }
         result.replies_ = replies_;
       } else {
         result.replies_ = repliesBuilder_.build();
       }
-      if (messagesBuilder_ == null) {
-        if (((bitField0_ & 0x00002000) != 0)) {
-          messages_ = java.util.Collections.unmodifiableList(messages_);
-          bitField0_ = (bitField0_ & ~0x00002000);
-        }
-        result.messages_ = messages_;
-      } else {
-        result.messages_ = messagesBuilder_.build();
-      }
       if (chatMessagesBuilder_ == null) {
-        if (((bitField0_ & 0x00020000) != 0)) {
+        if (((bitField0_ & 0x00002000) != 0)) {
           chatMessages_ = java.util.Collections.unmodifiableList(chatMessages_);
-          bitField0_ = (bitField0_ & ~0x00020000);
+          bitField0_ = (bitField0_ & ~0x00002000);
         }
         result.chatMessages_ = chatMessages_;
       } else {
@@ -2155,64 +1928,52 @@ private static final long serialVersionUID = 0L;
         result.id_ = id_;
       }
       if (((from_bitField0_ & 0x00000002) != 0)) {
-        result.idAlias_ = idAlias_;
-      }
-      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.type_ = type_;
       }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
+      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.subject_ = subject_;
       }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
+      if (((from_bitField0_ & 0x00000008) != 0)) {
         result.status_ = status_;
       }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.creatorName_ = creatorName_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
-        result.creator_ = creator_;
-      }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
+      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.reportedBy_ = reportedBy_;
       }
       int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000100) != 0)) {
+      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.created_ = createdBuilder_ == null
             ? created_
             : createdBuilder_.build();
         to_bitField0_ |= 0x00000001;
       }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
-        result.date_ = dateBuilder_ == null
-            ? date_
-            : dateBuilder_.build();
-        to_bitField0_ |= 0x00000002;
-      }
-      if (((from_bitField0_ & 0x00000400) != 0)) {
+      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.category_ = category_;
       }
-      if (((from_bitField0_ & 0x00000800) != 0)) {
+      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.locked_ = locked_;
       }
-      if (((from_bitField0_ & 0x00004000) != 0)) {
+      if (((from_bitField0_ & 0x00000400) != 0)) {
         result.data_ = dataBuilder_ == null
             ? data_
             : dataBuilder_.build();
-        to_bitField0_ |= 0x00000004;
+        to_bitField0_ |= 0x00000002;
       }
-      if (((from_bitField0_ & 0x00008000) != 0)) {
+      if (((from_bitField0_ & 0x00000800) != 0)) {
         result.formData_ = formDataBuilder_ == null
             ? formData_
             : formDataBuilder_.build();
-        to_bitField0_ |= 0x00000008;
+        to_bitField0_ |= 0x00000004;
       }
-      if (((from_bitField0_ & 0x00010000) != 0)) {
+      if (((from_bitField0_ & 0x00001000) != 0)) {
         result.reportedPlayer_ = reportedPlayer_;
       }
-      if (((from_bitField0_ & 0x00040000) != 0)) {
+      if (((from_bitField0_ & 0x00004000) != 0)) {
         result.emailAuthEnabled_ = emailAuthEnabled_;
       }
-      if (((from_bitField0_ & 0x00080000) != 0)) {
+      if (((from_bitField0_ & 0x00008000) != 0)) {
         result.creatorLinked_ = creatorLinked_;
       }
       result.bitField0_ |= to_bitField0_;
@@ -2235,50 +1996,37 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000001;
         onChanged();
       }
-      if (!other.getIdAlias().isEmpty()) {
-        idAlias_ = other.idAlias_;
-        bitField0_ |= 0x00000002;
-        onChanged();
-      }
       if (!other.getType().isEmpty()) {
         type_ = other.type_;
-        bitField0_ |= 0x00000004;
+        bitField0_ |= 0x00000002;
         onChanged();
       }
       if (!other.getSubject().isEmpty()) {
         subject_ = other.subject_;
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000004;
         onChanged();
       }
       if (!other.getStatus().isEmpty()) {
         status_ = other.status_;
-        bitField0_ |= 0x00000010;
+        bitField0_ |= 0x00000008;
         onChanged();
       }
       if (!other.getCreatorName().isEmpty()) {
         creatorName_ = other.creatorName_;
-        bitField0_ |= 0x00000020;
-        onChanged();
-      }
-      if (!other.getCreator().isEmpty()) {
-        creator_ = other.creator_;
-        bitField0_ |= 0x00000040;
+        bitField0_ |= 0x00000010;
         onChanged();
       }
       if (!other.getReportedBy().isEmpty()) {
         reportedBy_ = other.reportedBy_;
-        bitField0_ |= 0x00000080;
+        bitField0_ |= 0x00000020;
         onChanged();
       }
       if (other.hasCreated()) {
         mergeCreated(other.getCreated());
       }
-      if (other.hasDate()) {
-        mergeDate(other.getDate());
-      }
       if (!other.getCategory().isEmpty()) {
         category_ = other.category_;
-        bitField0_ |= 0x00000400;
+        bitField0_ |= 0x00000080;
         onChanged();
       }
       if (other.getLocked() != false) {
@@ -2288,7 +2036,7 @@ private static final long serialVersionUID = 0L;
         if (!other.replies_.isEmpty()) {
           if (replies_.isEmpty()) {
             replies_ = other.replies_;
-            bitField0_ = (bitField0_ & ~0x00001000);
+            bitField0_ = (bitField0_ & ~0x00000200);
           } else {
             ensureRepliesIsMutable();
             replies_.addAll(other.replies_);
@@ -2301,38 +2049,12 @@ private static final long serialVersionUID = 0L;
             repliesBuilder_.dispose();
             repliesBuilder_ = null;
             replies_ = other.replies_;
-            bitField0_ = (bitField0_ & ~0x00001000);
+            bitField0_ = (bitField0_ & ~0x00000200);
             repliesBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetRepliesFieldBuilder() : null;
           } else {
             repliesBuilder_.addAllMessages(other.replies_);
-          }
-        }
-      }
-      if (messagesBuilder_ == null) {
-        if (!other.messages_.isEmpty()) {
-          if (messages_.isEmpty()) {
-            messages_ = other.messages_;
-            bitField0_ = (bitField0_ & ~0x00002000);
-          } else {
-            ensureMessagesIsMutable();
-            messages_.addAll(other.messages_);
-          }
-          onChanged();
-        }
-      } else {
-        if (!other.messages_.isEmpty()) {
-          if (messagesBuilder_.isEmpty()) {
-            messagesBuilder_.dispose();
-            messagesBuilder_ = null;
-            messages_ = other.messages_;
-            bitField0_ = (bitField0_ & ~0x00002000);
-            messagesBuilder_ = 
-              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
-                 internalGetMessagesFieldBuilder() : null;
-          } else {
-            messagesBuilder_.addAllMessages(other.messages_);
           }
         }
       }
@@ -2344,14 +2066,14 @@ private static final long serialVersionUID = 0L;
       }
       if (!other.getReportedPlayer().isEmpty()) {
         reportedPlayer_ = other.reportedPlayer_;
-        bitField0_ |= 0x00010000;
+        bitField0_ |= 0x00001000;
         onChanged();
       }
       if (chatMessagesBuilder_ == null) {
         if (!other.chatMessages_.isEmpty()) {
           if (chatMessages_.isEmpty()) {
             chatMessages_ = other.chatMessages_;
-            bitField0_ = (bitField0_ & ~0x00020000);
+            bitField0_ = (bitField0_ & ~0x00002000);
           } else {
             ensureChatMessagesIsMutable();
             chatMessages_.addAll(other.chatMessages_);
@@ -2364,7 +2086,7 @@ private static final long serialVersionUID = 0L;
             chatMessagesBuilder_.dispose();
             chatMessagesBuilder_ = null;
             chatMessages_ = other.chatMessages_;
-            bitField0_ = (bitField0_ & ~0x00020000);
+            bitField0_ = (bitField0_ & ~0x00002000);
             chatMessagesBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetChatMessagesFieldBuilder() : null;
@@ -2408,63 +2130,46 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000001;
               break;
             } // case 10
-            case 18: {
-              idAlias_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000002;
-              break;
-            } // case 18
             case 26: {
               type_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000004;
+              bitField0_ |= 0x00000002;
               break;
             } // case 26
             case 34: {
               subject_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
+              bitField0_ |= 0x00000004;
               break;
             } // case 34
             case 42: {
               status_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000010;
+              bitField0_ |= 0x00000008;
               break;
             } // case 42
             case 50: {
               creatorName_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 50
-            case 58: {
-              creator_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000040;
-              break;
-            } // case 58
             case 74: {
               reportedBy_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000020;
               break;
             } // case 74
             case 82: {
               input.readMessage(
                   internalGetCreatedFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00000100;
+              bitField0_ |= 0x00000040;
               break;
             } // case 82
-            case 90: {
-              input.readMessage(
-                  internalGetDateFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              bitField0_ |= 0x00000200;
-              break;
-            } // case 90
             case 98: {
               category_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000400;
+              bitField0_ |= 0x00000080;
               break;
             } // case 98
             case 104: {
               locked_ = input.readBool();
-              bitField0_ |= 0x00000800;
+              bitField0_ |= 0x00000100;
               break;
             } // case 104
             case 114: {
@@ -2480,36 +2185,23 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 114
-            case 122: {
-              gg.modl.proto.modl.v1.PublicTicketReply m =
-                  input.readMessage(
-                      gg.modl.proto.modl.v1.PublicTicketReply.parser(),
-                      extensionRegistry);
-              if (messagesBuilder_ == null) {
-                ensureMessagesIsMutable();
-                messages_.add(m);
-              } else {
-                messagesBuilder_.addMessage(m);
-              }
-              break;
-            } // case 122
             case 146: {
               input.readMessage(
                   internalGetDataFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00004000;
+              bitField0_ |= 0x00000400;
               break;
             } // case 146
             case 154: {
               input.readMessage(
                   internalGetFormDataFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00008000;
+              bitField0_ |= 0x00000800;
               break;
             } // case 154
             case 162: {
               reportedPlayer_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00010000;
+              bitField0_ |= 0x00001000;
               break;
             } // case 162
             case 178: {
@@ -2527,12 +2219,12 @@ private static final long serialVersionUID = 0L;
             } // case 178
             case 184: {
               emailAuthEnabled_ = input.readBool();
-              bitField0_ |= 0x00040000;
+              bitField0_ |= 0x00004000;
               break;
             } // case 184
             case 192: {
               creatorLinked_ = input.readBool();
-              bitField0_ |= 0x00080000;
+              bitField0_ |= 0x00008000;
               break;
             } // case 192
             default: {
@@ -2624,78 +2316,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object idAlias_ = "";
-    /**
-     * <code>string id_alias = 2 [json_name = "_id"];</code>
-     * @return The idAlias.
-     */
-    public java.lang.String getIdAlias() {
-      java.lang.Object ref = idAlias_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        idAlias_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string id_alias = 2 [json_name = "_id"];</code>
-     * @return The bytes for idAlias.
-     */
-    public com.google.protobuf.ByteString
-        getIdAliasBytes() {
-      java.lang.Object ref = idAlias_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        idAlias_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string id_alias = 2 [json_name = "_id"];</code>
-     * @param value The idAlias to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIdAlias(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      idAlias_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string id_alias = 2 [json_name = "_id"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIdAlias() {
-      idAlias_ = getDefaultInstance().getIdAlias();
-      bitField0_ = (bitField0_ & ~0x00000002);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string id_alias = 2 [json_name = "_id"];</code>
-     * @param value The bytes for idAlias to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIdAliasBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      idAlias_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object type_ = "";
     /**
      * <code>string type = 3 [json_name = "type"];</code>
@@ -2739,7 +2359,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       type_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
@@ -2749,7 +2369,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearType() {
       type_ = getDefaultInstance().getType();
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000002);
       onChanged();
       return this;
     }
@@ -2763,7 +2383,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       type_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
@@ -2811,7 +2431,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       subject_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -2821,7 +2441,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearSubject() {
       subject_ = getDefaultInstance().getSubject();
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000004);
       onChanged();
       return this;
     }
@@ -2835,7 +2455,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       subject_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -2883,7 +2503,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       status_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -2893,7 +2513,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearStatus() {
       status_ = getDefaultInstance().getStatus();
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000008);
       onChanged();
       return this;
     }
@@ -2907,7 +2527,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       status_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -2955,7 +2575,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       creatorName_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -2965,7 +2585,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearCreatorName() {
       creatorName_ = getDefaultInstance().getCreatorName();
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       onChanged();
       return this;
     }
@@ -2979,79 +2599,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       creatorName_ = value;
-      bitField0_ |= 0x00000020;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object creator_ = "";
-    /**
-     * <code>string creator = 7 [json_name = "creator"];</code>
-     * @return The creator.
-     */
-    public java.lang.String getCreator() {
-      java.lang.Object ref = creator_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        creator_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string creator = 7 [json_name = "creator"];</code>
-     * @return The bytes for creator.
-     */
-    public com.google.protobuf.ByteString
-        getCreatorBytes() {
-      java.lang.Object ref = creator_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        creator_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string creator = 7 [json_name = "creator"];</code>
-     * @param value The creator to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCreator(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      creator_ = value;
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string creator = 7 [json_name = "creator"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCreator() {
-      creator_ = getDefaultInstance().getCreator();
-      bitField0_ = (bitField0_ & ~0x00000040);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string creator = 7 [json_name = "creator"];</code>
-     * @param value The bytes for creator to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCreatorBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      creator_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -3099,7 +2647,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       reportedBy_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -3109,7 +2657,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearReportedBy() {
       reportedBy_ = getDefaultInstance().getReportedBy();
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000020);
       onChanged();
       return this;
     }
@@ -3123,7 +2671,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       reportedBy_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -3136,7 +2684,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the created field is set.
      */
     public boolean hasCreated() {
-      return ((bitField0_ & 0x00000100) != 0);
+      return ((bitField0_ & 0x00000040) != 0);
     }
     /**
      * <code>.google.protobuf.Timestamp created = 10 [json_name = "created"];</code>
@@ -3159,7 +2707,7 @@ private static final long serialVersionUID = 0L;
       } else {
         createdBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -3173,7 +2721,7 @@ private static final long serialVersionUID = 0L;
       } else {
         createdBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -3182,7 +2730,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeCreated(com.google.protobuf.Timestamp value) {
       if (createdBuilder_ == null) {
-        if (((bitField0_ & 0x00000100) != 0) &&
+        if (((bitField0_ & 0x00000040) != 0) &&
           created_ != null &&
           created_ != com.google.protobuf.Timestamp.getDefaultInstance()) {
           getCreatedBuilder().mergeFrom(value);
@@ -3193,7 +2741,7 @@ private static final long serialVersionUID = 0L;
         createdBuilder_.mergeFrom(value);
       }
       if (created_ != null) {
-        bitField0_ |= 0x00000100;
+        bitField0_ |= 0x00000040;
         onChanged();
       }
       return this;
@@ -3202,7 +2750,7 @@ private static final long serialVersionUID = 0L;
      * <code>.google.protobuf.Timestamp created = 10 [json_name = "created"];</code>
      */
     public Builder clearCreated() {
-      bitField0_ = (bitField0_ & ~0x00000100);
+      bitField0_ = (bitField0_ & ~0x00000040);
       created_ = null;
       if (createdBuilder_ != null) {
         createdBuilder_.dispose();
@@ -3215,7 +2763,7 @@ private static final long serialVersionUID = 0L;
      * <code>.google.protobuf.Timestamp created = 10 [json_name = "created"];</code>
      */
     public com.google.protobuf.Timestamp.Builder getCreatedBuilder() {
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000040;
       onChanged();
       return internalGetCreatedFieldBuilder().getBuilder();
     }
@@ -3245,125 +2793,6 @@ private static final long serialVersionUID = 0L;
         created_ = null;
       }
       return createdBuilder_;
-    }
-
-    private com.google.protobuf.Timestamp date_;
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> dateBuilder_;
-    /**
-     * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-     * @return Whether the date field is set.
-     */
-    public boolean hasDate() {
-      return ((bitField0_ & 0x00000200) != 0);
-    }
-    /**
-     * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-     * @return The date.
-     */
-    public com.google.protobuf.Timestamp getDate() {
-      if (dateBuilder_ == null) {
-        return date_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : date_;
-      } else {
-        return dateBuilder_.getMessage();
-      }
-    }
-    /**
-     * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-     */
-    public Builder setDate(com.google.protobuf.Timestamp value) {
-      if (dateBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        date_ = value;
-      } else {
-        dateBuilder_.setMessage(value);
-      }
-      bitField0_ |= 0x00000200;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-     */
-    public Builder setDate(
-        com.google.protobuf.Timestamp.Builder builderForValue) {
-      if (dateBuilder_ == null) {
-        date_ = builderForValue.build();
-      } else {
-        dateBuilder_.setMessage(builderForValue.build());
-      }
-      bitField0_ |= 0x00000200;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-     */
-    public Builder mergeDate(com.google.protobuf.Timestamp value) {
-      if (dateBuilder_ == null) {
-        if (((bitField0_ & 0x00000200) != 0) &&
-          date_ != null &&
-          date_ != com.google.protobuf.Timestamp.getDefaultInstance()) {
-          getDateBuilder().mergeFrom(value);
-        } else {
-          date_ = value;
-        }
-      } else {
-        dateBuilder_.mergeFrom(value);
-      }
-      if (date_ != null) {
-        bitField0_ |= 0x00000200;
-        onChanged();
-      }
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-     */
-    public Builder clearDate() {
-      bitField0_ = (bitField0_ & ~0x00000200);
-      date_ = null;
-      if (dateBuilder_ != null) {
-        dateBuilder_.dispose();
-        dateBuilder_ = null;
-      }
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-     */
-    public com.google.protobuf.Timestamp.Builder getDateBuilder() {
-      bitField0_ |= 0x00000200;
-      onChanged();
-      return internalGetDateFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-     */
-    public com.google.protobuf.TimestampOrBuilder getDateOrBuilder() {
-      if (dateBuilder_ != null) {
-        return dateBuilder_.getMessageOrBuilder();
-      } else {
-        return date_ == null ?
-            com.google.protobuf.Timestamp.getDefaultInstance() : date_;
-      }
-    }
-    /**
-     * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> 
-        internalGetDateFieldBuilder() {
-      if (dateBuilder_ == null) {
-        dateBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder>(
-                getDate(),
-                getParentForChildren(),
-                isClean());
-        date_ = null;
-      }
-      return dateBuilder_;
     }
 
     private java.lang.Object category_ = "";
@@ -3409,7 +2838,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       category_ = value;
-      bitField0_ |= 0x00000400;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -3419,7 +2848,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearCategory() {
       category_ = getDefaultInstance().getCategory();
-      bitField0_ = (bitField0_ & ~0x00000400);
+      bitField0_ = (bitField0_ & ~0x00000080);
       onChanged();
       return this;
     }
@@ -3433,7 +2862,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       category_ = value;
-      bitField0_ |= 0x00000400;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -3455,7 +2884,7 @@ private static final long serialVersionUID = 0L;
     public Builder setLocked(boolean value) {
 
       locked_ = value;
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -3464,7 +2893,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearLocked() {
-      bitField0_ = (bitField0_ & ~0x00000800);
+      bitField0_ = (bitField0_ & ~0x00000100);
       locked_ = false;
       onChanged();
       return this;
@@ -3473,9 +2902,9 @@ private static final long serialVersionUID = 0L;
     private java.util.List<gg.modl.proto.modl.v1.PublicTicketReply> replies_ =
       java.util.Collections.emptyList();
     private void ensureRepliesIsMutable() {
-      if (!((bitField0_ & 0x00001000) != 0)) {
+      if (!((bitField0_ & 0x00000200) != 0)) {
         replies_ = new java.util.ArrayList<gg.modl.proto.modl.v1.PublicTicketReply>(replies_);
-        bitField0_ |= 0x00001000;
+        bitField0_ |= 0x00000200;
        }
     }
 
@@ -3619,7 +3048,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearReplies() {
       if (repliesBuilder_ == null) {
         replies_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00001000);
+        bitField0_ = (bitField0_ & ~0x00000200);
         onChanged();
       } else {
         repliesBuilder_.clear();
@@ -3696,246 +3125,12 @@ private static final long serialVersionUID = 0L;
         repliesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.PublicTicketReply, gg.modl.proto.modl.v1.PublicTicketReply.Builder, gg.modl.proto.modl.v1.PublicTicketReplyOrBuilder>(
                 replies_,
-                ((bitField0_ & 0x00001000) != 0),
+                ((bitField0_ & 0x00000200) != 0),
                 getParentForChildren(),
                 isClean());
         replies_ = null;
       }
       return repliesBuilder_;
-    }
-
-    private java.util.List<gg.modl.proto.modl.v1.PublicTicketReply> messages_ =
-      java.util.Collections.emptyList();
-    private void ensureMessagesIsMutable() {
-      if (!((bitField0_ & 0x00002000) != 0)) {
-        messages_ = new java.util.ArrayList<gg.modl.proto.modl.v1.PublicTicketReply>(messages_);
-        bitField0_ |= 0x00002000;
-       }
-    }
-
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.PublicTicketReply, gg.modl.proto.modl.v1.PublicTicketReply.Builder, gg.modl.proto.modl.v1.PublicTicketReplyOrBuilder> messagesBuilder_;
-
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public java.util.List<gg.modl.proto.modl.v1.PublicTicketReply> getMessagesList() {
-      if (messagesBuilder_ == null) {
-        return java.util.Collections.unmodifiableList(messages_);
-      } else {
-        return messagesBuilder_.getMessageList();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public int getMessagesCount() {
-      if (messagesBuilder_ == null) {
-        return messages_.size();
-      } else {
-        return messagesBuilder_.getCount();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public gg.modl.proto.modl.v1.PublicTicketReply getMessages(int index) {
-      if (messagesBuilder_ == null) {
-        return messages_.get(index);
-      } else {
-        return messagesBuilder_.getMessage(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public Builder setMessages(
-        int index, gg.modl.proto.modl.v1.PublicTicketReply value) {
-      if (messagesBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureMessagesIsMutable();
-        messages_.set(index, value);
-        onChanged();
-      } else {
-        messagesBuilder_.setMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public Builder setMessages(
-        int index, gg.modl.proto.modl.v1.PublicTicketReply.Builder builderForValue) {
-      if (messagesBuilder_ == null) {
-        ensureMessagesIsMutable();
-        messages_.set(index, builderForValue.build());
-        onChanged();
-      } else {
-        messagesBuilder_.setMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public Builder addMessages(gg.modl.proto.modl.v1.PublicTicketReply value) {
-      if (messagesBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureMessagesIsMutable();
-        messages_.add(value);
-        onChanged();
-      } else {
-        messagesBuilder_.addMessage(value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public Builder addMessages(
-        int index, gg.modl.proto.modl.v1.PublicTicketReply value) {
-      if (messagesBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureMessagesIsMutable();
-        messages_.add(index, value);
-        onChanged();
-      } else {
-        messagesBuilder_.addMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public Builder addMessages(
-        gg.modl.proto.modl.v1.PublicTicketReply.Builder builderForValue) {
-      if (messagesBuilder_ == null) {
-        ensureMessagesIsMutable();
-        messages_.add(builderForValue.build());
-        onChanged();
-      } else {
-        messagesBuilder_.addMessage(builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public Builder addMessages(
-        int index, gg.modl.proto.modl.v1.PublicTicketReply.Builder builderForValue) {
-      if (messagesBuilder_ == null) {
-        ensureMessagesIsMutable();
-        messages_.add(index, builderForValue.build());
-        onChanged();
-      } else {
-        messagesBuilder_.addMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public Builder addAllMessages(
-        java.lang.Iterable<? extends gg.modl.proto.modl.v1.PublicTicketReply> values) {
-      if (messagesBuilder_ == null) {
-        ensureMessagesIsMutable();
-        com.google.protobuf.AbstractMessageLite.Builder.addAll(
-            values, messages_);
-        onChanged();
-      } else {
-        messagesBuilder_.addAllMessages(values);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public Builder clearMessages() {
-      if (messagesBuilder_ == null) {
-        messages_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00002000);
-        onChanged();
-      } else {
-        messagesBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public Builder removeMessages(int index) {
-      if (messagesBuilder_ == null) {
-        ensureMessagesIsMutable();
-        messages_.remove(index);
-        onChanged();
-      } else {
-        messagesBuilder_.remove(index);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public gg.modl.proto.modl.v1.PublicTicketReply.Builder getMessagesBuilder(
-        int index) {
-      return internalGetMessagesFieldBuilder().getBuilder(index);
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public gg.modl.proto.modl.v1.PublicTicketReplyOrBuilder getMessagesOrBuilder(
-        int index) {
-      if (messagesBuilder_ == null) {
-        return messages_.get(index);  } else {
-        return messagesBuilder_.getMessageOrBuilder(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public java.util.List<? extends gg.modl.proto.modl.v1.PublicTicketReplyOrBuilder> 
-         getMessagesOrBuilderList() {
-      if (messagesBuilder_ != null) {
-        return messagesBuilder_.getMessageOrBuilderList();
-      } else {
-        return java.util.Collections.unmodifiableList(messages_);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public gg.modl.proto.modl.v1.PublicTicketReply.Builder addMessagesBuilder() {
-      return internalGetMessagesFieldBuilder().addBuilder(
-          gg.modl.proto.modl.v1.PublicTicketReply.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public gg.modl.proto.modl.v1.PublicTicketReply.Builder addMessagesBuilder(
-        int index) {
-      return internalGetMessagesFieldBuilder().addBuilder(
-          index, gg.modl.proto.modl.v1.PublicTicketReply.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-     */
-    public java.util.List<gg.modl.proto.modl.v1.PublicTicketReply.Builder> 
-         getMessagesBuilderList() {
-      return internalGetMessagesFieldBuilder().getBuilderList();
-    }
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.PublicTicketReply, gg.modl.proto.modl.v1.PublicTicketReply.Builder, gg.modl.proto.modl.v1.PublicTicketReplyOrBuilder> 
-        internalGetMessagesFieldBuilder() {
-      if (messagesBuilder_ == null) {
-        messagesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
-            gg.modl.proto.modl.v1.PublicTicketReply, gg.modl.proto.modl.v1.PublicTicketReply.Builder, gg.modl.proto.modl.v1.PublicTicketReplyOrBuilder>(
-                messages_,
-                ((bitField0_ & 0x00002000) != 0),
-                getParentForChildren(),
-                isClean());
-        messages_ = null;
-      }
-      return messagesBuilder_;
     }
 
     private com.google.protobuf.Struct data_;
@@ -3946,7 +3141,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the data field is set.
      */
     public boolean hasData() {
-      return ((bitField0_ & 0x00004000) != 0);
+      return ((bitField0_ & 0x00000400) != 0);
     }
     /**
      * <code>.google.protobuf.Struct data = 18 [json_name = "data"];</code>
@@ -3969,7 +3164,7 @@ private static final long serialVersionUID = 0L;
       } else {
         dataBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00004000;
+      bitField0_ |= 0x00000400;
       onChanged();
       return this;
     }
@@ -3983,7 +3178,7 @@ private static final long serialVersionUID = 0L;
       } else {
         dataBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00004000;
+      bitField0_ |= 0x00000400;
       onChanged();
       return this;
     }
@@ -3992,7 +3187,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeData(com.google.protobuf.Struct value) {
       if (dataBuilder_ == null) {
-        if (((bitField0_ & 0x00004000) != 0) &&
+        if (((bitField0_ & 0x00000400) != 0) &&
           data_ != null &&
           data_ != com.google.protobuf.Struct.getDefaultInstance()) {
           getDataBuilder().mergeFrom(value);
@@ -4003,7 +3198,7 @@ private static final long serialVersionUID = 0L;
         dataBuilder_.mergeFrom(value);
       }
       if (data_ != null) {
-        bitField0_ |= 0x00004000;
+        bitField0_ |= 0x00000400;
         onChanged();
       }
       return this;
@@ -4012,7 +3207,7 @@ private static final long serialVersionUID = 0L;
      * <code>.google.protobuf.Struct data = 18 [json_name = "data"];</code>
      */
     public Builder clearData() {
-      bitField0_ = (bitField0_ & ~0x00004000);
+      bitField0_ = (bitField0_ & ~0x00000400);
       data_ = null;
       if (dataBuilder_ != null) {
         dataBuilder_.dispose();
@@ -4025,7 +3220,7 @@ private static final long serialVersionUID = 0L;
      * <code>.google.protobuf.Struct data = 18 [json_name = "data"];</code>
      */
     public com.google.protobuf.Struct.Builder getDataBuilder() {
-      bitField0_ |= 0x00004000;
+      bitField0_ |= 0x00000400;
       onChanged();
       return internalGetDataFieldBuilder().getBuilder();
     }
@@ -4065,7 +3260,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the formData field is set.
      */
     public boolean hasFormData() {
-      return ((bitField0_ & 0x00008000) != 0);
+      return ((bitField0_ & 0x00000800) != 0);
     }
     /**
      * <code>.google.protobuf.Struct form_data = 19 [json_name = "formData"];</code>
@@ -4088,7 +3283,7 @@ private static final long serialVersionUID = 0L;
       } else {
         formDataBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00008000;
+      bitField0_ |= 0x00000800;
       onChanged();
       return this;
     }
@@ -4102,7 +3297,7 @@ private static final long serialVersionUID = 0L;
       } else {
         formDataBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00008000;
+      bitField0_ |= 0x00000800;
       onChanged();
       return this;
     }
@@ -4111,7 +3306,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeFormData(com.google.protobuf.Struct value) {
       if (formDataBuilder_ == null) {
-        if (((bitField0_ & 0x00008000) != 0) &&
+        if (((bitField0_ & 0x00000800) != 0) &&
           formData_ != null &&
           formData_ != com.google.protobuf.Struct.getDefaultInstance()) {
           getFormDataBuilder().mergeFrom(value);
@@ -4122,7 +3317,7 @@ private static final long serialVersionUID = 0L;
         formDataBuilder_.mergeFrom(value);
       }
       if (formData_ != null) {
-        bitField0_ |= 0x00008000;
+        bitField0_ |= 0x00000800;
         onChanged();
       }
       return this;
@@ -4131,7 +3326,7 @@ private static final long serialVersionUID = 0L;
      * <code>.google.protobuf.Struct form_data = 19 [json_name = "formData"];</code>
      */
     public Builder clearFormData() {
-      bitField0_ = (bitField0_ & ~0x00008000);
+      bitField0_ = (bitField0_ & ~0x00000800);
       formData_ = null;
       if (formDataBuilder_ != null) {
         formDataBuilder_.dispose();
@@ -4144,7 +3339,7 @@ private static final long serialVersionUID = 0L;
      * <code>.google.protobuf.Struct form_data = 19 [json_name = "formData"];</code>
      */
     public com.google.protobuf.Struct.Builder getFormDataBuilder() {
-      bitField0_ |= 0x00008000;
+      bitField0_ |= 0x00000800;
       onChanged();
       return internalGetFormDataFieldBuilder().getBuilder();
     }
@@ -4219,7 +3414,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       reportedPlayer_ = value;
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00001000;
       onChanged();
       return this;
     }
@@ -4229,7 +3424,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearReportedPlayer() {
       reportedPlayer_ = getDefaultInstance().getReportedPlayer();
-      bitField0_ = (bitField0_ & ~0x00010000);
+      bitField0_ = (bitField0_ & ~0x00001000);
       onChanged();
       return this;
     }
@@ -4243,7 +3438,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       reportedPlayer_ = value;
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00001000;
       onChanged();
       return this;
     }
@@ -4251,9 +3446,9 @@ private static final long serialVersionUID = 0L;
     private java.util.List<gg.modl.proto.modl.v1.PublicTicketResponse.PublicTicketChatMessage> chatMessages_ =
       java.util.Collections.emptyList();
     private void ensureChatMessagesIsMutable() {
-      if (!((bitField0_ & 0x00020000) != 0)) {
+      if (!((bitField0_ & 0x00002000) != 0)) {
         chatMessages_ = new java.util.ArrayList<gg.modl.proto.modl.v1.PublicTicketResponse.PublicTicketChatMessage>(chatMessages_);
-        bitField0_ |= 0x00020000;
+        bitField0_ |= 0x00002000;
        }
     }
 
@@ -4397,7 +3592,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearChatMessages() {
       if (chatMessagesBuilder_ == null) {
         chatMessages_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00020000);
+        bitField0_ = (bitField0_ & ~0x00002000);
         onChanged();
       } else {
         chatMessagesBuilder_.clear();
@@ -4474,7 +3669,7 @@ private static final long serialVersionUID = 0L;
         chatMessagesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.PublicTicketResponse.PublicTicketChatMessage, gg.modl.proto.modl.v1.PublicTicketResponse.PublicTicketChatMessage.Builder, gg.modl.proto.modl.v1.PublicTicketResponse.PublicTicketChatMessageOrBuilder>(
                 chatMessages_,
-                ((bitField0_ & 0x00020000) != 0),
+                ((bitField0_ & 0x00002000) != 0),
                 getParentForChildren(),
                 isClean());
         chatMessages_ = null;
@@ -4499,7 +3694,7 @@ private static final long serialVersionUID = 0L;
     public Builder setEmailAuthEnabled(boolean value) {
 
       emailAuthEnabled_ = value;
-      bitField0_ |= 0x00040000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return this;
     }
@@ -4508,7 +3703,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearEmailAuthEnabled() {
-      bitField0_ = (bitField0_ & ~0x00040000);
+      bitField0_ = (bitField0_ & ~0x00004000);
       emailAuthEnabled_ = false;
       onChanged();
       return this;
@@ -4531,7 +3726,7 @@ private static final long serialVersionUID = 0L;
     public Builder setCreatorLinked(boolean value) {
 
       creatorLinked_ = value;
-      bitField0_ |= 0x00080000;
+      bitField0_ |= 0x00008000;
       onChanged();
       return this;
     }
@@ -4540,7 +3735,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearCreatorLinked() {
-      bitField0_ = (bitField0_ & ~0x00080000);
+      bitField0_ = (bitField0_ & ~0x00008000);
       creatorLinked_ = false;
       onChanged();
       return this;

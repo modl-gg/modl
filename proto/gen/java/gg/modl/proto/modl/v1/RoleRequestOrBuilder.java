@@ -58,4 +58,15 @@ public interface RoleRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPermissionsBytes(int index);
+
+  /**
+   * <code>optional int64 expected_updated_at = 4 [json_name = "expectedUpdatedAt"];</code>
+   * @return Whether the expectedUpdatedAt field is set.
+   */
+  boolean hasExpectedUpdatedAt();
+  /**
+   * <code>optional int64 expected_updated_at = 4 [json_name = "expectedUpdatedAt"];</code>
+   * @return The expectedUpdatedAt.
+   */
+  long getExpectedUpdatedAt();
 }

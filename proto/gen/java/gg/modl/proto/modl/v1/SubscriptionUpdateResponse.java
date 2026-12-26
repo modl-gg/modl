@@ -260,17 +260,6 @@ private static final long serialVersionUID = 0L;
     return replyAt_;
   }
 
-  public static final int IS_STAFF_REPLY_FIELD_NUMBER = 7;
-  private boolean isStaffReply_ = false;
-  /**
-   * <code>bool is_staff_reply = 7 [json_name = "isStaffReply"];</code>
-   * @return The isStaffReply.
-   */
-  @java.lang.Override
-  public boolean getIsStaffReply() {
-    return isStaffReply_;
-  }
-
   public static final int IS_READ_FIELD_NUMBER = 8;
   private boolean isRead_ = false;
   /**
@@ -333,9 +322,6 @@ private static final long serialVersionUID = 0L;
     if (replyAt_ != 0L) {
       output.writeInt64(6, replyAt_);
     }
-    if (isStaffReply_ != false) {
-      output.writeBool(7, isStaffReply_);
-    }
     if (isRead_ != false) {
       output.writeBool(8, isRead_);
     }
@@ -364,10 +350,6 @@ private static final long serialVersionUID = 0L;
     if (replyAt_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(6, replyAt_);
-    }
-    if (isStaffReply_ != false) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(7, isStaffReply_);
     }
     if (isRead_ != false) {
       size += com.google.protobuf.CodedOutputStream
@@ -413,8 +395,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getReplyBy())) return false;
     if (getReplyAt()
         != other.getReplyAt()) return false;
-    if (getIsStaffReply()
-        != other.getIsStaffReply()) return false;
     if (getIsRead()
         != other.getIsRead()) return false;
     if (hasAdditionalCount() != other.hasAdditionalCount()) return false;
@@ -446,9 +426,6 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + REPLY_AT_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getReplyAt());
-    hash = (37 * hash) + IS_STAFF_REPLY_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getIsStaffReply());
     hash = (37 * hash) + IS_READ_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getIsRead());
@@ -593,7 +570,6 @@ private static final long serialVersionUID = 0L;
       replyContent_ = "";
       replyBy_ = "";
       replyAt_ = 0L;
-      isStaffReply_ = false;
       isRead_ = false;
       additionalCount_ = 0;
       return this;
@@ -648,13 +624,10 @@ private static final long serialVersionUID = 0L;
         result.replyAt_ = replyAt_;
       }
       if (((from_bitField0_ & 0x00000040) != 0)) {
-        result.isStaffReply_ = isStaffReply_;
-      }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.isRead_ = isRead_;
       }
       int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000100) != 0)) {
+      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.additionalCount_ = additionalCount_;
         to_bitField0_ |= 0x00000001;
       }
@@ -700,9 +673,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getReplyAt() != 0L) {
         setReplyAt(other.getReplyAt());
-      }
-      if (other.getIsStaffReply() != false) {
-        setIsStaffReply(other.getIsStaffReply());
       }
       if (other.getIsRead() != false) {
         setIsRead(other.getIsRead());
@@ -764,19 +734,14 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000020;
               break;
             } // case 48
-            case 56: {
-              isStaffReply_ = input.readBool();
-              bitField0_ |= 0x00000040;
-              break;
-            } // case 56
             case 64: {
               isRead_ = input.readBool();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000040;
               break;
             } // case 64
             case 72: {
               additionalCount_ = input.readInt32();
-              bitField0_ |= 0x00000100;
+              bitField0_ |= 0x00000080;
               break;
             } // case 72
             default: {
@@ -1188,38 +1153,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private boolean isStaffReply_ ;
-    /**
-     * <code>bool is_staff_reply = 7 [json_name = "isStaffReply"];</code>
-     * @return The isStaffReply.
-     */
-    @java.lang.Override
-    public boolean getIsStaffReply() {
-      return isStaffReply_;
-    }
-    /**
-     * <code>bool is_staff_reply = 7 [json_name = "isStaffReply"];</code>
-     * @param value The isStaffReply to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsStaffReply(boolean value) {
-
-      isStaffReply_ = value;
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>bool is_staff_reply = 7 [json_name = "isStaffReply"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsStaffReply() {
-      bitField0_ = (bitField0_ & ~0x00000040);
-      isStaffReply_ = false;
-      onChanged();
-      return this;
-    }
-
     private boolean isRead_ ;
     /**
      * <code>bool is_read = 8 [json_name = "isRead"];</code>
@@ -1237,7 +1170,7 @@ private static final long serialVersionUID = 0L;
     public Builder setIsRead(boolean value) {
 
       isRead_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -1246,7 +1179,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearIsRead() {
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000040);
       isRead_ = false;
       onChanged();
       return this;
@@ -1259,7 +1192,7 @@ private static final long serialVersionUID = 0L;
      */
     @java.lang.Override
     public boolean hasAdditionalCount() {
-      return ((bitField0_ & 0x00000100) != 0);
+      return ((bitField0_ & 0x00000080) != 0);
     }
     /**
      * <code>optional int32 additional_count = 9 [json_name = "additionalCount"];</code>
@@ -1277,7 +1210,7 @@ private static final long serialVersionUID = 0L;
     public Builder setAdditionalCount(int value) {
 
       additionalCount_ = value;
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -1286,7 +1219,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearAdditionalCount() {
-      bitField0_ = (bitField0_ & ~0x00000100);
+      bitField0_ = (bitField0_ & ~0x00000080);
       additionalCount_ = 0;
       onChanged();
       return this;

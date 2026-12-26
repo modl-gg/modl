@@ -35,7 +35,7 @@ private static final long serialVersionUID = 0L;
     category_ = "";
     staffName_ = "";
     reason_ = "";
-    evidence16_ = java.util.Collections.emptyList();
+    evidence_ = java.util.Collections.emptyList();
     attachedTicketIds_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
     effectiveCategory_ = "";
@@ -1414,60 +1414,45 @@ private static final long serialVersionUID = 0L;
     return hasEvidence_;
   }
 
-  public static final int EVIDENCE_COUNT_FIELD_NUMBER = 15;
-  private int evidenceCount15_ = 0;
-  // An alternative name is used for field "evidence_count" because:
-  //     both repeated field "evidence" and singular field "evidence_count" generate the method "getEvidenceCount()"
-  /**
-   * <code>int32 evidence_count = 15 [json_name = "evidenceCount"];</code>
-   * @return The evidenceCount.
-   */
-  @java.lang.Override
-  public int getEvidenceCount15() {
-    return evidenceCount15_;
-  }
-
   public static final int EVIDENCE_FIELD_NUMBER = 16;
   @SuppressWarnings("serial")
-  private java.util.List<gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem> evidence16_;
-  // An alternative name is used for field "evidence" because:
-  //     both repeated field "evidence" and singular field "evidence_count" generate the method "getEvidenceCount()"
+  private java.util.List<gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem> evidence_;
   /**
    * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
    */
   @java.lang.Override
-  public java.util.List<gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem> getEvidence16List() {
-    return evidence16_;
+  public java.util.List<gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem> getEvidenceList() {
+    return evidence_;
   }
   /**
    * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
    */
   @java.lang.Override
   public java.util.List<? extends gg.modl.proto.modl.v1.AuditPunishment.EvidenceItemOrBuilder> 
-      getEvidence16OrBuilderList() {
-    return evidence16_;
+      getEvidenceOrBuilderList() {
+    return evidence_;
   }
   /**
    * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
    */
   @java.lang.Override
-  public int getEvidence16Count() {
-    return evidence16_.size();
+  public int getEvidenceCount() {
+    return evidence_.size();
   }
   /**
    * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
    */
   @java.lang.Override
-  public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem getEvidence16(int index) {
-    return evidence16_.get(index);
+  public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem getEvidence(int index) {
+    return evidence_.get(index);
   }
   /**
    * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
    */
   @java.lang.Override
-  public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItemOrBuilder getEvidence16OrBuilder(
+  public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItemOrBuilder getEvidenceOrBuilder(
       int index) {
-    return evidence16_.get(index);
+    return evidence_.get(index);
   }
 
   public static final int ATTACHED_TICKET_IDS_FIELD_NUMBER = 17;
@@ -1625,11 +1610,8 @@ private static final long serialVersionUID = 0L;
     if (hasEvidence_ != false) {
       output.writeBool(14, hasEvidence_);
     }
-    if (evidenceCount15_ != 0) {
-      output.writeInt32(15, evidenceCount15_);
-    }
-    for (int i = 0; i < evidence16_.size(); i++) {
-      output.writeMessage(16, evidence16_.get(i));
+    for (int i = 0; i < evidence_.size(); i++) {
+      output.writeMessage(16, evidence_.get(i));
     }
     for (int i = 0; i < attachedTicketIds_.size(); i++) {
       com.google.protobuf.GeneratedMessage.writeString(output, 17, attachedTicketIds_.getRaw(i));
@@ -1689,16 +1671,12 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(14, hasEvidence_);
     }
-    if (evidenceCount15_ != 0) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt32Size(15, evidenceCount15_);
-    }
 
         {
-          final int count = evidence16_.size();
+          final int count = evidence_.size();
           for (int i = 0; i < count; i++) {
             size += com.google.protobuf.CodedOutputStream
-              .computeMessageSizeNoTag(evidence16_.get(i));
+              .computeMessageSizeNoTag(evidence_.get(i));
           }
           size += 2 * count;
         }
@@ -1779,10 +1757,8 @@ private static final long serialVersionUID = 0L;
     }
     if (getHasEvidence()
         != other.getHasEvidence()) return false;
-    if (getEvidenceCount15()
-        != other.getEvidenceCount15()) return false;
-    if (!getEvidence16List()
-        .equals(other.getEvidence16List())) return false;
+    if (!getEvidenceList()
+        .equals(other.getEvidenceList())) return false;
     if (!getAttachedTicketIdsList()
         .equals(other.getAttachedTicketIdsList())) return false;
     if (hasEffectiveCategory() != other.hasEffectiveCategory()) return false;
@@ -1838,11 +1814,9 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + HAS_EVIDENCE_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getHasEvidence());
-    hash = (37 * hash) + EVIDENCE_COUNT_FIELD_NUMBER;
-    hash = (53 * hash) + getEvidenceCount15();
-    if (getEvidence16Count() > 0) {
+    if (getEvidenceCount() > 0) {
       hash = (37 * hash) + EVIDENCE_FIELD_NUMBER;
-      hash = (53 * hash) + getEvidence16List().hashCode();
+      hash = (53 * hash) + getEvidenceList().hashCode();
     }
     if (getAttachedTicketIdsCount() > 0) {
       hash = (37 * hash) + ATTACHED_TICKET_IDS_FIELD_NUMBER;
@@ -1987,7 +1961,7 @@ private static final long serialVersionUID = 0L;
         internalGetIssuedFieldBuilder();
         internalGetStartedFieldBuilder();
         internalGetExpiresFieldBuilder();
-        internalGetEvidence16FieldBuilder();
+        internalGetEvidenceFieldBuilder();
       }
     }
     @java.lang.Override
@@ -2019,14 +1993,13 @@ private static final long serialVersionUID = 0L;
         expiresBuilder_ = null;
       }
       hasEvidence_ = false;
-      evidenceCount15_ = 0;
-      if (evidence16Builder_ == null) {
-        evidence16_ = java.util.Collections.emptyList();
+      if (evidenceBuilder_ == null) {
+        evidence_ = java.util.Collections.emptyList();
       } else {
-        evidence16_ = null;
-        evidence16Builder_.clear();
+        evidence_ = null;
+        evidenceBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00004000);
+      bitField0_ = (bitField0_ & ~0x00002000);
       attachedTicketIds_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
       effectiveCategory_ = "";
@@ -2064,14 +2037,14 @@ private static final long serialVersionUID = 0L;
     }
 
     private void buildPartialRepeatedFields(gg.modl.proto.modl.v1.AuditPunishment result) {
-      if (evidence16Builder_ == null) {
-        if (((bitField0_ & 0x00004000) != 0)) {
-          evidence16_ = java.util.Collections.unmodifiableList(evidence16_);
-          bitField0_ = (bitField0_ & ~0x00004000);
+      if (evidenceBuilder_ == null) {
+        if (((bitField0_ & 0x00002000) != 0)) {
+          evidence_ = java.util.Collections.unmodifiableList(evidence_);
+          bitField0_ = (bitField0_ & ~0x00002000);
         }
-        result.evidence16_ = evidence16_;
+        result.evidence_ = evidence_;
       } else {
-        result.evidence16_ = evidence16Builder_.build();
+        result.evidence_ = evidenceBuilder_.build();
       }
     }
 
@@ -2127,18 +2100,15 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00001000) != 0)) {
         result.hasEvidence_ = hasEvidence_;
       }
-      if (((from_bitField0_ & 0x00002000) != 0)) {
-        result.evidenceCount15_ = evidenceCount15_;
-      }
-      if (((from_bitField0_ & 0x00008000) != 0)) {
+      if (((from_bitField0_ & 0x00004000) != 0)) {
         attachedTicketIds_.makeImmutable();
         result.attachedTicketIds_ = attachedTicketIds_;
       }
-      if (((from_bitField0_ & 0x00010000) != 0)) {
+      if (((from_bitField0_ & 0x00008000) != 0)) {
         result.effectiveCategory_ = effectiveCategory_;
         to_bitField0_ |= 0x00000010;
       }
-      if (((from_bitField0_ & 0x00020000) != 0)) {
+      if (((from_bitField0_ & 0x00010000) != 0)) {
         result.phase_ = phase_;
       }
       result.bitField0_ |= to_bitField0_;
@@ -2209,39 +2179,36 @@ private static final long serialVersionUID = 0L;
       if (other.getHasEvidence() != false) {
         setHasEvidence(other.getHasEvidence());
       }
-      if (other.getEvidenceCount15() != 0) {
-        setEvidenceCount15(other.getEvidenceCount15());
-      }
-      if (evidence16Builder_ == null) {
-        if (!other.evidence16_.isEmpty()) {
-          if (evidence16_.isEmpty()) {
-            evidence16_ = other.evidence16_;
-            bitField0_ = (bitField0_ & ~0x00004000);
+      if (evidenceBuilder_ == null) {
+        if (!other.evidence_.isEmpty()) {
+          if (evidence_.isEmpty()) {
+            evidence_ = other.evidence_;
+            bitField0_ = (bitField0_ & ~0x00002000);
           } else {
-            ensureEvidence16IsMutable();
-            evidence16_.addAll(other.evidence16_);
+            ensureEvidenceIsMutable();
+            evidence_.addAll(other.evidence_);
           }
           onChanged();
         }
       } else {
-        if (!other.evidence16_.isEmpty()) {
-          if (evidence16Builder_.isEmpty()) {
-            evidence16Builder_.dispose();
-            evidence16Builder_ = null;
-            evidence16_ = other.evidence16_;
-            bitField0_ = (bitField0_ & ~0x00004000);
-            evidence16Builder_ = 
+        if (!other.evidence_.isEmpty()) {
+          if (evidenceBuilder_.isEmpty()) {
+            evidenceBuilder_.dispose();
+            evidenceBuilder_ = null;
+            evidence_ = other.evidence_;
+            bitField0_ = (bitField0_ & ~0x00002000);
+            evidenceBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
-                 internalGetEvidence16FieldBuilder() : null;
+                 internalGetEvidenceFieldBuilder() : null;
           } else {
-            evidence16Builder_.addAllMessages(other.evidence16_);
+            evidenceBuilder_.addAllMessages(other.evidence_);
           }
         }
       }
       if (!other.attachedTicketIds_.isEmpty()) {
         if (attachedTicketIds_.isEmpty()) {
           attachedTicketIds_ = other.attachedTicketIds_;
-          bitField0_ |= 0x00008000;
+          bitField0_ |= 0x00004000;
         } else {
           ensureAttachedTicketIdsIsMutable();
           attachedTicketIds_.addAll(other.attachedTicketIds_);
@@ -2250,7 +2217,7 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasEffectiveCategory()) {
         effectiveCategory_ = other.effectiveCategory_;
-        bitField0_ |= 0x00010000;
+        bitField0_ |= 0x00008000;
         onChanged();
       }
       if (other.phase_ != 0) {
@@ -2351,21 +2318,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00001000;
               break;
             } // case 112
-            case 120: {
-              evidenceCount15_ = input.readInt32();
-              bitField0_ |= 0x00002000;
-              break;
-            } // case 120
             case 130: {
               gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem m =
                   input.readMessage(
                       gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.parser(),
                       extensionRegistry);
-              if (evidence16Builder_ == null) {
-                ensureEvidence16IsMutable();
-                evidence16_.add(m);
+              if (evidenceBuilder_ == null) {
+                ensureEvidenceIsMutable();
+                evidence_.add(m);
               } else {
-                evidence16Builder_.addMessage(m);
+                evidenceBuilder_.addMessage(m);
               }
               break;
             } // case 130
@@ -2376,12 +2338,12 @@ private static final long serialVersionUID = 0L;
             } // case 138
             case 146: {
               effectiveCategory_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00010000;
+              bitField0_ |= 0x00008000;
               break;
             } // case 146
             case 152: {
               phase_ = input.readEnum();
-              bitField0_ |= 0x00020000;
+              bitField0_ |= 0x00010000;
               break;
             } // case 152
             default: {
@@ -3366,270 +3328,238 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private int evidenceCount15_ ;
-    /**
-     * <code>int32 evidence_count = 15 [json_name = "evidenceCount"];</code>
-     * @return The evidenceCount.
-     */
-    @java.lang.Override
-    public int getEvidenceCount15() {
-      return evidenceCount15_;
-    }
-    /**
-     * <code>int32 evidence_count = 15 [json_name = "evidenceCount"];</code>
-     * @param value The evidenceCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEvidenceCount15(int value) {
-
-      evidenceCount15_ = value;
-      bitField0_ |= 0x00002000;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int32 evidence_count = 15 [json_name = "evidenceCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearEvidenceCount15() {
-      bitField0_ = (bitField0_ & ~0x00002000);
-      evidenceCount15_ = 0;
-      onChanged();
-      return this;
-    }
-
-    private java.util.List<gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem> evidence16_ =
+    private java.util.List<gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem> evidence_ =
       java.util.Collections.emptyList();
-    private void ensureEvidence16IsMutable() {
-      if (!((bitField0_ & 0x00004000) != 0)) {
-        evidence16_ = new java.util.ArrayList<gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem>(evidence16_);
-        bitField0_ |= 0x00004000;
+    private void ensureEvidenceIsMutable() {
+      if (!((bitField0_ & 0x00002000) != 0)) {
+        evidence_ = new java.util.ArrayList<gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem>(evidence_);
+        bitField0_ |= 0x00002000;
        }
     }
 
     private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem, gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder, gg.modl.proto.modl.v1.AuditPunishment.EvidenceItemOrBuilder> evidence16Builder_;
+        gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem, gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder, gg.modl.proto.modl.v1.AuditPunishment.EvidenceItemOrBuilder> evidenceBuilder_;
 
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public java.util.List<gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem> getEvidence16List() {
-      if (evidence16Builder_ == null) {
-        return java.util.Collections.unmodifiableList(evidence16_);
+    public java.util.List<gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem> getEvidenceList() {
+      if (evidenceBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(evidence_);
       } else {
-        return evidence16Builder_.getMessageList();
+        return evidenceBuilder_.getMessageList();
       }
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public int getEvidence16Count() {
-      if (evidence16Builder_ == null) {
-        return evidence16_.size();
+    public int getEvidenceCount() {
+      if (evidenceBuilder_ == null) {
+        return evidence_.size();
       } else {
-        return evidence16Builder_.getCount();
+        return evidenceBuilder_.getCount();
       }
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem getEvidence16(int index) {
-      if (evidence16Builder_ == null) {
-        return evidence16_.get(index);
+    public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem getEvidence(int index) {
+      if (evidenceBuilder_ == null) {
+        return evidence_.get(index);
       } else {
-        return evidence16Builder_.getMessage(index);
+        return evidenceBuilder_.getMessage(index);
       }
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public Builder setEvidence16(
+    public Builder setEvidence(
         int index, gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem value) {
-      if (evidence16Builder_ == null) {
+      if (evidenceBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
-        ensureEvidence16IsMutable();
-        evidence16_.set(index, value);
+        ensureEvidenceIsMutable();
+        evidence_.set(index, value);
         onChanged();
       } else {
-        evidence16Builder_.setMessage(index, value);
+        evidenceBuilder_.setMessage(index, value);
       }
       return this;
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public Builder setEvidence16(
+    public Builder setEvidence(
         int index, gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder builderForValue) {
-      if (evidence16Builder_ == null) {
-        ensureEvidence16IsMutable();
-        evidence16_.set(index, builderForValue.build());
+      if (evidenceBuilder_ == null) {
+        ensureEvidenceIsMutable();
+        evidence_.set(index, builderForValue.build());
         onChanged();
       } else {
-        evidence16Builder_.setMessage(index, builderForValue.build());
+        evidenceBuilder_.setMessage(index, builderForValue.build());
       }
       return this;
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public Builder addEvidence16(gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem value) {
-      if (evidence16Builder_ == null) {
+    public Builder addEvidence(gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem value) {
+      if (evidenceBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
-        ensureEvidence16IsMutable();
-        evidence16_.add(value);
+        ensureEvidenceIsMutable();
+        evidence_.add(value);
         onChanged();
       } else {
-        evidence16Builder_.addMessage(value);
+        evidenceBuilder_.addMessage(value);
       }
       return this;
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public Builder addEvidence16(
+    public Builder addEvidence(
         int index, gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem value) {
-      if (evidence16Builder_ == null) {
+      if (evidenceBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
-        ensureEvidence16IsMutable();
-        evidence16_.add(index, value);
+        ensureEvidenceIsMutable();
+        evidence_.add(index, value);
         onChanged();
       } else {
-        evidence16Builder_.addMessage(index, value);
+        evidenceBuilder_.addMessage(index, value);
       }
       return this;
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public Builder addEvidence16(
+    public Builder addEvidence(
         gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder builderForValue) {
-      if (evidence16Builder_ == null) {
-        ensureEvidence16IsMutable();
-        evidence16_.add(builderForValue.build());
+      if (evidenceBuilder_ == null) {
+        ensureEvidenceIsMutable();
+        evidence_.add(builderForValue.build());
         onChanged();
       } else {
-        evidence16Builder_.addMessage(builderForValue.build());
+        evidenceBuilder_.addMessage(builderForValue.build());
       }
       return this;
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public Builder addEvidence16(
+    public Builder addEvidence(
         int index, gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder builderForValue) {
-      if (evidence16Builder_ == null) {
-        ensureEvidence16IsMutable();
-        evidence16_.add(index, builderForValue.build());
+      if (evidenceBuilder_ == null) {
+        ensureEvidenceIsMutable();
+        evidence_.add(index, builderForValue.build());
         onChanged();
       } else {
-        evidence16Builder_.addMessage(index, builderForValue.build());
+        evidenceBuilder_.addMessage(index, builderForValue.build());
       }
       return this;
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public Builder addAllEvidence16(
+    public Builder addAllEvidence(
         java.lang.Iterable<? extends gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem> values) {
-      if (evidence16Builder_ == null) {
-        ensureEvidence16IsMutable();
+      if (evidenceBuilder_ == null) {
+        ensureEvidenceIsMutable();
         com.google.protobuf.AbstractMessageLite.Builder.addAll(
-            values, evidence16_);
+            values, evidence_);
         onChanged();
       } else {
-        evidence16Builder_.addAllMessages(values);
+        evidenceBuilder_.addAllMessages(values);
       }
       return this;
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public Builder clearEvidence16() {
-      if (evidence16Builder_ == null) {
-        evidence16_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00004000);
+    public Builder clearEvidence() {
+      if (evidenceBuilder_ == null) {
+        evidence_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00002000);
         onChanged();
       } else {
-        evidence16Builder_.clear();
+        evidenceBuilder_.clear();
       }
       return this;
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public Builder removeEvidence16(int index) {
-      if (evidence16Builder_ == null) {
-        ensureEvidence16IsMutable();
-        evidence16_.remove(index);
+    public Builder removeEvidence(int index) {
+      if (evidenceBuilder_ == null) {
+        ensureEvidenceIsMutable();
+        evidence_.remove(index);
         onChanged();
       } else {
-        evidence16Builder_.remove(index);
+        evidenceBuilder_.remove(index);
       }
       return this;
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder getEvidence16Builder(
+    public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder getEvidenceBuilder(
         int index) {
-      return internalGetEvidence16FieldBuilder().getBuilder(index);
+      return internalGetEvidenceFieldBuilder().getBuilder(index);
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItemOrBuilder getEvidence16OrBuilder(
+    public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItemOrBuilder getEvidenceOrBuilder(
         int index) {
-      if (evidence16Builder_ == null) {
-        return evidence16_.get(index);  } else {
-        return evidence16Builder_.getMessageOrBuilder(index);
+      if (evidenceBuilder_ == null) {
+        return evidence_.get(index);  } else {
+        return evidenceBuilder_.getMessageOrBuilder(index);
       }
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
     public java.util.List<? extends gg.modl.proto.modl.v1.AuditPunishment.EvidenceItemOrBuilder> 
-         getEvidence16OrBuilderList() {
-      if (evidence16Builder_ != null) {
-        return evidence16Builder_.getMessageOrBuilderList();
+         getEvidenceOrBuilderList() {
+      if (evidenceBuilder_ != null) {
+        return evidenceBuilder_.getMessageOrBuilderList();
       } else {
-        return java.util.Collections.unmodifiableList(evidence16_);
+        return java.util.Collections.unmodifiableList(evidence_);
       }
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder addEvidence16Builder() {
-      return internalGetEvidence16FieldBuilder().addBuilder(
+    public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder addEvidenceBuilder() {
+      return internalGetEvidenceFieldBuilder().addBuilder(
           gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.getDefaultInstance());
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
-    public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder addEvidence16Builder(
+    public gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder addEvidenceBuilder(
         int index) {
-      return internalGetEvidence16FieldBuilder().addBuilder(
+      return internalGetEvidenceFieldBuilder().addBuilder(
           index, gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.getDefaultInstance());
     }
     /**
      * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
      */
     public java.util.List<gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder> 
-         getEvidence16BuilderList() {
-      return internalGetEvidence16FieldBuilder().getBuilderList();
+         getEvidenceBuilderList() {
+      return internalGetEvidenceFieldBuilder().getBuilderList();
     }
     private com.google.protobuf.RepeatedFieldBuilder<
         gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem, gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder, gg.modl.proto.modl.v1.AuditPunishment.EvidenceItemOrBuilder> 
-        internalGetEvidence16FieldBuilder() {
-      if (evidence16Builder_ == null) {
-        evidence16Builder_ = new com.google.protobuf.RepeatedFieldBuilder<
+        internalGetEvidenceFieldBuilder() {
+      if (evidenceBuilder_ == null) {
+        evidenceBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem, gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem.Builder, gg.modl.proto.modl.v1.AuditPunishment.EvidenceItemOrBuilder>(
-                evidence16_,
-                ((bitField0_ & 0x00004000) != 0),
+                evidence_,
+                ((bitField0_ & 0x00002000) != 0),
                 getParentForChildren(),
                 isClean());
-        evidence16_ = null;
+        evidence_ = null;
       }
-      return evidence16Builder_;
+      return evidenceBuilder_;
     }
 
     private com.google.protobuf.LazyStringArrayList attachedTicketIds_ =
@@ -3638,7 +3568,7 @@ private static final long serialVersionUID = 0L;
       if (!attachedTicketIds_.isModifiable()) {
         attachedTicketIds_ = new com.google.protobuf.LazyStringArrayList(attachedTicketIds_);
       }
-      bitField0_ |= 0x00008000;
+      bitField0_ |= 0x00004000;
     }
     /**
      * <code>repeated string attached_ticket_ids = 17 [json_name = "attachedTicketIds"];</code>
@@ -3684,7 +3614,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       ensureAttachedTicketIdsIsMutable();
       attachedTicketIds_.set(index, value);
-      bitField0_ |= 0x00008000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return this;
     }
@@ -3698,7 +3628,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       ensureAttachedTicketIdsIsMutable();
       attachedTicketIds_.add(value);
-      bitField0_ |= 0x00008000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return this;
     }
@@ -3712,7 +3642,7 @@ private static final long serialVersionUID = 0L;
       ensureAttachedTicketIdsIsMutable();
       com.google.protobuf.AbstractMessageLite.Builder.addAll(
           values, attachedTicketIds_);
-      bitField0_ |= 0x00008000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return this;
     }
@@ -3723,7 +3653,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearAttachedTicketIds() {
       attachedTicketIds_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
-      bitField0_ = (bitField0_ & ~0x00008000);;
+      bitField0_ = (bitField0_ & ~0x00004000);;
       onChanged();
       return this;
     }
@@ -3738,7 +3668,7 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       ensureAttachedTicketIdsIsMutable();
       attachedTicketIds_.add(value);
-      bitField0_ |= 0x00008000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return this;
     }
@@ -3749,7 +3679,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the effectiveCategory field is set.
      */
     public boolean hasEffectiveCategory() {
-      return ((bitField0_ & 0x00010000) != 0);
+      return ((bitField0_ & 0x00008000) != 0);
     }
     /**
      * <code>optional string effective_category = 18 [json_name = "effectiveCategory"];</code>
@@ -3793,7 +3723,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       effectiveCategory_ = value;
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00008000;
       onChanged();
       return this;
     }
@@ -3803,7 +3733,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearEffectiveCategory() {
       effectiveCategory_ = getDefaultInstance().getEffectiveCategory();
-      bitField0_ = (bitField0_ & ~0x00010000);
+      bitField0_ = (bitField0_ & ~0x00008000);
       onChanged();
       return this;
     }
@@ -3817,7 +3747,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       effectiveCategory_ = value;
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00008000;
       onChanged();
       return this;
     }
@@ -3837,7 +3767,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setPhaseValue(int value) {
       phase_ = value;
-      bitField0_ |= 0x00020000;
+      bitField0_ |= 0x00010000;
       onChanged();
       return this;
     }
@@ -3858,7 +3788,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setPhase(gg.modl.proto.modl.v1.AuditPunishmentPhase value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00020000;
+      bitField0_ |= 0x00010000;
       phase_ = value.getNumber();
       onChanged();
       return this;
@@ -3868,7 +3798,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearPhase() {
-      bitField0_ = (bitField0_ & ~0x00020000);
+      bitField0_ = (bitField0_ & ~0x00010000);
       phase_ = 0;
       onChanged();
       return this;

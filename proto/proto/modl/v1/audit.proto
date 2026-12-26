@@ -8,12 +8,6 @@ message RollbackRequest {
   optional string reason = 1;
 }
 
-message DateRangeRollbackRequest {
-  google.protobuf.Timestamp start_date = 1;
-  google.protobuf.Timestamp end_date = 2;
-  optional string reason = 3;
-}
-
 message BulkPunishmentActionRequest {
   repeated int32 type_ordinals = 1 [(buf.validate.field).repeated.max_items = 64];
   string reason = 2;
@@ -21,14 +15,15 @@ message BulkPunishmentActionRequest {
 }
 
 message StaffPerformanceResponse {
+  reserved 7, 8;
+  reserved "avg_response_time", "last_active";
+
   string id = 1;
   string username = 2;
   string role = 3;
   int32 total_actions = 4;
   int32 ticket_responses = 5;
   int32 punishments_issued = 6;
-  int32 avg_response_time = 7;
-  google.protobuf.Timestamp last_active = 8;
 }
 
 message StaffDetailsResponse {
@@ -48,13 +43,13 @@ message StaffDetailsResponse {
     string player_name = 3;
     string type = 4;
     string reason = 5;
-    string duration = 6;
     google.protobuf.Timestamp issued = 7;
-    reserved 8;
-    reserved "active";
+    reserved 6, 8;
+    reserved "duration", "active";
     bool rolled_back = 9;
     optional string effective_category = 10;
     AuditPunishmentPhase phase = 11;
+    optional int64 duration_ms = 12;
   }
 
   message TicketDetail {
@@ -107,10 +102,9 @@ message AuditPunishment {
   google.protobuf.Timestamp issued = 10;
   google.protobuf.Timestamp started = 11;
   google.protobuf.Timestamp expires = 12;
-  reserved 13;
-  reserved "active";
+  reserved 13, 15;
+  reserved "active", "evidence_count";
   bool has_evidence = 14;
-  int32 evidence_count = 15;
   repeated EvidenceItem evidence = 16;
   repeated string attached_ticket_ids = 17;
   optional string effective_category = 18;
@@ -132,6 +126,10 @@ message AuditPunishmentsResponse {
   repeated AuditPunishment punishments = 1;
   optional string next_cursor = 2 [json_name = "nextCursor"];
   bool has_more = 3 [json_name = "hasMore"];
+}
+
+message AuditPunishmentStaffResponse {
+  repeated string names = 1;
 }
 
 message AuditPunishmentTypesResponse {

@@ -50,36 +50,6 @@ public interface SyncInForceOrBuilder extends
   gg.modl.proto.modl.v1.SimplePunishmentOrBuilder getBanOrBuilder();
 
   /**
-   * <code>.modl.v1.SimplePunishment mute = 4 [json_name = "mute"];</code>
-   * @return Whether the mute field is set.
-   */
-  boolean hasMute();
-  /**
-   * <code>.modl.v1.SimplePunishment mute = 4 [json_name = "mute"];</code>
-   * @return The mute.
-   */
-  gg.modl.proto.modl.v1.SimplePunishment getMute();
-  /**
-   * <code>.modl.v1.SimplePunishment mute = 4 [json_name = "mute"];</code>
-   */
-  gg.modl.proto.modl.v1.SimplePunishmentOrBuilder getMuteOrBuilder();
-
-  /**
-   * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
-   * @return Whether the voiceMute field is set.
-   */
-  boolean hasVoiceMute();
-  /**
-   * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
-   * @return The voiceMute.
-   */
-  gg.modl.proto.modl.v1.SimplePunishment getVoiceMute();
-  /**
-   * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
-   */
-  gg.modl.proto.modl.v1.SimplePunishmentOrBuilder getVoiceMuteOrBuilder();
-
-  /**
    * <code>repeated .modl.v1.SimplePunishment mutes = 6 [json_name = "mutes"];</code>
    */
   java.util.List<gg.modl.proto.modl.v1.SimplePunishment> 

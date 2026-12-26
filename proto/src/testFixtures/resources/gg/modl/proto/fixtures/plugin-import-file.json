@@ -1,0 +1,132 @@
+{
+  "metadata": {
+    "playerCount": 2
+  },
+  "players": [
+    {
+      "minecraftUuid": "dfc1d5fe-106e-47b2-93b0-f2a9b0dc1f86",
+      "usernames": [
+        {
+          "username": "FormerName",
+          "date": "2024-02-01T09:00:00Z"
+        },
+        {
+          "username": "FormerName",
+          "date": "2024-05-20T18:30:00Z"
+        },
+        {
+          "username": "CurrentName",
+          "date": "2025-06-10T12:00:00Z"
+        }
+      ],
+      "ipList": [
+        {
+          "ipAddress": "203.0.113.7",
+          "firstLogin": "2024-02-01T09:00:00Z",
+          "lastLogin": "2024-05-20T18:30:00Z",
+          "loginCount": 2,
+          "logins": [
+            "2024-02-01T09:00:00Z",
+            "2024-05-20T18:30:00Z"
+          ]
+        },
+        {
+          "ipAddress": "198.51.100.20",
+          "firstLogin": "2025-06-10T12:00:00Z",
+          "lastLogin": "2025-06-10T12:00:00Z",
+          "loginCount": 1,
+          "logins": [
+            "2025-06-10T12:00:00Z"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "id": "litebans-warning-4",
+          "kind": "WARNING",
+          "text": "Stop spamming",
+          "issuerName": "Moderator",
+          "date": "2024-03-01T10:00:00Z"
+        },
+        {
+          "id": "litebans-note-5",
+          "kind": "NOTE",
+          "text": "Asked about the shop rules",
+          "issuerName": "Moderator",
+          "date": "2024-03-02T10:00:00Z"
+        }
+      ],
+      "punishments": [
+        {
+          "_id": "litebans-ban-1",
+          "type": "BAN",
+          "typeOrdinal": 2,
+          "reason": "Cheating",
+          "issued": "2025-07-01T20:15:00Z",
+          "started": "2025-07-01T20:15:00Z",
+          "issuerName": "Console",
+          "duration": 0,
+          "notes": [],
+          "data": {
+            "duration": 0,
+            "importedFrom": "litebans",
+            "importDate": "2026-01-15T10:00:00Z",
+            "active": true,
+            "altBlocking": true
+          }
+        },
+        {
+          "_id": "litebans-mute-2",
+          "type": "MUTE",
+          "typeOrdinal": 1,
+          "reason": "Insults",
+          "issued": "2024-04-01T14:00:00Z",
+          "started": "2024-04-01T14:00:00Z",
+          "issuerName": "Moderator",
+          "duration": 604800000,
+          "notes": [],
+          "modifications": [
+            {
+              "type": "MANUAL_PARDON",
+              "date": "2024-04-03T08:00:00Z",
+              "issuerName": "Admin",
+              "reason": "Appeal accepted"
+            }
+          ],
+          "data": {
+            "duration": 604800000,
+            "importedFrom": "litebans",
+            "importDate": "2026-01-15T10:00:00Z",
+            "active": false
+          }
+        },
+        {
+          "_id": "litebans-kick-3",
+          "type": "KICK",
+          "typeOrdinal": 0,
+          "issued": "2024-05-20T18:45:00Z",
+          "started": "2024-05-20T18:45:00Z",
+          "duration": 0,
+          "notes": [],
+          "data": {
+            "duration": 0,
+            "importedFrom": "litebans",
+            "importDate": "2026-01-15T10:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "minecraftUuid": "0f8fad5b-d9cb-469f-a165-70867728950e",
+      "usernames": [
+        {
+          "username": "SecondPlayer",
+          "date": "2025-01-05T16:20:00Z"
+        }
+      ],
+      "ipList": [],
+      "notes": [],
+      "punishments": []
+    }
+  ]
+}

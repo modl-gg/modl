@@ -11,14 +11,6 @@ public interface PublicSettingsResponseOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
-   * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-   *     See modl/v1/settings.proto;l=264
-   * @return The serverExists.
-   */
-  @java.lang.Deprecated boolean getServerExists();
-
-  /**
    * <code>string server_display_name = 2 [json_name = "serverDisplayName"];</code>
    * @return The serverDisplayName.
    */
@@ -53,25 +45,6 @@ public interface PublicSettingsResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getHomepageIconUrlBytes();
-
-  /**
-   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-   * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-   *     See modl/v1/settings.proto;l=271
-   * @return Whether the ticketForms field is set.
-   */
-  @java.lang.Deprecated boolean hasTicketForms();
-  /**
-   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-   * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-   *     See modl/v1/settings.proto;l=271
-   * @return The ticketForms.
-   */
-  @java.lang.Deprecated com.google.protobuf.Struct getTicketForms();
-  /**
-   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
-   */
-  @java.lang.Deprecated com.google.protobuf.StructOrBuilder getTicketFormsOrBuilder();
 
   /**
    * <code>string default_language = 8 [json_name = "defaultLanguage"];</code>

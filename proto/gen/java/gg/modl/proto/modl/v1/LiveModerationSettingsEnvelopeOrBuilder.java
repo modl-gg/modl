@@ -68,18 +68,6 @@ public interface LiveModerationSettingsEnvelopeOrBuilder extends
       getRulesRevisionBytes();
 
   /**
-   * <code>string calibration_fingerprint = 5 [json_name = "calibrationFingerprint"];</code>
-   * @return The calibrationFingerprint.
-   */
-  java.lang.String getCalibrationFingerprint();
-  /**
-   * <code>string calibration_fingerprint = 5 [json_name = "calibrationFingerprint"];</code>
-   * @return The bytes for calibrationFingerprint.
-   */
-  com.google.protobuf.ByteString
-      getCalibrationFingerprintBytes();
-
-  /**
    * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 6 [json_name = "acknowledgements"];</code>
    */
   java.util.List<gg.modl.proto.modl.v1.ProcessingAcknowledgement> 

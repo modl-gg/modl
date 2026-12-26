@@ -108,18 +108,6 @@ public interface FormFieldOrBuilder extends
       getSectionIdBytes();
 
   /**
-   * <code>string go_to_section = 9 [json_name = "goToSection", (.buf.validate.field) = { ... }</code>
-   * @return The goToSection.
-   */
-  java.lang.String getGoToSection();
-  /**
-   * <code>string go_to_section = 9 [json_name = "goToSection", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for goToSection.
-   */
-  com.google.protobuf.ByteString
-      getGoToSectionBytes();
-
-  /**
    * <code>map&lt;string, string&gt; option_section_mapping = 10 [json_name = "optionSectionMapping", (.buf.validate.field) = { ... }</code>
    */
   int getOptionSectionMappingCount();

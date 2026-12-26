@@ -67,12 +67,6 @@ public interface AccountSecurityResponseOrBuilder extends
   boolean getSecondFactorRequired();
 
   /**
-   * <code>bool session_verified = 8 [json_name = "sessionVerified"];</code>
-   * @return The sessionVerified.
-   */
-  boolean getSessionVerified();
-
-  /**
    * <code>.modl.v1.SecondFactorState state = 9 [json_name = "state"];</code>
    * @return The enum numeric value on the wire for state.
    */

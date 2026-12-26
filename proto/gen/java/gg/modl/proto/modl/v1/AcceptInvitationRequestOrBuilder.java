@@ -38,4 +38,21 @@ public interface AcceptInvitationRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPasswordBytes();
+
+  /**
+   * <code>optional string username = 3 [json_name = "username", (.buf.validate.field) = { ... }</code>
+   * @return Whether the username field is set.
+   */
+  boolean hasUsername();
+  /**
+   * <code>optional string username = 3 [json_name = "username", (.buf.validate.field) = { ... }</code>
+   * @return The username.
+   */
+  java.lang.String getUsername();
+  /**
+   * <code>optional string username = 3 [json_name = "username", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for username.
+   */
+  com.google.protobuf.ByteString
+      getUsernameBytes();
 }

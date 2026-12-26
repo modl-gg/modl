@@ -35,30 +35,6 @@ public interface PunishmentAnalyticsResponseOrBuilder extends
       int index);
 
   /**
-   * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-   */
-  java.util.List<gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount> 
-      getBySeverityList();
-  /**
-   * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-   */
-  gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount getBySeverity(int index);
-  /**
-   * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-   */
-  int getBySeverityCount();
-  /**
-   * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-   */
-  java.util.List<? extends gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCountOrBuilder> 
-      getBySeverityOrBuilderList();
-  /**
-   * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-   */
-  gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCountOrBuilder getBySeverityOrBuilder(
-      int index);
-
-  /**
    * <code>repeated .modl.v1.PunishmentAnalyticsResponse.DailyPunishment daily_punishments = 3 [json_name = "dailyPunishments"];</code>
    */
   java.util.List<gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.DailyPunishment> 

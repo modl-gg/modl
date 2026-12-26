@@ -219,17 +219,6 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue) {
     return map.get(key);
   }
 
-  public static final int STORAGE_CONFIGURED_FIELD_NUMBER = 5;
-  private boolean storageConfigured_ = false;
-  /**
-   * <code>bool storage_configured = 5 [json_name = "storageConfigured"];</code>
-   * @return The storageConfigured.
-   */
-  @java.lang.Override
-  public boolean getStorageConfigured() {
-    return storageConfigured_;
-  }
-
   public static final int PUBLIC_BASE_URL_FIELD_NUMBER = 6;
   @SuppressWarnings("serial")
   private volatile java.lang.Object publicBaseUrl_ = "";
@@ -295,9 +284,6 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue) {
         internalGetFileSizeLimits(),
         FileSizeLimitsDefaultEntryHolder.defaultEntry,
         3);
-    if (storageConfigured_ != false) {
-      output.writeBool(5, storageConfigured_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(publicBaseUrl_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 6, publicBaseUrl_);
     }
@@ -324,10 +310,6 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue) {
           .buildPartial();
       size += com.google.protobuf.CodedOutputStream
           .computeMessageSize(3, fileSizeLimits__);
-    }
-    if (storageConfigured_ != false) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(5, storageConfigured_);
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(publicBaseUrl_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(6, publicBaseUrl_);
@@ -360,8 +342,6 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue) {
         other.internalGetSupportedTypes())) return false;
     if (!internalGetFileSizeLimits().equals(
         other.internalGetFileSizeLimits())) return false;
-    if (getStorageConfigured()
-        != other.getStorageConfigured()) return false;
     if (!getPublicBaseUrl()
         .equals(other.getPublicBaseUrl())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -383,9 +363,6 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue) {
       hash = (37 * hash) + FILE_SIZE_LIMITS_FIELD_NUMBER;
       hash = (53 * hash) + internalGetFileSizeLimits().hashCode();
     }
-    hash = (37 * hash) + STORAGE_CONFIGURED_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getStorageConfigured());
     hash = (37 * hash) + PUBLIC_BASE_URL_FIELD_NUMBER;
     hash = (53 * hash) + getPublicBaseUrl().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
@@ -547,7 +524,6 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue) {
       bitField0_ = 0;
       internalGetMutableSupportedTypes().clear();
       internalGetMutableFileSizeLimits().clear();
-      storageConfigured_ = false;
       publicBaseUrl_ = "";
       return this;
     }
@@ -590,9 +566,6 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue) {
         result.fileSizeLimits_.makeImmutable();
       }
       if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.storageConfigured_ = storageConfigured_;
-      }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
         result.publicBaseUrl_ = publicBaseUrl_;
       }
     }
@@ -615,12 +588,9 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue) {
       internalGetMutableFileSizeLimits().mergeFrom(
           other.internalGetFileSizeLimits());
       bitField0_ |= 0x00000002;
-      if (other.getStorageConfigured() != false) {
-        setStorageConfigured(other.getStorageConfigured());
-      }
       if (!other.getPublicBaseUrl().isEmpty()) {
         publicBaseUrl_ = other.publicBaseUrl_;
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000004;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -665,14 +635,9 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue) {
               bitField0_ |= 0x00000002;
               break;
             } // case 26
-            case 40: {
-              storageConfigured_ = input.readBool();
-              bitField0_ |= 0x00000004;
-              break;
-            } // case 40
             case 50: {
               publicBaseUrl_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
+              bitField0_ |= 0x00000004;
               break;
             } // case 50
             default: {
@@ -971,38 +936,6 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue) {
       return this;
     }
 
-    private boolean storageConfigured_ ;
-    /**
-     * <code>bool storage_configured = 5 [json_name = "storageConfigured"];</code>
-     * @return The storageConfigured.
-     */
-    @java.lang.Override
-    public boolean getStorageConfigured() {
-      return storageConfigured_;
-    }
-    /**
-     * <code>bool storage_configured = 5 [json_name = "storageConfigured"];</code>
-     * @param value The storageConfigured to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStorageConfigured(boolean value) {
-
-      storageConfigured_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>bool storage_configured = 5 [json_name = "storageConfigured"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearStorageConfigured() {
-      bitField0_ = (bitField0_ & ~0x00000004);
-      storageConfigured_ = false;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object publicBaseUrl_ = "";
     /**
      * <code>string public_base_url = 6 [json_name = "publicBaseUrl"];</code>
@@ -1046,7 +979,7 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue) {
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       publicBaseUrl_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1056,7 +989,7 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue) {
      */
     public Builder clearPublicBaseUrl() {
       publicBaseUrl_ = getDefaultInstance().getPublicBaseUrl();
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000004);
       onChanged();
       return this;
     }
@@ -1070,7 +1003,7 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue) {
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       publicBaseUrl_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }

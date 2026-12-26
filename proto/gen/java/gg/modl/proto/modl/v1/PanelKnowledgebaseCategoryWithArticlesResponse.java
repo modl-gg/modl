@@ -32,7 +32,7 @@ private static final long serialVersionUID = 0L;
     name_ = "";
     slug_ = "";
     description_ = "";
-    articles_ = java.util.Collections.emptyList();
+    articleStubs_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -231,45 +231,45 @@ private static final long serialVersionUID = 0L;
     return isVisible_;
   }
 
-  public static final int ARTICLES_FIELD_NUMBER = 7;
+  public static final int ARTICLE_STUBS_FIELD_NUMBER = 8;
   @SuppressWarnings("serial")
-  private java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleResponse> articles_;
+  private java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse> articleStubs_;
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
    */
   @java.lang.Override
-  public java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleResponse> getArticlesList() {
-    return articles_;
+  public java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse> getArticleStubsList() {
+    return articleStubs_;
   }
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
    */
   @java.lang.Override
-  public java.util.List<? extends gg.modl.proto.modl.v1.KnowledgebaseArticleResponseOrBuilder> 
-      getArticlesOrBuilderList() {
-    return articles_;
+  public java.util.List<? extends gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponseOrBuilder> 
+      getArticleStubsOrBuilderList() {
+    return articleStubs_;
   }
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
    */
   @java.lang.Override
-  public int getArticlesCount() {
-    return articles_.size();
+  public int getArticleStubsCount() {
+    return articleStubs_.size();
   }
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
    */
   @java.lang.Override
-  public gg.modl.proto.modl.v1.KnowledgebaseArticleResponse getArticles(int index) {
-    return articles_.get(index);
+  public gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse getArticleStubs(int index) {
+    return articleStubs_.get(index);
   }
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
    */
   @java.lang.Override
-  public gg.modl.proto.modl.v1.KnowledgebaseArticleResponseOrBuilder getArticlesOrBuilder(
+  public gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponseOrBuilder getArticleStubsOrBuilder(
       int index) {
-    return articles_.get(index);
+    return articleStubs_.get(index);
   }
 
   private byte memoizedIsInitialized = -1;
@@ -304,8 +304,8 @@ private static final long serialVersionUID = 0L;
     if (isVisible_ != false) {
       output.writeBool(6, isVisible_);
     }
-    for (int i = 0; i < articles_.size(); i++) {
-      output.writeMessage(7, articles_.get(i));
+    for (int i = 0; i < articleStubs_.size(); i++) {
+      output.writeMessage(8, articleStubs_.get(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -333,10 +333,10 @@ private static final long serialVersionUID = 0L;
     }
 
         {
-          final int count = articles_.size();
+          final int count = articleStubs_.size();
           for (int i = 0; i < count; i++) {
             size += com.google.protobuf.CodedOutputStream
-              .computeMessageSizeNoTag(articles_.get(i));
+              .computeMessageSizeNoTag(articleStubs_.get(i));
           }
           size += 1 * count;
         }
@@ -376,8 +376,8 @@ private static final long serialVersionUID = 0L;
         != other.getOrdinal()) return false;
     if (getIsVisible()
         != other.getIsVisible()) return false;
-    if (!getArticlesList()
-        .equals(other.getArticlesList())) return false;
+    if (!getArticleStubsList()
+        .equals(other.getArticleStubsList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -402,9 +402,9 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + IS_VISIBLE_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getIsVisible());
-    if (getArticlesCount() > 0) {
-      hash = (37 * hash) + ARTICLES_FIELD_NUMBER;
-      hash = (53 * hash) + getArticlesList().hashCode();
+    if (getArticleStubsCount() > 0) {
+      hash = (37 * hash) + ARTICLE_STUBS_FIELD_NUMBER;
+      hash = (53 * hash) + getArticleStubsList().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -543,11 +543,11 @@ private static final long serialVersionUID = 0L;
       description_ = "";
       ordinal_ = 0;
       isVisible_ = false;
-      if (articlesBuilder_ == null) {
-        articles_ = java.util.Collections.emptyList();
+      if (articleStubsBuilder_ == null) {
+        articleStubs_ = java.util.Collections.emptyList();
       } else {
-        articles_ = null;
-        articlesBuilder_.clear();
+        articleStubs_ = null;
+        articleStubsBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000040);
       return this;
@@ -583,14 +583,14 @@ private static final long serialVersionUID = 0L;
     }
 
     private void buildPartialRepeatedFields(gg.modl.proto.modl.v1.PanelKnowledgebaseCategoryWithArticlesResponse result) {
-      if (articlesBuilder_ == null) {
+      if (articleStubsBuilder_ == null) {
         if (((bitField0_ & 0x00000040) != 0)) {
-          articles_ = java.util.Collections.unmodifiableList(articles_);
+          articleStubs_ = java.util.Collections.unmodifiableList(articleStubs_);
           bitField0_ = (bitField0_ & ~0x00000040);
         }
-        result.articles_ = articles_;
+        result.articleStubs_ = articleStubs_;
       } else {
-        result.articles_ = articlesBuilder_.build();
+        result.articleStubs_ = articleStubsBuilder_.build();
       }
     }
 
@@ -654,29 +654,29 @@ private static final long serialVersionUID = 0L;
       if (other.getIsVisible() != false) {
         setIsVisible(other.getIsVisible());
       }
-      if (articlesBuilder_ == null) {
-        if (!other.articles_.isEmpty()) {
-          if (articles_.isEmpty()) {
-            articles_ = other.articles_;
+      if (articleStubsBuilder_ == null) {
+        if (!other.articleStubs_.isEmpty()) {
+          if (articleStubs_.isEmpty()) {
+            articleStubs_ = other.articleStubs_;
             bitField0_ = (bitField0_ & ~0x00000040);
           } else {
-            ensureArticlesIsMutable();
-            articles_.addAll(other.articles_);
+            ensureArticleStubsIsMutable();
+            articleStubs_.addAll(other.articleStubs_);
           }
           onChanged();
         }
       } else {
-        if (!other.articles_.isEmpty()) {
-          if (articlesBuilder_.isEmpty()) {
-            articlesBuilder_.dispose();
-            articlesBuilder_ = null;
-            articles_ = other.articles_;
+        if (!other.articleStubs_.isEmpty()) {
+          if (articleStubsBuilder_.isEmpty()) {
+            articleStubsBuilder_.dispose();
+            articleStubsBuilder_ = null;
+            articleStubs_ = other.articleStubs_;
             bitField0_ = (bitField0_ & ~0x00000040);
-            articlesBuilder_ = 
+            articleStubsBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
-                 internalGetArticlesFieldBuilder() : null;
+                 internalGetArticleStubsFieldBuilder() : null;
           } else {
-            articlesBuilder_.addAllMessages(other.articles_);
+            articleStubsBuilder_.addAllMessages(other.articleStubs_);
           }
         }
       }
@@ -734,19 +734,19 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000020;
               break;
             } // case 48
-            case 58: {
-              gg.modl.proto.modl.v1.KnowledgebaseArticleResponse m =
+            case 66: {
+              gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse m =
                   input.readMessage(
-                      gg.modl.proto.modl.v1.KnowledgebaseArticleResponse.parser(),
+                      gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse.parser(),
                       extensionRegistry);
-              if (articlesBuilder_ == null) {
-                ensureArticlesIsMutable();
-                articles_.add(m);
+              if (articleStubsBuilder_ == null) {
+                ensureArticleStubsIsMutable();
+                articleStubs_.add(m);
               } else {
-                articlesBuilder_.addMessage(m);
+                articleStubsBuilder_.addMessage(m);
               }
               break;
-            } // case 58
+            } // case 66
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1116,238 +1116,238 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleResponse> articles_ =
+    private java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse> articleStubs_ =
       java.util.Collections.emptyList();
-    private void ensureArticlesIsMutable() {
+    private void ensureArticleStubsIsMutable() {
       if (!((bitField0_ & 0x00000040) != 0)) {
-        articles_ = new java.util.ArrayList<gg.modl.proto.modl.v1.KnowledgebaseArticleResponse>(articles_);
+        articleStubs_ = new java.util.ArrayList<gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse>(articleStubs_);
         bitField0_ |= 0x00000040;
        }
     }
 
     private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.KnowledgebaseArticleResponse, gg.modl.proto.modl.v1.KnowledgebaseArticleResponse.Builder, gg.modl.proto.modl.v1.KnowledgebaseArticleResponseOrBuilder> articlesBuilder_;
+        gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse, gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse.Builder, gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponseOrBuilder> articleStubsBuilder_;
 
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleResponse> getArticlesList() {
-      if (articlesBuilder_ == null) {
-        return java.util.Collections.unmodifiableList(articles_);
+    public java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse> getArticleStubsList() {
+      if (articleStubsBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(articleStubs_);
       } else {
-        return articlesBuilder_.getMessageList();
+        return articleStubsBuilder_.getMessageList();
       }
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public int getArticlesCount() {
-      if (articlesBuilder_ == null) {
-        return articles_.size();
+    public int getArticleStubsCount() {
+      if (articleStubsBuilder_ == null) {
+        return articleStubs_.size();
       } else {
-        return articlesBuilder_.getCount();
+        return articleStubsBuilder_.getCount();
       }
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public gg.modl.proto.modl.v1.KnowledgebaseArticleResponse getArticles(int index) {
-      if (articlesBuilder_ == null) {
-        return articles_.get(index);
+    public gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse getArticleStubs(int index) {
+      if (articleStubsBuilder_ == null) {
+        return articleStubs_.get(index);
       } else {
-        return articlesBuilder_.getMessage(index);
+        return articleStubsBuilder_.getMessage(index);
       }
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public Builder setArticles(
-        int index, gg.modl.proto.modl.v1.KnowledgebaseArticleResponse value) {
-      if (articlesBuilder_ == null) {
+    public Builder setArticleStubs(
+        int index, gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse value) {
+      if (articleStubsBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
-        ensureArticlesIsMutable();
-        articles_.set(index, value);
+        ensureArticleStubsIsMutable();
+        articleStubs_.set(index, value);
         onChanged();
       } else {
-        articlesBuilder_.setMessage(index, value);
+        articleStubsBuilder_.setMessage(index, value);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public Builder setArticles(
-        int index, gg.modl.proto.modl.v1.KnowledgebaseArticleResponse.Builder builderForValue) {
-      if (articlesBuilder_ == null) {
-        ensureArticlesIsMutable();
-        articles_.set(index, builderForValue.build());
+    public Builder setArticleStubs(
+        int index, gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse.Builder builderForValue) {
+      if (articleStubsBuilder_ == null) {
+        ensureArticleStubsIsMutable();
+        articleStubs_.set(index, builderForValue.build());
         onChanged();
       } else {
-        articlesBuilder_.setMessage(index, builderForValue.build());
+        articleStubsBuilder_.setMessage(index, builderForValue.build());
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public Builder addArticles(gg.modl.proto.modl.v1.KnowledgebaseArticleResponse value) {
-      if (articlesBuilder_ == null) {
+    public Builder addArticleStubs(gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse value) {
+      if (articleStubsBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
-        ensureArticlesIsMutable();
-        articles_.add(value);
+        ensureArticleStubsIsMutable();
+        articleStubs_.add(value);
         onChanged();
       } else {
-        articlesBuilder_.addMessage(value);
+        articleStubsBuilder_.addMessage(value);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public Builder addArticles(
-        int index, gg.modl.proto.modl.v1.KnowledgebaseArticleResponse value) {
-      if (articlesBuilder_ == null) {
+    public Builder addArticleStubs(
+        int index, gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse value) {
+      if (articleStubsBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
-        ensureArticlesIsMutable();
-        articles_.add(index, value);
+        ensureArticleStubsIsMutable();
+        articleStubs_.add(index, value);
         onChanged();
       } else {
-        articlesBuilder_.addMessage(index, value);
+        articleStubsBuilder_.addMessage(index, value);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public Builder addArticles(
-        gg.modl.proto.modl.v1.KnowledgebaseArticleResponse.Builder builderForValue) {
-      if (articlesBuilder_ == null) {
-        ensureArticlesIsMutable();
-        articles_.add(builderForValue.build());
+    public Builder addArticleStubs(
+        gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse.Builder builderForValue) {
+      if (articleStubsBuilder_ == null) {
+        ensureArticleStubsIsMutable();
+        articleStubs_.add(builderForValue.build());
         onChanged();
       } else {
-        articlesBuilder_.addMessage(builderForValue.build());
+        articleStubsBuilder_.addMessage(builderForValue.build());
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public Builder addArticles(
-        int index, gg.modl.proto.modl.v1.KnowledgebaseArticleResponse.Builder builderForValue) {
-      if (articlesBuilder_ == null) {
-        ensureArticlesIsMutable();
-        articles_.add(index, builderForValue.build());
+    public Builder addArticleStubs(
+        int index, gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse.Builder builderForValue) {
+      if (articleStubsBuilder_ == null) {
+        ensureArticleStubsIsMutable();
+        articleStubs_.add(index, builderForValue.build());
         onChanged();
       } else {
-        articlesBuilder_.addMessage(index, builderForValue.build());
+        articleStubsBuilder_.addMessage(index, builderForValue.build());
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public Builder addAllArticles(
-        java.lang.Iterable<? extends gg.modl.proto.modl.v1.KnowledgebaseArticleResponse> values) {
-      if (articlesBuilder_ == null) {
-        ensureArticlesIsMutable();
+    public Builder addAllArticleStubs(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse> values) {
+      if (articleStubsBuilder_ == null) {
+        ensureArticleStubsIsMutable();
         com.google.protobuf.AbstractMessageLite.Builder.addAll(
-            values, articles_);
+            values, articleStubs_);
         onChanged();
       } else {
-        articlesBuilder_.addAllMessages(values);
+        articleStubsBuilder_.addAllMessages(values);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public Builder clearArticles() {
-      if (articlesBuilder_ == null) {
-        articles_ = java.util.Collections.emptyList();
+    public Builder clearArticleStubs() {
+      if (articleStubsBuilder_ == null) {
+        articleStubs_ = java.util.Collections.emptyList();
         bitField0_ = (bitField0_ & ~0x00000040);
         onChanged();
       } else {
-        articlesBuilder_.clear();
+        articleStubsBuilder_.clear();
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public Builder removeArticles(int index) {
-      if (articlesBuilder_ == null) {
-        ensureArticlesIsMutable();
-        articles_.remove(index);
+    public Builder removeArticleStubs(int index) {
+      if (articleStubsBuilder_ == null) {
+        ensureArticleStubsIsMutable();
+        articleStubs_.remove(index);
         onChanged();
       } else {
-        articlesBuilder_.remove(index);
+        articleStubsBuilder_.remove(index);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public gg.modl.proto.modl.v1.KnowledgebaseArticleResponse.Builder getArticlesBuilder(
+    public gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse.Builder getArticleStubsBuilder(
         int index) {
-      return internalGetArticlesFieldBuilder().getBuilder(index);
+      return internalGetArticleStubsFieldBuilder().getBuilder(index);
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public gg.modl.proto.modl.v1.KnowledgebaseArticleResponseOrBuilder getArticlesOrBuilder(
+    public gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponseOrBuilder getArticleStubsOrBuilder(
         int index) {
-      if (articlesBuilder_ == null) {
-        return articles_.get(index);  } else {
-        return articlesBuilder_.getMessageOrBuilder(index);
+      if (articleStubsBuilder_ == null) {
+        return articleStubs_.get(index);  } else {
+        return articleStubsBuilder_.getMessageOrBuilder(index);
       }
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public java.util.List<? extends gg.modl.proto.modl.v1.KnowledgebaseArticleResponseOrBuilder> 
-         getArticlesOrBuilderList() {
-      if (articlesBuilder_ != null) {
-        return articlesBuilder_.getMessageOrBuilderList();
+    public java.util.List<? extends gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponseOrBuilder> 
+         getArticleStubsOrBuilderList() {
+      if (articleStubsBuilder_ != null) {
+        return articleStubsBuilder_.getMessageOrBuilderList();
       } else {
-        return java.util.Collections.unmodifiableList(articles_);
+        return java.util.Collections.unmodifiableList(articleStubs_);
       }
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public gg.modl.proto.modl.v1.KnowledgebaseArticleResponse.Builder addArticlesBuilder() {
-      return internalGetArticlesFieldBuilder().addBuilder(
-          gg.modl.proto.modl.v1.KnowledgebaseArticleResponse.getDefaultInstance());
+    public gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse.Builder addArticleStubsBuilder() {
+      return internalGetArticleStubsFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse.getDefaultInstance());
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public gg.modl.proto.modl.v1.KnowledgebaseArticleResponse.Builder addArticlesBuilder(
+    public gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse.Builder addArticleStubsBuilder(
         int index) {
-      return internalGetArticlesFieldBuilder().addBuilder(
-          index, gg.modl.proto.modl.v1.KnowledgebaseArticleResponse.getDefaultInstance());
+      return internalGetArticleStubsFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse.getDefaultInstance());
     }
     /**
-     * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+     * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
      */
-    public java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleResponse.Builder> 
-         getArticlesBuilderList() {
-      return internalGetArticlesFieldBuilder().getBuilderList();
+    public java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse.Builder> 
+         getArticleStubsBuilderList() {
+      return internalGetArticleStubsFieldBuilder().getBuilderList();
     }
     private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.KnowledgebaseArticleResponse, gg.modl.proto.modl.v1.KnowledgebaseArticleResponse.Builder, gg.modl.proto.modl.v1.KnowledgebaseArticleResponseOrBuilder> 
-        internalGetArticlesFieldBuilder() {
-      if (articlesBuilder_ == null) {
-        articlesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
-            gg.modl.proto.modl.v1.KnowledgebaseArticleResponse, gg.modl.proto.modl.v1.KnowledgebaseArticleResponse.Builder, gg.modl.proto.modl.v1.KnowledgebaseArticleResponseOrBuilder>(
-                articles_,
+        gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse, gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse.Builder, gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponseOrBuilder> 
+        internalGetArticleStubsFieldBuilder() {
+      if (articleStubsBuilder_ == null) {
+        articleStubsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse, gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse.Builder, gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponseOrBuilder>(
+                articleStubs_,
                 ((bitField0_ & 0x00000040) != 0),
                 getParentForChildren(),
                 isClean());
-        articles_ = null;
+        articleStubs_ = null;
       }
-      return articlesBuilder_;
+      return articleStubsBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.PanelKnowledgebaseCategoryWithArticlesResponse)

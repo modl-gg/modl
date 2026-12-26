@@ -77,12 +77,6 @@ gg.modl.proto.modl.v1.MediaSupportedTypes defaultValue);
       java.lang.String key);
 
   /**
-   * <code>bool storage_configured = 5 [json_name = "storageConfigured"];</code>
-   * @return The storageConfigured.
-   */
-  boolean getStorageConfigured();
-
-  /**
    * <code>string public_base_url = 6 [json_name = "publicBaseUrl"];</code>
    * @return The publicBaseUrl.
    */

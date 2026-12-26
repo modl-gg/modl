@@ -51,4 +51,22 @@ public interface KnowledgebaseArticleStubResponseOrBuilder extends
    * @return The ordinal.
    */
   int getOrdinal();
+
+  /**
+   * <code>string category_id = 5 [json_name = "categoryId"];</code>
+   * @return The categoryId.
+   */
+  java.lang.String getCategoryId();
+  /**
+   * <code>string category_id = 5 [json_name = "categoryId"];</code>
+   * @return The bytes for categoryId.
+   */
+  com.google.protobuf.ByteString
+      getCategoryIdBytes();
+
+  /**
+   * <code>bool is_visible = 6 [json_name = "isVisible"];</code>
+   * @return The isVisible.
+   */
+  boolean getIsVisible();
 }

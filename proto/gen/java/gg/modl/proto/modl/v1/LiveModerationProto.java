@@ -171,7 +171,7 @@ public final class LiveModerationProto extends com.google.protobuf.GeneratedFile
       "every span must end inside the segment\0325" +
       "this.spans.all(span, span.end_ms <= this" +
       ".duration_ms)\"5\n\024VoiceSegmentAccepted\022\035\n" +
-      "\nsegment_id\030\001 \001(\tR\tsegmentId\"\335\002\n\rVoiceLo" +
+      "\nsegment_id\030\001 \001(\tR\tsegmentId\"\300\002\n\rVoiceLo" +
       "gEntry\022h\n\004uuid\030\001 \001(\tBT\272HQrO2M^[0-9a-fA-F" +
       "]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a" +
       "-fA-F]{4}-[0-9a-fA-F]{12}$R\004uuid\022\037\n\006serv" +
@@ -179,44 +179,43 @@ public final class LiveModerationProto extends com.google.protobuf.GeneratedFile
       "\003 \001(\003B\007\272H\004\"\002(\000R\tstartedAt\0223\n\004kind\030\004 \001(\0162" +
       "\025.modl.v1.VoiceLogKindB\010\272H\005\202\001\002\030\001R\004kind\022/" +
       "\n\rcontinuous_ms\030\005 \001(\rB\n\272H\007*\005\030\200\270\231)R\014conti" +
-      "nuousMs\0223\n\020bytes_per_second\030\006 \001(\rB\t\272H\006*\004" +
-      "\030\300\204=R\016bytesPerSecond\"Z\n\031VoiceActivityBat" +
-      "chRequest\022=\n\007entries\030\001 \003(\0132\026.modl.v1.Voi" +
-      "ceLogEntryB\013\272H\010\222\001\005\010\001\020\364\003R\007entries\"\320\001\n\022Liv" +
-      "eWatchListEvent\022\032\n\010revision\030\001 \001(\004R\010revis" +
-      "ion\022\201\001\n\rwatched_uuids\030\002 \003(\tB\\\272HY\222\001V\020\200\004\"Q" +
-      "rO2M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a" +
-      "-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" +
-      "$R\014watchedUuids\022\032\n\010everyone\030\003 \001(\010R\010every" +
-      "one\"\270\001\n\022WatchPlayerRequest\022\037\n\005hours\030\001 \001(" +
-      "\rB\t\272H\006*\004\030H(\001R\005hours\022.\n\006reason\030\002 \001(\tB\026\272H\023" +
-      "r\021\020\001\030\310\0012\n(?s).*\\S.*R\006reason\022)\n\tissuer_id" +
-      "\030\003 \001(\tB\007\272H\004r\002\030@H\000R\010issuerId\210\001\001\022\030\n\007consol" +
-      "e\030\004 \001(\010R\007consoleB\014\n\n_issuer_id*\226\001\n\014LiveC" +
-      "hatMode\022\036\n\032LIVE_CHAT_MODE_UNSPECIFIED\020\000\022" +
-      "\026\n\022LIVE_CHAT_MODE_OFF\020\001\022\032\n\026LIVE_CHAT_MOD" +
-      "E_MEASURE\020\002\022\032\n\026LIVE_CHAT_MODE_OBSERVE\020\003\022" +
-      "\026\n\022LIVE_CHAT_MODE_ACT\020\004*\203\001\n\rLiveVoiceMod" +
-      "e\022\037\n\033LIVE_VOICE_MODE_UNSPECIFIED\020\000\022\027\n\023LI" +
-      "VE_VOICE_MODE_OFF\020\001\022\033\n\027LIVE_VOICE_MODE_M" +
-      "EASURE\020\002\022\033\n\027LIVE_VOICE_MODE_OBSERVE\020\003*o\n" +
-      "\016LiveVoiceScope\022 \n\034LIVE_VOICE_SCOPE_UNSP" +
-      "ECIFIED\020\000\022\034\n\030LIVE_VOICE_SCOPE_WATCHED\020\001\022" +
-      "\035\n\031LIVE_VOICE_SCOPE_EVERYONE\020\002*\236\001\n\016LiveR" +
-      "uleAction\022 \n\034LIVE_RULE_ACTION_UNSPECIFIE" +
-      "D\020\000\022\030\n\024LIVE_RULE_ACTION_OFF\020\001\022\031\n\025LIVE_RU" +
-      "LE_ACTION_FLAG\020\002\022\031\n\025LIVE_RULE_ACTION_WAR" +
-      "N\020\003\022\032\n\026LIVE_RULE_ACTION_BLOCK\020\004*\246\001\n\rLive" +
-      "MatchMode\022\037\n\033LIVE_MATCH_MODE_UNSPECIFIED" +
-      "\020\000\022\036\n\032LIVE_MATCH_MODE_WHOLE_WORD\020\001\022\034\n\030LI" +
-      "VE_MATCH_MODE_ANYWHERE\020\002\022\032\n\026LIVE_MATCH_M" +
-      "ODE_PREFIX\020\003\022\032\n\026LIVE_MATCH_MODE_SUFFIX\020\004" +
-      "*l\n\014VoiceLogKind\022\036\n\032VOICE_LOG_KIND_UNSPE" +
-      "CIFIED\020\000\022\035\n\031VOICE_LOG_KIND_DISRUPTIVE\020\001\022" +
-      "\035\n\031VOICE_LOG_KIND_TRANSCRIPT\020\002Bi\n\025gg.mod" +
-      "l.proto.modl.v1B\023LiveModerationProtoP\001\242\002" +
-      "\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMe" +
-      "tadata\352\002\010Modl::V1b\006proto3"
+      "nuousMsJ\004\010\006\020\007R\020bytes_per_second\"Z\n\031Voice" +
+      "ActivityBatchRequest\022=\n\007entries\030\001 \003(\0132\026." +
+      "modl.v1.VoiceLogEntryB\013\272H\010\222\001\005\010\001\020\364\003R\007entr" +
+      "ies\"\320\001\n\022LiveWatchListEvent\022\032\n\010revision\030\001" +
+      " \001(\004R\010revision\022\201\001\n\rwatched_uuids\030\002 \003(\tB\\" +
+      "\272HY\222\001V\020\200\004\"QrO2M^[0-9a-fA-F]{8}-[0-9a-fA-" +
+      "F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9" +
+      "a-fA-F]{12}$R\014watchedUuids\022\032\n\010everyone\030\003" +
+      " \001(\010R\010everyone\"\270\001\n\022WatchPlayerRequest\022\037\n" +
+      "\005hours\030\001 \001(\rB\t\272H\006*\004\030H(\001R\005hours\022.\n\006reason" +
+      "\030\002 \001(\tB\026\272H\023r\021\020\001\030\310\0012\n(?s).*\\S.*R\006reason\022)" +
+      "\n\tissuer_id\030\003 \001(\tB\007\272H\004r\002\030@H\000R\010issuerId\210\001" +
+      "\001\022\030\n\007console\030\004 \001(\010R\007consoleB\014\n\n_issuer_i" +
+      "d*\226\001\n\014LiveChatMode\022\036\n\032LIVE_CHAT_MODE_UNS" +
+      "PECIFIED\020\000\022\026\n\022LIVE_CHAT_MODE_OFF\020\001\022\032\n\026LI" +
+      "VE_CHAT_MODE_MEASURE\020\002\022\032\n\026LIVE_CHAT_MODE" +
+      "_OBSERVE\020\003\022\026\n\022LIVE_CHAT_MODE_ACT\020\004*\203\001\n\rL" +
+      "iveVoiceMode\022\037\n\033LIVE_VOICE_MODE_UNSPECIF" +
+      "IED\020\000\022\027\n\023LIVE_VOICE_MODE_OFF\020\001\022\033\n\027LIVE_V" +
+      "OICE_MODE_MEASURE\020\002\022\033\n\027LIVE_VOICE_MODE_O" +
+      "BSERVE\020\003*o\n\016LiveVoiceScope\022 \n\034LIVE_VOICE" +
+      "_SCOPE_UNSPECIFIED\020\000\022\034\n\030LIVE_VOICE_SCOPE" +
+      "_WATCHED\020\001\022\035\n\031LIVE_VOICE_SCOPE_EVERYONE\020" +
+      "\002*\236\001\n\016LiveRuleAction\022 \n\034LIVE_RULE_ACTION" +
+      "_UNSPECIFIED\020\000\022\030\n\024LIVE_RULE_ACTION_OFF\020\001" +
+      "\022\031\n\025LIVE_RULE_ACTION_FLAG\020\002\022\031\n\025LIVE_RULE" +
+      "_ACTION_WARN\020\003\022\032\n\026LIVE_RULE_ACTION_BLOCK" +
+      "\020\004*\246\001\n\rLiveMatchMode\022\037\n\033LIVE_MATCH_MODE_" +
+      "UNSPECIFIED\020\000\022\036\n\032LIVE_MATCH_MODE_WHOLE_W" +
+      "ORD\020\001\022\034\n\030LIVE_MATCH_MODE_ANYWHERE\020\002\022\032\n\026L" +
+      "IVE_MATCH_MODE_PREFIX\020\003\022\032\n\026LIVE_MATCH_MO" +
+      "DE_SUFFIX\020\004*l\n\014VoiceLogKind\022\036\n\032VOICE_LOG" +
+      "_KIND_UNSPECIFIED\020\000\022\035\n\031VOICE_LOG_KIND_DI" +
+      "SRUPTIVE\020\001\022\035\n\031VOICE_LOG_KIND_TRANSCRIPT\020" +
+      "\002Bi\n\025gg.modl.proto.modl.v1B\023LiveModerati" +
+      "onProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Mo" +
+      "dl\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -283,7 +282,7 @@ public final class LiveModerationProto extends com.google.protobuf.GeneratedFile
     internal_static_modl_v1_VoiceLogEntry_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceLogEntry_descriptor,
-        new java.lang.String[] { "Uuid", "Server", "StartedAt", "Kind", "ContinuousMs", "BytesPerSecond", });
+        new java.lang.String[] { "Uuid", "Server", "StartedAt", "Kind", "ContinuousMs", });
     internal_static_modl_v1_VoiceActivityBatchRequest_descriptor =
       getDescriptor().getMessageType(10);
     internal_static_modl_v1_VoiceActivityBatchRequest_fieldAccessorTable = new

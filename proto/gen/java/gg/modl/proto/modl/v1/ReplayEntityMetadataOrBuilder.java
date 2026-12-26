@@ -118,28 +118,6 @@ public interface ReplayEntityMetadataOrBuilder extends
   int getBlockState();
 
   /**
-   * <code>optional uint32 skin_parts = 9 [json_name = "skinParts"];</code>
-   * @return Whether the skinParts field is set.
-   */
-  boolean hasSkinParts();
-  /**
-   * <code>optional uint32 skin_parts = 9 [json_name = "skinParts"];</code>
-   * @return The skinParts.
-   */
-  int getSkinParts();
-
-  /**
-   * <code>optional bool left_handed = 10 [json_name = "leftHanded"];</code>
-   * @return Whether the leftHanded field is set.
-   */
-  boolean hasLeftHanded();
-  /**
-   * <code>optional bool left_handed = 10 [json_name = "leftHanded"];</code>
-   * @return The leftHanded.
-   */
-  boolean getLeftHanded();
-
-  /**
    * <code>optional uint32 variant = 11 [json_name = "variant"];</code>
    * @return Whether the variant field is set.
    */

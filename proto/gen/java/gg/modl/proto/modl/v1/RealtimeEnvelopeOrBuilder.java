@@ -142,21 +142,6 @@ public interface RealtimeEnvelopeOrBuilder extends
   gg.modl.proto.modl.v1.SubscribeOrBuilder getSubscribeOrBuilder();
 
   /**
-   * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-   * @return Whether the unsubscribe field is set.
-   */
-  boolean hasUnsubscribe();
-  /**
-   * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-   * @return The unsubscribe.
-   */
-  gg.modl.proto.modl.v1.Unsubscribe getUnsubscribe();
-  /**
-   * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-   */
-  gg.modl.proto.modl.v1.UnsubscribeOrBuilder getUnsubscribeOrBuilder();
-
-  /**
    * <code>.modl.v1.ReconnectAdvice reconnect_advice = 17 [json_name = "reconnectAdvice"];</code>
    * @return Whether the reconnectAdvice field is set.
    */

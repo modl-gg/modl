@@ -7,6 +7,9 @@ import "buf/validate/validate.proto";
 import "modl/v1/media.proto";
 
 message TicketReply {
+  reserved 10;
+  reserved "creator_identifier";
+
   string id = 1;
   string name = 2;
   string avatar = 3;
@@ -16,7 +19,6 @@ message TicketReply {
   bool staff = 7;
   string action = 8;
   repeated google.protobuf.Struct attachments = 9;
-  string creator_identifier = 10;
 }
 
 message TicketNote {
@@ -29,6 +31,9 @@ message TicketNote {
 }
 
 message PublicTicketReply {
+  reserved 10;
+  reserved "creator_identifier";
+
   string id = 1;
   string name = 2;
   string avatar = 3;
@@ -38,7 +43,6 @@ message PublicTicketReply {
   bool staff = 7;
   string action = 8;
   repeated google.protobuf.Struct attachments = 9;
-  string creator_identifier = 10;
 }
 
 message TicketChatMessage {
@@ -48,10 +52,12 @@ message TicketChatMessage {
 }
 
 message AIAnalysisResult {
+  reserved 4;
+  reserved "raw_response";
+
   string analysis = 1;
   optional SuggestedAction suggested_action = 2;
   int64 created_at = 3;
-  string raw_response = 4;
   bool was_applied_automatically = 5;
   bool dismissed = 6;
   optional string applied_by = 7 [json_name = "appliedBy"];
@@ -66,6 +72,9 @@ message AIAnalysisResult {
 }
 
 message CreateTicketRequest {
+  reserved 9;
+  reserved "chat_messages";
+
   string type = 1 [(buf.validate.field).string.min_len = 1];
   optional string subject = 2 [(buf.validate.field).string.max_len = 256];
   optional string description = 3 [(buf.validate.field).string.max_len = 10000];
@@ -77,7 +86,6 @@ message CreateTicketRequest {
     max_len: 16
     pattern: "^([A-Za-z0-9_]{1,16}|[.*+][A-Za-z0-9_]{1,15})$"
   }];
-  repeated google.protobuf.Struct chat_messages = 9 [(buf.validate.field).repeated.max_items = 100];
   optional google.protobuf.Struct form_data = 10;
   repeated google.protobuf.Struct attachments = 11 [(buf.validate.field).repeated.max_items = 20];
   repeated string tags = 12 [(buf.validate.field).repeated = {
@@ -89,16 +97,26 @@ message CreateTicketRequest {
   optional string priority = 13;
   optional string creator_identifier = 14 [(buf.validate.field).string.max_len = 256];
   optional bool email_auth_enabled = 15;
-  map<string, string> field_labels = 16;
+  map<string, string> field_labels = 16 [(buf.validate.field).map = {
+    max_pairs: 100
+    values: {
+      string: {max_len: 1000}
+    }
+  }];
 }
 
 message SubmitTicketFormRequest {
-  string subject = 1;
-  optional string creator_email = 2;
+  string subject = 1 [(buf.validate.field).string.max_len = 256];
+  optional string creator_email = 2 [(buf.validate.field).string.max_len = 254];
   optional google.protobuf.Struct form_data = 3;
-  repeated google.protobuf.Struct attachments = 4;
+  repeated google.protobuf.Struct attachments = 4 [(buf.validate.field).repeated.max_items = 20];
   optional string creator_identifier = 5 [(buf.validate.field).string.max_len = 256];
-  map<string, string> field_labels = 6;
+  map<string, string> field_labels = 6 [(buf.validate.field).map = {
+    max_pairs: 100
+    values: {
+      string: {max_len: 1000}
+    }
+  }];
   optional bool email_auth_enabled = 7;
 }
 
@@ -107,16 +125,10 @@ message UpdateTicketRequest {
   optional bool locked = 2;
   optional AddReplyRequest new_reply = 3;
   optional AddNoteRequest new_note = 4;
-  repeated string tags = 5 [(buf.validate.field).repeated = {
-    max_items: 20
-    items: {
-      string: {max_len: 64}
-    }
-  }];
   optional google.protobuf.Struct data = 6;
   optional bool hidden = 7;
-  reserved 8;
-  reserved "assigned_to";
+  reserved 5, 8;
+  reserved "tags", "assigned_to";
   TicketAssignees assignees = 9;
 }
 
@@ -133,12 +145,11 @@ message TicketAssignees {
 }
 
 message AddReplyRequest {
-  reserved 1, 3, 4, 5;
-  reserved "name", "type", "staff", "avatar";
+  reserved 1, 3, 4, 5, 8;
+  reserved "name", "type", "staff", "avatar", "creator_identifier";
   string content = 2 [(buf.validate.field).string = {min_len: 1, max_len: 10000}];
   repeated google.protobuf.Struct attachments = 6 [(buf.validate.field).repeated.max_items = 20];
   optional string action = 7 [(buf.validate.field).string.max_len = 64];
-  optional string creator_identifier = 8 [(buf.validate.field).string.max_len = 256];
 }
 
 message AddNoteRequest {
@@ -155,6 +166,9 @@ message AddTagRequest {
 }
 
 message BulkTicketUpdateRequest {
+  reserved 5;
+  reserved "assign_to";
+
   repeated string ticket_ids = 1 [(buf.validate.field).repeated = {min_items: 1, max_items: 100}];
   optional bool locked = 2;
   repeated string add_labels = 3 [(buf.validate.field).repeated = {
@@ -169,8 +183,8 @@ message BulkTicketUpdateRequest {
       string: {max_len: 64}
     }
   }];
-  optional string assign_to = 5 [(buf.validate.field).string.max_len = 256];
   optional bool hidden = 6;
+  TicketAssignees assignees = 7;
 }
 
 message VerifyTicketCodeRequest {
@@ -276,6 +290,9 @@ message AutomodChatEvidence {
 }
 
 message AutomodEpisode {
+  reserved 9;
+  reserved "decided_at";
+
   string id = 1;
   google.protobuf.Timestamp opened_at = 2 [json_name = "openedAt"];
   AutomodEpisodeSource source = 3;
@@ -284,7 +301,6 @@ message AutomodEpisode {
   repeated AutomodEvidence evidence = 6;
   optional AIAnalysisResult verdict = 7;
   optional string decided_by = 8 [json_name = "decidedBy"];
-  optional google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];
   optional string punishment_id = 10 [json_name = "punishmentId"];
 }
 
@@ -314,6 +330,8 @@ message PaginatedTicketsResponse {
   repeated TicketListItemResponse tickets = 1;
   PaginatedTicketsPaginationInfo pagination = 2;
   PaginatedTicketsFiltersInfo filters = 3;
+  int64 open = 4;
+  int64 closed = 5;
 
   message PaginatedTicketsPaginationInfo {
     int32 current = 1;
@@ -329,11 +347,6 @@ message PaginatedTicketsResponse {
     string status = 2;
     repeated string types = 3;
   }
-}
-
-message TicketCountsResponse {
-  int64 open = 1;
-  int64 closed = 2;
 }
 
 message BulkTicketUpdateResponse {
@@ -382,21 +395,17 @@ message CreateTicketResponse {
 
 message PublicTicketResponse {
   string id = 1;
-  string id_alias = 2 [json_name = "_id"];
   string type = 3;
   string subject = 4;
   string status = 5;
   string creator_name = 6 [json_name = "creatorName"];
-  string creator = 7;
-  reserved 8, 16, 17, 21;
-  reserved "creator_uuid", "notes", "tags", "reported_player_uuid";
+  reserved 2, 7, 8, 11, 15, 16, 17, 21;
+  reserved "id_alias", "creator", "creator_uuid", "date", "messages", "notes", "tags", "reported_player_uuid";
   string reported_by = 9 [json_name = "reportedBy"];
   google.protobuf.Timestamp created = 10;
-  google.protobuf.Timestamp date = 11;
   string category = 12;
   bool locked = 13;
   repeated PublicTicketReply replies = 14;
-  repeated PublicTicketReply messages = 15;
   google.protobuf.Struct data = 18;
   google.protobuf.Struct form_data = 19 [json_name = "formData"];
   string reported_player = 20 [json_name = "reportedPlayer"];
@@ -416,15 +425,9 @@ message TicketVerificationRequiredResponse {
   string email_hint = 2 [json_name = "emailHint"];
   string ticket_id = 3 [json_name = "ticketId"];
   string message = 4;
-}
-
-message PublicTicketStatusResponse {
-  string id = 1;
-  string type = 2;
-  string subject = 3;
-  string status = 4;
-  google.protobuf.Timestamp created = 5;
-  bool locked = 6;
+  int32 status = 5;
+  string error = 6;
+  string code = 7;
 }
 
 message AddTicketReplyResponse {
@@ -459,38 +462,21 @@ message PublicTicketVerificationResponse {
 }
 
 message SubscriptionUpdateResponse {
+  reserved 7;
+  reserved "is_staff_reply";
+
   string id = 1;
   string ticket_id = 2;
   string ticket_title = 3;
   string reply_content = 4;
   string reply_by = 5;
   int64 reply_at = 6;
-  bool is_staff_reply = 7;
   bool is_read = 8;
   optional int32 additional_count = 9;
 }
 
-message TicketSubscriptionResponse {
-  string ticket_id = 1;
-  string ticket_title = 2;
-  int64 subscribed_at = 3;
-}
-
-message TicketSubscriptionsResponse {
-  repeated TicketSubscriptionResponse subscriptions = 1;
-}
-
 message SubscriptionUpdatesResponse {
   repeated SubscriptionUpdateResponse updates = 1;
-}
-
-message DeleteTicketSubscriptionResponse {
-  string message = 1;
-}
-
-message MarkSubscriptionUpdateReadResponse {
-  string message = 1;
-  bool modified = 2;
 }
 
 message MarkTicketSubscriptionReadResponse {

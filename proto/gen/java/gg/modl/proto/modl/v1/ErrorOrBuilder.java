@@ -34,23 +34,6 @@ public interface ErrorOrBuilder extends
       getMessageBytes();
 
   /**
-   * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-   * @return Whether the correlationId field is set.
-   */
-  boolean hasCorrelationId();
-  /**
-   * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-   * @return The correlationId.
-   */
-  java.lang.String getCorrelationId();
-  /**
-   * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-   * @return The bytes for correlationId.
-   */
-  com.google.protobuf.ByteString
-      getCorrelationIdBytes();
-
-  /**
    * <code>optional .google.protobuf.Struct details = 4 [json_name = "details"];</code>
    * @return Whether the details field is set.
    */

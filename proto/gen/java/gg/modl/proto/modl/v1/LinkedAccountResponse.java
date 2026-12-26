@@ -30,7 +30,6 @@ private static final long serialVersionUID = 0L;
   private LinkedAccountResponse() {
     minecraftUuid_ = "";
     username_ = "";
-    lastLinkedUpdate_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -51,7 +50,6 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.LinkedAccountResponse.class, gg.modl.proto.modl.v1.LinkedAccountResponse.Builder.class);
   }
 
-  private int bitField0_;
   public static final int MINECRAFT_UUID_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private volatile java.lang.Object minecraftUuid_ = "";
@@ -152,53 +150,6 @@ private static final long serialVersionUID = 0L;
     return activeMutes_;
   }
 
-  public static final int LAST_LINKED_UPDATE_FIELD_NUMBER = 5;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object lastLinkedUpdate_ = "";
-  /**
-   * <code>optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];</code>
-   * @return Whether the lastLinkedUpdate field is set.
-   */
-  @java.lang.Override
-  public boolean hasLastLinkedUpdate() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];</code>
-   * @return The lastLinkedUpdate.
-   */
-  @java.lang.Override
-  public java.lang.String getLastLinkedUpdate() {
-    java.lang.Object ref = lastLinkedUpdate_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      lastLinkedUpdate_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];</code>
-   * @return The bytes for lastLinkedUpdate.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getLastLinkedUpdateBytes() {
-    java.lang.Object ref = lastLinkedUpdate_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      lastLinkedUpdate_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -225,9 +176,6 @@ private static final long serialVersionUID = 0L;
     if (activeMutes_ != 0) {
       output.writeInt32(4, activeMutes_);
     }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 5, lastLinkedUpdate_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -245,9 +193,6 @@ private static final long serialVersionUID = 0L;
     if (activeMutes_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt32Size(4, activeMutes_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(5, lastLinkedUpdate_);
     }
     return size;
   }
@@ -281,11 +226,6 @@ private static final long serialVersionUID = 0L;
         != other.getActiveBans()) return false;
     if (getActiveMutes()
         != other.getActiveMutes()) return false;
-    if (hasLastLinkedUpdate() != other.hasLastLinkedUpdate()) return false;
-    if (hasLastLinkedUpdate()) {
-      if (!getLastLinkedUpdate()
-          .equals(other.getLastLinkedUpdate())) return false;
-    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -305,10 +245,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getActiveBans();
     hash = (37 * hash) + ACTIVE_MUTES_FIELD_NUMBER;
     hash = (53 * hash) + getActiveMutes();
-    if (hasLastLinkedUpdate()) {
-      hash = (37 * hash) + LAST_LINKED_UPDATE_FIELD_NUMBER;
-      hash = (53 * hash) + getLastLinkedUpdate().hashCode();
-    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -444,7 +380,6 @@ private static final long serialVersionUID = 0L;
       username_ = "";
       activeBans_ = 0;
       activeMutes_ = 0;
-      lastLinkedUpdate_ = "";
       return this;
     }
 
@@ -490,12 +425,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000008) != 0)) {
         result.activeMutes_ = activeMutes_;
       }
-      int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.lastLinkedUpdate_ = lastLinkedUpdate_;
-        to_bitField0_ |= 0x00000001;
-      }
-      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -525,11 +454,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getActiveMutes() != 0) {
         setActiveMutes(other.getActiveMutes());
-      }
-      if (other.hasLastLinkedUpdate()) {
-        lastLinkedUpdate_ = other.lastLinkedUpdate_;
-        bitField0_ |= 0x00000010;
-        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -575,11 +499,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 32
-            case 42: {
-              lastLinkedUpdate_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 42
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -801,85 +720,6 @@ private static final long serialVersionUID = 0L;
     public Builder clearActiveMutes() {
       bitField0_ = (bitField0_ & ~0x00000008);
       activeMutes_ = 0;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object lastLinkedUpdate_ = "";
-    /**
-     * <code>optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];</code>
-     * @return Whether the lastLinkedUpdate field is set.
-     */
-    public boolean hasLastLinkedUpdate() {
-      return ((bitField0_ & 0x00000010) != 0);
-    }
-    /**
-     * <code>optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];</code>
-     * @return The lastLinkedUpdate.
-     */
-    public java.lang.String getLastLinkedUpdate() {
-      java.lang.Object ref = lastLinkedUpdate_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        lastLinkedUpdate_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];</code>
-     * @return The bytes for lastLinkedUpdate.
-     */
-    public com.google.protobuf.ByteString
-        getLastLinkedUpdateBytes() {
-      java.lang.Object ref = lastLinkedUpdate_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        lastLinkedUpdate_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];</code>
-     * @param value The lastLinkedUpdate to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLastLinkedUpdate(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      lastLinkedUpdate_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLastLinkedUpdate() {
-      lastLinkedUpdate_ = getDefaultInstance().getLastLinkedUpdate();
-      bitField0_ = (bitField0_ & ~0x00000010);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];</code>
-     * @param value The bytes for lastLinkedUpdate to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLastLinkedUpdateBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      lastLinkedUpdate_ = value;
-      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }

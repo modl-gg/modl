@@ -27,10 +27,4 @@ public interface PanelFindAndLinkAccountsResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getMessageBytes();
-
-  /**
-   * <code>int32 linked_accounts_found = 3 [json_name = "linkedAccountsFound"];</code>
-   * @return The linkedAccountsFound.
-   */
-  int getLinkedAccountsFound();
 }

@@ -67,7 +67,7 @@ public final class PlayerAddressProto extends com.google.protobuf.GeneratedFile 
     java.lang.String[] descriptorData = {
       "\n\034modl/v1/player_address.proto\022\007modl.v1\032" +
       "\033buf/validate/validate.proto\032\037google/pro" +
-      "tobuf/timestamp.proto\"\223\004\n\035PlayerAddressS" +
+      "tobuf/timestamp.proto\"\377\003\n\035PlayerAddressS" +
       "ettingsResponse\022\034\n\tproviders\030\001 \003(\tR\tprov" +
       "iders\022\037\n\010provider\030\002 \001(\tH\000R\010provider\210\001\001\022." +
       "\n\023providers_with_keys\030\003 \003(\tR\021providersWi" +
@@ -78,45 +78,44 @@ public final class PlayerAddressProto extends com.google.protobuf.GeneratedFile 
       "shared_account_limit\030\007 \001(\005R\025maxSharedAcc" +
       "ountLimit\022J\n\021forwarding_notice\030\010 \001(\0132\035.m" +
       "odl.v1.ForwardingNoticeViewR\020forwardingN" +
-      "otice\022+\n\021keyless_providers\030\t \003(\tR\020keyles" +
-      "sProviders\0222\n\025lookup_choice_pending\030\n \001(" +
-      "\010R\023lookupChoicePendingB\013\n\t_provider\"\320\001\n\024" +
-      "ForwardingNoticeView\022\030\n\007showing\030\001 \001(\010R\007s" +
-      "howing\022\026\n\006reason\030\002 \001(\tR\006reason\022$\n\013server" +
-      "_name\030\003 \001(\tH\000R\nserverName\210\001\001\022@\n\013detected" +
-      "_at\030\004 \001(\0132\032.google.protobuf.TimestampH\001R" +
-      "\ndetectedAt\210\001\001B\016\n\014_server_nameB\016\n\014_detec" +
-      "ted_at\"\267\001\n\"UpdatePlayerAddressSettingsRe" +
-      "quest\022(\n\010provider\030\001 \001(\tB\007\272H\004r\002\030 H\000R\010prov" +
-      "ider\210\001\001\022A\n\024shared_account_limit\030\002 \001(\005B\n\272" +
-      "H\007\032\005\030\350\007(\002H\001R\022sharedAccountLimit\210\001\001B\013\n\t_p" +
-      "roviderB\027\n\025_shared_account_limit\"B\n\033Save" +
-      "PlayerAddressKeyRequest\022#\n\007api_key\030\001 \001(\t" +
-      "B\n\272H\007r\005\020\001\030\200\002R\006apiKey\"}\n\036TestPlayerAddres" +
-      "sLookupRequest\022%\n\010provider\030\001 \001(\tB\t\272H\006r\004\020" +
-      "\001\030 R\010provider\022(\n\007api_key\030\002 \001(\tB\n\272H\007r\005\020\001\030" +
-      "\200\002H\000R\006apiKey\210\001\001B\n\n\010_api_key\"\211\002\n\037PlayerAd" +
-      "dressLookupTestResponse\022A\n\007outcome\030\001 \001(\016" +
-      "2\'.modl.v1.PlayerAddressLookupTestOutcom" +
-      "eR\007outcome\022!\n\014test_address\030\002 \001(\tR\013testAd" +
-      "dress\022\035\n\nlatency_ms\030\003 \001(\003R\tlatencyMs\022,\n\017" +
-      "upstream_status\030\004 \001(\005H\000R\016upstreamStatus\210" +
-      "\001\001\022\037\n\013key_checked\030\005 \001(\010R\nkeyCheckedB\022\n\020_" +
-      "upstream_status*\276\003\n\036PlayerAddressLookupT" +
-      "estOutcome\0222\n.PLAYER_ADDRESS_LOOKUP_TEST" +
-      "_OUTCOME_UNSPECIFIED\020\000\022.\n*PLAYER_ADDRESS" +
-      "_LOOKUP_TEST_OUTCOME_WORKING\020\001\0221\n-PLAYER" +
-      "_ADDRESS_LOOKUP_TEST_OUTCOME_NO_VERDICT\020" +
-      "\002\022.\n*PLAYER_ADDRESS_LOOKUP_TEST_OUTCOME_" +
-      "REFUSED\020\003\022:\n6PLAYER_ADDRESS_LOOKUP_TEST_" +
-      "OUTCOME_DAILY_LIMIT_REACHED\020\004\0228\n4PLAYER_" +
-      "ADDRESS_LOOKUP_TEST_OUTCOME_UNEXPECTED_A" +
-      "NSWER\020\005\0222\n.PLAYER_ADDRESS_LOOKUP_TEST_OU" +
-      "TCOME_UNREACHABLE\020\006\022+\n\'PLAYER_ADDRESS_LO" +
-      "OKUP_TEST_OUTCOME_BUSY\020\007Bh\n\025gg.modl.prot" +
-      "o.modl.v1B\022PlayerAddressProtoP\001\242\002\003MXX\252\002\007" +
-      "Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352" +
-      "\002\010Modl::V1b\006proto3"
+      "otice\0222\n\025lookup_choice_pending\030\n \001(\010R\023lo" +
+      "okupChoicePendingB\013\n\t_providerJ\004\010\t\020\nR\021ke" +
+      "yless_providers\"\320\001\n\024ForwardingNoticeView" +
+      "\022\030\n\007showing\030\001 \001(\010R\007showing\022\026\n\006reason\030\002 \001" +
+      "(\tR\006reason\022$\n\013server_name\030\003 \001(\tH\000R\nserve" +
+      "rName\210\001\001\022@\n\013detected_at\030\004 \001(\0132\032.google.p" +
+      "rotobuf.TimestampH\001R\ndetectedAt\210\001\001B\016\n\014_s" +
+      "erver_nameB\016\n\014_detected_at\"\267\001\n\"UpdatePla" +
+      "yerAddressSettingsRequest\022(\n\010provider\030\001 " +
+      "\001(\tB\007\272H\004r\002\030 H\000R\010provider\210\001\001\022A\n\024shared_ac" +
+      "count_limit\030\002 \001(\005B\n\272H\007\032\005\030\350\007(\002H\001R\022sharedA" +
+      "ccountLimit\210\001\001B\013\n\t_providerB\027\n\025_shared_a" +
+      "ccount_limit\"B\n\033SavePlayerAddressKeyRequ" +
+      "est\022#\n\007api_key\030\001 \001(\tB\n\272H\007r\005\020\001\030\200\002R\006apiKey" +
+      "\"}\n\036TestPlayerAddressLookupRequest\022%\n\010pr" +
+      "ovider\030\001 \001(\tB\t\272H\006r\004\020\001\030 R\010provider\022(\n\007api" +
+      "_key\030\002 \001(\tB\n\272H\007r\005\020\001\030\200\002H\000R\006apiKey\210\001\001B\n\n\010_" +
+      "api_key\"\211\002\n\037PlayerAddressLookupTestRespo" +
+      "nse\022A\n\007outcome\030\001 \001(\0162\'.modl.v1.PlayerAdd" +
+      "ressLookupTestOutcomeR\007outcome\022!\n\014test_a" +
+      "ddress\030\002 \001(\tR\013testAddress\022\035\n\nlatency_ms\030" +
+      "\003 \001(\003R\tlatencyMs\022,\n\017upstream_status\030\004 \001(" +
+      "\005H\000R\016upstreamStatus\210\001\001\022\037\n\013key_checked\030\005 " +
+      "\001(\010R\nkeyCheckedB\022\n\020_upstream_status*\276\003\n\036" +
+      "PlayerAddressLookupTestOutcome\0222\n.PLAYER" +
+      "_ADDRESS_LOOKUP_TEST_OUTCOME_UNSPECIFIED" +
+      "\020\000\022.\n*PLAYER_ADDRESS_LOOKUP_TEST_OUTCOME" +
+      "_WORKING\020\001\0221\n-PLAYER_ADDRESS_LOOKUP_TEST" +
+      "_OUTCOME_NO_VERDICT\020\002\022.\n*PLAYER_ADDRESS_" +
+      "LOOKUP_TEST_OUTCOME_REFUSED\020\003\022:\n6PLAYER_" +
+      "ADDRESS_LOOKUP_TEST_OUTCOME_DAILY_LIMIT_" +
+      "REACHED\020\004\0228\n4PLAYER_ADDRESS_LOOKUP_TEST_" +
+      "OUTCOME_UNEXPECTED_ANSWER\020\005\0222\n.PLAYER_AD" +
+      "DRESS_LOOKUP_TEST_OUTCOME_UNREACHABLE\020\006\022" +
+      "+\n\'PLAYER_ADDRESS_LOOKUP_TEST_OUTCOME_BU" +
+      "SY\020\007Bh\n\025gg.modl.proto.modl.v1B\022PlayerAdd" +
+      "ressProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023" +
+      "Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -129,7 +128,7 @@ public final class PlayerAddressProto extends com.google.protobuf.GeneratedFile 
     internal_static_modl_v1_PlayerAddressSettingsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PlayerAddressSettingsResponse_descriptor,
-        new java.lang.String[] { "Providers", "Provider", "ProvidersWithKeys", "LookupsActive", "SharedAccountLimit", "MinSharedAccountLimit", "MaxSharedAccountLimit", "ForwardingNotice", "KeylessProviders", "LookupChoicePending", });
+        new java.lang.String[] { "Providers", "Provider", "ProvidersWithKeys", "LookupsActive", "SharedAccountLimit", "MinSharedAccountLimit", "MaxSharedAccountLimit", "ForwardingNotice", "LookupChoicePending", });
     internal_static_modl_v1_ForwardingNoticeView_descriptor =
       getDescriptor().getMessageType(1);
     internal_static_modl_v1_ForwardingNoticeView_fieldAccessorTable = new

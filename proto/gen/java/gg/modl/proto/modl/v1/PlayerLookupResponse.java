@@ -102,42 +102,6 @@ private static final long serialVersionUID = 0L;
         getLastSeenBytes();
 
     /**
-     * <code>string current_server = 5 [json_name = "currentServer"];</code>
-     * @return The currentServer.
-     */
-    java.lang.String getCurrentServer();
-    /**
-     * <code>string current_server = 5 [json_name = "currentServer"];</code>
-     * @return The bytes for currentServer.
-     */
-    com.google.protobuf.ByteString
-        getCurrentServerBytes();
-
-    /**
-     * <code>string ip_address = 6 [json_name = "ipAddress"];</code>
-     * @return The ipAddress.
-     */
-    java.lang.String getIpAddress();
-    /**
-     * <code>string ip_address = 6 [json_name = "ipAddress"];</code>
-     * @return The bytes for ipAddress.
-     */
-    com.google.protobuf.ByteString
-        getIpAddressBytes();
-
-    /**
-     * <code>string country = 7 [json_name = "country"];</code>
-     * @return The country.
-     */
-    java.lang.String getCountry();
-    /**
-     * <code>string country = 7 [json_name = "country"];</code>
-     * @return The bytes for country.
-     */
-    com.google.protobuf.ByteString
-        getCountryBytes();
-
-    /**
      * <code>string profile_url = 8 [json_name = "profileUrl"];</code>
      * @return The profileUrl.
      */
@@ -148,18 +112,6 @@ private static final long serialVersionUID = 0L;
      */
     com.google.protobuf.ByteString
         getProfileUrlBytes();
-
-    /**
-     * <code>string tickets_url = 10 [json_name = "ticketsUrl"];</code>
-     * @return The ticketsUrl.
-     */
-    java.lang.String getTicketsUrl();
-    /**
-     * <code>string tickets_url = 10 [json_name = "ticketsUrl"];</code>
-     * @return The bytes for ticketsUrl.
-     */
-    com.google.protobuf.ByteString
-        getTicketsUrlBytes();
 
     /**
      * <code>repeated string previous_usernames = 11 [json_name = "previousUsernames"];</code>
@@ -281,11 +233,7 @@ private static final long serialVersionUID = 0L;
       currentUsername_ = "";
       firstSeen_ = "";
       lastSeen_ = "";
-      currentServer_ = "";
-      ipAddress_ = "";
-      country_ = "";
       profileUrl_ = "";
-      ticketsUrl_ = "";
       previousUsernames_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
       recentPunishments_ = java.util.Collections.emptyList();
@@ -467,123 +415,6 @@ private static final long serialVersionUID = 0L;
       }
     }
 
-    public static final int CURRENT_SERVER_FIELD_NUMBER = 5;
-    @SuppressWarnings("serial")
-    private volatile java.lang.Object currentServer_ = "";
-    /**
-     * <code>string current_server = 5 [json_name = "currentServer"];</code>
-     * @return The currentServer.
-     */
-    @java.lang.Override
-    public java.lang.String getCurrentServer() {
-      java.lang.Object ref = currentServer_;
-      if (ref instanceof java.lang.String) {
-        return (java.lang.String) ref;
-      } else {
-        com.google.protobuf.ByteString bs = 
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        currentServer_ = s;
-        return s;
-      }
-    }
-    /**
-     * <code>string current_server = 5 [json_name = "currentServer"];</code>
-     * @return The bytes for currentServer.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getCurrentServerBytes() {
-      java.lang.Object ref = currentServer_;
-      if (ref instanceof java.lang.String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        currentServer_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-
-    public static final int IP_ADDRESS_FIELD_NUMBER = 6;
-    @SuppressWarnings("serial")
-    private volatile java.lang.Object ipAddress_ = "";
-    /**
-     * <code>string ip_address = 6 [json_name = "ipAddress"];</code>
-     * @return The ipAddress.
-     */
-    @java.lang.Override
-    public java.lang.String getIpAddress() {
-      java.lang.Object ref = ipAddress_;
-      if (ref instanceof java.lang.String) {
-        return (java.lang.String) ref;
-      } else {
-        com.google.protobuf.ByteString bs = 
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        ipAddress_ = s;
-        return s;
-      }
-    }
-    /**
-     * <code>string ip_address = 6 [json_name = "ipAddress"];</code>
-     * @return The bytes for ipAddress.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getIpAddressBytes() {
-      java.lang.Object ref = ipAddress_;
-      if (ref instanceof java.lang.String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        ipAddress_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-
-    public static final int COUNTRY_FIELD_NUMBER = 7;
-    @SuppressWarnings("serial")
-    private volatile java.lang.Object country_ = "";
-    /**
-     * <code>string country = 7 [json_name = "country"];</code>
-     * @return The country.
-     */
-    @java.lang.Override
-    public java.lang.String getCountry() {
-      java.lang.Object ref = country_;
-      if (ref instanceof java.lang.String) {
-        return (java.lang.String) ref;
-      } else {
-        com.google.protobuf.ByteString bs = 
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        country_ = s;
-        return s;
-      }
-    }
-    /**
-     * <code>string country = 7 [json_name = "country"];</code>
-     * @return The bytes for country.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getCountryBytes() {
-      java.lang.Object ref = country_;
-      if (ref instanceof java.lang.String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        country_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-
     public static final int PROFILE_URL_FIELD_NUMBER = 8;
     @SuppressWarnings("serial")
     private volatile java.lang.Object profileUrl_ = "";
@@ -617,45 +448,6 @@ private static final long serialVersionUID = 0L;
             com.google.protobuf.ByteString.copyFromUtf8(
                 (java.lang.String) ref);
         profileUrl_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-
-    public static final int TICKETS_URL_FIELD_NUMBER = 10;
-    @SuppressWarnings("serial")
-    private volatile java.lang.Object ticketsUrl_ = "";
-    /**
-     * <code>string tickets_url = 10 [json_name = "ticketsUrl"];</code>
-     * @return The ticketsUrl.
-     */
-    @java.lang.Override
-    public java.lang.String getTicketsUrl() {
-      java.lang.Object ref = ticketsUrl_;
-      if (ref instanceof java.lang.String) {
-        return (java.lang.String) ref;
-      } else {
-        com.google.protobuf.ByteString bs = 
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        ticketsUrl_ = s;
-        return s;
-      }
-    }
-    /**
-     * <code>string tickets_url = 10 [json_name = "ticketsUrl"];</code>
-     * @return The bytes for ticketsUrl.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getTicketsUrlBytes() {
-      java.lang.Object ref = ticketsUrl_;
-      if (ref instanceof java.lang.String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        ticketsUrl_ = b;
         return b;
       } else {
         return (com.google.protobuf.ByteString) ref;
@@ -844,20 +636,8 @@ private static final long serialVersionUID = 0L;
       if (!com.google.protobuf.GeneratedMessage.isStringEmpty(lastSeen_)) {
         com.google.protobuf.GeneratedMessage.writeString(output, 4, lastSeen_);
       }
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(currentServer_)) {
-        com.google.protobuf.GeneratedMessage.writeString(output, 5, currentServer_);
-      }
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(ipAddress_)) {
-        com.google.protobuf.GeneratedMessage.writeString(output, 6, ipAddress_);
-      }
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(country_)) {
-        com.google.protobuf.GeneratedMessage.writeString(output, 7, country_);
-      }
       if (!com.google.protobuf.GeneratedMessage.isStringEmpty(profileUrl_)) {
         com.google.protobuf.GeneratedMessage.writeString(output, 8, profileUrl_);
-      }
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(ticketsUrl_)) {
-        com.google.protobuf.GeneratedMessage.writeString(output, 10, ticketsUrl_);
       }
       for (int i = 0; i < previousUsernames_.size(); i++) {
         com.google.protobuf.GeneratedMessage.writeString(output, 11, previousUsernames_.getRaw(i));
@@ -890,20 +670,8 @@ private static final long serialVersionUID = 0L;
       if (!com.google.protobuf.GeneratedMessage.isStringEmpty(lastSeen_)) {
         size += com.google.protobuf.GeneratedMessage.computeStringSize(4, lastSeen_);
       }
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(currentServer_)) {
-        size += com.google.protobuf.GeneratedMessage.computeStringSize(5, currentServer_);
-      }
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(ipAddress_)) {
-        size += com.google.protobuf.GeneratedMessage.computeStringSize(6, ipAddress_);
-      }
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(country_)) {
-        size += com.google.protobuf.GeneratedMessage.computeStringSize(7, country_);
-      }
       if (!com.google.protobuf.GeneratedMessage.isStringEmpty(profileUrl_)) {
         size += com.google.protobuf.GeneratedMessage.computeStringSize(8, profileUrl_);
-      }
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(ticketsUrl_)) {
-        size += com.google.protobuf.GeneratedMessage.computeStringSize(10, ticketsUrl_);
       }
       {
         int dataSize = 0;
@@ -971,16 +739,8 @@ private static final long serialVersionUID = 0L;
           .equals(other.getFirstSeen())) return false;
       if (!getLastSeen()
           .equals(other.getLastSeen())) return false;
-      if (!getCurrentServer()
-          .equals(other.getCurrentServer())) return false;
-      if (!getIpAddress()
-          .equals(other.getIpAddress())) return false;
-      if (!getCountry()
-          .equals(other.getCountry())) return false;
       if (!getProfileUrl()
           .equals(other.getProfileUrl())) return false;
-      if (!getTicketsUrl()
-          .equals(other.getTicketsUrl())) return false;
       if (!getPreviousUsernamesList()
           .equals(other.getPreviousUsernamesList())) return false;
       if (hasPunishmentStats() != other.hasPunishmentStats()) return false;
@@ -1013,16 +773,8 @@ private static final long serialVersionUID = 0L;
       hash = (53 * hash) + getFirstSeen().hashCode();
       hash = (37 * hash) + LAST_SEEN_FIELD_NUMBER;
       hash = (53 * hash) + getLastSeen().hashCode();
-      hash = (37 * hash) + CURRENT_SERVER_FIELD_NUMBER;
-      hash = (53 * hash) + getCurrentServer().hashCode();
-      hash = (37 * hash) + IP_ADDRESS_FIELD_NUMBER;
-      hash = (53 * hash) + getIpAddress().hashCode();
-      hash = (37 * hash) + COUNTRY_FIELD_NUMBER;
-      hash = (53 * hash) + getCountry().hashCode();
       hash = (37 * hash) + PROFILE_URL_FIELD_NUMBER;
       hash = (53 * hash) + getProfileUrl().hashCode();
-      hash = (37 * hash) + TICKETS_URL_FIELD_NUMBER;
-      hash = (53 * hash) + getTicketsUrl().hashCode();
       if (getPreviousUsernamesCount() > 0) {
         hash = (37 * hash) + PREVIOUS_USERNAMES_FIELD_NUMBER;
         hash = (53 * hash) + getPreviousUsernamesList().hashCode();
@@ -1185,11 +937,7 @@ private static final long serialVersionUID = 0L;
         currentUsername_ = "";
         firstSeen_ = "";
         lastSeen_ = "";
-        currentServer_ = "";
-        ipAddress_ = "";
-        country_ = "";
         profileUrl_ = "";
-        ticketsUrl_ = "";
         previousUsernames_ =
             com.google.protobuf.LazyStringArrayList.emptyList();
         punishmentStats_ = null;
@@ -1203,14 +951,14 @@ private static final long serialVersionUID = 0L;
           recentPunishments_ = null;
           recentPunishmentsBuilder_.clear();
         }
-        bitField0_ = (bitField0_ & ~0x00000800);
+        bitField0_ = (bitField0_ & ~0x00000080);
         if (recentTicketsBuilder_ == null) {
           recentTickets_ = java.util.Collections.emptyList();
         } else {
           recentTickets_ = null;
           recentTicketsBuilder_.clear();
         }
-        bitField0_ = (bitField0_ & ~0x00001000);
+        bitField0_ = (bitField0_ & ~0x00000100);
         isOnline_ = false;
         return this;
       }
@@ -1246,18 +994,18 @@ private static final long serialVersionUID = 0L;
 
       private void buildPartialRepeatedFields(gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupData result) {
         if (recentPunishmentsBuilder_ == null) {
-          if (((bitField0_ & 0x00000800) != 0)) {
+          if (((bitField0_ & 0x00000080) != 0)) {
             recentPunishments_ = java.util.Collections.unmodifiableList(recentPunishments_);
-            bitField0_ = (bitField0_ & ~0x00000800);
+            bitField0_ = (bitField0_ & ~0x00000080);
           }
           result.recentPunishments_ = recentPunishments_;
         } else {
           result.recentPunishments_ = recentPunishmentsBuilder_.build();
         }
         if (recentTicketsBuilder_ == null) {
-          if (((bitField0_ & 0x00001000) != 0)) {
+          if (((bitField0_ & 0x00000100) != 0)) {
             recentTickets_ = java.util.Collections.unmodifiableList(recentTickets_);
-            bitField0_ = (bitField0_ & ~0x00001000);
+            bitField0_ = (bitField0_ & ~0x00000100);
           }
           result.recentTickets_ = recentTickets_;
         } else {
@@ -1280,32 +1028,20 @@ private static final long serialVersionUID = 0L;
           result.lastSeen_ = lastSeen_;
         }
         if (((from_bitField0_ & 0x00000010) != 0)) {
-          result.currentServer_ = currentServer_;
-        }
-        if (((from_bitField0_ & 0x00000020) != 0)) {
-          result.ipAddress_ = ipAddress_;
-        }
-        if (((from_bitField0_ & 0x00000040) != 0)) {
-          result.country_ = country_;
-        }
-        if (((from_bitField0_ & 0x00000080) != 0)) {
           result.profileUrl_ = profileUrl_;
         }
-        if (((from_bitField0_ & 0x00000100) != 0)) {
-          result.ticketsUrl_ = ticketsUrl_;
-        }
-        if (((from_bitField0_ & 0x00000200) != 0)) {
+        if (((from_bitField0_ & 0x00000020) != 0)) {
           previousUsernames_.makeImmutable();
           result.previousUsernames_ = previousUsernames_;
         }
         int to_bitField0_ = 0;
-        if (((from_bitField0_ & 0x00000400) != 0)) {
+        if (((from_bitField0_ & 0x00000040) != 0)) {
           result.punishmentStats_ = punishmentStatsBuilder_ == null
               ? punishmentStats_
               : punishmentStatsBuilder_.build();
           to_bitField0_ |= 0x00000001;
         }
-        if (((from_bitField0_ & 0x00002000) != 0)) {
+        if (((from_bitField0_ & 0x00000200) != 0)) {
           result.isOnline_ = isOnline_;
         }
         result.bitField0_ |= to_bitField0_;
@@ -1343,35 +1079,15 @@ private static final long serialVersionUID = 0L;
           bitField0_ |= 0x00000008;
           onChanged();
         }
-        if (!other.getCurrentServer().isEmpty()) {
-          currentServer_ = other.currentServer_;
-          bitField0_ |= 0x00000010;
-          onChanged();
-        }
-        if (!other.getIpAddress().isEmpty()) {
-          ipAddress_ = other.ipAddress_;
-          bitField0_ |= 0x00000020;
-          onChanged();
-        }
-        if (!other.getCountry().isEmpty()) {
-          country_ = other.country_;
-          bitField0_ |= 0x00000040;
-          onChanged();
-        }
         if (!other.getProfileUrl().isEmpty()) {
           profileUrl_ = other.profileUrl_;
-          bitField0_ |= 0x00000080;
-          onChanged();
-        }
-        if (!other.getTicketsUrl().isEmpty()) {
-          ticketsUrl_ = other.ticketsUrl_;
-          bitField0_ |= 0x00000100;
+          bitField0_ |= 0x00000010;
           onChanged();
         }
         if (!other.previousUsernames_.isEmpty()) {
           if (previousUsernames_.isEmpty()) {
             previousUsernames_ = other.previousUsernames_;
-            bitField0_ |= 0x00000200;
+            bitField0_ |= 0x00000020;
           } else {
             ensurePreviousUsernamesIsMutable();
             previousUsernames_.addAll(other.previousUsernames_);
@@ -1385,7 +1101,7 @@ private static final long serialVersionUID = 0L;
           if (!other.recentPunishments_.isEmpty()) {
             if (recentPunishments_.isEmpty()) {
               recentPunishments_ = other.recentPunishments_;
-              bitField0_ = (bitField0_ & ~0x00000800);
+              bitField0_ = (bitField0_ & ~0x00000080);
             } else {
               ensureRecentPunishmentsIsMutable();
               recentPunishments_.addAll(other.recentPunishments_);
@@ -1398,7 +1114,7 @@ private static final long serialVersionUID = 0L;
               recentPunishmentsBuilder_.dispose();
               recentPunishmentsBuilder_ = null;
               recentPunishments_ = other.recentPunishments_;
-              bitField0_ = (bitField0_ & ~0x00000800);
+              bitField0_ = (bitField0_ & ~0x00000080);
               recentPunishmentsBuilder_ = 
                 com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                    internalGetRecentPunishmentsFieldBuilder() : null;
@@ -1411,7 +1127,7 @@ private static final long serialVersionUID = 0L;
           if (!other.recentTickets_.isEmpty()) {
             if (recentTickets_.isEmpty()) {
               recentTickets_ = other.recentTickets_;
-              bitField0_ = (bitField0_ & ~0x00001000);
+              bitField0_ = (bitField0_ & ~0x00000100);
             } else {
               ensureRecentTicketsIsMutable();
               recentTickets_.addAll(other.recentTickets_);
@@ -1424,7 +1140,7 @@ private static final long serialVersionUID = 0L;
               recentTicketsBuilder_.dispose();
               recentTicketsBuilder_ = null;
               recentTickets_ = other.recentTickets_;
-              bitField0_ = (bitField0_ & ~0x00001000);
+              bitField0_ = (bitField0_ & ~0x00000100);
               recentTicketsBuilder_ = 
                 com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                    internalGetRecentTicketsFieldBuilder() : null;
@@ -1480,31 +1196,11 @@ private static final long serialVersionUID = 0L;
                 bitField0_ |= 0x00000008;
                 break;
               } // case 34
-              case 42: {
-                currentServer_ = input.readStringRequireUtf8();
-                bitField0_ |= 0x00000010;
-                break;
-              } // case 42
-              case 50: {
-                ipAddress_ = input.readStringRequireUtf8();
-                bitField0_ |= 0x00000020;
-                break;
-              } // case 50
-              case 58: {
-                country_ = input.readStringRequireUtf8();
-                bitField0_ |= 0x00000040;
-                break;
-              } // case 58
               case 66: {
                 profileUrl_ = input.readStringRequireUtf8();
-                bitField0_ |= 0x00000080;
+                bitField0_ |= 0x00000010;
                 break;
               } // case 66
-              case 82: {
-                ticketsUrl_ = input.readStringRequireUtf8();
-                bitField0_ |= 0x00000100;
-                break;
-              } // case 82
               case 90: {
                 ensurePreviousUsernamesIsMutable();
                 previousUsernames_.add(input.readStringRequireUtf8());
@@ -1514,7 +1210,7 @@ private static final long serialVersionUID = 0L;
                 input.readMessage(
                     internalGetPunishmentStatsFieldBuilder().getBuilder(),
                     extensionRegistry);
-                bitField0_ |= 0x00000400;
+                bitField0_ |= 0x00000040;
                 break;
               } // case 98
               case 106: {
@@ -1545,7 +1241,7 @@ private static final long serialVersionUID = 0L;
               } // case 114
               case 120: {
                 isOnline_ = input.readBool();
-                bitField0_ |= 0x00002000;
+                bitField0_ |= 0x00000200;
                 break;
               } // case 120
               default: {
@@ -1853,222 +1549,6 @@ private static final long serialVersionUID = 0L;
         return this;
       }
 
-      private java.lang.Object currentServer_ = "";
-      /**
-       * <code>string current_server = 5 [json_name = "currentServer"];</code>
-       * @return The currentServer.
-       */
-      public java.lang.String getCurrentServer() {
-        java.lang.Object ref = currentServer_;
-        if (!(ref instanceof java.lang.String)) {
-          com.google.protobuf.ByteString bs =
-              (com.google.protobuf.ByteString) ref;
-          java.lang.String s = bs.toStringUtf8();
-          currentServer_ = s;
-          return s;
-        } else {
-          return (java.lang.String) ref;
-        }
-      }
-      /**
-       * <code>string current_server = 5 [json_name = "currentServer"];</code>
-       * @return The bytes for currentServer.
-       */
-      public com.google.protobuf.ByteString
-          getCurrentServerBytes() {
-        java.lang.Object ref = currentServer_;
-        if (ref instanceof String) {
-          com.google.protobuf.ByteString b = 
-              com.google.protobuf.ByteString.copyFromUtf8(
-                  (java.lang.String) ref);
-          currentServer_ = b;
-          return b;
-        } else {
-          return (com.google.protobuf.ByteString) ref;
-        }
-      }
-      /**
-       * <code>string current_server = 5 [json_name = "currentServer"];</code>
-       * @param value The currentServer to set.
-       * @return This builder for chaining.
-       */
-      public Builder setCurrentServer(
-          java.lang.String value) {
-        java.util.Objects.requireNonNull(value);
-        currentServer_ = value;
-        bitField0_ |= 0x00000010;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string current_server = 5 [json_name = "currentServer"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearCurrentServer() {
-        currentServer_ = getDefaultInstance().getCurrentServer();
-        bitField0_ = (bitField0_ & ~0x00000010);
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string current_server = 5 [json_name = "currentServer"];</code>
-       * @param value The bytes for currentServer to set.
-       * @return This builder for chaining.
-       */
-      public Builder setCurrentServerBytes(
-          com.google.protobuf.ByteString value) {
-        java.util.Objects.requireNonNull(value);
-        checkByteStringIsUtf8(value);
-        currentServer_ = value;
-        bitField0_ |= 0x00000010;
-        onChanged();
-        return this;
-      }
-
-      private java.lang.Object ipAddress_ = "";
-      /**
-       * <code>string ip_address = 6 [json_name = "ipAddress"];</code>
-       * @return The ipAddress.
-       */
-      public java.lang.String getIpAddress() {
-        java.lang.Object ref = ipAddress_;
-        if (!(ref instanceof java.lang.String)) {
-          com.google.protobuf.ByteString bs =
-              (com.google.protobuf.ByteString) ref;
-          java.lang.String s = bs.toStringUtf8();
-          ipAddress_ = s;
-          return s;
-        } else {
-          return (java.lang.String) ref;
-        }
-      }
-      /**
-       * <code>string ip_address = 6 [json_name = "ipAddress"];</code>
-       * @return The bytes for ipAddress.
-       */
-      public com.google.protobuf.ByteString
-          getIpAddressBytes() {
-        java.lang.Object ref = ipAddress_;
-        if (ref instanceof String) {
-          com.google.protobuf.ByteString b = 
-              com.google.protobuf.ByteString.copyFromUtf8(
-                  (java.lang.String) ref);
-          ipAddress_ = b;
-          return b;
-        } else {
-          return (com.google.protobuf.ByteString) ref;
-        }
-      }
-      /**
-       * <code>string ip_address = 6 [json_name = "ipAddress"];</code>
-       * @param value The ipAddress to set.
-       * @return This builder for chaining.
-       */
-      public Builder setIpAddress(
-          java.lang.String value) {
-        java.util.Objects.requireNonNull(value);
-        ipAddress_ = value;
-        bitField0_ |= 0x00000020;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string ip_address = 6 [json_name = "ipAddress"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearIpAddress() {
-        ipAddress_ = getDefaultInstance().getIpAddress();
-        bitField0_ = (bitField0_ & ~0x00000020);
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string ip_address = 6 [json_name = "ipAddress"];</code>
-       * @param value The bytes for ipAddress to set.
-       * @return This builder for chaining.
-       */
-      public Builder setIpAddressBytes(
-          com.google.protobuf.ByteString value) {
-        java.util.Objects.requireNonNull(value);
-        checkByteStringIsUtf8(value);
-        ipAddress_ = value;
-        bitField0_ |= 0x00000020;
-        onChanged();
-        return this;
-      }
-
-      private java.lang.Object country_ = "";
-      /**
-       * <code>string country = 7 [json_name = "country"];</code>
-       * @return The country.
-       */
-      public java.lang.String getCountry() {
-        java.lang.Object ref = country_;
-        if (!(ref instanceof java.lang.String)) {
-          com.google.protobuf.ByteString bs =
-              (com.google.protobuf.ByteString) ref;
-          java.lang.String s = bs.toStringUtf8();
-          country_ = s;
-          return s;
-        } else {
-          return (java.lang.String) ref;
-        }
-      }
-      /**
-       * <code>string country = 7 [json_name = "country"];</code>
-       * @return The bytes for country.
-       */
-      public com.google.protobuf.ByteString
-          getCountryBytes() {
-        java.lang.Object ref = country_;
-        if (ref instanceof String) {
-          com.google.protobuf.ByteString b = 
-              com.google.protobuf.ByteString.copyFromUtf8(
-                  (java.lang.String) ref);
-          country_ = b;
-          return b;
-        } else {
-          return (com.google.protobuf.ByteString) ref;
-        }
-      }
-      /**
-       * <code>string country = 7 [json_name = "country"];</code>
-       * @param value The country to set.
-       * @return This builder for chaining.
-       */
-      public Builder setCountry(
-          java.lang.String value) {
-        java.util.Objects.requireNonNull(value);
-        country_ = value;
-        bitField0_ |= 0x00000040;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string country = 7 [json_name = "country"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearCountry() {
-        country_ = getDefaultInstance().getCountry();
-        bitField0_ = (bitField0_ & ~0x00000040);
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string country = 7 [json_name = "country"];</code>
-       * @param value The bytes for country to set.
-       * @return This builder for chaining.
-       */
-      public Builder setCountryBytes(
-          com.google.protobuf.ByteString value) {
-        java.util.Objects.requireNonNull(value);
-        checkByteStringIsUtf8(value);
-        country_ = value;
-        bitField0_ |= 0x00000040;
-        onChanged();
-        return this;
-      }
-
       private java.lang.Object profileUrl_ = "";
       /**
        * <code>string profile_url = 8 [json_name = "profileUrl"];</code>
@@ -2112,7 +1592,7 @@ private static final long serialVersionUID = 0L;
           java.lang.String value) {
         java.util.Objects.requireNonNull(value);
         profileUrl_ = value;
-        bitField0_ |= 0x00000080;
+        bitField0_ |= 0x00000010;
         onChanged();
         return this;
       }
@@ -2122,7 +1602,7 @@ private static final long serialVersionUID = 0L;
        */
       public Builder clearProfileUrl() {
         profileUrl_ = getDefaultInstance().getProfileUrl();
-        bitField0_ = (bitField0_ & ~0x00000080);
+        bitField0_ = (bitField0_ & ~0x00000010);
         onChanged();
         return this;
       }
@@ -2136,79 +1616,7 @@ private static final long serialVersionUID = 0L;
         java.util.Objects.requireNonNull(value);
         checkByteStringIsUtf8(value);
         profileUrl_ = value;
-        bitField0_ |= 0x00000080;
-        onChanged();
-        return this;
-      }
-
-      private java.lang.Object ticketsUrl_ = "";
-      /**
-       * <code>string tickets_url = 10 [json_name = "ticketsUrl"];</code>
-       * @return The ticketsUrl.
-       */
-      public java.lang.String getTicketsUrl() {
-        java.lang.Object ref = ticketsUrl_;
-        if (!(ref instanceof java.lang.String)) {
-          com.google.protobuf.ByteString bs =
-              (com.google.protobuf.ByteString) ref;
-          java.lang.String s = bs.toStringUtf8();
-          ticketsUrl_ = s;
-          return s;
-        } else {
-          return (java.lang.String) ref;
-        }
-      }
-      /**
-       * <code>string tickets_url = 10 [json_name = "ticketsUrl"];</code>
-       * @return The bytes for ticketsUrl.
-       */
-      public com.google.protobuf.ByteString
-          getTicketsUrlBytes() {
-        java.lang.Object ref = ticketsUrl_;
-        if (ref instanceof String) {
-          com.google.protobuf.ByteString b = 
-              com.google.protobuf.ByteString.copyFromUtf8(
-                  (java.lang.String) ref);
-          ticketsUrl_ = b;
-          return b;
-        } else {
-          return (com.google.protobuf.ByteString) ref;
-        }
-      }
-      /**
-       * <code>string tickets_url = 10 [json_name = "ticketsUrl"];</code>
-       * @param value The ticketsUrl to set.
-       * @return This builder for chaining.
-       */
-      public Builder setTicketsUrl(
-          java.lang.String value) {
-        java.util.Objects.requireNonNull(value);
-        ticketsUrl_ = value;
-        bitField0_ |= 0x00000100;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string tickets_url = 10 [json_name = "ticketsUrl"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearTicketsUrl() {
-        ticketsUrl_ = getDefaultInstance().getTicketsUrl();
-        bitField0_ = (bitField0_ & ~0x00000100);
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string tickets_url = 10 [json_name = "ticketsUrl"];</code>
-       * @param value The bytes for ticketsUrl to set.
-       * @return This builder for chaining.
-       */
-      public Builder setTicketsUrlBytes(
-          com.google.protobuf.ByteString value) {
-        java.util.Objects.requireNonNull(value);
-        checkByteStringIsUtf8(value);
-        ticketsUrl_ = value;
-        bitField0_ |= 0x00000100;
+        bitField0_ |= 0x00000010;
         onChanged();
         return this;
       }
@@ -2219,7 +1627,7 @@ private static final long serialVersionUID = 0L;
         if (!previousUsernames_.isModifiable()) {
           previousUsernames_ = new com.google.protobuf.LazyStringArrayList(previousUsernames_);
         }
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000020;
       }
       /**
        * <code>repeated string previous_usernames = 11 [json_name = "previousUsernames"];</code>
@@ -2265,7 +1673,7 @@ private static final long serialVersionUID = 0L;
         java.util.Objects.requireNonNull(value);
         ensurePreviousUsernamesIsMutable();
         previousUsernames_.set(index, value);
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000020;
         onChanged();
         return this;
       }
@@ -2279,7 +1687,7 @@ private static final long serialVersionUID = 0L;
         java.util.Objects.requireNonNull(value);
         ensurePreviousUsernamesIsMutable();
         previousUsernames_.add(value);
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000020;
         onChanged();
         return this;
       }
@@ -2293,7 +1701,7 @@ private static final long serialVersionUID = 0L;
         ensurePreviousUsernamesIsMutable();
         com.google.protobuf.AbstractMessageLite.Builder.addAll(
             values, previousUsernames_);
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000020;
         onChanged();
         return this;
       }
@@ -2304,7 +1712,7 @@ private static final long serialVersionUID = 0L;
       public Builder clearPreviousUsernames() {
         previousUsernames_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000200);;
+        bitField0_ = (bitField0_ & ~0x00000020);;
         onChanged();
         return this;
       }
@@ -2319,7 +1727,7 @@ private static final long serialVersionUID = 0L;
         checkByteStringIsUtf8(value);
         ensurePreviousUsernamesIsMutable();
         previousUsernames_.add(value);
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000020;
         onChanged();
         return this;
       }
@@ -2332,7 +1740,7 @@ private static final long serialVersionUID = 0L;
        * @return Whether the punishmentStats field is set.
        */
       public boolean hasPunishmentStats() {
-        return ((bitField0_ & 0x00000400) != 0);
+        return ((bitField0_ & 0x00000040) != 0);
       }
       /**
        * <code>.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats punishment_stats = 12 [json_name = "punishmentStats"];</code>
@@ -2355,7 +1763,7 @@ private static final long serialVersionUID = 0L;
         } else {
           punishmentStatsBuilder_.setMessage(value);
         }
-        bitField0_ |= 0x00000400;
+        bitField0_ |= 0x00000040;
         onChanged();
         return this;
       }
@@ -2369,7 +1777,7 @@ private static final long serialVersionUID = 0L;
         } else {
           punishmentStatsBuilder_.setMessage(builderForValue.build());
         }
-        bitField0_ |= 0x00000400;
+        bitField0_ |= 0x00000040;
         onChanged();
         return this;
       }
@@ -2378,7 +1786,7 @@ private static final long serialVersionUID = 0L;
        */
       public Builder mergePunishmentStats(gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats value) {
         if (punishmentStatsBuilder_ == null) {
-          if (((bitField0_ & 0x00000400) != 0) &&
+          if (((bitField0_ & 0x00000040) != 0) &&
             punishmentStats_ != null &&
             punishmentStats_ != gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats.getDefaultInstance()) {
             getPunishmentStatsBuilder().mergeFrom(value);
@@ -2389,7 +1797,7 @@ private static final long serialVersionUID = 0L;
           punishmentStatsBuilder_.mergeFrom(value);
         }
         if (punishmentStats_ != null) {
-          bitField0_ |= 0x00000400;
+          bitField0_ |= 0x00000040;
           onChanged();
         }
         return this;
@@ -2398,7 +1806,7 @@ private static final long serialVersionUID = 0L;
        * <code>.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats punishment_stats = 12 [json_name = "punishmentStats"];</code>
        */
       public Builder clearPunishmentStats() {
-        bitField0_ = (bitField0_ & ~0x00000400);
+        bitField0_ = (bitField0_ & ~0x00000040);
         punishmentStats_ = null;
         if (punishmentStatsBuilder_ != null) {
           punishmentStatsBuilder_.dispose();
@@ -2411,7 +1819,7 @@ private static final long serialVersionUID = 0L;
        * <code>.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats punishment_stats = 12 [json_name = "punishmentStats"];</code>
        */
       public gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats.Builder getPunishmentStatsBuilder() {
-        bitField0_ |= 0x00000400;
+        bitField0_ |= 0x00000040;
         onChanged();
         return internalGetPunishmentStatsFieldBuilder().getBuilder();
       }
@@ -2446,9 +1854,9 @@ private static final long serialVersionUID = 0L;
       private java.util.List<gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupRecentPunishment> recentPunishments_ =
         java.util.Collections.emptyList();
       private void ensureRecentPunishmentsIsMutable() {
-        if (!((bitField0_ & 0x00000800) != 0)) {
+        if (!((bitField0_ & 0x00000080) != 0)) {
           recentPunishments_ = new java.util.ArrayList<gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupRecentPunishment>(recentPunishments_);
-          bitField0_ |= 0x00000800;
+          bitField0_ |= 0x00000080;
          }
       }
 
@@ -2592,7 +2000,7 @@ private static final long serialVersionUID = 0L;
       public Builder clearRecentPunishments() {
         if (recentPunishmentsBuilder_ == null) {
           recentPunishments_ = java.util.Collections.emptyList();
-          bitField0_ = (bitField0_ & ~0x00000800);
+          bitField0_ = (bitField0_ & ~0x00000080);
           onChanged();
         } else {
           recentPunishmentsBuilder_.clear();
@@ -2669,7 +2077,7 @@ private static final long serialVersionUID = 0L;
           recentPunishmentsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
               gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupRecentPunishment, gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupRecentPunishment.Builder, gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupRecentPunishmentOrBuilder>(
                   recentPunishments_,
-                  ((bitField0_ & 0x00000800) != 0),
+                  ((bitField0_ & 0x00000080) != 0),
                   getParentForChildren(),
                   isClean());
           recentPunishments_ = null;
@@ -2680,9 +2088,9 @@ private static final long serialVersionUID = 0L;
       private java.util.List<gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupRecentTicket> recentTickets_ =
         java.util.Collections.emptyList();
       private void ensureRecentTicketsIsMutable() {
-        if (!((bitField0_ & 0x00001000) != 0)) {
+        if (!((bitField0_ & 0x00000100) != 0)) {
           recentTickets_ = new java.util.ArrayList<gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupRecentTicket>(recentTickets_);
-          bitField0_ |= 0x00001000;
+          bitField0_ |= 0x00000100;
          }
       }
 
@@ -2826,7 +2234,7 @@ private static final long serialVersionUID = 0L;
       public Builder clearRecentTickets() {
         if (recentTicketsBuilder_ == null) {
           recentTickets_ = java.util.Collections.emptyList();
-          bitField0_ = (bitField0_ & ~0x00001000);
+          bitField0_ = (bitField0_ & ~0x00000100);
           onChanged();
         } else {
           recentTicketsBuilder_.clear();
@@ -2903,7 +2311,7 @@ private static final long serialVersionUID = 0L;
           recentTicketsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
               gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupRecentTicket, gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupRecentTicket.Builder, gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupRecentTicketOrBuilder>(
                   recentTickets_,
-                  ((bitField0_ & 0x00001000) != 0),
+                  ((bitField0_ & 0x00000100) != 0),
                   getParentForChildren(),
                   isClean());
           recentTickets_ = null;
@@ -2928,7 +2336,7 @@ private static final long serialVersionUID = 0L;
       public Builder setIsOnline(boolean value) {
 
         isOnline_ = value;
-        bitField0_ |= 0x00002000;
+        bitField0_ |= 0x00000200;
         onChanged();
         return this;
       }
@@ -2937,7 +2345,7 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearIsOnline() {
-        bitField0_ = (bitField0_ & ~0x00002000);
+        bitField0_ = (bitField0_ & ~0x00000200);
         isOnline_ = false;
         onChanged();
         return this;
@@ -2999,18 +2407,6 @@ private static final long serialVersionUID = 0L;
       com.google.protobuf.MessageOrBuilder {
 
     /**
-     * <code>string status = 1 [json_name = "status"];</code>
-     * @return The status.
-     */
-    java.lang.String getStatus();
-    /**
-     * <code>string status = 1 [json_name = "status"];</code>
-     * @return The bytes for status.
-     */
-    com.google.protobuf.ByteString
-        getStatusBytes();
-
-    /**
      * <code>int32 total_punishments = 2 [json_name = "totalPunishments"];</code>
      * @return The totalPunishments.
      */
@@ -3045,12 +2441,6 @@ private static final long serialVersionUID = 0L;
      * @return The warnings.
      */
     int getWarnings();
-
-    /**
-     * <code>int32 points = 8 [json_name = "points"];</code>
-     * @return The points.
-     */
-    int getPoints();
   }
   /**
    * Protobuf type {@code modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats}
@@ -3074,7 +2464,6 @@ private static final long serialVersionUID = 0L;
       super(builder);
     }
     private PlayerLookupPunishmentStats() {
-      status_ = "";
     }
 
     public static final com.google.protobuf.Descriptors.Descriptor
@@ -3093,45 +2482,6 @@ private static final long serialVersionUID = 0L;
       return gg.modl.proto.modl.v1.PlayerProto.internal_static_modl_v1_PlayerLookupResponse_PlayerLookupPunishmentStats_fieldAccessorTable
           .ensureFieldAccessorsInitialized(
               gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats.class, gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats.Builder.class);
-    }
-
-    public static final int STATUS_FIELD_NUMBER = 1;
-    @SuppressWarnings("serial")
-    private volatile java.lang.Object status_ = "";
-    /**
-     * <code>string status = 1 [json_name = "status"];</code>
-     * @return The status.
-     */
-    @java.lang.Override
-    public java.lang.String getStatus() {
-      java.lang.Object ref = status_;
-      if (ref instanceof java.lang.String) {
-        return (java.lang.String) ref;
-      } else {
-        com.google.protobuf.ByteString bs = 
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        status_ = s;
-        return s;
-      }
-    }
-    /**
-     * <code>string status = 1 [json_name = "status"];</code>
-     * @return The bytes for status.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getStatusBytes() {
-      java.lang.Object ref = status_;
-      if (ref instanceof java.lang.String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        status_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
     }
 
     public static final int TOTAL_PUNISHMENTS_FIELD_NUMBER = 2;
@@ -3200,17 +2550,6 @@ private static final long serialVersionUID = 0L;
       return warnings_;
     }
 
-    public static final int POINTS_FIELD_NUMBER = 8;
-    private int points_ = 0;
-    /**
-     * <code>int32 points = 8 [json_name = "points"];</code>
-     * @return The points.
-     */
-    @java.lang.Override
-    public int getPoints() {
-      return points_;
-    }
-
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -3225,9 +2564,6 @@ private static final long serialVersionUID = 0L;
     @java.lang.Override
     public void writeTo(com.google.protobuf.CodedOutputStream output)
                         throws java.io.IOException {
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(status_)) {
-        com.google.protobuf.GeneratedMessage.writeString(output, 1, status_);
-      }
       if (totalPunishments_ != 0) {
         output.writeInt32(2, totalPunishments_);
       }
@@ -3246,16 +2582,10 @@ private static final long serialVersionUID = 0L;
       if (warnings_ != 0) {
         output.writeInt32(7, warnings_);
       }
-      if (points_ != 0) {
-        output.writeInt32(8, points_);
-      }
       getUnknownFields().writeTo(output);
     }
     private int computeSerializedSize_0() {
       int size = 0;
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(status_)) {
-        size += com.google.protobuf.GeneratedMessage.computeStringSize(1, status_);
-      }
       if (totalPunishments_ != 0) {
         size += com.google.protobuf.CodedOutputStream
           .computeInt32Size(2, totalPunishments_);
@@ -3279,10 +2609,6 @@ private static final long serialVersionUID = 0L;
       if (warnings_ != 0) {
         size += com.google.protobuf.CodedOutputStream
           .computeInt32Size(7, warnings_);
-      }
-      if (points_ != 0) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeInt32Size(8, points_);
       }
       return size;
     }
@@ -3308,8 +2634,6 @@ private static final long serialVersionUID = 0L;
       }
       gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats other = (gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats) obj;
 
-      if (!getStatus()
-          .equals(other.getStatus())) return false;
       if (getTotalPunishments()
           != other.getTotalPunishments()) return false;
       if (getActivePunishments()
@@ -3322,8 +2646,6 @@ private static final long serialVersionUID = 0L;
           != other.getKicks()) return false;
       if (getWarnings()
           != other.getWarnings()) return false;
-      if (getPoints()
-          != other.getPoints()) return false;
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -3335,8 +2657,6 @@ private static final long serialVersionUID = 0L;
       }
       int hash = 41;
       hash = (19 * hash) + getDescriptor().hashCode();
-      hash = (37 * hash) + STATUS_FIELD_NUMBER;
-      hash = (53 * hash) + getStatus().hashCode();
       hash = (37 * hash) + TOTAL_PUNISHMENTS_FIELD_NUMBER;
       hash = (53 * hash) + getTotalPunishments();
       hash = (37 * hash) + ACTIVE_PUNISHMENTS_FIELD_NUMBER;
@@ -3349,8 +2669,6 @@ private static final long serialVersionUID = 0L;
       hash = (53 * hash) + getKicks();
       hash = (37 * hash) + WARNINGS_FIELD_NUMBER;
       hash = (53 * hash) + getWarnings();
-      hash = (37 * hash) + POINTS_FIELD_NUMBER;
-      hash = (53 * hash) + getPoints();
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -3482,14 +2800,12 @@ private static final long serialVersionUID = 0L;
       public Builder clear() {
         super.clear();
         bitField0_ = 0;
-        status_ = "";
         totalPunishments_ = 0;
         activePunishments_ = 0;
         bans_ = 0;
         mutes_ = 0;
         kicks_ = 0;
         warnings_ = 0;
-        points_ = 0;
         return this;
       }
 
@@ -3524,28 +2840,22 @@ private static final long serialVersionUID = 0L;
       private void buildPartial0(gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats result) {
         int from_bitField0_ = bitField0_;
         if (((from_bitField0_ & 0x00000001) != 0)) {
-          result.status_ = status_;
-        }
-        if (((from_bitField0_ & 0x00000002) != 0)) {
           result.totalPunishments_ = totalPunishments_;
         }
-        if (((from_bitField0_ & 0x00000004) != 0)) {
+        if (((from_bitField0_ & 0x00000002) != 0)) {
           result.activePunishments_ = activePunishments_;
         }
-        if (((from_bitField0_ & 0x00000008) != 0)) {
+        if (((from_bitField0_ & 0x00000004) != 0)) {
           result.bans_ = bans_;
         }
-        if (((from_bitField0_ & 0x00000010) != 0)) {
+        if (((from_bitField0_ & 0x00000008) != 0)) {
           result.mutes_ = mutes_;
         }
-        if (((from_bitField0_ & 0x00000020) != 0)) {
+        if (((from_bitField0_ & 0x00000010) != 0)) {
           result.kicks_ = kicks_;
         }
-        if (((from_bitField0_ & 0x00000040) != 0)) {
+        if (((from_bitField0_ & 0x00000020) != 0)) {
           result.warnings_ = warnings_;
-        }
-        if (((from_bitField0_ & 0x00000080) != 0)) {
-          result.points_ = points_;
         }
       }
 
@@ -3561,11 +2871,6 @@ private static final long serialVersionUID = 0L;
 
       public Builder mergeFrom(gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats other) {
         if (other == gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats.getDefaultInstance()) return this;
-        if (!other.getStatus().isEmpty()) {
-          status_ = other.status_;
-          bitField0_ |= 0x00000001;
-          onChanged();
-        }
         if (other.getTotalPunishments() != 0) {
           setTotalPunishments(other.getTotalPunishments());
         }
@@ -3583,9 +2888,6 @@ private static final long serialVersionUID = 0L;
         }
         if (other.getWarnings() != 0) {
           setWarnings(other.getWarnings());
-        }
-        if (other.getPoints() != 0) {
-          setPoints(other.getPoints());
         }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
@@ -3611,46 +2913,36 @@ private static final long serialVersionUID = 0L;
               case 0:
                 done = true;
                 break;
-              case 10: {
-                status_ = input.readStringRequireUtf8();
-                bitField0_ |= 0x00000001;
-                break;
-              } // case 10
               case 16: {
                 totalPunishments_ = input.readInt32();
-                bitField0_ |= 0x00000002;
+                bitField0_ |= 0x00000001;
                 break;
               } // case 16
               case 24: {
                 activePunishments_ = input.readInt32();
-                bitField0_ |= 0x00000004;
+                bitField0_ |= 0x00000002;
                 break;
               } // case 24
               case 32: {
                 bans_ = input.readInt32();
-                bitField0_ |= 0x00000008;
+                bitField0_ |= 0x00000004;
                 break;
               } // case 32
               case 40: {
                 mutes_ = input.readInt32();
-                bitField0_ |= 0x00000010;
+                bitField0_ |= 0x00000008;
                 break;
               } // case 40
               case 48: {
                 kicks_ = input.readInt32();
-                bitField0_ |= 0x00000020;
+                bitField0_ |= 0x00000010;
                 break;
               } // case 48
               case 56: {
                 warnings_ = input.readInt32();
-                bitField0_ |= 0x00000040;
+                bitField0_ |= 0x00000020;
                 break;
               } // case 56
-              case 64: {
-                points_ = input.readInt32();
-                bitField0_ |= 0x00000080;
-                break;
-              } // case 64
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -3667,78 +2959,6 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       private int bitField0_;
-
-      private java.lang.Object status_ = "";
-      /**
-       * <code>string status = 1 [json_name = "status"];</code>
-       * @return The status.
-       */
-      public java.lang.String getStatus() {
-        java.lang.Object ref = status_;
-        if (!(ref instanceof java.lang.String)) {
-          com.google.protobuf.ByteString bs =
-              (com.google.protobuf.ByteString) ref;
-          java.lang.String s = bs.toStringUtf8();
-          status_ = s;
-          return s;
-        } else {
-          return (java.lang.String) ref;
-        }
-      }
-      /**
-       * <code>string status = 1 [json_name = "status"];</code>
-       * @return The bytes for status.
-       */
-      public com.google.protobuf.ByteString
-          getStatusBytes() {
-        java.lang.Object ref = status_;
-        if (ref instanceof String) {
-          com.google.protobuf.ByteString b = 
-              com.google.protobuf.ByteString.copyFromUtf8(
-                  (java.lang.String) ref);
-          status_ = b;
-          return b;
-        } else {
-          return (com.google.protobuf.ByteString) ref;
-        }
-      }
-      /**
-       * <code>string status = 1 [json_name = "status"];</code>
-       * @param value The status to set.
-       * @return This builder for chaining.
-       */
-      public Builder setStatus(
-          java.lang.String value) {
-        java.util.Objects.requireNonNull(value);
-        status_ = value;
-        bitField0_ |= 0x00000001;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string status = 1 [json_name = "status"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearStatus() {
-        status_ = getDefaultInstance().getStatus();
-        bitField0_ = (bitField0_ & ~0x00000001);
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string status = 1 [json_name = "status"];</code>
-       * @param value The bytes for status to set.
-       * @return This builder for chaining.
-       */
-      public Builder setStatusBytes(
-          com.google.protobuf.ByteString value) {
-        java.util.Objects.requireNonNull(value);
-        checkByteStringIsUtf8(value);
-        status_ = value;
-        bitField0_ |= 0x00000001;
-        onChanged();
-        return this;
-      }
 
       private int totalPunishments_ ;
       /**
@@ -3757,7 +2977,7 @@ private static final long serialVersionUID = 0L;
       public Builder setTotalPunishments(int value) {
 
         totalPunishments_ = value;
-        bitField0_ |= 0x00000002;
+        bitField0_ |= 0x00000001;
         onChanged();
         return this;
       }
@@ -3766,7 +2986,7 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearTotalPunishments() {
-        bitField0_ = (bitField0_ & ~0x00000002);
+        bitField0_ = (bitField0_ & ~0x00000001);
         totalPunishments_ = 0;
         onChanged();
         return this;
@@ -3789,7 +3009,7 @@ private static final long serialVersionUID = 0L;
       public Builder setActivePunishments(int value) {
 
         activePunishments_ = value;
-        bitField0_ |= 0x00000004;
+        bitField0_ |= 0x00000002;
         onChanged();
         return this;
       }
@@ -3798,7 +3018,7 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearActivePunishments() {
-        bitField0_ = (bitField0_ & ~0x00000004);
+        bitField0_ = (bitField0_ & ~0x00000002);
         activePunishments_ = 0;
         onChanged();
         return this;
@@ -3821,7 +3041,7 @@ private static final long serialVersionUID = 0L;
       public Builder setBans(int value) {
 
         bans_ = value;
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000004;
         onChanged();
         return this;
       }
@@ -3830,7 +3050,7 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearBans() {
-        bitField0_ = (bitField0_ & ~0x00000008);
+        bitField0_ = (bitField0_ & ~0x00000004);
         bans_ = 0;
         onChanged();
         return this;
@@ -3853,7 +3073,7 @@ private static final long serialVersionUID = 0L;
       public Builder setMutes(int value) {
 
         mutes_ = value;
-        bitField0_ |= 0x00000010;
+        bitField0_ |= 0x00000008;
         onChanged();
         return this;
       }
@@ -3862,7 +3082,7 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearMutes() {
-        bitField0_ = (bitField0_ & ~0x00000010);
+        bitField0_ = (bitField0_ & ~0x00000008);
         mutes_ = 0;
         onChanged();
         return this;
@@ -3885,7 +3105,7 @@ private static final long serialVersionUID = 0L;
       public Builder setKicks(int value) {
 
         kicks_ = value;
-        bitField0_ |= 0x00000020;
+        bitField0_ |= 0x00000010;
         onChanged();
         return this;
       }
@@ -3894,7 +3114,7 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearKicks() {
-        bitField0_ = (bitField0_ & ~0x00000020);
+        bitField0_ = (bitField0_ & ~0x00000010);
         kicks_ = 0;
         onChanged();
         return this;
@@ -3917,7 +3137,7 @@ private static final long serialVersionUID = 0L;
       public Builder setWarnings(int value) {
 
         warnings_ = value;
-        bitField0_ |= 0x00000040;
+        bitField0_ |= 0x00000020;
         onChanged();
         return this;
       }
@@ -3926,40 +3146,8 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearWarnings() {
-        bitField0_ = (bitField0_ & ~0x00000040);
+        bitField0_ = (bitField0_ & ~0x00000020);
         warnings_ = 0;
-        onChanged();
-        return this;
-      }
-
-      private int points_ ;
-      /**
-       * <code>int32 points = 8 [json_name = "points"];</code>
-       * @return The points.
-       */
-      @java.lang.Override
-      public int getPoints() {
-        return points_;
-      }
-      /**
-       * <code>int32 points = 8 [json_name = "points"];</code>
-       * @param value The points to set.
-       * @return This builder for chaining.
-       */
-      public Builder setPoints(int value) {
-
-        points_ = value;
-        bitField0_ |= 0x00000080;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>int32 points = 8 [json_name = "points"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearPoints() {
-        bitField0_ = (bitField0_ & ~0x00000080);
-        points_ = 0;
         onChanged();
         return this;
       }

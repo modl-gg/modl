@@ -59,18 +59,6 @@ public interface HomepageCardResponseOrBuilder extends
       getIconBytes();
 
   /**
-   * <code>string icon_color = 5 [json_name = "iconColor"];</code>
-   * @return The iconColor.
-   */
-  java.lang.String getIconColor();
-  /**
-   * <code>string icon_color = 5 [json_name = "iconColor"];</code>
-   * @return The bytes for iconColor.
-   */
-  com.google.protobuf.ByteString
-      getIconColorBytes();
-
-  /**
    * <code>string action_type = 6 [json_name = "actionType"];</code>
    * @return The actionType.
    */
@@ -95,70 +83,10 @@ public interface HomepageCardResponseOrBuilder extends
       getActionUrlBytes();
 
   /**
-   * <code>string category_id = 9 [json_name = "categoryId"];</code>
-   * @return The categoryId.
-   */
-  java.lang.String getCategoryId();
-  /**
-   * <code>string category_id = 9 [json_name = "categoryId"];</code>
-   * @return The bytes for categoryId.
-   */
-  com.google.protobuf.ByteString
-      getCategoryIdBytes();
-
-  /**
-   * <code>string background_color = 10 [json_name = "backgroundColor"];</code>
-   * @return The backgroundColor.
-   */
-  java.lang.String getBackgroundColor();
-  /**
-   * <code>string background_color = 10 [json_name = "backgroundColor"];</code>
-   * @return The bytes for backgroundColor.
-   */
-  com.google.protobuf.ByteString
-      getBackgroundColorBytes();
-
-  /**
    * <code>int32 ordinal = 11 [json_name = "ordinal"];</code>
    * @return The ordinal.
    */
   int getOrdinal();
-
-  /**
-   * <code>bool is_enabled = 12 [json_name = "isEnabled"];</code>
-   * @return The isEnabled.
-   */
-  boolean getIsEnabled();
-
-  /**
-   * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-   * @return Whether the createdAt field is set.
-   */
-  boolean hasCreatedAt();
-  /**
-   * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-   * @return The createdAt.
-   */
-  com.google.protobuf.Timestamp getCreatedAt();
-  /**
-   * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-   */
-  com.google.protobuf.TimestampOrBuilder getCreatedAtOrBuilder();
-
-  /**
-   * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-   * @return Whether the updatedAt field is set.
-   */
-  boolean hasUpdatedAt();
-  /**
-   * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-   * @return The updatedAt.
-   */
-  com.google.protobuf.Timestamp getUpdatedAt();
-  /**
-   * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-   */
-  com.google.protobuf.TimestampOrBuilder getUpdatedAtOrBuilder();
 
   /**
    * <code>.modl.v1.HomepageCardResponse.EmbeddedCategory category = 15 [json_name = "category"];</code>

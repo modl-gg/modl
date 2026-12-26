@@ -56,10 +56,4 @@ public interface VoiceLogEntryOrBuilder extends
    * @return The continuousMs.
    */
   int getContinuousMs();
-
-  /**
-   * <code>uint32 bytes_per_second = 6 [json_name = "bytesPerSecond", (.buf.validate.field) = { ... }</code>
-   * @return The bytesPerSecond.
-   */
-  int getBytesPerSecond();
 }

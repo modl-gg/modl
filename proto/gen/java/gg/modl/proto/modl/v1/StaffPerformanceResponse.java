@@ -51,7 +51,6 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.StaffPerformanceResponse.class, gg.modl.proto.modl.v1.StaffPerformanceResponse.Builder.class);
   }
 
-  private int bitField0_;
   public static final int ID_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private volatile java.lang.Object id_ = "";
@@ -202,43 +201,6 @@ private static final long serialVersionUID = 0L;
     return punishmentsIssued_;
   }
 
-  public static final int AVG_RESPONSE_TIME_FIELD_NUMBER = 7;
-  private int avgResponseTime_ = 0;
-  /**
-   * <code>int32 avg_response_time = 7 [json_name = "avgResponseTime"];</code>
-   * @return The avgResponseTime.
-   */
-  @java.lang.Override
-  public int getAvgResponseTime() {
-    return avgResponseTime_;
-  }
-
-  public static final int LAST_ACTIVE_FIELD_NUMBER = 8;
-  private com.google.protobuf.Timestamp lastActive_;
-  /**
-   * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-   * @return Whether the lastActive field is set.
-   */
-  @java.lang.Override
-  public boolean hasLastActive() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-   * @return The lastActive.
-   */
-  @java.lang.Override
-  public com.google.protobuf.Timestamp getLastActive() {
-    return lastActive_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : lastActive_;
-  }
-  /**
-   * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-   */
-  @java.lang.Override
-  public com.google.protobuf.TimestampOrBuilder getLastActiveOrBuilder() {
-    return lastActive_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : lastActive_;
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -271,12 +233,6 @@ private static final long serialVersionUID = 0L;
     if (punishmentsIssued_ != 0) {
       output.writeInt32(6, punishmentsIssued_);
     }
-    if (avgResponseTime_ != 0) {
-      output.writeInt32(7, avgResponseTime_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      output.writeMessage(8, getLastActive());
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -301,14 +257,6 @@ private static final long serialVersionUID = 0L;
     if (punishmentsIssued_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt32Size(6, punishmentsIssued_);
-    }
-    if (avgResponseTime_ != 0) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt32Size(7, avgResponseTime_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(8, getLastActive());
     }
     return size;
   }
@@ -346,13 +294,6 @@ private static final long serialVersionUID = 0L;
         != other.getTicketResponses()) return false;
     if (getPunishmentsIssued()
         != other.getPunishmentsIssued()) return false;
-    if (getAvgResponseTime()
-        != other.getAvgResponseTime()) return false;
-    if (hasLastActive() != other.hasLastActive()) return false;
-    if (hasLastActive()) {
-      if (!getLastActive()
-          .equals(other.getLastActive())) return false;
-    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -376,12 +317,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getTicketResponses();
     hash = (37 * hash) + PUNISHMENTS_ISSUED_FIELD_NUMBER;
     hash = (53 * hash) + getPunishmentsIssued();
-    hash = (37 * hash) + AVG_RESPONSE_TIME_FIELD_NUMBER;
-    hash = (53 * hash) + getAvgResponseTime();
-    if (hasLastActive()) {
-      hash = (37 * hash) + LAST_ACTIVE_FIELD_NUMBER;
-      hash = (53 * hash) + getLastActive().hashCode();
-    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -501,19 +436,13 @@ private static final long serialVersionUID = 0L;
 
     // Construct using gg.modl.proto.modl.v1.StaffPerformanceResponse.newBuilder()
     private Builder() {
-      maybeForceBuilderInitialization();
+
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessage.BuilderParent parent) {
       super(parent);
-      maybeForceBuilderInitialization();
-    }
-    private void maybeForceBuilderInitialization() {
-      if (com.google.protobuf.GeneratedMessage
-              .alwaysUseFieldBuilders) {
-        internalGetLastActiveFieldBuilder();
-      }
+
     }
     @java.lang.Override
     public Builder clear() {
@@ -525,12 +454,6 @@ private static final long serialVersionUID = 0L;
       totalActions_ = 0;
       ticketResponses_ = 0;
       punishmentsIssued_ = 0;
-      avgResponseTime_ = 0;
-      lastActive_ = null;
-      if (lastActiveBuilder_ != null) {
-        lastActiveBuilder_.dispose();
-        lastActiveBuilder_ = null;
-      }
       return this;
     }
 
@@ -582,17 +505,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000020) != 0)) {
         result.punishmentsIssued_ = punishmentsIssued_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
-        result.avgResponseTime_ = avgResponseTime_;
-      }
-      int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000080) != 0)) {
-        result.lastActive_ = lastActiveBuilder_ == null
-            ? lastActive_
-            : lastActiveBuilder_.build();
-        to_bitField0_ |= 0x00000001;
-      }
-      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -630,12 +542,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getPunishmentsIssued() != 0) {
         setPunishmentsIssued(other.getPunishmentsIssued());
-      }
-      if (other.getAvgResponseTime() != 0) {
-        setAvgResponseTime(other.getAvgResponseTime());
-      }
-      if (other.hasLastActive()) {
-        mergeLastActive(other.getLastActive());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -691,18 +597,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000020;
               break;
             } // case 48
-            case 56: {
-              avgResponseTime_ = input.readInt32();
-              bitField0_ |= 0x00000040;
-              break;
-            } // case 56
-            case 66: {
-              input.readMessage(
-                  internalGetLastActiveFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              bitField0_ |= 0x00000080;
-              break;
-            } // case 66
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1030,157 +924,6 @@ private static final long serialVersionUID = 0L;
       punishmentsIssued_ = 0;
       onChanged();
       return this;
-    }
-
-    private int avgResponseTime_ ;
-    /**
-     * <code>int32 avg_response_time = 7 [json_name = "avgResponseTime"];</code>
-     * @return The avgResponseTime.
-     */
-    @java.lang.Override
-    public int getAvgResponseTime() {
-      return avgResponseTime_;
-    }
-    /**
-     * <code>int32 avg_response_time = 7 [json_name = "avgResponseTime"];</code>
-     * @param value The avgResponseTime to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAvgResponseTime(int value) {
-
-      avgResponseTime_ = value;
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int32 avg_response_time = 7 [json_name = "avgResponseTime"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAvgResponseTime() {
-      bitField0_ = (bitField0_ & ~0x00000040);
-      avgResponseTime_ = 0;
-      onChanged();
-      return this;
-    }
-
-    private com.google.protobuf.Timestamp lastActive_;
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> lastActiveBuilder_;
-    /**
-     * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-     * @return Whether the lastActive field is set.
-     */
-    public boolean hasLastActive() {
-      return ((bitField0_ & 0x00000080) != 0);
-    }
-    /**
-     * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-     * @return The lastActive.
-     */
-    public com.google.protobuf.Timestamp getLastActive() {
-      if (lastActiveBuilder_ == null) {
-        return lastActive_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : lastActive_;
-      } else {
-        return lastActiveBuilder_.getMessage();
-      }
-    }
-    /**
-     * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-     */
-    public Builder setLastActive(com.google.protobuf.Timestamp value) {
-      if (lastActiveBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        lastActive_ = value;
-      } else {
-        lastActiveBuilder_.setMessage(value);
-      }
-      bitField0_ |= 0x00000080;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-     */
-    public Builder setLastActive(
-        com.google.protobuf.Timestamp.Builder builderForValue) {
-      if (lastActiveBuilder_ == null) {
-        lastActive_ = builderForValue.build();
-      } else {
-        lastActiveBuilder_.setMessage(builderForValue.build());
-      }
-      bitField0_ |= 0x00000080;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-     */
-    public Builder mergeLastActive(com.google.protobuf.Timestamp value) {
-      if (lastActiveBuilder_ == null) {
-        if (((bitField0_ & 0x00000080) != 0) &&
-          lastActive_ != null &&
-          lastActive_ != com.google.protobuf.Timestamp.getDefaultInstance()) {
-          getLastActiveBuilder().mergeFrom(value);
-        } else {
-          lastActive_ = value;
-        }
-      } else {
-        lastActiveBuilder_.mergeFrom(value);
-      }
-      if (lastActive_ != null) {
-        bitField0_ |= 0x00000080;
-        onChanged();
-      }
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-     */
-    public Builder clearLastActive() {
-      bitField0_ = (bitField0_ & ~0x00000080);
-      lastActive_ = null;
-      if (lastActiveBuilder_ != null) {
-        lastActiveBuilder_.dispose();
-        lastActiveBuilder_ = null;
-      }
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-     */
-    public com.google.protobuf.Timestamp.Builder getLastActiveBuilder() {
-      bitField0_ |= 0x00000080;
-      onChanged();
-      return internalGetLastActiveFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-     */
-    public com.google.protobuf.TimestampOrBuilder getLastActiveOrBuilder() {
-      if (lastActiveBuilder_ != null) {
-        return lastActiveBuilder_.getMessageOrBuilder();
-      } else {
-        return lastActive_ == null ?
-            com.google.protobuf.Timestamp.getDefaultInstance() : lastActive_;
-      }
-    }
-    /**
-     * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> 
-        internalGetLastActiveFieldBuilder() {
-      if (lastActiveBuilder_ == null) {
-        lastActiveBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder>(
-                getLastActive(),
-                getParentForChildren(),
-                isClean());
-        lastActive_ = null;
-      }
-      return lastActiveBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.StaffPerformanceResponse)

@@ -163,33 +163,27 @@ public interface AuditPunishmentOrBuilder extends
   boolean getHasEvidence();
 
   /**
-   * <code>int32 evidence_count = 15 [json_name = "evidenceCount"];</code>
-   * @return The evidenceCount.
-   */
-  int getEvidenceCount15();
-
-  /**
    * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
    */
   java.util.List<gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem> 
-      getEvidence16List();
+      getEvidenceList();
   /**
    * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
    */
-  gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem getEvidence16(int index);
+  gg.modl.proto.modl.v1.AuditPunishment.EvidenceItem getEvidence(int index);
   /**
    * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
    */
-  int getEvidence16Count();
+  int getEvidenceCount();
   /**
    * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
    */
   java.util.List<? extends gg.modl.proto.modl.v1.AuditPunishment.EvidenceItemOrBuilder> 
-      getEvidence16OrBuilderList();
+      getEvidenceOrBuilderList();
   /**
    * <code>repeated .modl.v1.AuditPunishment.EvidenceItem evidence = 16 [json_name = "evidence"];</code>
    */
-  gg.modl.proto.modl.v1.AuditPunishment.EvidenceItemOrBuilder getEvidence16OrBuilder(
+  gg.modl.proto.modl.v1.AuditPunishment.EvidenceItemOrBuilder getEvidenceOrBuilder(
       int index);
 
   /**

@@ -28,10 +28,6 @@ private static final long serialVersionUID = 0L;
     super(builder);
   }
   private ReplayBlockEntity() {
-    frontText_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
-    backText_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
     skinHash_ = "";
   }
 
@@ -108,80 +104,6 @@ private static final long serialVersionUID = 0L;
     return type_;
   }
 
-  public static final int FRONT_TEXT_FIELD_NUMBER = 6;
-  @SuppressWarnings("serial")
-  private com.google.protobuf.LazyStringArrayList frontText_ =
-      com.google.protobuf.LazyStringArrayList.emptyList();
-  /**
-   * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-   * @return A list containing the frontText.
-   */
-  public com.google.protobuf.ProtocolStringList
-      getFrontTextList() {
-    return frontText_;
-  }
-  /**
-   * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-   * @return The count of frontText.
-   */
-  public int getFrontTextCount() {
-    return frontText_.size();
-  }
-  /**
-   * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-   * @param index The index of the element to return.
-   * @return The frontText at the given index.
-   */
-  public java.lang.String getFrontText(int index) {
-    return frontText_.get(index);
-  }
-  /**
-   * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the frontText at the given index.
-   */
-  public com.google.protobuf.ByteString
-      getFrontTextBytes(int index) {
-    return frontText_.getByteString(index);
-  }
-
-  public static final int BACK_TEXT_FIELD_NUMBER = 7;
-  @SuppressWarnings("serial")
-  private com.google.protobuf.LazyStringArrayList backText_ =
-      com.google.protobuf.LazyStringArrayList.emptyList();
-  /**
-   * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-   * @return A list containing the backText.
-   */
-  public com.google.protobuf.ProtocolStringList
-      getBackTextList() {
-    return backText_;
-  }
-  /**
-   * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-   * @return The count of backText.
-   */
-  public int getBackTextCount() {
-    return backText_.size();
-  }
-  /**
-   * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-   * @param index The index of the element to return.
-   * @return The backText at the given index.
-   */
-  public java.lang.String getBackText(int index) {
-    return backText_.get(index);
-  }
-  /**
-   * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the backText at the given index.
-   */
-  public com.google.protobuf.ByteString
-      getBackTextBytes(int index) {
-    return backText_.getByteString(index);
-  }
-
   public static final int SKIN_HASH_FIELD_NUMBER = 8;
   @SuppressWarnings("serial")
   private volatile java.lang.Object skinHash_ = "";
@@ -250,12 +172,6 @@ private static final long serialVersionUID = 0L;
     if (type_ != 0) {
       output.writeUInt32(5, type_);
     }
-    for (int i = 0; i < frontText_.size(); i++) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 6, frontText_.getRaw(i));
-    }
-    for (int i = 0; i < backText_.size(); i++) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 7, backText_.getRaw(i));
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(skinHash_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 8, skinHash_);
     }
@@ -282,22 +198,6 @@ private static final long serialVersionUID = 0L;
     if (type_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeUInt32Size(5, type_);
-    }
-    {
-      int dataSize = 0;
-      for (int i = 0; i < frontText_.size(); i++) {
-        dataSize += computeStringSizeNoTag(frontText_.getRaw(i));
-      }
-      size += dataSize;
-      size += 1 * getFrontTextList().size();
-    }
-    {
-      int dataSize = 0;
-      for (int i = 0; i < backText_.size(); i++) {
-        dataSize += computeStringSizeNoTag(backText_.getRaw(i));
-      }
-      size += dataSize;
-      size += 1 * getBackTextList().size();
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(skinHash_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(8, skinHash_);
@@ -336,10 +236,6 @@ private static final long serialVersionUID = 0L;
         != other.getZ()) return false;
     if (getType()
         != other.getType()) return false;
-    if (!getFrontTextList()
-        .equals(other.getFrontTextList())) return false;
-    if (!getBackTextList()
-        .equals(other.getBackTextList())) return false;
     if (!getSkinHash()
         .equals(other.getSkinHash())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -363,14 +259,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getZ();
     hash = (37 * hash) + TYPE_FIELD_NUMBER;
     hash = (53 * hash) + getType();
-    if (getFrontTextCount() > 0) {
-      hash = (37 * hash) + FRONT_TEXT_FIELD_NUMBER;
-      hash = (53 * hash) + getFrontTextList().hashCode();
-    }
-    if (getBackTextCount() > 0) {
-      hash = (37 * hash) + BACK_TEXT_FIELD_NUMBER;
-      hash = (53 * hash) + getBackTextList().hashCode();
-    }
     hash = (37 * hash) + SKIN_HASH_FIELD_NUMBER;
     hash = (53 * hash) + getSkinHash().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
@@ -509,10 +397,6 @@ private static final long serialVersionUID = 0L;
       y_ = 0;
       z_ = 0;
       type_ = 0;
-      frontText_ =
-          com.google.protobuf.LazyStringArrayList.emptyList();
-      backText_ =
-          com.google.protobuf.LazyStringArrayList.emptyList();
       skinHash_ = "";
       return this;
     }
@@ -563,14 +447,6 @@ private static final long serialVersionUID = 0L;
         result.type_ = type_;
       }
       if (((from_bitField0_ & 0x00000020) != 0)) {
-        frontText_.makeImmutable();
-        result.frontText_ = frontText_;
-      }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
-        backText_.makeImmutable();
-        result.backText_ = backText_;
-      }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.skinHash_ = skinHash_;
       }
     }
@@ -602,29 +478,9 @@ private static final long serialVersionUID = 0L;
       if (other.getType() != 0) {
         setType(other.getType());
       }
-      if (!other.frontText_.isEmpty()) {
-        if (frontText_.isEmpty()) {
-          frontText_ = other.frontText_;
-          bitField0_ |= 0x00000020;
-        } else {
-          ensureFrontTextIsMutable();
-          frontText_.addAll(other.frontText_);
-        }
-        onChanged();
-      }
-      if (!other.backText_.isEmpty()) {
-        if (backText_.isEmpty()) {
-          backText_ = other.backText_;
-          bitField0_ |= 0x00000040;
-        } else {
-          ensureBackTextIsMutable();
-          backText_.addAll(other.backText_);
-        }
-        onChanged();
-      }
       if (!other.getSkinHash().isEmpty()) {
         skinHash_ = other.skinHash_;
-        bitField0_ |= 0x00000080;
+        bitField0_ |= 0x00000020;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -676,19 +532,9 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000010;
               break;
             } // case 40
-            case 50: {
-              ensureFrontTextIsMutable();
-              frontText_.add(input.readStringRequireUtf8());
-              break;
-            } // case 50
-            case 58: {
-              ensureBackTextIsMutable();
-              backText_.add(input.readStringRequireUtf8());
-              break;
-            } // case 58
             case 66: {
               skinHash_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000020;
               break;
             } // case 66
             default: {
@@ -868,228 +714,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private com.google.protobuf.LazyStringArrayList frontText_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
-    private void ensureFrontTextIsMutable() {
-      if (!frontText_.isModifiable()) {
-        frontText_ = new com.google.protobuf.LazyStringArrayList(frontText_);
-      }
-      bitField0_ |= 0x00000020;
-    }
-    /**
-     * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-     * @return A list containing the frontText.
-     */
-    public com.google.protobuf.ProtocolStringList
-        getFrontTextList() {
-      frontText_.makeImmutable();
-      return frontText_;
-    }
-    /**
-     * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-     * @return The count of frontText.
-     */
-    public int getFrontTextCount() {
-      return frontText_.size();
-    }
-    /**
-     * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-     * @param index The index of the element to return.
-     * @return The frontText at the given index.
-     */
-    public java.lang.String getFrontText(int index) {
-      return frontText_.get(index);
-    }
-    /**
-     * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-     * @param index The index of the value to return.
-     * @return The bytes of the frontText at the given index.
-     */
-    public com.google.protobuf.ByteString
-        getFrontTextBytes(int index) {
-      return frontText_.getByteString(index);
-    }
-    /**
-     * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-     * @param index The index to set the value at.
-     * @param value The frontText to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFrontText(
-        int index, java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      ensureFrontTextIsMutable();
-      frontText_.set(index, value);
-      bitField0_ |= 0x00000020;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-     * @param value The frontText to add.
-     * @return This builder for chaining.
-     */
-    public Builder addFrontText(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      ensureFrontTextIsMutable();
-      frontText_.add(value);
-      bitField0_ |= 0x00000020;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-     * @param values The frontText to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAllFrontText(
-        java.lang.Iterable<java.lang.String> values) {
-      ensureFrontTextIsMutable();
-      com.google.protobuf.AbstractMessageLite.Builder.addAll(
-          values, frontText_);
-      bitField0_ |= 0x00000020;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearFrontText() {
-      frontText_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
-      bitField0_ = (bitField0_ & ~0x00000020);;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-     * @param value The bytes of the frontText to add.
-     * @return This builder for chaining.
-     */
-    public Builder addFrontTextBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      ensureFrontTextIsMutable();
-      frontText_.add(value);
-      bitField0_ |= 0x00000020;
-      onChanged();
-      return this;
-    }
-
-    private com.google.protobuf.LazyStringArrayList backText_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
-    private void ensureBackTextIsMutable() {
-      if (!backText_.isModifiable()) {
-        backText_ = new com.google.protobuf.LazyStringArrayList(backText_);
-      }
-      bitField0_ |= 0x00000040;
-    }
-    /**
-     * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-     * @return A list containing the backText.
-     */
-    public com.google.protobuf.ProtocolStringList
-        getBackTextList() {
-      backText_.makeImmutable();
-      return backText_;
-    }
-    /**
-     * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-     * @return The count of backText.
-     */
-    public int getBackTextCount() {
-      return backText_.size();
-    }
-    /**
-     * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-     * @param index The index of the element to return.
-     * @return The backText at the given index.
-     */
-    public java.lang.String getBackText(int index) {
-      return backText_.get(index);
-    }
-    /**
-     * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-     * @param index The index of the value to return.
-     * @return The bytes of the backText at the given index.
-     */
-    public com.google.protobuf.ByteString
-        getBackTextBytes(int index) {
-      return backText_.getByteString(index);
-    }
-    /**
-     * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-     * @param index The index to set the value at.
-     * @param value The backText to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBackText(
-        int index, java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      ensureBackTextIsMutable();
-      backText_.set(index, value);
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-     * @param value The backText to add.
-     * @return This builder for chaining.
-     */
-    public Builder addBackText(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      ensureBackTextIsMutable();
-      backText_.add(value);
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-     * @param values The backText to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAllBackText(
-        java.lang.Iterable<java.lang.String> values) {
-      ensureBackTextIsMutable();
-      com.google.protobuf.AbstractMessageLite.Builder.addAll(
-          values, backText_);
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearBackText() {
-      backText_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
-      bitField0_ = (bitField0_ & ~0x00000040);;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-     * @param value The bytes of the backText to add.
-     * @return This builder for chaining.
-     */
-    public Builder addBackTextBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      ensureBackTextIsMutable();
-      backText_.add(value);
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object skinHash_ = "";
     /**
      * <code>string skin_hash = 8 [json_name = "skinHash"];</code>
@@ -1133,7 +757,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       skinHash_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1143,7 +767,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearSkinHash() {
       skinHash_ = getDefaultInstance().getSkinHash();
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000020);
       onChanged();
       return this;
     }
@@ -1157,7 +781,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       skinHash_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }

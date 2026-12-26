@@ -52,6 +52,7 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.RoleRequest.class, gg.modl.proto.modl.v1.RoleRequest.Builder.class);
   }
 
+  private int bitField0_;
   public static final int NAME_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private volatile java.lang.Object name_ = "";
@@ -167,6 +168,25 @@ private static final long serialVersionUID = 0L;
     return permissions_.getByteString(index);
   }
 
+  public static final int EXPECTED_UPDATED_AT_FIELD_NUMBER = 4;
+  private long expectedUpdatedAt_ = 0L;
+  /**
+   * <code>optional int64 expected_updated_at = 4 [json_name = "expectedUpdatedAt"];</code>
+   * @return Whether the expectedUpdatedAt field is set.
+   */
+  @java.lang.Override
+  public boolean hasExpectedUpdatedAt() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>optional int64 expected_updated_at = 4 [json_name = "expectedUpdatedAt"];</code>
+   * @return The expectedUpdatedAt.
+   */
+  @java.lang.Override
+  public long getExpectedUpdatedAt() {
+    return expectedUpdatedAt_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -190,6 +210,9 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < permissions_.size(); i++) {
       com.google.protobuf.GeneratedMessage.writeString(output, 3, permissions_.getRaw(i));
     }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeInt64(4, expectedUpdatedAt_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -207,6 +230,10 @@ private static final long serialVersionUID = 0L;
       }
       size += dataSize;
       size += 1 * getPermissionsList().size();
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt64Size(4, expectedUpdatedAt_);
     }
     return size;
   }
@@ -238,6 +265,11 @@ private static final long serialVersionUID = 0L;
         .equals(other.getDescription())) return false;
     if (!getPermissionsList()
         .equals(other.getPermissionsList())) return false;
+    if (hasExpectedUpdatedAt() != other.hasExpectedUpdatedAt()) return false;
+    if (hasExpectedUpdatedAt()) {
+      if (getExpectedUpdatedAt()
+          != other.getExpectedUpdatedAt()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -256,6 +288,11 @@ private static final long serialVersionUID = 0L;
     if (getPermissionsCount() > 0) {
       hash = (37 * hash) + PERMISSIONS_FIELD_NUMBER;
       hash = (53 * hash) + getPermissionsList().hashCode();
+    }
+    if (hasExpectedUpdatedAt()) {
+      hash = (37 * hash) + EXPECTED_UPDATED_AT_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getExpectedUpdatedAt());
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -392,6 +429,7 @@ private static final long serialVersionUID = 0L;
       description_ = "";
       permissions_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
+      expectedUpdatedAt_ = 0L;
       return this;
     }
 
@@ -435,6 +473,12 @@ private static final long serialVersionUID = 0L;
         permissions_.makeImmutable();
         result.permissions_ = permissions_;
       }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.expectedUpdatedAt_ = expectedUpdatedAt_;
+        to_bitField0_ |= 0x00000001;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -468,6 +512,9 @@ private static final long serialVersionUID = 0L;
           permissions_.addAll(other.permissions_);
         }
         onChanged();
+      }
+      if (other.hasExpectedUpdatedAt()) {
+        setExpectedUpdatedAt(other.getExpectedUpdatedAt());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -508,6 +555,11 @@ private static final long serialVersionUID = 0L;
               permissions_.add(input.readStringRequireUtf8());
               break;
             } // case 26
+            case 32: {
+              expectedUpdatedAt_ = input.readInt64();
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 32
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -776,6 +828,46 @@ private static final long serialVersionUID = 0L;
       ensurePermissionsIsMutable();
       permissions_.add(value);
       bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+
+    private long expectedUpdatedAt_ ;
+    /**
+     * <code>optional int64 expected_updated_at = 4 [json_name = "expectedUpdatedAt"];</code>
+     * @return Whether the expectedUpdatedAt field is set.
+     */
+    @java.lang.Override
+    public boolean hasExpectedUpdatedAt() {
+      return ((bitField0_ & 0x00000008) != 0);
+    }
+    /**
+     * <code>optional int64 expected_updated_at = 4 [json_name = "expectedUpdatedAt"];</code>
+     * @return The expectedUpdatedAt.
+     */
+    @java.lang.Override
+    public long getExpectedUpdatedAt() {
+      return expectedUpdatedAt_;
+    }
+    /**
+     * <code>optional int64 expected_updated_at = 4 [json_name = "expectedUpdatedAt"];</code>
+     * @param value The expectedUpdatedAt to set.
+     * @return This builder for chaining.
+     */
+    public Builder setExpectedUpdatedAt(long value) {
+
+      expectedUpdatedAt_ = value;
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional int64 expected_updated_at = 4 [json_name = "expectedUpdatedAt"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearExpectedUpdatedAt() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      expectedUpdatedAt_ = 0L;
       onChanged();
       return this;
     }

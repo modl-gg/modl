@@ -37,6 +37,7 @@ message UpdateArticleRequest {
   optional string title = 1 [(buf.validate.field).string = {max_len: 256}];
   optional string content = 2 [(buf.validate.field).string = {max_len: 50000}];
   optional bool is_visible = 3;
+  optional int64 expected_updated_at = 4;
 }
 
 message ReorderRequest {
@@ -70,6 +71,8 @@ message KnowledgebaseArticleStubResponse {
   string title = 2;
   string slug = 3;
   int32 ordinal = 4;
+  string category_id = 5;
+  bool is_visible = 6;
 }
 
 message KnowledgebaseCategoryResponse {
@@ -84,13 +87,16 @@ message KnowledgebaseCategoryResponse {
 }
 
 message PanelKnowledgebaseCategoryWithArticlesResponse {
+  reserved 7;
+  reserved "articles";
+
   string id = 1;
   string name = 2;
   string slug = 3;
   string description = 4;
   int32 ordinal = 5;
   bool is_visible = 6;
-  repeated KnowledgebaseArticleResponse articles = 7;
+  repeated KnowledgebaseArticleStubResponse article_stubs = 8;
 }
 
 message PublicKnowledgebaseCategoryWithArticlesResponse {
@@ -115,7 +121,9 @@ message KnowledgebaseArticlesResponse {
 }
 
 message KnowledgebaseSearchResponse {
-  repeated KnowledgebaseArticleResponse articles = 1;
+  reserved 1;
+  reserved "articles";
+  repeated KnowledgebaseArticleStubResponse results = 2;
 }
 
 message KnowledgebaseMessageResponse {

@@ -47,18 +47,6 @@ public interface PlayerSearchResultOrBuilder extends
       getStatusBytes();
 
   /**
-   * <code>string last_online = 4 [json_name = "lastOnline"];</code>
-   * @return The lastOnline.
-   */
-  java.lang.String getLastOnline();
-  /**
-   * <code>string last_online = 4 [json_name = "lastOnline"];</code>
-   * @return The bytes for lastOnline.
-   */
-  com.google.protobuf.ByteString
-      getLastOnlineBytes();
-
-  /**
    * <code>bool is_online = 5 [json_name = "isOnline"];</code>
    * @return The isOnline.
    */

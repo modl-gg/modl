@@ -29,7 +29,6 @@ private static final long serialVersionUID = 0L;
   }
   private PunishmentAnalyticsResponse() {
     byType_ = java.util.Collections.emptyList();
-    bySeverity_ = java.util.Collections.emptyList();
     dailyPunishments_ = java.util.Collections.emptyList();
     byStaff_ = java.util.Collections.emptyList();
   }
@@ -636,595 +635,6 @@ private static final long serialVersionUID = 0L;
 
     @java.lang.Override
     public gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.TypeCount getDefaultInstanceForType() {
-      return DEFAULT_INSTANCE;
-    }
-
-  }
-
-  public interface SeverityCountOrBuilder extends
-      // @@protoc_insertion_point(interface_extends:modl.v1.PunishmentAnalyticsResponse.SeverityCount)
-      com.google.protobuf.MessageOrBuilder {
-
-    /**
-     * <code>string severity = 1 [json_name = "severity"];</code>
-     * @return The severity.
-     */
-    java.lang.String getSeverity();
-    /**
-     * <code>string severity = 1 [json_name = "severity"];</code>
-     * @return The bytes for severity.
-     */
-    com.google.protobuf.ByteString
-        getSeverityBytes();
-
-    /**
-     * <code>int32 count = 2 [json_name = "count"];</code>
-     * @return The count.
-     */
-    int getCount();
-  }
-  /**
-   * Protobuf type {@code modl.v1.PunishmentAnalyticsResponse.SeverityCount}
-   */
-  public static final class SeverityCount extends
-      com.google.protobuf.GeneratedMessage implements
-      // @@protoc_insertion_point(message_implements:modl.v1.PunishmentAnalyticsResponse.SeverityCount)
-      SeverityCountOrBuilder {
-  private static final long serialVersionUID = 0L;
-    static {
-      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
-        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
-        /* major= */ 4,
-        /* minor= */ 36,
-        /* patch= */ 2,
-        /* suffix= */ "",
-        "SeverityCount");
-    }
-    // Use SeverityCount.newBuilder() to construct.
-    private SeverityCount(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
-      super(builder);
-    }
-    private SeverityCount() {
-      severity_ = "";
-    }
-
-    public static final com.google.protobuf.Descriptors.Descriptor
-        getDescriptor() {
-      return gg.modl.proto.modl.v1.AnalyticsProto.internal_static_modl_v1_PunishmentAnalyticsResponse_SeverityCount_descriptor;
-    }
-
-    @java.lang.Override
-    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
-      return gg.modl.proto.modl.v1.AnalyticsProto.internal_static_modl_v1_PunishmentAnalyticsResponse_SeverityCount_descriptor;
-    }
-
-    @java.lang.Override
-    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
-        internalGetFieldAccessorTable() {
-      return gg.modl.proto.modl.v1.AnalyticsProto.internal_static_modl_v1_PunishmentAnalyticsResponse_SeverityCount_fieldAccessorTable
-          .ensureFieldAccessorsInitialized(
-              gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.class, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.Builder.class);
-    }
-
-    public static final int SEVERITY_FIELD_NUMBER = 1;
-    @SuppressWarnings("serial")
-    private volatile java.lang.Object severity_ = "";
-    /**
-     * <code>string severity = 1 [json_name = "severity"];</code>
-     * @return The severity.
-     */
-    @java.lang.Override
-    public java.lang.String getSeverity() {
-      java.lang.Object ref = severity_;
-      if (ref instanceof java.lang.String) {
-        return (java.lang.String) ref;
-      } else {
-        com.google.protobuf.ByteString bs = 
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        severity_ = s;
-        return s;
-      }
-    }
-    /**
-     * <code>string severity = 1 [json_name = "severity"];</code>
-     * @return The bytes for severity.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getSeverityBytes() {
-      java.lang.Object ref = severity_;
-      if (ref instanceof java.lang.String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        severity_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-
-    public static final int COUNT_FIELD_NUMBER = 2;
-    private int count_ = 0;
-    /**
-     * <code>int32 count = 2 [json_name = "count"];</code>
-     * @return The count.
-     */
-    @java.lang.Override
-    public int getCount() {
-      return count_;
-    }
-
-    private byte memoizedIsInitialized = -1;
-    @java.lang.Override
-    public final boolean isInitialized() {
-      byte isInitialized = memoizedIsInitialized;
-      if (isInitialized == 1) return true;
-      if (isInitialized == 0) return false;
-
-      memoizedIsInitialized = 1;
-      return true;
-    }
-
-    @java.lang.Override
-    public void writeTo(com.google.protobuf.CodedOutputStream output)
-                        throws java.io.IOException {
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(severity_)) {
-        com.google.protobuf.GeneratedMessage.writeString(output, 1, severity_);
-      }
-      if (count_ != 0) {
-        output.writeInt32(2, count_);
-      }
-      getUnknownFields().writeTo(output);
-    }
-    private int computeSerializedSize_0() {
-      int size = 0;
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(severity_)) {
-        size += com.google.protobuf.GeneratedMessage.computeStringSize(1, severity_);
-      }
-      if (count_ != 0) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeInt32Size(2, count_);
-      }
-      return size;
-    }
-    @java.lang.Override
-    public int getSerializedSize() {
-      int size = memoizedSize;
-      if (size != -1) return size;
-
-      size = 0;
-      size += computeSerializedSize_0();
-      size += getUnknownFields().getSerializedSize();
-      memoizedSize = size;
-      return size;
-    }
-
-    @java.lang.Override
-    public boolean equals(final java.lang.Object obj) {
-      if (obj == this) {
-       return true;
-      }
-      if (!(obj instanceof gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount)) {
-        return super.equals(obj);
-      }
-      gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount other = (gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount) obj;
-
-      if (!getSeverity()
-          .equals(other.getSeverity())) return false;
-      if (getCount()
-          != other.getCount()) return false;
-      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
-      return true;
-    }
-
-    @java.lang.Override
-    public int hashCode() {
-      if (memoizedHashCode != 0) {
-        return memoizedHashCode;
-      }
-      int hash = 41;
-      hash = (19 * hash) + getDescriptor().hashCode();
-      hash = (37 * hash) + SEVERITY_FIELD_NUMBER;
-      hash = (53 * hash) + getSeverity().hashCode();
-      hash = (37 * hash) + COUNT_FIELD_NUMBER;
-      hash = (53 * hash) + getCount();
-      hash = (29 * hash) + getUnknownFields().hashCode();
-      memoizedHashCode = hash;
-      return hash;
-    }
-
-    public static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount parseFrom(
-        java.nio.ByteBuffer data)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return PARSER.parseFrom(data);
-    }
-    public static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount parseFrom(
-        java.nio.ByteBuffer data,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return PARSER.parseFrom(data, extensionRegistry);
-    }
-    public static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount parseFrom(
-        com.google.protobuf.ByteString data)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return PARSER.parseFrom(data);
-    }
-    public static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount parseFrom(
-        com.google.protobuf.ByteString data,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return PARSER.parseFrom(data, extensionRegistry);
-    }
-    public static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount parseFrom(byte[] data)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return PARSER.parseFrom(data);
-    }
-    public static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount parseFrom(
-        byte[] data,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return PARSER.parseFrom(data, extensionRegistry);
-    }
-    public static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount parseFrom(java.io.InputStream input)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessage
-          .parseWithIOException(PARSER, input);
-    }
-    public static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount parseFrom(
-        java.io.InputStream input,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessage
-          .parseWithIOException(PARSER, input, extensionRegistry);
-    }
-
-    public static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount parseDelimitedFrom(java.io.InputStream input)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessage
-          .parseDelimitedWithIOException(PARSER, input);
-    }
-
-    public static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount parseDelimitedFrom(
-        java.io.InputStream input,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessage
-          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
-    }
-    public static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount parseFrom(
-        com.google.protobuf.CodedInputStream input)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessage
-          .parseWithIOException(PARSER, input);
-    }
-    public static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount parseFrom(
-        com.google.protobuf.CodedInputStream input,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessage
-          .parseWithIOException(PARSER, input, extensionRegistry);
-    }
-
-    @java.lang.Override
-    public Builder newBuilderForType() { return newBuilder(); }
-    public static Builder newBuilder() {
-      return DEFAULT_INSTANCE.toBuilder();
-    }
-    public static Builder newBuilder(gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount prototype) {
-      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
-    }
-    @java.lang.Override
-    public Builder toBuilder() {
-      return this == DEFAULT_INSTANCE
-          ? new Builder() : new Builder().mergeFrom(this);
-    }
-
-    @java.lang.Override
-    protected Builder newBuilderForType(
-        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
-      Builder builder = new Builder(parent);
-      return builder;
-    }
-    /**
-     * Protobuf type {@code modl.v1.PunishmentAnalyticsResponse.SeverityCount}
-     */
-    public static final class Builder extends
-        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
-        // @@protoc_insertion_point(builder_implements:modl.v1.PunishmentAnalyticsResponse.SeverityCount)
-        gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCountOrBuilder {
-      public static final com.google.protobuf.Descriptors.Descriptor
-          getDescriptor() {
-        return gg.modl.proto.modl.v1.AnalyticsProto.internal_static_modl_v1_PunishmentAnalyticsResponse_SeverityCount_descriptor;
-      }
-
-      @java.lang.Override
-      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
-          internalGetFieldAccessorTable() {
-        return gg.modl.proto.modl.v1.AnalyticsProto.internal_static_modl_v1_PunishmentAnalyticsResponse_SeverityCount_fieldAccessorTable
-            .ensureFieldAccessorsInitialized(
-                gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.class, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.Builder.class);
-      }
-
-      // Construct using gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.newBuilder()
-      private Builder() {
-
-      }
-
-      private Builder(
-          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
-        super(parent);
-
-      }
-      @java.lang.Override
-      public Builder clear() {
-        super.clear();
-        bitField0_ = 0;
-        severity_ = "";
-        count_ = 0;
-        return this;
-      }
-
-      @java.lang.Override
-      public com.google.protobuf.Descriptors.Descriptor
-          getDescriptorForType() {
-        return gg.modl.proto.modl.v1.AnalyticsProto.internal_static_modl_v1_PunishmentAnalyticsResponse_SeverityCount_descriptor;
-      }
-
-      @java.lang.Override
-      public gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount getDefaultInstanceForType() {
-        return gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.getDefaultInstance();
-      }
-
-      @java.lang.Override
-      public gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount build() {
-        gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount result = buildPartial();
-        if (!result.isInitialized()) {
-          throw newUninitializedMessageException(result);
-        }
-        return result;
-      }
-
-      @java.lang.Override
-      public gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount buildPartial() {
-        gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount result = new gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount(this);
-        if (bitField0_ != 0) { buildPartial0(result); }
-        onBuilt();
-        return result;
-      }
-
-      private void buildPartial0(gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount result) {
-        int from_bitField0_ = bitField0_;
-        if (((from_bitField0_ & 0x00000001) != 0)) {
-          result.severity_ = severity_;
-        }
-        if (((from_bitField0_ & 0x00000002) != 0)) {
-          result.count_ = count_;
-        }
-      }
-
-      @java.lang.Override
-      public Builder mergeFrom(com.google.protobuf.Message other) {
-        if (other instanceof gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount) {
-          return mergeFrom((gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount)other);
-        } else {
-          super.mergeFrom(other);
-          return this;
-        }
-      }
-
-      public Builder mergeFrom(gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount other) {
-        if (other == gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.getDefaultInstance()) return this;
-        if (!other.getSeverity().isEmpty()) {
-          severity_ = other.severity_;
-          bitField0_ |= 0x00000001;
-          onChanged();
-        }
-        if (other.getCount() != 0) {
-          setCount(other.getCount());
-        }
-        this.mergeUnknownFields(other.getUnknownFields());
-        onChanged();
-        return this;
-      }
-
-      @java.lang.Override
-      public final boolean isInitialized() {
-        return true;
-      }
-
-      @java.lang.Override
-      public Builder mergeFrom(
-          com.google.protobuf.CodedInputStream input,
-          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-          throws java.io.IOException {
-        java.util.Objects.requireNonNull(extensionRegistry);
-        try {
-          boolean done = false;
-          while (!done) {
-            int tag = input.readTag();
-            switch (tag) {
-              case 0:
-                done = true;
-                break;
-              case 10: {
-                severity_ = input.readStringRequireUtf8();
-                bitField0_ |= 0x00000001;
-                break;
-              } // case 10
-              case 16: {
-                count_ = input.readInt32();
-                bitField0_ |= 0x00000002;
-                break;
-              } // case 16
-              default: {
-                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
-                  done = true; // was an endgroup tag
-                }
-                break;
-              } // default:
-            } // switch (tag)
-          } // while (!done)
-        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
-          throw e.unwrapIOException();
-        } finally {
-          onChanged();
-        } // finally
-        return this;
-      }
-      private int bitField0_;
-
-      private java.lang.Object severity_ = "";
-      /**
-       * <code>string severity = 1 [json_name = "severity"];</code>
-       * @return The severity.
-       */
-      public java.lang.String getSeverity() {
-        java.lang.Object ref = severity_;
-        if (!(ref instanceof java.lang.String)) {
-          com.google.protobuf.ByteString bs =
-              (com.google.protobuf.ByteString) ref;
-          java.lang.String s = bs.toStringUtf8();
-          severity_ = s;
-          return s;
-        } else {
-          return (java.lang.String) ref;
-        }
-      }
-      /**
-       * <code>string severity = 1 [json_name = "severity"];</code>
-       * @return The bytes for severity.
-       */
-      public com.google.protobuf.ByteString
-          getSeverityBytes() {
-        java.lang.Object ref = severity_;
-        if (ref instanceof String) {
-          com.google.protobuf.ByteString b = 
-              com.google.protobuf.ByteString.copyFromUtf8(
-                  (java.lang.String) ref);
-          severity_ = b;
-          return b;
-        } else {
-          return (com.google.protobuf.ByteString) ref;
-        }
-      }
-      /**
-       * <code>string severity = 1 [json_name = "severity"];</code>
-       * @param value The severity to set.
-       * @return This builder for chaining.
-       */
-      public Builder setSeverity(
-          java.lang.String value) {
-        java.util.Objects.requireNonNull(value);
-        severity_ = value;
-        bitField0_ |= 0x00000001;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string severity = 1 [json_name = "severity"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearSeverity() {
-        severity_ = getDefaultInstance().getSeverity();
-        bitField0_ = (bitField0_ & ~0x00000001);
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string severity = 1 [json_name = "severity"];</code>
-       * @param value The bytes for severity to set.
-       * @return This builder for chaining.
-       */
-      public Builder setSeverityBytes(
-          com.google.protobuf.ByteString value) {
-        java.util.Objects.requireNonNull(value);
-        checkByteStringIsUtf8(value);
-        severity_ = value;
-        bitField0_ |= 0x00000001;
-        onChanged();
-        return this;
-      }
-
-      private int count_ ;
-      /**
-       * <code>int32 count = 2 [json_name = "count"];</code>
-       * @return The count.
-       */
-      @java.lang.Override
-      public int getCount() {
-        return count_;
-      }
-      /**
-       * <code>int32 count = 2 [json_name = "count"];</code>
-       * @param value The count to set.
-       * @return This builder for chaining.
-       */
-      public Builder setCount(int value) {
-
-        count_ = value;
-        bitField0_ |= 0x00000002;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>int32 count = 2 [json_name = "count"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearCount() {
-        bitField0_ = (bitField0_ & ~0x00000002);
-        count_ = 0;
-        onChanged();
-        return this;
-      }
-
-      // @@protoc_insertion_point(builder_scope:modl.v1.PunishmentAnalyticsResponse.SeverityCount)
-    }
-
-    // @@protoc_insertion_point(class_scope:modl.v1.PunishmentAnalyticsResponse.SeverityCount)
-    private static final gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount DEFAULT_INSTANCE;
-    static {
-      DEFAULT_INSTANCE = new gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount();
-    }
-
-    public static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount getDefaultInstance() {
-      return DEFAULT_INSTANCE;
-    }
-
-    private static final com.google.protobuf.Parser<SeverityCount>
-        PARSER = new com.google.protobuf.AbstractParser<SeverityCount>() {
-      @java.lang.Override
-      public SeverityCount parsePartialFrom(
-          com.google.protobuf.CodedInputStream input,
-          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-          throws com.google.protobuf.InvalidProtocolBufferException {
-        Builder builder = newBuilder();
-        try {
-          builder.mergeFrom(input, extensionRegistry);
-        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
-          throw e.setUnfinishedMessage(builder.buildPartial());
-        } catch (com.google.protobuf.UninitializedMessageException e) {
-          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
-        } catch (java.io.IOException e) {
-          throw new com.google.protobuf.InvalidProtocolBufferException(e)
-              .setUnfinishedMessage(builder.buildPartial());
-        }
-        return builder.buildPartial();
-      }
-    };
-
-    public static com.google.protobuf.Parser<SeverityCount> parser() {
-      return PARSER;
-    }
-
-    @java.lang.Override
-    public com.google.protobuf.Parser<SeverityCount> getParserForType() {
-      return PARSER;
-    }
-
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount getDefaultInstanceForType() {
       return DEFAULT_INSTANCE;
     }
 
@@ -2553,47 +1963,6 @@ private static final long serialVersionUID = 0L;
     return byType_.get(index);
   }
 
-  public static final int BY_SEVERITY_FIELD_NUMBER = 2;
-  @SuppressWarnings("serial")
-  private java.util.List<gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount> bySeverity_;
-  /**
-   * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount> getBySeverityList() {
-    return bySeverity_;
-  }
-  /**
-   * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<? extends gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCountOrBuilder> 
-      getBySeverityOrBuilderList() {
-    return bySeverity_;
-  }
-  /**
-   * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-   */
-  @java.lang.Override
-  public int getBySeverityCount() {
-    return bySeverity_.size();
-  }
-  /**
-   * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount getBySeverity(int index) {
-    return bySeverity_.get(index);
-  }
-  /**
-   * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCountOrBuilder getBySeverityOrBuilder(
-      int index) {
-    return bySeverity_.get(index);
-  }
-
   public static final int DAILY_PUNISHMENTS_FIELD_NUMBER = 3;
   @SuppressWarnings("serial")
   private java.util.List<gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.DailyPunishment> dailyPunishments_;
@@ -2693,9 +2062,6 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < byType_.size(); i++) {
       output.writeMessage(1, byType_.get(i));
     }
-    for (int i = 0; i < bySeverity_.size(); i++) {
-      output.writeMessage(2, bySeverity_.get(i));
-    }
     for (int i = 0; i < dailyPunishments_.size(); i++) {
       output.writeMessage(3, dailyPunishments_.get(i));
     }
@@ -2712,15 +2078,6 @@ private static final long serialVersionUID = 0L;
           for (int i = 0; i < count; i++) {
             size += com.google.protobuf.CodedOutputStream
               .computeMessageSizeNoTag(byType_.get(i));
-          }
-          size += 1 * count;
-        }
-
-        {
-          final int count = bySeverity_.size();
-          for (int i = 0; i < count; i++) {
-            size += com.google.protobuf.CodedOutputStream
-              .computeMessageSizeNoTag(bySeverity_.get(i));
           }
           size += 1 * count;
         }
@@ -2768,8 +2125,6 @@ private static final long serialVersionUID = 0L;
 
     if (!getByTypeList()
         .equals(other.getByTypeList())) return false;
-    if (!getBySeverityList()
-        .equals(other.getBySeverityList())) return false;
     if (!getDailyPunishmentsList()
         .equals(other.getDailyPunishmentsList())) return false;
     if (!getByStaffList()
@@ -2788,10 +2143,6 @@ private static final long serialVersionUID = 0L;
     if (getByTypeCount() > 0) {
       hash = (37 * hash) + BY_TYPE_FIELD_NUMBER;
       hash = (53 * hash) + getByTypeList().hashCode();
-    }
-    if (getBySeverityCount() > 0) {
-      hash = (37 * hash) + BY_SEVERITY_FIELD_NUMBER;
-      hash = (53 * hash) + getBySeverityList().hashCode();
     }
     if (getDailyPunishmentsCount() > 0) {
       hash = (37 * hash) + DAILY_PUNISHMENTS_FIELD_NUMBER;
@@ -2939,27 +2290,20 @@ private static final long serialVersionUID = 0L;
         byTypeBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000001);
-      if (bySeverityBuilder_ == null) {
-        bySeverity_ = java.util.Collections.emptyList();
-      } else {
-        bySeverity_ = null;
-        bySeverityBuilder_.clear();
-      }
-      bitField0_ = (bitField0_ & ~0x00000002);
       if (dailyPunishmentsBuilder_ == null) {
         dailyPunishments_ = java.util.Collections.emptyList();
       } else {
         dailyPunishments_ = null;
         dailyPunishmentsBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000002);
       if (byStaffBuilder_ == null) {
         byStaff_ = java.util.Collections.emptyList();
       } else {
         byStaff_ = null;
         byStaffBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000004);
       return this;
     }
 
@@ -3002,28 +2346,19 @@ private static final long serialVersionUID = 0L;
       } else {
         result.byType_ = byTypeBuilder_.build();
       }
-      if (bySeverityBuilder_ == null) {
-        if (((bitField0_ & 0x00000002) != 0)) {
-          bySeverity_ = java.util.Collections.unmodifiableList(bySeverity_);
-          bitField0_ = (bitField0_ & ~0x00000002);
-        }
-        result.bySeverity_ = bySeverity_;
-      } else {
-        result.bySeverity_ = bySeverityBuilder_.build();
-      }
       if (dailyPunishmentsBuilder_ == null) {
-        if (((bitField0_ & 0x00000004) != 0)) {
+        if (((bitField0_ & 0x00000002) != 0)) {
           dailyPunishments_ = java.util.Collections.unmodifiableList(dailyPunishments_);
-          bitField0_ = (bitField0_ & ~0x00000004);
+          bitField0_ = (bitField0_ & ~0x00000002);
         }
         result.dailyPunishments_ = dailyPunishments_;
       } else {
         result.dailyPunishments_ = dailyPunishmentsBuilder_.build();
       }
       if (byStaffBuilder_ == null) {
-        if (((bitField0_ & 0x00000008) != 0)) {
+        if (((bitField0_ & 0x00000004) != 0)) {
           byStaff_ = java.util.Collections.unmodifiableList(byStaff_);
-          bitField0_ = (bitField0_ & ~0x00000008);
+          bitField0_ = (bitField0_ & ~0x00000004);
         }
         result.byStaff_ = byStaff_;
       } else {
@@ -3073,37 +2408,11 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
-      if (bySeverityBuilder_ == null) {
-        if (!other.bySeverity_.isEmpty()) {
-          if (bySeverity_.isEmpty()) {
-            bySeverity_ = other.bySeverity_;
-            bitField0_ = (bitField0_ & ~0x00000002);
-          } else {
-            ensureBySeverityIsMutable();
-            bySeverity_.addAll(other.bySeverity_);
-          }
-          onChanged();
-        }
-      } else {
-        if (!other.bySeverity_.isEmpty()) {
-          if (bySeverityBuilder_.isEmpty()) {
-            bySeverityBuilder_.dispose();
-            bySeverityBuilder_ = null;
-            bySeverity_ = other.bySeverity_;
-            bitField0_ = (bitField0_ & ~0x00000002);
-            bySeverityBuilder_ = 
-              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
-                 internalGetBySeverityFieldBuilder() : null;
-          } else {
-            bySeverityBuilder_.addAllMessages(other.bySeverity_);
-          }
-        }
-      }
       if (dailyPunishmentsBuilder_ == null) {
         if (!other.dailyPunishments_.isEmpty()) {
           if (dailyPunishments_.isEmpty()) {
             dailyPunishments_ = other.dailyPunishments_;
-            bitField0_ = (bitField0_ & ~0x00000004);
+            bitField0_ = (bitField0_ & ~0x00000002);
           } else {
             ensureDailyPunishmentsIsMutable();
             dailyPunishments_.addAll(other.dailyPunishments_);
@@ -3116,7 +2425,7 @@ private static final long serialVersionUID = 0L;
             dailyPunishmentsBuilder_.dispose();
             dailyPunishmentsBuilder_ = null;
             dailyPunishments_ = other.dailyPunishments_;
-            bitField0_ = (bitField0_ & ~0x00000004);
+            bitField0_ = (bitField0_ & ~0x00000002);
             dailyPunishmentsBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetDailyPunishmentsFieldBuilder() : null;
@@ -3129,7 +2438,7 @@ private static final long serialVersionUID = 0L;
         if (!other.byStaff_.isEmpty()) {
           if (byStaff_.isEmpty()) {
             byStaff_ = other.byStaff_;
-            bitField0_ = (bitField0_ & ~0x00000008);
+            bitField0_ = (bitField0_ & ~0x00000004);
           } else {
             ensureByStaffIsMutable();
             byStaff_.addAll(other.byStaff_);
@@ -3142,7 +2451,7 @@ private static final long serialVersionUID = 0L;
             byStaffBuilder_.dispose();
             byStaffBuilder_ = null;
             byStaff_ = other.byStaff_;
-            bitField0_ = (bitField0_ & ~0x00000008);
+            bitField0_ = (bitField0_ & ~0x00000004);
             byStaffBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetByStaffFieldBuilder() : null;
@@ -3188,19 +2497,6 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 10
-            case 18: {
-              gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount m =
-                  input.readMessage(
-                      gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.parser(),
-                      extensionRegistry);
-              if (bySeverityBuilder_ == null) {
-                ensureBySeverityIsMutable();
-                bySeverity_.add(m);
-              } else {
-                bySeverityBuilder_.addMessage(m);
-              }
-              break;
-            } // case 18
             case 26: {
               gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.DailyPunishment m =
                   input.readMessage(
@@ -3478,246 +2774,12 @@ private static final long serialVersionUID = 0L;
       return byTypeBuilder_;
     }
 
-    private java.util.List<gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount> bySeverity_ =
-      java.util.Collections.emptyList();
-    private void ensureBySeverityIsMutable() {
-      if (!((bitField0_ & 0x00000002) != 0)) {
-        bySeverity_ = new java.util.ArrayList<gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount>(bySeverity_);
-        bitField0_ |= 0x00000002;
-       }
-    }
-
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.Builder, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCountOrBuilder> bySeverityBuilder_;
-
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public java.util.List<gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount> getBySeverityList() {
-      if (bySeverityBuilder_ == null) {
-        return java.util.Collections.unmodifiableList(bySeverity_);
-      } else {
-        return bySeverityBuilder_.getMessageList();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public int getBySeverityCount() {
-      if (bySeverityBuilder_ == null) {
-        return bySeverity_.size();
-      } else {
-        return bySeverityBuilder_.getCount();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount getBySeverity(int index) {
-      if (bySeverityBuilder_ == null) {
-        return bySeverity_.get(index);
-      } else {
-        return bySeverityBuilder_.getMessage(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public Builder setBySeverity(
-        int index, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount value) {
-      if (bySeverityBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureBySeverityIsMutable();
-        bySeverity_.set(index, value);
-        onChanged();
-      } else {
-        bySeverityBuilder_.setMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public Builder setBySeverity(
-        int index, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.Builder builderForValue) {
-      if (bySeverityBuilder_ == null) {
-        ensureBySeverityIsMutable();
-        bySeverity_.set(index, builderForValue.build());
-        onChanged();
-      } else {
-        bySeverityBuilder_.setMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public Builder addBySeverity(gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount value) {
-      if (bySeverityBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureBySeverityIsMutable();
-        bySeverity_.add(value);
-        onChanged();
-      } else {
-        bySeverityBuilder_.addMessage(value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public Builder addBySeverity(
-        int index, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount value) {
-      if (bySeverityBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureBySeverityIsMutable();
-        bySeverity_.add(index, value);
-        onChanged();
-      } else {
-        bySeverityBuilder_.addMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public Builder addBySeverity(
-        gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.Builder builderForValue) {
-      if (bySeverityBuilder_ == null) {
-        ensureBySeverityIsMutable();
-        bySeverity_.add(builderForValue.build());
-        onChanged();
-      } else {
-        bySeverityBuilder_.addMessage(builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public Builder addBySeverity(
-        int index, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.Builder builderForValue) {
-      if (bySeverityBuilder_ == null) {
-        ensureBySeverityIsMutable();
-        bySeverity_.add(index, builderForValue.build());
-        onChanged();
-      } else {
-        bySeverityBuilder_.addMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public Builder addAllBySeverity(
-        java.lang.Iterable<? extends gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount> values) {
-      if (bySeverityBuilder_ == null) {
-        ensureBySeverityIsMutable();
-        com.google.protobuf.AbstractMessageLite.Builder.addAll(
-            values, bySeverity_);
-        onChanged();
-      } else {
-        bySeverityBuilder_.addAllMessages(values);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public Builder clearBySeverity() {
-      if (bySeverityBuilder_ == null) {
-        bySeverity_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000002);
-        onChanged();
-      } else {
-        bySeverityBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public Builder removeBySeverity(int index) {
-      if (bySeverityBuilder_ == null) {
-        ensureBySeverityIsMutable();
-        bySeverity_.remove(index);
-        onChanged();
-      } else {
-        bySeverityBuilder_.remove(index);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.Builder getBySeverityBuilder(
-        int index) {
-      return internalGetBySeverityFieldBuilder().getBuilder(index);
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCountOrBuilder getBySeverityOrBuilder(
-        int index) {
-      if (bySeverityBuilder_ == null) {
-        return bySeverity_.get(index);  } else {
-        return bySeverityBuilder_.getMessageOrBuilder(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public java.util.List<? extends gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCountOrBuilder> 
-         getBySeverityOrBuilderList() {
-      if (bySeverityBuilder_ != null) {
-        return bySeverityBuilder_.getMessageOrBuilderList();
-      } else {
-        return java.util.Collections.unmodifiableList(bySeverity_);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.Builder addBySeverityBuilder() {
-      return internalGetBySeverityFieldBuilder().addBuilder(
-          gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.Builder addBySeverityBuilder(
-        int index) {
-      return internalGetBySeverityFieldBuilder().addBuilder(
-          index, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.PunishmentAnalyticsResponse.SeverityCount by_severity = 2 [json_name = "bySeverity"];</code>
-     */
-    public java.util.List<gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.Builder> 
-         getBySeverityBuilderList() {
-      return internalGetBySeverityFieldBuilder().getBuilderList();
-    }
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.Builder, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCountOrBuilder> 
-        internalGetBySeverityFieldBuilder() {
-      if (bySeverityBuilder_ == null) {
-        bySeverityBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
-            gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCount.Builder, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.SeverityCountOrBuilder>(
-                bySeverity_,
-                ((bitField0_ & 0x00000002) != 0),
-                getParentForChildren(),
-                isClean());
-        bySeverity_ = null;
-      }
-      return bySeverityBuilder_;
-    }
-
     private java.util.List<gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.DailyPunishment> dailyPunishments_ =
       java.util.Collections.emptyList();
     private void ensureDailyPunishmentsIsMutable() {
-      if (!((bitField0_ & 0x00000004) != 0)) {
+      if (!((bitField0_ & 0x00000002) != 0)) {
         dailyPunishments_ = new java.util.ArrayList<gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.DailyPunishment>(dailyPunishments_);
-        bitField0_ |= 0x00000004;
+        bitField0_ |= 0x00000002;
        }
     }
 
@@ -3861,7 +2923,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearDailyPunishments() {
       if (dailyPunishmentsBuilder_ == null) {
         dailyPunishments_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000004);
+        bitField0_ = (bitField0_ & ~0x00000002);
         onChanged();
       } else {
         dailyPunishmentsBuilder_.clear();
@@ -3938,7 +3000,7 @@ private static final long serialVersionUID = 0L;
         dailyPunishmentsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.DailyPunishment, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.DailyPunishment.Builder, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.DailyPunishmentOrBuilder>(
                 dailyPunishments_,
-                ((bitField0_ & 0x00000004) != 0),
+                ((bitField0_ & 0x00000002) != 0),
                 getParentForChildren(),
                 isClean());
         dailyPunishments_ = null;
@@ -3949,9 +3011,9 @@ private static final long serialVersionUID = 0L;
     private java.util.List<gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.StaffPunishment> byStaff_ =
       java.util.Collections.emptyList();
     private void ensureByStaffIsMutable() {
-      if (!((bitField0_ & 0x00000008) != 0)) {
+      if (!((bitField0_ & 0x00000004) != 0)) {
         byStaff_ = new java.util.ArrayList<gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.StaffPunishment>(byStaff_);
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000004;
        }
     }
 
@@ -4095,7 +3157,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearByStaff() {
       if (byStaffBuilder_ == null) {
         byStaff_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000008);
+        bitField0_ = (bitField0_ & ~0x00000004);
         onChanged();
       } else {
         byStaffBuilder_.clear();
@@ -4172,7 +3234,7 @@ private static final long serialVersionUID = 0L;
         byStaffBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.StaffPunishment, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.StaffPunishment.Builder, gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.StaffPunishmentOrBuilder>(
                 byStaff_,
-                ((bitField0_ & 0x00000008) != 0),
+                ((bitField0_ & 0x00000004) != 0),
                 getParentForChildren(),
                 isClean());
         byStaff_ = null;

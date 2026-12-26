@@ -103,6 +103,9 @@ message SetPasswordRequest {
 }
 
 message AccountSecurityResponse {
+  reserved 8;
+  reserved "session_verified";
+
   SignInMethod method = 1;
   bool has_password = 2 [json_name = "hasPassword"];
   bool totp_enabled = 3 [json_name = "totpEnabled"];
@@ -110,7 +113,6 @@ message AccountSecurityResponse {
   int32 recovery_codes_remaining = 5 [json_name = "recoveryCodesRemaining"];
   int32 passkey_count = 6 [json_name = "passkeyCount"];
   bool second_factor_required = 7 [json_name = "secondFactorRequired"];
-  bool session_verified = 8 [json_name = "sessionVerified"];
   SecondFactorState state = 9;
   EmailChangeProof email_change_proof = 10 [json_name = "emailChangeProof"];
 }
@@ -152,10 +154,12 @@ message RecoveryCodesResponse {
 }
 
 message SignInSettingsResponse {
+  reserved 4;
+  reserved "account_count";
+
   SignInMethod method = 1;
   bool second_factor_required = 2 [json_name = "secondFactorRequired"];
   int64 version = 3;
-  int32 account_count = 4 [json_name = "accountCount"];
   int32 without_password_count = 5 [json_name = "withoutPasswordCount"];
   int32 without_second_factor_count = 6 [json_name = "withoutSecondFactorCount"];
 }

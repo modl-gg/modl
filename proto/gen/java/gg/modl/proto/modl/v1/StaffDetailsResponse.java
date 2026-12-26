@@ -119,18 +119,6 @@ private static final long serialVersionUID = 0L;
         getReasonBytes();
 
     /**
-     * <code>string duration = 6 [json_name = "duration"];</code>
-     * @return The duration.
-     */
-    java.lang.String getDuration();
-    /**
-     * <code>string duration = 6 [json_name = "duration"];</code>
-     * @return The bytes for duration.
-     */
-    com.google.protobuf.ByteString
-        getDurationBytes();
-
-    /**
      * <code>.google.protobuf.Timestamp issued = 7 [json_name = "issued"];</code>
      * @return Whether the issued field is set.
      */
@@ -178,6 +166,17 @@ private static final long serialVersionUID = 0L;
      * @return The phase.
      */
     gg.modl.proto.modl.v1.AuditPunishmentPhase getPhase();
+
+    /**
+     * <code>optional int64 duration_ms = 12 [json_name = "durationMs"];</code>
+     * @return Whether the durationMs field is set.
+     */
+    boolean hasDurationMs();
+    /**
+     * <code>optional int64 duration_ms = 12 [json_name = "durationMs"];</code>
+     * @return The durationMs.
+     */
+    long getDurationMs();
   }
   /**
    * Protobuf type {@code modl.v1.StaffDetailsResponse.PunishmentDetail}
@@ -206,7 +205,6 @@ private static final long serialVersionUID = 0L;
       playerName_ = "";
       type_ = "";
       reason_ = "";
-      duration_ = "";
       effectiveCategory_ = "";
       phase_ = 0;
     }
@@ -425,45 +423,6 @@ private static final long serialVersionUID = 0L;
       }
     }
 
-    public static final int DURATION_FIELD_NUMBER = 6;
-    @SuppressWarnings("serial")
-    private volatile java.lang.Object duration_ = "";
-    /**
-     * <code>string duration = 6 [json_name = "duration"];</code>
-     * @return The duration.
-     */
-    @java.lang.Override
-    public java.lang.String getDuration() {
-      java.lang.Object ref = duration_;
-      if (ref instanceof java.lang.String) {
-        return (java.lang.String) ref;
-      } else {
-        com.google.protobuf.ByteString bs = 
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        duration_ = s;
-        return s;
-      }
-    }
-    /**
-     * <code>string duration = 6 [json_name = "duration"];</code>
-     * @return The bytes for duration.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getDurationBytes() {
-      java.lang.Object ref = duration_;
-      if (ref instanceof java.lang.String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        duration_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-
     public static final int ISSUED_FIELD_NUMBER = 7;
     private com.google.protobuf.Timestamp issued_;
     /**
@@ -566,6 +525,25 @@ private static final long serialVersionUID = 0L;
       return result == null ? gg.modl.proto.modl.v1.AuditPunishmentPhase.UNRECOGNIZED : result;
     }
 
+    public static final int DURATION_MS_FIELD_NUMBER = 12;
+    private long durationMs_ = 0L;
+    /**
+     * <code>optional int64 duration_ms = 12 [json_name = "durationMs"];</code>
+     * @return Whether the durationMs field is set.
+     */
+    @java.lang.Override
+    public boolean hasDurationMs() {
+      return ((bitField0_ & 0x00000004) != 0);
+    }
+    /**
+     * <code>optional int64 duration_ms = 12 [json_name = "durationMs"];</code>
+     * @return The durationMs.
+     */
+    @java.lang.Override
+    public long getDurationMs() {
+      return durationMs_;
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -595,9 +573,6 @@ private static final long serialVersionUID = 0L;
       if (!com.google.protobuf.GeneratedMessage.isStringEmpty(reason_)) {
         com.google.protobuf.GeneratedMessage.writeString(output, 5, reason_);
       }
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(duration_)) {
-        com.google.protobuf.GeneratedMessage.writeString(output, 6, duration_);
-      }
       if (((bitField0_ & 0x00000001) != 0)) {
         output.writeMessage(7, getIssued());
       }
@@ -609,6 +584,9 @@ private static final long serialVersionUID = 0L;
       }
       if (phase_ != gg.modl.proto.modl.v1.AuditPunishmentPhase.AUDIT_PUNISHMENT_PHASE_UNSPECIFIED.getNumber()) {
         output.writeEnum(11, phase_);
+      }
+      if (((bitField0_ & 0x00000004) != 0)) {
+        output.writeInt64(12, durationMs_);
       }
       getUnknownFields().writeTo(output);
     }
@@ -629,9 +607,6 @@ private static final long serialVersionUID = 0L;
       if (!com.google.protobuf.GeneratedMessage.isStringEmpty(reason_)) {
         size += com.google.protobuf.GeneratedMessage.computeStringSize(5, reason_);
       }
-      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(duration_)) {
-        size += com.google.protobuf.GeneratedMessage.computeStringSize(6, duration_);
-      }
       if (((bitField0_ & 0x00000001) != 0)) {
         size += com.google.protobuf.CodedOutputStream
           .computeMessageSize(7, getIssued());
@@ -646,6 +621,10 @@ private static final long serialVersionUID = 0L;
       if (phase_ != gg.modl.proto.modl.v1.AuditPunishmentPhase.AUDIT_PUNISHMENT_PHASE_UNSPECIFIED.getNumber()) {
         size += com.google.protobuf.CodedOutputStream
           .computeEnumSize(11, phase_);
+      }
+      if (((bitField0_ & 0x00000004) != 0)) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeInt64Size(12, durationMs_);
       }
       return size;
     }
@@ -681,8 +660,6 @@ private static final long serialVersionUID = 0L;
           .equals(other.getType())) return false;
       if (!getReason()
           .equals(other.getReason())) return false;
-      if (!getDuration()
-          .equals(other.getDuration())) return false;
       if (hasIssued() != other.hasIssued()) return false;
       if (hasIssued()) {
         if (!getIssued()
@@ -696,6 +673,11 @@ private static final long serialVersionUID = 0L;
             .equals(other.getEffectiveCategory())) return false;
       }
       if (phase_ != other.phase_) return false;
+      if (hasDurationMs() != other.hasDurationMs()) return false;
+      if (hasDurationMs()) {
+        if (getDurationMs()
+            != other.getDurationMs()) return false;
+      }
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -717,8 +699,6 @@ private static final long serialVersionUID = 0L;
       hash = (53 * hash) + getType().hashCode();
       hash = (37 * hash) + REASON_FIELD_NUMBER;
       hash = (53 * hash) + getReason().hashCode();
-      hash = (37 * hash) + DURATION_FIELD_NUMBER;
-      hash = (53 * hash) + getDuration().hashCode();
       if (hasIssued()) {
         hash = (37 * hash) + ISSUED_FIELD_NUMBER;
         hash = (53 * hash) + getIssued().hashCode();
@@ -732,6 +712,11 @@ private static final long serialVersionUID = 0L;
       }
       hash = (37 * hash) + PHASE_FIELD_NUMBER;
       hash = (53 * hash) + phase_;
+      if (hasDurationMs()) {
+        hash = (37 * hash) + DURATION_MS_FIELD_NUMBER;
+        hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+            getDurationMs());
+      }
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -874,7 +859,6 @@ private static final long serialVersionUID = 0L;
         playerName_ = "";
         type_ = "";
         reason_ = "";
-        duration_ = "";
         issued_ = null;
         if (issuedBuilder_ != null) {
           issuedBuilder_.dispose();
@@ -883,6 +867,7 @@ private static final long serialVersionUID = 0L;
         rolledBack_ = false;
         effectiveCategory_ = "";
         phase_ = 0;
+        durationMs_ = 0L;
         return this;
       }
 
@@ -931,25 +916,26 @@ private static final long serialVersionUID = 0L;
         if (((from_bitField0_ & 0x00000010) != 0)) {
           result.reason_ = reason_;
         }
-        if (((from_bitField0_ & 0x00000020) != 0)) {
-          result.duration_ = duration_;
-        }
         int to_bitField0_ = 0;
-        if (((from_bitField0_ & 0x00000040) != 0)) {
+        if (((from_bitField0_ & 0x00000020) != 0)) {
           result.issued_ = issuedBuilder_ == null
               ? issued_
               : issuedBuilder_.build();
           to_bitField0_ |= 0x00000001;
         }
-        if (((from_bitField0_ & 0x00000080) != 0)) {
+        if (((from_bitField0_ & 0x00000040) != 0)) {
           result.rolledBack_ = rolledBack_;
         }
-        if (((from_bitField0_ & 0x00000100) != 0)) {
+        if (((from_bitField0_ & 0x00000080) != 0)) {
           result.effectiveCategory_ = effectiveCategory_;
           to_bitField0_ |= 0x00000002;
         }
-        if (((from_bitField0_ & 0x00000200) != 0)) {
+        if (((from_bitField0_ & 0x00000100) != 0)) {
           result.phase_ = phase_;
+        }
+        if (((from_bitField0_ & 0x00000200) != 0)) {
+          result.durationMs_ = durationMs_;
+          to_bitField0_ |= 0x00000004;
         }
         result.bitField0_ |= to_bitField0_;
       }
@@ -991,11 +977,6 @@ private static final long serialVersionUID = 0L;
           bitField0_ |= 0x00000010;
           onChanged();
         }
-        if (!other.getDuration().isEmpty()) {
-          duration_ = other.duration_;
-          bitField0_ |= 0x00000020;
-          onChanged();
-        }
         if (other.hasIssued()) {
           mergeIssued(other.getIssued());
         }
@@ -1004,11 +985,14 @@ private static final long serialVersionUID = 0L;
         }
         if (other.hasEffectiveCategory()) {
           effectiveCategory_ = other.effectiveCategory_;
-          bitField0_ |= 0x00000100;
+          bitField0_ |= 0x00000080;
           onChanged();
         }
         if (other.phase_ != 0) {
           setPhaseValue(other.getPhaseValue());
+        }
+        if (other.hasDurationMs()) {
+          setDurationMs(other.getDurationMs());
         }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
@@ -1059,33 +1043,33 @@ private static final long serialVersionUID = 0L;
                 bitField0_ |= 0x00000010;
                 break;
               } // case 42
-              case 50: {
-                duration_ = input.readStringRequireUtf8();
-                bitField0_ |= 0x00000020;
-                break;
-              } // case 50
               case 58: {
                 input.readMessage(
                     internalGetIssuedFieldBuilder().getBuilder(),
                     extensionRegistry);
-                bitField0_ |= 0x00000040;
+                bitField0_ |= 0x00000020;
                 break;
               } // case 58
               case 72: {
                 rolledBack_ = input.readBool();
-                bitField0_ |= 0x00000080;
+                bitField0_ |= 0x00000040;
                 break;
               } // case 72
               case 82: {
                 effectiveCategory_ = input.readStringRequireUtf8();
-                bitField0_ |= 0x00000100;
+                bitField0_ |= 0x00000080;
                 break;
               } // case 82
               case 88: {
                 phase_ = input.readEnum();
-                bitField0_ |= 0x00000200;
+                bitField0_ |= 0x00000100;
                 break;
               } // case 88
+              case 96: {
+                durationMs_ = input.readInt64();
+                bitField0_ |= 0x00000200;
+                break;
+              } // case 96
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -1463,78 +1447,6 @@ private static final long serialVersionUID = 0L;
         return this;
       }
 
-      private java.lang.Object duration_ = "";
-      /**
-       * <code>string duration = 6 [json_name = "duration"];</code>
-       * @return The duration.
-       */
-      public java.lang.String getDuration() {
-        java.lang.Object ref = duration_;
-        if (!(ref instanceof java.lang.String)) {
-          com.google.protobuf.ByteString bs =
-              (com.google.protobuf.ByteString) ref;
-          java.lang.String s = bs.toStringUtf8();
-          duration_ = s;
-          return s;
-        } else {
-          return (java.lang.String) ref;
-        }
-      }
-      /**
-       * <code>string duration = 6 [json_name = "duration"];</code>
-       * @return The bytes for duration.
-       */
-      public com.google.protobuf.ByteString
-          getDurationBytes() {
-        java.lang.Object ref = duration_;
-        if (ref instanceof String) {
-          com.google.protobuf.ByteString b = 
-              com.google.protobuf.ByteString.copyFromUtf8(
-                  (java.lang.String) ref);
-          duration_ = b;
-          return b;
-        } else {
-          return (com.google.protobuf.ByteString) ref;
-        }
-      }
-      /**
-       * <code>string duration = 6 [json_name = "duration"];</code>
-       * @param value The duration to set.
-       * @return This builder for chaining.
-       */
-      public Builder setDuration(
-          java.lang.String value) {
-        java.util.Objects.requireNonNull(value);
-        duration_ = value;
-        bitField0_ |= 0x00000020;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string duration = 6 [json_name = "duration"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearDuration() {
-        duration_ = getDefaultInstance().getDuration();
-        bitField0_ = (bitField0_ & ~0x00000020);
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>string duration = 6 [json_name = "duration"];</code>
-       * @param value The bytes for duration to set.
-       * @return This builder for chaining.
-       */
-      public Builder setDurationBytes(
-          com.google.protobuf.ByteString value) {
-        java.util.Objects.requireNonNull(value);
-        checkByteStringIsUtf8(value);
-        duration_ = value;
-        bitField0_ |= 0x00000020;
-        onChanged();
-        return this;
-      }
-
       private com.google.protobuf.Timestamp issued_;
       private com.google.protobuf.SingleFieldBuilder<
           com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> issuedBuilder_;
@@ -1543,7 +1455,7 @@ private static final long serialVersionUID = 0L;
        * @return Whether the issued field is set.
        */
       public boolean hasIssued() {
-        return ((bitField0_ & 0x00000040) != 0);
+        return ((bitField0_ & 0x00000020) != 0);
       }
       /**
        * <code>.google.protobuf.Timestamp issued = 7 [json_name = "issued"];</code>
@@ -1566,7 +1478,7 @@ private static final long serialVersionUID = 0L;
         } else {
           issuedBuilder_.setMessage(value);
         }
-        bitField0_ |= 0x00000040;
+        bitField0_ |= 0x00000020;
         onChanged();
         return this;
       }
@@ -1580,7 +1492,7 @@ private static final long serialVersionUID = 0L;
         } else {
           issuedBuilder_.setMessage(builderForValue.build());
         }
-        bitField0_ |= 0x00000040;
+        bitField0_ |= 0x00000020;
         onChanged();
         return this;
       }
@@ -1589,7 +1501,7 @@ private static final long serialVersionUID = 0L;
        */
       public Builder mergeIssued(com.google.protobuf.Timestamp value) {
         if (issuedBuilder_ == null) {
-          if (((bitField0_ & 0x00000040) != 0) &&
+          if (((bitField0_ & 0x00000020) != 0) &&
             issued_ != null &&
             issued_ != com.google.protobuf.Timestamp.getDefaultInstance()) {
             getIssuedBuilder().mergeFrom(value);
@@ -1600,7 +1512,7 @@ private static final long serialVersionUID = 0L;
           issuedBuilder_.mergeFrom(value);
         }
         if (issued_ != null) {
-          bitField0_ |= 0x00000040;
+          bitField0_ |= 0x00000020;
           onChanged();
         }
         return this;
@@ -1609,7 +1521,7 @@ private static final long serialVersionUID = 0L;
        * <code>.google.protobuf.Timestamp issued = 7 [json_name = "issued"];</code>
        */
       public Builder clearIssued() {
-        bitField0_ = (bitField0_ & ~0x00000040);
+        bitField0_ = (bitField0_ & ~0x00000020);
         issued_ = null;
         if (issuedBuilder_ != null) {
           issuedBuilder_.dispose();
@@ -1622,7 +1534,7 @@ private static final long serialVersionUID = 0L;
        * <code>.google.protobuf.Timestamp issued = 7 [json_name = "issued"];</code>
        */
       public com.google.protobuf.Timestamp.Builder getIssuedBuilder() {
-        bitField0_ |= 0x00000040;
+        bitField0_ |= 0x00000020;
         onChanged();
         return internalGetIssuedFieldBuilder().getBuilder();
       }
@@ -1671,7 +1583,7 @@ private static final long serialVersionUID = 0L;
       public Builder setRolledBack(boolean value) {
 
         rolledBack_ = value;
-        bitField0_ |= 0x00000080;
+        bitField0_ |= 0x00000040;
         onChanged();
         return this;
       }
@@ -1680,7 +1592,7 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearRolledBack() {
-        bitField0_ = (bitField0_ & ~0x00000080);
+        bitField0_ = (bitField0_ & ~0x00000040);
         rolledBack_ = false;
         onChanged();
         return this;
@@ -1692,7 +1604,7 @@ private static final long serialVersionUID = 0L;
        * @return Whether the effectiveCategory field is set.
        */
       public boolean hasEffectiveCategory() {
-        return ((bitField0_ & 0x00000100) != 0);
+        return ((bitField0_ & 0x00000080) != 0);
       }
       /**
        * <code>optional string effective_category = 10 [json_name = "effectiveCategory"];</code>
@@ -1736,7 +1648,7 @@ private static final long serialVersionUID = 0L;
           java.lang.String value) {
         java.util.Objects.requireNonNull(value);
         effectiveCategory_ = value;
-        bitField0_ |= 0x00000100;
+        bitField0_ |= 0x00000080;
         onChanged();
         return this;
       }
@@ -1746,7 +1658,7 @@ private static final long serialVersionUID = 0L;
        */
       public Builder clearEffectiveCategory() {
         effectiveCategory_ = getDefaultInstance().getEffectiveCategory();
-        bitField0_ = (bitField0_ & ~0x00000100);
+        bitField0_ = (bitField0_ & ~0x00000080);
         onChanged();
         return this;
       }
@@ -1760,7 +1672,7 @@ private static final long serialVersionUID = 0L;
         java.util.Objects.requireNonNull(value);
         checkByteStringIsUtf8(value);
         effectiveCategory_ = value;
-        bitField0_ |= 0x00000100;
+        bitField0_ |= 0x00000080;
         onChanged();
         return this;
       }
@@ -1780,7 +1692,7 @@ private static final long serialVersionUID = 0L;
        */
       public Builder setPhaseValue(int value) {
         phase_ = value;
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000100;
         onChanged();
         return this;
       }
@@ -1801,7 +1713,7 @@ private static final long serialVersionUID = 0L;
        */
       public Builder setPhase(gg.modl.proto.modl.v1.AuditPunishmentPhase value) {
         java.util.Objects.requireNonNull(value);
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000100;
         phase_ = value.getNumber();
         onChanged();
         return this;
@@ -1811,8 +1723,48 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearPhase() {
-        bitField0_ = (bitField0_ & ~0x00000200);
+        bitField0_ = (bitField0_ & ~0x00000100);
         phase_ = 0;
+        onChanged();
+        return this;
+      }
+
+      private long durationMs_ ;
+      /**
+       * <code>optional int64 duration_ms = 12 [json_name = "durationMs"];</code>
+       * @return Whether the durationMs field is set.
+       */
+      @java.lang.Override
+      public boolean hasDurationMs() {
+        return ((bitField0_ & 0x00000200) != 0);
+      }
+      /**
+       * <code>optional int64 duration_ms = 12 [json_name = "durationMs"];</code>
+       * @return The durationMs.
+       */
+      @java.lang.Override
+      public long getDurationMs() {
+        return durationMs_;
+      }
+      /**
+       * <code>optional int64 duration_ms = 12 [json_name = "durationMs"];</code>
+       * @param value The durationMs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setDurationMs(long value) {
+
+        durationMs_ = value;
+        bitField0_ |= 0x00000200;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional int64 duration_ms = 12 [json_name = "durationMs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearDurationMs() {
+        bitField0_ = (bitField0_ & ~0x00000200);
+        durationMs_ = 0L;
         onChanged();
         return this;
       }

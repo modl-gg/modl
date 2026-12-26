@@ -46,17 +46,6 @@ public interface TranscriptionTestResponseOrBuilder extends
   long getLatencyMs();
 
   /**
-   * <code>optional int32 upstream_status = 5 [json_name = "upstreamStatus"];</code>
-   * @return Whether the upstreamStatus field is set.
-   */
-  boolean hasUpstreamStatus();
-  /**
-   * <code>optional int32 upstream_status = 5 [json_name = "upstreamStatus"];</code>
-   * @return The upstreamStatus.
-   */
-  int getUpstreamStatus();
-
-  /**
    * <code>.modl.v1.AiResolvedScope resolved_scope = 6 [json_name = "resolvedScope"];</code>
    * @return The enum numeric value on the wire for resolvedScope.
    */

@@ -35,6 +35,7 @@ private static final long serialVersionUID = 0L;
     assignedMinecraftUuid_ = "";
     assignedMinecraftUsername_ = "";
     kind_ = 0;
+    allowedActions_ = emptyIntList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -318,6 +319,65 @@ private static final long serialVersionUID = 0L;
     return result == null ? gg.modl.proto.modl.v1.StaffMemberKind.UNRECOGNIZED : result;
   }
 
+  public static final int ALLOWED_ACTIONS_FIELD_NUMBER = 10;
+  @SuppressWarnings("serial")
+  private com.google.protobuf.Internal.IntList allowedActions_ =
+      emptyIntList();
+  private static final     com.google.protobuf.Internal.IntListAdapter.IntConverter<
+      gg.modl.proto.modl.v1.StaffMemberAction> allowedActions_converter_ =
+          new com.google.protobuf.Internal.IntListAdapter.IntConverter<
+              gg.modl.proto.modl.v1.StaffMemberAction>() {
+            public gg.modl.proto.modl.v1.StaffMemberAction convert(int from) {
+              gg.modl.proto.modl.v1.StaffMemberAction result = gg.modl.proto.modl.v1.StaffMemberAction.forNumber(from);
+              return result == null ? gg.modl.proto.modl.v1.StaffMemberAction.UNRECOGNIZED : result;
+            }
+          };
+  /**
+   * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+   * @return A list containing the allowedActions.
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.StaffMemberAction> getAllowedActionsList() {
+    return new com.google.protobuf.Internal.IntListAdapter<
+        gg.modl.proto.modl.v1.StaffMemberAction>(allowedActions_, allowedActions_converter_);
+  }
+  /**
+   * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+   * @return The count of allowedActions.
+   */
+  @java.lang.Override
+  public int getAllowedActionsCount() {
+    return allowedActions_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+   * @param index The index of the element to return.
+   * @return The allowedActions at the given index.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.StaffMemberAction getAllowedActions(int index) {
+    return allowedActions_converter_.convert(allowedActions_.getInt(index));
+  }
+  /**
+   * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+   * @return A list containing the enum numeric values on the wire for allowedActions.
+   */
+  @java.lang.Override
+  public java.util.List<java.lang.Integer>
+  getAllowedActionsValueList() {
+    return allowedActions_;
+  }
+  /**
+   * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+   * @param index The index of the value to return.
+   * @return The enum numeric value on the wire of allowedActions at the given index.
+   */
+  @java.lang.Override
+  public int getAllowedActionsValue(int index) {
+    return allowedActions_.getInt(index);
+  }
+  private int allowedActionsMemoizedSerializedSize;
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -332,6 +392,7 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
+    getSerializedSize();
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(id_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, id_);
     }
@@ -355,6 +416,13 @@ private static final long serialVersionUID = 0L;
     }
     if (kind_ != gg.modl.proto.modl.v1.StaffMemberKind.STAFF_MEMBER_KIND_UNSPECIFIED.getNumber()) {
       output.writeEnum(9, kind_);
+    }
+    if (getAllowedActionsList().size() > 0) {
+      output.writeUInt32NoTag(82);
+      output.writeUInt32NoTag(allowedActionsMemoizedSerializedSize);
+    }
+    for (int i = 0; i < allowedActions_.size(); i++) {
+      output.writeEnumNoTag(allowedActions_.getInt(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -385,6 +453,18 @@ private static final long serialVersionUID = 0L;
     if (kind_ != gg.modl.proto.modl.v1.StaffMemberKind.STAFF_MEMBER_KIND_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(9, kind_);
+    }
+    {
+      int dataSize = 0;
+      for (int i = 0; i < allowedActions_.size(); i++) {
+        dataSize += com.google.protobuf.CodedOutputStream
+          .computeEnumSizeNoTag(allowedActions_.getInt(i));
+      }
+      size += dataSize;
+      if (!getAllowedActionsList().isEmpty()) {  size += 1;
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt32SizeNoTag(dataSize);
+      }allowedActionsMemoizedSerializedSize = dataSize;
     }
     return size;
   }
@@ -425,6 +505,7 @@ private static final long serialVersionUID = 0L;
     if (getCreatedAt()
         != other.getCreatedAt()) return false;
     if (kind_ != other.kind_) return false;
+    if (!allowedActions_.equals(other.allowedActions_)) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -453,6 +534,10 @@ private static final long serialVersionUID = 0L;
         getCreatedAt());
     hash = (37 * hash) + KIND_FIELD_NUMBER;
     hash = (53 * hash) + kind_;
+    if (getAllowedActionsCount() > 0) {
+      hash = (37 * hash) + ALLOWED_ACTIONS_FIELD_NUMBER;
+      hash = (53 * hash) + allowedActions_.hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -592,6 +677,7 @@ private static final long serialVersionUID = 0L;
       assignedMinecraftUsername_ = "";
       createdAt_ = 0L;
       kind_ = 0;
+      allowedActions_ = emptyIntList();
       return this;
     }
 
@@ -649,6 +735,10 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000080) != 0)) {
         result.kind_ = kind_;
       }
+      if (((from_bitField0_ & 0x00000100) != 0)) {
+        allowedActions_.makeImmutable();
+        result.allowedActions_ = allowedActions_;
+      }
     }
 
     @java.lang.Override
@@ -698,6 +788,17 @@ private static final long serialVersionUID = 0L;
       }
       if (other.kind_ != 0) {
         setKindValue(other.getKindValue());
+      }
+      if (!other.allowedActions_.isEmpty()) {
+        if (allowedActions_.isEmpty()) {
+          allowedActions_ = other.allowedActions_;
+          allowedActions_.makeImmutable();
+          bitField0_ |= 0x00000100;
+        } else {
+          ensureAllowedActionsIsMutable();
+          allowedActions_.addAll(other.allowedActions_);
+        }
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -763,6 +864,22 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 72
+            case 80: {
+              int tmpRaw = input.readEnum();
+              ensureAllowedActionsIsMutable();
+              allowedActions_.addInt(tmpRaw);
+              break;
+            } // case 80
+            case 82: {
+              int length = input.readRawVarint32();
+              int limit = input.pushLimit(length);
+              ensureAllowedActionsIsMutable();
+              while (input.getBytesUntilLimit() > 0) {
+                allowedActions_.addInt(input.readEnum());
+              }
+              input.popLimit(limit);
+              break;
+            } // case 82
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1292,6 +1409,144 @@ private static final long serialVersionUID = 0L;
     public Builder clearKind() {
       bitField0_ = (bitField0_ & ~0x00000080);
       kind_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private com.google.protobuf.Internal.IntList allowedActions_ = emptyIntList();
+    private void ensureAllowedActionsIsMutable() {
+      if (!allowedActions_.isModifiable()) {
+        allowedActions_ = makeMutableCopy(allowedActions_);
+      }
+      bitField0_ |= 0x00000100;
+    }
+    /**
+     * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+     * @return A list containing the allowedActions.
+     */
+    public java.util.List<gg.modl.proto.modl.v1.StaffMemberAction> getAllowedActionsList() {
+      return new com.google.protobuf.Internal.IntListAdapter<
+          gg.modl.proto.modl.v1.StaffMemberAction>(allowedActions_, allowedActions_converter_);
+    }
+    /**
+     * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+     * @return The count of allowedActions.
+     */
+    public int getAllowedActionsCount() {
+      return allowedActions_.size();
+    }
+    /**
+     * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+     * @param index The index of the element to return.
+     * @return The allowedActions at the given index.
+     */
+    public gg.modl.proto.modl.v1.StaffMemberAction getAllowedActions(int index) {
+      return allowedActions_converter_.convert(allowedActions_.getInt(index));
+    }
+    /**
+     * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+     * @param index The index to set the value at.
+     * @param value The allowedActions to set.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder setAllowedActions(
+        int index, gg.modl.proto.modl.v1.StaffMemberAction value) {
+      java.util.Objects.requireNonNull(value);
+      ensureAllowedActionsIsMutable();
+      allowedActions_.setInt(index, value.getNumber());
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+     * @param value The allowedActions to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllowedActions(gg.modl.proto.modl.v1.StaffMemberAction value) {
+      java.util.Objects.requireNonNull(value);
+      ensureAllowedActionsIsMutable();
+      allowedActions_.addInt(value.getNumber());
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+     * @param values The allowedActions to add.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder addAllAllowedActions(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.StaffMemberAction> values) {
+      ensureAllowedActionsIsMutable();
+      for (gg.modl.proto.modl.v1.StaffMemberAction value : values) {
+        allowedActions_.addInt(value.getNumber());
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAllowedActions() {
+      allowedActions_ = emptyIntList();
+      bitField0_ = (bitField0_ & ~0x00000100);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+     * @return A list containing the enum numeric values on the wire for allowedActions.
+     */
+    public java.util.List<java.lang.Integer>
+    getAllowedActionsValueList() {
+      allowedActions_.makeImmutable();
+      return allowedActions_;
+    }
+    /**
+     * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+     * @param index The index of the value to return.
+     * @return The enum numeric value on the wire of allowedActions at the given index.
+     */
+    public int getAllowedActionsValue(int index) {
+      return allowedActions_.getInt(index);
+    }
+    /**
+     * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+     * @param index The index to set the value at.
+     * @param value The enum numeric value on the wire for allowedActions to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAllowedActionsValue(
+        int index, int value) {
+      ensureAllowedActionsIsMutable();
+      allowedActions_.setInt(index, value);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+     * @param value The enum numeric value on the wire for allowedActions to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllowedActionsValue(int value) {
+      ensureAllowedActionsIsMutable();
+      allowedActions_.addInt(value);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+     * @param values The enum numeric values on the wire for allowedActions to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllAllowedActionsValue(
+        java.lang.Iterable<java.lang.Integer> values) {
+      ensureAllowedActionsIsMutable();
+      for (int value : values) {
+        allowedActions_.addInt(value);
+      }
       onChanged();
       return this;
     }

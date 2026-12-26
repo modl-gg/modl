@@ -251,44 +251,6 @@ private static final long serialVersionUID = 0L;
     return blockState_;
   }
 
-  public static final int SKIN_PARTS_FIELD_NUMBER = 9;
-  private int skinParts_ = 0;
-  /**
-   * <code>optional uint32 skin_parts = 9 [json_name = "skinParts"];</code>
-   * @return Whether the skinParts field is set.
-   */
-  @java.lang.Override
-  public boolean hasSkinParts() {
-    return ((bitField0_ & 0x00000100) != 0);
-  }
-  /**
-   * <code>optional uint32 skin_parts = 9 [json_name = "skinParts"];</code>
-   * @return The skinParts.
-   */
-  @java.lang.Override
-  public int getSkinParts() {
-    return skinParts_;
-  }
-
-  public static final int LEFT_HANDED_FIELD_NUMBER = 10;
-  private boolean leftHanded_ = false;
-  /**
-   * <code>optional bool left_handed = 10 [json_name = "leftHanded"];</code>
-   * @return Whether the leftHanded field is set.
-   */
-  @java.lang.Override
-  public boolean hasLeftHanded() {
-    return ((bitField0_ & 0x00000200) != 0);
-  }
-  /**
-   * <code>optional bool left_handed = 10 [json_name = "leftHanded"];</code>
-   * @return The leftHanded.
-   */
-  @java.lang.Override
-  public boolean getLeftHanded() {
-    return leftHanded_;
-  }
-
   public static final int VARIANT_FIELD_NUMBER = 11;
   private int variant_ = 0;
   /**
@@ -297,7 +259,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasVariant() {
-    return ((bitField0_ & 0x00000400) != 0);
+    return ((bitField0_ & 0x00000100) != 0);
   }
   /**
    * <code>optional uint32 variant = 11 [json_name = "variant"];</code>
@@ -347,12 +309,6 @@ private static final long serialVersionUID = 0L;
       output.writeUInt32(8, blockState_);
     }
     if (((bitField0_ & 0x00000100) != 0)) {
-      output.writeUInt32(9, skinParts_);
-    }
-    if (((bitField0_ & 0x00000200) != 0)) {
-      output.writeBool(10, leftHanded_);
-    }
-    if (((bitField0_ & 0x00000400) != 0)) {
       output.writeUInt32(11, variant_);
     }
     getUnknownFields().writeTo(output);
@@ -391,14 +347,6 @@ private static final long serialVersionUID = 0L;
         .computeUInt32Size(8, blockState_);
     }
     if (((bitField0_ & 0x00000100) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeUInt32Size(9, skinParts_);
-    }
-    if (((bitField0_ & 0x00000200) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(10, leftHanded_);
-    }
-    if (((bitField0_ & 0x00000400) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeUInt32Size(11, variant_);
     }
@@ -466,16 +414,6 @@ private static final long serialVersionUID = 0L;
       if (getBlockState()
           != other.getBlockState()) return false;
     }
-    if (hasSkinParts() != other.hasSkinParts()) return false;
-    if (hasSkinParts()) {
-      if (getSkinParts()
-          != other.getSkinParts()) return false;
-    }
-    if (hasLeftHanded() != other.hasLeftHanded()) return false;
-    if (hasLeftHanded()) {
-      if (getLeftHanded()
-          != other.getLeftHanded()) return false;
-    }
     if (hasVariant() != other.hasVariant()) return false;
     if (hasVariant()) {
       if (getVariant()
@@ -526,15 +464,6 @@ private static final long serialVersionUID = 0L;
     if (hasBlockState()) {
       hash = (37 * hash) + BLOCK_STATE_FIELD_NUMBER;
       hash = (53 * hash) + getBlockState();
-    }
-    if (hasSkinParts()) {
-      hash = (37 * hash) + SKIN_PARTS_FIELD_NUMBER;
-      hash = (53 * hash) + getSkinParts();
-    }
-    if (hasLeftHanded()) {
-      hash = (37 * hash) + LEFT_HANDED_FIELD_NUMBER;
-      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-          getLeftHanded());
     }
     if (hasVariant()) {
       hash = (37 * hash) + VARIANT_FIELD_NUMBER;
@@ -694,8 +623,6 @@ private static final long serialVersionUID = 0L;
       baby_ = false;
       health_ = 0F;
       blockState_ = 0;
-      skinParts_ = 0;
-      leftHanded_ = false;
       variant_ = 0;
       return this;
     }
@@ -768,16 +695,8 @@ private static final long serialVersionUID = 0L;
         to_bitField0_ |= 0x00000080;
       }
       if (((from_bitField0_ & 0x00000100) != 0)) {
-        result.skinParts_ = skinParts_;
-        to_bitField0_ |= 0x00000100;
-      }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
-        result.leftHanded_ = leftHanded_;
-        to_bitField0_ |= 0x00000200;
-      }
-      if (((from_bitField0_ & 0x00000400) != 0)) {
         result.variant_ = variant_;
-        to_bitField0_ |= 0x00000400;
+        to_bitField0_ |= 0x00000100;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -819,12 +738,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasBlockState()) {
         setBlockState(other.getBlockState());
-      }
-      if (other.hasSkinParts()) {
-        setSkinParts(other.getSkinParts());
-      }
-      if (other.hasLeftHanded()) {
-        setLeftHanded(other.getLeftHanded());
       }
       if (other.hasVariant()) {
         setVariant(other.getVariant());
@@ -897,19 +810,9 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 64
-            case 72: {
-              skinParts_ = input.readUInt32();
-              bitField0_ |= 0x00000100;
-              break;
-            } // case 72
-            case 80: {
-              leftHanded_ = input.readBool();
-              bitField0_ |= 0x00000200;
-              break;
-            } // case 80
             case 88: {
               variant_ = input.readUInt32();
-              bitField0_ |= 0x00000400;
+              bitField0_ |= 0x00000100;
               break;
             } // case 88
             default: {
@@ -1465,86 +1368,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private int skinParts_ ;
-    /**
-     * <code>optional uint32 skin_parts = 9 [json_name = "skinParts"];</code>
-     * @return Whether the skinParts field is set.
-     */
-    @java.lang.Override
-    public boolean hasSkinParts() {
-      return ((bitField0_ & 0x00000100) != 0);
-    }
-    /**
-     * <code>optional uint32 skin_parts = 9 [json_name = "skinParts"];</code>
-     * @return The skinParts.
-     */
-    @java.lang.Override
-    public int getSkinParts() {
-      return skinParts_;
-    }
-    /**
-     * <code>optional uint32 skin_parts = 9 [json_name = "skinParts"];</code>
-     * @param value The skinParts to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSkinParts(int value) {
-
-      skinParts_ = value;
-      bitField0_ |= 0x00000100;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional uint32 skin_parts = 9 [json_name = "skinParts"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSkinParts() {
-      bitField0_ = (bitField0_ & ~0x00000100);
-      skinParts_ = 0;
-      onChanged();
-      return this;
-    }
-
-    private boolean leftHanded_ ;
-    /**
-     * <code>optional bool left_handed = 10 [json_name = "leftHanded"];</code>
-     * @return Whether the leftHanded field is set.
-     */
-    @java.lang.Override
-    public boolean hasLeftHanded() {
-      return ((bitField0_ & 0x00000200) != 0);
-    }
-    /**
-     * <code>optional bool left_handed = 10 [json_name = "leftHanded"];</code>
-     * @return The leftHanded.
-     */
-    @java.lang.Override
-    public boolean getLeftHanded() {
-      return leftHanded_;
-    }
-    /**
-     * <code>optional bool left_handed = 10 [json_name = "leftHanded"];</code>
-     * @param value The leftHanded to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLeftHanded(boolean value) {
-
-      leftHanded_ = value;
-      bitField0_ |= 0x00000200;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional bool left_handed = 10 [json_name = "leftHanded"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLeftHanded() {
-      bitField0_ = (bitField0_ & ~0x00000200);
-      leftHanded_ = false;
-      onChanged();
-      return this;
-    }
-
     private int variant_ ;
     /**
      * <code>optional uint32 variant = 11 [json_name = "variant"];</code>
@@ -1552,7 +1375,7 @@ private static final long serialVersionUID = 0L;
      */
     @java.lang.Override
     public boolean hasVariant() {
-      return ((bitField0_ & 0x00000400) != 0);
+      return ((bitField0_ & 0x00000100) != 0);
     }
     /**
      * <code>optional uint32 variant = 11 [json_name = "variant"];</code>
@@ -1570,7 +1393,7 @@ private static final long serialVersionUID = 0L;
     public Builder setVariant(int value) {
 
       variant_ = value;
-      bitField0_ |= 0x00000400;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -1579,7 +1402,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearVariant() {
-      bitField0_ = (bitField0_ & ~0x00000400);
+      bitField0_ = (bitField0_ & ~0x00000100);
       variant_ = 0;
       onChanged();
       return this;

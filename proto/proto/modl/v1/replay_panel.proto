@@ -76,6 +76,9 @@ message ReplayLabelResponse {
 }
 
 message PanelReplayResponse {
+  reserved 8, 10;
+  reserved "labeled", "marker_ms";
+
   string replay_id = 1;
   string mc_version = 2;
   string status = 3;
@@ -83,10 +86,9 @@ message PanelReplayResponse {
   int64 created_at = 5;
   string target_uuid = 6;
   string target_name = 7;
-  bool labeled = 8;
   string replay_url = 9;
-  optional int64 marker_ms = 10;
   uint32 format_version = 11;
+  repeated SubmitReplayLabelsRequest.ReplayLabel labels = 12;
 }
 
 message ReplaySettingsEnvelope {
@@ -98,41 +100,6 @@ message ReplaySettingsEnvelope {
 message UpdateReplaySettingsRequest {
   int64 expected_version = 1 [(buf.validate.field).int64.gte = 0];
   ReplaySettings settings = 2 [(buf.validate.field).required = true];
-}
-
-enum ReplayShareExpiry {
-  REPLAY_SHARE_EXPIRY_UNSPECIFIED = 0;
-  REPLAY_SHARE_EXPIRY_ONE_DAY = 1;
-  REPLAY_SHARE_EXPIRY_SEVEN_DAYS = 2;
-  REPLAY_SHARE_EXPIRY_THIRTY_DAYS = 3;
-  REPLAY_SHARE_EXPIRY_NEVER = 4;
-}
-
-message CreateReplayShareRequest {
-  ReplayShareExpiry expiry = 1 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
-}
-
-message ReplayShare {
-  string id = 1;
-  string created_by = 2;
-  google.protobuf.Timestamp created_at = 3;
-  optional google.protobuf.Timestamp expires_at = 4;
-  optional google.protobuf.Timestamp revoked_at = 5;
-  int64 view_count = 6;
-  optional google.protobuf.Timestamp last_viewed_at = 7;
-}
-
-message CreateReplayShareResponse {
-  ReplayShare share = 1;
-  string token = 2;
-  string url = 3;
-}
-
-message ReplaySharesResponse {
-  repeated ReplayShare shares = 1;
 }
 
 message SharedReplayResponse {

@@ -8,47 +8,25 @@ import "modl/v1/player.proto";
 // --- Sync Request (V2 backend record) ---
 
 message SyncRequest {
-  reserved 6, 8;
-  reserved "server_status", "bridge_servers";
+  reserved 4, 5, 6, 8;
+  reserved "chat_logs", "command_logs", "server_status", "bridge_servers";
 
   string last_sync_timestamp = 1 [json_name = "lastSyncTimestamp"];
   repeated SyncOnlinePlayer online_players = 2 [
     json_name = "onlinePlayers",
-    (buf.validate.field).repeated.max_items = 10000
+    (buf.validate.field).repeated.max_items = 100000
   ];
   optional string server_name = 3 [json_name = "serverName"];
-  repeated SyncChatLogEntry chat_logs = 4 [
-    json_name = "chatLogs",
-    deprecated = true
-  ];
-  repeated SyncCommandLogEntry command_logs = 5 [
-    json_name = "commandLogs",
-    deprecated = true
-  ];
   optional string server_instance_id = 7 [json_name = "serverInstanceId"];
 }
 
 message SyncOnlinePlayer {
+  reserved 4;
+  reserved "session_duration_ms";
+
   string uuid = 1;
   string username = 2;
   string ip_address = 3 [json_name = "ipAddress"];
-  int64 session_duration_ms = 4 [json_name = "sessionDurationMs"];
-}
-
-message SyncChatLogEntry {
-  string uuid = 1;
-  string username = 2;
-  string message = 3;
-  string server = 4;
-  int64 timestamp = 5;
-}
-
-message SyncCommandLogEntry {
-  string uuid = 1;
-  string username = 2;
-  string command = 3;
-  string server = 4;
-  int64 timestamp = 5;
 }
 
 // --- Sync Response ---
@@ -59,10 +37,9 @@ message SyncResponse {
 }
 
 message SyncData {
-  reserved 6;
-  reserved "migration_task";
+  reserved 2, 6;
+  reserved "recently_started_punishments", "migration_task";
   repeated SyncPendingPunishment pending_punishments = 1;
-  repeated SyncPendingPunishment recently_started_punishments = 2 [deprecated = true];
   repeated SyncModifiedPunishment recently_modified_punishments = 3;
   repeated SyncPlayerNotification player_notifications = 4;
   repeated SyncActiveStaffMember active_staff_members = 5;
@@ -76,11 +53,12 @@ message SyncData {
 }
 
 message SyncInForce {
+  reserved 4, 5;
+  reserved "mute", "voice_mute";
+
   string minecraft_uuid = 1;
   string username = 2;
   SimplePunishment ban = 3;
-  SimplePunishment mute = 4;
-  SimplePunishment voice_mute = 5;
   repeated SimplePunishment mutes = 6;
 }
 
@@ -103,9 +81,15 @@ message SyncModifiedPunishment {
   SyncPunishmentWithModifications punishment = 3;
 }
 
+message SyncPunishmentOutcome {
+  bool ended = 1;
+  optional int64 expiration = 2;
+}
+
 message SyncPunishmentWithModifications {
   string id = 1;
   repeated SyncPunishmentModification modifications = 2;
+  optional SyncPunishmentOutcome outcome = 3;
 }
 
 message SyncPunishmentModification {

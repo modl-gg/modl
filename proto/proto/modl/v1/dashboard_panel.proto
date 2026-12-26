@@ -1,17 +1,6 @@
 syntax = "proto3";
 package modl.v1;
 
-message DashboardMetricsResponse {
-  int64 total_tickets = 1 [json_name = "totalTickets"];
-  int64 open_tickets = 2 [json_name = "openTickets"];
-  int64 total_players = 3 [json_name = "totalPlayers"];
-  int64 total_punishments = 4 [json_name = "totalPunishments"];
-  int64 active_punishments = 5 [json_name = "activePunishments"];
-  int64 total_staff = 6 [json_name = "totalStaff"];
-  int32 tickets_trend = 7 [json_name = "ticketsTrend"];
-  int32 players_trend = 8 [json_name = "playersTrend"];
-}
-
 message RecentPunishmentResponse {
   string id = 1;
   string player_name = 2 [json_name = "playerName"];

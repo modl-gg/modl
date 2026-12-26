@@ -77,12 +77,6 @@ public interface SubscriptionUpdateResponseOrBuilder extends
   long getReplyAt();
 
   /**
-   * <code>bool is_staff_reply = 7 [json_name = "isStaffReply"];</code>
-   * @return The isStaffReply.
-   */
-  boolean getIsStaffReply();
-
-  /**
    * <code>bool is_read = 8 [json_name = "isRead"];</code>
    * @return The isRead.
    */

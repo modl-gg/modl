@@ -33,4 +33,28 @@ public interface PanelStaffListResponseOrBuilder extends
    */
   gg.modl.proto.modl.v1.StaffResponseOrBuilder getStaffOrBuilder(
       int index);
+
+  /**
+   * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.GrantableRole> 
+      getGrantableRolesList();
+  /**
+   * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+   */
+  gg.modl.proto.modl.v1.GrantableRole getGrantableRoles(int index);
+  /**
+   * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+   */
+  int getGrantableRolesCount();
+  /**
+   * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.GrantableRoleOrBuilder> 
+      getGrantableRolesOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+   */
+  gg.modl.proto.modl.v1.GrantableRoleOrBuilder getGrantableRolesOrBuilder(
+      int index);
 }

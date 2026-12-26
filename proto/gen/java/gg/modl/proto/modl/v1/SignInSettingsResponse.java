@@ -89,17 +89,6 @@ private static final long serialVersionUID = 0L;
     return version_;
   }
 
-  public static final int ACCOUNT_COUNT_FIELD_NUMBER = 4;
-  private int accountCount_ = 0;
-  /**
-   * <code>int32 account_count = 4 [json_name = "accountCount"];</code>
-   * @return The accountCount.
-   */
-  @java.lang.Override
-  public int getAccountCount() {
-    return accountCount_;
-  }
-
   public static final int WITHOUT_PASSWORD_COUNT_FIELD_NUMBER = 5;
   private int withoutPasswordCount_ = 0;
   /**
@@ -145,9 +134,6 @@ private static final long serialVersionUID = 0L;
     if (version_ != 0L) {
       output.writeInt64(3, version_);
     }
-    if (accountCount_ != 0) {
-      output.writeInt32(4, accountCount_);
-    }
     if (withoutPasswordCount_ != 0) {
       output.writeInt32(5, withoutPasswordCount_);
     }
@@ -169,10 +155,6 @@ private static final long serialVersionUID = 0L;
     if (version_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(3, version_);
-    }
-    if (accountCount_ != 0) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt32Size(4, accountCount_);
     }
     if (withoutPasswordCount_ != 0) {
       size += com.google.protobuf.CodedOutputStream
@@ -211,8 +193,6 @@ private static final long serialVersionUID = 0L;
         != other.getSecondFactorRequired()) return false;
     if (getVersion()
         != other.getVersion()) return false;
-    if (getAccountCount()
-        != other.getAccountCount()) return false;
     if (getWithoutPasswordCount()
         != other.getWithoutPasswordCount()) return false;
     if (getWithoutSecondFactorCount()
@@ -236,8 +216,6 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + VERSION_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getVersion());
-    hash = (37 * hash) + ACCOUNT_COUNT_FIELD_NUMBER;
-    hash = (53 * hash) + getAccountCount();
     hash = (37 * hash) + WITHOUT_PASSWORD_COUNT_FIELD_NUMBER;
     hash = (53 * hash) + getWithoutPasswordCount();
     hash = (37 * hash) + WITHOUT_SECOND_FACTOR_COUNT_FIELD_NUMBER;
@@ -376,7 +354,6 @@ private static final long serialVersionUID = 0L;
       method_ = 0;
       secondFactorRequired_ = false;
       version_ = 0L;
-      accountCount_ = 0;
       withoutPasswordCount_ = 0;
       withoutSecondFactorCount_ = 0;
       return this;
@@ -422,12 +399,9 @@ private static final long serialVersionUID = 0L;
         result.version_ = version_;
       }
       if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.accountCount_ = accountCount_;
-      }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.withoutPasswordCount_ = withoutPasswordCount_;
       }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.withoutSecondFactorCount_ = withoutSecondFactorCount_;
       }
     }
@@ -452,9 +426,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getVersion() != 0L) {
         setVersion(other.getVersion());
-      }
-      if (other.getAccountCount() != 0) {
-        setAccountCount(other.getAccountCount());
       }
       if (other.getWithoutPasswordCount() != 0) {
         setWithoutPasswordCount(other.getWithoutPasswordCount());
@@ -501,19 +472,14 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 24
-            case 32: {
-              accountCount_ = input.readInt32();
-              bitField0_ |= 0x00000008;
-              break;
-            } // case 32
             case 40: {
               withoutPasswordCount_ = input.readInt32();
-              bitField0_ |= 0x00000010;
+              bitField0_ |= 0x00000008;
               break;
             } // case 40
             case 48: {
               withoutSecondFactorCount_ = input.readInt32();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 48
             default: {
@@ -649,38 +615,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private int accountCount_ ;
-    /**
-     * <code>int32 account_count = 4 [json_name = "accountCount"];</code>
-     * @return The accountCount.
-     */
-    @java.lang.Override
-    public int getAccountCount() {
-      return accountCount_;
-    }
-    /**
-     * <code>int32 account_count = 4 [json_name = "accountCount"];</code>
-     * @param value The accountCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAccountCount(int value) {
-
-      accountCount_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int32 account_count = 4 [json_name = "accountCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAccountCount() {
-      bitField0_ = (bitField0_ & ~0x00000008);
-      accountCount_ = 0;
-      onChanged();
-      return this;
-    }
-
     private int withoutPasswordCount_ ;
     /**
      * <code>int32 without_password_count = 5 [json_name = "withoutPasswordCount"];</code>
@@ -698,7 +632,7 @@ private static final long serialVersionUID = 0L;
     public Builder setWithoutPasswordCount(int value) {
 
       withoutPasswordCount_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -707,7 +641,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearWithoutPasswordCount() {
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000008);
       withoutPasswordCount_ = 0;
       onChanged();
       return this;
@@ -730,7 +664,7 @@ private static final long serialVersionUID = 0L;
     public Builder setWithoutSecondFactorCount(int value) {
 
       withoutSecondFactorCount_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -739,7 +673,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearWithoutSecondFactorCount() {
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       withoutSecondFactorCount_ = 0;
       onChanged();
       return this;

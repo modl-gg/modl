@@ -41,56 +41,6 @@ public interface ReplayBlockEntityOrBuilder extends
   int getType();
 
   /**
-   * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-   * @return A list containing the frontText.
-   */
-  java.util.List<java.lang.String>
-      getFrontTextList();
-  /**
-   * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-   * @return The count of frontText.
-   */
-  int getFrontTextCount();
-  /**
-   * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-   * @param index The index of the element to return.
-   * @return The frontText at the given index.
-   */
-  java.lang.String getFrontText(int index);
-  /**
-   * <code>repeated string front_text = 6 [json_name = "frontText"];</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the frontText at the given index.
-   */
-  com.google.protobuf.ByteString
-      getFrontTextBytes(int index);
-
-  /**
-   * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-   * @return A list containing the backText.
-   */
-  java.util.List<java.lang.String>
-      getBackTextList();
-  /**
-   * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-   * @return The count of backText.
-   */
-  int getBackTextCount();
-  /**
-   * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-   * @param index The index of the element to return.
-   * @return The backText at the given index.
-   */
-  java.lang.String getBackText(int index);
-  /**
-   * <code>repeated string back_text = 7 [json_name = "backText"];</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the backText at the given index.
-   */
-  com.google.protobuf.ByteString
-      getBackTextBytes(int index);
-
-  /**
    * <code>string skin_hash = 8 [json_name = "skinHash"];</code>
    * @return The skinHash.
    */

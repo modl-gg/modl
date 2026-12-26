@@ -32,11 +32,8 @@ private static final long serialVersionUID = 0L;
     title_ = "";
     description_ = "";
     icon_ = "";
-    iconColor_ = "";
     actionType_ = "";
     actionUrl_ = "";
-    categoryId_ = "";
-    backgroundColor_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -2437,45 +2434,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int ICON_COLOR_FIELD_NUMBER = 5;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object iconColor_ = "";
-  /**
-   * <code>string icon_color = 5 [json_name = "iconColor"];</code>
-   * @return The iconColor.
-   */
-  @java.lang.Override
-  public java.lang.String getIconColor() {
-    java.lang.Object ref = iconColor_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      iconColor_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string icon_color = 5 [json_name = "iconColor"];</code>
-   * @return The bytes for iconColor.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getIconColorBytes() {
-    java.lang.Object ref = iconColor_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      iconColor_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int ACTION_TYPE_FIELD_NUMBER = 6;
   @SuppressWarnings("serial")
   private volatile java.lang.Object actionType_ = "";
@@ -2554,84 +2512,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int CATEGORY_ID_FIELD_NUMBER = 9;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object categoryId_ = "";
-  /**
-   * <code>string category_id = 9 [json_name = "categoryId"];</code>
-   * @return The categoryId.
-   */
-  @java.lang.Override
-  public java.lang.String getCategoryId() {
-    java.lang.Object ref = categoryId_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      categoryId_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string category_id = 9 [json_name = "categoryId"];</code>
-   * @return The bytes for categoryId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getCategoryIdBytes() {
-    java.lang.Object ref = categoryId_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      categoryId_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int BACKGROUND_COLOR_FIELD_NUMBER = 10;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object backgroundColor_ = "";
-  /**
-   * <code>string background_color = 10 [json_name = "backgroundColor"];</code>
-   * @return The backgroundColor.
-   */
-  @java.lang.Override
-  public java.lang.String getBackgroundColor() {
-    java.lang.Object ref = backgroundColor_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      backgroundColor_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string background_color = 10 [json_name = "backgroundColor"];</code>
-   * @return The bytes for backgroundColor.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getBackgroundColorBytes() {
-    java.lang.Object ref = backgroundColor_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      backgroundColor_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int ORDINAL_FIELD_NUMBER = 11;
   private int ordinal_ = 0;
   /**
@@ -2643,69 +2523,6 @@ private static final long serialVersionUID = 0L;
     return ordinal_;
   }
 
-  public static final int IS_ENABLED_FIELD_NUMBER = 12;
-  private boolean isEnabled_ = false;
-  /**
-   * <code>bool is_enabled = 12 [json_name = "isEnabled"];</code>
-   * @return The isEnabled.
-   */
-  @java.lang.Override
-  public boolean getIsEnabled() {
-    return isEnabled_;
-  }
-
-  public static final int CREATED_AT_FIELD_NUMBER = 13;
-  private com.google.protobuf.Timestamp createdAt_;
-  /**
-   * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-   * @return Whether the createdAt field is set.
-   */
-  @java.lang.Override
-  public boolean hasCreatedAt() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-   * @return The createdAt.
-   */
-  @java.lang.Override
-  public com.google.protobuf.Timestamp getCreatedAt() {
-    return createdAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : createdAt_;
-  }
-  /**
-   * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-   */
-  @java.lang.Override
-  public com.google.protobuf.TimestampOrBuilder getCreatedAtOrBuilder() {
-    return createdAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : createdAt_;
-  }
-
-  public static final int UPDATED_AT_FIELD_NUMBER = 14;
-  private com.google.protobuf.Timestamp updatedAt_;
-  /**
-   * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-   * @return Whether the updatedAt field is set.
-   */
-  @java.lang.Override
-  public boolean hasUpdatedAt() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-   * @return The updatedAt.
-   */
-  @java.lang.Override
-  public com.google.protobuf.Timestamp getUpdatedAt() {
-    return updatedAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : updatedAt_;
-  }
-  /**
-   * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-   */
-  @java.lang.Override
-  public com.google.protobuf.TimestampOrBuilder getUpdatedAtOrBuilder() {
-    return updatedAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : updatedAt_;
-  }
-
   public static final int CATEGORY_FIELD_NUMBER = 15;
   private gg.modl.proto.modl.v1.HomepageCardResponse.EmbeddedCategory category_;
   /**
@@ -2714,7 +2531,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasCategory() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.modl.v1.HomepageCardResponse.EmbeddedCategory category = 15 [json_name = "category"];</code>
@@ -2758,34 +2575,16 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(icon_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 4, icon_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(iconColor_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 5, iconColor_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(actionType_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 6, actionType_);
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(actionUrl_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 7, actionUrl_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(categoryId_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 9, categoryId_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(backgroundColor_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 10, backgroundColor_);
-    }
     if (ordinal_ != 0) {
       output.writeInt32(11, ordinal_);
     }
-    if (isEnabled_ != false) {
-      output.writeBool(12, isEnabled_);
-    }
     if (((bitField0_ & 0x00000001) != 0)) {
-      output.writeMessage(13, getCreatedAt());
-    }
-    if (((bitField0_ & 0x00000002) != 0)) {
-      output.writeMessage(14, getUpdatedAt());
-    }
-    if (((bitField0_ & 0x00000004) != 0)) {
       output.writeMessage(15, getCategory());
     }
     getUnknownFields().writeTo(output);
@@ -2804,38 +2603,17 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(icon_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(4, icon_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(iconColor_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(5, iconColor_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(actionType_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(6, actionType_);
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(actionUrl_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(7, actionUrl_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(categoryId_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(9, categoryId_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(backgroundColor_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(10, backgroundColor_);
-    }
     if (ordinal_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt32Size(11, ordinal_);
     }
-    if (isEnabled_ != false) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(12, isEnabled_);
-    }
     if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(13, getCreatedAt());
-    }
-    if (((bitField0_ & 0x00000002) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(14, getUpdatedAt());
-    }
-    if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(15, getCategory());
     }
@@ -2871,30 +2649,12 @@ private static final long serialVersionUID = 0L;
         .equals(other.getDescription())) return false;
     if (!getIcon()
         .equals(other.getIcon())) return false;
-    if (!getIconColor()
-        .equals(other.getIconColor())) return false;
     if (!getActionType()
         .equals(other.getActionType())) return false;
     if (!getActionUrl()
         .equals(other.getActionUrl())) return false;
-    if (!getCategoryId()
-        .equals(other.getCategoryId())) return false;
-    if (!getBackgroundColor()
-        .equals(other.getBackgroundColor())) return false;
     if (getOrdinal()
         != other.getOrdinal()) return false;
-    if (getIsEnabled()
-        != other.getIsEnabled()) return false;
-    if (hasCreatedAt() != other.hasCreatedAt()) return false;
-    if (hasCreatedAt()) {
-      if (!getCreatedAt()
-          .equals(other.getCreatedAt())) return false;
-    }
-    if (hasUpdatedAt() != other.hasUpdatedAt()) return false;
-    if (hasUpdatedAt()) {
-      if (!getUpdatedAt()
-          .equals(other.getUpdatedAt())) return false;
-    }
     if (hasCategory() != other.hasCategory()) return false;
     if (hasCategory()) {
       if (!getCategory()
@@ -2919,29 +2679,12 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getDescription().hashCode();
     hash = (37 * hash) + ICON_FIELD_NUMBER;
     hash = (53 * hash) + getIcon().hashCode();
-    hash = (37 * hash) + ICON_COLOR_FIELD_NUMBER;
-    hash = (53 * hash) + getIconColor().hashCode();
     hash = (37 * hash) + ACTION_TYPE_FIELD_NUMBER;
     hash = (53 * hash) + getActionType().hashCode();
     hash = (37 * hash) + ACTION_URL_FIELD_NUMBER;
     hash = (53 * hash) + getActionUrl().hashCode();
-    hash = (37 * hash) + CATEGORY_ID_FIELD_NUMBER;
-    hash = (53 * hash) + getCategoryId().hashCode();
-    hash = (37 * hash) + BACKGROUND_COLOR_FIELD_NUMBER;
-    hash = (53 * hash) + getBackgroundColor().hashCode();
     hash = (37 * hash) + ORDINAL_FIELD_NUMBER;
     hash = (53 * hash) + getOrdinal();
-    hash = (37 * hash) + IS_ENABLED_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getIsEnabled());
-    if (hasCreatedAt()) {
-      hash = (37 * hash) + CREATED_AT_FIELD_NUMBER;
-      hash = (53 * hash) + getCreatedAt().hashCode();
-    }
-    if (hasUpdatedAt()) {
-      hash = (37 * hash) + UPDATED_AT_FIELD_NUMBER;
-      hash = (53 * hash) + getUpdatedAt().hashCode();
-    }
     if (hasCategory()) {
       hash = (37 * hash) + CATEGORY_FIELD_NUMBER;
       hash = (53 * hash) + getCategory().hashCode();
@@ -3076,8 +2819,6 @@ private static final long serialVersionUID = 0L;
     private void maybeForceBuilderInitialization() {
       if (com.google.protobuf.GeneratedMessage
               .alwaysUseFieldBuilders) {
-        internalGetCreatedAtFieldBuilder();
-        internalGetUpdatedAtFieldBuilder();
         internalGetCategoryFieldBuilder();
       }
     }
@@ -3089,23 +2830,9 @@ private static final long serialVersionUID = 0L;
       title_ = "";
       description_ = "";
       icon_ = "";
-      iconColor_ = "";
       actionType_ = "";
       actionUrl_ = "";
-      categoryId_ = "";
-      backgroundColor_ = "";
       ordinal_ = 0;
-      isEnabled_ = false;
-      createdAt_ = null;
-      if (createdAtBuilder_ != null) {
-        createdAtBuilder_.dispose();
-        createdAtBuilder_ = null;
-      }
-      updatedAt_ = null;
-      if (updatedAtBuilder_ != null) {
-        updatedAtBuilder_.dispose();
-        updatedAtBuilder_ = null;
-      }
       category_ = null;
       if (categoryBuilder_ != null) {
         categoryBuilder_.dispose();
@@ -3157,44 +2884,20 @@ private static final long serialVersionUID = 0L;
         result.icon_ = icon_;
       }
       if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.iconColor_ = iconColor_;
-      }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.actionType_ = actionType_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
+      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.actionUrl_ = actionUrl_;
       }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
-        result.categoryId_ = categoryId_;
-      }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
-        result.backgroundColor_ = backgroundColor_;
-      }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
+      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.ordinal_ = ordinal_;
       }
-      if (((from_bitField0_ & 0x00000400) != 0)) {
-        result.isEnabled_ = isEnabled_;
-      }
       int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000800) != 0)) {
-        result.createdAt_ = createdAtBuilder_ == null
-            ? createdAt_
-            : createdAtBuilder_.build();
-        to_bitField0_ |= 0x00000001;
-      }
-      if (((from_bitField0_ & 0x00001000) != 0)) {
-        result.updatedAt_ = updatedAtBuilder_ == null
-            ? updatedAt_
-            : updatedAtBuilder_.build();
-        to_bitField0_ |= 0x00000002;
-      }
-      if (((from_bitField0_ & 0x00002000) != 0)) {
+      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.category_ = categoryBuilder_ == null
             ? category_
             : categoryBuilder_.build();
-        to_bitField0_ |= 0x00000004;
+        to_bitField0_ |= 0x00000001;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -3231,42 +2934,18 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000008;
         onChanged();
       }
-      if (!other.getIconColor().isEmpty()) {
-        iconColor_ = other.iconColor_;
-        bitField0_ |= 0x00000010;
-        onChanged();
-      }
       if (!other.getActionType().isEmpty()) {
         actionType_ = other.actionType_;
-        bitField0_ |= 0x00000020;
+        bitField0_ |= 0x00000010;
         onChanged();
       }
       if (!other.getActionUrl().isEmpty()) {
         actionUrl_ = other.actionUrl_;
-        bitField0_ |= 0x00000040;
-        onChanged();
-      }
-      if (!other.getCategoryId().isEmpty()) {
-        categoryId_ = other.categoryId_;
-        bitField0_ |= 0x00000080;
-        onChanged();
-      }
-      if (!other.getBackgroundColor().isEmpty()) {
-        backgroundColor_ = other.backgroundColor_;
-        bitField0_ |= 0x00000100;
+        bitField0_ |= 0x00000020;
         onChanged();
       }
       if (other.getOrdinal() != 0) {
         setOrdinal(other.getOrdinal());
-      }
-      if (other.getIsEnabled() != false) {
-        setIsEnabled(other.getIsEnabled());
-      }
-      if (other.hasCreatedAt()) {
-        mergeCreatedAt(other.getCreatedAt());
-      }
-      if (other.hasUpdatedAt()) {
-        mergeUpdatedAt(other.getUpdatedAt());
       }
       if (other.hasCategory()) {
         mergeCategory(other.getCategory());
@@ -3315,60 +2994,26 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 34
-            case 42: {
-              iconColor_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 42
             case 50: {
               actionType_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 50
             case 58: {
               actionUrl_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000040;
+              bitField0_ |= 0x00000020;
               break;
             } // case 58
-            case 74: {
-              categoryId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000080;
-              break;
-            } // case 74
-            case 82: {
-              backgroundColor_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000100;
-              break;
-            } // case 82
             case 88: {
               ordinal_ = input.readInt32();
-              bitField0_ |= 0x00000200;
+              bitField0_ |= 0x00000040;
               break;
             } // case 88
-            case 96: {
-              isEnabled_ = input.readBool();
-              bitField0_ |= 0x00000400;
-              break;
-            } // case 96
-            case 106: {
-              input.readMessage(
-                  internalGetCreatedAtFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              bitField0_ |= 0x00000800;
-              break;
-            } // case 106
-            case 114: {
-              input.readMessage(
-                  internalGetUpdatedAtFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              bitField0_ |= 0x00001000;
-              break;
-            } // case 114
             case 122: {
               input.readMessage(
                   internalGetCategoryFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00002000;
+              bitField0_ |= 0x00000080;
               break;
             } // case 122
             default: {
@@ -3676,78 +3321,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object iconColor_ = "";
-    /**
-     * <code>string icon_color = 5 [json_name = "iconColor"];</code>
-     * @return The iconColor.
-     */
-    public java.lang.String getIconColor() {
-      java.lang.Object ref = iconColor_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        iconColor_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string icon_color = 5 [json_name = "iconColor"];</code>
-     * @return The bytes for iconColor.
-     */
-    public com.google.protobuf.ByteString
-        getIconColorBytes() {
-      java.lang.Object ref = iconColor_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        iconColor_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string icon_color = 5 [json_name = "iconColor"];</code>
-     * @param value The iconColor to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIconColor(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      iconColor_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string icon_color = 5 [json_name = "iconColor"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIconColor() {
-      iconColor_ = getDefaultInstance().getIconColor();
-      bitField0_ = (bitField0_ & ~0x00000010);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string icon_color = 5 [json_name = "iconColor"];</code>
-     * @param value The bytes for iconColor to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIconColorBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      iconColor_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object actionType_ = "";
     /**
      * <code>string action_type = 6 [json_name = "actionType"];</code>
@@ -3791,7 +3364,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       actionType_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -3801,7 +3374,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearActionType() {
       actionType_ = getDefaultInstance().getActionType();
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       onChanged();
       return this;
     }
@@ -3815,7 +3388,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       actionType_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -3863,7 +3436,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       actionUrl_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -3873,7 +3446,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearActionUrl() {
       actionUrl_ = getDefaultInstance().getActionUrl();
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000020);
       onChanged();
       return this;
     }
@@ -3887,151 +3460,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       actionUrl_ = value;
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object categoryId_ = "";
-    /**
-     * <code>string category_id = 9 [json_name = "categoryId"];</code>
-     * @return The categoryId.
-     */
-    public java.lang.String getCategoryId() {
-      java.lang.Object ref = categoryId_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        categoryId_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string category_id = 9 [json_name = "categoryId"];</code>
-     * @return The bytes for categoryId.
-     */
-    public com.google.protobuf.ByteString
-        getCategoryIdBytes() {
-      java.lang.Object ref = categoryId_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        categoryId_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string category_id = 9 [json_name = "categoryId"];</code>
-     * @param value The categoryId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCategoryId(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      categoryId_ = value;
-      bitField0_ |= 0x00000080;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string category_id = 9 [json_name = "categoryId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCategoryId() {
-      categoryId_ = getDefaultInstance().getCategoryId();
-      bitField0_ = (bitField0_ & ~0x00000080);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string category_id = 9 [json_name = "categoryId"];</code>
-     * @param value The bytes for categoryId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCategoryIdBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      categoryId_ = value;
-      bitField0_ |= 0x00000080;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object backgroundColor_ = "";
-    /**
-     * <code>string background_color = 10 [json_name = "backgroundColor"];</code>
-     * @return The backgroundColor.
-     */
-    public java.lang.String getBackgroundColor() {
-      java.lang.Object ref = backgroundColor_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        backgroundColor_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string background_color = 10 [json_name = "backgroundColor"];</code>
-     * @return The bytes for backgroundColor.
-     */
-    public com.google.protobuf.ByteString
-        getBackgroundColorBytes() {
-      java.lang.Object ref = backgroundColor_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        backgroundColor_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string background_color = 10 [json_name = "backgroundColor"];</code>
-     * @param value The backgroundColor to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBackgroundColor(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      backgroundColor_ = value;
-      bitField0_ |= 0x00000100;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string background_color = 10 [json_name = "backgroundColor"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearBackgroundColor() {
-      backgroundColor_ = getDefaultInstance().getBackgroundColor();
-      bitField0_ = (bitField0_ & ~0x00000100);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string background_color = 10 [json_name = "backgroundColor"];</code>
-     * @param value The bytes for backgroundColor to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBackgroundColorBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      backgroundColor_ = value;
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -4053,7 +3482,7 @@ private static final long serialVersionUID = 0L;
     public Builder setOrdinal(int value) {
 
       ordinal_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -4062,280 +3491,10 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearOrdinal() {
-      bitField0_ = (bitField0_ & ~0x00000200);
+      bitField0_ = (bitField0_ & ~0x00000040);
       ordinal_ = 0;
       onChanged();
       return this;
-    }
-
-    private boolean isEnabled_ ;
-    /**
-     * <code>bool is_enabled = 12 [json_name = "isEnabled"];</code>
-     * @return The isEnabled.
-     */
-    @java.lang.Override
-    public boolean getIsEnabled() {
-      return isEnabled_;
-    }
-    /**
-     * <code>bool is_enabled = 12 [json_name = "isEnabled"];</code>
-     * @param value The isEnabled to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsEnabled(boolean value) {
-
-      isEnabled_ = value;
-      bitField0_ |= 0x00000400;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>bool is_enabled = 12 [json_name = "isEnabled"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsEnabled() {
-      bitField0_ = (bitField0_ & ~0x00000400);
-      isEnabled_ = false;
-      onChanged();
-      return this;
-    }
-
-    private com.google.protobuf.Timestamp createdAt_;
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> createdAtBuilder_;
-    /**
-     * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-     * @return Whether the createdAt field is set.
-     */
-    public boolean hasCreatedAt() {
-      return ((bitField0_ & 0x00000800) != 0);
-    }
-    /**
-     * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-     * @return The createdAt.
-     */
-    public com.google.protobuf.Timestamp getCreatedAt() {
-      if (createdAtBuilder_ == null) {
-        return createdAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : createdAt_;
-      } else {
-        return createdAtBuilder_.getMessage();
-      }
-    }
-    /**
-     * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-     */
-    public Builder setCreatedAt(com.google.protobuf.Timestamp value) {
-      if (createdAtBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        createdAt_ = value;
-      } else {
-        createdAtBuilder_.setMessage(value);
-      }
-      bitField0_ |= 0x00000800;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-     */
-    public Builder setCreatedAt(
-        com.google.protobuf.Timestamp.Builder builderForValue) {
-      if (createdAtBuilder_ == null) {
-        createdAt_ = builderForValue.build();
-      } else {
-        createdAtBuilder_.setMessage(builderForValue.build());
-      }
-      bitField0_ |= 0x00000800;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-     */
-    public Builder mergeCreatedAt(com.google.protobuf.Timestamp value) {
-      if (createdAtBuilder_ == null) {
-        if (((bitField0_ & 0x00000800) != 0) &&
-          createdAt_ != null &&
-          createdAt_ != com.google.protobuf.Timestamp.getDefaultInstance()) {
-          getCreatedAtBuilder().mergeFrom(value);
-        } else {
-          createdAt_ = value;
-        }
-      } else {
-        createdAtBuilder_.mergeFrom(value);
-      }
-      if (createdAt_ != null) {
-        bitField0_ |= 0x00000800;
-        onChanged();
-      }
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-     */
-    public Builder clearCreatedAt() {
-      bitField0_ = (bitField0_ & ~0x00000800);
-      createdAt_ = null;
-      if (createdAtBuilder_ != null) {
-        createdAtBuilder_.dispose();
-        createdAtBuilder_ = null;
-      }
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-     */
-    public com.google.protobuf.Timestamp.Builder getCreatedAtBuilder() {
-      bitField0_ |= 0x00000800;
-      onChanged();
-      return internalGetCreatedAtFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-     */
-    public com.google.protobuf.TimestampOrBuilder getCreatedAtOrBuilder() {
-      if (createdAtBuilder_ != null) {
-        return createdAtBuilder_.getMessageOrBuilder();
-      } else {
-        return createdAt_ == null ?
-            com.google.protobuf.Timestamp.getDefaultInstance() : createdAt_;
-      }
-    }
-    /**
-     * <code>.google.protobuf.Timestamp created_at = 13 [json_name = "createdAt"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> 
-        internalGetCreatedAtFieldBuilder() {
-      if (createdAtBuilder_ == null) {
-        createdAtBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder>(
-                getCreatedAt(),
-                getParentForChildren(),
-                isClean());
-        createdAt_ = null;
-      }
-      return createdAtBuilder_;
-    }
-
-    private com.google.protobuf.Timestamp updatedAt_;
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> updatedAtBuilder_;
-    /**
-     * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-     * @return Whether the updatedAt field is set.
-     */
-    public boolean hasUpdatedAt() {
-      return ((bitField0_ & 0x00001000) != 0);
-    }
-    /**
-     * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-     * @return The updatedAt.
-     */
-    public com.google.protobuf.Timestamp getUpdatedAt() {
-      if (updatedAtBuilder_ == null) {
-        return updatedAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : updatedAt_;
-      } else {
-        return updatedAtBuilder_.getMessage();
-      }
-    }
-    /**
-     * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-     */
-    public Builder setUpdatedAt(com.google.protobuf.Timestamp value) {
-      if (updatedAtBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        updatedAt_ = value;
-      } else {
-        updatedAtBuilder_.setMessage(value);
-      }
-      bitField0_ |= 0x00001000;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-     */
-    public Builder setUpdatedAt(
-        com.google.protobuf.Timestamp.Builder builderForValue) {
-      if (updatedAtBuilder_ == null) {
-        updatedAt_ = builderForValue.build();
-      } else {
-        updatedAtBuilder_.setMessage(builderForValue.build());
-      }
-      bitField0_ |= 0x00001000;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-     */
-    public Builder mergeUpdatedAt(com.google.protobuf.Timestamp value) {
-      if (updatedAtBuilder_ == null) {
-        if (((bitField0_ & 0x00001000) != 0) &&
-          updatedAt_ != null &&
-          updatedAt_ != com.google.protobuf.Timestamp.getDefaultInstance()) {
-          getUpdatedAtBuilder().mergeFrom(value);
-        } else {
-          updatedAt_ = value;
-        }
-      } else {
-        updatedAtBuilder_.mergeFrom(value);
-      }
-      if (updatedAt_ != null) {
-        bitField0_ |= 0x00001000;
-        onChanged();
-      }
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-     */
-    public Builder clearUpdatedAt() {
-      bitField0_ = (bitField0_ & ~0x00001000);
-      updatedAt_ = null;
-      if (updatedAtBuilder_ != null) {
-        updatedAtBuilder_.dispose();
-        updatedAtBuilder_ = null;
-      }
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-     */
-    public com.google.protobuf.Timestamp.Builder getUpdatedAtBuilder() {
-      bitField0_ |= 0x00001000;
-      onChanged();
-      return internalGetUpdatedAtFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-     */
-    public com.google.protobuf.TimestampOrBuilder getUpdatedAtOrBuilder() {
-      if (updatedAtBuilder_ != null) {
-        return updatedAtBuilder_.getMessageOrBuilder();
-      } else {
-        return updatedAt_ == null ?
-            com.google.protobuf.Timestamp.getDefaultInstance() : updatedAt_;
-      }
-    }
-    /**
-     * <code>.google.protobuf.Timestamp updated_at = 14 [json_name = "updatedAt"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> 
-        internalGetUpdatedAtFieldBuilder() {
-      if (updatedAtBuilder_ == null) {
-        updatedAtBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder>(
-                getUpdatedAt(),
-                getParentForChildren(),
-                isClean());
-        updatedAt_ = null;
-      }
-      return updatedAtBuilder_;
     }
 
     private gg.modl.proto.modl.v1.HomepageCardResponse.EmbeddedCategory category_;
@@ -4346,7 +3505,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the category field is set.
      */
     public boolean hasCategory() {
-      return ((bitField0_ & 0x00002000) != 0);
+      return ((bitField0_ & 0x00000080) != 0);
     }
     /**
      * <code>.modl.v1.HomepageCardResponse.EmbeddedCategory category = 15 [json_name = "category"];</code>
@@ -4369,7 +3528,7 @@ private static final long serialVersionUID = 0L;
       } else {
         categoryBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -4383,7 +3542,7 @@ private static final long serialVersionUID = 0L;
       } else {
         categoryBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -4392,7 +3551,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeCategory(gg.modl.proto.modl.v1.HomepageCardResponse.EmbeddedCategory value) {
       if (categoryBuilder_ == null) {
-        if (((bitField0_ & 0x00002000) != 0) &&
+        if (((bitField0_ & 0x00000080) != 0) &&
           category_ != null &&
           category_ != gg.modl.proto.modl.v1.HomepageCardResponse.EmbeddedCategory.getDefaultInstance()) {
           getCategoryBuilder().mergeFrom(value);
@@ -4403,7 +3562,7 @@ private static final long serialVersionUID = 0L;
         categoryBuilder_.mergeFrom(value);
       }
       if (category_ != null) {
-        bitField0_ |= 0x00002000;
+        bitField0_ |= 0x00000080;
         onChanged();
       }
       return this;
@@ -4412,7 +3571,7 @@ private static final long serialVersionUID = 0L;
      * <code>.modl.v1.HomepageCardResponse.EmbeddedCategory category = 15 [json_name = "category"];</code>
      */
     public Builder clearCategory() {
-      bitField0_ = (bitField0_ & ~0x00002000);
+      bitField0_ = (bitField0_ & ~0x00000080);
       category_ = null;
       if (categoryBuilder_ != null) {
         categoryBuilder_.dispose();
@@ -4425,7 +3584,7 @@ private static final long serialVersionUID = 0L;
      * <code>.modl.v1.HomepageCardResponse.EmbeddedCategory category = 15 [json_name = "category"];</code>
      */
     public gg.modl.proto.modl.v1.HomepageCardResponse.EmbeddedCategory.Builder getCategoryBuilder() {
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00000080;
       onChanged();
       return internalGetCategoryFieldBuilder().getBuilder();
     }

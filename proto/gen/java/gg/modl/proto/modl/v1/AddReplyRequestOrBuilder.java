@@ -62,21 +62,4 @@ public interface AddReplyRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getActionBytes();
-
-  /**
-   * <code>optional string creator_identifier = 8 [json_name = "creatorIdentifier", (.buf.validate.field) = { ... }</code>
-   * @return Whether the creatorIdentifier field is set.
-   */
-  boolean hasCreatorIdentifier();
-  /**
-   * <code>optional string creator_identifier = 8 [json_name = "creatorIdentifier", (.buf.validate.field) = { ... }</code>
-   * @return The creatorIdentifier.
-   */
-  java.lang.String getCreatorIdentifier();
-  /**
-   * <code>optional string creator_identifier = 8 [json_name = "creatorIdentifier", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for creatorIdentifier.
-   */
-  com.google.protobuf.ByteString
-      getCreatorIdentifierBytes();
 }

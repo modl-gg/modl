@@ -46,18 +46,6 @@ public interface HostedImportReportOrBuilder extends
       getExportIdBytes();
 
   /**
-   * <code>string source_version = 4 [json_name = "sourceVersion"];</code>
-   * @return The sourceVersion.
-   */
-  java.lang.String getSourceVersion();
-  /**
-   * <code>string source_version = 4 [json_name = "sourceVersion"];</code>
-   * @return The bytes for sourceVersion.
-   */
-  com.google.protobuf.ByteString
-      getSourceVersionBytes();
-
-  /**
    * <code>.google.protobuf.Timestamp exported_at = 5 [json_name = "exportedAt"];</code>
    * @return Whether the exportedAt field is set.
    */

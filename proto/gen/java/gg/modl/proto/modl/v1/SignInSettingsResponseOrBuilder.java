@@ -34,12 +34,6 @@ public interface SignInSettingsResponseOrBuilder extends
   long getVersion();
 
   /**
-   * <code>int32 account_count = 4 [json_name = "accountCount"];</code>
-   * @return The accountCount.
-   */
-  int getAccountCount();
-
-  /**
    * <code>int32 without_password_count = 5 [json_name = "withoutPasswordCount"];</code>
    * @return The withoutPasswordCount.
    */

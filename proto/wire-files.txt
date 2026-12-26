@@ -1,5 +1,4 @@
 modl/v1/common.proto
-modl/v1/dashboard.proto
 modl/v1/errors.proto
 modl/v1/live_moderation.proto
 modl/v1/media.proto

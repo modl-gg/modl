@@ -146,17 +146,6 @@ private static final long serialVersionUID = 0L;
     return pausedUntil_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : pausedUntil_;
   }
 
-  public static final int REPORT_SECONDS_THIS_HOUR_FIELD_NUMBER = 5;
-  private long reportSecondsThisHour_ = 0L;
-  /**
-   * <code>int64 report_seconds_this_hour = 5 [json_name = "reportSecondsThisHour"];</code>
-   * @return The reportSecondsThisHour.
-   */
-  @java.lang.Override
-  public long getReportSecondsThisHour() {
-    return reportSecondsThisHour_;
-  }
-
   public static final int REPORT_SECONDS_TODAY_FIELD_NUMBER = 6;
   private long reportSecondsToday_ = 0L;
   /**
@@ -227,9 +216,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       output.writeMessage(4, getPausedUntil());
     }
-    if (reportSecondsThisHour_ != 0L) {
-      output.writeInt64(5, reportSecondsThisHour_);
-    }
     if (reportSecondsToday_ != 0L) {
       output.writeInt64(6, reportSecondsToday_);
     }
@@ -261,10 +247,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(4, getPausedUntil());
-    }
-    if (reportSecondsThisHour_ != 0L) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt64Size(5, reportSecondsThisHour_);
     }
     if (reportSecondsToday_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
@@ -322,8 +304,6 @@ private static final long serialVersionUID = 0L;
       if (!getPausedUntil()
           .equals(other.getPausedUntil())) return false;
     }
-    if (getReportSecondsThisHour()
-        != other.getReportSecondsThisHour()) return false;
     if (getReportSecondsToday()
         != other.getReportSecondsToday()) return false;
     if (getLiveSecondsThisHour()
@@ -357,9 +337,6 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + PAUSED_UNTIL_FIELD_NUMBER;
       hash = (53 * hash) + getPausedUntil().hashCode();
     }
-    hash = (37 * hash) + REPORT_SECONDS_THIS_HOUR_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
-        getReportSecondsThisHour());
     hash = (37 * hash) + REPORT_SECONDS_TODAY_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getReportSecondsToday());
@@ -526,7 +503,6 @@ private static final long serialVersionUID = 0L;
         pausedUntilBuilder_.dispose();
         pausedUntilBuilder_ = null;
       }
-      reportSecondsThisHour_ = 0L;
       reportSecondsToday_ = 0L;
       liveSecondsThisHour_ = 0L;
       liveSecondsToday_ = 0L;
@@ -587,18 +563,15 @@ private static final long serialVersionUID = 0L;
         to_bitField0_ |= 0x00000004;
       }
       if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.reportSecondsThisHour_ = reportSecondsThisHour_;
-      }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.reportSecondsToday_ = reportSecondsToday_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
+      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.liveSecondsThisHour_ = liveSecondsThisHour_;
       }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
+      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.liveSecondsToday_ = liveSecondsToday_;
       }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
+      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.queuedJobs_ = queuedJobs_;
       }
       result.bitField0_ |= to_bitField0_;
@@ -627,9 +600,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasPausedUntil()) {
         mergePausedUntil(other.getPausedUntil());
-      }
-      if (other.getReportSecondsThisHour() != 0L) {
-        setReportSecondsThisHour(other.getReportSecondsThisHour());
       }
       if (other.getReportSecondsToday() != 0L) {
         setReportSecondsToday(other.getReportSecondsToday());
@@ -693,29 +663,24 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 34
-            case 40: {
-              reportSecondsThisHour_ = input.readInt64();
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 40
             case 48: {
               reportSecondsToday_ = input.readInt64();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 48
             case 56: {
               liveSecondsThisHour_ = input.readInt64();
-              bitField0_ |= 0x00000040;
+              bitField0_ |= 0x00000020;
               break;
             } // case 56
             case 64: {
               liveSecondsToday_ = input.readInt64();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000040;
               break;
             } // case 64
             case 72: {
               queuedJobs_ = input.readInt32();
-              bitField0_ |= 0x00000100;
+              bitField0_ |= 0x00000080;
               break;
             } // case 72
             default: {
@@ -1144,38 +1109,6 @@ private static final long serialVersionUID = 0L;
       return pausedUntilBuilder_;
     }
 
-    private long reportSecondsThisHour_ ;
-    /**
-     * <code>int64 report_seconds_this_hour = 5 [json_name = "reportSecondsThisHour"];</code>
-     * @return The reportSecondsThisHour.
-     */
-    @java.lang.Override
-    public long getReportSecondsThisHour() {
-      return reportSecondsThisHour_;
-    }
-    /**
-     * <code>int64 report_seconds_this_hour = 5 [json_name = "reportSecondsThisHour"];</code>
-     * @param value The reportSecondsThisHour to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReportSecondsThisHour(long value) {
-
-      reportSecondsThisHour_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int64 report_seconds_this_hour = 5 [json_name = "reportSecondsThisHour"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearReportSecondsThisHour() {
-      bitField0_ = (bitField0_ & ~0x00000010);
-      reportSecondsThisHour_ = 0L;
-      onChanged();
-      return this;
-    }
-
     private long reportSecondsToday_ ;
     /**
      * <code>int64 report_seconds_today = 6 [json_name = "reportSecondsToday"];</code>
@@ -1193,7 +1126,7 @@ private static final long serialVersionUID = 0L;
     public Builder setReportSecondsToday(long value) {
 
       reportSecondsToday_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1202,7 +1135,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearReportSecondsToday() {
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       reportSecondsToday_ = 0L;
       onChanged();
       return this;
@@ -1225,7 +1158,7 @@ private static final long serialVersionUID = 0L;
     public Builder setLiveSecondsThisHour(long value) {
 
       liveSecondsThisHour_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1234,7 +1167,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearLiveSecondsThisHour() {
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000020);
       liveSecondsThisHour_ = 0L;
       onChanged();
       return this;
@@ -1257,7 +1190,7 @@ private static final long serialVersionUID = 0L;
     public Builder setLiveSecondsToday(long value) {
 
       liveSecondsToday_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -1266,7 +1199,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearLiveSecondsToday() {
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000040);
       liveSecondsToday_ = 0L;
       onChanged();
       return this;
@@ -1289,7 +1222,7 @@ private static final long serialVersionUID = 0L;
     public Builder setQueuedJobs(int value) {
 
       queuedJobs_ = value;
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -1298,7 +1231,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearQueuedJobs() {
-      bitField0_ = (bitField0_ & ~0x00000100);
+      bitField0_ = (bitField0_ & ~0x00000080);
       queuedJobs_ = 0;
       onChanged();
       return this;

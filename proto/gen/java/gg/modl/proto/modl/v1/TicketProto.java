@@ -128,143 +128,137 @@ public final class TicketProto extends com.google.protobuf.GeneratedFile {
       "\n\024modl/v1/ticket.proto\022\007modl.v1\032\034google/" +
       "protobuf/struct.proto\032\037google/protobuf/t" +
       "imestamp.proto\032\033buf/validate/validate.pr" +
-      "oto\032\023modl/v1/media.proto\"\302\013\n\034MinecraftCr" +
+      "oto\032\023modl/v1/media.proto\"\320\t\n\034MinecraftCr" +
       "eateTicketRequest\022~\n\014creator_uuid\030\001 \001(\tB" +
       "V\272HSrQ\020\0012M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}" +
       "-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-" +
       "F]{12}$H\000R\013creatorUuid\210\001\001\022_\n\014creator_nam" +
       "e\030\002 \001(\tB7\272H4r2\030\0202.^([A-Za-z0-9_]{1,16}|[" +
       ".*+][A-Za-z0-9_]{1,15})$H\001R\013creatorName\210" +
-      "\001\001\022\317\001\n\004type\030\003 \001(\tB\272\001\272H\266\001r\263\001\020\0012\256\001(?i)^(bu" +
-      "g|bug[ _-]?report|player|player[ _-]?rep" +
-      "ort|chat|chat[ _-]?report|appeal|ban[ _-" +
-      "]?appeal|application|staff|staff[ _-]?ap" +
-      "plication|apply|support|general[ _-]?sup" +
-      "port)$R\004type\022\'\n\007subject\030\004 \001(\tB\010\272H\005r\003\030\200\002H" +
-      "\002R\007subject\210\001\001\022/\n\013description\030\005 \001(\tB\010\272H\005r" +
-      "\003\030\220NH\003R\013description\210\001\001\022\213\001\n\024reported_play" +
-      "er_uuid\030\006 \001(\tBT\272HQrO2M^[0-9a-fA-F]{8}-[0" +
-      "-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{" +
-      "4}-[0-9a-fA-F]{12}$H\004R\022reportedPlayerUui" +
-      "d\210\001\001\022n\n\024reported_player_name\030\007 \001(\tB7\272H4r" +
-      "2\030\0202.^([A-Za-z0-9_]{1,16}|[.*+][A-Za-z0-" +
-      "9_]{1,15})$H\005R\022reportedPlayerName\210\001\001\0224\n\r" +
-      "chat_messages\030\010 \003(\tB\017\272H\014\222\001\t\0202\"\005r\003\030\200\004R\014ch" +
-      "atMessages\022\"\n\004tags\030\t \003(\tB\016\272H\013\222\001\010\020\024\"\004r\002\030@" +
-      "R\004tags\022u\n\010priority\030\n \001(\tBT\272HQrO2M(?i)^(l" +
-      "ow|minor|normal|medium|default|standard|" +
-      "high|urgent|critical|highest)$H\006R\010priori" +
-      "ty\210\001\001\0223\n\016created_server\030\013 \001(\tB\007\272H\004r\002\030@H\007" +
-      "R\rcreatedServer\210\001\001\022,\n\nreplay_url\030\014 \001(\tB\010" +
-      "\272H\005r\003\030\200\020H\010R\treplayUrl\210\001\001\0229\n\020automated_so" +
-      "urce\030\r \001(\tB\t\272H\006r\004\020\001\030 H\tR\017automatedSource" +
-      "\210\001\001\022K\n\016voice_clip_ids\030\016 \003(\tB%\272H\"\222\001\037\020\004\030\001\"" +
-      "\031r\0272\025^[A-Za-z0-9_-]{1,64}$R\014voiceClipIds" +
-      ":\'\272H$\"\"\n\014creator_uuid\n\020automated_source\020" +
-      "\001B\017\n\r_creator_uuidB\017\n\r_creator_nameB\n\n\010_" +
-      "subjectB\016\n\014_descriptionB\027\n\025_reported_pla" +
-      "yer_uuidB\027\n\025_reported_player_nameB\013\n\t_pr" +
-      "iorityB\021\n\017_created_serverB\r\n\013_replay_url" +
-      "B\023\n\021_automated_source\"X\n\033AttachTicketEvi" +
-      "denceRequest\0229\n\005media\030\001 \003(\0132\027.modl.v1.Ti" +
-      "cketMediaRefB\n\272H\007\222\001\004\010\001\020\010R\005media\"r\n\016Ticke" +
-      "tMediaRef\0222\n\004kind\030\001 \001(\0162\022.modl.v1.MediaK" +
-      "indB\n\272H\007\202\001\004\020\001 \000R\004kind\022,\n\002id\030\002 \001(\tB\034\272H\031r\027" +
-      "2\025^[A-Za-z0-9_-]{1,64}$R\002id\"S\n\034AttachTic" +
-      "ketEvidenceResponse\0223\n\010attached\030\001 \003(\0132\027." +
-      "modl.v1.TicketMediaRefR\010attached\"\311\001\n\024Dis" +
-      "missReportRequest\022,\n\014dismissed_by\030\001 \001(\tB" +
-      "\t\272H\006r\004\020\001\030@R\013dismissedBy\022%\n\006reason\030\002 \001(\tB" +
-      "\010\272H\005r\003\030\364\003H\000R\006reason\210\001\001\022)\n\tissuer_id\030\003 \001(" +
-      "\tB\007\272H\004r\002\030@H\001R\010issuerId\210\001\001\022\030\n\007console\030\004 \001" +
-      "(\010R\007consoleB\t\n\007_reasonB\014\n\n_issuer_id\"\357\001\n" +
-      "\024ResolveReportRequest\022*\n\013resolved_by\030\001 \001" +
-      "(\tB\t\272H\006r\004\020\001\030@R\nresolvedBy\022(\n\nresolution\030" +
-      "\002 \001(\tB\010\272H\005r\003\030\364\003R\nresolution\022.\n\rpunishmen" +
-      "t_id\030\003 \001(\tB\t\272H\006r\004\020\001\030@R\014punishmentId\022)\n\ti" +
-      "ssuer_id\030\004 \001(\tB\007\272H\004r\002\030@H\000R\010issuerId\210\001\001\022\030" +
-      "\n\007console\030\005 \001(\010R\007consoleB\014\n\n_issuer_id\"\233" +
-      "\002\n\033MinecraftClaimTicketRequest\022w\n\013player" +
-      "_uuid\030\001 \001(\tBV\272HSrQ\020\0012M^[0-9a-fA-F]{8}-[0" +
-      "-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{" +
-      "4}-[0-9a-fA-F]{12}$R\nplayerUuid\022Z\n\013playe" +
-      "r_name\030\002 \001(\tB9\272H6r4\020\001\030\0202.^([A-Za-z0-9_]{" +
-      "1,16}|[.*+][A-Za-z0-9_]{1,15})$R\nplayerN" +
-      "ame\022\'\n\naccess_key\030\003 \001(\tB\010\272H\005r\003\030\200\001R\tacces" +
-      "sKey\"B\n\034MinecraftTicketsByIdsRequest\022\"\n\003" +
-      "ids\030\001 \003(\tB\020\272H\r\222\001\n\020d\"\006r\004\020\001\030@R\003ids\"\273\001\n\035Min" +
-      "ecraftCreateTicketResponse\022\026\n\006status\030\001 \001" +
-      "(\005R\006status\022\030\n\007success\030\002 \001(\010R\007success\022\033\n\t" +
-      "ticket_id\030\003 \001(\tR\010ticketId\022\030\n\007message\030\004 \001" +
-      "(\tR\007message\022\"\n\npublic_url\030\005 \001(\tH\000R\tpubli" +
-      "cUrl\210\001\001B\r\n\013_public_url\"e\n\017TicketsRespons" +
-      "e\022\026\n\006status\030\001 \001(\005R\006status\022:\n\007tickets\030\002 \003" +
-      "(\0132 .modl.v1.MinecraftTicketListItemR\007ti" +
-      "ckets\"\303\004\n\027MinecraftTicketListItem\022\016\n\002id\030" +
-      "\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004type\022\032\n\010categor" +
-      "y\030\003 \001(\tR\010category\022\030\n\007subject\030\004 \001(\tR\007subj" +
-      "ect\022\026\n\006status\030\005 \001(\tR\006status\022\037\n\013player_na" +
-      "me\030\006 \001(\tR\nplayerName\022\037\n\013player_uuid\030\007 \001(" +
-      "\tR\nplayerUuid\022\032\n\010priority\030\010 \001(\tR\010priorit" +
-      "y\0223\n\023first_reply_content\030\t \001(\tH\000R\021firstR" +
-      "eplyContent\210\001\001\022\037\n\013assigned_to\030\n \003(\tR\nass" +
-      "ignedTo\022\035\n\ncreated_at\030\013 \001(\003R\tcreatedAt\022\"" +
-      "\n\nupdated_at\030\014 \001(\003H\001R\tupdatedAt\210\001\001\022,\n\022ha" +
-      "s_staff_response\030\r \001(\010R\020hasStaffResponse" +
-      "\022\026\n\006locked\030\016 \001(\010R\006locked\022\037\n\013reply_count\030" +
-      "\017 \001(\005R\nreplyCount\022\"\n\npublic_url\030\020 \001(\tH\002R" +
-      "\tpublicUrl\210\001\001B\026\n\024_first_reply_contentB\r\n" +
-      "\013_updated_atB\r\n\013_public_url\"o\n\035Minecraft" +
-      "TicketDetailResponse\022\026\n\006status\030\001 \001(\005R\006st" +
-      "atus\0226\n\006ticket\030\002 \001(\0132\036.modl.v1.Minecraft" +
-      "TicketDetailR\006ticket\"\332\004\n\025MinecraftTicket" +
-      "Detail\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004ty" +
-      "pe\022\032\n\010category\030\003 \001(\tR\010category\022\030\n\007subjec" +
-      "t\030\004 \001(\tR\007subject\022\026\n\006status\030\005 \001(\tR\006status" +
-      "\022\037\n\013player_name\030\006 \001(\tR\nplayerName\022\037\n\013pla" +
-      "yer_uuid\030\007 \001(\tR\nplayerUuid\022\032\n\010priority\030\010" +
-      " \001(\tR\010priority\022\037\n\013assigned_to\030\t \003(\tR\nass" +
-      "ignedTo\0229\n\ncreated_at\030\n \001(\0132\032.google.pro" +
-      "tobuf.TimestampR\tcreatedAt\022>\n\nupdated_at" +
-      "\030\013 \001(\0132\032.google.protobuf.TimestampH\000R\tup" +
-      "datedAt\210\001\001\022\026\n\006locked\030\014 \001(\010R\006locked\022=\n\007re" +
-      "plies\030\r \003(\0132#.modl.v1.MinecraftTicketDet" +
-      "ailReplyR\007replies\022<\n\rchat_messages\030\016 \003(\013" +
-      "2\027.google.protobuf.StructR\014chatMessages\022" +
-      "\"\n\nreplay_url\030\017 \001(\tH\001R\treplayUrl\210\001\001B\r\n\013_" +
-      "updated_atB\r\n\013_replay_url\"\332\001\n\032MinecraftT" +
-      "icketDetailReply\022\016\n\002id\030\001 \001(\tR\002id\022\030\n\007cont" +
-      "ent\030\002 \001(\tR\007content\022\037\n\013author_name\030\003 \001(\tR" +
-      "\nauthorName\022\033\n\tauthor_id\030\004 \001(\tR\010authorId" +
-      "\022\031\n\010is_staff\030\005 \001(\010R\007isStaff\0229\n\ncreated_a" +
-      "t\030\006 \001(\0132\032.google.protobuf.TimestampR\tcre" +
-      "atedAt\"Y\n\017ReportsResponse\022\026\n\006status\030\001 \001(" +
-      "\005R\006status\022.\n\007reports\030\002 \003(\0132\024.modl.v1.Rep" +
-      "ortEntryR\007reports\"\224\004\n\013ReportEntry\022\016\n\002id\030" +
-      "\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004type\022\032\n\010categor" +
-      "y\030\003 \001(\tR\010category\022#\n\rreporter_name\030\004 \001(\t" +
-      "R\014reporterName\022#\n\rreporter_uuid\030\005 \001(\tR\014r" +
-      "eporterUuid\0220\n\024reported_player_uuid\030\006 \001(" +
-      "\tR\022reportedPlayerUuid\0220\n\024reported_player" +
-      "_name\030\007 \001(\tR\022reportedPlayerName\022\030\n\007subje" +
-      "ct\030\010 \001(\tR\007subject\022\030\n\007content\030\t \001(\tR\007cont" +
-      "ent\022\026\n\006status\030\n \001(\tR\006status\022\032\n\010priority\030" +
-      "\013 \001(\tR\010priority\022\035\n\ncreated_at\030\014 \001(\003R\tcre" +
-      "atedAt\022\037\n\013assigned_to\030\r \003(\tR\nassignedTo\022" +
-      "<\n\rchat_messages\030\016 \003(\0132\027.google.protobuf" +
-      ".StructR\014chatMessages\022\"\n\nreplay_url\030\017 \001(" +
-      "\tH\000R\treplayUrl\210\001\001B\r\n\013_replay_url\"n\n Mine" +
-      "craftReportOperationResponse\022\026\n\006status\030\001" +
-      " \001(\005R\006status\022\030\n\007success\030\002 \001(\010R\007success\022\030" +
-      "\n\007message\030\003 \001(\tR\007message\"\313\001\n\023ClaimTicket" +
-      "Response\022\030\n\007message\030\001 \001(\tR\007message\022\033\n\tti" +
-      "cket_id\030\002 \001(\tR\010ticketId\022\030\n\007subject\030\003 \001(\t" +
-      "R\007subject\022\026\n\006status\030\004 \001(\005R\006status\022\030\n\007suc" +
-      "cess\030\005 \001(\010R\007success\022\"\n\npublic_url\030\006 \001(\tH" +
-      "\000R\tpublicUrl\210\001\001B\r\n\013_public_urlBa\n\025gg.mod" +
-      "l.proto.modl.v1B\013TicketProtoP\001\242\002\003MXX\252\002\007M" +
-      "odl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002" +
-      "\010Modl::V1b\006proto3"
+      "\001\001\022\035\n\004type\030\003 \001(\tB\t\272H\006r\004\020\001\030 R\004type\022\'\n\007sub" +
+      "ject\030\004 \001(\tB\010\272H\005r\003\030\200\002H\002R\007subject\210\001\001\022/\n\013de" +
+      "scription\030\005 \001(\tB\010\272H\005r\003\030\220NH\003R\013description" +
+      "\210\001\001\022\213\001\n\024reported_player_uuid\030\006 \001(\tBT\272HQr" +
+      "O2M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-" +
+      "fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" +
+      "H\004R\022reportedPlayerUuid\210\001\001\022n\n\024reported_pl" +
+      "ayer_name\030\007 \001(\tB7\272H4r2\030\0202.^([A-Za-z0-9_]" +
+      "{1,16}|[.*+][A-Za-z0-9_]{1,15})$H\005R\022repo" +
+      "rtedPlayerName\210\001\001\0224\n\rchat_messages\030\010 \003(\t" +
+      "B\017\272H\014\222\001\t\0202\"\005r\003\030\200\004R\014chatMessages\022.\n\004tags\030" +
+      "\t \003(\tB\032\272H\027\222\001\024\020\024\"\020r\016\030@2\n(?s).*\\S.*R\004tags\022" +
+      "*\n\010priority\030\n \001(\tB\t\272H\006r\004\020\001\030 H\006R\010priority" +
+      "\210\001\001\0223\n\016created_server\030\013 \001(\tB\007\272H\004r\002\030@H\007R\r" +
+      "createdServer\210\001\001\022,\n\nreplay_url\030\014 \001(\tB\010\272H" +
+      "\005r\003\030\200\020H\010R\treplayUrl\210\001\001\0229\n\020automated_sour" +
+      "ce\030\r \001(\tB\t\272H\006r\004\020\001\030 H\tR\017automatedSource\210\001" +
+      "\001\022K\n\016voice_clip_ids\030\016 \003(\tB%\272H\"\222\001\037\020\004\030\001\"\031r" +
+      "\0272\025^[A-Za-z0-9_-]{1,64}$R\014voiceClipIds:\'" +
+      "\272H$\"\"\n\014creator_uuid\n\020automated_source\020\001B" +
+      "\017\n\r_creator_uuidB\017\n\r_creator_nameB\n\n\010_su" +
+      "bjectB\016\n\014_descriptionB\027\n\025_reported_playe" +
+      "r_uuidB\027\n\025_reported_player_nameB\013\n\t_prio" +
+      "rityB\021\n\017_created_serverB\r\n\013_replay_urlB\023" +
+      "\n\021_automated_source\"X\n\033AttachTicketEvide" +
+      "nceRequest\0229\n\005media\030\001 \003(\0132\027.modl.v1.Tick" +
+      "etMediaRefB\n\272H\007\222\001\004\010\001\020\010R\005media\"r\n\016TicketM" +
+      "ediaRef\0222\n\004kind\030\001 \001(\0162\022.modl.v1.MediaKin" +
+      "dB\n\272H\007\202\001\004\020\001 \000R\004kind\022,\n\002id\030\002 \001(\tB\034\272H\031r\0272\025" +
+      "^[A-Za-z0-9_-]{1,64}$R\002id\"S\n\034AttachTicke" +
+      "tEvidenceResponse\0223\n\010attached\030\001 \003(\0132\027.mo" +
+      "dl.v1.TicketMediaRefR\010attached\"\311\001\n\024Dismi" +
+      "ssReportRequest\022,\n\014dismissed_by\030\001 \001(\tB\t\272" +
+      "H\006r\004\020\001\030@R\013dismissedBy\022%\n\006reason\030\002 \001(\tB\010\272" +
+      "H\005r\003\030\364\003H\000R\006reason\210\001\001\022)\n\tissuer_id\030\003 \001(\tB" +
+      "\007\272H\004r\002\030@H\001R\010issuerId\210\001\001\022\030\n\007console\030\004 \001(\010" +
+      "R\007consoleB\t\n\007_reasonB\014\n\n_issuer_id\"\357\001\n\024R" +
+      "esolveReportRequest\022*\n\013resolved_by\030\001 \001(\t" +
+      "B\t\272H\006r\004\020\001\030@R\nresolvedBy\022(\n\nresolution\030\002 " +
+      "\001(\tB\010\272H\005r\003\030\364\003R\nresolution\022.\n\rpunishment_" +
+      "id\030\003 \001(\tB\t\272H\006r\004\020\001\030@R\014punishmentId\022)\n\tiss" +
+      "uer_id\030\004 \001(\tB\007\272H\004r\002\030@H\000R\010issuerId\210\001\001\022\030\n\007" +
+      "console\030\005 \001(\010R\007consoleB\014\n\n_issuer_id\"\233\002\n" +
+      "\033MinecraftClaimTicketRequest\022w\n\013player_u" +
+      "uid\030\001 \001(\tBV\272HSrQ\020\0012M^[0-9a-fA-F]{8}-[0-9" +
+      "a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}" +
+      "-[0-9a-fA-F]{12}$R\nplayerUuid\022Z\n\013player_" +
+      "name\030\002 \001(\tB9\272H6r4\020\001\030\0202.^([A-Za-z0-9_]{1," +
+      "16}|[.*+][A-Za-z0-9_]{1,15})$R\nplayerNam" +
+      "e\022\'\n\naccess_key\030\003 \001(\tB\010\272H\005r\003\030\200\001R\taccessK" +
+      "ey\"N\n\034MinecraftTicketsByIdsRequest\022.\n\003id" +
+      "s\030\001 \003(\tB\034\272H\031\222\001\026\020d\"\022r\020\020\001\030@2\n(?s).*\\S.*R\003i" +
+      "ds\"\273\001\n\035MinecraftCreateTicketResponse\022\026\n\006" +
+      "status\030\001 \001(\005R\006status\022\030\n\007success\030\002 \001(\010R\007s" +
+      "uccess\022\033\n\tticket_id\030\003 \001(\tR\010ticketId\022\030\n\007m" +
+      "essage\030\004 \001(\tR\007message\022\"\n\npublic_url\030\005 \001(" +
+      "\tH\000R\tpublicUrl\210\001\001B\r\n\013_public_url\"e\n\017Tick" +
+      "etsResponse\022\026\n\006status\030\001 \001(\005R\006status\022:\n\007t" +
+      "ickets\030\002 \003(\0132 .modl.v1.MinecraftTicketLi" +
+      "stItemR\007tickets\"\303\004\n\027MinecraftTicketListI" +
+      "tem\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004type\022" +
+      "\032\n\010category\030\003 \001(\tR\010category\022\030\n\007subject\030\004" +
+      " \001(\tR\007subject\022\026\n\006status\030\005 \001(\tR\006status\022\037\n" +
+      "\013player_name\030\006 \001(\tR\nplayerName\022\037\n\013player" +
+      "_uuid\030\007 \001(\tR\nplayerUuid\022\032\n\010priority\030\010 \001(" +
+      "\tR\010priority\0223\n\023first_reply_content\030\t \001(\t" +
+      "H\000R\021firstReplyContent\210\001\001\022\037\n\013assigned_to\030" +
+      "\n \003(\tR\nassignedTo\022\035\n\ncreated_at\030\013 \001(\003R\tc" +
+      "reatedAt\022\"\n\nupdated_at\030\014 \001(\003H\001R\tupdatedA" +
+      "t\210\001\001\022,\n\022has_staff_response\030\r \001(\010R\020hasSta" +
+      "ffResponse\022\026\n\006locked\030\016 \001(\010R\006locked\022\037\n\013re" +
+      "ply_count\030\017 \001(\005R\nreplyCount\022\"\n\npublic_ur" +
+      "l\030\020 \001(\tH\002R\tpublicUrl\210\001\001B\026\n\024_first_reply_" +
+      "contentB\r\n\013_updated_atB\r\n\013_public_url\"o\n" +
+      "\035MinecraftTicketDetailResponse\022\026\n\006status" +
+      "\030\001 \001(\005R\006status\0226\n\006ticket\030\002 \001(\0132\036.modl.v1" +
+      ".MinecraftTicketDetailR\006ticket\"\332\004\n\025Minec" +
+      "raftTicketDetail\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type" +
+      "\030\002 \001(\tR\004type\022\032\n\010category\030\003 \001(\tR\010category" +
+      "\022\030\n\007subject\030\004 \001(\tR\007subject\022\026\n\006status\030\005 \001" +
+      "(\tR\006status\022\037\n\013player_name\030\006 \001(\tR\nplayerN" +
+      "ame\022\037\n\013player_uuid\030\007 \001(\tR\nplayerUuid\022\032\n\010" +
+      "priority\030\010 \001(\tR\010priority\022\037\n\013assigned_to\030" +
+      "\t \003(\tR\nassignedTo\0229\n\ncreated_at\030\n \001(\0132\032." +
+      "google.protobuf.TimestampR\tcreatedAt\022>\n\n" +
+      "updated_at\030\013 \001(\0132\032.google.protobuf.Times" +
+      "tampH\000R\tupdatedAt\210\001\001\022\026\n\006locked\030\014 \001(\010R\006lo" +
+      "cked\022=\n\007replies\030\r \003(\0132#.modl.v1.Minecraf" +
+      "tTicketDetailReplyR\007replies\022<\n\rchat_mess" +
+      "ages\030\016 \003(\0132\027.google.protobuf.StructR\014cha" +
+      "tMessages\022\"\n\nreplay_url\030\017 \001(\tH\001R\treplayU" +
+      "rl\210\001\001B\r\n\013_updated_atB\r\n\013_replay_url\"\332\001\n\032" +
+      "MinecraftTicketDetailReply\022\016\n\002id\030\001 \001(\tR\002" +
+      "id\022\030\n\007content\030\002 \001(\tR\007content\022\037\n\013author_n" +
+      "ame\030\003 \001(\tR\nauthorName\022\033\n\tauthor_id\030\004 \001(\t" +
+      "R\010authorId\022\031\n\010is_staff\030\005 \001(\010R\007isStaff\0229\n" +
+      "\ncreated_at\030\006 \001(\0132\032.google.protobuf.Time" +
+      "stampR\tcreatedAt\"Y\n\017ReportsResponse\022\026\n\006s" +
+      "tatus\030\001 \001(\005R\006status\022.\n\007reports\030\002 \003(\0132\024.m" +
+      "odl.v1.ReportEntryR\007reports\"\224\004\n\013ReportEn" +
+      "try\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004type\022" +
+      "\032\n\010category\030\003 \001(\tR\010category\022#\n\rreporter_" +
+      "name\030\004 \001(\tR\014reporterName\022#\n\rreporter_uui" +
+      "d\030\005 \001(\tR\014reporterUuid\0220\n\024reported_player" +
+      "_uuid\030\006 \001(\tR\022reportedPlayerUuid\0220\n\024repor" +
+      "ted_player_name\030\007 \001(\tR\022reportedPlayerNam" +
+      "e\022\030\n\007subject\030\010 \001(\tR\007subject\022\030\n\007content\030\t" +
+      " \001(\tR\007content\022\026\n\006status\030\n \001(\tR\006status\022\032\n" +
+      "\010priority\030\013 \001(\tR\010priority\022\035\n\ncreated_at\030" +
+      "\014 \001(\003R\tcreatedAt\022\037\n\013assigned_to\030\r \003(\tR\na" +
+      "ssignedTo\022<\n\rchat_messages\030\016 \003(\0132\027.googl" +
+      "e.protobuf.StructR\014chatMessages\022\"\n\nrepla" +
+      "y_url\030\017 \001(\tH\000R\treplayUrl\210\001\001B\r\n\013_replay_u" +
+      "rl\"n\n MinecraftReportOperationResponse\022\026" +
+      "\n\006status\030\001 \001(\005R\006status\022\030\n\007success\030\002 \001(\010R" +
+      "\007success\022\030\n\007message\030\003 \001(\tR\007message\"\313\001\n\023C" +
+      "laimTicketResponse\022\030\n\007message\030\001 \001(\tR\007mes" +
+      "sage\022\033\n\tticket_id\030\002 \001(\tR\010ticketId\022\030\n\007sub" +
+      "ject\030\003 \001(\tR\007subject\022\026\n\006status\030\004 \001(\005R\006sta" +
+      "tus\022\030\n\007success\030\005 \001(\010R\007success\022\"\n\npublic_" +
+      "url\030\006 \001(\tH\000R\tpublicUrl\210\001\001B\r\n\013_public_url" +
+      "Ba\n\025gg.modl.proto.modl.v1B\013TicketProtoP\001" +
+      "\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPB" +
+      "Metadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

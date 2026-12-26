@@ -310,32 +310,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int DECIDED_AT_FIELD_NUMBER = 9;
-  private com.google.protobuf.Timestamp decidedAt_;
-  /**
-   * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-   * @return Whether the decidedAt field is set.
-   */
-  @java.lang.Override
-  public boolean hasDecidedAt() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-   * @return The decidedAt.
-   */
-  @java.lang.Override
-  public com.google.protobuf.Timestamp getDecidedAt() {
-    return decidedAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : decidedAt_;
-  }
-  /**
-   * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-   */
-  @java.lang.Override
-  public com.google.protobuf.TimestampOrBuilder getDecidedAtOrBuilder() {
-    return decidedAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : decidedAt_;
-  }
-
   public static final int PUNISHMENT_ID_FIELD_NUMBER = 10;
   @SuppressWarnings("serial")
   private volatile java.lang.Object punishmentId_ = "";
@@ -345,7 +319,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasPunishmentId() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
@@ -422,9 +396,6 @@ private static final long serialVersionUID = 0L;
       com.google.protobuf.GeneratedMessage.writeString(output, 8, decidedBy_);
     }
     if (((bitField0_ & 0x00000008) != 0)) {
-      output.writeMessage(9, getDecidedAt());
-    }
-    if (((bitField0_ & 0x00000010) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 10, punishmentId_);
     }
     getUnknownFields().writeTo(output);
@@ -466,10 +437,6 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.GeneratedMessage.computeStringSize(8, decidedBy_);
     }
     if (((bitField0_ & 0x00000008) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(9, getDecidedAt());
-    }
-    if (((bitField0_ & 0x00000010) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(10, punishmentId_);
     }
     return size;
@@ -519,11 +486,6 @@ private static final long serialVersionUID = 0L;
       if (!getDecidedBy()
           .equals(other.getDecidedBy())) return false;
     }
-    if (hasDecidedAt() != other.hasDecidedAt()) return false;
-    if (hasDecidedAt()) {
-      if (!getDecidedAt()
-          .equals(other.getDecidedAt())) return false;
-    }
     if (hasPunishmentId() != other.hasPunishmentId()) return false;
     if (hasPunishmentId()) {
       if (!getPunishmentId()
@@ -563,10 +525,6 @@ private static final long serialVersionUID = 0L;
     if (hasDecidedBy()) {
       hash = (37 * hash) + DECIDED_BY_FIELD_NUMBER;
       hash = (53 * hash) + getDecidedBy().hashCode();
-    }
-    if (hasDecidedAt()) {
-      hash = (37 * hash) + DECIDED_AT_FIELD_NUMBER;
-      hash = (53 * hash) + getDecidedAt().hashCode();
     }
     if (hasPunishmentId()) {
       hash = (37 * hash) + PUNISHMENT_ID_FIELD_NUMBER;
@@ -705,7 +663,6 @@ private static final long serialVersionUID = 0L;
         internalGetOpenedAtFieldBuilder();
         internalGetEvidenceFieldBuilder();
         internalGetVerdictFieldBuilder();
-        internalGetDecidedAtFieldBuilder();
       }
     }
     @java.lang.Override
@@ -734,11 +691,6 @@ private static final long serialVersionUID = 0L;
         verdictBuilder_ = null;
       }
       decidedBy_ = "";
-      decidedAt_ = null;
-      if (decidedAtBuilder_ != null) {
-        decidedAtBuilder_.dispose();
-        decidedAtBuilder_ = null;
-      }
       punishmentId_ = "";
       return this;
     }
@@ -816,14 +768,8 @@ private static final long serialVersionUID = 0L;
         to_bitField0_ |= 0x00000004;
       }
       if (((from_bitField0_ & 0x00000100) != 0)) {
-        result.decidedAt_ = decidedAtBuilder_ == null
-            ? decidedAt_
-            : decidedAtBuilder_.build();
-        to_bitField0_ |= 0x00000008;
-      }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
         result.punishmentId_ = punishmentId_;
-        to_bitField0_ |= 0x00000010;
+        to_bitField0_ |= 0x00000008;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -893,12 +839,9 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000080;
         onChanged();
       }
-      if (other.hasDecidedAt()) {
-        mergeDecidedAt(other.getDecidedAt());
-      }
       if (other.hasPunishmentId()) {
         punishmentId_ = other.punishmentId_;
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000100;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -977,16 +920,9 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 66
-            case 74: {
-              input.readMessage(
-                  internalGetDecidedAtFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              bitField0_ |= 0x00000100;
-              break;
-            } // case 74
             case 82: {
               punishmentId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000200;
+              bitField0_ |= 0x00000100;
               break;
             } // case 82
             default: {
@@ -1805,132 +1741,13 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private com.google.protobuf.Timestamp decidedAt_;
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> decidedAtBuilder_;
-    /**
-     * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-     * @return Whether the decidedAt field is set.
-     */
-    public boolean hasDecidedAt() {
-      return ((bitField0_ & 0x00000100) != 0);
-    }
-    /**
-     * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-     * @return The decidedAt.
-     */
-    public com.google.protobuf.Timestamp getDecidedAt() {
-      if (decidedAtBuilder_ == null) {
-        return decidedAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : decidedAt_;
-      } else {
-        return decidedAtBuilder_.getMessage();
-      }
-    }
-    /**
-     * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-     */
-    public Builder setDecidedAt(com.google.protobuf.Timestamp value) {
-      if (decidedAtBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        decidedAt_ = value;
-      } else {
-        decidedAtBuilder_.setMessage(value);
-      }
-      bitField0_ |= 0x00000100;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-     */
-    public Builder setDecidedAt(
-        com.google.protobuf.Timestamp.Builder builderForValue) {
-      if (decidedAtBuilder_ == null) {
-        decidedAt_ = builderForValue.build();
-      } else {
-        decidedAtBuilder_.setMessage(builderForValue.build());
-      }
-      bitField0_ |= 0x00000100;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-     */
-    public Builder mergeDecidedAt(com.google.protobuf.Timestamp value) {
-      if (decidedAtBuilder_ == null) {
-        if (((bitField0_ & 0x00000100) != 0) &&
-          decidedAt_ != null &&
-          decidedAt_ != com.google.protobuf.Timestamp.getDefaultInstance()) {
-          getDecidedAtBuilder().mergeFrom(value);
-        } else {
-          decidedAt_ = value;
-        }
-      } else {
-        decidedAtBuilder_.mergeFrom(value);
-      }
-      if (decidedAt_ != null) {
-        bitField0_ |= 0x00000100;
-        onChanged();
-      }
-      return this;
-    }
-    /**
-     * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-     */
-    public Builder clearDecidedAt() {
-      bitField0_ = (bitField0_ & ~0x00000100);
-      decidedAt_ = null;
-      if (decidedAtBuilder_ != null) {
-        decidedAtBuilder_.dispose();
-        decidedAtBuilder_ = null;
-      }
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-     */
-    public com.google.protobuf.Timestamp.Builder getDecidedAtBuilder() {
-      bitField0_ |= 0x00000100;
-      onChanged();
-      return internalGetDecidedAtFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-     */
-    public com.google.protobuf.TimestampOrBuilder getDecidedAtOrBuilder() {
-      if (decidedAtBuilder_ != null) {
-        return decidedAtBuilder_.getMessageOrBuilder();
-      } else {
-        return decidedAt_ == null ?
-            com.google.protobuf.Timestamp.getDefaultInstance() : decidedAt_;
-      }
-    }
-    /**
-     * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> 
-        internalGetDecidedAtFieldBuilder() {
-      if (decidedAtBuilder_ == null) {
-        decidedAtBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder>(
-                getDecidedAt(),
-                getParentForChildren(),
-                isClean());
-        decidedAt_ = null;
-      }
-      return decidedAtBuilder_;
-    }
-
     private java.lang.Object punishmentId_ = "";
     /**
      * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
      * @return Whether the punishmentId field is set.
      */
     public boolean hasPunishmentId() {
-      return ((bitField0_ & 0x00000200) != 0);
+      return ((bitField0_ & 0x00000100) != 0);
     }
     /**
      * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
@@ -1974,7 +1791,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       punishmentId_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -1984,7 +1801,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearPunishmentId() {
       punishmentId_ = getDefaultInstance().getPunishmentId();
-      bitField0_ = (bitField0_ & ~0x00000200);
+      bitField0_ = (bitField0_ & ~0x00000100);
       onChanged();
       return this;
     }
@@ -1998,7 +1815,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       punishmentId_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }

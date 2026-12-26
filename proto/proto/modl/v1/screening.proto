@@ -55,13 +55,15 @@ message ScreeningManagedFields {
 }
 
 message ScreeningHealth {
+  reserved 7;
+  reserved "requests_today";
+
   google.protobuf.Timestamp last_success_at = 1 [json_name = "lastSuccessAt"];
   AiFailure last_failure = 2 [json_name = "lastFailure"];
   google.protobuf.Timestamp last_failure_at = 3 [json_name = "lastFailureAt"];
   google.protobuf.Timestamp paused_until = 4 [json_name = "pausedUntil"];
   int64 lines_today = 5 [json_name = "linesToday"];
   int64 tokens_today = 6 [json_name = "tokensToday"];
-  int64 requests_today = 7 [json_name = "requestsToday"];
 }
 
 message ScreeningSettingsResponse {
@@ -118,9 +120,11 @@ message TestScreeningConnectionRequest {
 }
 
 message ScreeningTestResponse {
+  reserved 4;
+  reserved "upstream_status";
+
   bool success = 1;
   AiFailure failure = 2;
   int64 latency_ms = 3 [json_name = "latencyMs"];
-  optional int32 upstream_status = 4 [json_name = "upstreamStatus"];
   AiResolvedScope resolved_scope = 5 [json_name = "resolvedScope"];
 }

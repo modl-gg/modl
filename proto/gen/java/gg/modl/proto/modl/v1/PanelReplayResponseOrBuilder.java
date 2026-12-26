@@ -83,12 +83,6 @@ public interface PanelReplayResponseOrBuilder extends
       getTargetNameBytes();
 
   /**
-   * <code>bool labeled = 8 [json_name = "labeled"];</code>
-   * @return The labeled.
-   */
-  boolean getLabeled();
-
-  /**
    * <code>string replay_url = 9 [json_name = "replayUrl"];</code>
    * @return The replayUrl.
    */
@@ -101,19 +95,32 @@ public interface PanelReplayResponseOrBuilder extends
       getReplayUrlBytes();
 
   /**
-   * <code>optional int64 marker_ms = 10 [json_name = "markerMs"];</code>
-   * @return Whether the markerMs field is set.
-   */
-  boolean hasMarkerMs();
-  /**
-   * <code>optional int64 marker_ms = 10 [json_name = "markerMs"];</code>
-   * @return The markerMs.
-   */
-  long getMarkerMs();
-
-  /**
    * <code>uint32 format_version = 11 [json_name = "formatVersion"];</code>
    * @return The formatVersion.
    */
   int getFormatVersion();
+
+  /**
+   * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel> 
+      getLabelsList();
+  /**
+   * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+   */
+  gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel getLabels(int index);
+  /**
+   * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+   */
+  int getLabelsCount();
+  /**
+   * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabelOrBuilder> 
+      getLabelsOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+   */
+  gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabelOrBuilder getLabelsOrBuilder(
+      int index);
 }

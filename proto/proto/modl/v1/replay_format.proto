@@ -73,13 +73,14 @@ message ReplayWorldSection {
 }
 
 message ReplayBlockEntity {
+  reserved 6, 7;
+  reserved "front_text", "back_text";
+
   uint32 world = 1;
   sint32 x = 2;
   sint32 y = 3;
   sint32 z = 4;
   uint32 type = 5;
-  repeated string front_text = 6;
-  repeated string back_text = 7;
   string skin_hash = 8;
 }
 
@@ -90,12 +91,14 @@ message ReplayPosition {
 }
 
 message ReplayItemStack {
+  reserved 6;
+  reserved "custom_name";
+
   uint32 item = 1;
   uint32 count = 2;
   bool enchanted = 3;
   repeated ReplayEnchantment enchantments = 4;
   optional uint32 dye_color = 5;
-  string custom_name = 6;
   uint32 damage = 7;
   uint32 max_damage = 8;
 }
@@ -148,6 +151,9 @@ message ReplayEntityFlags {
 }
 
 message ReplayEntityMetadata {
+  reserved 9, 10;
+  reserved "skin_parts", "left_handed";
+
   optional ReplayEntityFlags flags = 1;
   optional ReplayPose pose = 2;
   optional ReplayItemStack item = 3;
@@ -156,8 +162,6 @@ message ReplayEntityMetadata {
   optional bool baby = 6;
   optional float health = 7;
   optional uint32 block_state = 8;
-  optional uint32 skin_parts = 9;
-  optional bool left_handed = 10;
   optional uint32 variant = 11;
 }
 
@@ -434,9 +438,11 @@ message ReplayWeather {
 }
 
 message ReplayEnd {
+  reserved 5;
+  reserved "truncated";
+
   uint32 duration_ms = 1;
   uint32 event_count = 2;
   uint32 section_count = 3;
   uint32 keyframe_count = 4;
-  bool truncated = 5;
 }

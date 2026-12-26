@@ -71,26 +71,26 @@ public interface PanelKnowledgebaseCategoryWithArticlesResponseOrBuilder extends
   boolean getIsVisible();
 
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
    */
-  java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleResponse> 
-      getArticlesList();
+  java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse> 
+      getArticleStubsList();
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
    */
-  gg.modl.proto.modl.v1.KnowledgebaseArticleResponse getArticles(int index);
+  gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse getArticleStubs(int index);
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
    */
-  int getArticlesCount();
+  int getArticleStubsCount();
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
    */
-  java.util.List<? extends gg.modl.proto.modl.v1.KnowledgebaseArticleResponseOrBuilder> 
-      getArticlesOrBuilderList();
+  java.util.List<? extends gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponseOrBuilder> 
+      getArticleStubsOrBuilderList();
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 7 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse article_stubs = 8 [json_name = "articleStubs"];</code>
    */
-  gg.modl.proto.modl.v1.KnowledgebaseArticleResponseOrBuilder getArticlesOrBuilder(
+  gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponseOrBuilder getArticleStubsOrBuilder(
       int index);
 }

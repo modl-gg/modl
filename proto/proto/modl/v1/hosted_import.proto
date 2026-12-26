@@ -145,20 +145,17 @@ enum HostedImportBlocker {
 }
 
 message HostedImportState {
+  reserved 4, 10, 11;
+  reserved "blockers", "reason_code", "required_bytes";
+
   HostedImportStatus status = 1;
   string import_id = 2 [json_name = "importId"];
   bool eligible = 3;
-  repeated string blockers = 4 [deprecated = true];
   HostedImportPhase phase = 5;
   int64 received_bytes = 6 [json_name = "receivedBytes"];
   int64 total_bytes = 7 [json_name = "totalBytes"];
   int64 phase_done = 8 [json_name = "phaseDone"];
   int64 phase_total = 9 [json_name = "phaseTotal"];
-  string reason_code = 10 [
-    json_name = "reasonCode",
-    deprecated = true
-  ];
-  int64 required_bytes = 11 [json_name = "requiredBytes"];
   string archive_sha256 = 12 [json_name = "archiveSha256"];
   bool can_discard = 13 [json_name = "canDiscard"];
   bool can_resume = 14 [json_name = "canResume"];
@@ -208,10 +205,12 @@ message HostedImportActionRequest {
 }
 
 message HostedImportCount {
+  reserved 4;
+  reserved "changed";
+
   string subject = 1;
   int64 total = 2;
   int64 imported = 3;
-  int64 changed = 4;
   int64 skipped = 5;
 }
 
@@ -225,6 +224,9 @@ message HostedImportIssue {
 }
 
 message HostedImportRetentionPlan {
+  reserved 9;
+  reserved "ip_history_days";
+
   HostedImportRetention option = 1;
   int32 chat_log_days = 2 [json_name = "chatLogDays"];
   int32 audit_log_days = 3 [json_name = "auditLogDays"];
@@ -233,12 +235,14 @@ message HostedImportRetentionPlan {
   int64 rows_not_kept = 6 [json_name = "rowsNotKept"];
   int64 estimated_bytes = 7 [json_name = "estimatedBytes"];
   bool keeps_ip_history = 8 [json_name = "keepsIpHistory"];
-  int32 ip_history_days = 9 [json_name = "ipHistoryDays"];
   int64 replays_not_kept = 10 [json_name = "replaysNotKept"];
   int64 required_bytes = 11 [json_name = "requiredBytes"];
 }
 
 message HostedImportPreview {
+  reserved 11;
+  reserved "required_bytes";
+
   string import_id = 1 [json_name = "importId"];
   string server_name = 2 [json_name = "serverName"];
   string subdomain = 3;
@@ -249,7 +253,6 @@ message HostedImportPreview {
   repeated HostedImportCount counts = 8;
   repeated HostedImportIssue issues = 9;
   repeated HostedImportRetentionPlan retention = 10;
-  int64 required_bytes = 11 [json_name = "requiredBytes"];
   int64 available_bytes = 12 [json_name = "availableBytes"];
   int32 staff_total = 13 [json_name = "staffTotal"];
   string archived_owner_minecraft_username = 14 [json_name = "archivedOwnerMinecraftUsername"];
@@ -314,15 +317,14 @@ message HostedImportReport {
   string import_id = 1 [json_name = "importId"];
   HostedImportStatus status = 2;
   string export_id = 3 [json_name = "exportId"];
-  string source_version = 4 [json_name = "sourceVersion"];
   google.protobuf.Timestamp exported_at = 5 [json_name = "exportedAt"];
   google.protobuf.Timestamp finished_at = 6 [json_name = "finishedAt"];
   repeated HostedImportCount counts = 7;
   repeated HostedImportIssue issues = 8;
   repeated HostedImportExclusion excluded_collections = 9 [json_name = "excludedCollections"];
   repeated HostedImportExclusion skipped_objects = 10 [json_name = "skippedObjects"];
-  reserved 11;
-  reserved "follow_up_codes";
+  reserved 4, 11;
+  reserved "source_version", "follow_up_codes";
 
   HostedImportRetention retention = 12;
 }

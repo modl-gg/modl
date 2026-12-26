@@ -29,7 +29,6 @@ private static final long serialVersionUID = 0L;
   }
   private LiveModerationStatsResponse() {
     outcomes_ = java.util.Collections.emptyList();
-    calibrationFingerprint_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -91,45 +90,6 @@ private static final long serialVersionUID = 0L;
     return outcomes_.get(index);
   }
 
-  public static final int CALIBRATION_FINGERPRINT_FIELD_NUMBER = 2;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object calibrationFingerprint_ = "";
-  /**
-   * <code>string calibration_fingerprint = 2 [json_name = "calibrationFingerprint"];</code>
-   * @return The calibrationFingerprint.
-   */
-  @java.lang.Override
-  public java.lang.String getCalibrationFingerprint() {
-    java.lang.Object ref = calibrationFingerprint_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      calibrationFingerprint_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string calibration_fingerprint = 2 [json_name = "calibrationFingerprint"];</code>
-   * @return The bytes for calibrationFingerprint.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getCalibrationFingerprintBytes() {
-    java.lang.Object ref = calibrationFingerprint_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      calibrationFingerprint_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -147,9 +107,6 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < outcomes_.size(); i++) {
       output.writeMessage(1, outcomes_.get(i));
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(calibrationFingerprint_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 2, calibrationFingerprint_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -163,9 +120,6 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(calibrationFingerprint_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(2, calibrationFingerprint_);
-    }
     return size;
   }
   @java.lang.Override
@@ -192,8 +146,6 @@ private static final long serialVersionUID = 0L;
 
     if (!getOutcomesList()
         .equals(other.getOutcomesList())) return false;
-    if (!getCalibrationFingerprint()
-        .equals(other.getCalibrationFingerprint())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -209,8 +161,6 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + OUTCOMES_FIELD_NUMBER;
       hash = (53 * hash) + getOutcomesList().hashCode();
     }
-    hash = (37 * hash) + CALIBRATION_FINGERPRINT_FIELD_NUMBER;
-    hash = (53 * hash) + getCalibrationFingerprint().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -349,7 +299,6 @@ private static final long serialVersionUID = 0L;
         outcomesBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000001);
-      calibrationFingerprint_ = "";
       return this;
     }
 
@@ -396,9 +345,6 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartial0(gg.modl.proto.modl.v1.LiveModerationStatsResponse result) {
       int from_bitField0_ = bitField0_;
-      if (((from_bitField0_ & 0x00000002) != 0)) {
-        result.calibrationFingerprint_ = calibrationFingerprint_;
-      }
     }
 
     @java.lang.Override
@@ -439,11 +385,6 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
-      if (!other.getCalibrationFingerprint().isEmpty()) {
-        calibrationFingerprint_ = other.calibrationFingerprint_;
-        bitField0_ |= 0x00000002;
-        onChanged();
-      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -481,11 +422,6 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 10
-            case 18: {
-              calibrationFingerprint_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000002;
-              break;
-            } // case 18
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -735,78 +671,6 @@ private static final long serialVersionUID = 0L;
         outcomes_ = null;
       }
       return outcomesBuilder_;
-    }
-
-    private java.lang.Object calibrationFingerprint_ = "";
-    /**
-     * <code>string calibration_fingerprint = 2 [json_name = "calibrationFingerprint"];</code>
-     * @return The calibrationFingerprint.
-     */
-    public java.lang.String getCalibrationFingerprint() {
-      java.lang.Object ref = calibrationFingerprint_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        calibrationFingerprint_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string calibration_fingerprint = 2 [json_name = "calibrationFingerprint"];</code>
-     * @return The bytes for calibrationFingerprint.
-     */
-    public com.google.protobuf.ByteString
-        getCalibrationFingerprintBytes() {
-      java.lang.Object ref = calibrationFingerprint_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        calibrationFingerprint_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string calibration_fingerprint = 2 [json_name = "calibrationFingerprint"];</code>
-     * @param value The calibrationFingerprint to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCalibrationFingerprint(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      calibrationFingerprint_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string calibration_fingerprint = 2 [json_name = "calibrationFingerprint"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCalibrationFingerprint() {
-      calibrationFingerprint_ = getDefaultInstance().getCalibrationFingerprint();
-      bitField0_ = (bitField0_ & ~0x00000002);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string calibration_fingerprint = 2 [json_name = "calibrationFingerprint"];</code>
-     * @param value The bytes for calibrationFingerprint to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCalibrationFingerprintBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      calibrationFingerprint_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.LiveModerationStatsResponse)

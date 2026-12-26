@@ -15,11 +15,16 @@ message CreateAppealRequest {
     pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
   }];
   string email = 3 [(buf.validate.field).string.max_len = 254];
-  optional string reason = 4;
-  optional string evidence = 5;
+  optional string reason = 4 [(buf.validate.field).string.max_len = 10000];
+  optional string evidence = 5 [(buf.validate.field).string.max_len = 10000];
   optional google.protobuf.Struct additional_data = 6 [json_name = "additionalData"];
-  repeated google.protobuf.Value attachments = 7;
-  map<string, string> field_labels = 8 [json_name = "fieldLabels"];
+  repeated google.protobuf.Value attachments = 7 [(buf.validate.field).repeated.max_items = 20];
+  map<string, string> field_labels = 8 [json_name = "fieldLabels", (buf.validate.field).map = {
+    max_pairs: 50
+    values: {
+      string: {max_len: 1000}
+    }
+  }];
 }
 
 message AddAppealReplyRequest {
@@ -29,7 +34,7 @@ message AddAppealReplyRequest {
     min_len: 1
     max_len: 10000
   }];
-  repeated google.protobuf.Value attachments = 7;
+  repeated google.protobuf.Value attachments = 7 [(buf.validate.field).repeated.max_items = 20];
 }
 
 // --- Responses ---
@@ -73,10 +78,3 @@ message AddPublicAppealReplyResponse {
   string message = 2;
   PublicTicketReply reply = 3;
 }
-
-message AppealTicketsResponse {
-  repeated TicketResponse tickets = 1;
-}
-
-// TicketReply, TicketNote, AIAnalysisResult, ChatMessage, TicketResponse
-// are defined in ticket.proto and imported above.

@@ -44,18 +44,6 @@ public interface AIAnalysisResultOrBuilder extends
   long getCreatedAt();
 
   /**
-   * <code>string raw_response = 4 [json_name = "rawResponse"];</code>
-   * @return The rawResponse.
-   */
-  java.lang.String getRawResponse();
-  /**
-   * <code>string raw_response = 4 [json_name = "rawResponse"];</code>
-   * @return The bytes for rawResponse.
-   */
-  com.google.protobuf.ByteString
-      getRawResponseBytes();
-
-  /**
    * <code>bool was_applied_automatically = 5 [json_name = "wasAppliedAutomatically"];</code>
    * @return The wasAppliedAutomatically.
    */

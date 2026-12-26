@@ -6,7 +6,7 @@ scripts="$(dirname "$0")"
 version="$(sed -n 's/^modl\.version=//p' gradle.properties)"
 [ -n "$version" ] || { echo "::error::gradle.properties has no modl.version" >&2; exit 1; }
 missing=0
-while read -r fixture; do
+while read -r fixture || [ -n "$fixture" ]; do
   if [ -n "$fixture" ] && [ ! -f "$fixture" ]; then
     echo "::error::$list lists $fixture, which does not exist" >&2
     missing=$((missing + 1))
@@ -19,6 +19,20 @@ if [ -z "$previous" ]; then
   echo "No earlier release of the line of $version, so no surface is frozen yet"
   exit 0
 fi
+
+frozen_list() {
+  git cat-file -e "$previous:$list" 2> /dev/null || return 0
+  git show "$previous:$list"
+}
+
+failures=0
+while read -r fixture || [ -n "$fixture" ]; do
+  [ -n "$fixture" ] || continue
+  if ! grep -Fxq -- "$fixture" "$list"; then
+    echo "::error::$fixture was frozen in $previous; a surface keeps its path and its line in $list within a MAJOR.MINOR" >&2
+    failures=$((failures + 1))
+  fi
+done < <(frozen_list)
 
 requires_line='^requires[[:space:]]'
 
@@ -35,8 +49,7 @@ newly_required() {
   ' "$1" "$2"
 }
 
-failures=0
-while read -r fixture; do
+while read -r fixture || [ -n "$fixture" ]; do
   [ -n "$fixture" ] || continue
   if ! git cat-file -e "$previous:$fixture" 2> /dev/null; then
     echo "::notice::$fixture did not exist in $previous, so nothing in it is frozen yet"

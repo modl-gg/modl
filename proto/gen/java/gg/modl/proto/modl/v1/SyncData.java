@@ -29,7 +29,6 @@ private static final long serialVersionUID = 0L;
   }
   private SyncData() {
     pendingPunishments_ = java.util.Collections.emptyList();
-    recentlyStartedPunishments_ = java.util.Collections.emptyList();
     recentlyModifiedPunishments_ = java.util.Collections.emptyList();
     playerNotifications_ = java.util.Collections.emptyList();
     activeStaffMembers_ = java.util.Collections.emptyList();
@@ -98,47 +97,6 @@ private static final long serialVersionUID = 0L;
   public gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder getPendingPunishmentsOrBuilder(
       int index) {
     return pendingPunishments_.get(index);
-  }
-
-  public static final int RECENTLY_STARTED_PUNISHMENTS_FIELD_NUMBER = 2;
-  @SuppressWarnings("serial")
-  private java.util.List<gg.modl.proto.modl.v1.SyncPendingPunishment> recentlyStartedPunishments_;
-  /**
-   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public java.util.List<gg.modl.proto.modl.v1.SyncPendingPunishment> getRecentlyStartedPunishmentsList() {
-    return recentlyStartedPunishments_;
-  }
-  /**
-   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public java.util.List<? extends gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder> 
-      getRecentlyStartedPunishmentsOrBuilderList() {
-    return recentlyStartedPunishments_;
-  }
-  /**
-   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public int getRecentlyStartedPunishmentsCount() {
-    return recentlyStartedPunishments_.size();
-  }
-  /**
-   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishment getRecentlyStartedPunishments(int index) {
-    return recentlyStartedPunishments_.get(index);
-  }
-  /**
-   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-   */
-  @java.lang.Override
-  @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder getRecentlyStartedPunishmentsOrBuilder(
-      int index) {
-    return recentlyStartedPunishments_.get(index);
   }
 
   public static final int RECENTLY_MODIFIED_PUNISHMENTS_FIELD_NUMBER = 3;
@@ -530,9 +488,6 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < pendingPunishments_.size(); i++) {
       output.writeMessage(1, pendingPunishments_.get(i));
     }
-    for (int i = 0; i < recentlyStartedPunishments_.size(); i++) {
-      output.writeMessage(2, recentlyStartedPunishments_.get(i));
-    }
     for (int i = 0; i < recentlyModifiedPunishments_.size(); i++) {
       output.writeMessage(3, recentlyModifiedPunishments_.get(i));
     }
@@ -573,15 +528,6 @@ private static final long serialVersionUID = 0L;
           for (int i = 0; i < count; i++) {
             size += com.google.protobuf.CodedOutputStream
               .computeMessageSizeNoTag(pendingPunishments_.get(i));
-          }
-          size += 1 * count;
-        }
-
-        {
-          final int count = recentlyStartedPunishments_.size();
-          for (int i = 0; i < count; i++) {
-            size += com.google.protobuf.CodedOutputStream
-              .computeMessageSizeNoTag(recentlyStartedPunishments_.get(i));
           }
           size += 1 * count;
         }
@@ -685,8 +631,6 @@ private static final long serialVersionUID = 0L;
 
     if (!getPendingPunishmentsList()
         .equals(other.getPendingPunishmentsList())) return false;
-    if (!getRecentlyStartedPunishmentsList()
-        .equals(other.getRecentlyStartedPunishmentsList())) return false;
     if (!getRecentlyModifiedPunishmentsList()
         .equals(other.getRecentlyModifiedPunishmentsList())) return false;
     if (!getPlayerNotificationsList()
@@ -730,10 +674,6 @@ private static final long serialVersionUID = 0L;
     if (getPendingPunishmentsCount() > 0) {
       hash = (37 * hash) + PENDING_PUNISHMENTS_FIELD_NUMBER;
       hash = (53 * hash) + getPendingPunishmentsList().hashCode();
-    }
-    if (getRecentlyStartedPunishmentsCount() > 0) {
-      hash = (37 * hash) + RECENTLY_STARTED_PUNISHMENTS_FIELD_NUMBER;
-      hash = (53 * hash) + getRecentlyStartedPunishmentsList().hashCode();
     }
     if (getRecentlyModifiedPunishmentsCount() > 0) {
       hash = (37 * hash) + RECENTLY_MODIFIED_PUNISHMENTS_FIELD_NUMBER;
@@ -915,55 +855,48 @@ private static final long serialVersionUID = 0L;
         pendingPunishmentsBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000001);
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        recentlyStartedPunishments_ = java.util.Collections.emptyList();
-      } else {
-        recentlyStartedPunishments_ = null;
-        recentlyStartedPunishmentsBuilder_.clear();
-      }
-      bitField0_ = (bitField0_ & ~0x00000002);
       if (recentlyModifiedPunishmentsBuilder_ == null) {
         recentlyModifiedPunishments_ = java.util.Collections.emptyList();
       } else {
         recentlyModifiedPunishments_ = null;
         recentlyModifiedPunishmentsBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000002);
       if (playerNotificationsBuilder_ == null) {
         playerNotifications_ = java.util.Collections.emptyList();
       } else {
         playerNotifications_ = null;
         playerNotificationsBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000004);
       if (activeStaffMembersBuilder_ == null) {
         activeStaffMembers_ = java.util.Collections.emptyList();
       } else {
         activeStaffMembers_ = null;
         activeStaffMembersBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000008);
       if (staffNotificationsBuilder_ == null) {
         staffNotifications_ = java.util.Collections.emptyList();
       } else {
         staffNotifications_ = null;
         staffNotificationsBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       if (pendingStatWipesBuilder_ == null) {
         pendingStatWipes_ = java.util.Collections.emptyList();
       } else {
         pendingStatWipes_ = null;
         pendingStatWipesBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000020);
       if (staff2FaVerificationsBuilder_ == null) {
         staff2FaVerifications_ = java.util.Collections.emptyList();
       } else {
         staff2FaVerifications_ = null;
         staff2FaVerificationsBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000040);
       staffPermissionsUpdatedAt_ = 0L;
       punishmentTypesUpdatedAt_ = 0L;
       panelUrl_ = "";
@@ -973,7 +906,7 @@ private static final long serialVersionUID = 0L;
         inForce_ = null;
         inForceBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000800);
+      bitField0_ = (bitField0_ & ~0x00000400);
       return this;
     }
 
@@ -1016,73 +949,64 @@ private static final long serialVersionUID = 0L;
       } else {
         result.pendingPunishments_ = pendingPunishmentsBuilder_.build();
       }
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        if (((bitField0_ & 0x00000002) != 0)) {
-          recentlyStartedPunishments_ = java.util.Collections.unmodifiableList(recentlyStartedPunishments_);
-          bitField0_ = (bitField0_ & ~0x00000002);
-        }
-        result.recentlyStartedPunishments_ = recentlyStartedPunishments_;
-      } else {
-        result.recentlyStartedPunishments_ = recentlyStartedPunishmentsBuilder_.build();
-      }
       if (recentlyModifiedPunishmentsBuilder_ == null) {
-        if (((bitField0_ & 0x00000004) != 0)) {
+        if (((bitField0_ & 0x00000002) != 0)) {
           recentlyModifiedPunishments_ = java.util.Collections.unmodifiableList(recentlyModifiedPunishments_);
-          bitField0_ = (bitField0_ & ~0x00000004);
+          bitField0_ = (bitField0_ & ~0x00000002);
         }
         result.recentlyModifiedPunishments_ = recentlyModifiedPunishments_;
       } else {
         result.recentlyModifiedPunishments_ = recentlyModifiedPunishmentsBuilder_.build();
       }
       if (playerNotificationsBuilder_ == null) {
-        if (((bitField0_ & 0x00000008) != 0)) {
+        if (((bitField0_ & 0x00000004) != 0)) {
           playerNotifications_ = java.util.Collections.unmodifiableList(playerNotifications_);
-          bitField0_ = (bitField0_ & ~0x00000008);
+          bitField0_ = (bitField0_ & ~0x00000004);
         }
         result.playerNotifications_ = playerNotifications_;
       } else {
         result.playerNotifications_ = playerNotificationsBuilder_.build();
       }
       if (activeStaffMembersBuilder_ == null) {
-        if (((bitField0_ & 0x00000010) != 0)) {
+        if (((bitField0_ & 0x00000008) != 0)) {
           activeStaffMembers_ = java.util.Collections.unmodifiableList(activeStaffMembers_);
-          bitField0_ = (bitField0_ & ~0x00000010);
+          bitField0_ = (bitField0_ & ~0x00000008);
         }
         result.activeStaffMembers_ = activeStaffMembers_;
       } else {
         result.activeStaffMembers_ = activeStaffMembersBuilder_.build();
       }
       if (staffNotificationsBuilder_ == null) {
-        if (((bitField0_ & 0x00000020) != 0)) {
+        if (((bitField0_ & 0x00000010) != 0)) {
           staffNotifications_ = java.util.Collections.unmodifiableList(staffNotifications_);
-          bitField0_ = (bitField0_ & ~0x00000020);
+          bitField0_ = (bitField0_ & ~0x00000010);
         }
         result.staffNotifications_ = staffNotifications_;
       } else {
         result.staffNotifications_ = staffNotificationsBuilder_.build();
       }
       if (pendingStatWipesBuilder_ == null) {
-        if (((bitField0_ & 0x00000040) != 0)) {
+        if (((bitField0_ & 0x00000020) != 0)) {
           pendingStatWipes_ = java.util.Collections.unmodifiableList(pendingStatWipes_);
-          bitField0_ = (bitField0_ & ~0x00000040);
+          bitField0_ = (bitField0_ & ~0x00000020);
         }
         result.pendingStatWipes_ = pendingStatWipes_;
       } else {
         result.pendingStatWipes_ = pendingStatWipesBuilder_.build();
       }
       if (staff2FaVerificationsBuilder_ == null) {
-        if (((bitField0_ & 0x00000080) != 0)) {
+        if (((bitField0_ & 0x00000040) != 0)) {
           staff2FaVerifications_ = java.util.Collections.unmodifiableList(staff2FaVerifications_);
-          bitField0_ = (bitField0_ & ~0x00000080);
+          bitField0_ = (bitField0_ & ~0x00000040);
         }
         result.staff2FaVerifications_ = staff2FaVerifications_;
       } else {
         result.staff2FaVerifications_ = staff2FaVerificationsBuilder_.build();
       }
       if (inForceBuilder_ == null) {
-        if (((bitField0_ & 0x00000800) != 0)) {
+        if (((bitField0_ & 0x00000400) != 0)) {
           inForce_ = java.util.Collections.unmodifiableList(inForce_);
-          bitField0_ = (bitField0_ & ~0x00000800);
+          bitField0_ = (bitField0_ & ~0x00000400);
         }
         result.inForce_ = inForce_;
       } else {
@@ -1093,15 +1017,15 @@ private static final long serialVersionUID = 0L;
     private void buildPartial0(gg.modl.proto.modl.v1.SyncData result) {
       int from_bitField0_ = bitField0_;
       int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000100) != 0)) {
+      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.staffPermissionsUpdatedAt_ = staffPermissionsUpdatedAt_;
         to_bitField0_ |= 0x00000001;
       }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
+      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.punishmentTypesUpdatedAt_ = punishmentTypesUpdatedAt_;
         to_bitField0_ |= 0x00000002;
       }
-      if (((from_bitField0_ & 0x00000400) != 0)) {
+      if (((from_bitField0_ & 0x00000200) != 0)) {
         result.panelUrl_ = panelUrl_;
         to_bitField0_ |= 0x00000004;
       }
@@ -1146,37 +1070,11 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        if (!other.recentlyStartedPunishments_.isEmpty()) {
-          if (recentlyStartedPunishments_.isEmpty()) {
-            recentlyStartedPunishments_ = other.recentlyStartedPunishments_;
-            bitField0_ = (bitField0_ & ~0x00000002);
-          } else {
-            ensureRecentlyStartedPunishmentsIsMutable();
-            recentlyStartedPunishments_.addAll(other.recentlyStartedPunishments_);
-          }
-          onChanged();
-        }
-      } else {
-        if (!other.recentlyStartedPunishments_.isEmpty()) {
-          if (recentlyStartedPunishmentsBuilder_.isEmpty()) {
-            recentlyStartedPunishmentsBuilder_.dispose();
-            recentlyStartedPunishmentsBuilder_ = null;
-            recentlyStartedPunishments_ = other.recentlyStartedPunishments_;
-            bitField0_ = (bitField0_ & ~0x00000002);
-            recentlyStartedPunishmentsBuilder_ = 
-              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
-                 internalGetRecentlyStartedPunishmentsFieldBuilder() : null;
-          } else {
-            recentlyStartedPunishmentsBuilder_.addAllMessages(other.recentlyStartedPunishments_);
-          }
-        }
-      }
       if (recentlyModifiedPunishmentsBuilder_ == null) {
         if (!other.recentlyModifiedPunishments_.isEmpty()) {
           if (recentlyModifiedPunishments_.isEmpty()) {
             recentlyModifiedPunishments_ = other.recentlyModifiedPunishments_;
-            bitField0_ = (bitField0_ & ~0x00000004);
+            bitField0_ = (bitField0_ & ~0x00000002);
           } else {
             ensureRecentlyModifiedPunishmentsIsMutable();
             recentlyModifiedPunishments_.addAll(other.recentlyModifiedPunishments_);
@@ -1189,7 +1087,7 @@ private static final long serialVersionUID = 0L;
             recentlyModifiedPunishmentsBuilder_.dispose();
             recentlyModifiedPunishmentsBuilder_ = null;
             recentlyModifiedPunishments_ = other.recentlyModifiedPunishments_;
-            bitField0_ = (bitField0_ & ~0x00000004);
+            bitField0_ = (bitField0_ & ~0x00000002);
             recentlyModifiedPunishmentsBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetRecentlyModifiedPunishmentsFieldBuilder() : null;
@@ -1202,7 +1100,7 @@ private static final long serialVersionUID = 0L;
         if (!other.playerNotifications_.isEmpty()) {
           if (playerNotifications_.isEmpty()) {
             playerNotifications_ = other.playerNotifications_;
-            bitField0_ = (bitField0_ & ~0x00000008);
+            bitField0_ = (bitField0_ & ~0x00000004);
           } else {
             ensurePlayerNotificationsIsMutable();
             playerNotifications_.addAll(other.playerNotifications_);
@@ -1215,7 +1113,7 @@ private static final long serialVersionUID = 0L;
             playerNotificationsBuilder_.dispose();
             playerNotificationsBuilder_ = null;
             playerNotifications_ = other.playerNotifications_;
-            bitField0_ = (bitField0_ & ~0x00000008);
+            bitField0_ = (bitField0_ & ~0x00000004);
             playerNotificationsBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetPlayerNotificationsFieldBuilder() : null;
@@ -1228,7 +1126,7 @@ private static final long serialVersionUID = 0L;
         if (!other.activeStaffMembers_.isEmpty()) {
           if (activeStaffMembers_.isEmpty()) {
             activeStaffMembers_ = other.activeStaffMembers_;
-            bitField0_ = (bitField0_ & ~0x00000010);
+            bitField0_ = (bitField0_ & ~0x00000008);
           } else {
             ensureActiveStaffMembersIsMutable();
             activeStaffMembers_.addAll(other.activeStaffMembers_);
@@ -1241,7 +1139,7 @@ private static final long serialVersionUID = 0L;
             activeStaffMembersBuilder_.dispose();
             activeStaffMembersBuilder_ = null;
             activeStaffMembers_ = other.activeStaffMembers_;
-            bitField0_ = (bitField0_ & ~0x00000010);
+            bitField0_ = (bitField0_ & ~0x00000008);
             activeStaffMembersBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetActiveStaffMembersFieldBuilder() : null;
@@ -1254,7 +1152,7 @@ private static final long serialVersionUID = 0L;
         if (!other.staffNotifications_.isEmpty()) {
           if (staffNotifications_.isEmpty()) {
             staffNotifications_ = other.staffNotifications_;
-            bitField0_ = (bitField0_ & ~0x00000020);
+            bitField0_ = (bitField0_ & ~0x00000010);
           } else {
             ensureStaffNotificationsIsMutable();
             staffNotifications_.addAll(other.staffNotifications_);
@@ -1267,7 +1165,7 @@ private static final long serialVersionUID = 0L;
             staffNotificationsBuilder_.dispose();
             staffNotificationsBuilder_ = null;
             staffNotifications_ = other.staffNotifications_;
-            bitField0_ = (bitField0_ & ~0x00000020);
+            bitField0_ = (bitField0_ & ~0x00000010);
             staffNotificationsBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetStaffNotificationsFieldBuilder() : null;
@@ -1280,7 +1178,7 @@ private static final long serialVersionUID = 0L;
         if (!other.pendingStatWipes_.isEmpty()) {
           if (pendingStatWipes_.isEmpty()) {
             pendingStatWipes_ = other.pendingStatWipes_;
-            bitField0_ = (bitField0_ & ~0x00000040);
+            bitField0_ = (bitField0_ & ~0x00000020);
           } else {
             ensurePendingStatWipesIsMutable();
             pendingStatWipes_.addAll(other.pendingStatWipes_);
@@ -1293,7 +1191,7 @@ private static final long serialVersionUID = 0L;
             pendingStatWipesBuilder_.dispose();
             pendingStatWipesBuilder_ = null;
             pendingStatWipes_ = other.pendingStatWipes_;
-            bitField0_ = (bitField0_ & ~0x00000040);
+            bitField0_ = (bitField0_ & ~0x00000020);
             pendingStatWipesBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetPendingStatWipesFieldBuilder() : null;
@@ -1306,7 +1204,7 @@ private static final long serialVersionUID = 0L;
         if (!other.staff2FaVerifications_.isEmpty()) {
           if (staff2FaVerifications_.isEmpty()) {
             staff2FaVerifications_ = other.staff2FaVerifications_;
-            bitField0_ = (bitField0_ & ~0x00000080);
+            bitField0_ = (bitField0_ & ~0x00000040);
           } else {
             ensureStaff2FaVerificationsIsMutable();
             staff2FaVerifications_.addAll(other.staff2FaVerifications_);
@@ -1319,7 +1217,7 @@ private static final long serialVersionUID = 0L;
             staff2FaVerificationsBuilder_.dispose();
             staff2FaVerificationsBuilder_ = null;
             staff2FaVerifications_ = other.staff2FaVerifications_;
-            bitField0_ = (bitField0_ & ~0x00000080);
+            bitField0_ = (bitField0_ & ~0x00000040);
             staff2FaVerificationsBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetStaff2FaVerificationsFieldBuilder() : null;
@@ -1336,14 +1234,14 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasPanelUrl()) {
         panelUrl_ = other.panelUrl_;
-        bitField0_ |= 0x00000400;
+        bitField0_ |= 0x00000200;
         onChanged();
       }
       if (inForceBuilder_ == null) {
         if (!other.inForce_.isEmpty()) {
           if (inForce_.isEmpty()) {
             inForce_ = other.inForce_;
-            bitField0_ = (bitField0_ & ~0x00000800);
+            bitField0_ = (bitField0_ & ~0x00000400);
           } else {
             ensureInForceIsMutable();
             inForce_.addAll(other.inForce_);
@@ -1356,7 +1254,7 @@ private static final long serialVersionUID = 0L;
             inForceBuilder_.dispose();
             inForceBuilder_ = null;
             inForce_ = other.inForce_;
-            bitField0_ = (bitField0_ & ~0x00000800);
+            bitField0_ = (bitField0_ & ~0x00000400);
             inForceBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetInForceFieldBuilder() : null;
@@ -1402,19 +1300,6 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 10
-            case 18: {
-              gg.modl.proto.modl.v1.SyncPendingPunishment m =
-                  input.readMessage(
-                      gg.modl.proto.modl.v1.SyncPendingPunishment.parser(),
-                      extensionRegistry);
-              if (recentlyStartedPunishmentsBuilder_ == null) {
-                ensureRecentlyStartedPunishmentsIsMutable();
-                recentlyStartedPunishments_.add(m);
-              } else {
-                recentlyStartedPunishmentsBuilder_.addMessage(m);
-              }
-              break;
-            } // case 18
             case 26: {
               gg.modl.proto.modl.v1.SyncModifiedPunishment m =
                   input.readMessage(
@@ -1495,17 +1380,17 @@ private static final long serialVersionUID = 0L;
             } // case 74
             case 80: {
               staffPermissionsUpdatedAt_ = input.readInt64();
-              bitField0_ |= 0x00000100;
+              bitField0_ |= 0x00000080;
               break;
             } // case 80
             case 88: {
               punishmentTypesUpdatedAt_ = input.readInt64();
-              bitField0_ |= 0x00000200;
+              bitField0_ |= 0x00000100;
               break;
             } // case 88
             case 98: {
               panelUrl_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000400;
+              bitField0_ |= 0x00000200;
               break;
             } // case 98
             case 106: {
@@ -1772,246 +1657,12 @@ private static final long serialVersionUID = 0L;
       return pendingPunishmentsBuilder_;
     }
 
-    private java.util.List<gg.modl.proto.modl.v1.SyncPendingPunishment> recentlyStartedPunishments_ =
-      java.util.Collections.emptyList();
-    private void ensureRecentlyStartedPunishmentsIsMutable() {
-      if (!((bitField0_ & 0x00000002) != 0)) {
-        recentlyStartedPunishments_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncPendingPunishment>(recentlyStartedPunishments_);
-        bitField0_ |= 0x00000002;
-       }
-    }
-
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.SyncPendingPunishment, gg.modl.proto.modl.v1.SyncPendingPunishment.Builder, gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder> recentlyStartedPunishmentsBuilder_;
-
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public java.util.List<gg.modl.proto.modl.v1.SyncPendingPunishment> getRecentlyStartedPunishmentsList() {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        return java.util.Collections.unmodifiableList(recentlyStartedPunishments_);
-      } else {
-        return recentlyStartedPunishmentsBuilder_.getMessageList();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public int getRecentlyStartedPunishmentsCount() {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        return recentlyStartedPunishments_.size();
-      } else {
-        return recentlyStartedPunishmentsBuilder_.getCount();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishment getRecentlyStartedPunishments(int index) {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        return recentlyStartedPunishments_.get(index);
-      } else {
-        return recentlyStartedPunishmentsBuilder_.getMessage(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder setRecentlyStartedPunishments(
-        int index, gg.modl.proto.modl.v1.SyncPendingPunishment value) {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureRecentlyStartedPunishmentsIsMutable();
-        recentlyStartedPunishments_.set(index, value);
-        onChanged();
-      } else {
-        recentlyStartedPunishmentsBuilder_.setMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder setRecentlyStartedPunishments(
-        int index, gg.modl.proto.modl.v1.SyncPendingPunishment.Builder builderForValue) {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        ensureRecentlyStartedPunishmentsIsMutable();
-        recentlyStartedPunishments_.set(index, builderForValue.build());
-        onChanged();
-      } else {
-        recentlyStartedPunishmentsBuilder_.setMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addRecentlyStartedPunishments(gg.modl.proto.modl.v1.SyncPendingPunishment value) {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureRecentlyStartedPunishmentsIsMutable();
-        recentlyStartedPunishments_.add(value);
-        onChanged();
-      } else {
-        recentlyStartedPunishmentsBuilder_.addMessage(value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addRecentlyStartedPunishments(
-        int index, gg.modl.proto.modl.v1.SyncPendingPunishment value) {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureRecentlyStartedPunishmentsIsMutable();
-        recentlyStartedPunishments_.add(index, value);
-        onChanged();
-      } else {
-        recentlyStartedPunishmentsBuilder_.addMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addRecentlyStartedPunishments(
-        gg.modl.proto.modl.v1.SyncPendingPunishment.Builder builderForValue) {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        ensureRecentlyStartedPunishmentsIsMutable();
-        recentlyStartedPunishments_.add(builderForValue.build());
-        onChanged();
-      } else {
-        recentlyStartedPunishmentsBuilder_.addMessage(builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addRecentlyStartedPunishments(
-        int index, gg.modl.proto.modl.v1.SyncPendingPunishment.Builder builderForValue) {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        ensureRecentlyStartedPunishmentsIsMutable();
-        recentlyStartedPunishments_.add(index, builderForValue.build());
-        onChanged();
-      } else {
-        recentlyStartedPunishmentsBuilder_.addMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder addAllRecentlyStartedPunishments(
-        java.lang.Iterable<? extends gg.modl.proto.modl.v1.SyncPendingPunishment> values) {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        ensureRecentlyStartedPunishmentsIsMutable();
-        com.google.protobuf.AbstractMessageLite.Builder.addAll(
-            values, recentlyStartedPunishments_);
-        onChanged();
-      } else {
-        recentlyStartedPunishmentsBuilder_.addAllMessages(values);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder clearRecentlyStartedPunishments() {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        recentlyStartedPunishments_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000002);
-        onChanged();
-      } else {
-        recentlyStartedPunishmentsBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public Builder removeRecentlyStartedPunishments(int index) {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        ensureRecentlyStartedPunishmentsIsMutable();
-        recentlyStartedPunishments_.remove(index);
-        onChanged();
-      } else {
-        recentlyStartedPunishmentsBuilder_.remove(index);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishment.Builder getRecentlyStartedPunishmentsBuilder(
-        int index) {
-      return internalGetRecentlyStartedPunishmentsFieldBuilder().getBuilder(index);
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder getRecentlyStartedPunishmentsOrBuilder(
-        int index) {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        return recentlyStartedPunishments_.get(index);  } else {
-        return recentlyStartedPunishmentsBuilder_.getMessageOrBuilder(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public java.util.List<? extends gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder> 
-         getRecentlyStartedPunishmentsOrBuilderList() {
-      if (recentlyStartedPunishmentsBuilder_ != null) {
-        return recentlyStartedPunishmentsBuilder_.getMessageOrBuilderList();
-      } else {
-        return java.util.Collections.unmodifiableList(recentlyStartedPunishments_);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishment.Builder addRecentlyStartedPunishmentsBuilder() {
-      return internalGetRecentlyStartedPunishmentsFieldBuilder().addBuilder(
-          gg.modl.proto.modl.v1.SyncPendingPunishment.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishment.Builder addRecentlyStartedPunishmentsBuilder(
-        int index) {
-      return internalGetRecentlyStartedPunishmentsFieldBuilder().addBuilder(
-          index, gg.modl.proto.modl.v1.SyncPendingPunishment.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
-     */
-    @java.lang.Deprecated public java.util.List<gg.modl.proto.modl.v1.SyncPendingPunishment.Builder> 
-         getRecentlyStartedPunishmentsBuilderList() {
-      return internalGetRecentlyStartedPunishmentsFieldBuilder().getBuilderList();
-    }
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.SyncPendingPunishment, gg.modl.proto.modl.v1.SyncPendingPunishment.Builder, gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder> 
-        internalGetRecentlyStartedPunishmentsFieldBuilder() {
-      if (recentlyStartedPunishmentsBuilder_ == null) {
-        recentlyStartedPunishmentsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
-            gg.modl.proto.modl.v1.SyncPendingPunishment, gg.modl.proto.modl.v1.SyncPendingPunishment.Builder, gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder>(
-                recentlyStartedPunishments_,
-                ((bitField0_ & 0x00000002) != 0),
-                getParentForChildren(),
-                isClean());
-        recentlyStartedPunishments_ = null;
-      }
-      return recentlyStartedPunishmentsBuilder_;
-    }
-
     private java.util.List<gg.modl.proto.modl.v1.SyncModifiedPunishment> recentlyModifiedPunishments_ =
       java.util.Collections.emptyList();
     private void ensureRecentlyModifiedPunishmentsIsMutable() {
-      if (!((bitField0_ & 0x00000004) != 0)) {
+      if (!((bitField0_ & 0x00000002) != 0)) {
         recentlyModifiedPunishments_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncModifiedPunishment>(recentlyModifiedPunishments_);
-        bitField0_ |= 0x00000004;
+        bitField0_ |= 0x00000002;
        }
     }
 
@@ -2155,7 +1806,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearRecentlyModifiedPunishments() {
       if (recentlyModifiedPunishmentsBuilder_ == null) {
         recentlyModifiedPunishments_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000004);
+        bitField0_ = (bitField0_ & ~0x00000002);
         onChanged();
       } else {
         recentlyModifiedPunishmentsBuilder_.clear();
@@ -2232,7 +1883,7 @@ private static final long serialVersionUID = 0L;
         recentlyModifiedPunishmentsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.SyncModifiedPunishment, gg.modl.proto.modl.v1.SyncModifiedPunishment.Builder, gg.modl.proto.modl.v1.SyncModifiedPunishmentOrBuilder>(
                 recentlyModifiedPunishments_,
-                ((bitField0_ & 0x00000004) != 0),
+                ((bitField0_ & 0x00000002) != 0),
                 getParentForChildren(),
                 isClean());
         recentlyModifiedPunishments_ = null;
@@ -2243,9 +1894,9 @@ private static final long serialVersionUID = 0L;
     private java.util.List<gg.modl.proto.modl.v1.SyncPlayerNotification> playerNotifications_ =
       java.util.Collections.emptyList();
     private void ensurePlayerNotificationsIsMutable() {
-      if (!((bitField0_ & 0x00000008) != 0)) {
+      if (!((bitField0_ & 0x00000004) != 0)) {
         playerNotifications_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncPlayerNotification>(playerNotifications_);
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000004;
        }
     }
 
@@ -2389,7 +2040,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearPlayerNotifications() {
       if (playerNotificationsBuilder_ == null) {
         playerNotifications_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000008);
+        bitField0_ = (bitField0_ & ~0x00000004);
         onChanged();
       } else {
         playerNotificationsBuilder_.clear();
@@ -2466,7 +2117,7 @@ private static final long serialVersionUID = 0L;
         playerNotificationsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.SyncPlayerNotification, gg.modl.proto.modl.v1.SyncPlayerNotification.Builder, gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder>(
                 playerNotifications_,
-                ((bitField0_ & 0x00000008) != 0),
+                ((bitField0_ & 0x00000004) != 0),
                 getParentForChildren(),
                 isClean());
         playerNotifications_ = null;
@@ -2477,9 +2128,9 @@ private static final long serialVersionUID = 0L;
     private java.util.List<gg.modl.proto.modl.v1.SyncActiveStaffMember> activeStaffMembers_ =
       java.util.Collections.emptyList();
     private void ensureActiveStaffMembersIsMutable() {
-      if (!((bitField0_ & 0x00000010) != 0)) {
+      if (!((bitField0_ & 0x00000008) != 0)) {
         activeStaffMembers_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncActiveStaffMember>(activeStaffMembers_);
-        bitField0_ |= 0x00000010;
+        bitField0_ |= 0x00000008;
        }
     }
 
@@ -2623,7 +2274,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearActiveStaffMembers() {
       if (activeStaffMembersBuilder_ == null) {
         activeStaffMembers_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000010);
+        bitField0_ = (bitField0_ & ~0x00000008);
         onChanged();
       } else {
         activeStaffMembersBuilder_.clear();
@@ -2700,7 +2351,7 @@ private static final long serialVersionUID = 0L;
         activeStaffMembersBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.SyncActiveStaffMember, gg.modl.proto.modl.v1.SyncActiveStaffMember.Builder, gg.modl.proto.modl.v1.SyncActiveStaffMemberOrBuilder>(
                 activeStaffMembers_,
-                ((bitField0_ & 0x00000010) != 0),
+                ((bitField0_ & 0x00000008) != 0),
                 getParentForChildren(),
                 isClean());
         activeStaffMembers_ = null;
@@ -2711,9 +2362,9 @@ private static final long serialVersionUID = 0L;
     private java.util.List<gg.modl.proto.modl.v1.SyncStaffNotification> staffNotifications_ =
       java.util.Collections.emptyList();
     private void ensureStaffNotificationsIsMutable() {
-      if (!((bitField0_ & 0x00000020) != 0)) {
+      if (!((bitField0_ & 0x00000010) != 0)) {
         staffNotifications_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncStaffNotification>(staffNotifications_);
-        bitField0_ |= 0x00000020;
+        bitField0_ |= 0x00000010;
        }
     }
 
@@ -2857,7 +2508,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearStaffNotifications() {
       if (staffNotificationsBuilder_ == null) {
         staffNotifications_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000020);
+        bitField0_ = (bitField0_ & ~0x00000010);
         onChanged();
       } else {
         staffNotificationsBuilder_.clear();
@@ -2934,7 +2585,7 @@ private static final long serialVersionUID = 0L;
         staffNotificationsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.SyncStaffNotification, gg.modl.proto.modl.v1.SyncStaffNotification.Builder, gg.modl.proto.modl.v1.SyncStaffNotificationOrBuilder>(
                 staffNotifications_,
-                ((bitField0_ & 0x00000020) != 0),
+                ((bitField0_ & 0x00000010) != 0),
                 getParentForChildren(),
                 isClean());
         staffNotifications_ = null;
@@ -2945,9 +2596,9 @@ private static final long serialVersionUID = 0L;
     private java.util.List<gg.modl.proto.modl.v1.SyncPendingStatWipe> pendingStatWipes_ =
       java.util.Collections.emptyList();
     private void ensurePendingStatWipesIsMutable() {
-      if (!((bitField0_ & 0x00000040) != 0)) {
+      if (!((bitField0_ & 0x00000020) != 0)) {
         pendingStatWipes_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncPendingStatWipe>(pendingStatWipes_);
-        bitField0_ |= 0x00000040;
+        bitField0_ |= 0x00000020;
        }
     }
 
@@ -3091,7 +2742,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearPendingStatWipes() {
       if (pendingStatWipesBuilder_ == null) {
         pendingStatWipes_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000040);
+        bitField0_ = (bitField0_ & ~0x00000020);
         onChanged();
       } else {
         pendingStatWipesBuilder_.clear();
@@ -3168,7 +2819,7 @@ private static final long serialVersionUID = 0L;
         pendingStatWipesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.SyncPendingStatWipe, gg.modl.proto.modl.v1.SyncPendingStatWipe.Builder, gg.modl.proto.modl.v1.SyncPendingStatWipeOrBuilder>(
                 pendingStatWipes_,
-                ((bitField0_ & 0x00000040) != 0),
+                ((bitField0_ & 0x00000020) != 0),
                 getParentForChildren(),
                 isClean());
         pendingStatWipes_ = null;
@@ -3179,9 +2830,9 @@ private static final long serialVersionUID = 0L;
     private java.util.List<gg.modl.proto.modl.v1.SyncStaff2faVerification> staff2FaVerifications_ =
       java.util.Collections.emptyList();
     private void ensureStaff2FaVerificationsIsMutable() {
-      if (!((bitField0_ & 0x00000080) != 0)) {
+      if (!((bitField0_ & 0x00000040) != 0)) {
         staff2FaVerifications_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncStaff2faVerification>(staff2FaVerifications_);
-        bitField0_ |= 0x00000080;
+        bitField0_ |= 0x00000040;
        }
     }
 
@@ -3325,7 +2976,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearStaff2FaVerifications() {
       if (staff2FaVerificationsBuilder_ == null) {
         staff2FaVerifications_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000080);
+        bitField0_ = (bitField0_ & ~0x00000040);
         onChanged();
       } else {
         staff2FaVerificationsBuilder_.clear();
@@ -3402,7 +3053,7 @@ private static final long serialVersionUID = 0L;
         staff2FaVerificationsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.SyncStaff2faVerification, gg.modl.proto.modl.v1.SyncStaff2faVerification.Builder, gg.modl.proto.modl.v1.SyncStaff2faVerificationOrBuilder>(
                 staff2FaVerifications_,
-                ((bitField0_ & 0x00000080) != 0),
+                ((bitField0_ & 0x00000040) != 0),
                 getParentForChildren(),
                 isClean());
         staff2FaVerifications_ = null;
@@ -3417,7 +3068,7 @@ private static final long serialVersionUID = 0L;
      */
     @java.lang.Override
     public boolean hasStaffPermissionsUpdatedAt() {
-      return ((bitField0_ & 0x00000100) != 0);
+      return ((bitField0_ & 0x00000080) != 0);
     }
     /**
      * <code>optional int64 staff_permissions_updated_at = 10 [json_name = "staffPermissionsUpdatedAt"];</code>
@@ -3435,7 +3086,7 @@ private static final long serialVersionUID = 0L;
     public Builder setStaffPermissionsUpdatedAt(long value) {
 
       staffPermissionsUpdatedAt_ = value;
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -3444,7 +3095,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearStaffPermissionsUpdatedAt() {
-      bitField0_ = (bitField0_ & ~0x00000100);
+      bitField0_ = (bitField0_ & ~0x00000080);
       staffPermissionsUpdatedAt_ = 0L;
       onChanged();
       return this;
@@ -3457,7 +3108,7 @@ private static final long serialVersionUID = 0L;
      */
     @java.lang.Override
     public boolean hasPunishmentTypesUpdatedAt() {
-      return ((bitField0_ & 0x00000200) != 0);
+      return ((bitField0_ & 0x00000100) != 0);
     }
     /**
      * <code>optional int64 punishment_types_updated_at = 11 [json_name = "punishmentTypesUpdatedAt"];</code>
@@ -3475,7 +3126,7 @@ private static final long serialVersionUID = 0L;
     public Builder setPunishmentTypesUpdatedAt(long value) {
 
       punishmentTypesUpdatedAt_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -3484,7 +3135,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearPunishmentTypesUpdatedAt() {
-      bitField0_ = (bitField0_ & ~0x00000200);
+      bitField0_ = (bitField0_ & ~0x00000100);
       punishmentTypesUpdatedAt_ = 0L;
       onChanged();
       return this;
@@ -3496,7 +3147,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the panelUrl field is set.
      */
     public boolean hasPanelUrl() {
-      return ((bitField0_ & 0x00000400) != 0);
+      return ((bitField0_ & 0x00000200) != 0);
     }
     /**
      * <code>optional string panel_url = 12 [json_name = "panelUrl"];</code>
@@ -3540,7 +3191,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       panelUrl_ = value;
-      bitField0_ |= 0x00000400;
+      bitField0_ |= 0x00000200;
       onChanged();
       return this;
     }
@@ -3550,7 +3201,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearPanelUrl() {
       panelUrl_ = getDefaultInstance().getPanelUrl();
-      bitField0_ = (bitField0_ & ~0x00000400);
+      bitField0_ = (bitField0_ & ~0x00000200);
       onChanged();
       return this;
     }
@@ -3564,7 +3215,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       panelUrl_ = value;
-      bitField0_ |= 0x00000400;
+      bitField0_ |= 0x00000200;
       onChanged();
       return this;
     }
@@ -3572,9 +3223,9 @@ private static final long serialVersionUID = 0L;
     private java.util.List<gg.modl.proto.modl.v1.SyncInForce> inForce_ =
       java.util.Collections.emptyList();
     private void ensureInForceIsMutable() {
-      if (!((bitField0_ & 0x00000800) != 0)) {
+      if (!((bitField0_ & 0x00000400) != 0)) {
         inForce_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncInForce>(inForce_);
-        bitField0_ |= 0x00000800;
+        bitField0_ |= 0x00000400;
        }
     }
 
@@ -3718,7 +3369,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearInForce() {
       if (inForceBuilder_ == null) {
         inForce_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000800);
+        bitField0_ = (bitField0_ & ~0x00000400);
         onChanged();
       } else {
         inForceBuilder_.clear();
@@ -3795,7 +3446,7 @@ private static final long serialVersionUID = 0L;
         inForceBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.SyncInForce, gg.modl.proto.modl.v1.SyncInForce.Builder, gg.modl.proto.modl.v1.SyncInForceOrBuilder>(
                 inForce_,
-                ((bitField0_ & 0x00000800) != 0),
+                ((bitField0_ & 0x00000400) != 0),
                 getParentForChildren(),
                 isClean());
         inForce_ = null;

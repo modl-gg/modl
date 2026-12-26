@@ -34,23 +34,6 @@ public interface AckOrBuilder extends
       getEventIdBytes();
 
   /**
-   * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-   * @return Whether the correlationId field is set.
-   */
-  boolean hasCorrelationId();
-  /**
-   * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-   * @return The correlationId.
-   */
-  java.lang.String getCorrelationId();
-  /**
-   * <code>optional string correlation_id = 3 [json_name = "correlationId"];</code>
-   * @return The bytes for correlationId.
-   */
-  com.google.protobuf.ByteString
-      getCorrelationIdBytes();
-
-  /**
    * <code>optional string detail = 4 [json_name = "detail"];</code>
    * @return Whether the detail field is set.
    */

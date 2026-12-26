@@ -45,21 +45,4 @@ public interface LinkedAccountResponseOrBuilder extends
    * @return The activeMutes.
    */
   int getActiveMutes();
-
-  /**
-   * <code>optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];</code>
-   * @return Whether the lastLinkedUpdate field is set.
-   */
-  boolean hasLastLinkedUpdate();
-  /**
-   * <code>optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];</code>
-   * @return The lastLinkedUpdate.
-   */
-  java.lang.String getLastLinkedUpdate();
-  /**
-   * <code>optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];</code>
-   * @return The bytes for lastLinkedUpdate.
-   */
-  com.google.protobuf.ByteString
-      getLastLinkedUpdateBytes();
 }

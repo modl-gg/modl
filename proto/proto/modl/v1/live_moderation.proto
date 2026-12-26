@@ -238,6 +238,9 @@ enum VoiceLogKind {
 }
 
 message VoiceLogEntry {
+  reserved 6;
+  reserved "bytes_per_second";
+
   string uuid = 1 [(buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"];
   string server = 2 [(buf.validate.field).string.max_len = 64];
   int64 started_at = 3 [
@@ -250,10 +253,6 @@ message VoiceLogEntry {
   uint32 continuous_ms = 5 [
     json_name = "continuousMs",
     (buf.validate.field).uint32.lte = 86400000
-  ];
-  uint32 bytes_per_second = 6 [
-    json_name = "bytesPerSecond",
-    (buf.validate.field).uint32.lte = 1000000
   ];
 }
 

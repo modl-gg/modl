@@ -168,17 +168,6 @@ private static final long serialVersionUID = 0L;
     return tokensToday_;
   }
 
-  public static final int REQUESTS_TODAY_FIELD_NUMBER = 7;
-  private long requestsToday_ = 0L;
-  /**
-   * <code>int64 requests_today = 7 [json_name = "requestsToday"];</code>
-   * @return The requestsToday.
-   */
-  @java.lang.Override
-  public long getRequestsToday() {
-    return requestsToday_;
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -211,9 +200,6 @@ private static final long serialVersionUID = 0L;
     if (tokensToday_ != 0L) {
       output.writeInt64(6, tokensToday_);
     }
-    if (requestsToday_ != 0L) {
-      output.writeInt64(7, requestsToday_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -241,10 +227,6 @@ private static final long serialVersionUID = 0L;
     if (tokensToday_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(6, tokensToday_);
-    }
-    if (requestsToday_ != 0L) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt64Size(7, requestsToday_);
     }
     return size;
   }
@@ -290,8 +272,6 @@ private static final long serialVersionUID = 0L;
         != other.getLinesToday()) return false;
     if (getTokensToday()
         != other.getTokensToday()) return false;
-    if (getRequestsToday()
-        != other.getRequestsToday()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -323,9 +303,6 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + TOKENS_TODAY_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getTokensToday());
-    hash = (37 * hash) + REQUESTS_TODAY_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
-        getRequestsToday());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -483,7 +460,6 @@ private static final long serialVersionUID = 0L;
       }
       linesToday_ = 0L;
       tokensToday_ = 0L;
-      requestsToday_ = 0L;
       return this;
     }
 
@@ -545,9 +521,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000020) != 0)) {
         result.tokensToday_ = tokensToday_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
-        result.requestsToday_ = requestsToday_;
-      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -580,9 +553,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getTokensToday() != 0L) {
         setTokensToday(other.getTokensToday());
-      }
-      if (other.getRequestsToday() != 0L) {
-        setRequestsToday(other.getRequestsToday());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -644,11 +614,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000020;
               break;
             } // case 48
-            case 56: {
-              requestsToday_ = input.readInt64();
-              bitField0_ |= 0x00000040;
-              break;
-            } // case 56
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1135,38 +1100,6 @@ private static final long serialVersionUID = 0L;
     public Builder clearTokensToday() {
       bitField0_ = (bitField0_ & ~0x00000020);
       tokensToday_ = 0L;
-      onChanged();
-      return this;
-    }
-
-    private long requestsToday_ ;
-    /**
-     * <code>int64 requests_today = 7 [json_name = "requestsToday"];</code>
-     * @return The requestsToday.
-     */
-    @java.lang.Override
-    public long getRequestsToday() {
-      return requestsToday_;
-    }
-    /**
-     * <code>int64 requests_today = 7 [json_name = "requestsToday"];</code>
-     * @param value The requestsToday to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRequestsToday(long value) {
-
-      requestsToday_ = value;
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int64 requests_today = 7 [json_name = "requestsToday"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRequestsToday() {
-      bitField0_ = (bitField0_ & ~0x00000040);
-      requestsToday_ = 0L;
       onChanged();
       return this;
     }

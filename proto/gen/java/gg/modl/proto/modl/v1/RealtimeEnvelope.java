@@ -69,7 +69,6 @@ private static final long serialVersionUID = 0L;
     ACK(13),
     ERROR(14),
     SUBSCRIBE(15),
-    UNSUBSCRIBE(16),
     RECONNECT_ADVICE(17),
     PERMISSION_INVALIDATED(50),
     PUNISHMENT_TYPE_INVALIDATED(51),
@@ -123,7 +122,6 @@ private static final long serialVersionUID = 0L;
         case 13: return ACK;
         case 14: return ERROR;
         case 15: return SUBSCRIBE;
-        case 16: return UNSUBSCRIBE;
         case 17: return RECONNECT_ADVICE;
         case 50: return PERMISSION_INVALIDATED;
         case 51: return PUNISHMENT_TYPE_INVALIDATED;
@@ -437,37 +435,6 @@ private static final long serialVersionUID = 0L;
        return (gg.modl.proto.modl.v1.Subscribe) payload_;
     }
     return gg.modl.proto.modl.v1.Subscribe.getDefaultInstance();
-  }
-
-  public static final int UNSUBSCRIBE_FIELD_NUMBER = 16;
-  /**
-   * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-   * @return Whether the unsubscribe field is set.
-   */
-  @java.lang.Override
-  public boolean hasUnsubscribe() {
-    return payloadCase_ == 16;
-  }
-  /**
-   * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-   * @return The unsubscribe.
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.Unsubscribe getUnsubscribe() {
-    if (payloadCase_ == 16) {
-       return (gg.modl.proto.modl.v1.Unsubscribe) payload_;
-    }
-    return gg.modl.proto.modl.v1.Unsubscribe.getDefaultInstance();
-  }
-  /**
-   * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.UnsubscribeOrBuilder getUnsubscribeOrBuilder() {
-    if (payloadCase_ == 16) {
-       return (gg.modl.proto.modl.v1.Unsubscribe) payload_;
-    }
-    return gg.modl.proto.modl.v1.Unsubscribe.getDefaultInstance();
   }
 
   public static final int RECONNECT_ADVICE_FIELD_NUMBER = 17;
@@ -1441,9 +1408,6 @@ private static final long serialVersionUID = 0L;
     if (payloadCase_ == 15) {
       output.writeMessage(15, (gg.modl.proto.modl.v1.Subscribe) payload_);
     }
-    if (payloadCase_ == 16) {
-      output.writeMessage(16, (gg.modl.proto.modl.v1.Unsubscribe) payload_);
-    }
     if (payloadCase_ == 17) {
       output.writeMessage(17, (gg.modl.proto.modl.v1.ReconnectAdvice) payload_);
     }
@@ -1573,10 +1537,6 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(15, (gg.modl.proto.modl.v1.Subscribe) payload_);
     }
-    if (payloadCase_ == 16) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(16, (gg.modl.proto.modl.v1.Unsubscribe) payload_);
-    }
     if (payloadCase_ == 17) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(17, (gg.modl.proto.modl.v1.ReconnectAdvice) payload_);
@@ -1665,14 +1625,14 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(81, (gg.modl.proto.modl.v1.VoiceCaptureRequest) payload_);
     }
-    return size;
-  }
-  private int computeSerializedSize_1() {
-    int size = 0;
     if (payloadCase_ == 82) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(82, (gg.modl.proto.modl.v1.VoiceCaptureResult) payload_);
     }
+    return size;
+  }
+  private int computeSerializedSize_1() {
+    int size = 0;
     if (payloadCase_ == 83) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(83, (gg.modl.proto.modl.v1.LiveWatchListEvent) payload_);
@@ -1760,10 +1720,6 @@ private static final long serialVersionUID = 0L;
       case 15:
         if (!getSubscribe()
             .equals(other.getSubscribe())) return false;
-        break;
-      case 16:
-        if (!getUnsubscribe()
-            .equals(other.getUnsubscribe())) return false;
         break;
       case 17:
         if (!getReconnectAdvice()
@@ -1931,10 +1887,6 @@ private static final long serialVersionUID = 0L;
       case 15:
         hash = (37 * hash) + SUBSCRIBE_FIELD_NUMBER;
         hash = (53 * hash) + getSubscribe().hashCode();
-        break;
-      case 16:
-        hash = (37 * hash) + UNSUBSCRIBE_FIELD_NUMBER;
-        hash = (53 * hash) + getUnsubscribe().hashCode();
         break;
       case 17:
         hash = (37 * hash) + RECONNECT_ADVICE_FIELD_NUMBER;
@@ -2229,9 +2181,6 @@ private static final long serialVersionUID = 0L;
       if (subscribeBuilder_ != null) {
         subscribeBuilder_.clear();
       }
-      if (unsubscribeBuilder_ != null) {
-        unsubscribeBuilder_.clear();
-      }
       if (reconnectAdviceBuilder_ != null) {
         reconnectAdviceBuilder_.clear();
       }
@@ -2406,10 +2355,6 @@ private static final long serialVersionUID = 0L;
           subscribeBuilder_ != null) {
         result.payload_ = subscribeBuilder_.build();
       }
-      if (payloadCase_ == 16 &&
-          unsubscribeBuilder_ != null) {
-        result.payload_ = unsubscribeBuilder_.build();
-      }
       if (payloadCase_ == 17 &&
           reconnectAdviceBuilder_ != null) {
         result.payload_ = reconnectAdviceBuilder_.build();
@@ -2578,10 +2523,6 @@ private static final long serialVersionUID = 0L;
         }
         case SUBSCRIBE: {
           mergeSubscribe(other.getSubscribe());
-          break;
-        }
-        case UNSUBSCRIBE: {
-          mergeUnsubscribe(other.getUnsubscribe());
           break;
         }
         case RECONNECT_ADVICE: {
@@ -2791,13 +2732,6 @@ private static final long serialVersionUID = 0L;
               payloadCase_ = 15;
               break;
             } // case 122
-            case 130: {
-              input.readMessage(
-                  internalGetUnsubscribeFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              payloadCase_ = 16;
-              break;
-            } // case 130
             case 138: {
               input.readMessage(
                   internalGetReconnectAdviceFieldBuilder().getBuilder(),
@@ -4122,146 +4056,6 @@ private static final long serialVersionUID = 0L;
       payloadCase_ = 15;
       onChanged();
       return subscribeBuilder_;
-    }
-
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.Unsubscribe, gg.modl.proto.modl.v1.Unsubscribe.Builder, gg.modl.proto.modl.v1.UnsubscribeOrBuilder> unsubscribeBuilder_;
-    /**
-     * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-     * @return Whether the unsubscribe field is set.
-     */
-    @java.lang.Override
-    public boolean hasUnsubscribe() {
-      return payloadCase_ == 16;
-    }
-    /**
-     * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-     * @return The unsubscribe.
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.Unsubscribe getUnsubscribe() {
-      if (unsubscribeBuilder_ == null) {
-        if (payloadCase_ == 16) {
-          return (gg.modl.proto.modl.v1.Unsubscribe) payload_;
-        }
-        return gg.modl.proto.modl.v1.Unsubscribe.getDefaultInstance();
-      } else {
-        if (payloadCase_ == 16) {
-          return unsubscribeBuilder_.getMessage();
-        }
-        return gg.modl.proto.modl.v1.Unsubscribe.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-     */
-    public Builder setUnsubscribe(gg.modl.proto.modl.v1.Unsubscribe value) {
-      if (unsubscribeBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        payload_ = value;
-        onChanged();
-      } else {
-        unsubscribeBuilder_.setMessage(value);
-      }
-      payloadCase_ = 16;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-     */
-    public Builder setUnsubscribe(
-        gg.modl.proto.modl.v1.Unsubscribe.Builder builderForValue) {
-      if (unsubscribeBuilder_ == null) {
-        payload_ = builderForValue.build();
-        onChanged();
-      } else {
-        unsubscribeBuilder_.setMessage(builderForValue.build());
-      }
-      payloadCase_ = 16;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-     */
-    public Builder mergeUnsubscribe(gg.modl.proto.modl.v1.Unsubscribe value) {
-      if (unsubscribeBuilder_ == null) {
-        if (payloadCase_ == 16 &&
-            payload_ != gg.modl.proto.modl.v1.Unsubscribe.getDefaultInstance()) {
-          payload_ = gg.modl.proto.modl.v1.Unsubscribe.newBuilder((gg.modl.proto.modl.v1.Unsubscribe) payload_)
-              .mergeFrom(value).buildPartial();
-        } else {
-          payload_ = value;
-        }
-        onChanged();
-      } else {
-        if (payloadCase_ == 16) {
-          unsubscribeBuilder_.mergeFrom(value);
-        } else {
-          unsubscribeBuilder_.setMessage(value);
-        }
-      }
-      payloadCase_ = 16;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-     */
-    public Builder clearUnsubscribe() {
-      if (unsubscribeBuilder_ == null) {
-        if (payloadCase_ == 16) {
-          payloadCase_ = 0;
-          payload_ = null;
-          onChanged();
-        }
-      } else {
-        if (payloadCase_ == 16) {
-          payloadCase_ = 0;
-          payload_ = null;
-        }
-        unsubscribeBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-     */
-    public gg.modl.proto.modl.v1.Unsubscribe.Builder getUnsubscribeBuilder() {
-      return internalGetUnsubscribeFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.UnsubscribeOrBuilder getUnsubscribeOrBuilder() {
-      if ((payloadCase_ == 16) && (unsubscribeBuilder_ != null)) {
-        return unsubscribeBuilder_.getMessageOrBuilder();
-      } else {
-        if (payloadCase_ == 16) {
-          return (gg.modl.proto.modl.v1.Unsubscribe) payload_;
-        }
-        return gg.modl.proto.modl.v1.Unsubscribe.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.Unsubscribe unsubscribe = 16 [json_name = "unsubscribe"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.Unsubscribe, gg.modl.proto.modl.v1.Unsubscribe.Builder, gg.modl.proto.modl.v1.UnsubscribeOrBuilder> 
-        internalGetUnsubscribeFieldBuilder() {
-      if (unsubscribeBuilder_ == null) {
-        if (!(payloadCase_ == 16)) {
-          payload_ = gg.modl.proto.modl.v1.Unsubscribe.getDefaultInstance();
-        }
-        unsubscribeBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            gg.modl.proto.modl.v1.Unsubscribe, gg.modl.proto.modl.v1.Unsubscribe.Builder, gg.modl.proto.modl.v1.UnsubscribeOrBuilder>(
-                (gg.modl.proto.modl.v1.Unsubscribe) payload_,
-                getParentForChildren(),
-                isClean());
-        payload_ = null;
-      }
-      payloadCase_ = 16;
-      onChanged();
-      return unsubscribeBuilder_;
     }
 
     private com.google.protobuf.SingleFieldBuilder<

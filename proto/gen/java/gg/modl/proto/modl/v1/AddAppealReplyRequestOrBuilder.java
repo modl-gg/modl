@@ -23,25 +23,25 @@ public interface AddAppealReplyRequestOrBuilder extends
       getContentBytes();
 
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   java.util.List<com.google.protobuf.Value> 
       getAttachmentsList();
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   com.google.protobuf.Value getAttachments(int index);
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   int getAttachmentsCount();
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   java.util.List<? extends com.google.protobuf.ValueOrBuilder> 
       getAttachmentsOrBuilderList();
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   com.google.protobuf.ValueOrBuilder getAttachmentsOrBuilder(
       int index);

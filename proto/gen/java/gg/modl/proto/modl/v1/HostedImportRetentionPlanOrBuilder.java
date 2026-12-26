@@ -64,12 +64,6 @@ public interface HostedImportRetentionPlanOrBuilder extends
   boolean getKeepsIpHistory();
 
   /**
-   * <code>int32 ip_history_days = 9 [json_name = "ipHistoryDays"];</code>
-   * @return The ipHistoryDays.
-   */
-  int getIpHistoryDays();
-
-  /**
    * <code>int64 replays_not_kept = 10 [json_name = "replaysNotKept"];</code>
    * @return The replaysNotKept.
    */

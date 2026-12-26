@@ -5,6 +5,9 @@ import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 
 message PlayerAddressSettingsResponse {
+  reserved 9;
+  reserved "keyless_providers";
+
   repeated string providers = 1;
   optional string provider = 2;
   repeated string providers_with_keys = 3 [json_name = "providersWithKeys"];
@@ -13,7 +16,6 @@ message PlayerAddressSettingsResponse {
   int32 min_shared_account_limit = 6 [json_name = "minSharedAccountLimit"];
   int32 max_shared_account_limit = 7 [json_name = "maxSharedAccountLimit"];
   ForwardingNoticeView forwarding_notice = 8 [json_name = "forwardingNotice"];
-  repeated string keyless_providers = 9 [json_name = "keylessProviders"];
   bool lookup_choice_pending = 10 [json_name = "lookupChoicePending"];
 }
 

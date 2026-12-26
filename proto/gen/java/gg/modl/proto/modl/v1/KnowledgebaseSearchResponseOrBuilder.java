@@ -11,26 +11,26 @@ public interface KnowledgebaseSearchResponseOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 1 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse results = 2 [json_name = "results"];</code>
    */
-  java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleResponse> 
-      getArticlesList();
+  java.util.List<gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse> 
+      getResultsList();
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 1 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse results = 2 [json_name = "results"];</code>
    */
-  gg.modl.proto.modl.v1.KnowledgebaseArticleResponse getArticles(int index);
+  gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponse getResults(int index);
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 1 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse results = 2 [json_name = "results"];</code>
    */
-  int getArticlesCount();
+  int getResultsCount();
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 1 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse results = 2 [json_name = "results"];</code>
    */
-  java.util.List<? extends gg.modl.proto.modl.v1.KnowledgebaseArticleResponseOrBuilder> 
-      getArticlesOrBuilderList();
+  java.util.List<? extends gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponseOrBuilder> 
+      getResultsOrBuilderList();
   /**
-   * <code>repeated .modl.v1.KnowledgebaseArticleResponse articles = 1 [json_name = "articles"];</code>
+   * <code>repeated .modl.v1.KnowledgebaseArticleStubResponse results = 2 [json_name = "results"];</code>
    */
-  gg.modl.proto.modl.v1.KnowledgebaseArticleResponseOrBuilder getArticlesOrBuilder(
+  gg.modl.proto.modl.v1.KnowledgebaseArticleStubResponseOrBuilder getResultsOrBuilder(
       int index);
 }

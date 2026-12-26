@@ -38,18 +38,15 @@ enum PunishmentIssuerKind {
 }
 
 message PunishmentAnalyticsResponse {
+  reserved 2;
+  reserved "by_severity";
+
   repeated TypeCount by_type = 1;
-  repeated SeverityCount by_severity = 2;
   repeated DailyPunishment daily_punishments = 3;
   repeated StaffPunishment by_staff = 4;
 
   message TypeCount {
     string type = 1;
-    int32 count = 2;
-  }
-
-  message SeverityCount {
-    string severity = 1;
     int32 count = 2;
   }
 

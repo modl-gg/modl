@@ -126,16 +126,4 @@ public interface PublicTicketReplyOrBuilder extends
    */
   com.google.protobuf.StructOrBuilder getAttachmentsOrBuilder(
       int index);
-
-  /**
-   * <code>string creator_identifier = 10 [json_name = "creatorIdentifier"];</code>
-   * @return The creatorIdentifier.
-   */
-  java.lang.String getCreatorIdentifier();
-  /**
-   * <code>string creator_identifier = 10 [json_name = "creatorIdentifier"];</code>
-   * @return The bytes for creatorIdentifier.
-   */
-  com.google.protobuf.ByteString
-      getCreatorIdentifierBytes();
 }

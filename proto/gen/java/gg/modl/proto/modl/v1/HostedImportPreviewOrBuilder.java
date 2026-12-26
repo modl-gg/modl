@@ -164,12 +164,6 @@ public interface HostedImportPreviewOrBuilder extends
       int index);
 
   /**
-   * <code>int64 required_bytes = 11 [json_name = "requiredBytes"];</code>
-   * @return The requiredBytes.
-   */
-  long getRequiredBytes();
-
-  /**
    * <code>int64 available_bytes = 12 [json_name = "availableBytes"];</code>
    * @return The availableBytes.
    */

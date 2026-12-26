@@ -174,113 +174,111 @@ public final class TranscriptionProto extends com.google.protobuf.GeneratedFile 
       "\030\003 \001(\005B\t\272H\006\032\004\030\010(\001R\016concurrentJobs\"r\n\023Tra" +
       "nscriptionPrices\022F\n\020per_audio_minute\030\001 \001" +
       "(\001B\027\272H\024\022\022\031\000\000\000\000\000@\217@)\000\000\000\000\000\000\000\000H\000R\016perAudioM" +
-      "inute\210\001\001B\023\n\021_per_audio_minute\"\202\004\n\023Transc" +
+      "inute\210\001\001B\023\n\021_per_audio_minute\"\351\003\n\023Transc" +
       "riptionHealth\022B\n\017last_success_at\030\001 \001(\0132\032" +
       ".google.protobuf.TimestampR\rlastSuccessA" +
       "t\0225\n\014last_failure\030\002 \001(\0162\022.modl.v1.AiFail" +
       "ureR\013lastFailure\022B\n\017last_failure_at\030\003 \001(" +
       "\0132\032.google.protobuf.TimestampR\rlastFailu" +
       "reAt\022=\n\014paused_until\030\004 \001(\0132\032.google.prot" +
-      "obuf.TimestampR\013pausedUntil\0227\n\030report_se" +
-      "conds_this_hour\030\005 \001(\003R\025reportSecondsThis" +
-      "Hour\0220\n\024report_seconds_today\030\006 \001(\003R\022repo" +
-      "rtSecondsToday\0223\n\026live_seconds_this_hour" +
-      "\030\007 \001(\003R\023liveSecondsThisHour\022,\n\022live_seco" +
-      "nds_today\030\010 \001(\003R\020liveSecondsToday\022\037\n\013que" +
-      "ued_jobs\030\t \001(\005R\nqueuedJobs\"\266\006\n\035Transcrip" +
-      "tionSettingsResponse\022@\n\tproviders\030\001 \003(\0132" +
-      "\".modl.v1.TranscriptionProviderInfoR\tpro" +
-      "viders\022,\n\017active_provider\030\002 \001(\tH\000R\016activ" +
-      "eProvider\210\001\001\022F\n\013connections\030\003 \003(\0132$.modl" +
-      ".v1.TranscriptionConnectionInfoR\013connect" +
-      "ions\0222\n\007managed\030\004 \001(\0132\030.modl.v1.AiManage" +
-      "dFieldsR\007managed\0222\n\treadiness\030\005 \001(\0162\024.mo" +
-      "dl.v1.AiReadinessR\treadiness\0224\n\006limits\030\006" +
-      " \001(\0132\034.modl.v1.TranscriptionLimitsR\006limi" +
-      "ts\022A\n\013live_limits\030\007 \001(\0132 .modl.v1.LiveTr" +
-      "anscriptionLimitsR\nliveLimits\0224\n\006health\030" +
-      "\010 \001(\0132\034.modl.v1.TranscriptionHealthR\006hea" +
-      "lth\022%\n\016limits_version\030\t \001(\003R\rlimitsVersi" +
-      "on\0224\n\006prices\030\n \001(\0132\034.modl.v1.Transcripti" +
-      "onPricesR\006prices\022N\n\020acknowledgements\030\013 \003" +
-      "(\0132\".modl.v1.ProcessingAcknowledgementR\020" +
-      "acknowledgements\022\035\n\nhint_terms\030\014 \003(\tR\thi" +
-      "ntTerms\022f\n\034acknowledgement_requirements\030" +
-      "\r \003(\0132#.modl.v1.AcknowledgementRequireme" +
-      "ntR\033acknowledgementRequirementsB\022\n\020_acti" +
-      "ve_provider\"\216\002\n\031TranscriptionLimitsUpdat" +
-      "e\0222\n\020expected_version\030\001 \001(\003B\007\272H\004\"\002(\000R\017ex" +
-      "pectedVersion\022<\n\006limits\030\002 \001(\0132\034.modl.v1." +
-      "TranscriptionLimitsB\006\272H\003\310\001\001R\006limits\022I\n\013l" +
-      "ive_limits\030\003 \001(\0132 .modl.v1.LiveTranscrip" +
-      "tionLimitsB\006\272H\003\310\001\001R\nliveLimits\0224\n\006prices" +
-      "\030\004 \001(\0132\034.modl.v1.TranscriptionPricesR\006pr" +
-      "ices\"M\n\030TranscriptionHintsUpdate\0221\n\nhint" +
-      "_terms\030\001 \003(\tB\022\272H\017\222\001\014\020d\030\001\"\006r\004\020\001\030 R\thintTe" +
-      "rms\"\335\002\n\"UpdateTranscriptionSettingsReque" +
-      "st\0225\n\017active_provider\030\001 \001(\tB\007\272H\004r\002\030 H\000R\016" +
-      "activeProvider\210\001\001\022G\n\rlimits_update\030\002 \001(\013" +
-      "2\".modl.v1.TranscriptionLimitsUpdateR\014li" +
-      "mitsUpdate\022]\n\020acknowledgements\030\003 \003(\0132\'.m" +
-      "odl.v1.ProcessingAcknowledgementInputB\010\272" +
-      "H\005\222\001\002\020\010R\020acknowledgements\022D\n\014hints_updat" +
-      "e\030\004 \001(\0132!.modl.v1.TranscriptionHintsUpda" +
-      "teR\013hintsUpdateB\022\n\020_active_provider\"\365\002\n\"" +
-      "SaveTranscriptionConnectionRequest\022(\n\010ba" +
-      "se_url\030\001 \001(\tB\010\272H\005r\003\030\200\020H\000R\007baseUrl\210\001\001\022&\n\007" +
-      "api_key\030\002 \001(\tB\010\272H\005r\003\030\200\004H\001R\006apiKey\210\001\001\022#\n\005" +
-      "model\030\003 \001(\tB\010\272H\005r\003\030\310\001H\002R\005model\210\001\001\022:\n\tlan" +
-      "guages\030\004 \003(\tB\034\272H\031\222\001\026\020\004\030\001\"\020r\0162\014^[a-z]{2,3" +
-      "}$R\tlanguages\022\032\n\010activate\030\005 \001(\010R\010activat" +
-      "e\022]\n\020acknowledgements\030\006 \003(\0132\'.modl.v1.Pr" +
-      "ocessingAcknowledgementInputB\010\272H\005\222\001\002\020\010R\020" +
-      "acknowledgementsB\013\n\t_base_urlB\n\n\010_api_ke" +
-      "yB\010\n\006_model\"\236\001\n\034TranscriptionConnectionD" +
-      "raft\022B\n\nconnection\030\001 \001(\0132\032.modl.v1.AiCon" +
-      "nectionDraftB\006\272H\003\310\001\001R\nconnection\022:\n\tlang" +
-      "uages\030\002 \003(\tB\034\272H\031\222\001\026\020\004\030\001\"\020r\0162\014^[a-z]{2,3}" +
-      "$R\tlanguages\"s\n\"TestTranscriptionConnect" +
-      "ionRequest\022M\n\nconnection\030\001 \001(\0132%.modl.v1" +
-      ".TranscriptionConnectionDraftB\006\272H\003\310\001\001R\nc" +
-      "onnection\"\231\002\n\031TranscriptionTestResponse\022" +
-      "\030\n\007success\030\001 \001(\010R\007success\022,\n\007failure\030\002 \001" +
-      "(\0162\022.modl.v1.AiFailureR\007failure\022\022\n\004text\030" +
-      "\003 \001(\tR\004text\022\035\n\nlatency_ms\030\004 \001(\003R\tlatency" +
-      "Ms\022,\n\017upstream_status\030\005 \001(\005H\000R\016upstreamS" +
-      "tatus\210\001\001\022?\n\016resolved_scope\030\006 \001(\0162\030.modl." +
-      "v1.AiResolvedScopeR\rresolvedScopeB\022\n\020_up" +
-      "stream_status\"\221\002\n\026VoiceTranscriptSegment" +
-      "\022\037\n\013track_index\030\001 \001(\rR\ntrackIndex\022#\n\rseg" +
-      "ment_index\030\002 \001(\rR\014segmentIndex\022\031\n\010start_" +
-      "ms\030\003 \001(\rR\007startMs\022\025\n\006end_ms\030\004 \001(\rR\005endMs" +
-      "\022\022\n\004text\030\005 \001(\tR\004text\022%\n\016low_confidence\030\006" +
-      " \001(\010R\rlowConfidence\022)\n\020model_transcript\030" +
-      "\007 \001(\010R\017modelTranscript\022\031\n\010line_key\030\010 \001(\t" +
-      "R\007lineKey\"\265\002\n\024VoiceTranscriptTrack\022\037\n\013tr" +
-      "ack_index\030\001 \001(\rR\ntrackIndex\0221\n\006status\030\002 " +
-      "\001(\0162\031.modl.v1.TranscriptStatusR\006status\022#" +
-      "\n\rprovider_name\030\003 \001(\tR\014providerName\022\024\n\005m" +
-      "odel\030\004 \001(\tR\005model\022\037\n\010language\030\005 \001(\tH\000R\010l" +
-      "anguage\210\001\001\022A\n\016transcribed_at\030\006 \001(\0132\032.goo" +
-      "gle.protobuf.TimestampR\rtranscribedAt\022\035\n" +
-      "\nfull_track\030\007 \001(\010R\tfullTrackB\013\n\t_languag" +
-      "e\"\337\001\n\027VoiceTranscriptResponse\022\027\n\007clip_id" +
-      "\030\001 \001(\tR\006clipId\0225\n\006tracks\030\002 \003(\0132\035.modl.v1" +
-      ".VoiceTranscriptTrackR\006tracks\022;\n\010segment" +
-      "s\030\003 \003(\0132\037.modl.v1.VoiceTranscriptSegment" +
-      "R\010segments\0227\n\027transcription_available\030\004 " +
-      "\001(\010R\026transcriptionAvailable\";\n\032Transcrib" +
-      "eVoiceClipRequest\022\035\n\nall_tracks\030\001 \001(\010R\ta" +
-      "llTracks*\360\001\n\020TranscriptStatus\022!\n\035TRANSCR" +
-      "IPT_STATUS_UNSPECIFIED\020\000\022#\n\037TRANSCRIPT_S" +
-      "TATUS_NOT_REQUESTED\020\001\022\034\n\030TRANSCRIPT_STAT" +
-      "US_QUEUED\020\002\022\035\n\031TRANSCRIPT_STATUS_RUNNING" +
-      "\020\003\022\032\n\026TRANSCRIPT_STATUS_DONE\020\004\022\034\n\030TRANSC" +
-      "RIPT_STATUS_FAILED\020\005\022\035\n\031TRANSCRIPT_STATU" +
-      "S_SKIPPED\020\006Bh\n\025gg.modl.proto.modl.v1B\022Tr" +
-      "anscriptionProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Mod" +
-      "l\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006p" +
-      "roto3"
+      "obuf.TimestampR\013pausedUntil\0220\n\024report_se" +
+      "conds_today\030\006 \001(\003R\022reportSecondsToday\0223\n" +
+      "\026live_seconds_this_hour\030\007 \001(\003R\023liveSecon" +
+      "dsThisHour\022,\n\022live_seconds_today\030\010 \001(\003R\020" +
+      "liveSecondsToday\022\037\n\013queued_jobs\030\t \001(\005R\nq" +
+      "ueuedJobsJ\004\010\005\020\006R\030report_seconds_this_hou" +
+      "r\"\266\006\n\035TranscriptionSettingsResponse\022@\n\tp" +
+      "roviders\030\001 \003(\0132\".modl.v1.TranscriptionPr" +
+      "oviderInfoR\tproviders\022,\n\017active_provider" +
+      "\030\002 \001(\tH\000R\016activeProvider\210\001\001\022F\n\013connectio" +
+      "ns\030\003 \003(\0132$.modl.v1.TranscriptionConnecti" +
+      "onInfoR\013connections\0222\n\007managed\030\004 \001(\0132\030.m" +
+      "odl.v1.AiManagedFieldsR\007managed\0222\n\treadi" +
+      "ness\030\005 \001(\0162\024.modl.v1.AiReadinessR\treadin" +
+      "ess\0224\n\006limits\030\006 \001(\0132\034.modl.v1.Transcript" +
+      "ionLimitsR\006limits\022A\n\013live_limits\030\007 \001(\0132 " +
+      ".modl.v1.LiveTranscriptionLimitsR\nliveLi" +
+      "mits\0224\n\006health\030\010 \001(\0132\034.modl.v1.Transcrip" +
+      "tionHealthR\006health\022%\n\016limits_version\030\t \001" +
+      "(\003R\rlimitsVersion\0224\n\006prices\030\n \001(\0132\034.modl" +
+      ".v1.TranscriptionPricesR\006prices\022N\n\020ackno" +
+      "wledgements\030\013 \003(\0132\".modl.v1.ProcessingAc" +
+      "knowledgementR\020acknowledgements\022\035\n\nhint_" +
+      "terms\030\014 \003(\tR\thintTerms\022f\n\034acknowledgemen" +
+      "t_requirements\030\r \003(\0132#.modl.v1.Acknowled" +
+      "gementRequirementR\033acknowledgementRequir" +
+      "ementsB\022\n\020_active_provider\"\216\002\n\031Transcrip" +
+      "tionLimitsUpdate\0222\n\020expected_version\030\001 \001" +
+      "(\003B\007\272H\004\"\002(\000R\017expectedVersion\022<\n\006limits\030\002" +
+      " \001(\0132\034.modl.v1.TranscriptionLimitsB\006\272H\003\310" +
+      "\001\001R\006limits\022I\n\013live_limits\030\003 \001(\0132 .modl.v" +
+      "1.LiveTranscriptionLimitsB\006\272H\003\310\001\001R\nliveL" +
+      "imits\0224\n\006prices\030\004 \001(\0132\034.modl.v1.Transcri" +
+      "ptionPricesR\006prices\"M\n\030TranscriptionHint" +
+      "sUpdate\0221\n\nhint_terms\030\001 \003(\tB\022\272H\017\222\001\014\020d\030\001\"" +
+      "\006r\004\020\001\030 R\thintTerms\"\335\002\n\"UpdateTranscripti" +
+      "onSettingsRequest\0225\n\017active_provider\030\001 \001" +
+      "(\tB\007\272H\004r\002\030 H\000R\016activeProvider\210\001\001\022G\n\rlimi" +
+      "ts_update\030\002 \001(\0132\".modl.v1.TranscriptionL" +
+      "imitsUpdateR\014limitsUpdate\022]\n\020acknowledge" +
+      "ments\030\003 \003(\0132\'.modl.v1.ProcessingAcknowle" +
+      "dgementInputB\010\272H\005\222\001\002\020\010R\020acknowledgements" +
+      "\022D\n\014hints_update\030\004 \001(\0132!.modl.v1.Transcr" +
+      "iptionHintsUpdateR\013hintsUpdateB\022\n\020_activ" +
+      "e_provider\"\365\002\n\"SaveTranscriptionConnecti" +
+      "onRequest\022(\n\010base_url\030\001 \001(\tB\010\272H\005r\003\030\200\020H\000R" +
+      "\007baseUrl\210\001\001\022&\n\007api_key\030\002 \001(\tB\010\272H\005r\003\030\200\004H\001" +
+      "R\006apiKey\210\001\001\022#\n\005model\030\003 \001(\tB\010\272H\005r\003\030\310\001H\002R\005" +
+      "model\210\001\001\022:\n\tlanguages\030\004 \003(\tB\034\272H\031\222\001\026\020\004\030\001\"" +
+      "\020r\0162\014^[a-z]{2,3}$R\tlanguages\022\032\n\010activate" +
+      "\030\005 \001(\010R\010activate\022]\n\020acknowledgements\030\006 \003" +
+      "(\0132\'.modl.v1.ProcessingAcknowledgementIn" +
+      "putB\010\272H\005\222\001\002\020\010R\020acknowledgementsB\013\n\t_base" +
+      "_urlB\n\n\010_api_keyB\010\n\006_model\"\236\001\n\034Transcrip" +
+      "tionConnectionDraft\022B\n\nconnection\030\001 \001(\0132" +
+      "\032.modl.v1.AiConnectionDraftB\006\272H\003\310\001\001R\ncon" +
+      "nection\022:\n\tlanguages\030\002 \003(\tB\034\272H\031\222\001\026\020\004\030\001\"\020" +
+      "r\0162\014^[a-z]{2,3}$R\tlanguages\"s\n\"TestTrans" +
+      "criptionConnectionRequest\022M\n\nconnection\030" +
+      "\001 \001(\0132%.modl.v1.TranscriptionConnectionD" +
+      "raftB\006\272H\003\310\001\001R\nconnection\"\356\001\n\031Transcripti" +
+      "onTestResponse\022\030\n\007success\030\001 \001(\010R\007success" +
+      "\022,\n\007failure\030\002 \001(\0162\022.modl.v1.AiFailureR\007f" +
+      "ailure\022\022\n\004text\030\003 \001(\tR\004text\022\035\n\nlatency_ms" +
+      "\030\004 \001(\003R\tlatencyMs\022?\n\016resolved_scope\030\006 \001(" +
+      "\0162\030.modl.v1.AiResolvedScopeR\rresolvedSco" +
+      "peJ\004\010\005\020\006R\017upstream_status\"\221\002\n\026VoiceTrans" +
+      "criptSegment\022\037\n\013track_index\030\001 \001(\rR\ntrack" +
+      "Index\022#\n\rsegment_index\030\002 \001(\rR\014segmentInd" +
+      "ex\022\031\n\010start_ms\030\003 \001(\rR\007startMs\022\025\n\006end_ms\030" +
+      "\004 \001(\rR\005endMs\022\022\n\004text\030\005 \001(\tR\004text\022%\n\016low_" +
+      "confidence\030\006 \001(\010R\rlowConfidence\022)\n\020model" +
+      "_transcript\030\007 \001(\010R\017modelTranscript\022\031\n\010li" +
+      "ne_key\030\010 \001(\tR\007lineKey\"\265\002\n\024VoiceTranscrip" +
+      "tTrack\022\037\n\013track_index\030\001 \001(\rR\ntrackIndex\022" +
+      "1\n\006status\030\002 \001(\0162\031.modl.v1.TranscriptStat" +
+      "usR\006status\022#\n\rprovider_name\030\003 \001(\tR\014provi" +
+      "derName\022\024\n\005model\030\004 \001(\tR\005model\022\037\n\010languag" +
+      "e\030\005 \001(\tH\000R\010language\210\001\001\022A\n\016transcribed_at" +
+      "\030\006 \001(\0132\032.google.protobuf.TimestampR\rtran" +
+      "scribedAt\022\035\n\nfull_track\030\007 \001(\010R\tfullTrack" +
+      "B\013\n\t_language\"\337\001\n\027VoiceTranscriptRespons" +
+      "e\022\027\n\007clip_id\030\001 \001(\tR\006clipId\0225\n\006tracks\030\002 \003" +
+      "(\0132\035.modl.v1.VoiceTranscriptTrackR\006track" +
+      "s\022;\n\010segments\030\003 \003(\0132\037.modl.v1.VoiceTrans" +
+      "criptSegmentR\010segments\0227\n\027transcription_" +
+      "available\030\004 \001(\010R\026transcriptionAvailable\"" +
+      ";\n\032TranscribeVoiceClipRequest\022\035\n\nall_tra" +
+      "cks\030\001 \001(\010R\tallTracks*\360\001\n\020TranscriptStatu" +
+      "s\022!\n\035TRANSCRIPT_STATUS_UNSPECIFIED\020\000\022#\n\037" +
+      "TRANSCRIPT_STATUS_NOT_REQUESTED\020\001\022\034\n\030TRA" +
+      "NSCRIPT_STATUS_QUEUED\020\002\022\035\n\031TRANSCRIPT_ST" +
+      "ATUS_RUNNING\020\003\022\032\n\026TRANSCRIPT_STATUS_DONE" +
+      "\020\004\022\034\n\030TRANSCRIPT_STATUS_FAILED\020\005\022\035\n\031TRAN" +
+      "SCRIPT_STATUS_SKIPPED\020\006Bh\n\025gg.modl.proto" +
+      ".modl.v1B\022TranscriptionProtoP\001\242\002\003MXX\252\002\007M" +
+      "odl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002" +
+      "\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -331,7 +329,7 @@ public final class TranscriptionProto extends com.google.protobuf.GeneratedFile 
     internal_static_modl_v1_TranscriptionHealth_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_TranscriptionHealth_descriptor,
-        new java.lang.String[] { "LastSuccessAt", "LastFailure", "LastFailureAt", "PausedUntil", "ReportSecondsThisHour", "ReportSecondsToday", "LiveSecondsThisHour", "LiveSecondsToday", "QueuedJobs", });
+        new java.lang.String[] { "LastSuccessAt", "LastFailure", "LastFailureAt", "PausedUntil", "ReportSecondsToday", "LiveSecondsThisHour", "LiveSecondsToday", "QueuedJobs", });
     internal_static_modl_v1_TranscriptionSettingsResponse_descriptor =
       getDescriptor().getMessageType(7);
     internal_static_modl_v1_TranscriptionSettingsResponse_fieldAccessorTable = new
@@ -379,7 +377,7 @@ public final class TranscriptionProto extends com.google.protobuf.GeneratedFile 
     internal_static_modl_v1_TranscriptionTestResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_TranscriptionTestResponse_descriptor,
-        new java.lang.String[] { "Success", "Failure", "Text", "LatencyMs", "UpstreamStatus", "ResolvedScope", });
+        new java.lang.String[] { "Success", "Failure", "Text", "LatencyMs", "ResolvedScope", });
     internal_static_modl_v1_VoiceTranscriptSegment_descriptor =
       getDescriptor().getMessageType(15);
     internal_static_modl_v1_VoiceTranscriptSegment_fieldAccessorTable = new

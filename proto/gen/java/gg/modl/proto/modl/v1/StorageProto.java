@@ -130,42 +130,42 @@ public final class StorageProto extends com.google.protobuf.GeneratedFile {
       "\022\020\n\003key\030\001 \001(\tR\003key\022\020\n\003url\030\002 \001(\tR\003url\022\033\n\t" +
       "file_name\030\003 \001(\tR\010fileName\022\022\n\004size\030\004 \001(\003R" +
       "\004size\022!\n\014content_type\030\005 \001(\tR\013contentType" +
-      "\"\302\001\n\027EvidenceUploadTokenInfo\022\026\n\006status\030\001" +
+      "\"\337\001\n\027EvidenceUploadTokenInfo\022\026\n\006status\030\001" +
       " \001(\005R\006status\022#\n\rpunishment_id\030\002 \001(\tR\014pun" +
       "ishmentId\022\037\n\013player_name\030\003 \001(\tR\nplayerNa" +
       "me\022\037\n\013issuer_name\030\004 \001(\tR\nissuerName\022(\n\020m" +
-      "ax_upload_bytes\030\005 \001(\003R\016maxUploadBytes\"\275\002" +
-      "\n\023EvidenceUploadGrant\022\026\n\006status\030\001 \001(\005R\006s" +
-      "tatus\022#\n\rpresigned_url\030\002 \001(\tR\014presignedU" +
-      "rl\022\020\n\003key\030\003 \001(\tR\003key\022\035\n\nexpires_at\030\004 \001(\t" +
-      "R\texpiresAt\022\026\n\006method\030\005 \001(\tR\006method\022\\\n\020r" +
-      "equired_headers\030\006 \003(\01321.modl.v1.Evidence" +
-      "UploadGrant.RequiredHeadersEntryR\017requir" +
-      "edHeaders\032B\n\024RequiredHeadersEntry\022\020\n\003key" +
-      "\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001(\tR\005value:\0028\001\"\251\001" +
-      "\n\027EvidenceUploadConfirmed\022\026\n\006status\030\001 \001(" +
-      "\005R\006status\022\020\n\003key\030\002 \001(\tR\003key\022\020\n\003url\030\003 \001(\t" +
-      "R\003url\022\033\n\tfile_name\030\004 \001(\tR\010fileName\022\022\n\004si" +
-      "ze\030\005 \001(\003R\004size\022!\n\014content_type\030\006 \001(\tR\013co" +
-      "ntentType\"K\n\027EvidenceUploadSubmitted\022\026\n\006" +
-      "status\030\001 \001(\005R\006status\022\030\n\007message\030\002 \001(\tR\007m" +
-      "essage\"\365\003\n\023MediaConfigResponse\022Y\n\017suppor" +
-      "ted_types\030\002 \003(\01320.modl.v1.MediaConfigRes" +
-      "ponse.SupportedTypesEntryR\016supportedType" +
-      "s\022Z\n\020file_size_limits\030\003 \003(\01320.modl.v1.Me" +
-      "diaConfigResponse.FileSizeLimitsEntryR\016f" +
-      "ileSizeLimits\022-\n\022storage_configured\030\005 \001(" +
-      "\010R\021storageConfigured\022&\n\017public_base_url\030" +
-      "\006 \001(\tR\rpublicBaseUrl\032_\n\023SupportedTypesEn" +
-      "try\022\020\n\003key\030\001 \001(\tR\003key\0222\n\005value\030\002 \001(\0132\034.m" +
-      "odl.v1.MediaSupportedTypesR\005value:\0028\001\032A\n" +
-      "\023FileSizeLimitsEntry\022\020\n\003key\030\001 \001(\tR\003key\022\024" +
-      "\n\005value\030\002 \001(\003R\005value:\0028\001J\004\010\001\020\002J\004\010\004\020\005R\024ba" +
-      "ckblaze_configuredR\ncdn_domain\"+\n\023MediaS" +
-      "upportedTypes\022\024\n\005types\030\001 \003(\tR\005typesBb\n\025g" +
-      "g.modl.proto.modl.v1B\014StorageProtoP\001\242\002\003M" +
-      "XX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMeta" +
-      "data\352\002\010Modl::V1b\006proto3"
+      "ax_upload_bytes\030\005 \001(\003R\016maxUploadBytes\022\033\n" +
+      "\tmax_files\030\006 \001(\005R\010maxFiles\"\275\002\n\023EvidenceU" +
+      "ploadGrant\022\026\n\006status\030\001 \001(\005R\006status\022#\n\rpr" +
+      "esigned_url\030\002 \001(\tR\014presignedUrl\022\020\n\003key\030\003" +
+      " \001(\tR\003key\022\035\n\nexpires_at\030\004 \001(\tR\texpiresAt" +
+      "\022\026\n\006method\030\005 \001(\tR\006method\022\\\n\020required_hea" +
+      "ders\030\006 \003(\01321.modl.v1.EvidenceUploadGrant" +
+      ".RequiredHeadersEntryR\017requiredHeaders\032B" +
+      "\n\024RequiredHeadersEntry\022\020\n\003key\030\001 \001(\tR\003key" +
+      "\022\024\n\005value\030\002 \001(\tR\005value:\0028\001\"\251\001\n\027EvidenceU" +
+      "ploadConfirmed\022\026\n\006status\030\001 \001(\005R\006status\022\020" +
+      "\n\003key\030\002 \001(\tR\003key\022\020\n\003url\030\003 \001(\tR\003url\022\033\n\tfi" +
+      "le_name\030\004 \001(\tR\010fileName\022\022\n\004size\030\005 \001(\003R\004s" +
+      "ize\022!\n\014content_type\030\006 \001(\tR\013contentType\"K" +
+      "\n\027EvidenceUploadSubmitted\022\026\n\006status\030\001 \001(" +
+      "\005R\006status\022\030\n\007message\030\002 \001(\tR\007message\"\340\003\n\023" +
+      "MediaConfigResponse\022Y\n\017supported_types\030\002" +
+      " \003(\01320.modl.v1.MediaConfigResponse.Suppo" +
+      "rtedTypesEntryR\016supportedTypes\022Z\n\020file_s" +
+      "ize_limits\030\003 \003(\01320.modl.v1.MediaConfigRe" +
+      "sponse.FileSizeLimitsEntryR\016fileSizeLimi" +
+      "ts\022&\n\017public_base_url\030\006 \001(\tR\rpublicBaseU" +
+      "rl\032_\n\023SupportedTypesEntry\022\020\n\003key\030\001 \001(\tR\003" +
+      "key\0222\n\005value\030\002 \001(\0132\034.modl.v1.MediaSuppor" +
+      "tedTypesR\005value:\0028\001\032A\n\023FileSizeLimitsEnt" +
+      "ry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001(\003R\005val" +
+      "ue:\0028\001J\004\010\001\020\002J\004\010\004\020\005J\004\010\005\020\006R\024backblaze_conf" +
+      "iguredR\ncdn_domainR\022storage_configured\"+" +
+      "\n\023MediaSupportedTypes\022\024\n\005types\030\001 \003(\tR\005ty" +
+      "pesBb\n\025gg.modl.proto.modl.v1B\014StoragePro" +
+      "toP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1" +
+      "\\GPBMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -208,7 +208,7 @@ public final class StorageProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_EvidenceUploadTokenInfo_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_EvidenceUploadTokenInfo_descriptor,
-        new java.lang.String[] { "Status", "PunishmentId", "PlayerName", "IssuerName", "MaxUploadBytes", });
+        new java.lang.String[] { "Status", "PunishmentId", "PlayerName", "IssuerName", "MaxUploadBytes", "MaxFiles", });
     internal_static_modl_v1_EvidenceUploadGrant_descriptor =
       getDescriptor().getMessageType(5);
     internal_static_modl_v1_EvidenceUploadGrant_fieldAccessorTable = new
@@ -238,7 +238,7 @@ public final class StorageProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_MediaConfigResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_MediaConfigResponse_descriptor,
-        new java.lang.String[] { "SupportedTypes", "FileSizeLimits", "StorageConfigured", "PublicBaseUrl", });
+        new java.lang.String[] { "SupportedTypes", "FileSizeLimits", "PublicBaseUrl", });
     internal_static_modl_v1_MediaConfigResponse_SupportedTypesEntry_descriptor =
       internal_static_modl_v1_MediaConfigResponse_descriptor.getNestedType(0);
     internal_static_modl_v1_MediaConfigResponse_SupportedTypesEntry_fieldAccessorTable = new

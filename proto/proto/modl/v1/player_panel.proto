@@ -32,19 +32,23 @@ message PlayerDetailResponse {
 }
 
 message PlayerSearchResult {
+  reserved 4;
+  reserved "last_online";
+
   string uuid = 1;
   string username = 2;
   string status = 3;
-  string last_online = 4 [json_name = "lastOnline"];
   bool is_online = 5 [json_name = "isOnline"];
 }
 
 message LinkedAccountResponse {
+  reserved 5;
+  reserved "last_linked_update";
+
   string minecraft_uuid = 1 [json_name = "minecraftUuid"];
   string username = 2;
   int32 active_bans = 3 [json_name = "activeBans"];
   int32 active_mutes = 4 [json_name = "activeMutes"];
-  optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];
 }
 
 message PanelLinkedAccountsResponse {
@@ -52,9 +56,11 @@ message PanelLinkedAccountsResponse {
 }
 
 message PanelFindAndLinkAccountsResponse {
+  reserved 3;
+  reserved "linked_accounts_found";
+
   bool success = 1;
   string message = 2;
-  int32 linked_accounts_found = 3 [json_name = "linkedAccountsFound"];
 }
 
 message PanelLinkedBanEntry {
@@ -69,6 +75,9 @@ message PanelLinkedBansResponse {
 }
 
 message PlayerReplayResponse {
+  reserved 9;
+  reserved "match_source";
+
   string replay_id = 1 [json_name = "replayId"];
   string target_uuid = 2 [json_name = "targetUuid"];
   string target_name = 3 [json_name = "targetName"];
@@ -77,15 +86,10 @@ message PlayerReplayResponse {
   int64 created_at = 6 [json_name = "createdAt"];
   string status = 7;
   string replay_url = 8 [json_name = "replayUrl"];
-  string match_source = 9 [json_name = "matchSource"];
 }
 
 message PlayerReplaysResponse {
   repeated PlayerReplayResponse items = 1;
-}
-
-message ActivePunishmentsResponse {
-  repeated PunishmentResponse items = 1;
 }
 
 message PlayerSearchResultsResponse {

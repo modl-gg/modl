@@ -29,7 +29,6 @@ private static final long serialVersionUID = 0L;
   }
   private LiveModerationSettingsEnvelope() {
     rulesRevision_ = "";
-    calibrationFingerprint_ = "";
     acknowledgements_ = java.util.Collections.emptyList();
     screeningKind_ = 0;
     acknowledgementRequirements_ = java.util.Collections.emptyList();
@@ -165,45 +164,6 @@ private static final long serialVersionUID = 0L;
           com.google.protobuf.ByteString.copyFromUtf8(
               (java.lang.String) ref);
       rulesRevision_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int CALIBRATION_FINGERPRINT_FIELD_NUMBER = 5;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object calibrationFingerprint_ = "";
-  /**
-   * <code>string calibration_fingerprint = 5 [json_name = "calibrationFingerprint"];</code>
-   * @return The calibrationFingerprint.
-   */
-  @java.lang.Override
-  public java.lang.String getCalibrationFingerprint() {
-    java.lang.Object ref = calibrationFingerprint_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      calibrationFingerprint_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string calibration_fingerprint = 5 [json_name = "calibrationFingerprint"];</code>
-   * @return The bytes for calibrationFingerprint.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getCalibrationFingerprintBytes() {
-    java.lang.Object ref = calibrationFingerprint_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      calibrationFingerprint_ = b;
       return b;
     } else {
       return (com.google.protobuf.ByteString) ref;
@@ -432,9 +392,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(rulesRevision_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 4, rulesRevision_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(calibrationFingerprint_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 5, calibrationFingerprint_);
-    }
     for (int i = 0; i < acknowledgements_.size(); i++) {
       output.writeMessage(6, acknowledgements_.get(i));
     }
@@ -480,9 +437,6 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(rulesRevision_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(4, rulesRevision_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(calibrationFingerprint_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(5, calibrationFingerprint_);
     }
 
         {
@@ -571,8 +525,6 @@ private static final long serialVersionUID = 0L;
     }
     if (!getRulesRevision()
         .equals(other.getRulesRevision())) return false;
-    if (!getCalibrationFingerprint()
-        .equals(other.getCalibrationFingerprint())) return false;
     if (!getAcknowledgementsList()
         .equals(other.getAcknowledgementsList())) return false;
     if (screeningKind_ != other.screeningKind_) return false;
@@ -621,8 +573,6 @@ private static final long serialVersionUID = 0L;
     }
     hash = (37 * hash) + RULES_REVISION_FIELD_NUMBER;
     hash = (53 * hash) + getRulesRevision().hashCode();
-    hash = (37 * hash) + CALIBRATION_FINGERPRINT_FIELD_NUMBER;
-    hash = (53 * hash) + getCalibrationFingerprint().hashCode();
     if (getAcknowledgementsCount() > 0) {
       hash = (37 * hash) + ACKNOWLEDGEMENTS_FIELD_NUMBER;
       hash = (53 * hash) + getAcknowledgementsList().hashCode();
@@ -812,14 +762,13 @@ private static final long serialVersionUID = 0L;
         choiceMadeAtBuilder_ = null;
       }
       rulesRevision_ = "";
-      calibrationFingerprint_ = "";
       if (acknowledgementsBuilder_ == null) {
         acknowledgements_ = java.util.Collections.emptyList();
       } else {
         acknowledgements_ = null;
         acknowledgementsBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       screeningKind_ = 0;
       escalationReady_ = false;
       outcomeDefaults_ = null;
@@ -840,7 +789,7 @@ private static final long serialVersionUID = 0L;
         acknowledgementRequirements_ = null;
         acknowledgementRequirementsBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00001000);
+      bitField0_ = (bitField0_ & ~0x00000800);
       screeningAcknowledgementMissing_ = false;
       return this;
     }
@@ -876,18 +825,18 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartialRepeatedFields(gg.modl.proto.modl.v1.LiveModerationSettingsEnvelope result) {
       if (acknowledgementsBuilder_ == null) {
-        if (((bitField0_ & 0x00000020) != 0)) {
+        if (((bitField0_ & 0x00000010) != 0)) {
           acknowledgements_ = java.util.Collections.unmodifiableList(acknowledgements_);
-          bitField0_ = (bitField0_ & ~0x00000020);
+          bitField0_ = (bitField0_ & ~0x00000010);
         }
         result.acknowledgements_ = acknowledgements_;
       } else {
         result.acknowledgements_ = acknowledgementsBuilder_.build();
       }
       if (acknowledgementRequirementsBuilder_ == null) {
-        if (((bitField0_ & 0x00001000) != 0)) {
+        if (((bitField0_ & 0x00000800) != 0)) {
           acknowledgementRequirements_ = java.util.Collections.unmodifiableList(acknowledgementRequirements_);
-          bitField0_ = (bitField0_ & ~0x00001000);
+          bitField0_ = (bitField0_ & ~0x00000800);
         }
         result.acknowledgementRequirements_ = acknowledgementRequirements_;
       } else {
@@ -919,34 +868,31 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000008) != 0)) {
         result.rulesRevision_ = rulesRevision_;
       }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.calibrationFingerprint_ = calibrationFingerprint_;
-      }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
+      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.screeningKind_ = screeningKind_;
       }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
+      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.escalationReady_ = escalationReady_;
       }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
+      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.outcomeDefaults_ = outcomeDefaultsBuilder_ == null
             ? outcomeDefaults_
             : outcomeDefaultsBuilder_.build();
         to_bitField0_ |= 0x00000008;
       }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
+      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.heuristicLimits_ = heuristicLimitsBuilder_ == null
             ? heuristicLimits_
             : heuristicLimitsBuilder_.build();
         to_bitField0_ |= 0x00000010;
       }
-      if (((from_bitField0_ & 0x00000400) != 0)) {
+      if (((from_bitField0_ & 0x00000200) != 0)) {
         result.voiceTranscriptionReady_ = voiceTranscriptionReady_;
       }
-      if (((from_bitField0_ & 0x00000800) != 0)) {
+      if (((from_bitField0_ & 0x00000400) != 0)) {
         result.voiceEveryoneAllowed_ = voiceEveryoneAllowed_;
       }
-      if (((from_bitField0_ & 0x00002000) != 0)) {
+      if (((from_bitField0_ & 0x00001000) != 0)) {
         result.screeningAcknowledgementMissing_ = screeningAcknowledgementMissing_;
       }
       result.bitField0_ |= to_bitField0_;
@@ -978,16 +924,11 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000008;
         onChanged();
       }
-      if (!other.getCalibrationFingerprint().isEmpty()) {
-        calibrationFingerprint_ = other.calibrationFingerprint_;
-        bitField0_ |= 0x00000010;
-        onChanged();
-      }
       if (acknowledgementsBuilder_ == null) {
         if (!other.acknowledgements_.isEmpty()) {
           if (acknowledgements_.isEmpty()) {
             acknowledgements_ = other.acknowledgements_;
-            bitField0_ = (bitField0_ & ~0x00000020);
+            bitField0_ = (bitField0_ & ~0x00000010);
           } else {
             ensureAcknowledgementsIsMutable();
             acknowledgements_.addAll(other.acknowledgements_);
@@ -1000,7 +941,7 @@ private static final long serialVersionUID = 0L;
             acknowledgementsBuilder_.dispose();
             acknowledgementsBuilder_ = null;
             acknowledgements_ = other.acknowledgements_;
-            bitField0_ = (bitField0_ & ~0x00000020);
+            bitField0_ = (bitField0_ & ~0x00000010);
             acknowledgementsBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetAcknowledgementsFieldBuilder() : null;
@@ -1031,7 +972,7 @@ private static final long serialVersionUID = 0L;
         if (!other.acknowledgementRequirements_.isEmpty()) {
           if (acknowledgementRequirements_.isEmpty()) {
             acknowledgementRequirements_ = other.acknowledgementRequirements_;
-            bitField0_ = (bitField0_ & ~0x00001000);
+            bitField0_ = (bitField0_ & ~0x00000800);
           } else {
             ensureAcknowledgementRequirementsIsMutable();
             acknowledgementRequirements_.addAll(other.acknowledgementRequirements_);
@@ -1044,7 +985,7 @@ private static final long serialVersionUID = 0L;
             acknowledgementRequirementsBuilder_.dispose();
             acknowledgementRequirementsBuilder_ = null;
             acknowledgementRequirements_ = other.acknowledgementRequirements_;
-            bitField0_ = (bitField0_ & ~0x00001000);
+            bitField0_ = (bitField0_ & ~0x00000800);
             acknowledgementRequirementsBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetAcknowledgementRequirementsFieldBuilder() : null;
@@ -1106,11 +1047,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 34
-            case 42: {
-              calibrationFingerprint_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 42
             case 50: {
               gg.modl.proto.modl.v1.ProcessingAcknowledgement m =
                   input.readMessage(
@@ -1126,36 +1062,36 @@ private static final long serialVersionUID = 0L;
             } // case 50
             case 56: {
               screeningKind_ = input.readEnum();
-              bitField0_ |= 0x00000040;
+              bitField0_ |= 0x00000020;
               break;
             } // case 56
             case 64: {
               escalationReady_ = input.readBool();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000040;
               break;
             } // case 64
             case 74: {
               input.readMessage(
                   internalGetOutcomeDefaultsFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00000100;
+              bitField0_ |= 0x00000080;
               break;
             } // case 74
             case 82: {
               input.readMessage(
                   internalGetHeuristicLimitsFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00000200;
+              bitField0_ |= 0x00000100;
               break;
             } // case 82
             case 88: {
               voiceTranscriptionReady_ = input.readBool();
-              bitField0_ |= 0x00000400;
+              bitField0_ |= 0x00000200;
               break;
             } // case 88
             case 96: {
               voiceEveryoneAllowed_ = input.readBool();
-              bitField0_ |= 0x00000800;
+              bitField0_ |= 0x00000400;
               break;
             } // case 96
             case 106: {
@@ -1173,7 +1109,7 @@ private static final long serialVersionUID = 0L;
             } // case 106
             case 112: {
               screeningAcknowledgementMissing_ = input.readBool();
-              bitField0_ |= 0x00002000;
+              bitField0_ |= 0x00001000;
               break;
             } // case 112
             default: {
@@ -1622,84 +1558,12 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object calibrationFingerprint_ = "";
-    /**
-     * <code>string calibration_fingerprint = 5 [json_name = "calibrationFingerprint"];</code>
-     * @return The calibrationFingerprint.
-     */
-    public java.lang.String getCalibrationFingerprint() {
-      java.lang.Object ref = calibrationFingerprint_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        calibrationFingerprint_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string calibration_fingerprint = 5 [json_name = "calibrationFingerprint"];</code>
-     * @return The bytes for calibrationFingerprint.
-     */
-    public com.google.protobuf.ByteString
-        getCalibrationFingerprintBytes() {
-      java.lang.Object ref = calibrationFingerprint_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        calibrationFingerprint_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string calibration_fingerprint = 5 [json_name = "calibrationFingerprint"];</code>
-     * @param value The calibrationFingerprint to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCalibrationFingerprint(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      calibrationFingerprint_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string calibration_fingerprint = 5 [json_name = "calibrationFingerprint"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCalibrationFingerprint() {
-      calibrationFingerprint_ = getDefaultInstance().getCalibrationFingerprint();
-      bitField0_ = (bitField0_ & ~0x00000010);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string calibration_fingerprint = 5 [json_name = "calibrationFingerprint"];</code>
-     * @param value The bytes for calibrationFingerprint to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCalibrationFingerprintBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      calibrationFingerprint_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-
     private java.util.List<gg.modl.proto.modl.v1.ProcessingAcknowledgement> acknowledgements_ =
       java.util.Collections.emptyList();
     private void ensureAcknowledgementsIsMutable() {
-      if (!((bitField0_ & 0x00000020) != 0)) {
+      if (!((bitField0_ & 0x00000010) != 0)) {
         acknowledgements_ = new java.util.ArrayList<gg.modl.proto.modl.v1.ProcessingAcknowledgement>(acknowledgements_);
-        bitField0_ |= 0x00000020;
+        bitField0_ |= 0x00000010;
        }
     }
 
@@ -1843,7 +1707,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearAcknowledgements() {
       if (acknowledgementsBuilder_ == null) {
         acknowledgements_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000020);
+        bitField0_ = (bitField0_ & ~0x00000010);
         onChanged();
       } else {
         acknowledgementsBuilder_.clear();
@@ -1920,7 +1784,7 @@ private static final long serialVersionUID = 0L;
         acknowledgementsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.ProcessingAcknowledgement, gg.modl.proto.modl.v1.ProcessingAcknowledgement.Builder, gg.modl.proto.modl.v1.ProcessingAcknowledgementOrBuilder>(
                 acknowledgements_,
-                ((bitField0_ & 0x00000020) != 0),
+                ((bitField0_ & 0x00000010) != 0),
                 getParentForChildren(),
                 isClean());
         acknowledgements_ = null;
@@ -1943,7 +1807,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setScreeningKindValue(int value) {
       screeningKind_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1964,7 +1828,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setScreeningKind(gg.modl.proto.modl.v1.ScreeningKind value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       screeningKind_ = value.getNumber();
       onChanged();
       return this;
@@ -1974,7 +1838,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearScreeningKind() {
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000020);
       screeningKind_ = 0;
       onChanged();
       return this;
@@ -1997,7 +1861,7 @@ private static final long serialVersionUID = 0L;
     public Builder setEscalationReady(boolean value) {
 
       escalationReady_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -2006,7 +1870,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearEscalationReady() {
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000040);
       escalationReady_ = false;
       onChanged();
       return this;
@@ -2020,7 +1884,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the outcomeDefaults field is set.
      */
     public boolean hasOutcomeDefaults() {
-      return ((bitField0_ & 0x00000100) != 0);
+      return ((bitField0_ & 0x00000080) != 0);
     }
     /**
      * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
@@ -2043,7 +1907,7 @@ private static final long serialVersionUID = 0L;
       } else {
         outcomeDefaultsBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -2057,7 +1921,7 @@ private static final long serialVersionUID = 0L;
       } else {
         outcomeDefaultsBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -2066,7 +1930,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeOutcomeDefaults(gg.modl.proto.modl.v1.LiveOutcomeDefaults value) {
       if (outcomeDefaultsBuilder_ == null) {
-        if (((bitField0_ & 0x00000100) != 0) &&
+        if (((bitField0_ & 0x00000080) != 0) &&
           outcomeDefaults_ != null &&
           outcomeDefaults_ != gg.modl.proto.modl.v1.LiveOutcomeDefaults.getDefaultInstance()) {
           getOutcomeDefaultsBuilder().mergeFrom(value);
@@ -2077,7 +1941,7 @@ private static final long serialVersionUID = 0L;
         outcomeDefaultsBuilder_.mergeFrom(value);
       }
       if (outcomeDefaults_ != null) {
-        bitField0_ |= 0x00000100;
+        bitField0_ |= 0x00000080;
         onChanged();
       }
       return this;
@@ -2086,7 +1950,7 @@ private static final long serialVersionUID = 0L;
      * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
      */
     public Builder clearOutcomeDefaults() {
-      bitField0_ = (bitField0_ & ~0x00000100);
+      bitField0_ = (bitField0_ & ~0x00000080);
       outcomeDefaults_ = null;
       if (outcomeDefaultsBuilder_ != null) {
         outcomeDefaultsBuilder_.dispose();
@@ -2099,7 +1963,7 @@ private static final long serialVersionUID = 0L;
      * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
      */
     public gg.modl.proto.modl.v1.LiveOutcomeDefaults.Builder getOutcomeDefaultsBuilder() {
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       onChanged();
       return internalGetOutcomeDefaultsFieldBuilder().getBuilder();
     }
@@ -2139,7 +2003,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the heuristicLimits field is set.
      */
     public boolean hasHeuristicLimits() {
-      return ((bitField0_ & 0x00000200) != 0);
+      return ((bitField0_ & 0x00000100) != 0);
     }
     /**
      * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
@@ -2162,7 +2026,7 @@ private static final long serialVersionUID = 0L;
       } else {
         heuristicLimitsBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -2176,7 +2040,7 @@ private static final long serialVersionUID = 0L;
       } else {
         heuristicLimitsBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -2185,7 +2049,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeHeuristicLimits(gg.modl.proto.modl.v1.LiveHeuristicLimits value) {
       if (heuristicLimitsBuilder_ == null) {
-        if (((bitField0_ & 0x00000200) != 0) &&
+        if (((bitField0_ & 0x00000100) != 0) &&
           heuristicLimits_ != null &&
           heuristicLimits_ != gg.modl.proto.modl.v1.LiveHeuristicLimits.getDefaultInstance()) {
           getHeuristicLimitsBuilder().mergeFrom(value);
@@ -2196,7 +2060,7 @@ private static final long serialVersionUID = 0L;
         heuristicLimitsBuilder_.mergeFrom(value);
       }
       if (heuristicLimits_ != null) {
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000100;
         onChanged();
       }
       return this;
@@ -2205,7 +2069,7 @@ private static final long serialVersionUID = 0L;
      * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
      */
     public Builder clearHeuristicLimits() {
-      bitField0_ = (bitField0_ & ~0x00000200);
+      bitField0_ = (bitField0_ & ~0x00000100);
       heuristicLimits_ = null;
       if (heuristicLimitsBuilder_ != null) {
         heuristicLimitsBuilder_.dispose();
@@ -2218,7 +2082,7 @@ private static final long serialVersionUID = 0L;
      * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
      */
     public gg.modl.proto.modl.v1.LiveHeuristicLimits.Builder getHeuristicLimitsBuilder() {
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return internalGetHeuristicLimitsFieldBuilder().getBuilder();
     }
@@ -2267,7 +2131,7 @@ private static final long serialVersionUID = 0L;
     public Builder setVoiceTranscriptionReady(boolean value) {
 
       voiceTranscriptionReady_ = value;
-      bitField0_ |= 0x00000400;
+      bitField0_ |= 0x00000200;
       onChanged();
       return this;
     }
@@ -2276,7 +2140,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearVoiceTranscriptionReady() {
-      bitField0_ = (bitField0_ & ~0x00000400);
+      bitField0_ = (bitField0_ & ~0x00000200);
       voiceTranscriptionReady_ = false;
       onChanged();
       return this;
@@ -2299,7 +2163,7 @@ private static final long serialVersionUID = 0L;
     public Builder setVoiceEveryoneAllowed(boolean value) {
 
       voiceEveryoneAllowed_ = value;
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00000400;
       onChanged();
       return this;
     }
@@ -2308,7 +2172,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearVoiceEveryoneAllowed() {
-      bitField0_ = (bitField0_ & ~0x00000800);
+      bitField0_ = (bitField0_ & ~0x00000400);
       voiceEveryoneAllowed_ = false;
       onChanged();
       return this;
@@ -2317,9 +2181,9 @@ private static final long serialVersionUID = 0L;
     private java.util.List<gg.modl.proto.modl.v1.AcknowledgementRequirement> acknowledgementRequirements_ =
       java.util.Collections.emptyList();
     private void ensureAcknowledgementRequirementsIsMutable() {
-      if (!((bitField0_ & 0x00001000) != 0)) {
+      if (!((bitField0_ & 0x00000800) != 0)) {
         acknowledgementRequirements_ = new java.util.ArrayList<gg.modl.proto.modl.v1.AcknowledgementRequirement>(acknowledgementRequirements_);
-        bitField0_ |= 0x00001000;
+        bitField0_ |= 0x00000800;
        }
     }
 
@@ -2463,7 +2327,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearAcknowledgementRequirements() {
       if (acknowledgementRequirementsBuilder_ == null) {
         acknowledgementRequirements_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00001000);
+        bitField0_ = (bitField0_ & ~0x00000800);
         onChanged();
       } else {
         acknowledgementRequirementsBuilder_.clear();
@@ -2540,7 +2404,7 @@ private static final long serialVersionUID = 0L;
         acknowledgementRequirementsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.AcknowledgementRequirement, gg.modl.proto.modl.v1.AcknowledgementRequirement.Builder, gg.modl.proto.modl.v1.AcknowledgementRequirementOrBuilder>(
                 acknowledgementRequirements_,
-                ((bitField0_ & 0x00001000) != 0),
+                ((bitField0_ & 0x00000800) != 0),
                 getParentForChildren(),
                 isClean());
         acknowledgementRequirements_ = null;
@@ -2565,7 +2429,7 @@ private static final long serialVersionUID = 0L;
     public Builder setScreeningAcknowledgementMissing(boolean value) {
 
       screeningAcknowledgementMissing_ = value;
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00001000;
       onChanged();
       return this;
     }
@@ -2574,7 +2438,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearScreeningAcknowledgementMissing() {
-      bitField0_ = (bitField0_ & ~0x00002000);
+      bitField0_ = (bitField0_ & ~0x00001000);
       screeningAcknowledgementMissing_ = false;
       onChanged();
       return this;

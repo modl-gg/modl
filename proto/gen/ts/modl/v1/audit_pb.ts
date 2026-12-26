@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/audit.proto.
  */
 export const file_modl_v1_audit: GenFile = /*@__PURE__*/
-  fileDesc("ChNtb2RsL3YxL2F1ZGl0LnByb3RvEgdtb2RsLnYxIjEKD1JvbGxiYWNrUmVxdWVzdBITCgZyZWFzb24YASABKAlIAIgBAUIJCgdfcmVhc29uIpgBChhEYXRlUmFuZ2VSb2xsYmFja1JlcXVlc3QSLgoKc3RhcnRfZGF0ZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLAoIZW5kX2RhdGUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhMKBnJlYXNvbhgDIAEoCUgAiAEBQgkKB19yZWFzb24ijwEKG0J1bGtQdW5pc2htZW50QWN0aW9uUmVxdWVzdBIfCg10eXBlX29yZGluYWxzGAEgAygFQgi6SAWSAQIQQBIOCgZyZWFzb24YAiABKAkSKwoPbmV3X2R1cmF0aW9uX21zGAMgASgDQg26SAoiCBiA8KacuZYHSACIAQFCEgoQX25ld19kdXJhdGlvbl9tcyLfAQoYU3RhZmZQZXJmb3JtYW5jZVJlc3BvbnNlEgoKAmlkGAEgASgJEhAKCHVzZXJuYW1lGAIgASgJEgwKBHJvbGUYAyABKAkSFQoNdG90YWxfYWN0aW9ucxgEIAEoBRIYChB0aWNrZXRfcmVzcG9uc2VzGAUgASgFEhoKEnB1bmlzaG1lbnRzX2lzc3VlZBgGIAEoBRIZChFhdmdfcmVzcG9uc2VfdGltZRgHIAEoBRIvCgtsYXN0X2FjdGl2ZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi8AgKFFN0YWZmRGV0YWlsc1Jlc3BvbnNlEhAKCHVzZXJuYW1lGAEgASgJEg4KBnBlcmlvZBgCIAEoCRJDCgtwdW5pc2htZW50cxgDIAMoCzIuLm1vZGwudjEuU3RhZmZEZXRhaWxzUmVzcG9uc2UuUHVuaXNobWVudERldGFpbBI7Cgd0aWNrZXRzGAQgAygLMioubW9kbC52MS5TdGFmZkRldGFpbHNSZXNwb25zZS5UaWNrZXREZXRhaWwSQwoOZGFpbHlfYWN0aXZpdHkYBSADKAsyKy5tb2RsLnYxLlN0YWZmRGV0YWlsc1Jlc3BvbnNlLkRhaWx5QWN0aXZpdHkSWAoZcHVuaXNobWVudF90eXBlX2JyZWFrZG93bhgGIAMoCzI1Lm1vZGwudjEuU3RhZmZEZXRhaWxzUmVzcG9uc2UuUHVuaXNobWVudFR5cGVCcmVha2Rvd24SNgoHc3VtbWFyeRgIIAEoCzIlLm1vZGwudjEuU3RhZmZEZXRhaWxzUmVzcG9uc2UuU3VtbWFyeRqrAgoQUHVuaXNobWVudERldGFpbBIKCgJpZBgBIAEoCRIRCglwbGF5ZXJfaWQYAiABKAkSEwoLcGxheWVyX25hbWUYAyABKAkSDAoEdHlwZRgEIAEoCRIOCgZyZWFzb24YBSABKAkSEAoIZHVyYXRpb24YBiABKAkSKgoGaXNzdWVkGAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBITCgtyb2xsZWRfYmFjaxgJIAEoCBIfChJlZmZlY3RpdmVfY2F0ZWdvcnkYCiABKAlIAIgBARIsCgVwaGFzZRgLIAEoDjIdLm1vZGwudjEuQXVkaXRQdW5pc2htZW50UGhhc2VCFQoTX2VmZmVjdGl2ZV9jYXRlZ29yeUoECAgQCVIGYWN0aXZlGpcBCgxUaWNrZXREZXRhaWwSCgoCaWQYASABKAkSDwoHc3ViamVjdBgCIAEoCRIQCghjYXRlZ29yeRgDIAEoCRIOCgZzdGF0dXMYBCABKAkSMQoNbGFzdF9hY3Rpdml0eRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFQoNcmVzcG9uc2VfdGltZRgGIAEoBRpTCg1EYWlseUFjdGl2aXR5EgwKBGRhdGUYASABKAkSEwoLcHVuaXNobWVudHMYAiABKAUSDwoHdGlja2V0cxgDIAEoBUoECAQQBVIIZXZpZGVuY2UaNgoXUHVuaXNobWVudFR5cGVCcmVha2Rvd24SDAoEdHlwZRgBIAEoCRINCgVjb3VudBgCIAEoBRpwCgdTdW1tYXJ5EhkKEXRvdGFsX3B1bmlzaG1lbnRzGAEgASgFEhUKDXRvdGFsX3RpY2tldHMYAiABKAUSGQoRYXZnX3Jlc3BvbnNlX3RpbWUYAyABKAUSGAoQZXZpZGVuY2VfdXBsb2FkcxgEIAEoBUoECAcQCFIQZXZpZGVuY2VfdXBsb2FkcyKNBQoPQXVkaXRQdW5pc2htZW50EgoKAmlkGAEgASgJEhEKCXBsYXllcl9pZBgCIAEoCRITCgtwbGF5ZXJfbmFtZRgDIAEoCRIMCgR0eXBlGAQgASgJEhQKDHR5cGVfb3JkaW5hbBgFIAEoBRIQCghjYXRlZ29yeRgGIAEoCRISCgpzdGFmZl9uYW1lGAcgASgJEg4KBnJlYXNvbhgIIAEoCRIVCghkdXJhdGlvbhgJIAEoA0gAiAEBEioKBmlzc3VlZBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHc3RhcnRlZBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHZXhwaXJlcxgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoMaGFzX2V2aWRlbmNlGA4gASgIEhYKDmV2aWRlbmNlX2NvdW50GA8gASgFEjcKCGV2aWRlbmNlGBAgAygLMiUubW9kbC52MS5BdWRpdFB1bmlzaG1lbnQuRXZpZGVuY2VJdGVtEhsKE2F0dGFjaGVkX3RpY2tldF9pZHMYESADKAkSHwoSZWZmZWN0aXZlX2NhdGVnb3J5GBIgASgJSAGIAQESLAoFcGhhc2UYEyABKA4yHS5tb2RsLnYxLkF1ZGl0UHVuaXNobWVudFBoYXNlGkoKDEV2aWRlbmNlSXRlbRIMCgR0ZXh0GAEgASgJEgsKA3VybBgCIAEoCRIMCgR0eXBlGAMgASgJEhEKCWZpbGVfbmFtZRgEIAEoCUILCglfZHVyYXRpb25CFQoTX2VmZmVjdGl2ZV9jYXRlZ29yeUoECA0QDlIGYWN0aXZlIlAKHFN0YWZmUGVyZm9ybWFuY2VMaXN0UmVzcG9uc2USMAoFc3RhZmYYASADKAsyIS5tb2RsLnYxLlN0YWZmUGVyZm9ybWFuY2VSZXNwb25zZSKFAQoYQXVkaXRQdW5pc2htZW50c1Jlc3BvbnNlEi0KC3B1bmlzaG1lbnRzGAEgAygLMhgubW9kbC52MS5BdWRpdFB1bmlzaG1lbnQSGAoLbmV4dF9jdXJzb3IYAiABKAlIAIgBARIQCghoYXNfbW9yZRgDIAEoCEIOCgxfbmV4dF9jdXJzb3IiuQEKHEF1ZGl0UHVuaXNobWVudFR5cGVzUmVzcG9uc2USPgoFdHlwZXMYASADKAsyLy5tb2RsLnYxLkF1ZGl0UHVuaXNobWVudFR5cGVzUmVzcG9uc2UuVHlwZUVudHJ5GlkKCVR5cGVFbnRyeRIPCgdvcmRpbmFsGAEgASgFEgwKBG5hbWUYAiABKAkSFAoMYWN0aXZlX2NvdW50GAMgASgFEhcKD3Vuc3RhcnRlZF9jb3VudBgEIAEoBSI5ChVBdWRpdFJvbGxiYWNrUmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCBIPCgdtZXNzYWdlGAIgASgJIk0KGkF1ZGl0QnVsa09wZXJhdGlvblJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDQoFY291bnQYAiABKAUSDwoHbWVzc2FnZRgDIAEoCSJ/ChBQYW5lbExvZ1Jlc3BvbnNlEgoKAmlkGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEg0KBWxldmVsGAMgASgJEg4KBnNvdXJjZRgEIAEoCRIrCgdjcmVhdGVkGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCI8ChFQYW5lbExvZ3NSZXNwb25zZRInCgRsb2dzGAEgAygLMhkubW9kbC52MS5QYW5lbExvZ1Jlc3BvbnNlKqkBChRBdWRpdFB1bmlzaG1lbnRQaGFzZRImCiJBVURJVF9QVU5JU0hNRU5UX1BIQVNFX1VOU1BFQ0lGSUVEEAASIQodQVVESVRfUFVOSVNITUVOVF9QSEFTRV9BQ1RJVkUQARIkCiBBVURJVF9QVU5JU0hNRU5UX1BIQVNFX1VOU1RBUlRFRBACEiAKHEFVRElUX1BVTklTSE1FTlRfUEhBU0VfRU5ERUQQA0JgChVnZy5tb2RsLnByb3RvLm1vZGwudjFCCkF1ZGl0UHJvdG9QAaICA01YWKoCB01vZGwuVjHKAgdNb2RsXFYx4gITTW9kbFxWMVxHUEJNZXRhZGF0YeoCCE1vZGw6OlYxYgZwcm90bzM", [file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("ChNtb2RsL3YxL2F1ZGl0LnByb3RvEgdtb2RsLnYxIjEKD1JvbGxiYWNrUmVxdWVzdBITCgZyZWFzb24YASABKAlIAIgBAUIJCgdfcmVhc29uIo8BChtCdWxrUHVuaXNobWVudEFjdGlvblJlcXVlc3QSHwoNdHlwZV9vcmRpbmFscxgBIAMoBUIIukgFkgECEEASDgoGcmVhc29uGAIgASgJEisKD25ld19kdXJhdGlvbl9tcxgDIAEoA0INukgKIggYgPCmnLmWB0gAiAEBQhIKEF9uZXdfZHVyYXRpb25fbXMivwEKGFN0YWZmUGVyZm9ybWFuY2VSZXNwb25zZRIKCgJpZBgBIAEoCRIQCgh1c2VybmFtZRgCIAEoCRIMCgRyb2xlGAMgASgJEhUKDXRvdGFsX2FjdGlvbnMYBCABKAUSGAoQdGlja2V0X3Jlc3BvbnNlcxgFIAEoBRIaChJwdW5pc2htZW50c19pc3N1ZWQYBiABKAVKBAgHEAhKBAgIEAlSEWF2Z19yZXNwb25zZV90aW1lUgtsYXN0X2FjdGl2ZSKYCQoUU3RhZmZEZXRhaWxzUmVzcG9uc2USEAoIdXNlcm5hbWUYASABKAkSDgoGcGVyaW9kGAIgASgJEkMKC3B1bmlzaG1lbnRzGAMgAygLMi4ubW9kbC52MS5TdGFmZkRldGFpbHNSZXNwb25zZS5QdW5pc2htZW50RGV0YWlsEjsKB3RpY2tldHMYBCADKAsyKi5tb2RsLnYxLlN0YWZmRGV0YWlsc1Jlc3BvbnNlLlRpY2tldERldGFpbBJDCg5kYWlseV9hY3Rpdml0eRgFIAMoCzIrLm1vZGwudjEuU3RhZmZEZXRhaWxzUmVzcG9uc2UuRGFpbHlBY3Rpdml0eRJYChlwdW5pc2htZW50X3R5cGVfYnJlYWtkb3duGAYgAygLMjUubW9kbC52MS5TdGFmZkRldGFpbHNSZXNwb25zZS5QdW5pc2htZW50VHlwZUJyZWFrZG93bhI2CgdzdW1tYXJ5GAggASgLMiUubW9kbC52MS5TdGFmZkRldGFpbHNSZXNwb25zZS5TdW1tYXJ5GtMCChBQdW5pc2htZW50RGV0YWlsEgoKAmlkGAEgASgJEhEKCXBsYXllcl9pZBgCIAEoCRITCgtwbGF5ZXJfbmFtZRgDIAEoCRIMCgR0eXBlGAQgASgJEg4KBnJlYXNvbhgFIAEoCRIqCgZpc3N1ZWQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhMKC3JvbGxlZF9iYWNrGAkgASgIEh8KEmVmZmVjdGl2ZV9jYXRlZ29yeRgKIAEoCUgAiAEBEiwKBXBoYXNlGAsgASgOMh0ubW9kbC52MS5BdWRpdFB1bmlzaG1lbnRQaGFzZRIYCgtkdXJhdGlvbl9tcxgMIAEoA0gBiAEBQhUKE19lZmZlY3RpdmVfY2F0ZWdvcnlCDgoMX2R1cmF0aW9uX21zSgQIBhAHSgQICBAJUghkdXJhdGlvblIGYWN0aXZlGpcBCgxUaWNrZXREZXRhaWwSCgoCaWQYASABKAkSDwoHc3ViamVjdBgCIAEoCRIQCghjYXRlZ29yeRgDIAEoCRIOCgZzdGF0dXMYBCABKAkSMQoNbGFzdF9hY3Rpdml0eRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFQoNcmVzcG9uc2VfdGltZRgGIAEoBRpTCg1EYWlseUFjdGl2aXR5EgwKBGRhdGUYASABKAkSEwoLcHVuaXNobWVudHMYAiABKAUSDwoHdGlja2V0cxgDIAEoBUoECAQQBVIIZXZpZGVuY2UaNgoXUHVuaXNobWVudFR5cGVCcmVha2Rvd24SDAoEdHlwZRgBIAEoCRINCgVjb3VudBgCIAEoBRpwCgdTdW1tYXJ5EhkKEXRvdGFsX3B1bmlzaG1lbnRzGAEgASgFEhUKDXRvdGFsX3RpY2tldHMYAiABKAUSGQoRYXZnX3Jlc3BvbnNlX3RpbWUYAyABKAUSGAoQZXZpZGVuY2VfdXBsb2FkcxgEIAEoBUoECAcQCFIQZXZpZGVuY2VfdXBsb2FkcyKLBQoPQXVkaXRQdW5pc2htZW50EgoKAmlkGAEgASgJEhEKCXBsYXllcl9pZBgCIAEoCRITCgtwbGF5ZXJfbmFtZRgDIAEoCRIMCgR0eXBlGAQgASgJEhQKDHR5cGVfb3JkaW5hbBgFIAEoBRIQCghjYXRlZ29yeRgGIAEoCRISCgpzdGFmZl9uYW1lGAcgASgJEg4KBnJlYXNvbhgIIAEoCRIVCghkdXJhdGlvbhgJIAEoA0gAiAEBEioKBmlzc3VlZBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHc3RhcnRlZBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHZXhwaXJlcxgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoMaGFzX2V2aWRlbmNlGA4gASgIEjcKCGV2aWRlbmNlGBAgAygLMiUubW9kbC52MS5BdWRpdFB1bmlzaG1lbnQuRXZpZGVuY2VJdGVtEhsKE2F0dGFjaGVkX3RpY2tldF9pZHMYESADKAkSHwoSZWZmZWN0aXZlX2NhdGVnb3J5GBIgASgJSAGIAQESLAoFcGhhc2UYEyABKA4yHS5tb2RsLnYxLkF1ZGl0UHVuaXNobWVudFBoYXNlGkoKDEV2aWRlbmNlSXRlbRIMCgR0ZXh0GAEgASgJEgsKA3VybBgCIAEoCRIMCgR0eXBlGAMgASgJEhEKCWZpbGVfbmFtZRgEIAEoCUILCglfZHVyYXRpb25CFQoTX2VmZmVjdGl2ZV9jYXRlZ29yeUoECA0QDkoECA8QEFIGYWN0aXZlUg5ldmlkZW5jZV9jb3VudCJQChxTdGFmZlBlcmZvcm1hbmNlTGlzdFJlc3BvbnNlEjAKBXN0YWZmGAEgAygLMiEubW9kbC52MS5TdGFmZlBlcmZvcm1hbmNlUmVzcG9uc2UihQEKGEF1ZGl0UHVuaXNobWVudHNSZXNwb25zZRItCgtwdW5pc2htZW50cxgBIAMoCzIYLm1vZGwudjEuQXVkaXRQdW5pc2htZW50EhgKC25leHRfY3Vyc29yGAIgASgJSACIAQESEAoIaGFzX21vcmUYAyABKAhCDgoMX25leHRfY3Vyc29yIi0KHEF1ZGl0UHVuaXNobWVudFN0YWZmUmVzcG9uc2USDQoFbmFtZXMYASADKAkiuQEKHEF1ZGl0UHVuaXNobWVudFR5cGVzUmVzcG9uc2USPgoFdHlwZXMYASADKAsyLy5tb2RsLnYxLkF1ZGl0UHVuaXNobWVudFR5cGVzUmVzcG9uc2UuVHlwZUVudHJ5GlkKCVR5cGVFbnRyeRIPCgdvcmRpbmFsGAEgASgFEgwKBG5hbWUYAiABKAkSFAoMYWN0aXZlX2NvdW50GAMgASgFEhcKD3Vuc3RhcnRlZF9jb3VudBgEIAEoBSI5ChVBdWRpdFJvbGxiYWNrUmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCBIPCgdtZXNzYWdlGAIgASgJIk0KGkF1ZGl0QnVsa09wZXJhdGlvblJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDQoFY291bnQYAiABKAUSDwoHbWVzc2FnZRgDIAEoCSJ/ChBQYW5lbExvZ1Jlc3BvbnNlEgoKAmlkGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEg0KBWxldmVsGAMgASgJEg4KBnNvdXJjZRgEIAEoCRIrCgdjcmVhdGVkGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCI8ChFQYW5lbExvZ3NSZXNwb25zZRInCgRsb2dzGAEgAygLMhkubW9kbC52MS5QYW5lbExvZ1Jlc3BvbnNlKqkBChRBdWRpdFB1bmlzaG1lbnRQaGFzZRImCiJBVURJVF9QVU5JU0hNRU5UX1BIQVNFX1VOU1BFQ0lGSUVEEAASIQodQVVESVRfUFVOSVNITUVOVF9QSEFTRV9BQ1RJVkUQARIkCiBBVURJVF9QVU5JU0hNRU5UX1BIQVNFX1VOU1RBUlRFRBACEiAKHEFVRElUX1BVTklTSE1FTlRfUEhBU0VfRU5ERUQQA0JgChVnZy5tb2RsLnByb3RvLm1vZGwudjFCCkF1ZGl0UHJvdG9QAaICA01YWKoCB01vZGwuVjHKAgdNb2RsXFYx4gITTW9kbFxWMVxHUEJNZXRhZGF0YeoCCE1vZGw6OlYxYgZwcm90bzM", [file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message modl.v1.RollbackRequest
@@ -31,33 +31,6 @@ export type RollbackRequest = Message<"modl.v1.RollbackRequest"> & {
  */
 export const RollbackRequestSchema: GenMessage<RollbackRequest> = /*@__PURE__*/
   messageDesc(file_modl_v1_audit, 0);
-
-/**
- * @generated from message modl.v1.DateRangeRollbackRequest
- */
-export type DateRangeRollbackRequest = Message<"modl.v1.DateRangeRollbackRequest"> & {
-  /**
-   * @generated from field: google.protobuf.Timestamp start_date = 1;
-   */
-  startDate?: Timestamp | undefined;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp end_date = 2;
-   */
-  endDate?: Timestamp | undefined;
-
-  /**
-   * @generated from field: optional string reason = 3;
-   */
-  reason?: string | undefined;
-};
-
-/**
- * Describes the message modl.v1.DateRangeRollbackRequest.
- * Use `create(DateRangeRollbackRequestSchema)` to create a new message.
- */
-export const DateRangeRollbackRequestSchema: GenMessage<DateRangeRollbackRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_audit, 1);
 
 /**
  * @generated from message modl.v1.BulkPunishmentActionRequest
@@ -84,7 +57,7 @@ export type BulkPunishmentActionRequest = Message<"modl.v1.BulkPunishmentActionR
  * Use `create(BulkPunishmentActionRequestSchema)` to create a new message.
  */
 export const BulkPunishmentActionRequestSchema: GenMessage<BulkPunishmentActionRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_audit, 2);
+  messageDesc(file_modl_v1_audit, 1);
 
 /**
  * @generated from message modl.v1.StaffPerformanceResponse
@@ -119,16 +92,6 @@ export type StaffPerformanceResponse = Message<"modl.v1.StaffPerformanceResponse
    * @generated from field: int32 punishments_issued = 6;
    */
   punishmentsIssued: number;
-
-  /**
-   * @generated from field: int32 avg_response_time = 7;
-   */
-  avgResponseTime: number;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp last_active = 8;
-   */
-  lastActive?: Timestamp | undefined;
 };
 
 /**
@@ -136,7 +99,7 @@ export type StaffPerformanceResponse = Message<"modl.v1.StaffPerformanceResponse
  * Use `create(StaffPerformanceResponseSchema)` to create a new message.
  */
 export const StaffPerformanceResponseSchema: GenMessage<StaffPerformanceResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_audit, 3);
+  messageDesc(file_modl_v1_audit, 2);
 
 /**
  * @generated from message modl.v1.StaffDetailsResponse
@@ -183,7 +146,7 @@ export type StaffDetailsResponse = Message<"modl.v1.StaffDetailsResponse"> & {
  * Use `create(StaffDetailsResponseSchema)` to create a new message.
  */
 export const StaffDetailsResponseSchema: GenMessage<StaffDetailsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_audit, 4);
+  messageDesc(file_modl_v1_audit, 3);
 
 /**
  * @generated from message modl.v1.StaffDetailsResponse.PunishmentDetail
@@ -215,11 +178,6 @@ export type StaffDetailsResponse_PunishmentDetail = Message<"modl.v1.StaffDetail
   reason: string;
 
   /**
-   * @generated from field: string duration = 6;
-   */
-  duration: string;
-
-  /**
    * @generated from field: google.protobuf.Timestamp issued = 7;
    */
   issued?: Timestamp | undefined;
@@ -238,6 +196,11 @@ export type StaffDetailsResponse_PunishmentDetail = Message<"modl.v1.StaffDetail
    * @generated from field: modl.v1.AuditPunishmentPhase phase = 11;
    */
   phase: AuditPunishmentPhase;
+
+  /**
+   * @generated from field: optional int64 duration_ms = 12;
+   */
+  durationMs?: bigint | undefined;
 };
 
 /**
@@ -245,7 +208,7 @@ export type StaffDetailsResponse_PunishmentDetail = Message<"modl.v1.StaffDetail
  * Use `create(StaffDetailsResponse_PunishmentDetailSchema)` to create a new message.
  */
 export const StaffDetailsResponse_PunishmentDetailSchema: GenMessage<StaffDetailsResponse_PunishmentDetail> = /*@__PURE__*/
-  messageDesc(file_modl_v1_audit, 4, 0);
+  messageDesc(file_modl_v1_audit, 3, 0);
 
 /**
  * @generated from message modl.v1.StaffDetailsResponse.TicketDetail
@@ -287,7 +250,7 @@ export type StaffDetailsResponse_TicketDetail = Message<"modl.v1.StaffDetailsRes
  * Use `create(StaffDetailsResponse_TicketDetailSchema)` to create a new message.
  */
 export const StaffDetailsResponse_TicketDetailSchema: GenMessage<StaffDetailsResponse_TicketDetail> = /*@__PURE__*/
-  messageDesc(file_modl_v1_audit, 4, 1);
+  messageDesc(file_modl_v1_audit, 3, 1);
 
 /**
  * @generated from message modl.v1.StaffDetailsResponse.DailyActivity
@@ -314,7 +277,7 @@ export type StaffDetailsResponse_DailyActivity = Message<"modl.v1.StaffDetailsRe
  * Use `create(StaffDetailsResponse_DailyActivitySchema)` to create a new message.
  */
 export const StaffDetailsResponse_DailyActivitySchema: GenMessage<StaffDetailsResponse_DailyActivity> = /*@__PURE__*/
-  messageDesc(file_modl_v1_audit, 4, 2);
+  messageDesc(file_modl_v1_audit, 3, 2);
 
 /**
  * @generated from message modl.v1.StaffDetailsResponse.PunishmentTypeBreakdown
@@ -336,7 +299,7 @@ export type StaffDetailsResponse_PunishmentTypeBreakdown = Message<"modl.v1.Staf
  * Use `create(StaffDetailsResponse_PunishmentTypeBreakdownSchema)` to create a new message.
  */
 export const StaffDetailsResponse_PunishmentTypeBreakdownSchema: GenMessage<StaffDetailsResponse_PunishmentTypeBreakdown> = /*@__PURE__*/
-  messageDesc(file_modl_v1_audit, 4, 3);
+  messageDesc(file_modl_v1_audit, 3, 3);
 
 /**
  * @generated from message modl.v1.StaffDetailsResponse.Summary
@@ -368,7 +331,7 @@ export type StaffDetailsResponse_Summary = Message<"modl.v1.StaffDetailsResponse
  * Use `create(StaffDetailsResponse_SummarySchema)` to create a new message.
  */
 export const StaffDetailsResponse_SummarySchema: GenMessage<StaffDetailsResponse_Summary> = /*@__PURE__*/
-  messageDesc(file_modl_v1_audit, 4, 4);
+  messageDesc(file_modl_v1_audit, 3, 4);
 
 /**
  * @generated from message modl.v1.AuditPunishment
@@ -440,11 +403,6 @@ export type AuditPunishment = Message<"modl.v1.AuditPunishment"> & {
   hasEvidence: boolean;
 
   /**
-   * @generated from field: int32 evidence_count = 15;
-   */
-  evidenceCount: number;
-
-  /**
    * @generated from field: repeated modl.v1.AuditPunishment.EvidenceItem evidence = 16;
    */
   evidence: AuditPunishment_EvidenceItem[];
@@ -470,7 +428,7 @@ export type AuditPunishment = Message<"modl.v1.AuditPunishment"> & {
  * Use `create(AuditPunishmentSchema)` to create a new message.
  */
 export const AuditPunishmentSchema: GenMessage<AuditPunishment> = /*@__PURE__*/
-  messageDesc(file_modl_v1_audit, 5);
+  messageDesc(file_modl_v1_audit, 4);
 
 /**
  * @generated from message modl.v1.AuditPunishment.EvidenceItem
@@ -502,7 +460,7 @@ export type AuditPunishment_EvidenceItem = Message<"modl.v1.AuditPunishment.Evid
  * Use `create(AuditPunishment_EvidenceItemSchema)` to create a new message.
  */
 export const AuditPunishment_EvidenceItemSchema: GenMessage<AuditPunishment_EvidenceItem> = /*@__PURE__*/
-  messageDesc(file_modl_v1_audit, 5, 0);
+  messageDesc(file_modl_v1_audit, 4, 0);
 
 /**
  * @generated from message modl.v1.StaffPerformanceListResponse
@@ -519,7 +477,7 @@ export type StaffPerformanceListResponse = Message<"modl.v1.StaffPerformanceList
  * Use `create(StaffPerformanceListResponseSchema)` to create a new message.
  */
 export const StaffPerformanceListResponseSchema: GenMessage<StaffPerformanceListResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_audit, 6);
+  messageDesc(file_modl_v1_audit, 5);
 
 /**
  * @generated from message modl.v1.AuditPunishmentsResponse
@@ -546,6 +504,23 @@ export type AuditPunishmentsResponse = Message<"modl.v1.AuditPunishmentsResponse
  * Use `create(AuditPunishmentsResponseSchema)` to create a new message.
  */
 export const AuditPunishmentsResponseSchema: GenMessage<AuditPunishmentsResponse> = /*@__PURE__*/
+  messageDesc(file_modl_v1_audit, 6);
+
+/**
+ * @generated from message modl.v1.AuditPunishmentStaffResponse
+ */
+export type AuditPunishmentStaffResponse = Message<"modl.v1.AuditPunishmentStaffResponse"> & {
+  /**
+   * @generated from field: repeated string names = 1;
+   */
+  names: string[];
+};
+
+/**
+ * Describes the message modl.v1.AuditPunishmentStaffResponse.
+ * Use `create(AuditPunishmentStaffResponseSchema)` to create a new message.
+ */
+export const AuditPunishmentStaffResponseSchema: GenMessage<AuditPunishmentStaffResponse> = /*@__PURE__*/
   messageDesc(file_modl_v1_audit, 7);
 
 /**

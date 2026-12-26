@@ -29,7 +29,6 @@ private static final long serialVersionUID = 0L;
   }
   private ReplayItemStack() {
     enchantments_ = java.util.Collections.emptyList();
-    customName_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -144,45 +143,6 @@ private static final long serialVersionUID = 0L;
     return dyeColor_;
   }
 
-  public static final int CUSTOM_NAME_FIELD_NUMBER = 6;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object customName_ = "";
-  /**
-   * <code>string custom_name = 6 [json_name = "customName"];</code>
-   * @return The customName.
-   */
-  @java.lang.Override
-  public java.lang.String getCustomName() {
-    java.lang.Object ref = customName_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      customName_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string custom_name = 6 [json_name = "customName"];</code>
-   * @return The bytes for customName.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getCustomNameBytes() {
-    java.lang.Object ref = customName_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      customName_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int DAMAGE_FIELD_NUMBER = 7;
   private int damage_ = 0;
   /**
@@ -234,9 +194,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeUInt32(5, dyeColor_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(customName_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 6, customName_);
-    }
     if (damage_ != 0) {
       output.writeUInt32(7, damage_);
     }
@@ -271,9 +228,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeUInt32Size(5, dyeColor_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(customName_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(6, customName_);
     }
     if (damage_ != 0) {
       size += com.google.protobuf.CodedOutputStream
@@ -320,8 +274,6 @@ private static final long serialVersionUID = 0L;
       if (getDyeColor()
           != other.getDyeColor()) return false;
     }
-    if (!getCustomName()
-        .equals(other.getCustomName())) return false;
     if (getDamage()
         != other.getDamage()) return false;
     if (getMaxDamage()
@@ -352,8 +304,6 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + DYE_COLOR_FIELD_NUMBER;
       hash = (53 * hash) + getDyeColor();
     }
-    hash = (37 * hash) + CUSTOM_NAME_FIELD_NUMBER;
-    hash = (53 * hash) + getCustomName().hashCode();
     hash = (37 * hash) + DAMAGE_FIELD_NUMBER;
     hash = (53 * hash) + getDamage();
     hash = (37 * hash) + MAX_DAMAGE_FIELD_NUMBER;
@@ -500,7 +450,6 @@ private static final long serialVersionUID = 0L;
       }
       bitField0_ = (bitField0_ & ~0x00000008);
       dyeColor_ = 0;
-      customName_ = "";
       damage_ = 0;
       maxDamage_ = 0;
       return this;
@@ -564,12 +513,9 @@ private static final long serialVersionUID = 0L;
         to_bitField0_ |= 0x00000001;
       }
       if (((from_bitField0_ & 0x00000020) != 0)) {
-        result.customName_ = customName_;
-      }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.damage_ = damage_;
       }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
+      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.maxDamage_ = maxDamage_;
       }
       result.bitField0_ |= to_bitField0_;
@@ -624,11 +570,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasDyeColor()) {
         setDyeColor(other.getDyeColor());
-      }
-      if (!other.getCustomName().isEmpty()) {
-        customName_ = other.customName_;
-        bitField0_ |= 0x00000020;
-        onChanged();
       }
       if (other.getDamage() != 0) {
         setDamage(other.getDamage());
@@ -693,19 +634,14 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000010;
               break;
             } // case 40
-            case 50: {
-              customName_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000020;
-              break;
-            } // case 50
             case 56: {
               damage_ = input.readUInt32();
-              bitField0_ |= 0x00000040;
+              bitField0_ |= 0x00000020;
               break;
             } // case 56
             case 64: {
               maxDamage_ = input.readUInt32();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000040;
               break;
             } // case 64
             default: {
@@ -1095,78 +1031,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object customName_ = "";
-    /**
-     * <code>string custom_name = 6 [json_name = "customName"];</code>
-     * @return The customName.
-     */
-    public java.lang.String getCustomName() {
-      java.lang.Object ref = customName_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        customName_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string custom_name = 6 [json_name = "customName"];</code>
-     * @return The bytes for customName.
-     */
-    public com.google.protobuf.ByteString
-        getCustomNameBytes() {
-      java.lang.Object ref = customName_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        customName_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string custom_name = 6 [json_name = "customName"];</code>
-     * @param value The customName to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCustomName(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      customName_ = value;
-      bitField0_ |= 0x00000020;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string custom_name = 6 [json_name = "customName"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCustomName() {
-      customName_ = getDefaultInstance().getCustomName();
-      bitField0_ = (bitField0_ & ~0x00000020);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string custom_name = 6 [json_name = "customName"];</code>
-     * @param value The bytes for customName to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCustomNameBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      customName_ = value;
-      bitField0_ |= 0x00000020;
-      onChanged();
-      return this;
-    }
-
     private int damage_ ;
     /**
      * <code>uint32 damage = 7 [json_name = "damage"];</code>
@@ -1184,7 +1048,7 @@ private static final long serialVersionUID = 0L;
     public Builder setDamage(int value) {
 
       damage_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1193,7 +1057,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearDamage() {
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000020);
       damage_ = 0;
       onChanged();
       return this;
@@ -1216,7 +1080,7 @@ private static final long serialVersionUID = 0L;
     public Builder setMaxDamage(int value) {
 
       maxDamage_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -1225,7 +1089,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearMaxDamage() {
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000040);
       maxDamage_ = 0;
       onChanged();
       return this;

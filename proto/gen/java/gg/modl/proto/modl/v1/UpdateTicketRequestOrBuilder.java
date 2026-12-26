@@ -69,31 +69,6 @@ public interface UpdateTicketRequestOrBuilder extends
   gg.modl.proto.modl.v1.AddNoteRequestOrBuilder getNewNoteOrBuilder();
 
   /**
-   * <code>repeated string tags = 5 [json_name = "tags", (.buf.validate.field) = { ... }</code>
-   * @return A list containing the tags.
-   */
-  java.util.List<java.lang.String>
-      getTagsList();
-  /**
-   * <code>repeated string tags = 5 [json_name = "tags", (.buf.validate.field) = { ... }</code>
-   * @return The count of tags.
-   */
-  int getTagsCount();
-  /**
-   * <code>repeated string tags = 5 [json_name = "tags", (.buf.validate.field) = { ... }</code>
-   * @param index The index of the element to return.
-   * @return The tags at the given index.
-   */
-  java.lang.String getTags(int index);
-  /**
-   * <code>repeated string tags = 5 [json_name = "tags", (.buf.validate.field) = { ... }</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the tags at the given index.
-   */
-  com.google.protobuf.ByteString
-      getTagsBytes(int index);
-
-  /**
    * <code>optional .google.protobuf.Struct data = 6 [json_name = "data"];</code>
    * @return Whether the data field is set.
    */

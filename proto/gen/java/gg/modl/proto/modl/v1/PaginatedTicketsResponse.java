@@ -1825,6 +1825,28 @@ private static final long serialVersionUID = 0L;
     return filters_ == null ? gg.modl.proto.modl.v1.PaginatedTicketsResponse.PaginatedTicketsFiltersInfo.getDefaultInstance() : filters_;
   }
 
+  public static final int OPEN_FIELD_NUMBER = 4;
+  private long open_ = 0L;
+  /**
+   * <code>int64 open = 4 [json_name = "open"];</code>
+   * @return The open.
+   */
+  @java.lang.Override
+  public long getOpen() {
+    return open_;
+  }
+
+  public static final int CLOSED_FIELD_NUMBER = 5;
+  private long closed_ = 0L;
+  /**
+   * <code>int64 closed = 5 [json_name = "closed"];</code>
+   * @return The closed.
+   */
+  @java.lang.Override
+  public long getClosed() {
+    return closed_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -1848,6 +1870,12 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000002) != 0)) {
       output.writeMessage(3, getFilters());
     }
+    if (open_ != 0L) {
+      output.writeInt64(4, open_);
+    }
+    if (closed_ != 0L) {
+      output.writeInt64(5, closed_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -1868,6 +1896,14 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(3, getFilters());
+    }
+    if (open_ != 0L) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt64Size(4, open_);
+    }
+    if (closed_ != 0L) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt64Size(5, closed_);
     }
     return size;
   }
@@ -1905,6 +1941,10 @@ private static final long serialVersionUID = 0L;
       if (!getFilters()
           .equals(other.getFilters())) return false;
     }
+    if (getOpen()
+        != other.getOpen()) return false;
+    if (getClosed()
+        != other.getClosed()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -1928,6 +1968,12 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + FILTERS_FIELD_NUMBER;
       hash = (53 * hash) + getFilters().hashCode();
     }
+    hash = (37 * hash) + OPEN_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+        getOpen());
+    hash = (37 * hash) + CLOSED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+        getClosed());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -2084,6 +2130,8 @@ private static final long serialVersionUID = 0L;
         filtersBuilder_.dispose();
         filtersBuilder_ = null;
       }
+      open_ = 0L;
+      closed_ = 0L;
       return this;
     }
 
@@ -2143,6 +2191,12 @@ private static final long serialVersionUID = 0L;
             : filtersBuilder_.build();
         to_bitField0_ |= 0x00000002;
       }
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.open_ = open_;
+      }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.closed_ = closed_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -2189,6 +2243,12 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasFilters()) {
         mergeFilters(other.getFilters());
+      }
+      if (other.getOpen() != 0L) {
+        setOpen(other.getOpen());
+      }
+      if (other.getClosed() != 0L) {
+        setClosed(other.getClosed());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -2241,6 +2301,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 26
+            case 32: {
+              open_ = input.readInt64();
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 32
+            case 40: {
+              closed_ = input.readInt64();
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 40
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2728,6 +2798,70 @@ private static final long serialVersionUID = 0L;
         filters_ = null;
       }
       return filtersBuilder_;
+    }
+
+    private long open_ ;
+    /**
+     * <code>int64 open = 4 [json_name = "open"];</code>
+     * @return The open.
+     */
+    @java.lang.Override
+    public long getOpen() {
+      return open_;
+    }
+    /**
+     * <code>int64 open = 4 [json_name = "open"];</code>
+     * @param value The open to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOpen(long value) {
+
+      open_ = value;
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>int64 open = 4 [json_name = "open"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearOpen() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      open_ = 0L;
+      onChanged();
+      return this;
+    }
+
+    private long closed_ ;
+    /**
+     * <code>int64 closed = 5 [json_name = "closed"];</code>
+     * @return The closed.
+     */
+    @java.lang.Override
+    public long getClosed() {
+      return closed_;
+    }
+    /**
+     * <code>int64 closed = 5 [json_name = "closed"];</code>
+     * @param value The closed to set.
+     * @return This builder for chaining.
+     */
+    public Builder setClosed(long value) {
+
+      closed_ = value;
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>int64 closed = 5 [json_name = "closed"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearClosed() {
+      bitField0_ = (bitField0_ & ~0x00000010);
+      closed_ = 0L;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.PaginatedTicketsResponse)

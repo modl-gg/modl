@@ -29,6 +29,7 @@ private static final long serialVersionUID = 0L;
   }
   private PanelStaffListResponse() {
     staff_ = java.util.Collections.emptyList();
+    grantableRoles_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -90,6 +91,47 @@ private static final long serialVersionUID = 0L;
     return staff_.get(index);
   }
 
+  public static final int GRANTABLE_ROLES_FIELD_NUMBER = 2;
+  @SuppressWarnings("serial")
+  private java.util.List<gg.modl.proto.modl.v1.GrantableRole> grantableRoles_;
+  /**
+   * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.GrantableRole> getGrantableRolesList() {
+    return grantableRoles_;
+  }
+  /**
+   * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends gg.modl.proto.modl.v1.GrantableRoleOrBuilder> 
+      getGrantableRolesOrBuilderList() {
+    return grantableRoles_;
+  }
+  /**
+   * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+   */
+  @java.lang.Override
+  public int getGrantableRolesCount() {
+    return grantableRoles_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.GrantableRole getGrantableRoles(int index) {
+    return grantableRoles_.get(index);
+  }
+  /**
+   * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.GrantableRoleOrBuilder getGrantableRolesOrBuilder(
+      int index) {
+    return grantableRoles_.get(index);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -107,6 +149,9 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < staff_.size(); i++) {
       output.writeMessage(1, staff_.get(i));
     }
+    for (int i = 0; i < grantableRoles_.size(); i++) {
+      output.writeMessage(2, grantableRoles_.get(i));
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -117,6 +162,15 @@ private static final long serialVersionUID = 0L;
           for (int i = 0; i < count; i++) {
             size += com.google.protobuf.CodedOutputStream
               .computeMessageSizeNoTag(staff_.get(i));
+          }
+          size += 1 * count;
+        }
+
+        {
+          final int count = grantableRoles_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(grantableRoles_.get(i));
           }
           size += 1 * count;
         }
@@ -146,6 +200,8 @@ private static final long serialVersionUID = 0L;
 
     if (!getStaffList()
         .equals(other.getStaffList())) return false;
+    if (!getGrantableRolesList()
+        .equals(other.getGrantableRolesList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -160,6 +216,10 @@ private static final long serialVersionUID = 0L;
     if (getStaffCount() > 0) {
       hash = (37 * hash) + STAFF_FIELD_NUMBER;
       hash = (53 * hash) + getStaffList().hashCode();
+    }
+    if (getGrantableRolesCount() > 0) {
+      hash = (37 * hash) + GRANTABLE_ROLES_FIELD_NUMBER;
+      hash = (53 * hash) + getGrantableRolesList().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -299,6 +359,13 @@ private static final long serialVersionUID = 0L;
         staffBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000001);
+      if (grantableRolesBuilder_ == null) {
+        grantableRoles_ = java.util.Collections.emptyList();
+      } else {
+        grantableRoles_ = null;
+        grantableRolesBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000002);
       return this;
     }
 
@@ -340,6 +407,15 @@ private static final long serialVersionUID = 0L;
         result.staff_ = staff_;
       } else {
         result.staff_ = staffBuilder_.build();
+      }
+      if (grantableRolesBuilder_ == null) {
+        if (((bitField0_ & 0x00000002) != 0)) {
+          grantableRoles_ = java.util.Collections.unmodifiableList(grantableRoles_);
+          bitField0_ = (bitField0_ & ~0x00000002);
+        }
+        result.grantableRoles_ = grantableRoles_;
+      } else {
+        result.grantableRoles_ = grantableRolesBuilder_.build();
       }
     }
 
@@ -385,6 +461,32 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
+      if (grantableRolesBuilder_ == null) {
+        if (!other.grantableRoles_.isEmpty()) {
+          if (grantableRoles_.isEmpty()) {
+            grantableRoles_ = other.grantableRoles_;
+            bitField0_ = (bitField0_ & ~0x00000002);
+          } else {
+            ensureGrantableRolesIsMutable();
+            grantableRoles_.addAll(other.grantableRoles_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.grantableRoles_.isEmpty()) {
+          if (grantableRolesBuilder_.isEmpty()) {
+            grantableRolesBuilder_.dispose();
+            grantableRolesBuilder_ = null;
+            grantableRoles_ = other.grantableRoles_;
+            bitField0_ = (bitField0_ & ~0x00000002);
+            grantableRolesBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetGrantableRolesFieldBuilder() : null;
+          } else {
+            grantableRolesBuilder_.addAllMessages(other.grantableRoles_);
+          }
+        }
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -422,6 +524,19 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 10
+            case 18: {
+              gg.modl.proto.modl.v1.GrantableRole m =
+                  input.readMessage(
+                      gg.modl.proto.modl.v1.GrantableRole.parser(),
+                      extensionRegistry);
+              if (grantableRolesBuilder_ == null) {
+                ensureGrantableRolesIsMutable();
+                grantableRoles_.add(m);
+              } else {
+                grantableRolesBuilder_.addMessage(m);
+              }
+              break;
+            } // case 18
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -671,6 +786,240 @@ private static final long serialVersionUID = 0L;
         staff_ = null;
       }
       return staffBuilder_;
+    }
+
+    private java.util.List<gg.modl.proto.modl.v1.GrantableRole> grantableRoles_ =
+      java.util.Collections.emptyList();
+    private void ensureGrantableRolesIsMutable() {
+      if (!((bitField0_ & 0x00000002) != 0)) {
+        grantableRoles_ = new java.util.ArrayList<gg.modl.proto.modl.v1.GrantableRole>(grantableRoles_);
+        bitField0_ |= 0x00000002;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.GrantableRole, gg.modl.proto.modl.v1.GrantableRole.Builder, gg.modl.proto.modl.v1.GrantableRoleOrBuilder> grantableRolesBuilder_;
+
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.GrantableRole> getGrantableRolesList() {
+      if (grantableRolesBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(grantableRoles_);
+      } else {
+        return grantableRolesBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public int getGrantableRolesCount() {
+      if (grantableRolesBuilder_ == null) {
+        return grantableRoles_.size();
+      } else {
+        return grantableRolesBuilder_.getCount();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public gg.modl.proto.modl.v1.GrantableRole getGrantableRoles(int index) {
+      if (grantableRolesBuilder_ == null) {
+        return grantableRoles_.get(index);
+      } else {
+        return grantableRolesBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public Builder setGrantableRoles(
+        int index, gg.modl.proto.modl.v1.GrantableRole value) {
+      if (grantableRolesBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureGrantableRolesIsMutable();
+        grantableRoles_.set(index, value);
+        onChanged();
+      } else {
+        grantableRolesBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public Builder setGrantableRoles(
+        int index, gg.modl.proto.modl.v1.GrantableRole.Builder builderForValue) {
+      if (grantableRolesBuilder_ == null) {
+        ensureGrantableRolesIsMutable();
+        grantableRoles_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        grantableRolesBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public Builder addGrantableRoles(gg.modl.proto.modl.v1.GrantableRole value) {
+      if (grantableRolesBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureGrantableRolesIsMutable();
+        grantableRoles_.add(value);
+        onChanged();
+      } else {
+        grantableRolesBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public Builder addGrantableRoles(
+        int index, gg.modl.proto.modl.v1.GrantableRole value) {
+      if (grantableRolesBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureGrantableRolesIsMutable();
+        grantableRoles_.add(index, value);
+        onChanged();
+      } else {
+        grantableRolesBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public Builder addGrantableRoles(
+        gg.modl.proto.modl.v1.GrantableRole.Builder builderForValue) {
+      if (grantableRolesBuilder_ == null) {
+        ensureGrantableRolesIsMutable();
+        grantableRoles_.add(builderForValue.build());
+        onChanged();
+      } else {
+        grantableRolesBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public Builder addGrantableRoles(
+        int index, gg.modl.proto.modl.v1.GrantableRole.Builder builderForValue) {
+      if (grantableRolesBuilder_ == null) {
+        ensureGrantableRolesIsMutable();
+        grantableRoles_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        grantableRolesBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public Builder addAllGrantableRoles(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.GrantableRole> values) {
+      if (grantableRolesBuilder_ == null) {
+        ensureGrantableRolesIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, grantableRoles_);
+        onChanged();
+      } else {
+        grantableRolesBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public Builder clearGrantableRoles() {
+      if (grantableRolesBuilder_ == null) {
+        grantableRoles_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000002);
+        onChanged();
+      } else {
+        grantableRolesBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public Builder removeGrantableRoles(int index) {
+      if (grantableRolesBuilder_ == null) {
+        ensureGrantableRolesIsMutable();
+        grantableRoles_.remove(index);
+        onChanged();
+      } else {
+        grantableRolesBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public gg.modl.proto.modl.v1.GrantableRole.Builder getGrantableRolesBuilder(
+        int index) {
+      return internalGetGrantableRolesFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public gg.modl.proto.modl.v1.GrantableRoleOrBuilder getGrantableRolesOrBuilder(
+        int index) {
+      if (grantableRolesBuilder_ == null) {
+        return grantableRoles_.get(index);  } else {
+        return grantableRolesBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public java.util.List<? extends gg.modl.proto.modl.v1.GrantableRoleOrBuilder> 
+         getGrantableRolesOrBuilderList() {
+      if (grantableRolesBuilder_ != null) {
+        return grantableRolesBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(grantableRoles_);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public gg.modl.proto.modl.v1.GrantableRole.Builder addGrantableRolesBuilder() {
+      return internalGetGrantableRolesFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.GrantableRole.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public gg.modl.proto.modl.v1.GrantableRole.Builder addGrantableRolesBuilder(
+        int index) {
+      return internalGetGrantableRolesFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.GrantableRole.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.GrantableRole grantable_roles = 2 [json_name = "grantableRoles"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.GrantableRole.Builder> 
+         getGrantableRolesBuilderList() {
+      return internalGetGrantableRolesFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.GrantableRole, gg.modl.proto.modl.v1.GrantableRole.Builder, gg.modl.proto.modl.v1.GrantableRoleOrBuilder> 
+        internalGetGrantableRolesFieldBuilder() {
+      if (grantableRolesBuilder_ == null) {
+        grantableRolesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.GrantableRole, gg.modl.proto.modl.v1.GrantableRole.Builder, gg.modl.proto.modl.v1.GrantableRoleOrBuilder>(
+                grantableRoles_,
+                ((bitField0_ & 0x00000002) != 0),
+                getParentForChildren(),
+                isClean());
+        grantableRoles_ = null;
+      }
+      return grantableRolesBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.PanelStaffListResponse)

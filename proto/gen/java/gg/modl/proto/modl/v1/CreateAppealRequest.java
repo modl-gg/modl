@@ -188,7 +188,7 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object reason_ = "";
   /**
-   * <code>optional string reason = 4 [json_name = "reason"];</code>
+   * <code>optional string reason = 4 [json_name = "reason", (.buf.validate.field) = { ... }</code>
    * @return Whether the reason field is set.
    */
   @java.lang.Override
@@ -196,7 +196,7 @@ private static final long serialVersionUID = 0L;
     return ((bitField0_ & 0x00000001) != 0);
   }
   /**
-   * <code>optional string reason = 4 [json_name = "reason"];</code>
+   * <code>optional string reason = 4 [json_name = "reason", (.buf.validate.field) = { ... }</code>
    * @return The reason.
    */
   @java.lang.Override
@@ -213,7 +213,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>optional string reason = 4 [json_name = "reason"];</code>
+   * <code>optional string reason = 4 [json_name = "reason", (.buf.validate.field) = { ... }</code>
    * @return The bytes for reason.
    */
   @java.lang.Override
@@ -235,7 +235,7 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object evidence_ = "";
   /**
-   * <code>optional string evidence = 5 [json_name = "evidence"];</code>
+   * <code>optional string evidence = 5 [json_name = "evidence", (.buf.validate.field) = { ... }</code>
    * @return Whether the evidence field is set.
    */
   @java.lang.Override
@@ -243,7 +243,7 @@ private static final long serialVersionUID = 0L;
     return ((bitField0_ & 0x00000002) != 0);
   }
   /**
-   * <code>optional string evidence = 5 [json_name = "evidence"];</code>
+   * <code>optional string evidence = 5 [json_name = "evidence", (.buf.validate.field) = { ... }</code>
    * @return The evidence.
    */
   @java.lang.Override
@@ -260,7 +260,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>optional string evidence = 5 [json_name = "evidence"];</code>
+   * <code>optional string evidence = 5 [json_name = "evidence", (.buf.validate.field) = { ... }</code>
    * @return The bytes for evidence.
    */
   @java.lang.Override
@@ -308,14 +308,14 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private java.util.List<com.google.protobuf.Value> attachments_;
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public java.util.List<com.google.protobuf.Value> getAttachmentsList() {
     return attachments_;
   }
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public java.util.List<? extends com.google.protobuf.ValueOrBuilder> 
@@ -323,21 +323,21 @@ private static final long serialVersionUID = 0L;
     return attachments_;
   }
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public int getAttachmentsCount() {
     return attachments_.size();
   }
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public com.google.protobuf.Value getAttachments(int index) {
     return attachments_.get(index);
   }
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public com.google.protobuf.ValueOrBuilder getAttachmentsOrBuilder(
@@ -372,7 +372,7 @@ private static final long serialVersionUID = 0L;
     return internalGetFieldLabels().getMap().size();
   }
   /**
-   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public boolean containsFieldLabels(
@@ -389,14 +389,14 @@ private static final long serialVersionUID = 0L;
     return getFieldLabelsMap();
   }
   /**
-   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public java.util.Map<java.lang.String, java.lang.String> getFieldLabelsMap() {
     return internalGetFieldLabels().getMap();
   }
   /**
-   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public /* nullable */
@@ -410,7 +410,7 @@ java.lang.String defaultValue) {
     return map.containsKey(key) ? map.get(key) : defaultValue;
   }
   /**
-   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public java.lang.String getFieldLabelsOrThrow(
@@ -1230,14 +1230,14 @@ java.lang.String defaultValue) {
 
     private java.lang.Object reason_ = "";
     /**
-     * <code>optional string reason = 4 [json_name = "reason"];</code>
+     * <code>optional string reason = 4 [json_name = "reason", (.buf.validate.field) = { ... }</code>
      * @return Whether the reason field is set.
      */
     public boolean hasReason() {
       return ((bitField0_ & 0x00000008) != 0);
     }
     /**
-     * <code>optional string reason = 4 [json_name = "reason"];</code>
+     * <code>optional string reason = 4 [json_name = "reason", (.buf.validate.field) = { ... }</code>
      * @return The reason.
      */
     public java.lang.String getReason() {
@@ -1253,7 +1253,7 @@ java.lang.String defaultValue) {
       }
     }
     /**
-     * <code>optional string reason = 4 [json_name = "reason"];</code>
+     * <code>optional string reason = 4 [json_name = "reason", (.buf.validate.field) = { ... }</code>
      * @return The bytes for reason.
      */
     public com.google.protobuf.ByteString
@@ -1270,7 +1270,7 @@ java.lang.String defaultValue) {
       }
     }
     /**
-     * <code>optional string reason = 4 [json_name = "reason"];</code>
+     * <code>optional string reason = 4 [json_name = "reason", (.buf.validate.field) = { ... }</code>
      * @param value The reason to set.
      * @return This builder for chaining.
      */
@@ -1283,7 +1283,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>optional string reason = 4 [json_name = "reason"];</code>
+     * <code>optional string reason = 4 [json_name = "reason", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearReason() {
@@ -1293,7 +1293,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>optional string reason = 4 [json_name = "reason"];</code>
+     * <code>optional string reason = 4 [json_name = "reason", (.buf.validate.field) = { ... }</code>
      * @param value The bytes for reason to set.
      * @return This builder for chaining.
      */
@@ -1309,14 +1309,14 @@ java.lang.String defaultValue) {
 
     private java.lang.Object evidence_ = "";
     /**
-     * <code>optional string evidence = 5 [json_name = "evidence"];</code>
+     * <code>optional string evidence = 5 [json_name = "evidence", (.buf.validate.field) = { ... }</code>
      * @return Whether the evidence field is set.
      */
     public boolean hasEvidence() {
       return ((bitField0_ & 0x00000010) != 0);
     }
     /**
-     * <code>optional string evidence = 5 [json_name = "evidence"];</code>
+     * <code>optional string evidence = 5 [json_name = "evidence", (.buf.validate.field) = { ... }</code>
      * @return The evidence.
      */
     public java.lang.String getEvidence() {
@@ -1332,7 +1332,7 @@ java.lang.String defaultValue) {
       }
     }
     /**
-     * <code>optional string evidence = 5 [json_name = "evidence"];</code>
+     * <code>optional string evidence = 5 [json_name = "evidence", (.buf.validate.field) = { ... }</code>
      * @return The bytes for evidence.
      */
     public com.google.protobuf.ByteString
@@ -1349,7 +1349,7 @@ java.lang.String defaultValue) {
       }
     }
     /**
-     * <code>optional string evidence = 5 [json_name = "evidence"];</code>
+     * <code>optional string evidence = 5 [json_name = "evidence", (.buf.validate.field) = { ... }</code>
      * @param value The evidence to set.
      * @return This builder for chaining.
      */
@@ -1362,7 +1362,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>optional string evidence = 5 [json_name = "evidence"];</code>
+     * <code>optional string evidence = 5 [json_name = "evidence", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearEvidence() {
@@ -1372,7 +1372,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>optional string evidence = 5 [json_name = "evidence"];</code>
+     * <code>optional string evidence = 5 [json_name = "evidence", (.buf.validate.field) = { ... }</code>
      * @param value The bytes for evidence to set.
      * @return This builder for chaining.
      */
@@ -1518,7 +1518,7 @@ java.lang.String defaultValue) {
         com.google.protobuf.Value, com.google.protobuf.Value.Builder, com.google.protobuf.ValueOrBuilder> attachmentsBuilder_;
 
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public java.util.List<com.google.protobuf.Value> getAttachmentsList() {
       if (attachmentsBuilder_ == null) {
@@ -1528,7 +1528,7 @@ java.lang.String defaultValue) {
       }
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public int getAttachmentsCount() {
       if (attachmentsBuilder_ == null) {
@@ -1538,7 +1538,7 @@ java.lang.String defaultValue) {
       }
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public com.google.protobuf.Value getAttachments(int index) {
       if (attachmentsBuilder_ == null) {
@@ -1548,7 +1548,7 @@ java.lang.String defaultValue) {
       }
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder setAttachments(
         int index, com.google.protobuf.Value value) {
@@ -1563,7 +1563,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder setAttachments(
         int index, com.google.protobuf.Value.Builder builderForValue) {
@@ -1577,7 +1577,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder addAttachments(com.google.protobuf.Value value) {
       if (attachmentsBuilder_ == null) {
@@ -1591,7 +1591,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder addAttachments(
         int index, com.google.protobuf.Value value) {
@@ -1606,7 +1606,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder addAttachments(
         com.google.protobuf.Value.Builder builderForValue) {
@@ -1620,7 +1620,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder addAttachments(
         int index, com.google.protobuf.Value.Builder builderForValue) {
@@ -1634,7 +1634,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder addAllAttachments(
         java.lang.Iterable<? extends com.google.protobuf.Value> values) {
@@ -1649,7 +1649,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder clearAttachments() {
       if (attachmentsBuilder_ == null) {
@@ -1662,7 +1662,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder removeAttachments(int index) {
       if (attachmentsBuilder_ == null) {
@@ -1675,14 +1675,14 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public com.google.protobuf.Value.Builder getAttachmentsBuilder(
         int index) {
       return internalGetAttachmentsFieldBuilder().getBuilder(index);
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public com.google.protobuf.ValueOrBuilder getAttachmentsOrBuilder(
         int index) {
@@ -1692,7 +1692,7 @@ java.lang.String defaultValue) {
       }
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public java.util.List<? extends com.google.protobuf.ValueOrBuilder> 
          getAttachmentsOrBuilderList() {
@@ -1703,14 +1703,14 @@ java.lang.String defaultValue) {
       }
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public com.google.protobuf.Value.Builder addAttachmentsBuilder() {
       return internalGetAttachmentsFieldBuilder().addBuilder(
           com.google.protobuf.Value.getDefaultInstance());
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public com.google.protobuf.Value.Builder addAttachmentsBuilder(
         int index) {
@@ -1718,7 +1718,7 @@ java.lang.String defaultValue) {
           index, com.google.protobuf.Value.getDefaultInstance());
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public java.util.List<com.google.protobuf.Value.Builder> 
          getAttachmentsBuilderList() {
@@ -1766,7 +1766,7 @@ java.lang.String defaultValue) {
       return internalGetFieldLabels().getMap().size();
     }
     /**
-     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
      */
     @java.lang.Override
     public boolean containsFieldLabels(
@@ -1783,14 +1783,14 @@ java.lang.String defaultValue) {
       return getFieldLabelsMap();
     }
     /**
-     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
      */
     @java.lang.Override
     public java.util.Map<java.lang.String, java.lang.String> getFieldLabelsMap() {
       return internalGetFieldLabels().getMap();
     }
     /**
-     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
      */
     @java.lang.Override
     public /* nullable */
@@ -1804,7 +1804,7 @@ java.lang.String defaultValue) {
       return map.containsKey(key) ? map.get(key) : defaultValue;
     }
     /**
-     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
      */
     @java.lang.Override
     public java.lang.String getFieldLabelsOrThrow(
@@ -1824,7 +1824,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
      */
     public Builder removeFieldLabels(
         java.lang.String key) {
@@ -1843,7 +1843,7 @@ java.lang.String defaultValue) {
       return internalGetMutableFieldLabels().getMutableMap();
     }
     /**
-     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
      */
     public Builder putFieldLabels(
         java.lang.String key,
@@ -1856,7 +1856,7 @@ java.lang.String defaultValue) {
       return this;
     }
     /**
-     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels"];</code>
+     * <code>map&lt;string, string&gt; field_labels = 8 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
      */
     public Builder putAllFieldLabels(
         java.util.Map<java.lang.String, java.lang.String> values) {

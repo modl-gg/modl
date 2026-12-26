@@ -31,7 +31,6 @@ private static final long serialVersionUID = 0L;
     content_ = "";
     attachments_ = java.util.Collections.emptyList();
     action_ = "";
-    creatorIdentifier_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -180,53 +179,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int CREATOR_IDENTIFIER_FIELD_NUMBER = 8;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object creatorIdentifier_ = "";
-  /**
-   * <code>optional string creator_identifier = 8 [json_name = "creatorIdentifier", (.buf.validate.field) = { ... }</code>
-   * @return Whether the creatorIdentifier field is set.
-   */
-  @java.lang.Override
-  public boolean hasCreatorIdentifier() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>optional string creator_identifier = 8 [json_name = "creatorIdentifier", (.buf.validate.field) = { ... }</code>
-   * @return The creatorIdentifier.
-   */
-  @java.lang.Override
-  public java.lang.String getCreatorIdentifier() {
-    java.lang.Object ref = creatorIdentifier_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      creatorIdentifier_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>optional string creator_identifier = 8 [json_name = "creatorIdentifier", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for creatorIdentifier.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getCreatorIdentifierBytes() {
-    java.lang.Object ref = creatorIdentifier_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      creatorIdentifier_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -250,9 +202,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 7, action_);
     }
-    if (((bitField0_ & 0x00000002) != 0)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 8, creatorIdentifier_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -271,9 +220,6 @@ private static final long serialVersionUID = 0L;
         }
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(7, action_);
-    }
-    if (((bitField0_ & 0x00000002) != 0)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(8, creatorIdentifier_);
     }
     return size;
   }
@@ -308,11 +254,6 @@ private static final long serialVersionUID = 0L;
       if (!getAction()
           .equals(other.getAction())) return false;
     }
-    if (hasCreatorIdentifier() != other.hasCreatorIdentifier()) return false;
-    if (hasCreatorIdentifier()) {
-      if (!getCreatorIdentifier()
-          .equals(other.getCreatorIdentifier())) return false;
-    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -333,10 +274,6 @@ private static final long serialVersionUID = 0L;
     if (hasAction()) {
       hash = (37 * hash) + ACTION_FIELD_NUMBER;
       hash = (53 * hash) + getAction().hashCode();
-    }
-    if (hasCreatorIdentifier()) {
-      hash = (37 * hash) + CREATOR_IDENTIFIER_FIELD_NUMBER;
-      hash = (53 * hash) + getCreatorIdentifier().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -478,7 +415,6 @@ private static final long serialVersionUID = 0L;
       }
       bitField0_ = (bitField0_ & ~0x00000002);
       action_ = "";
-      creatorIdentifier_ = "";
       return this;
     }
 
@@ -533,10 +469,6 @@ private static final long serialVersionUID = 0L;
         result.action_ = action_;
         to_bitField0_ |= 0x00000001;
       }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.creatorIdentifier_ = creatorIdentifier_;
-        to_bitField0_ |= 0x00000002;
-      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -588,11 +520,6 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000004;
         onChanged();
       }
-      if (other.hasCreatorIdentifier()) {
-        creatorIdentifier_ = other.creatorIdentifier_;
-        bitField0_ |= 0x00000008;
-        onChanged();
-      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -640,11 +567,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 58
-            case 66: {
-              creatorIdentifier_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
-              break;
-            } // case 66
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1043,85 +965,6 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       action_ = value;
       bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object creatorIdentifier_ = "";
-    /**
-     * <code>optional string creator_identifier = 8 [json_name = "creatorIdentifier", (.buf.validate.field) = { ... }</code>
-     * @return Whether the creatorIdentifier field is set.
-     */
-    public boolean hasCreatorIdentifier() {
-      return ((bitField0_ & 0x00000008) != 0);
-    }
-    /**
-     * <code>optional string creator_identifier = 8 [json_name = "creatorIdentifier", (.buf.validate.field) = { ... }</code>
-     * @return The creatorIdentifier.
-     */
-    public java.lang.String getCreatorIdentifier() {
-      java.lang.Object ref = creatorIdentifier_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        creatorIdentifier_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>optional string creator_identifier = 8 [json_name = "creatorIdentifier", (.buf.validate.field) = { ... }</code>
-     * @return The bytes for creatorIdentifier.
-     */
-    public com.google.protobuf.ByteString
-        getCreatorIdentifierBytes() {
-      java.lang.Object ref = creatorIdentifier_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        creatorIdentifier_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>optional string creator_identifier = 8 [json_name = "creatorIdentifier", (.buf.validate.field) = { ... }</code>
-     * @param value The creatorIdentifier to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCreatorIdentifier(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      creatorIdentifier_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string creator_identifier = 8 [json_name = "creatorIdentifier", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCreatorIdentifier() {
-      creatorIdentifier_ = getDefaultInstance().getCreatorIdentifier();
-      bitField0_ = (bitField0_ & ~0x00000008);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string creator_identifier = 8 [json_name = "creatorIdentifier", (.buf.validate.field) = { ... }</code>
-     * @param value The bytes for creatorIdentifier to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCreatorIdentifierBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      creatorIdentifier_ = value;
-      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }

@@ -45,4 +45,19 @@ public interface SyncPunishmentWithModificationsOrBuilder extends
    */
   gg.modl.proto.modl.v1.SyncPunishmentModificationOrBuilder getModificationsOrBuilder(
       int index);
+
+  /**
+   * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+   * @return Whether the outcome field is set.
+   */
+  boolean hasOutcome();
+  /**
+   * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+   * @return The outcome.
+   */
+  gg.modl.proto.modl.v1.SyncPunishmentOutcome getOutcome();
+  /**
+   * <code>optional .modl.v1.SyncPunishmentOutcome outcome = 3 [json_name = "outcome"];</code>
+   */
+  gg.modl.proto.modl.v1.SyncPunishmentOutcomeOrBuilder getOutcomeOrBuilder();
 }

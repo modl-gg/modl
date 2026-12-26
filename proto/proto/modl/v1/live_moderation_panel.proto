@@ -229,11 +229,13 @@ message LiveModerationSettings {
 }
 
 message LiveModerationSettingsEnvelope {
+  reserved 5;
+  reserved "calibration_fingerprint";
+
   LiveModerationSettings data = 1;
   SettingsMeta meta = 2 [json_name = "_meta"];
   optional google.protobuf.Timestamp choice_made_at = 3 [json_name = "choiceMadeAt"];
   string rules_revision = 4 [json_name = "rulesRevision"];
-  string calibration_fingerprint = 5 [json_name = "calibrationFingerprint"];
   repeated ProcessingAcknowledgement acknowledgements = 6;
   ScreeningKind screening_kind = 7 [json_name = "screeningKind"];
   bool escalation_ready = 8 [json_name = "escalationReady"];
@@ -336,8 +338,10 @@ message LiveOutcomeStats {
 }
 
 message LiveModerationStatsResponse {
+  reserved 2;
+  reserved "calibration_fingerprint";
+
   repeated LiveOutcomeStats outcomes = 1;
-  string calibration_fingerprint = 2 [json_name = "calibrationFingerprint"];
 }
 
 enum LiveLadderState {
@@ -421,11 +425,10 @@ message PlayerVoiceLogsResponse {
 }
 
 message ModerationProcessingResponse {
-  reserved 6;
-  reserved "report_transcription";
+  reserved 2, 6;
+  reserved "voice_window_seconds", "report_transcription";
 
   bool voice_evidence = 1 [json_name = "voiceEvidence"];
-  uint32 voice_window_seconds = 2 [json_name = "voiceWindowSeconds"];
   uint32 voice_clip_days = 3 [json_name = "voiceClipDays"];
   uint32 voice_log_days = 4 [json_name = "voiceLogDays"];
   uint32 chat_log_days = 5 [json_name = "chatLogDays"];

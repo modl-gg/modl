@@ -93,14 +93,14 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private java.util.List<com.google.protobuf.Value> attachments_;
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public java.util.List<com.google.protobuf.Value> getAttachmentsList() {
     return attachments_;
   }
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public java.util.List<? extends com.google.protobuf.ValueOrBuilder> 
@@ -108,21 +108,21 @@ private static final long serialVersionUID = 0L;
     return attachments_;
   }
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public int getAttachmentsCount() {
     return attachments_.size();
   }
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public com.google.protobuf.Value getAttachments(int index) {
     return attachments_.get(index);
   }
   /**
-   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+   * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public com.google.protobuf.ValueOrBuilder getAttachmentsOrBuilder(
@@ -588,7 +588,7 @@ private static final long serialVersionUID = 0L;
         com.google.protobuf.Value, com.google.protobuf.Value.Builder, com.google.protobuf.ValueOrBuilder> attachmentsBuilder_;
 
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public java.util.List<com.google.protobuf.Value> getAttachmentsList() {
       if (attachmentsBuilder_ == null) {
@@ -598,7 +598,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public int getAttachmentsCount() {
       if (attachmentsBuilder_ == null) {
@@ -608,7 +608,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public com.google.protobuf.Value getAttachments(int index) {
       if (attachmentsBuilder_ == null) {
@@ -618,7 +618,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder setAttachments(
         int index, com.google.protobuf.Value value) {
@@ -633,7 +633,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder setAttachments(
         int index, com.google.protobuf.Value.Builder builderForValue) {
@@ -647,7 +647,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder addAttachments(com.google.protobuf.Value value) {
       if (attachmentsBuilder_ == null) {
@@ -661,7 +661,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder addAttachments(
         int index, com.google.protobuf.Value value) {
@@ -676,7 +676,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder addAttachments(
         com.google.protobuf.Value.Builder builderForValue) {
@@ -690,7 +690,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder addAttachments(
         int index, com.google.protobuf.Value.Builder builderForValue) {
@@ -704,7 +704,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder addAllAttachments(
         java.lang.Iterable<? extends com.google.protobuf.Value> values) {
@@ -719,7 +719,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder clearAttachments() {
       if (attachmentsBuilder_ == null) {
@@ -732,7 +732,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public Builder removeAttachments(int index) {
       if (attachmentsBuilder_ == null) {
@@ -745,14 +745,14 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public com.google.protobuf.Value.Builder getAttachmentsBuilder(
         int index) {
       return internalGetAttachmentsFieldBuilder().getBuilder(index);
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public com.google.protobuf.ValueOrBuilder getAttachmentsOrBuilder(
         int index) {
@@ -762,7 +762,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public java.util.List<? extends com.google.protobuf.ValueOrBuilder> 
          getAttachmentsOrBuilderList() {
@@ -773,14 +773,14 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public com.google.protobuf.Value.Builder addAttachmentsBuilder() {
       return internalGetAttachmentsFieldBuilder().addBuilder(
           com.google.protobuf.Value.getDefaultInstance());
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public com.google.protobuf.Value.Builder addAttachmentsBuilder(
         int index) {
@@ -788,7 +788,7 @@ private static final long serialVersionUID = 0L;
           index, com.google.protobuf.Value.getDefaultInstance());
     }
     /**
-     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>
+     * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments", (.buf.validate.field) = { ... }</code>
      */
     public java.util.List<com.google.protobuf.Value.Builder> 
          getAttachmentsBuilderList() {

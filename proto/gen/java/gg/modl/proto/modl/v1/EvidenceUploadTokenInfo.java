@@ -190,6 +190,17 @@ private static final long serialVersionUID = 0L;
     return maxUploadBytes_;
   }
 
+  public static final int MAX_FILES_FIELD_NUMBER = 6;
+  private int maxFiles_ = 0;
+  /**
+   * <code>int32 max_files = 6 [json_name = "maxFiles"];</code>
+   * @return The maxFiles.
+   */
+  @java.lang.Override
+  public int getMaxFiles() {
+    return maxFiles_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -219,6 +230,9 @@ private static final long serialVersionUID = 0L;
     if (maxUploadBytes_ != 0L) {
       output.writeInt64(5, maxUploadBytes_);
     }
+    if (maxFiles_ != 0) {
+      output.writeInt32(6, maxFiles_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -239,6 +253,10 @@ private static final long serialVersionUID = 0L;
     if (maxUploadBytes_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(5, maxUploadBytes_);
+    }
+    if (maxFiles_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt32Size(6, maxFiles_);
     }
     return size;
   }
@@ -274,6 +292,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getIssuerName())) return false;
     if (getMaxUploadBytes()
         != other.getMaxUploadBytes()) return false;
+    if (getMaxFiles()
+        != other.getMaxFiles()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -296,6 +316,8 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + MAX_UPLOAD_BYTES_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getMaxUploadBytes());
+    hash = (37 * hash) + MAX_FILES_FIELD_NUMBER;
+    hash = (53 * hash) + getMaxFiles();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -432,6 +454,7 @@ private static final long serialVersionUID = 0L;
       playerName_ = "";
       issuerName_ = "";
       maxUploadBytes_ = 0L;
+      maxFiles_ = 0;
       return this;
     }
 
@@ -480,6 +503,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000010) != 0)) {
         result.maxUploadBytes_ = maxUploadBytes_;
       }
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.maxFiles_ = maxFiles_;
+      }
     }
 
     @java.lang.Override
@@ -514,6 +540,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getMaxUploadBytes() != 0L) {
         setMaxUploadBytes(other.getMaxUploadBytes());
+      }
+      if (other.getMaxFiles() != 0) {
+        setMaxFiles(other.getMaxFiles());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -564,6 +593,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000010;
               break;
             } // case 40
+            case 48: {
+              maxFiles_ = input.readInt32();
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 48
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -857,6 +891,38 @@ private static final long serialVersionUID = 0L;
     public Builder clearMaxUploadBytes() {
       bitField0_ = (bitField0_ & ~0x00000010);
       maxUploadBytes_ = 0L;
+      onChanged();
+      return this;
+    }
+
+    private int maxFiles_ ;
+    /**
+     * <code>int32 max_files = 6 [json_name = "maxFiles"];</code>
+     * @return The maxFiles.
+     */
+    @java.lang.Override
+    public int getMaxFiles() {
+      return maxFiles_;
+    }
+    /**
+     * <code>int32 max_files = 6 [json_name = "maxFiles"];</code>
+     * @param value The maxFiles to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMaxFiles(int value) {
+
+      maxFiles_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>int32 max_files = 6 [json_name = "maxFiles"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMaxFiles() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      maxFiles_ = 0;
       onChanged();
       return this;
     }

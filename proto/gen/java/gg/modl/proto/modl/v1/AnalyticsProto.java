@@ -62,11 +62,6 @@ public final class AnalyticsProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_PunishmentAnalyticsResponse_TypeCount_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_PunishmentAnalyticsResponse_SeverityCount_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_PunishmentAnalyticsResponse_SeverityCount_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_PunishmentAnalyticsResponse_DailyPunishment_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -123,47 +118,44 @@ public final class AnalyticsProto extends com.google.protobuf.GeneratedFile {
       "\026CategoryResolutionTime\022\032\n\010category\030\001 \001(" +
       "\tR\010category\022\033\n\tavg_hours\030\002 \001(\001R\010avgHours" +
       "\0327\n\013DailyTicket\022\022\n\004date\030\001 \001(\tR\004date\022\024\n\005c" +
-      "ount\030\002 \001(\005R\005count\"\236\005\n\033PunishmentAnalytic" +
+      "ount\030\002 \001(\005R\005count\"\231\004\n\033PunishmentAnalytic" +
       "sResponse\022G\n\007by_type\030\001 \003(\0132..modl.v1.Pun" +
       "ishmentAnalyticsResponse.TypeCountR\006byTy" +
-      "pe\022S\n\013by_severity\030\002 \003(\01322.modl.v1.Punish" +
-      "mentAnalyticsResponse.SeverityCountR\nbyS" +
-      "everity\022a\n\021daily_punishments\030\003 \003(\01324.mod" +
-      "l.v1.PunishmentAnalyticsResponse.DailyPu" +
-      "nishmentR\020dailyPunishments\022O\n\010by_staff\030\004" +
-      " \003(\01324.modl.v1.PunishmentAnalyticsRespon" +
-      "se.StaffPunishmentR\007byStaff\0325\n\tTypeCount" +
-      "\022\022\n\004type\030\001 \001(\tR\004type\022\024\n\005count\030\002 \001(\005R\005cou" +
-      "nt\032A\n\rSeverityCount\022\032\n\010severity\030\001 \001(\tR\010s" +
-      "everity\022\024\n\005count\030\002 \001(\005R\005count\032;\n\017DailyPu" +
-      "nishment\022\022\n\004date\030\001 \001(\tR\004date\022\024\n\005count\030\002 " +
-      "\001(\005R\005count\032v\n\017StaffPunishment\022\032\n\010usernam" +
-      "e\030\001 \001(\tR\010username\022\024\n\005count\030\002 \001(\005R\005count\022" +
-      "1\n\004kind\030\003 \001(\0162\035.modl.v1.PunishmentIssuer" +
-      "KindR\004kind\"\350\004\n\026PlayerActivityResponse\022V\n" +
-      "\021new_players_trend\030\001 \003(\0132*.modl.v1.Playe" +
-      "rActivityResponse.DailyCountR\017newPlayers" +
-      "Trend\022X\n\021logins_by_country\030\002 \003(\0132,.modl." +
-      "v1.PlayerActivityResponse.CountryCountR\017" +
-      "loginsByCountry\022c\n\023suspicious_activity\030\003" +
-      " \001(\01322.modl.v1.PlayerActivityResponse.Su" +
-      "spiciousActivityR\022suspiciousActivity\0326\n\n" +
-      "DailyCount\022\022\n\004date\030\001 \001(\tR\004date\022\024\n\005count\030" +
-      "\002 \001(\005R\005count\032>\n\014CountryCount\022\030\n\007country\030" +
-      "\001 \001(\tR\007country\022\024\n\005count\030\002 \001(\005R\005count\032\276\001\n" +
-      "\022SuspiciousActivity\022#\n\rhosting_count\030\002 \001" +
-      "(\005R\014hostingCount\022\"\n\rvpn_yes_count\030\003 \001(\005R" +
-      "\013vpnYesCount\022 \n\014vpn_no_count\030\004 \001(\005R\nvpnN" +
-      "oCount\022*\n\021vpn_unknown_count\030\005 \001(\005R\017vpnUn" +
-      "knownCountJ\004\010\001\020\002R\013proxy_count*\316\001\n\024Punish" +
-      "mentIssuerKind\022&\n\"PUNISHMENT_ISSUER_KIND" +
-      "_UNSPECIFIED\020\000\022 \n\034PUNISHMENT_ISSUER_KIND" +
-      "_STAFF\020\001\022\"\n\036PUNISHMENT_ISSUER_KIND_CONSO" +
-      "LE\020\002\022\"\n\036PUNISHMENT_ISSUER_KIND_UNKNOWN\020\003" +
-      "\022$\n PUNISHMENT_ISSUER_KIND_AUTOMATED\020\004Bd" +
-      "\n\025gg.modl.proto.modl.v1B\016AnalyticsProtoP" +
-      "\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GP" +
-      "BMetadata\352\002\010Modl::V1b\006proto3"
+      "pe\022a\n\021daily_punishments\030\003 \003(\01324.modl.v1." +
+      "PunishmentAnalyticsResponse.DailyPunishm" +
+      "entR\020dailyPunishments\022O\n\010by_staff\030\004 \003(\0132" +
+      "4.modl.v1.PunishmentAnalyticsResponse.St" +
+      "affPunishmentR\007byStaff\0325\n\tTypeCount\022\022\n\004t" +
+      "ype\030\001 \001(\tR\004type\022\024\n\005count\030\002 \001(\005R\005count\032;\n" +
+      "\017DailyPunishment\022\022\n\004date\030\001 \001(\tR\004date\022\024\n\005" +
+      "count\030\002 \001(\005R\005count\032v\n\017StaffPunishment\022\032\n" +
+      "\010username\030\001 \001(\tR\010username\022\024\n\005count\030\002 \001(\005" +
+      "R\005count\0221\n\004kind\030\003 \001(\0162\035.modl.v1.Punishme" +
+      "ntIssuerKindR\004kindJ\004\010\002\020\003R\013by_severity\"\350\004" +
+      "\n\026PlayerActivityResponse\022V\n\021new_players_" +
+      "trend\030\001 \003(\0132*.modl.v1.PlayerActivityResp" +
+      "onse.DailyCountR\017newPlayersTrend\022X\n\021logi" +
+      "ns_by_country\030\002 \003(\0132,.modl.v1.PlayerActi" +
+      "vityResponse.CountryCountR\017loginsByCount" +
+      "ry\022c\n\023suspicious_activity\030\003 \001(\01322.modl.v" +
+      "1.PlayerActivityResponse.SuspiciousActiv" +
+      "ityR\022suspiciousActivity\0326\n\nDailyCount\022\022\n" +
+      "\004date\030\001 \001(\tR\004date\022\024\n\005count\030\002 \001(\005R\005count\032" +
+      ">\n\014CountryCount\022\030\n\007country\030\001 \001(\tR\007countr" +
+      "y\022\024\n\005count\030\002 \001(\005R\005count\032\276\001\n\022SuspiciousAc" +
+      "tivity\022#\n\rhosting_count\030\002 \001(\005R\014hostingCo" +
+      "unt\022\"\n\rvpn_yes_count\030\003 \001(\005R\013vpnYesCount\022" +
+      " \n\014vpn_no_count\030\004 \001(\005R\nvpnNoCount\022*\n\021vpn" +
+      "_unknown_count\030\005 \001(\005R\017vpnUnknownCountJ\004\010" +
+      "\001\020\002R\013proxy_count*\316\001\n\024PunishmentIssuerKin" +
+      "d\022&\n\"PUNISHMENT_ISSUER_KIND_UNSPECIFIED\020" +
+      "\000\022 \n\034PUNISHMENT_ISSUER_KIND_STAFF\020\001\022\"\n\036P" +
+      "UNISHMENT_ISSUER_KIND_CONSOLE\020\002\022\"\n\036PUNIS" +
+      "HMENT_ISSUER_KIND_UNKNOWN\020\003\022$\n PUNISHMEN" +
+      "T_ISSUER_KIND_AUTOMATED\020\004Bd\n\025gg.modl.pro" +
+      "to.modl.v1B\016AnalyticsProtoP\001\242\002\003MXX\252\002\007Mod" +
+      "l.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010M" +
+      "odl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -204,27 +196,21 @@ public final class AnalyticsProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_PunishmentAnalyticsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PunishmentAnalyticsResponse_descriptor,
-        new java.lang.String[] { "ByType", "BySeverity", "DailyPunishments", "ByStaff", });
+        new java.lang.String[] { "ByType", "DailyPunishments", "ByStaff", });
     internal_static_modl_v1_PunishmentAnalyticsResponse_TypeCount_descriptor =
       internal_static_modl_v1_PunishmentAnalyticsResponse_descriptor.getNestedType(0);
     internal_static_modl_v1_PunishmentAnalyticsResponse_TypeCount_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PunishmentAnalyticsResponse_TypeCount_descriptor,
         new java.lang.String[] { "Type", "Count", });
-    internal_static_modl_v1_PunishmentAnalyticsResponse_SeverityCount_descriptor =
-      internal_static_modl_v1_PunishmentAnalyticsResponse_descriptor.getNestedType(1);
-    internal_static_modl_v1_PunishmentAnalyticsResponse_SeverityCount_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_PunishmentAnalyticsResponse_SeverityCount_descriptor,
-        new java.lang.String[] { "Severity", "Count", });
     internal_static_modl_v1_PunishmentAnalyticsResponse_DailyPunishment_descriptor =
-      internal_static_modl_v1_PunishmentAnalyticsResponse_descriptor.getNestedType(2);
+      internal_static_modl_v1_PunishmentAnalyticsResponse_descriptor.getNestedType(1);
     internal_static_modl_v1_PunishmentAnalyticsResponse_DailyPunishment_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PunishmentAnalyticsResponse_DailyPunishment_descriptor,
         new java.lang.String[] { "Date", "Count", });
     internal_static_modl_v1_PunishmentAnalyticsResponse_StaffPunishment_descriptor =
-      internal_static_modl_v1_PunishmentAnalyticsResponse_descriptor.getNestedType(3);
+      internal_static_modl_v1_PunishmentAnalyticsResponse_descriptor.getNestedType(2);
     internal_static_modl_v1_PunishmentAnalyticsResponse_StaffPunishment_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PunishmentAnalyticsResponse_StaffPunishment_descriptor,

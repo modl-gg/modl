@@ -37,6 +37,7 @@ private static final long serialVersionUID = 0L;
     attachedTicketIds_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
     channels_ = emptyIntList();
+    effectiveCategory_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -488,6 +489,53 @@ private static final long serialVersionUID = 0L;
     return voiceMute_;
   }
 
+  public static final int EFFECTIVE_CATEGORY_FIELD_NUMBER = 14;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object effectiveCategory_ = "";
+  /**
+   * <code>optional string effective_category = 14 [json_name = "effectiveCategory"];</code>
+   * @return Whether the effectiveCategory field is set.
+   */
+  @java.lang.Override
+  public boolean hasEffectiveCategory() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>optional string effective_category = 14 [json_name = "effectiveCategory"];</code>
+   * @return The effectiveCategory.
+   */
+  @java.lang.Override
+  public java.lang.String getEffectiveCategory() {
+    java.lang.Object ref = effectiveCategory_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      effectiveCategory_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>optional string effective_category = 14 [json_name = "effectiveCategory"];</code>
+   * @return The bytes for effectiveCategory.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getEffectiveCategoryBytes() {
+    java.lang.Object ref = effectiveCategory_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      effectiveCategory_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -545,6 +593,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000008) != 0)) {
       output.writeBool(13, voiceMute_);
+    }
+    if (((bitField0_ & 0x00000010) != 0)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 14, effectiveCategory_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -626,6 +677,9 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(13, voiceMute_);
     }
+    if (((bitField0_ & 0x00000010) != 0)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(14, effectiveCategory_);
+    }
     return size;
   }
   @java.lang.Override
@@ -687,6 +741,11 @@ private static final long serialVersionUID = 0L;
       if (getVoiceMute()
           != other.getVoiceMute()) return false;
     }
+    if (hasEffectiveCategory() != other.hasEffectiveCategory()) return false;
+    if (hasEffectiveCategory()) {
+      if (!getEffectiveCategory()
+          .equals(other.getEffectiveCategory())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -744,6 +803,10 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + VOICE_MUTE_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
           getVoiceMute());
+    }
+    if (hasEffectiveCategory()) {
+      hash = (37 * hash) + EFFECTIVE_CATEGORY_FIELD_NUMBER;
+      hash = (53 * hash) + getEffectiveCategory().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -921,6 +984,7 @@ private static final long serialVersionUID = 0L;
       }
       channels_ = emptyIntList();
       voiceMute_ = false;
+      effectiveCategory_ = "";
       return this;
     }
 
@@ -1023,6 +1087,10 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00001000) != 0)) {
         result.voiceMute_ = voiceMute_;
         to_bitField0_ |= 0x00000008;
+      }
+      if (((from_bitField0_ & 0x00002000) != 0)) {
+        result.effectiveCategory_ = effectiveCategory_;
+        to_bitField0_ |= 0x00000010;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1168,6 +1236,11 @@ private static final long serialVersionUID = 0L;
       if (other.hasVoiceMute()) {
         setVoiceMute(other.getVoiceMute());
       }
+      if (other.hasEffectiveCategory()) {
+        effectiveCategory_ = other.effectiveCategory_;
+        bitField0_ |= 0x00002000;
+        onChanged();
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1294,6 +1367,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00001000;
               break;
             } // case 104
+            case 114: {
+              effectiveCategory_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00002000;
+              break;
+            } // case 114
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2745,6 +2823,85 @@ private static final long serialVersionUID = 0L;
     public Builder clearVoiceMute() {
       bitField0_ = (bitField0_ & ~0x00001000);
       voiceMute_ = false;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object effectiveCategory_ = "";
+    /**
+     * <code>optional string effective_category = 14 [json_name = "effectiveCategory"];</code>
+     * @return Whether the effectiveCategory field is set.
+     */
+    public boolean hasEffectiveCategory() {
+      return ((bitField0_ & 0x00002000) != 0);
+    }
+    /**
+     * <code>optional string effective_category = 14 [json_name = "effectiveCategory"];</code>
+     * @return The effectiveCategory.
+     */
+    public java.lang.String getEffectiveCategory() {
+      java.lang.Object ref = effectiveCategory_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        effectiveCategory_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>optional string effective_category = 14 [json_name = "effectiveCategory"];</code>
+     * @return The bytes for effectiveCategory.
+     */
+    public com.google.protobuf.ByteString
+        getEffectiveCategoryBytes() {
+      java.lang.Object ref = effectiveCategory_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        effectiveCategory_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>optional string effective_category = 14 [json_name = "effectiveCategory"];</code>
+     * @param value The effectiveCategory to set.
+     * @return This builder for chaining.
+     */
+    public Builder setEffectiveCategory(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      effectiveCategory_ = value;
+      bitField0_ |= 0x00002000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string effective_category = 14 [json_name = "effectiveCategory"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearEffectiveCategory() {
+      effectiveCategory_ = getDefaultInstance().getEffectiveCategory();
+      bitField0_ = (bitField0_ & ~0x00002000);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string effective_category = 14 [json_name = "effectiveCategory"];</code>
+     * @param value The bytes for effectiveCategory to set.
+     * @return This builder for chaining.
+     */
+    public Builder setEffectiveCategoryBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      effectiveCategory_ = value;
+      bitField0_ |= 0x00002000;
       onChanged();
       return this;
     }

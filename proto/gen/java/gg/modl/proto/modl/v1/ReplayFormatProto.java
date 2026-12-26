@@ -336,213 +336,210 @@ public final class ReplayFormatProto extends com.google.protobuf.GeneratedFile {
       "\014\n\001z\030\004 \001(\021R\001z\022\026\n\006states\030\005 \003(\rR\006states\022\033\n" +
       "\tsky_light\030\006 \001(\014R\010skyLight\022\037\n\013block_ligh" +
       "t\030\007 \001(\014R\nblockLight\022\026\n\006biomes\030\010 \003(\rR\006bio" +
-      "mes\"\300\001\n\021ReplayBlockEntity\022\024\n\005world\030\001 \001(\r" +
+      "mes\"\247\001\n\021ReplayBlockEntity\022\024\n\005world\030\001 \001(\r" +
       "R\005world\022\014\n\001x\030\002 \001(\021R\001x\022\014\n\001y\030\003 \001(\021R\001y\022\014\n\001z" +
-      "\030\004 \001(\021R\001z\022\022\n\004type\030\005 \001(\rR\004type\022\035\n\nfront_t" +
-      "ext\030\006 \003(\tR\tfrontText\022\033\n\tback_text\030\007 \003(\tR" +
-      "\010backText\022\033\n\tskin_hash\030\010 \001(\tR\010skinHash\":" +
-      "\n\016ReplayPosition\022\014\n\001x\030\001 \001(\022R\001x\022\014\n\001y\030\002 \001(" +
-      "\022R\001y\022\014\n\001z\030\003 \001(\022R\001z\"\241\002\n\017ReplayItemStack\022\022" +
-      "\n\004item\030\001 \001(\rR\004item\022\024\n\005count\030\002 \001(\rR\005count" +
-      "\022\034\n\tenchanted\030\003 \001(\010R\tenchanted\022>\n\014enchan" +
-      "tments\030\004 \003(\0132\032.modl.v1.ReplayEnchantment" +
-      "R\014enchantments\022 \n\tdye_color\030\005 \001(\rH\000R\010dye" +
-      "Color\210\001\001\022\037\n\013custom_name\030\006 \001(\tR\ncustomNam" +
-      "e\022\026\n\006damage\030\007 \001(\rR\006damage\022\035\n\nmax_damage\030" +
-      "\010 \001(\rR\tmaxDamageB\014\n\n_dye_color\";\n\021Replay" +
-      "Enchantment\022\020\n\003key\030\001 \001(\rR\003key\022\024\n\005level\030\002" +
-      " \001(\rR\005level\"\373\001\n\020ReplayPlayerInfo\022\022\n\004uuid" +
-      "\030\001 \001(\tR\004uuid\022\022\n\004name\030\002 \001(\tR\004name\022\033\n\tskin" +
-      "_hash\030\003 \001(\tR\010skinHash\022\022\n\004slim\030\004 \001(\010R\004sli" +
-      "m\0224\n\tgame_mode\030\005 \001(\0162\027.modl.v1.ReplayGam" +
-      "eModeR\010gameMode\022\026\n\006listed\030\006 \001(\010R\006listed\022" +
-      "!\n\014display_name\030\007 \001(\tR\013displayName\022\035\n\nla" +
-      "tency_ms\030\010 \001(\rR\tlatencyMs\"\324\001\n\021ReplayEnti" +
-      "tyFlags\022\027\n\007on_fire\030\001 \001(\010R\006onFire\022\032\n\010snea" +
-      "king\030\002 \001(\010R\010sneaking\022\034\n\tsprinting\030\003 \001(\010R" +
-      "\tsprinting\022\032\n\010swimming\030\004 \001(\010R\010swimming\022\034" +
-      "\n\tinvisible\030\005 \001(\010R\tinvisible\022\030\n\007glowing\030" +
-      "\006 \001(\010R\007glowing\022\030\n\007gliding\030\007 \001(\010R\007gliding" +
-      "\"\341\004\n\024ReplayEntityMetadata\0225\n\005flags\030\001 \001(\013" +
-      "2\032.modl.v1.ReplayEntityFlagsH\000R\005flags\210\001\001" +
-      "\022,\n\004pose\030\002 \001(\0162\023.modl.v1.ReplayPoseH\001R\004p" +
-      "ose\210\001\001\0221\n\004item\030\003 \001(\0132\030.modl.v1.ReplayIte" +
-      "mStackH\002R\004item\210\001\001\022$\n\013custom_name\030\004 \001(\tH\003" +
-      "R\ncustomName\210\001\001\0223\n\023custom_name_visible\030\005" +
-      " \001(\010H\004R\021customNameVisible\210\001\001\022\027\n\004baby\030\006 \001" +
-      "(\010H\005R\004baby\210\001\001\022\033\n\006health\030\007 \001(\002H\006R\006health\210" +
-      "\001\001\022$\n\013block_state\030\010 \001(\rH\007R\nblockState\210\001\001" +
-      "\022\"\n\nskin_parts\030\t \001(\rH\010R\tskinParts\210\001\001\022$\n\013" +
-      "left_handed\030\n \001(\010H\tR\nleftHanded\210\001\001\022\035\n\007va" +
-      "riant\030\013 \001(\rH\nR\007variant\210\001\001B\010\n\006_flagsB\007\n\005_" +
-      "poseB\007\n\005_itemB\016\n\014_custom_nameB\026\n\024_custom" +
-      "_name_visibleB\007\n\005_babyB\t\n\007_healthB\016\n\014_bl" +
-      "ock_stateB\r\n\013_skin_partsB\016\n\014_left_handed" +
-      "B\n\n\010_variant\"\177\n\017ReplayEquipment\0220\n\004slot\030" +
-      "\001 \001(\0162\034.modl.v1.ReplayEquipmentSlotR\004slo" +
-      "t\0221\n\004item\030\002 \001(\0132\030.modl.v1.ReplayItemStac" +
-      "kH\000R\004item\210\001\001B\007\n\005_item\"\235\001\n\014ReplayEffect\022\026" +
-      "\n\006effect\030\001 \001(\rR\006effect\022\034\n\tamplifier\030\002 \001(" +
-      "\rR\tamplifier\022%\n\016duration_ticks\030\003 \001(\021R\rdu" +
-      "rationTicks\022\030\n\007ambient\030\004 \001(\010R\007ambient\022\026\n" +
-      "\006hidden\030\005 \001(\010R\006hidden\"e\n\023ReplayInventory" +
-      "Slot\022\022\n\004slot\030\001 \001(\rR\004slot\0221\n\004item\030\002 \001(\0132\030" +
-      ".modl.v1.ReplayItemStackH\000R\004item\210\001\001B\007\n\005_" +
-      "item\"\336\003\n\024ReplayEntitySnapshot\022\033\n\tentity_" +
-      "id\030\001 \001(\005R\010entityId\022\022\n\004type\030\002 \001(\rR\004type\022\022" +
-      "\n\004uuid\030\003 \001(\tR\004uuid\0223\n\010position\030\004 \001(\0132\027.m" +
-      "odl.v1.ReplayPositionR\010position\022\020\n\003yaw\030\005" +
-      " \001(\002R\003yaw\022\024\n\005pitch\030\006 \001(\002R\005pitch\022\031\n\010head_" +
-      "yaw\030\007 \001(\002R\007headYaw\022\033\n\ton_ground\030\010 \001(\010R\010o" +
-      "nGround\0229\n\010metadata\030\t \001(\0132\035.modl.v1.Repl" +
-      "ayEntityMetadataR\010metadata\0226\n\tequipment\030" +
-      "\n \003(\0132\030.modl.v1.ReplayEquipmentR\tequipme" +
-      "nt\022/\n\007effects\030\013 \003(\0132\025.modl.v1.ReplayEffe" +
-      "ctR\007effects\022\035\n\007vehicle\030\014 \001(\005H\000R\007vehicle\210" +
-      "\001\001\022\035\n\nspawn_data\030\r \001(\rR\tspawnDataB\n\n\010_ve" +
-      "hicle\"\242\003\n\021ReplayTargetState\022\026\n\006health\030\001 " +
-      "\001(\002R\006health\022\035\n\nmax_health\030\002 \001(\002R\tmaxHeal" +
-      "th\022\036\n\nabsorption\030\003 \001(\002R\nabsorption\022\022\n\004fo" +
-      "od\030\004 \001(\rR\004food\022\036\n\nsaturation\030\005 \001(\002R\nsatu" +
-      "ration\022\024\n\005armor\030\006 \001(\rR\005armor\022\031\n\010xp_level" +
-      "\030\007 \001(\rR\007xpLevel\022\037\n\013xp_progress\030\010 \001(\002R\nxp" +
-      "Progress\022\031\n\010xp_total\030\t \001(\rR\007xpTotal\022#\n\rs" +
-      "elected_slot\030\n \001(\rR\014selectedSlot\0224\n\tgame" +
-      "_mode\030\013 \001(\0162\027.modl.v1.ReplayGameModeR\010ga" +
-      "meMode\022:\n\tinventory\030\014 \003(\0132\034.modl.v1.Repl" +
-      "ayInventorySlotR\tinventory\"\261\002\n\016ReplayKey" +
-      "frame\022\027\n\007time_ms\030\001 \001(\rR\006timeMs\022\024\n\005world\030" +
-      "\002 \001(\rR\005world\0223\n\007players\030\003 \003(\0132\031.modl.v1." +
-      "ReplayPlayerInfoR\007players\0229\n\010entities\030\004 " +
-      "\003(\0132\035.modl.v1.ReplayEntitySnapshotR\010enti" +
-      "ties\0222\n\006target\030\005 \001(\0132\032.modl.v1.ReplayTar" +
-      "getStateR\006target\022\036\n\013time_of_day\030\006 \001(\003R\tt" +
-      "imeOfDay\022\022\n\004rain\030\007 \001(\002R\004rain\022\030\n\007thunder\030" +
-      "\010 \001(\002R\007thunder\"[\n\020ReplayEventBatch\022\031\n\010st" +
-      "art_ms\030\001 \001(\rR\007startMs\022,\n\006events\030\002 \003(\0132\024." +
-      "modl.v1.ReplayEventR\006events\"\204\020\n\013ReplayEv" +
-      "ent\022\031\n\010delta_ms\030\001 \001(\rR\007deltaMs\022?\n\014entity" +
-      "_spawn\030\002 \001(\0132\032.modl.v1.ReplayEntitySpawn" +
-      "H\000R\013entitySpawn\022B\n\rentity_remove\030\003 \001(\0132\033" +
-      ".modl.v1.ReplayEntityRemoveH\000R\014entityRem" +
-      "ove\022<\n\013entity_move\030\004 \001(\0132\031.modl.v1.Repla" +
-      "yEntityMoveH\000R\nentityMove\022H\n\017entity_tele" +
-      "port\030\005 \001(\0132\035.modl.v1.ReplayEntityTelepor" +
-      "tH\000R\016entityTeleport\022N\n\017entity_metadata\030\006" +
-      " \001(\0132#.modl.v1.ReplayEntityMetadataUpdat" +
-      "eH\000R\016entityMetadata\022Q\n\020entity_equipment\030" +
-      "\007 \001(\0132$.modl.v1.ReplayEntityEquipmentUpd" +
-      "ateH\000R\017entityEquipment\022K\n\020entity_animati" +
-      "on\030\010 \001(\0132\036.modl.v1.ReplayEntityAnimation" +
-      "H\000R\017entityAnimation\022<\n\013entity_hurt\030\t \001(\013" +
-      "2\031.modl.v1.ReplayEntityHurtH\000R\nentityHur" +
-      "t\022?\n\014entity_death\030\n \001(\0132\032.modl.v1.Replay" +
-      "EntityDeathH\000R\013entityDeath\022H\n\rentity_eff" +
-      "ect\030\013 \001(\0132!.modl.v1.ReplayEntityEffectUp" +
-      "dateH\000R\014entityEffect\022U\n\024entity_effect_re" +
-      "move\030\014 \001(\0132!.modl.v1.ReplayEntityEffectR" +
-      "emoveH\000R\022entityEffectRemove\022N\n\021entity_pa" +
-      "ssengers\030\r \001(\0132\037.modl.v1.ReplayEntityPas" +
-      "sengersH\000R\020entityPassengers\022<\n\013item_pick" +
-      "up\030\016 \001(\0132\031.modl.v1.ReplayItemPickupH\000R\ni" +
-      "temPickup\022?\n\014block_change\030\017 \001(\0132\032.modl.v" +
-      "1.ReplayBlockChangeH\000R\013blockChange\022U\n\024bl" +
-      "ock_break_progress\030\020 \001(\0132!.modl.v1.Repla" +
-      "yBlockBreakProgressH\000R\022blockBreakProgres" +
-      "s\022B\n\013player_info\030\021 \001(\0132\037.modl.v1.ReplayP" +
-      "layerInfoUpdateH\000R\nplayerInfo\022O\n\022player_" +
-      "info_remove\030\022 \001(\0132\037.modl.v1.ReplayPlayer" +
-      "InfoRemoveH\000R\020playerInfoRemove\022)\n\004chat\030\023" +
-      " \001(\0132\023.modl.v1.ReplayChatH\000R\004chat\022B\n\rtar" +
-      "get_health\030\024 \001(\0132\033.modl.v1.ReplayTargetH" +
-      "ealthH\000R\014targetHealth\022N\n\021target_attribut" +
-      "es\030\025 \001(\0132\037.modl.v1.ReplayTargetAttribute" +
-      "sH\000R\020targetAttributes\022N\n\021target_experien" +
-      "ce\030\026 \001(\0132\037.modl.v1.ReplayTargetExperienc" +
-      "eH\000R\020targetExperience\022U\n\024target_selected" +
-      "_slot\030\027 \001(\0132!.modl.v1.ReplayTargetSelect" +
-      "edSlotH\000R\022targetSelectedSlot\022K\n\020target_i" +
-      "nventory\030\030 \001(\0132\036.modl.v1.ReplayTargetInv" +
-      "entoryH\000R\017targetInventory\022I\n\020target_game" +
-      "_mode\030\031 \001(\0132\035.modl.v1.ReplayTargetGameMo" +
-      "deH\000R\016targetGameMode\022K\n\020dimension_change" +
-      "\030\032 \001(\0132\036.modl.v1.ReplayDimensionChangeH\000" +
-      "R\017dimensionChange\0229\n\nworld_time\030\033 \001(\0132\030." +
-      "modl.v1.ReplayWorldTimeH\000R\tworldTime\0222\n\007" +
-      "weather\030\034 \001(\0132\026.modl.v1.ReplayWeatherH\000R" +
-      "\007weather\022?\n\014block_entity\030\035 \001(\0132\032.modl.v1" +
-      ".ReplayBlockEntityH\000R\013blockEntityB\007\n\005eve" +
-      "nt\"J\n\021ReplayEntitySpawn\0225\n\006entity\030\001 \001(\0132" +
-      "\035.modl.v1.ReplayEntitySnapshotR\006entity\"3" +
-      "\n\022ReplayEntityRemove\022\035\n\nentity_ids\030\001 \003(\005" +
-      "R\tentityIds\"\355\001\n\020ReplayEntityMove\022\033\n\tenti" +
-      "ty_id\030\001 \001(\005R\010entityId\022\016\n\002dx\030\002 \001(\021R\002dx\022\016\n" +
-      "\002dy\030\003 \001(\021R\002dy\022\016\n\002dz\030\004 \001(\021R\002dz\022\025\n\003yaw\030\005 \001" +
-      "(\002H\000R\003yaw\210\001\001\022\031\n\005pitch\030\006 \001(\002H\001R\005pitch\210\001\001\022" +
-      "\036\n\010head_yaw\030\007 \001(\002H\002R\007headYaw\210\001\001\022\033\n\ton_gr" +
-      "ound\030\010 \001(\010R\010onGroundB\006\n\004_yawB\010\n\006_pitchB\013" +
-      "\n\t_head_yaw\"\255\001\n\024ReplayEntityTeleport\022\033\n\t" +
-      "entity_id\030\001 \001(\005R\010entityId\0223\n\010position\030\002 " +
-      "\001(\0132\027.modl.v1.ReplayPositionR\010position\022\020" +
-      "\n\003yaw\030\003 \001(\002R\003yaw\022\024\n\005pitch\030\004 \001(\002R\005pitch\022\033" +
-      "\n\ton_ground\030\005 \001(\010R\010onGround\"t\n\032ReplayEnt" +
-      "ityMetadataUpdate\022\033\n\tentity_id\030\001 \001(\005R\010en" +
-      "tityId\0229\n\010metadata\030\002 \001(\0132\035.modl.v1.Repla" +
-      "yEntityMetadataR\010metadata\"r\n\033ReplayEntit" +
-      "yEquipmentUpdate\022\033\n\tentity_id\030\001 \001(\005R\010ent" +
-      "ityId\0226\n\tequipment\030\002 \003(\0132\030.modl.v1.Repla" +
-      "yEquipmentR\tequipment\"l\n\025ReplayEntityAni" +
-      "mation\022\033\n\tentity_id\030\001 \001(\005R\010entityId\0226\n\ta" +
-      "nimation\030\002 \001(\0162\030.modl.v1.ReplayAnimation" +
-      "R\tanimation\"N\n\020ReplayEntityHurt\022\033\n\tentit" +
-      "y_id\030\001 \001(\005R\010entityId\022\025\n\003yaw\030\002 \001(\002H\000R\003yaw" +
-      "\210\001\001B\006\n\004_yaw\"0\n\021ReplayEntityDeath\022\033\n\tenti" +
-      "ty_id\030\001 \001(\005R\010entityId\"f\n\030ReplayEntityEff" +
-      "ectUpdate\022\033\n\tentity_id\030\001 \001(\005R\010entityId\022-" +
-      "\n\006effect\030\002 \001(\0132\025.modl.v1.ReplayEffectR\006e" +
-      "ffect\"O\n\030ReplayEntityEffectRemove\022\033\n\tent" +
-      "ity_id\030\001 \001(\005R\010entityId\022\026\n\006effect\030\002 \001(\rR\006" +
-      "effect\"R\n\026ReplayEntityPassengers\022\030\n\007vehi" +
-      "cle\030\001 \001(\005R\007vehicle\022\036\n\npassengers\030\002 \003(\005R\n" +
-      "passengers\"d\n\020ReplayItemPickup\022\034\n\tcollec" +
-      "ted\030\001 \001(\005R\tcollected\022\034\n\tcollector\030\002 \001(\005R" +
-      "\tcollector\022\024\n\005count\030\003 \001(\rR\005count\"S\n\021Repl" +
-      "ayBlockChange\022\014\n\001x\030\001 \001(\021R\001x\022\014\n\001y\030\002 \001(\021R\001" +
-      "y\022\014\n\001z\030\003 \001(\021R\001z\022\024\n\005state\030\004 \001(\rR\005state\"w\n" +
-      "\030ReplayBlockBreakProgress\022\033\n\tentity_id\030\001" +
-      " \001(\005R\010entityId\022\014\n\001x\030\002 \001(\021R\001x\022\014\n\001y\030\003 \001(\021R" +
-      "\001y\022\014\n\001z\030\004 \001(\021R\001z\022\024\n\005stage\030\005 \001(\021R\005stage\"K" +
-      "\n\026ReplayPlayerInfoUpdate\0221\n\006player\030\001 \001(\013" +
-      "2\031.modl.v1.ReplayPlayerInfoR\006player\".\n\026R" +
-      "eplayPlayerInfoRemove\022\024\n\005uuids\030\001 \003(\tR\005uu" +
-      "ids\"\201\001\n\nReplayChat\022+\n\004kind\030\001 \001(\0162\027.modl." +
-      "v1.ReplayChatKindR\004kind\022%\n\016component_jso" +
-      "n\030\002 \001(\tR\rcomponentJson\022\037\n\013sender_uuid\030\003 " +
-      "\001(\tR\nsenderUuid\"`\n\022ReplayTargetHealth\022\026\n" +
-      "\006health\030\001 \001(\002R\006health\022\022\n\004food\030\002 \001(\rR\004foo" +
-      "d\022\036\n\nsaturation\030\003 \001(\002R\nsaturation\"\244\001\n\026Re" +
-      "playTargetAttributes\022\"\n\nmax_health\030\001 \001(\002" +
-      "H\000R\tmaxHealth\210\001\001\022#\n\nabsorption\030\002 \001(\002H\001R\n" +
-      "absorption\210\001\001\022\031\n\005armor\030\003 \001(\rH\002R\005armor\210\001\001" +
-      "B\r\n\013_max_healthB\r\n\013_absorptionB\010\n\006_armor" +
-      "\"`\n\026ReplayTargetExperience\022\032\n\010progress\030\001" +
-      " \001(\002R\010progress\022\024\n\005level\030\002 \001(\rR\005level\022\024\n\005" +
-      "total\030\003 \001(\rR\005total\".\n\030ReplayTargetSelect" +
-      "edSlot\022\022\n\004slot\030\001 \001(\rR\004slot\"l\n\025ReplayTarg" +
-      "etInventory\022\037\n\013replace_all\030\001 \001(\010R\nreplac" +
-      "eAll\0222\n\005slots\030\002 \003(\0132\034.modl.v1.ReplayInve" +
-      "ntorySlotR\005slots\"L\n\024ReplayTargetGameMode" +
-      "\0224\n\tgame_mode\030\001 \001(\0162\027.modl.v1.ReplayGame" +
-      "ModeR\010gameMode\"O\n\025ReplayDimensionChange\022" +
-      "6\n\tdimension\030\001 \001(\0132\030.modl.v1.ReplayDimen" +
-      "sionR\tdimension\"1\n\017ReplayWorldTime\022\036\n\013ti" +
-      "me_of_day\030\001 \001(\003R\ttimeOfDay\"=\n\rReplayWeat" +
-      "her\022\022\n\004rain\030\001 \001(\002R\004rain\022\030\n\007thunder\030\002 \001(\002" +
-      "R\007thunder\"\267\001\n\tReplayEnd\022\037\n\013duration_ms\030\001" +
-      " \001(\rR\ndurationMs\022\037\n\013event_count\030\002 \001(\rR\ne" +
-      "ventCount\022#\n\rsection_count\030\003 \001(\rR\014sectio" +
-      "nCount\022%\n\016keyframe_count\030\004 \001(\rR\rkeyframe" +
-      "Count\022\034\n\ttruncated\030\005 \001(\010R\ttruncated*\260\001\n\016" +
+      "\030\004 \001(\021R\001z\022\022\n\004type\030\005 \001(\rR\004type\022\033\n\tskin_ha" +
+      "sh\030\010 \001(\tR\010skinHashJ\004\010\006\020\007J\004\010\007\020\010R\nfront_te" +
+      "xtR\tback_text\":\n\016ReplayPosition\022\014\n\001x\030\001 \001" +
+      "(\022R\001x\022\014\n\001y\030\002 \001(\022R\001y\022\014\n\001z\030\003 \001(\022R\001z\"\223\002\n\017Re" +
+      "playItemStack\022\022\n\004item\030\001 \001(\rR\004item\022\024\n\005cou" +
+      "nt\030\002 \001(\rR\005count\022\034\n\tenchanted\030\003 \001(\010R\tench" +
+      "anted\022>\n\014enchantments\030\004 \003(\0132\032.modl.v1.Re" +
+      "playEnchantmentR\014enchantments\022 \n\tdye_col" +
+      "or\030\005 \001(\rH\000R\010dyeColor\210\001\001\022\026\n\006damage\030\007 \001(\rR" +
+      "\006damage\022\035\n\nmax_damage\030\010 \001(\rR\tmaxDamageB\014" +
+      "\n\n_dye_colorJ\004\010\006\020\007R\013custom_name\";\n\021Repla" +
+      "yEnchantment\022\020\n\003key\030\001 \001(\rR\003key\022\024\n\005level\030" +
+      "\002 \001(\rR\005level\"\373\001\n\020ReplayPlayerInfo\022\022\n\004uui" +
+      "d\030\001 \001(\tR\004uuid\022\022\n\004name\030\002 \001(\tR\004name\022\033\n\tski" +
+      "n_hash\030\003 \001(\tR\010skinHash\022\022\n\004slim\030\004 \001(\010R\004sl" +
+      "im\0224\n\tgame_mode\030\005 \001(\0162\027.modl.v1.ReplayGa" +
+      "meModeR\010gameMode\022\026\n\006listed\030\006 \001(\010R\006listed" +
+      "\022!\n\014display_name\030\007 \001(\tR\013displayName\022\035\n\nl" +
+      "atency_ms\030\010 \001(\rR\tlatencyMs\"\324\001\n\021ReplayEnt" +
+      "ityFlags\022\027\n\007on_fire\030\001 \001(\010R\006onFire\022\032\n\010sne" +
+      "aking\030\002 \001(\010R\010sneaking\022\034\n\tsprinting\030\003 \001(\010" +
+      "R\tsprinting\022\032\n\010swimming\030\004 \001(\010R\010swimming\022" +
+      "\034\n\tinvisible\030\005 \001(\010R\tinvisible\022\030\n\007glowing" +
+      "\030\006 \001(\010R\007glowing\022\030\n\007gliding\030\007 \001(\010R\007glidin" +
+      "g\"\235\004\n\024ReplayEntityMetadata\0225\n\005flags\030\001 \001(" +
+      "\0132\032.modl.v1.ReplayEntityFlagsH\000R\005flags\210\001" +
+      "\001\022,\n\004pose\030\002 \001(\0162\023.modl.v1.ReplayPoseH\001R\004" +
+      "pose\210\001\001\0221\n\004item\030\003 \001(\0132\030.modl.v1.ReplayIt" +
+      "emStackH\002R\004item\210\001\001\022$\n\013custom_name\030\004 \001(\tH" +
+      "\003R\ncustomName\210\001\001\0223\n\023custom_name_visible\030" +
+      "\005 \001(\010H\004R\021customNameVisible\210\001\001\022\027\n\004baby\030\006 " +
+      "\001(\010H\005R\004baby\210\001\001\022\033\n\006health\030\007 \001(\002H\006R\006health" +
+      "\210\001\001\022$\n\013block_state\030\010 \001(\rH\007R\nblockState\210\001" +
+      "\001\022\035\n\007variant\030\013 \001(\rH\010R\007variant\210\001\001B\010\n\006_fla" +
+      "gsB\007\n\005_poseB\007\n\005_itemB\016\n\014_custom_nameB\026\n\024" +
+      "_custom_name_visibleB\007\n\005_babyB\t\n\007_health" +
+      "B\016\n\014_block_stateB\n\n\010_variantJ\004\010\t\020\nJ\004\010\n\020\013" +
+      "R\nskin_partsR\013left_handed\"\177\n\017ReplayEquip" +
+      "ment\0220\n\004slot\030\001 \001(\0162\034.modl.v1.ReplayEquip" +
+      "mentSlotR\004slot\0221\n\004item\030\002 \001(\0132\030.modl.v1.R" +
+      "eplayItemStackH\000R\004item\210\001\001B\007\n\005_item\"\235\001\n\014R" +
+      "eplayEffect\022\026\n\006effect\030\001 \001(\rR\006effect\022\034\n\ta" +
+      "mplifier\030\002 \001(\rR\tamplifier\022%\n\016duration_ti" +
+      "cks\030\003 \001(\021R\rdurationTicks\022\030\n\007ambient\030\004 \001(" +
+      "\010R\007ambient\022\026\n\006hidden\030\005 \001(\010R\006hidden\"e\n\023Re" +
+      "playInventorySlot\022\022\n\004slot\030\001 \001(\rR\004slot\0221\n" +
+      "\004item\030\002 \001(\0132\030.modl.v1.ReplayItemStackH\000R" +
+      "\004item\210\001\001B\007\n\005_item\"\336\003\n\024ReplayEntitySnapsh" +
+      "ot\022\033\n\tentity_id\030\001 \001(\005R\010entityId\022\022\n\004type\030" +
+      "\002 \001(\rR\004type\022\022\n\004uuid\030\003 \001(\tR\004uuid\0223\n\010posit" +
+      "ion\030\004 \001(\0132\027.modl.v1.ReplayPositionR\010posi" +
+      "tion\022\020\n\003yaw\030\005 \001(\002R\003yaw\022\024\n\005pitch\030\006 \001(\002R\005p" +
+      "itch\022\031\n\010head_yaw\030\007 \001(\002R\007headYaw\022\033\n\ton_gr" +
+      "ound\030\010 \001(\010R\010onGround\0229\n\010metadata\030\t \001(\0132\035" +
+      ".modl.v1.ReplayEntityMetadataR\010metadata\022" +
+      "6\n\tequipment\030\n \003(\0132\030.modl.v1.ReplayEquip" +
+      "mentR\tequipment\022/\n\007effects\030\013 \003(\0132\025.modl." +
+      "v1.ReplayEffectR\007effects\022\035\n\007vehicle\030\014 \001(" +
+      "\005H\000R\007vehicle\210\001\001\022\035\n\nspawn_data\030\r \001(\rR\tspa" +
+      "wnDataB\n\n\010_vehicle\"\242\003\n\021ReplayTargetState" +
+      "\022\026\n\006health\030\001 \001(\002R\006health\022\035\n\nmax_health\030\002" +
+      " \001(\002R\tmaxHealth\022\036\n\nabsorption\030\003 \001(\002R\nabs" +
+      "orption\022\022\n\004food\030\004 \001(\rR\004food\022\036\n\nsaturatio" +
+      "n\030\005 \001(\002R\nsaturation\022\024\n\005armor\030\006 \001(\rR\005armo" +
+      "r\022\031\n\010xp_level\030\007 \001(\rR\007xpLevel\022\037\n\013xp_progr" +
+      "ess\030\010 \001(\002R\nxpProgress\022\031\n\010xp_total\030\t \001(\rR" +
+      "\007xpTotal\022#\n\rselected_slot\030\n \001(\rR\014selecte" +
+      "dSlot\0224\n\tgame_mode\030\013 \001(\0162\027.modl.v1.Repla" +
+      "yGameModeR\010gameMode\022:\n\tinventory\030\014 \003(\0132\034" +
+      ".modl.v1.ReplayInventorySlotR\tinventory\"" +
+      "\261\002\n\016ReplayKeyframe\022\027\n\007time_ms\030\001 \001(\rR\006tim" +
+      "eMs\022\024\n\005world\030\002 \001(\rR\005world\0223\n\007players\030\003 \003" +
+      "(\0132\031.modl.v1.ReplayPlayerInfoR\007players\0229" +
+      "\n\010entities\030\004 \003(\0132\035.modl.v1.ReplayEntityS" +
+      "napshotR\010entities\0222\n\006target\030\005 \001(\0132\032.modl" +
+      ".v1.ReplayTargetStateR\006target\022\036\n\013time_of" +
+      "_day\030\006 \001(\003R\ttimeOfDay\022\022\n\004rain\030\007 \001(\002R\004rai" +
+      "n\022\030\n\007thunder\030\010 \001(\002R\007thunder\"[\n\020ReplayEve" +
+      "ntBatch\022\031\n\010start_ms\030\001 \001(\rR\007startMs\022,\n\006ev" +
+      "ents\030\002 \003(\0132\024.modl.v1.ReplayEventR\006events" +
+      "\"\204\020\n\013ReplayEvent\022\031\n\010delta_ms\030\001 \001(\rR\007delt" +
+      "aMs\022?\n\014entity_spawn\030\002 \001(\0132\032.modl.v1.Repl" +
+      "ayEntitySpawnH\000R\013entitySpawn\022B\n\rentity_r" +
+      "emove\030\003 \001(\0132\033.modl.v1.ReplayEntityRemove" +
+      "H\000R\014entityRemove\022<\n\013entity_move\030\004 \001(\0132\031." +
+      "modl.v1.ReplayEntityMoveH\000R\nentityMove\022H" +
+      "\n\017entity_teleport\030\005 \001(\0132\035.modl.v1.Replay" +
+      "EntityTeleportH\000R\016entityTeleport\022N\n\017enti" +
+      "ty_metadata\030\006 \001(\0132#.modl.v1.ReplayEntity" +
+      "MetadataUpdateH\000R\016entityMetadata\022Q\n\020enti" +
+      "ty_equipment\030\007 \001(\0132$.modl.v1.ReplayEntit" +
+      "yEquipmentUpdateH\000R\017entityEquipment\022K\n\020e" +
+      "ntity_animation\030\010 \001(\0132\036.modl.v1.ReplayEn" +
+      "tityAnimationH\000R\017entityAnimation\022<\n\013enti" +
+      "ty_hurt\030\t \001(\0132\031.modl.v1.ReplayEntityHurt" +
+      "H\000R\nentityHurt\022?\n\014entity_death\030\n \001(\0132\032.m" +
+      "odl.v1.ReplayEntityDeathH\000R\013entityDeath\022" +
+      "H\n\rentity_effect\030\013 \001(\0132!.modl.v1.ReplayE" +
+      "ntityEffectUpdateH\000R\014entityEffect\022U\n\024ent" +
+      "ity_effect_remove\030\014 \001(\0132!.modl.v1.Replay" +
+      "EntityEffectRemoveH\000R\022entityEffectRemove" +
+      "\022N\n\021entity_passengers\030\r \001(\0132\037.modl.v1.Re" +
+      "playEntityPassengersH\000R\020entityPassengers" +
+      "\022<\n\013item_pickup\030\016 \001(\0132\031.modl.v1.ReplayIt" +
+      "emPickupH\000R\nitemPickup\022?\n\014block_change\030\017" +
+      " \001(\0132\032.modl.v1.ReplayBlockChangeH\000R\013bloc" +
+      "kChange\022U\n\024block_break_progress\030\020 \001(\0132!." +
+      "modl.v1.ReplayBlockBreakProgressH\000R\022bloc" +
+      "kBreakProgress\022B\n\013player_info\030\021 \001(\0132\037.mo" +
+      "dl.v1.ReplayPlayerInfoUpdateH\000R\nplayerIn" +
+      "fo\022O\n\022player_info_remove\030\022 \001(\0132\037.modl.v1" +
+      ".ReplayPlayerInfoRemoveH\000R\020playerInfoRem" +
+      "ove\022)\n\004chat\030\023 \001(\0132\023.modl.v1.ReplayChatH\000" +
+      "R\004chat\022B\n\rtarget_health\030\024 \001(\0132\033.modl.v1." +
+      "ReplayTargetHealthH\000R\014targetHealth\022N\n\021ta" +
+      "rget_attributes\030\025 \001(\0132\037.modl.v1.ReplayTa" +
+      "rgetAttributesH\000R\020targetAttributes\022N\n\021ta" +
+      "rget_experience\030\026 \001(\0132\037.modl.v1.ReplayTa" +
+      "rgetExperienceH\000R\020targetExperience\022U\n\024ta" +
+      "rget_selected_slot\030\027 \001(\0132!.modl.v1.Repla" +
+      "yTargetSelectedSlotH\000R\022targetSelectedSlo" +
+      "t\022K\n\020target_inventory\030\030 \001(\0132\036.modl.v1.Re" +
+      "playTargetInventoryH\000R\017targetInventory\022I" +
+      "\n\020target_game_mode\030\031 \001(\0132\035.modl.v1.Repla" +
+      "yTargetGameModeH\000R\016targetGameMode\022K\n\020dim" +
+      "ension_change\030\032 \001(\0132\036.modl.v1.ReplayDime" +
+      "nsionChangeH\000R\017dimensionChange\0229\n\nworld_" +
+      "time\030\033 \001(\0132\030.modl.v1.ReplayWorldTimeH\000R\t" +
+      "worldTime\0222\n\007weather\030\034 \001(\0132\026.modl.v1.Rep" +
+      "layWeatherH\000R\007weather\022?\n\014block_entity\030\035 " +
+      "\001(\0132\032.modl.v1.ReplayBlockEntityH\000R\013block" +
+      "EntityB\007\n\005event\"J\n\021ReplayEntitySpawn\0225\n\006" +
+      "entity\030\001 \001(\0132\035.modl.v1.ReplayEntitySnaps" +
+      "hotR\006entity\"3\n\022ReplayEntityRemove\022\035\n\nent" +
+      "ity_ids\030\001 \003(\005R\tentityIds\"\355\001\n\020ReplayEntit" +
+      "yMove\022\033\n\tentity_id\030\001 \001(\005R\010entityId\022\016\n\002dx" +
+      "\030\002 \001(\021R\002dx\022\016\n\002dy\030\003 \001(\021R\002dy\022\016\n\002dz\030\004 \001(\021R\002" +
+      "dz\022\025\n\003yaw\030\005 \001(\002H\000R\003yaw\210\001\001\022\031\n\005pitch\030\006 \001(\002" +
+      "H\001R\005pitch\210\001\001\022\036\n\010head_yaw\030\007 \001(\002H\002R\007headYa" +
+      "w\210\001\001\022\033\n\ton_ground\030\010 \001(\010R\010onGroundB\006\n\004_ya" +
+      "wB\010\n\006_pitchB\013\n\t_head_yaw\"\255\001\n\024ReplayEntit" +
+      "yTeleport\022\033\n\tentity_id\030\001 \001(\005R\010entityId\0223" +
+      "\n\010position\030\002 \001(\0132\027.modl.v1.ReplayPositio" +
+      "nR\010position\022\020\n\003yaw\030\003 \001(\002R\003yaw\022\024\n\005pitch\030\004" +
+      " \001(\002R\005pitch\022\033\n\ton_ground\030\005 \001(\010R\010onGround" +
+      "\"t\n\032ReplayEntityMetadataUpdate\022\033\n\tentity" +
+      "_id\030\001 \001(\005R\010entityId\0229\n\010metadata\030\002 \001(\0132\035." +
+      "modl.v1.ReplayEntityMetadataR\010metadata\"r" +
+      "\n\033ReplayEntityEquipmentUpdate\022\033\n\tentity_" +
+      "id\030\001 \001(\005R\010entityId\0226\n\tequipment\030\002 \003(\0132\030." +
+      "modl.v1.ReplayEquipmentR\tequipment\"l\n\025Re" +
+      "playEntityAnimation\022\033\n\tentity_id\030\001 \001(\005R\010" +
+      "entityId\0226\n\tanimation\030\002 \001(\0162\030.modl.v1.Re" +
+      "playAnimationR\tanimation\"N\n\020ReplayEntity" +
+      "Hurt\022\033\n\tentity_id\030\001 \001(\005R\010entityId\022\025\n\003yaw" +
+      "\030\002 \001(\002H\000R\003yaw\210\001\001B\006\n\004_yaw\"0\n\021ReplayEntity" +
+      "Death\022\033\n\tentity_id\030\001 \001(\005R\010entityId\"f\n\030Re" +
+      "playEntityEffectUpdate\022\033\n\tentity_id\030\001 \001(" +
+      "\005R\010entityId\022-\n\006effect\030\002 \001(\0132\025.modl.v1.Re" +
+      "playEffectR\006effect\"O\n\030ReplayEntityEffect" +
+      "Remove\022\033\n\tentity_id\030\001 \001(\005R\010entityId\022\026\n\006e" +
+      "ffect\030\002 \001(\rR\006effect\"R\n\026ReplayEntityPasse" +
+      "ngers\022\030\n\007vehicle\030\001 \001(\005R\007vehicle\022\036\n\npasse" +
+      "ngers\030\002 \003(\005R\npassengers\"d\n\020ReplayItemPic" +
+      "kup\022\034\n\tcollected\030\001 \001(\005R\tcollected\022\034\n\tcol" +
+      "lector\030\002 \001(\005R\tcollector\022\024\n\005count\030\003 \001(\rR\005" +
+      "count\"S\n\021ReplayBlockChange\022\014\n\001x\030\001 \001(\021R\001x" +
+      "\022\014\n\001y\030\002 \001(\021R\001y\022\014\n\001z\030\003 \001(\021R\001z\022\024\n\005state\030\004 " +
+      "\001(\rR\005state\"w\n\030ReplayBlockBreakProgress\022\033" +
+      "\n\tentity_id\030\001 \001(\005R\010entityId\022\014\n\001x\030\002 \001(\021R\001" +
+      "x\022\014\n\001y\030\003 \001(\021R\001y\022\014\n\001z\030\004 \001(\021R\001z\022\024\n\005stage\030\005" +
+      " \001(\021R\005stage\"K\n\026ReplayPlayerInfoUpdate\0221\n" +
+      "\006player\030\001 \001(\0132\031.modl.v1.ReplayPlayerInfo" +
+      "R\006player\".\n\026ReplayPlayerInfoRemove\022\024\n\005uu" +
+      "ids\030\001 \003(\tR\005uuids\"\201\001\n\nReplayChat\022+\n\004kind\030" +
+      "\001 \001(\0162\027.modl.v1.ReplayChatKindR\004kind\022%\n\016" +
+      "component_json\030\002 \001(\tR\rcomponentJson\022\037\n\013s" +
+      "ender_uuid\030\003 \001(\tR\nsenderUuid\"`\n\022ReplayTa" +
+      "rgetHealth\022\026\n\006health\030\001 \001(\002R\006health\022\022\n\004fo" +
+      "od\030\002 \001(\rR\004food\022\036\n\nsaturation\030\003 \001(\002R\nsatu" +
+      "ration\"\244\001\n\026ReplayTargetAttributes\022\"\n\nmax" +
+      "_health\030\001 \001(\002H\000R\tmaxHealth\210\001\001\022#\n\nabsorpt" +
+      "ion\030\002 \001(\002H\001R\nabsorption\210\001\001\022\031\n\005armor\030\003 \001(" +
+      "\rH\002R\005armor\210\001\001B\r\n\013_max_healthB\r\n\013_absorpt" +
+      "ionB\010\n\006_armor\"`\n\026ReplayTargetExperience\022" +
+      "\032\n\010progress\030\001 \001(\002R\010progress\022\024\n\005level\030\002 \001" +
+      "(\rR\005level\022\024\n\005total\030\003 \001(\rR\005total\".\n\030Repla" +
+      "yTargetSelectedSlot\022\022\n\004slot\030\001 \001(\rR\004slot\"" +
+      "l\n\025ReplayTargetInventory\022\037\n\013replace_all\030" +
+      "\001 \001(\010R\nreplaceAll\0222\n\005slots\030\002 \003(\0132\034.modl." +
+      "v1.ReplayInventorySlotR\005slots\"L\n\024ReplayT" +
+      "argetGameMode\0224\n\tgame_mode\030\001 \001(\0162\027.modl." +
+      "v1.ReplayGameModeR\010gameMode\"O\n\025ReplayDim" +
+      "ensionChange\0226\n\tdimension\030\001 \001(\0132\030.modl.v" +
+      "1.ReplayDimensionR\tdimension\"1\n\017ReplayWo" +
+      "rldTime\022\036\n\013time_of_day\030\001 \001(\003R\ttimeOfDay\"" +
+      "=\n\rReplayWeather\022\022\n\004rain\030\001 \001(\002R\004rain\022\030\n\007" +
+      "thunder\030\002 \001(\002R\007thunder\"\252\001\n\tReplayEnd\022\037\n\013" +
+      "duration_ms\030\001 \001(\rR\ndurationMs\022\037\n\013event_c" +
+      "ount\030\002 \001(\rR\neventCount\022#\n\rsection_count\030" +
+      "\003 \001(\rR\014sectionCount\022%\n\016keyframe_count\030\004 " +
+      "\001(\rR\rkeyframeCountJ\004\010\005\020\006R\ttruncated*\260\001\n\016" +
       "ReplayGameMode\022 \n\034REPLAY_GAME_MODE_UNSPE" +
       "CIFIED\020\000\022\035\n\031REPLAY_GAME_MODE_SURVIVAL\020\001\022" +
       "\035\n\031REPLAY_GAME_MODE_CREATIVE\020\002\022\036\n\032REPLAY" +
@@ -634,7 +631,7 @@ public final class ReplayFormatProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_ReplayBlockEntity_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_ReplayBlockEntity_descriptor,
-        new java.lang.String[] { "World", "X", "Y", "Z", "Type", "FrontText", "BackText", "SkinHash", });
+        new java.lang.String[] { "World", "X", "Y", "Z", "Type", "SkinHash", });
     internal_static_modl_v1_ReplayPosition_descriptor =
       getDescriptor().getMessageType(9);
     internal_static_modl_v1_ReplayPosition_fieldAccessorTable = new
@@ -646,7 +643,7 @@ public final class ReplayFormatProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_ReplayItemStack_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_ReplayItemStack_descriptor,
-        new java.lang.String[] { "Item", "Count", "Enchanted", "Enchantments", "DyeColor", "CustomName", "Damage", "MaxDamage", });
+        new java.lang.String[] { "Item", "Count", "Enchanted", "Enchantments", "DyeColor", "Damage", "MaxDamage", });
     internal_static_modl_v1_ReplayEnchantment_descriptor =
       getDescriptor().getMessageType(11);
     internal_static_modl_v1_ReplayEnchantment_fieldAccessorTable = new
@@ -670,7 +667,7 @@ public final class ReplayFormatProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_ReplayEntityMetadata_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_ReplayEntityMetadata_descriptor,
-        new java.lang.String[] { "Flags", "Pose", "Item", "CustomName", "CustomNameVisible", "Baby", "Health", "BlockState", "SkinParts", "LeftHanded", "Variant", });
+        new java.lang.String[] { "Flags", "Pose", "Item", "CustomName", "CustomNameVisible", "Baby", "Health", "BlockState", "Variant", });
     internal_static_modl_v1_ReplayEquipment_descriptor =
       getDescriptor().getMessageType(15);
     internal_static_modl_v1_ReplayEquipment_fieldAccessorTable = new
@@ -886,7 +883,7 @@ public final class ReplayFormatProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_ReplayEnd_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_ReplayEnd_descriptor,
-        new java.lang.String[] { "DurationMs", "EventCount", "SectionCount", "KeyframeCount", "Truncated", });
+        new java.lang.String[] { "DurationMs", "EventCount", "SectionCount", "KeyframeCount", });
     descriptor.resolveAllFeaturesImmutable();
   }
 

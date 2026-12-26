@@ -259,187 +259,185 @@ public final class LiveModerationPanelProto extends com.google.protobuf.Generate
       "utcomes\030\006 \001(\0132\034.modl.v1.LiveOutcomeSetti" +
       "ngsR\010outcomes\022-\n\004raid\030\007 \001(\0132\031.modl.v1.Li" +
       "veRaidSettingsR\004raid\0220\n\005voice\030\010 \001(\0132\032.mo" +
-      "dl.v1.LiveVoiceSettingsR\005voice\"\255\007\n\036LiveM" +
+      "dl.v1.LiveVoiceSettingsR\005voice\"\223\007\n\036LiveM" +
       "oderationSettingsEnvelope\0223\n\004data\030\001 \001(\0132" +
       "\037.modl.v1.LiveModerationSettingsR\004data\022*" +
       "\n\004meta\030\002 \001(\0132\025.modl.v1.SettingsMetaR\005_me" +
       "ta\022E\n\016choice_made_at\030\003 \001(\0132\032.google.prot" +
       "obuf.TimestampH\000R\014choiceMadeAt\210\001\001\022%\n\016rul" +
-      "es_revision\030\004 \001(\tR\rrulesRevision\0227\n\027cali" +
-      "bration_fingerprint\030\005 \001(\tR\026calibrationFi" +
-      "ngerprint\022N\n\020acknowledgements\030\006 \003(\0132\".mo" +
-      "dl.v1.ProcessingAcknowledgementR\020acknowl" +
-      "edgements\022=\n\016screening_kind\030\007 \001(\0162\026.modl" +
-      ".v1.ScreeningKindR\rscreeningKind\022)\n\020esca" +
-      "lation_ready\030\010 \001(\010R\017escalationReady\022G\n\020o" +
-      "utcome_defaults\030\t \001(\0132\034.modl.v1.LiveOutc" +
-      "omeDefaultsR\017outcomeDefaults\022G\n\020heuristi" +
-      "c_limits\030\n \001(\0132\034.modl.v1.LiveHeuristicLi" +
-      "mitsR\017heuristicLimits\022:\n\031voice_transcrip" +
-      "tion_ready\030\013 \001(\010R\027voiceTranscriptionRead" +
-      "y\0224\n\026voice_everyone_allowed\030\014 \001(\010R\024voice" +
-      "EveryoneAllowed\022f\n\034acknowledgement_requi" +
-      "rements\030\r \003(\0132#.modl.v1.AcknowledgementR" +
-      "equirementR\033acknowledgementRequirements\022" +
-      "J\n!screening_acknowledgement_missing\030\016 \001" +
-      "(\010R\037screeningAcknowledgementMissingB\021\n\017_" +
-      "choice_made_at\"0\n\nLiveBounds\022\020\n\003min\030\001 \001(" +
-      "\rR\003min\022\020\n\003max\030\002 \001(\rR\003max\"\204\001\n\023LiveHeurist" +
-      "icBounds\0221\n\tthreshold\030\001 \001(\0132\023.modl.v1.Li" +
-      "veBoundsR\tthreshold\022:\n\016window_seconds\030\002 " +
-      "\001(\0132\023.modl.v1.LiveBoundsR\rwindowSeconds\"" +
-      "\272\003\n\023LiveHeuristicLimits\022?\n\014message_rate\030" +
-      "\001 \001(\0132\034.modl.v1.LiveHeuristicBoundsR\013mes" +
-      "sageRate\022<\n\nrepetition\030\002 \001(\0132\034.modl.v1.L" +
-      "iveHeuristicBoundsR\nrepetition\022<\n\nsimila" +
-      "rity\030\003 \001(\0132\034.modl.v1.LiveHeuristicBounds" +
-      "R\nsimilarity\0220\n\004caps\030\004 \001(\0132\034.modl.v1.Liv" +
-      "eHeuristicBoundsR\004caps\0222\n\005links\030\005 \001(\0132\034." +
-      "modl.v1.LiveHeuristicBoundsR\005links\022?\n\014ip" +
-      "_addresses\030\006 \001(\0132\034.modl.v1.LiveHeuristic" +
-      "BoundsR\013ipAddresses\022?\n\014new_accounts\030\007 \001(" +
-      "\0132\034.modl.v1.LiveHeuristicBoundsR\013newAcco" +
-      "unts\"t\n\023LiveOutcomeDefaults\022!\n\014mute_minu" +
-      "tes\030\001 \001(\rR\013muteMinutes\022:\n\031ticket_without" +
-      "_escalation\030\002 \001(\001R\027ticketWithoutEscalati" +
-      "on\"\377\005\n#UpdateLiveModerationSettingsReque" +
-      "st\0222\n\020expected_version\030\001 \001(\003B\007\272H\004\"\002(\000R\017e" +
-      "xpectedVersion\022C\n\tchat_mode\030\002 \001(\0162\025.modl" +
-      ".v1.LiveChatModeB\n\272H\007\202\001\004\020\001 \000H\000R\010chatMode" +
-      "\210\001\001\022F\n\nvoice_mode\030\003 \001(\0162\026.modl.v1.LiveVo" +
-      "iceModeB\n\272H\007\202\001\004\020\001 \000H\001R\tvoiceMode\210\001\001\022-\n\005r" +
-      "ules\030\004 \001(\0132\022.modl.v1.LiveRulesH\002R\005rules\210" +
-      "\001\001\0228\n\006screen\030\005 \001(\0132\033.modl.v1.LiveScreenS" +
-      "ettingsH\003R\006screen\210\001\001\022D\n\nescalation\030\006 \001(\013" +
-      "2\037.modl.v1.LiveEscalationSettingsH\004R\nesc" +
-      "alation\210\001\001\022=\n\010outcomes\030\007 \001(\0132\034.modl.v1.L" +
-      "iveOutcomeSettingsH\005R\010outcomes\210\001\001\0222\n\004rai" +
-      "d\030\010 \001(\0132\031.modl.v1.LiveRaidSettingsH\006R\004ra" +
-      "id\210\001\001\0225\n\005voice\030\t \001(\0132\032.modl.v1.LiveVoice" +
-      "SettingsH\007R\005voice\210\001\001\022]\n\020acknowledgements" +
-      "\030\n \003(\0132\'.modl.v1.ProcessingAcknowledgeme" +
-      "ntInputB\010\272H\005\222\001\002\020\010R\020acknowledgementsB\014\n\n_" +
-      "chat_modeB\r\n\013_voice_modeB\010\n\006_rulesB\t\n\007_s" +
-      "creenB\r\n\013_escalationB\013\n\t_outcomesB\007\n\005_ra" +
-      "idB\010\n\006_voice\"n\n\023LiveRuleTestRequest\022\036\n\004t" +
-      "ext\030\001 \001(\tB\n\272H\007r\005\020\001\030\200\004R\004text\022-\n\005rules\030\002 \001" +
-      "(\0132\022.modl.v1.LiveRulesH\000R\005rules\210\001\001B\010\n\006_r" +
-      "ules\"\304\001\n\013LiveRuleHit\022,\n\004kind\030\001 \001(\0162\030.mod" +
-      "l.v1.LiveRuleHitKindR\004kind\022\027\n\007rule_id\030\002 " +
-      "\001(\tR\006ruleId\022/\n\006action\030\003 \001(\0162\027.modl.v1.Li" +
-      "veRuleActionR\006action\022*\n\016outcome_target\030\004" +
-      " \001(\tH\000R\routcomeTarget\210\001\001B\021\n\017_outcome_tar" +
-      "get\"\221\001\n\024LiveRuleTestResponse\022/\n\006action\030\001" +
-      " \001(\0162\027.modl.v1.LiveRuleActionR\006action\022(\n" +
-      "\004hits\030\002 \003(\0132\024.modl.v1.LiveRuleHitR\004hits\022" +
-      "\036\n\nnormalized\030\003 \001(\tR\nnormalized\"\332\001\n\020Live" +
-      "OutcomeStats\022%\n\016outcome_target\030\001 \001(\tR\rou" +
-      "tcomeTarget\022\030\n\007decided\030\002 \001(\005R\007decided\022\026\n" +
-      "\006agreed\030\003 \001(\005R\006agreed\0222\n\025agreement_lower" +
-      "_bound\030\004 \001(\001R\023agreementLowerBound\022\024\n\005rea" +
-      "dy\030\005 \001(\010R\005ready\022#\n\rpending_flags\030\006 \001(\005R\014" +
-      "pendingFlags\"\215\001\n\033LiveModerationStatsResp" +
-      "onse\0225\n\010outcomes\030\001 \003(\0132\031.modl.v1.LiveOut" +
-      "comeStatsR\010outcomes\0227\n\027calibration_finge" +
-      "rprint\030\002 \001(\tR\026calibrationFingerprint\"\343\001\n" +
-      "\016LiveLaneHealth\022%\n\004lane\030\001 \001(\0162\021.modl.v1." +
-      "LiveLaneR\004lane\0223\n\007breaker\030\002 \001(\0162\031.modl.v" +
-      "1.LiveBreakerStateR\007breaker\022B\n\014paused_un" +
-      "til\030\003 \001(\0132\032.google.protobuf.TimestampH\000R" +
-      "\013pausedUntil\210\001\001\022 \n\013concurrency\030\004 \001(\005R\013co" +
-      "ncurrencyB\017\n\r_paused_until\"\250\004\n\034LiveModer" +
-      "ationHealthResponse\022%\n\016screened_share\030\001 " +
-      "\001(\001R\rscreenedShare\022+\n\021transcribed_share\030" +
-      "\002 \001(\001R\020transcribedShare\0225\n\027dropped_lines" +
-      "_last_hour\030\003 \001(\003R\024droppedLinesLastHour\022;" +
-      "\n\032dropped_segments_last_hour\030\004 \001(\003R\027drop" +
-      "pedSegmentsLastHour\0220\n\006ladder\030\005 \001(\0162\030.mo" +
-      "dl.v1.LiveLadderStateR\006ladder\022-\n\005lanes\030\006" +
-      " \003(\0132\027.modl.v1.LiveLaneHealthR\005lanes\0222\n\025" +
-      "automod_tickets_today\030\007 \001(\005R\023automodTick" +
-      "etsToday\0224\n\026chat_logging_available\030\010 \001(\010" +
-      "R\024chatLoggingAvailable\022,\n\022voice_watched_" +
-      "only\030\t \001(\010R\020voiceWatchedOnly\022G\n disrupti" +
-      "ve_microphones_last_hour\030\n \001(\003R\035disrupti" +
-      "veMicrophonesLastHour\"\235\003\n LiveModeration" +
-      "ProjectionResponse\022.\n\023escalations_per_da" +
-      "y\030\001 \001(\003R\021escalationsPerDay\0225\n\027screening_" +
-      "lines_per_day\030\002 \001(\003R\024screeningLinesPerDa" +
-      "y\0227\n\030screening_tokens_per_day\030\003 \001(\003R\025scr" +
-      "eeningTokensPerDay\0229\n\031escalation_tokens_" +
-      "per_day\030\004 \001(\003R\026escalationTokensPerDay\022A\n" +
-      "\035transcription_minutes_per_day\030\005 \001(\003R\032tr" +
-      "anscriptionMinutesPerDay\022%\n\014cost_per_day" +
-      "\030\006 \001(\001H\000R\ncostPerDay\210\001\001\022#\n\rmeasured_days" +
-      "\030\007 \001(\005R\014measuredDaysB\017\n\r_cost_per_day\"\301\001" +
-      "\n\016LiveWatchEntry\022%\n\016minecraft_uuid\030\001 \001(\t" +
-      "R\rminecraftUuid\022\032\n\010username\030\002 \001(\tR\010usern" +
-      "ame\022\026\n\006reason\030\003 \001(\tR\006reason\022\031\n\010added_by\030" +
-      "\004 \001(\tR\007addedBy\0229\n\nexpires_at\030\005 \001(\0132\032.goo" +
-      "gle.protobuf.TimestampR\texpiresAt\"J\n\025Liv" +
-      "eWatchListResponse\0221\n\007entries\030\001 \003(\0132\027.mo" +
-      "dl.v1.LiveWatchEntryR\007entries\"\252\002\n\016Player" +
-      "VoiceLog\022\016\n\002id\030\001 \001(\tR\002id\022)\n\004kind\030\002 \001(\0162\025" +
-      ".modl.v1.VoiceLogKindR\004kind\022\037\n\013server_na" +
-      "me\030\003 \001(\tR\nserverName\0229\n\nstarted_at\030\004 \001(\013" +
-      "2\032.google.protobuf.TimestampR\tstartedAt\022" +
-      "5\n\010ended_at\030\005 \001(\0132\032.google.protobuf.Time" +
-      "stampR\007endedAt\022\027\n\004text\030\006 \001(\tH\000R\004text\210\001\001\022" +
-      "\034\n\007clip_id\030\007 \001(\tH\001R\006clipId\210\001\001B\007\n\005_textB\n" +
-      "\n\010_clip_id\"L\n\027PlayerVoiceLogsResponse\0221\n" +
-      "\007entries\030\001 \003(\0132\027.modl.v1.PlayerVoiceLogR" +
-      "\007entries\"\202\010\n\034ModerationProcessingRespons" +
-      "e\022%\n\016voice_evidence\030\001 \001(\010R\rvoiceEvidence" +
-      "\0220\n\024voice_window_seconds\030\002 \001(\rR\022voiceWin" +
-      "dowSeconds\022&\n\017voice_clip_days\030\003 \001(\rR\rvoi" +
-      "ceClipDays\022$\n\016voice_log_days\030\004 \001(\rR\014voic" +
-      "eLogDays\022\"\n\rchat_log_days\030\005 \001(\rR\013chatLog" +
-      "Days\022:\n\026transcription_provider\030\007 \001(\tH\000R\025" +
-      "transcriptionProvider\210\001\001\0222\n\025analyze_voic" +
-      "e_reports\030\010 \001(\010R\023analyzeVoiceReports\0220\n\024" +
-      "chat_report_analysis\030\t \001(\010R\022chatReportAn" +
-      "alysis\022$\n\013ai_provider\030\n \001(\tH\001R\naiProvide" +
-      "r\210\001\001\022;\n\016live_chat_mode\030\013 \001(\0162\025.modl.v1.L" +
-      "iveChatModeR\014liveChatMode\022>\n\017live_voice_" +
-      "mode\030\014 \001(\0162\026.modl.v1.LiveVoiceModeR\rlive" +
-      "VoiceMode\0222\n\022screening_provider\030\r \001(\tH\002R" +
-      "\021screeningProvider\210\001\001\022\'\n\017privacy_contact" +
-      "\030\016 \001(\tR\016privacyContact\022@\n\rvoice_context\030" +
-      "\017 \001(\0162\033.modl.v1.VoiceContextPolicyR\014voic" +
-      "eContext\022,\n\022voice_clip_seconds\030\020 \001(\rR\020vo" +
-      "iceClipSeconds\022A\n\035voice_report_context_s" +
-      "peakers\030\021 \001(\rR\032voiceReportContextSpeaker" +
-      "s\0220\n\024live_chat_escalation\030\022 \001(\010R\022liveCha" +
-      "tEscalation\0222\n\025live_voice_escalation\030\023 \001" +
-      "(\010R\023liveVoiceEscalationB\031\n\027_transcriptio" +
-      "n_providerB\016\n\014_ai_providerB\025\n\023_screening" +
-      "_providerJ\004\010\006\020\007R\024report_transcription*k\n" +
-      "\017LiveOutcomeMode\022!\n\035LIVE_OUTCOME_MODE_UN" +
-      "SPECIFIED\020\000\022\032\n\026LIVE_OUTCOME_MODE_FLAG\020\001\022" +
-      "\031\n\025LIVE_OUTCOME_MODE_ACT\020\002*l\n\rLiveAlertK" +
-      "ind\022\037\n\033LIVE_ALERT_KIND_UNSPECIFIED\020\000\022\035\n\031" +
-      "LIVE_ALERT_KIND_SELF_HARM\020\001\022\033\n\027LIVE_ALER" +
-      "T_KIND_THREATS\020\002*\222\001\n\017LiveRuleHitKind\022\"\n\036" +
-      "LIVE_RULE_HIT_KIND_UNSPECIFIED\020\000\022\033\n\027LIVE" +
-      "_RULE_HIT_KIND_TERM\020\001\022\034\n\030LIVE_RULE_HIT_K" +
-      "IND_REGEX\020\002\022 \n\034LIVE_RULE_HIT_KIND_HEURIS" +
-      "TIC\020\003*\267\001\n\017LiveLadderState\022!\n\035LIVE_LADDER" +
-      "_STATE_UNSPECIFIED\020\000\022\034\n\030LIVE_LADDER_STAT" +
-      "E_NORMAL\020\001\022!\n\035LIVE_LADDER_STATE_SEVERE_O" +
-      "NLY\020\002\022\"\n\036LIVE_LADDER_STATE_REPORTS_ONLY\020" +
-      "\003\022\034\n\030LIVE_LADDER_STATE_PAUSED\020\004*\302\001\n\010Live" +
-      "Lane\022\031\n\025LIVE_LANE_UNSPECIFIED\020\000\022\035\n\031LIVE_" +
-      "LANE_REPORT_ANALYSIS\020\001\022\035\n\031LIVE_LANE_LIVE" +
-      "_ESCALATION\020\002\022\027\n\023LIVE_LANE_SCREENING\020\003\022\"" +
-      "\n\036LIVE_LANE_REPORT_TRANSCRIPTION\020\004\022 \n\034LI" +
-      "VE_LANE_LIVE_TRANSCRIPTION\020\005*\224\001\n\020LiveBre" +
-      "akerState\022\"\n\036LIVE_BREAKER_STATE_UNSPECIF" +
-      "IED\020\000\022\035\n\031LIVE_BREAKER_STATE_CLOSED\020\001\022\033\n\027" +
-      "LIVE_BREAKER_STATE_OPEN\020\002\022 \n\034LIVE_BREAKE" +
-      "R_STATE_HALF_OPEN\020\003Bn\n\025gg.modl.proto.mod" +
-      "l.v1B\030LiveModerationPanelProtoP\001\242\002\003MXX\252\002" +
-      "\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata" +
-      "\352\002\010Modl::V1b\006proto3"
+      "es_revision\030\004 \001(\tR\rrulesRevision\022N\n\020ackn" +
+      "owledgements\030\006 \003(\0132\".modl.v1.ProcessingA" +
+      "cknowledgementR\020acknowledgements\022=\n\016scre" +
+      "ening_kind\030\007 \001(\0162\026.modl.v1.ScreeningKind" +
+      "R\rscreeningKind\022)\n\020escalation_ready\030\010 \001(" +
+      "\010R\017escalationReady\022G\n\020outcome_defaults\030\t" +
+      " \001(\0132\034.modl.v1.LiveOutcomeDefaultsR\017outc" +
+      "omeDefaults\022G\n\020heuristic_limits\030\n \001(\0132\034." +
+      "modl.v1.LiveHeuristicLimitsR\017heuristicLi" +
+      "mits\022:\n\031voice_transcription_ready\030\013 \001(\010R" +
+      "\027voiceTranscriptionReady\0224\n\026voice_everyo" +
+      "ne_allowed\030\014 \001(\010R\024voiceEveryoneAllowed\022f" +
+      "\n\034acknowledgement_requirements\030\r \003(\0132#.m" +
+      "odl.v1.AcknowledgementRequirementR\033ackno" +
+      "wledgementRequirements\022J\n!screening_ackn" +
+      "owledgement_missing\030\016 \001(\010R\037screeningAckn" +
+      "owledgementMissingB\021\n\017_choice_made_atJ\004\010" +
+      "\005\020\006R\027calibration_fingerprint\"0\n\nLiveBoun" +
+      "ds\022\020\n\003min\030\001 \001(\rR\003min\022\020\n\003max\030\002 \001(\rR\003max\"\204" +
+      "\001\n\023LiveHeuristicBounds\0221\n\tthreshold\030\001 \001(" +
+      "\0132\023.modl.v1.LiveBoundsR\tthreshold\022:\n\016win" +
+      "dow_seconds\030\002 \001(\0132\023.modl.v1.LiveBoundsR\r" +
+      "windowSeconds\"\272\003\n\023LiveHeuristicLimits\022?\n" +
+      "\014message_rate\030\001 \001(\0132\034.modl.v1.LiveHeuris" +
+      "ticBoundsR\013messageRate\022<\n\nrepetition\030\002 \001" +
+      "(\0132\034.modl.v1.LiveHeuristicBoundsR\nrepeti" +
+      "tion\022<\n\nsimilarity\030\003 \001(\0132\034.modl.v1.LiveH" +
+      "euristicBoundsR\nsimilarity\0220\n\004caps\030\004 \001(\013" +
+      "2\034.modl.v1.LiveHeuristicBoundsR\004caps\0222\n\005" +
+      "links\030\005 \001(\0132\034.modl.v1.LiveHeuristicBound" +
+      "sR\005links\022?\n\014ip_addresses\030\006 \001(\0132\034.modl.v1" +
+      ".LiveHeuristicBoundsR\013ipAddresses\022?\n\014new" +
+      "_accounts\030\007 \001(\0132\034.modl.v1.LiveHeuristicB" +
+      "oundsR\013newAccounts\"t\n\023LiveOutcomeDefault" +
+      "s\022!\n\014mute_minutes\030\001 \001(\rR\013muteMinutes\022:\n\031" +
+      "ticket_without_escalation\030\002 \001(\001R\027ticketW" +
+      "ithoutEscalation\"\377\005\n#UpdateLiveModeratio" +
+      "nSettingsRequest\0222\n\020expected_version\030\001 \001" +
+      "(\003B\007\272H\004\"\002(\000R\017expectedVersion\022C\n\tchat_mod" +
+      "e\030\002 \001(\0162\025.modl.v1.LiveChatModeB\n\272H\007\202\001\004\020\001" +
+      " \000H\000R\010chatMode\210\001\001\022F\n\nvoice_mode\030\003 \001(\0162\026." +
+      "modl.v1.LiveVoiceModeB\n\272H\007\202\001\004\020\001 \000H\001R\tvoi" +
+      "ceMode\210\001\001\022-\n\005rules\030\004 \001(\0132\022.modl.v1.LiveR" +
+      "ulesH\002R\005rules\210\001\001\0228\n\006screen\030\005 \001(\0132\033.modl." +
+      "v1.LiveScreenSettingsH\003R\006screen\210\001\001\022D\n\nes" +
+      "calation\030\006 \001(\0132\037.modl.v1.LiveEscalationS" +
+      "ettingsH\004R\nescalation\210\001\001\022=\n\010outcomes\030\007 \001" +
+      "(\0132\034.modl.v1.LiveOutcomeSettingsH\005R\010outc" +
+      "omes\210\001\001\0222\n\004raid\030\010 \001(\0132\031.modl.v1.LiveRaid" +
+      "SettingsH\006R\004raid\210\001\001\0225\n\005voice\030\t \001(\0132\032.mod" +
+      "l.v1.LiveVoiceSettingsH\007R\005voice\210\001\001\022]\n\020ac" +
+      "knowledgements\030\n \003(\0132\'.modl.v1.Processin" +
+      "gAcknowledgementInputB\010\272H\005\222\001\002\020\010R\020acknowl" +
+      "edgementsB\014\n\n_chat_modeB\r\n\013_voice_modeB\010" +
+      "\n\006_rulesB\t\n\007_screenB\r\n\013_escalationB\013\n\t_o" +
+      "utcomesB\007\n\005_raidB\010\n\006_voice\"n\n\023LiveRuleTe" +
+      "stRequest\022\036\n\004text\030\001 \001(\tB\n\272H\007r\005\020\001\030\200\004R\004tex" +
+      "t\022-\n\005rules\030\002 \001(\0132\022.modl.v1.LiveRulesH\000R\005" +
+      "rules\210\001\001B\010\n\006_rules\"\304\001\n\013LiveRuleHit\022,\n\004ki" +
+      "nd\030\001 \001(\0162\030.modl.v1.LiveRuleHitKindR\004kind" +
+      "\022\027\n\007rule_id\030\002 \001(\tR\006ruleId\022/\n\006action\030\003 \001(" +
+      "\0162\027.modl.v1.LiveRuleActionR\006action\022*\n\016ou" +
+      "tcome_target\030\004 \001(\tH\000R\routcomeTarget\210\001\001B\021" +
+      "\n\017_outcome_target\"\221\001\n\024LiveRuleTestRespon" +
+      "se\022/\n\006action\030\001 \001(\0162\027.modl.v1.LiveRuleAct" +
+      "ionR\006action\022(\n\004hits\030\002 \003(\0132\024.modl.v1.Live" +
+      "RuleHitR\004hits\022\036\n\nnormalized\030\003 \001(\tR\nnorma" +
+      "lized\"\332\001\n\020LiveOutcomeStats\022%\n\016outcome_ta" +
+      "rget\030\001 \001(\tR\routcomeTarget\022\030\n\007decided\030\002 \001" +
+      "(\005R\007decided\022\026\n\006agreed\030\003 \001(\005R\006agreed\0222\n\025a" +
+      "greement_lower_bound\030\004 \001(\001R\023agreementLow" +
+      "erBound\022\024\n\005ready\030\005 \001(\010R\005ready\022#\n\rpending" +
+      "_flags\030\006 \001(\005R\014pendingFlags\"s\n\033LiveModera" +
+      "tionStatsResponse\0225\n\010outcomes\030\001 \003(\0132\031.mo" +
+      "dl.v1.LiveOutcomeStatsR\010outcomesJ\004\010\002\020\003R\027" +
+      "calibration_fingerprint\"\343\001\n\016LiveLaneHeal" +
+      "th\022%\n\004lane\030\001 \001(\0162\021.modl.v1.LiveLaneR\004lan" +
+      "e\0223\n\007breaker\030\002 \001(\0162\031.modl.v1.LiveBreaker" +
+      "StateR\007breaker\022B\n\014paused_until\030\003 \001(\0132\032.g" +
+      "oogle.protobuf.TimestampH\000R\013pausedUntil\210" +
+      "\001\001\022 \n\013concurrency\030\004 \001(\005R\013concurrencyB\017\n\r" +
+      "_paused_until\"\250\004\n\034LiveModerationHealthRe" +
+      "sponse\022%\n\016screened_share\030\001 \001(\001R\rscreened" +
+      "Share\022+\n\021transcribed_share\030\002 \001(\001R\020transc" +
+      "ribedShare\0225\n\027dropped_lines_last_hour\030\003 " +
+      "\001(\003R\024droppedLinesLastHour\022;\n\032dropped_seg" +
+      "ments_last_hour\030\004 \001(\003R\027droppedSegmentsLa" +
+      "stHour\0220\n\006ladder\030\005 \001(\0162\030.modl.v1.LiveLad" +
+      "derStateR\006ladder\022-\n\005lanes\030\006 \003(\0132\027.modl.v" +
+      "1.LiveLaneHealthR\005lanes\0222\n\025automod_ticke" +
+      "ts_today\030\007 \001(\005R\023automodTicketsToday\0224\n\026c" +
+      "hat_logging_available\030\010 \001(\010R\024chatLogging" +
+      "Available\022,\n\022voice_watched_only\030\t \001(\010R\020v" +
+      "oiceWatchedOnly\022G\n disruptive_microphone" +
+      "s_last_hour\030\n \001(\003R\035disruptiveMicrophones" +
+      "LastHour\"\235\003\n LiveModerationProjectionRes" +
+      "ponse\022.\n\023escalations_per_day\030\001 \001(\003R\021esca" +
+      "lationsPerDay\0225\n\027screening_lines_per_day" +
+      "\030\002 \001(\003R\024screeningLinesPerDay\0227\n\030screenin" +
+      "g_tokens_per_day\030\003 \001(\003R\025screeningTokensP" +
+      "erDay\0229\n\031escalation_tokens_per_day\030\004 \001(\003" +
+      "R\026escalationTokensPerDay\022A\n\035transcriptio" +
+      "n_minutes_per_day\030\005 \001(\003R\032transcriptionMi" +
+      "nutesPerDay\022%\n\014cost_per_day\030\006 \001(\001H\000R\ncos" +
+      "tPerDay\210\001\001\022#\n\rmeasured_days\030\007 \001(\005R\014measu" +
+      "redDaysB\017\n\r_cost_per_day\"\301\001\n\016LiveWatchEn" +
+      "try\022%\n\016minecraft_uuid\030\001 \001(\tR\rminecraftUu" +
+      "id\022\032\n\010username\030\002 \001(\tR\010username\022\026\n\006reason" +
+      "\030\003 \001(\tR\006reason\022\031\n\010added_by\030\004 \001(\tR\007addedB" +
+      "y\0229\n\nexpires_at\030\005 \001(\0132\032.google.protobuf." +
+      "TimestampR\texpiresAt\"J\n\025LiveWatchListRes" +
+      "ponse\0221\n\007entries\030\001 \003(\0132\027.modl.v1.LiveWat" +
+      "chEntryR\007entries\"\252\002\n\016PlayerVoiceLog\022\016\n\002i" +
+      "d\030\001 \001(\tR\002id\022)\n\004kind\030\002 \001(\0162\025.modl.v1.Voic" +
+      "eLogKindR\004kind\022\037\n\013server_name\030\003 \001(\tR\nser" +
+      "verName\0229\n\nstarted_at\030\004 \001(\0132\032.google.pro" +
+      "tobuf.TimestampR\tstartedAt\0225\n\010ended_at\030\005" +
+      " \001(\0132\032.google.protobuf.TimestampR\007endedA" +
+      "t\022\027\n\004text\030\006 \001(\tH\000R\004text\210\001\001\022\034\n\007clip_id\030\007 " +
+      "\001(\tH\001R\006clipId\210\001\001B\007\n\005_textB\n\n\010_clip_id\"L\n" +
+      "\027PlayerVoiceLogsResponse\0221\n\007entries\030\001 \003(" +
+      "\0132\027.modl.v1.PlayerVoiceLogR\007entries\"\354\007\n\034" +
+      "ModerationProcessingResponse\022%\n\016voice_ev" +
+      "idence\030\001 \001(\010R\rvoiceEvidence\022&\n\017voice_cli" +
+      "p_days\030\003 \001(\rR\rvoiceClipDays\022$\n\016voice_log" +
+      "_days\030\004 \001(\rR\014voiceLogDays\022\"\n\rchat_log_da" +
+      "ys\030\005 \001(\rR\013chatLogDays\022:\n\026transcription_p" +
+      "rovider\030\007 \001(\tH\000R\025transcriptionProvider\210\001" +
+      "\001\0222\n\025analyze_voice_reports\030\010 \001(\010R\023analyz" +
+      "eVoiceReports\0220\n\024chat_report_analysis\030\t " +
+      "\001(\010R\022chatReportAnalysis\022$\n\013ai_provider\030\n" +
+      " \001(\tH\001R\naiProvider\210\001\001\022;\n\016live_chat_mode\030" +
+      "\013 \001(\0162\025.modl.v1.LiveChatModeR\014liveChatMo" +
+      "de\022>\n\017live_voice_mode\030\014 \001(\0162\026.modl.v1.Li" +
+      "veVoiceModeR\rliveVoiceMode\0222\n\022screening_" +
+      "provider\030\r \001(\tH\002R\021screeningProvider\210\001\001\022\'" +
+      "\n\017privacy_contact\030\016 \001(\tR\016privacyContact\022" +
+      "@\n\rvoice_context\030\017 \001(\0162\033.modl.v1.VoiceCo" +
+      "ntextPolicyR\014voiceContext\022,\n\022voice_clip_" +
+      "seconds\030\020 \001(\rR\020voiceClipSeconds\022A\n\035voice" +
+      "_report_context_speakers\030\021 \001(\rR\032voiceRep" +
+      "ortContextSpeakers\0220\n\024live_chat_escalati" +
+      "on\030\022 \001(\010R\022liveChatEscalation\0222\n\025live_voi" +
+      "ce_escalation\030\023 \001(\010R\023liveVoiceEscalation" +
+      "B\031\n\027_transcription_providerB\016\n\014_ai_provi" +
+      "derB\025\n\023_screening_providerJ\004\010\002\020\003J\004\010\006\020\007R\024" +
+      "voice_window_secondsR\024report_transcripti" +
+      "on*k\n\017LiveOutcomeMode\022!\n\035LIVE_OUTCOME_MO" +
+      "DE_UNSPECIFIED\020\000\022\032\n\026LIVE_OUTCOME_MODE_FL" +
+      "AG\020\001\022\031\n\025LIVE_OUTCOME_MODE_ACT\020\002*l\n\rLiveA" +
+      "lertKind\022\037\n\033LIVE_ALERT_KIND_UNSPECIFIED\020" +
+      "\000\022\035\n\031LIVE_ALERT_KIND_SELF_HARM\020\001\022\033\n\027LIVE" +
+      "_ALERT_KIND_THREATS\020\002*\222\001\n\017LiveRuleHitKin" +
+      "d\022\"\n\036LIVE_RULE_HIT_KIND_UNSPECIFIED\020\000\022\033\n" +
+      "\027LIVE_RULE_HIT_KIND_TERM\020\001\022\034\n\030LIVE_RULE_" +
+      "HIT_KIND_REGEX\020\002\022 \n\034LIVE_RULE_HIT_KIND_H" +
+      "EURISTIC\020\003*\267\001\n\017LiveLadderState\022!\n\035LIVE_L" +
+      "ADDER_STATE_UNSPECIFIED\020\000\022\034\n\030LIVE_LADDER" +
+      "_STATE_NORMAL\020\001\022!\n\035LIVE_LADDER_STATE_SEV" +
+      "ERE_ONLY\020\002\022\"\n\036LIVE_LADDER_STATE_REPORTS_" +
+      "ONLY\020\003\022\034\n\030LIVE_LADDER_STATE_PAUSED\020\004*\302\001\n" +
+      "\010LiveLane\022\031\n\025LIVE_LANE_UNSPECIFIED\020\000\022\035\n\031" +
+      "LIVE_LANE_REPORT_ANALYSIS\020\001\022\035\n\031LIVE_LANE" +
+      "_LIVE_ESCALATION\020\002\022\027\n\023LIVE_LANE_SCREENIN" +
+      "G\020\003\022\"\n\036LIVE_LANE_REPORT_TRANSCRIPTION\020\004\022" +
+      " \n\034LIVE_LANE_LIVE_TRANSCRIPTION\020\005*\224\001\n\020Li" +
+      "veBreakerState\022\"\n\036LIVE_BREAKER_STATE_UNS" +
+      "PECIFIED\020\000\022\035\n\031LIVE_BREAKER_STATE_CLOSED\020" +
+      "\001\022\033\n\027LIVE_BREAKER_STATE_OPEN\020\002\022 \n\034LIVE_B" +
+      "REAKER_STATE_HALF_OPEN\020\003Bn\n\025gg.modl.prot" +
+      "o.modl.v1B\030LiveModerationPanelProtoP\001\242\002\003" +
+      "MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMet" +
+      "adata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -522,7 +520,7 @@ public final class LiveModerationPanelProto extends com.google.protobuf.Generate
     internal_static_modl_v1_LiveModerationSettingsEnvelope_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_LiveModerationSettingsEnvelope_descriptor,
-        new java.lang.String[] { "Data", "Meta", "ChoiceMadeAt", "RulesRevision", "CalibrationFingerprint", "Acknowledgements", "ScreeningKind", "EscalationReady", "OutcomeDefaults", "HeuristicLimits", "VoiceTranscriptionReady", "VoiceEveryoneAllowed", "AcknowledgementRequirements", "ScreeningAcknowledgementMissing", });
+        new java.lang.String[] { "Data", "Meta", "ChoiceMadeAt", "RulesRevision", "Acknowledgements", "ScreeningKind", "EscalationReady", "OutcomeDefaults", "HeuristicLimits", "VoiceTranscriptionReady", "VoiceEveryoneAllowed", "AcknowledgementRequirements", "ScreeningAcknowledgementMissing", });
     internal_static_modl_v1_LiveBounds_descriptor =
       getDescriptor().getMessageType(12);
     internal_static_modl_v1_LiveBounds_fieldAccessorTable = new
@@ -582,7 +580,7 @@ public final class LiveModerationPanelProto extends com.google.protobuf.Generate
     internal_static_modl_v1_LiveModerationStatsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_LiveModerationStatsResponse_descriptor,
-        new java.lang.String[] { "Outcomes", "CalibrationFingerprint", });
+        new java.lang.String[] { "Outcomes", });
     internal_static_modl_v1_LiveLaneHealth_descriptor =
       getDescriptor().getMessageType(22);
     internal_static_modl_v1_LiveLaneHealth_fieldAccessorTable = new
@@ -630,7 +628,7 @@ public final class LiveModerationPanelProto extends com.google.protobuf.Generate
     internal_static_modl_v1_ModerationProcessingResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_ModerationProcessingResponse_descriptor,
-        new java.lang.String[] { "VoiceEvidence", "VoiceWindowSeconds", "VoiceClipDays", "VoiceLogDays", "ChatLogDays", "TranscriptionProvider", "AnalyzeVoiceReports", "ChatReportAnalysis", "AiProvider", "LiveChatMode", "LiveVoiceMode", "ScreeningProvider", "PrivacyContact", "VoiceContext", "VoiceClipSeconds", "VoiceReportContextSpeakers", "LiveChatEscalation", "LiveVoiceEscalation", });
+        new java.lang.String[] { "VoiceEvidence", "VoiceClipDays", "VoiceLogDays", "ChatLogDays", "TranscriptionProvider", "AnalyzeVoiceReports", "ChatReportAnalysis", "AiProvider", "LiveChatMode", "LiveVoiceMode", "ScreeningProvider", "PrivacyContact", "VoiceContext", "VoiceClipSeconds", "VoiceReportContextSpeakers", "LiveChatEscalation", "LiveVoiceEscalation", });
     descriptor.resolveAllFeaturesImmutable();
     com.google.protobuf.TimestampProto.getDescriptor();
     com.buf.validate.ValidateProto.getDescriptor();

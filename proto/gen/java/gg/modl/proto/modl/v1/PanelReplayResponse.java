@@ -34,6 +34,7 @@ private static final long serialVersionUID = 0L;
     targetUuid_ = "";
     targetName_ = "";
     replayUrl_ = "";
+    labels_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -54,7 +55,6 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.PanelReplayResponse.class, gg.modl.proto.modl.v1.PanelReplayResponse.Builder.class);
   }
 
-  private int bitField0_;
   public static final int REPLAY_ID_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private volatile java.lang.Object replayId_ = "";
@@ -272,17 +272,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int LABELED_FIELD_NUMBER = 8;
-  private boolean labeled_ = false;
-  /**
-   * <code>bool labeled = 8 [json_name = "labeled"];</code>
-   * @return The labeled.
-   */
-  @java.lang.Override
-  public boolean getLabeled() {
-    return labeled_;
-  }
-
   public static final int REPLAY_URL_FIELD_NUMBER = 9;
   @SuppressWarnings("serial")
   private volatile java.lang.Object replayUrl_ = "";
@@ -322,25 +311,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int MARKER_MS_FIELD_NUMBER = 10;
-  private long markerMs_ = 0L;
-  /**
-   * <code>optional int64 marker_ms = 10 [json_name = "markerMs"];</code>
-   * @return Whether the markerMs field is set.
-   */
-  @java.lang.Override
-  public boolean hasMarkerMs() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>optional int64 marker_ms = 10 [json_name = "markerMs"];</code>
-   * @return The markerMs.
-   */
-  @java.lang.Override
-  public long getMarkerMs() {
-    return markerMs_;
-  }
-
   public static final int FORMAT_VERSION_FIELD_NUMBER = 11;
   private int formatVersion_ = 0;
   /**
@@ -350,6 +320,47 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public int getFormatVersion() {
     return formatVersion_;
+  }
+
+  public static final int LABELS_FIELD_NUMBER = 12;
+  @SuppressWarnings("serial")
+  private java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel> labels_;
+  /**
+   * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel> getLabelsList() {
+    return labels_;
+  }
+  /**
+   * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabelOrBuilder> 
+      getLabelsOrBuilderList() {
+    return labels_;
+  }
+  /**
+   * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+   */
+  @java.lang.Override
+  public int getLabelsCount() {
+    return labels_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel getLabels(int index) {
+    return labels_.get(index);
+  }
+  /**
+   * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabelOrBuilder getLabelsOrBuilder(
+      int index) {
+    return labels_.get(index);
   }
 
   private byte memoizedIsInitialized = -1;
@@ -387,17 +398,14 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(targetName_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 7, targetName_);
     }
-    if (labeled_ != false) {
-      output.writeBool(8, labeled_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(replayUrl_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 9, replayUrl_);
     }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      output.writeInt64(10, markerMs_);
-    }
     if (formatVersion_ != 0) {
       output.writeUInt32(11, formatVersion_);
+    }
+    for (int i = 0; i < labels_.size(); i++) {
+      output.writeMessage(12, labels_.get(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -426,21 +434,22 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(targetName_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(7, targetName_);
     }
-    if (labeled_ != false) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(8, labeled_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(replayUrl_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(9, replayUrl_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt64Size(10, markerMs_);
     }
     if (formatVersion_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeUInt32Size(11, formatVersion_);
     }
+
+        {
+          final int count = labels_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(labels_.get(i));
+          }
+          size += 1 * count;
+        }
     return size;
   }
   @java.lang.Override
@@ -479,17 +488,12 @@ private static final long serialVersionUID = 0L;
         .equals(other.getTargetUuid())) return false;
     if (!getTargetName()
         .equals(other.getTargetName())) return false;
-    if (getLabeled()
-        != other.getLabeled()) return false;
     if (!getReplayUrl()
         .equals(other.getReplayUrl())) return false;
-    if (hasMarkerMs() != other.hasMarkerMs()) return false;
-    if (hasMarkerMs()) {
-      if (getMarkerMs()
-          != other.getMarkerMs()) return false;
-    }
     if (getFormatVersion()
         != other.getFormatVersion()) return false;
+    if (!getLabelsList()
+        .equals(other.getLabelsList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -517,18 +521,14 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getTargetUuid().hashCode();
     hash = (37 * hash) + TARGET_NAME_FIELD_NUMBER;
     hash = (53 * hash) + getTargetName().hashCode();
-    hash = (37 * hash) + LABELED_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getLabeled());
     hash = (37 * hash) + REPLAY_URL_FIELD_NUMBER;
     hash = (53 * hash) + getReplayUrl().hashCode();
-    if (hasMarkerMs()) {
-      hash = (37 * hash) + MARKER_MS_FIELD_NUMBER;
-      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
-          getMarkerMs());
-    }
     hash = (37 * hash) + FORMAT_VERSION_FIELD_NUMBER;
     hash = (53 * hash) + getFormatVersion();
+    if (getLabelsCount() > 0) {
+      hash = (37 * hash) + LABELS_FIELD_NUMBER;
+      hash = (53 * hash) + getLabelsList().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -667,10 +667,15 @@ private static final long serialVersionUID = 0L;
       createdAt_ = 0L;
       targetUuid_ = "";
       targetName_ = "";
-      labeled_ = false;
       replayUrl_ = "";
-      markerMs_ = 0L;
       formatVersion_ = 0;
+      if (labelsBuilder_ == null) {
+        labels_ = java.util.Collections.emptyList();
+      } else {
+        labels_ = null;
+        labelsBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000200);
       return this;
     }
 
@@ -697,9 +702,22 @@ private static final long serialVersionUID = 0L;
     @java.lang.Override
     public gg.modl.proto.modl.v1.PanelReplayResponse buildPartial() {
       gg.modl.proto.modl.v1.PanelReplayResponse result = new gg.modl.proto.modl.v1.PanelReplayResponse(this);
+      buildPartialRepeatedFields(result);
       if (bitField0_ != 0) { buildPartial0(result); }
       onBuilt();
       return result;
+    }
+
+    private void buildPartialRepeatedFields(gg.modl.proto.modl.v1.PanelReplayResponse result) {
+      if (labelsBuilder_ == null) {
+        if (((bitField0_ & 0x00000200) != 0)) {
+          labels_ = java.util.Collections.unmodifiableList(labels_);
+          bitField0_ = (bitField0_ & ~0x00000200);
+        }
+        result.labels_ = labels_;
+      } else {
+        result.labels_ = labelsBuilder_.build();
+      }
     }
 
     private void buildPartial0(gg.modl.proto.modl.v1.PanelReplayResponse result) {
@@ -726,20 +744,11 @@ private static final long serialVersionUID = 0L;
         result.targetName_ = targetName_;
       }
       if (((from_bitField0_ & 0x00000080) != 0)) {
-        result.labeled_ = labeled_;
-      }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.replayUrl_ = replayUrl_;
       }
-      int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000200) != 0)) {
-        result.markerMs_ = markerMs_;
-        to_bitField0_ |= 0x00000001;
-      }
-      if (((from_bitField0_ & 0x00000400) != 0)) {
+      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.formatVersion_ = formatVersion_;
       }
-      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -785,19 +794,39 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000040;
         onChanged();
       }
-      if (other.getLabeled() != false) {
-        setLabeled(other.getLabeled());
-      }
       if (!other.getReplayUrl().isEmpty()) {
         replayUrl_ = other.replayUrl_;
-        bitField0_ |= 0x00000100;
+        bitField0_ |= 0x00000080;
         onChanged();
-      }
-      if (other.hasMarkerMs()) {
-        setMarkerMs(other.getMarkerMs());
       }
       if (other.getFormatVersion() != 0) {
         setFormatVersion(other.getFormatVersion());
+      }
+      if (labelsBuilder_ == null) {
+        if (!other.labels_.isEmpty()) {
+          if (labels_.isEmpty()) {
+            labels_ = other.labels_;
+            bitField0_ = (bitField0_ & ~0x00000200);
+          } else {
+            ensureLabelsIsMutable();
+            labels_.addAll(other.labels_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.labels_.isEmpty()) {
+          if (labelsBuilder_.isEmpty()) {
+            labelsBuilder_.dispose();
+            labelsBuilder_ = null;
+            labels_ = other.labels_;
+            bitField0_ = (bitField0_ & ~0x00000200);
+            labelsBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetLabelsFieldBuilder() : null;
+          } else {
+            labelsBuilder_.addAllMessages(other.labels_);
+          }
+        }
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -858,26 +887,29 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000040;
               break;
             } // case 58
-            case 64: {
-              labeled_ = input.readBool();
-              bitField0_ |= 0x00000080;
-              break;
-            } // case 64
             case 74: {
               replayUrl_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000100;
+              bitField0_ |= 0x00000080;
               break;
             } // case 74
-            case 80: {
-              markerMs_ = input.readInt64();
-              bitField0_ |= 0x00000200;
-              break;
-            } // case 80
             case 88: {
               formatVersion_ = input.readUInt32();
-              bitField0_ |= 0x00000400;
+              bitField0_ |= 0x00000100;
               break;
             } // case 88
+            case 98: {
+              gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel m =
+                  input.readMessage(
+                      gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.parser(),
+                      extensionRegistry);
+              if (labelsBuilder_ == null) {
+                ensureLabelsIsMutable();
+                labels_.add(m);
+              } else {
+                labelsBuilder_.addMessage(m);
+              }
+              break;
+            } // case 98
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1319,38 +1351,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private boolean labeled_ ;
-    /**
-     * <code>bool labeled = 8 [json_name = "labeled"];</code>
-     * @return The labeled.
-     */
-    @java.lang.Override
-    public boolean getLabeled() {
-      return labeled_;
-    }
-    /**
-     * <code>bool labeled = 8 [json_name = "labeled"];</code>
-     * @param value The labeled to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLabeled(boolean value) {
-
-      labeled_ = value;
-      bitField0_ |= 0x00000080;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>bool labeled = 8 [json_name = "labeled"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLabeled() {
-      bitField0_ = (bitField0_ & ~0x00000080);
-      labeled_ = false;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object replayUrl_ = "";
     /**
      * <code>string replay_url = 9 [json_name = "replayUrl"];</code>
@@ -1394,7 +1394,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       replayUrl_ = value;
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -1404,7 +1404,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearReplayUrl() {
       replayUrl_ = getDefaultInstance().getReplayUrl();
-      bitField0_ = (bitField0_ & ~0x00000100);
+      bitField0_ = (bitField0_ & ~0x00000080);
       onChanged();
       return this;
     }
@@ -1418,47 +1418,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       replayUrl_ = value;
-      bitField0_ |= 0x00000100;
-      onChanged();
-      return this;
-    }
-
-    private long markerMs_ ;
-    /**
-     * <code>optional int64 marker_ms = 10 [json_name = "markerMs"];</code>
-     * @return Whether the markerMs field is set.
-     */
-    @java.lang.Override
-    public boolean hasMarkerMs() {
-      return ((bitField0_ & 0x00000200) != 0);
-    }
-    /**
-     * <code>optional int64 marker_ms = 10 [json_name = "markerMs"];</code>
-     * @return The markerMs.
-     */
-    @java.lang.Override
-    public long getMarkerMs() {
-      return markerMs_;
-    }
-    /**
-     * <code>optional int64 marker_ms = 10 [json_name = "markerMs"];</code>
-     * @param value The markerMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMarkerMs(long value) {
-
-      markerMs_ = value;
-      bitField0_ |= 0x00000200;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional int64 marker_ms = 10 [json_name = "markerMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMarkerMs() {
-      bitField0_ = (bitField0_ & ~0x00000200);
-      markerMs_ = 0L;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -1480,7 +1440,7 @@ private static final long serialVersionUID = 0L;
     public Builder setFormatVersion(int value) {
 
       formatVersion_ = value;
-      bitField0_ |= 0x00000400;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -1489,10 +1449,244 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearFormatVersion() {
-      bitField0_ = (bitField0_ & ~0x00000400);
+      bitField0_ = (bitField0_ & ~0x00000100);
       formatVersion_ = 0;
       onChanged();
       return this;
+    }
+
+    private java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel> labels_ =
+      java.util.Collections.emptyList();
+    private void ensureLabelsIsMutable() {
+      if (!((bitField0_ & 0x00000200) != 0)) {
+        labels_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel>(labels_);
+        bitField0_ |= 0x00000200;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.Builder, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabelOrBuilder> labelsBuilder_;
+
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel> getLabelsList() {
+      if (labelsBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(labels_);
+      } else {
+        return labelsBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public int getLabelsCount() {
+      if (labelsBuilder_ == null) {
+        return labels_.size();
+      } else {
+        return labelsBuilder_.getCount();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel getLabels(int index) {
+      if (labelsBuilder_ == null) {
+        return labels_.get(index);
+      } else {
+        return labelsBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public Builder setLabels(
+        int index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel value) {
+      if (labelsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureLabelsIsMutable();
+        labels_.set(index, value);
+        onChanged();
+      } else {
+        labelsBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public Builder setLabels(
+        int index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.Builder builderForValue) {
+      if (labelsBuilder_ == null) {
+        ensureLabelsIsMutable();
+        labels_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        labelsBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public Builder addLabels(gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel value) {
+      if (labelsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureLabelsIsMutable();
+        labels_.add(value);
+        onChanged();
+      } else {
+        labelsBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public Builder addLabels(
+        int index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel value) {
+      if (labelsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureLabelsIsMutable();
+        labels_.add(index, value);
+        onChanged();
+      } else {
+        labelsBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public Builder addLabels(
+        gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.Builder builderForValue) {
+      if (labelsBuilder_ == null) {
+        ensureLabelsIsMutable();
+        labels_.add(builderForValue.build());
+        onChanged();
+      } else {
+        labelsBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public Builder addLabels(
+        int index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.Builder builderForValue) {
+      if (labelsBuilder_ == null) {
+        ensureLabelsIsMutable();
+        labels_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        labelsBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public Builder addAllLabels(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel> values) {
+      if (labelsBuilder_ == null) {
+        ensureLabelsIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, labels_);
+        onChanged();
+      } else {
+        labelsBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public Builder clearLabels() {
+      if (labelsBuilder_ == null) {
+        labels_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000200);
+        onChanged();
+      } else {
+        labelsBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public Builder removeLabels(int index) {
+      if (labelsBuilder_ == null) {
+        ensureLabelsIsMutable();
+        labels_.remove(index);
+        onChanged();
+      } else {
+        labelsBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.Builder getLabelsBuilder(
+        int index) {
+      return internalGetLabelsFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabelOrBuilder getLabelsOrBuilder(
+        int index) {
+      if (labelsBuilder_ == null) {
+        return labels_.get(index);  } else {
+        return labelsBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public java.util.List<? extends gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabelOrBuilder> 
+         getLabelsOrBuilderList() {
+      if (labelsBuilder_ != null) {
+        return labelsBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(labels_);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.Builder addLabelsBuilder() {
+      return internalGetLabelsFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.Builder addLabelsBuilder(
+        int index) {
+      return internalGetLabelsFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel labels = 12 [json_name = "labels"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.Builder> 
+         getLabelsBuilderList() {
+      return internalGetLabelsFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.Builder, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabelOrBuilder> 
+        internalGetLabelsFieldBuilder() {
+      if (labelsBuilder_ == null) {
+        labelsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.Builder, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabelOrBuilder>(
+                labels_,
+                ((bitField0_ & 0x00000200) != 0),
+                getParentForChildren(),
+                isClean());
+        labels_ = null;
+      }
+      return labelsBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.PanelReplayResponse)

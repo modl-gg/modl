@@ -4,7 +4,6 @@ GET /v1/minecraft/players/{uuid}/chat-logs
 GET /v1/minecraft/players/{uuid}/command-logs
 GET /v1/minecraft/players/{uuid}/standing
 GET /v2/minecraft/compatibility
-GET /v3/minecraft/dashboard/stats
 GET /v3/minecraft/live-moderation/rules
 GET /v3/minecraft/players
 GET /v3/minecraft/players/by-name

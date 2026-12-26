@@ -23,18 +23,6 @@ public interface PublicTicketResponseOrBuilder extends
       getIdBytes();
 
   /**
-   * <code>string id_alias = 2 [json_name = "_id"];</code>
-   * @return The idAlias.
-   */
-  java.lang.String getIdAlias();
-  /**
-   * <code>string id_alias = 2 [json_name = "_id"];</code>
-   * @return The bytes for idAlias.
-   */
-  com.google.protobuf.ByteString
-      getIdAliasBytes();
-
-  /**
    * <code>string type = 3 [json_name = "type"];</code>
    * @return The type.
    */
@@ -83,18 +71,6 @@ public interface PublicTicketResponseOrBuilder extends
       getCreatorNameBytes();
 
   /**
-   * <code>string creator = 7 [json_name = "creator"];</code>
-   * @return The creator.
-   */
-  java.lang.String getCreator();
-  /**
-   * <code>string creator = 7 [json_name = "creator"];</code>
-   * @return The bytes for creator.
-   */
-  com.google.protobuf.ByteString
-      getCreatorBytes();
-
-  /**
    * <code>string reported_by = 9 [json_name = "reportedBy"];</code>
    * @return The reportedBy.
    */
@@ -120,21 +96,6 @@ public interface PublicTicketResponseOrBuilder extends
    * <code>.google.protobuf.Timestamp created = 10 [json_name = "created"];</code>
    */
   com.google.protobuf.TimestampOrBuilder getCreatedOrBuilder();
-
-  /**
-   * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-   * @return Whether the date field is set.
-   */
-  boolean hasDate();
-  /**
-   * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-   * @return The date.
-   */
-  com.google.protobuf.Timestamp getDate();
-  /**
-   * <code>.google.protobuf.Timestamp date = 11 [json_name = "date"];</code>
-   */
-  com.google.protobuf.TimestampOrBuilder getDateOrBuilder();
 
   /**
    * <code>string category = 12 [json_name = "category"];</code>
@@ -176,30 +137,6 @@ public interface PublicTicketResponseOrBuilder extends
    * <code>repeated .modl.v1.PublicTicketReply replies = 14 [json_name = "replies"];</code>
    */
   gg.modl.proto.modl.v1.PublicTicketReplyOrBuilder getRepliesOrBuilder(
-      int index);
-
-  /**
-   * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-   */
-  java.util.List<gg.modl.proto.modl.v1.PublicTicketReply> 
-      getMessagesList();
-  /**
-   * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-   */
-  gg.modl.proto.modl.v1.PublicTicketReply getMessages(int index);
-  /**
-   * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-   */
-  int getMessagesCount();
-  /**
-   * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-   */
-  java.util.List<? extends gg.modl.proto.modl.v1.PublicTicketReplyOrBuilder> 
-      getMessagesOrBuilderList();
-  /**
-   * <code>repeated .modl.v1.PublicTicketReply messages = 15 [json_name = "messages"];</code>
-   */
-  gg.modl.proto.modl.v1.PublicTicketReplyOrBuilder getMessagesOrBuilder(
       int index);
 
   /**

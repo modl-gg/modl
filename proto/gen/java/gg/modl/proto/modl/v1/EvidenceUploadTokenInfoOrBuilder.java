@@ -57,4 +57,10 @@ public interface EvidenceUploadTokenInfoOrBuilder extends
    * @return The maxUploadBytes.
    */
   long getMaxUploadBytes();
+
+  /**
+   * <code>int32 max_files = 6 [json_name = "maxFiles"];</code>
+   * @return The maxFiles.
+   */
+  int getMaxFiles();
 }

@@ -21,12 +21,12 @@ message RealtimeEnvelope {
   string event_id = 1;
   uint32 protocol_version = 2;
   google.protobuf.Timestamp timestamp = 3;
-  reserved 30, 31, 32, 52 to 59, 66, 67, 84;
+  reserved 16, 30, 31, 32, 52 to 59, 66, 67, 84;
   reserved "migration_status_changed", "migration_task_hint", "migration_task_push";
   reserved "ticket_changed", "assigned_ticket_subscription_changed", "staff_notification";
   reserved "presence_snapshot", "presence_delta", "presence_invalidated";
   reserved "punishment_notification", "player_notification", "staff_two_factor", "active_staff_push";
-  reserved "voice_exemptions";
+  reserved "voice_exemptions", "unsubscribe";
   oneof payload {
     ClientHello client_hello = 10;
     ServerHello server_hello = 11;
@@ -34,7 +34,6 @@ message RealtimeEnvelope {
     Ack ack = 13;
     Error error = 14;
     Subscribe subscribe = 15;
-    Unsubscribe unsubscribe = 16;
     ReconnectAdvice reconnect_advice = 17;
     PermissionInvalidatedEvent permission_invalidated = 50;
     PunishmentTypeInvalidatedEvent punishment_type_invalidated = 51;
@@ -96,25 +95,25 @@ message Heartbeat {
 }
 
 message Ack {
+  reserved 3;
+  reserved "correlation_id";
+
   AckKind kind = 1;
   string event_id = 2;
-  optional string correlation_id = 3;
   optional string detail = 4;
 }
 
 message Error {
+  reserved 3;
+  reserved "correlation_id";
+
   ErrorCode code = 1;
   string message = 2;
-  optional string correlation_id = 3;
   optional google.protobuf.Struct details = 4;
   optional string server_version = 5 [(buf.validate.field).string.max_len = 64];
 }
 
 message Subscribe {
-  repeated Topic topics = 1;
-}
-
-message Unsubscribe {
   repeated Topic topics = 1;
 }
 
@@ -136,6 +135,8 @@ message PanelInvalidatedEvent {
 }
 
 enum PanelResource {
+  reserved 12;
+  reserved "PANEL_RESOURCE_DASHBOARD";
   PANEL_RESOURCE_UNSPECIFIED = 0;
   PANEL_RESOURCE_PLAYERS = 1;
   PANEL_RESOURCE_PUNISHMENTS = 2;
@@ -148,7 +149,6 @@ enum PanelResource {
   PANEL_RESOURCE_HOMEPAGE = 9;
   PANEL_RESOURCE_APPEALS = 10;
   PANEL_RESOURCE_TICKETS = 11;        // coarse ticket-list/count invalidation
-  PANEL_RESOURCE_DASHBOARD = 12;      // dashboard + analytics aggregates
   PANEL_RESOURCE_NOTIFICATIONS = 13;  // staff in-panel notifications/subscriptions
 }
 
@@ -522,8 +522,9 @@ enum RealtimeCloseCode {
 }
 
 enum Topic {
-  reserved 2, 3, 13, 17;
+  reserved 2, 3, 13, 17, 22, 24;
   reserved "TOPIC_PANEL_MIGRATIONS", "TOPIC_MINECRAFT_MIGRATION_TASKS", "TOPIC_PANEL_ASSIGNED_TICKETS", "TOPIC_MINECRAFT_PRESENCE";
+  reserved "TOPIC_PANEL_DASHBOARD", "TOPIC_MINECRAFT_STAT_WIPES";
   TOPIC_UNSPECIFIED = 0;
   TOPIC_PANEL_TICKETS = 1;
   TOPIC_PANEL_PLAYERS = 4;
@@ -542,9 +543,7 @@ enum Topic {
   TOPIC_PANEL_AUDIT = 19;
   TOPIC_PANEL_HOMEPAGE = 20;
   TOPIC_PANEL_APPEALS = 21;
-  TOPIC_PANEL_DASHBOARD = 22;
   TOPIC_PANEL_NOTIFICATIONS = 23;
-  TOPIC_MINECRAFT_STAT_WIPES = 24;
   TOPIC_NETWORK_MODERATION = 25;
   TOPIC_NETWORK_MEMBER_ACTIONS = 26;
   TOPIC_NETWORK_REPLAY_CAPTURE = 27;

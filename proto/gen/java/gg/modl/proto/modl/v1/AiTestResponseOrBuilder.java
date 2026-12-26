@@ -43,15 +43,4 @@ public interface AiTestResponseOrBuilder extends
    * @return The latencyMs.
    */
   long getLatencyMs();
-
-  /**
-   * <code>optional int32 upstream_status = 5 [json_name = "upstreamStatus"];</code>
-   * @return Whether the upstreamStatus field is set.
-   */
-  boolean hasUpstreamStatus();
-  /**
-   * <code>optional int32 upstream_status = 5 [json_name = "upstreamStatus"];</code>
-   * @return The upstreamStatus.
-   */
-  int getUpstreamStatus();
 }

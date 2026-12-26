@@ -252,6 +252,63 @@ private static final long serialVersionUID = 0L;
      * <code>.google.protobuf.Struct data = 13 [json_name = "data"];</code>
      */
     com.google.protobuf.StructOrBuilder getDataOrBuilder();
+
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+     * @return A list containing the channels.
+     */
+    java.util.List<gg.modl.proto.modl.v1.MuteChannel> getChannelsList();
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+     * @return The count of channels.
+     */
+    int getChannelsCount();
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the element to return.
+     * @return The channels at the given index.
+     */
+    gg.modl.proto.modl.v1.MuteChannel getChannels(int index);
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+     * @return A list containing the enum numeric values on the wire for channels.
+     */
+    java.util.List<java.lang.Integer>
+    getChannelsValueList();
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the value to return.
+     * @return The enum numeric value on the wire of channels at the given index.
+     */
+    int getChannelsValue(int index);
+
+    /**
+     * <code>optional bool voice_mute = 15 [json_name = "voiceMute"];</code>
+     * @return Whether the voiceMute field is set.
+     */
+    boolean hasVoiceMute();
+    /**
+     * <code>optional bool voice_mute = 15 [json_name = "voiceMute"];</code>
+     * @return The voiceMute.
+     */
+    boolean getVoiceMute();
+
+    /**
+     * <code>optional string effective_category = 16 [json_name = "effectiveCategory"];</code>
+     * @return Whether the effectiveCategory field is set.
+     */
+    boolean hasEffectiveCategory();
+    /**
+     * <code>optional string effective_category = 16 [json_name = "effectiveCategory"];</code>
+     * @return The effectiveCategory.
+     */
+    java.lang.String getEffectiveCategory();
+    /**
+     * <code>optional string effective_category = 16 [json_name = "effectiveCategory"];</code>
+     * @return The bytes for effectiveCategory.
+     */
+    com.google.protobuf.ByteString
+        getEffectiveCategoryBytes();
   }
   /**
    * Protobuf type {@code modl.v1.RecentPunishmentsResponse.RecentPunishment}
@@ -285,6 +342,8 @@ private static final long serialVersionUID = 0L;
       evidence_ = java.util.Collections.emptyList();
       attachedTicketIds_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
+      channels_ = emptyIntList();
+      effectiveCategory_ = "";
     }
 
     public static final com.google.protobuf.Descriptors.Descriptor
@@ -736,6 +795,131 @@ private static final long serialVersionUID = 0L;
       return data_ == null ? com.google.protobuf.Struct.getDefaultInstance() : data_;
     }
 
+    public static final int CHANNELS_FIELD_NUMBER = 14;
+    @SuppressWarnings("serial")
+    private com.google.protobuf.Internal.IntList channels_ =
+        emptyIntList();
+    private static final     com.google.protobuf.Internal.IntListAdapter.IntConverter<
+        gg.modl.proto.modl.v1.MuteChannel> channels_converter_ =
+            new com.google.protobuf.Internal.IntListAdapter.IntConverter<
+                gg.modl.proto.modl.v1.MuteChannel>() {
+              public gg.modl.proto.modl.v1.MuteChannel convert(int from) {
+                gg.modl.proto.modl.v1.MuteChannel result = gg.modl.proto.modl.v1.MuteChannel.forNumber(from);
+                return result == null ? gg.modl.proto.modl.v1.MuteChannel.UNRECOGNIZED : result;
+              }
+            };
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+     * @return A list containing the channels.
+     */
+    @java.lang.Override
+    public java.util.List<gg.modl.proto.modl.v1.MuteChannel> getChannelsList() {
+      return new com.google.protobuf.Internal.IntListAdapter<
+          gg.modl.proto.modl.v1.MuteChannel>(channels_, channels_converter_);
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+     * @return The count of channels.
+     */
+    @java.lang.Override
+    public int getChannelsCount() {
+      return channels_.size();
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the element to return.
+     * @return The channels at the given index.
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.MuteChannel getChannels(int index) {
+      return channels_converter_.convert(channels_.getInt(index));
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+     * @return A list containing the enum numeric values on the wire for channels.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.Integer>
+    getChannelsValueList() {
+      return channels_;
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the value to return.
+     * @return The enum numeric value on the wire of channels at the given index.
+     */
+    @java.lang.Override
+    public int getChannelsValue(int index) {
+      return channels_.getInt(index);
+    }
+    private int channelsMemoizedSerializedSize;
+
+    public static final int VOICE_MUTE_FIELD_NUMBER = 15;
+    private boolean voiceMute_ = false;
+    /**
+     * <code>optional bool voice_mute = 15 [json_name = "voiceMute"];</code>
+     * @return Whether the voiceMute field is set.
+     */
+    @java.lang.Override
+    public boolean hasVoiceMute() {
+      return ((bitField0_ & 0x00000008) != 0);
+    }
+    /**
+     * <code>optional bool voice_mute = 15 [json_name = "voiceMute"];</code>
+     * @return The voiceMute.
+     */
+    @java.lang.Override
+    public boolean getVoiceMute() {
+      return voiceMute_;
+    }
+
+    public static final int EFFECTIVE_CATEGORY_FIELD_NUMBER = 16;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object effectiveCategory_ = "";
+    /**
+     * <code>optional string effective_category = 16 [json_name = "effectiveCategory"];</code>
+     * @return Whether the effectiveCategory field is set.
+     */
+    @java.lang.Override
+    public boolean hasEffectiveCategory() {
+      return ((bitField0_ & 0x00000010) != 0);
+    }
+    /**
+     * <code>optional string effective_category = 16 [json_name = "effectiveCategory"];</code>
+     * @return The effectiveCategory.
+     */
+    @java.lang.Override
+    public java.lang.String getEffectiveCategory() {
+      java.lang.Object ref = effectiveCategory_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        effectiveCategory_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string effective_category = 16 [json_name = "effectiveCategory"];</code>
+     * @return The bytes for effectiveCategory.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getEffectiveCategoryBytes() {
+      java.lang.Object ref = effectiveCategory_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        effectiveCategory_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -750,6 +934,7 @@ private static final long serialVersionUID = 0L;
     @java.lang.Override
     public void writeTo(com.google.protobuf.CodedOutputStream output)
                         throws java.io.IOException {
+      getSerializedSize();
       if (!com.google.protobuf.GeneratedMessage.isStringEmpty(playerName_)) {
         com.google.protobuf.GeneratedMessage.writeString(output, 1, playerName_);
       }
@@ -788,6 +973,19 @@ private static final long serialVersionUID = 0L;
       }
       if (((bitField0_ & 0x00000004) != 0)) {
         output.writeMessage(13, getData());
+      }
+      if (getChannelsList().size() > 0) {
+        output.writeUInt32NoTag(114);
+        output.writeUInt32NoTag(channelsMemoizedSerializedSize);
+      }
+      for (int i = 0; i < channels_.size(); i++) {
+        output.writeEnumNoTag(channels_.getInt(i));
+      }
+      if (((bitField0_ & 0x00000008) != 0)) {
+        output.writeBool(15, voiceMute_);
+      }
+      if (((bitField0_ & 0x00000010) != 0)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 16, effectiveCategory_);
       }
       getUnknownFields().writeTo(output);
     }
@@ -859,6 +1057,25 @@ private static final long serialVersionUID = 0L;
         size += com.google.protobuf.CodedOutputStream
           .computeMessageSize(13, getData());
       }
+      {
+        int dataSize = 0;
+        for (int i = 0; i < channels_.size(); i++) {
+          dataSize += com.google.protobuf.CodedOutputStream
+            .computeEnumSizeNoTag(channels_.getInt(i));
+        }
+        size += dataSize;
+        if (!getChannelsList().isEmpty()) {  size += 1;
+          size += com.google.protobuf.CodedOutputStream
+            .computeUInt32SizeNoTag(dataSize);
+        }channelsMemoizedSerializedSize = dataSize;
+      }
+      if (((bitField0_ & 0x00000008) != 0)) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(15, voiceMute_);
+      }
+      if (((bitField0_ & 0x00000010) != 0)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(16, effectiveCategory_);
+      }
       return size;
     }
     @java.lang.Override
@@ -918,6 +1135,17 @@ private static final long serialVersionUID = 0L;
         if (!getData()
             .equals(other.getData())) return false;
       }
+      if (!channels_.equals(other.channels_)) return false;
+      if (hasVoiceMute() != other.hasVoiceMute()) return false;
+      if (hasVoiceMute()) {
+        if (getVoiceMute()
+            != other.getVoiceMute()) return false;
+      }
+      if (hasEffectiveCategory() != other.hasEffectiveCategory()) return false;
+      if (hasEffectiveCategory()) {
+        if (!getEffectiveCategory()
+            .equals(other.getEffectiveCategory())) return false;
+      }
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -970,6 +1198,19 @@ private static final long serialVersionUID = 0L;
       if (hasData()) {
         hash = (37 * hash) + DATA_FIELD_NUMBER;
         hash = (53 * hash) + getData().hashCode();
+      }
+      if (getChannelsCount() > 0) {
+        hash = (37 * hash) + CHANNELS_FIELD_NUMBER;
+        hash = (53 * hash) + channels_.hashCode();
+      }
+      if (hasVoiceMute()) {
+        hash = (37 * hash) + VOICE_MUTE_FIELD_NUMBER;
+        hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+            getVoiceMute());
+      }
+      if (hasEffectiveCategory()) {
+        hash = (37 * hash) + EFFECTIVE_CATEGORY_FIELD_NUMBER;
+        hash = (53 * hash) + getEffectiveCategory().hashCode();
       }
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
@@ -1147,6 +1388,9 @@ private static final long serialVersionUID = 0L;
           dataBuilder_.dispose();
           dataBuilder_ = null;
         }
+        channels_ = emptyIntList();
+        voiceMute_ = false;
+        effectiveCategory_ = "";
         return this;
       }
 
@@ -1247,6 +1491,18 @@ private static final long serialVersionUID = 0L;
               ? data_
               : dataBuilder_.build();
           to_bitField0_ |= 0x00000004;
+        }
+        if (((from_bitField0_ & 0x00002000) != 0)) {
+          channels_.makeImmutable();
+          result.channels_ = channels_;
+        }
+        if (((from_bitField0_ & 0x00004000) != 0)) {
+          result.voiceMute_ = voiceMute_;
+          to_bitField0_ |= 0x00000008;
+        }
+        if (((from_bitField0_ & 0x00008000) != 0)) {
+          result.effectiveCategory_ = effectiveCategory_;
+          to_bitField0_ |= 0x00000010;
         }
         result.bitField0_ |= to_bitField0_;
       }
@@ -1388,6 +1644,25 @@ private static final long serialVersionUID = 0L;
         if (other.hasData()) {
           mergeData(other.getData());
         }
+        if (!other.channels_.isEmpty()) {
+          if (channels_.isEmpty()) {
+            channels_ = other.channels_;
+            channels_.makeImmutable();
+            bitField0_ |= 0x00002000;
+          } else {
+            ensureChannelsIsMutable();
+            channels_.addAll(other.channels_);
+          }
+          onChanged();
+        }
+        if (other.hasVoiceMute()) {
+          setVoiceMute(other.getVoiceMute());
+        }
+        if (other.hasEffectiveCategory()) {
+          effectiveCategory_ = other.effectiveCategory_;
+          bitField0_ |= 0x00008000;
+          onChanged();
+        }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
         return this;
@@ -1503,6 +1778,32 @@ private static final long serialVersionUID = 0L;
                 bitField0_ |= 0x00001000;
                 break;
               } // case 106
+              case 112: {
+                int tmpRaw = input.readEnum();
+                ensureChannelsIsMutable();
+                channels_.addInt(tmpRaw);
+                break;
+              } // case 112
+              case 114: {
+                int length = input.readRawVarint32();
+                int limit = input.pushLimit(length);
+                ensureChannelsIsMutable();
+                while (input.getBytesUntilLimit() > 0) {
+                  channels_.addInt(input.readEnum());
+                }
+                input.popLimit(limit);
+                break;
+              } // case 114
+              case 120: {
+                voiceMute_ = input.readBool();
+                bitField0_ |= 0x00004000;
+                break;
+              } // case 120
+              case 130: {
+                effectiveCategory_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00008000;
+                break;
+              } // case 130
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -2922,6 +3223,263 @@ private static final long serialVersionUID = 0L;
           data_ = null;
         }
         return dataBuilder_;
+      }
+
+      private com.google.protobuf.Internal.IntList channels_ = emptyIntList();
+      private void ensureChannelsIsMutable() {
+        if (!channels_.isModifiable()) {
+          channels_ = makeMutableCopy(channels_);
+        }
+        bitField0_ |= 0x00002000;
+      }
+      /**
+       * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+       * @return A list containing the channels.
+       */
+      public java.util.List<gg.modl.proto.modl.v1.MuteChannel> getChannelsList() {
+        return new com.google.protobuf.Internal.IntListAdapter<
+            gg.modl.proto.modl.v1.MuteChannel>(channels_, channels_converter_);
+      }
+      /**
+       * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+       * @return The count of channels.
+       */
+      public int getChannelsCount() {
+        return channels_.size();
+      }
+      /**
+       * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+       * @param index The index of the element to return.
+       * @return The channels at the given index.
+       */
+      public gg.modl.proto.modl.v1.MuteChannel getChannels(int index) {
+        return channels_converter_.convert(channels_.getInt(index));
+      }
+      /**
+       * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+       * @param index The index to set the value at.
+       * @param value The channels to set.
+       * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+       * @return This builder for chaining.
+       */
+      public Builder setChannels(
+          int index, gg.modl.proto.modl.v1.MuteChannel value) {
+        java.util.Objects.requireNonNull(value);
+        ensureChannelsIsMutable();
+        channels_.setInt(index, value.getNumber());
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+       * @param value The channels to add.
+       * @return This builder for chaining.
+       */
+      public Builder addChannels(gg.modl.proto.modl.v1.MuteChannel value) {
+        java.util.Objects.requireNonNull(value);
+        ensureChannelsIsMutable();
+        channels_.addInt(value.getNumber());
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+       * @param values The channels to add.
+       * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+       * @return This builder for chaining.
+       */
+      public Builder addAllChannels(
+          java.lang.Iterable<? extends gg.modl.proto.modl.v1.MuteChannel> values) {
+        ensureChannelsIsMutable();
+        for (gg.modl.proto.modl.v1.MuteChannel value : values) {
+          channels_.addInt(value.getNumber());
+        }
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearChannels() {
+        channels_ = emptyIntList();
+        bitField0_ = (bitField0_ & ~0x00002000);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+       * @return A list containing the enum numeric values on the wire for channels.
+       */
+      public java.util.List<java.lang.Integer>
+      getChannelsValueList() {
+        channels_.makeImmutable();
+        return channels_;
+      }
+      /**
+       * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+       * @param index The index of the value to return.
+       * @return The enum numeric value on the wire of channels at the given index.
+       */
+      public int getChannelsValue(int index) {
+        return channels_.getInt(index);
+      }
+      /**
+       * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+       * @param index The index to set the value at.
+       * @param value The enum numeric value on the wire for channels to set.
+       * @return This builder for chaining.
+       */
+      public Builder setChannelsValue(
+          int index, int value) {
+        ensureChannelsIsMutable();
+        channels_.setInt(index, value);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+       * @param value The enum numeric value on the wire for channels to add.
+       * @return This builder for chaining.
+       */
+      public Builder addChannelsValue(int value) {
+        ensureChannelsIsMutable();
+        channels_.addInt(value);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.MuteChannel channels = 14 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+       * @param values The enum numeric values on the wire for channels to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllChannelsValue(
+          java.lang.Iterable<java.lang.Integer> values) {
+        ensureChannelsIsMutable();
+        for (int value : values) {
+          channels_.addInt(value);
+        }
+        onChanged();
+        return this;
+      }
+
+      private boolean voiceMute_ ;
+      /**
+       * <code>optional bool voice_mute = 15 [json_name = "voiceMute"];</code>
+       * @return Whether the voiceMute field is set.
+       */
+      @java.lang.Override
+      public boolean hasVoiceMute() {
+        return ((bitField0_ & 0x00004000) != 0);
+      }
+      /**
+       * <code>optional bool voice_mute = 15 [json_name = "voiceMute"];</code>
+       * @return The voiceMute.
+       */
+      @java.lang.Override
+      public boolean getVoiceMute() {
+        return voiceMute_;
+      }
+      /**
+       * <code>optional bool voice_mute = 15 [json_name = "voiceMute"];</code>
+       * @param value The voiceMute to set.
+       * @return This builder for chaining.
+       */
+      public Builder setVoiceMute(boolean value) {
+
+        voiceMute_ = value;
+        bitField0_ |= 0x00004000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional bool voice_mute = 15 [json_name = "voiceMute"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearVoiceMute() {
+        bitField0_ = (bitField0_ & ~0x00004000);
+        voiceMute_ = false;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object effectiveCategory_ = "";
+      /**
+       * <code>optional string effective_category = 16 [json_name = "effectiveCategory"];</code>
+       * @return Whether the effectiveCategory field is set.
+       */
+      public boolean hasEffectiveCategory() {
+        return ((bitField0_ & 0x00008000) != 0);
+      }
+      /**
+       * <code>optional string effective_category = 16 [json_name = "effectiveCategory"];</code>
+       * @return The effectiveCategory.
+       */
+      public java.lang.String getEffectiveCategory() {
+        java.lang.Object ref = effectiveCategory_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          effectiveCategory_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string effective_category = 16 [json_name = "effectiveCategory"];</code>
+       * @return The bytes for effectiveCategory.
+       */
+      public com.google.protobuf.ByteString
+          getEffectiveCategoryBytes() {
+        java.lang.Object ref = effectiveCategory_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          effectiveCategory_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string effective_category = 16 [json_name = "effectiveCategory"];</code>
+       * @param value The effectiveCategory to set.
+       * @return This builder for chaining.
+       */
+      public Builder setEffectiveCategory(
+          java.lang.String value) {
+        java.util.Objects.requireNonNull(value);
+        effectiveCategory_ = value;
+        bitField0_ |= 0x00008000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string effective_category = 16 [json_name = "effectiveCategory"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearEffectiveCategory() {
+        effectiveCategory_ = getDefaultInstance().getEffectiveCategory();
+        bitField0_ = (bitField0_ & ~0x00008000);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string effective_category = 16 [json_name = "effectiveCategory"];</code>
+       * @param value The bytes for effectiveCategory to set.
+       * @return This builder for chaining.
+       */
+      public Builder setEffectiveCategoryBytes(
+          com.google.protobuf.ByteString value) {
+        java.util.Objects.requireNonNull(value);
+        checkByteStringIsUtf8(value);
+        effectiveCategory_ = value;
+        bitField0_ |= 0x00008000;
+        onChanged();
+        return this;
       }
 
       // @@protoc_insertion_point(builder_scope:modl.v1.RecentPunishmentsResponse.RecentPunishment)

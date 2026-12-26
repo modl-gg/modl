@@ -63,25 +63,4 @@ public interface StaffPerformanceResponseOrBuilder extends
    * @return The punishmentsIssued.
    */
   int getPunishmentsIssued();
-
-  /**
-   * <code>int32 avg_response_time = 7 [json_name = "avgResponseTime"];</code>
-   * @return The avgResponseTime.
-   */
-  int getAvgResponseTime();
-
-  /**
-   * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-   * @return Whether the lastActive field is set.
-   */
-  boolean hasLastActive();
-  /**
-   * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-   * @return The lastActive.
-   */
-  com.google.protobuf.Timestamp getLastActive();
-  /**
-   * <code>.google.protobuf.Timestamp last_active = 8 [json_name = "lastActive"];</code>
-   */
-  com.google.protobuf.TimestampOrBuilder getLastActiveOrBuilder();
 }

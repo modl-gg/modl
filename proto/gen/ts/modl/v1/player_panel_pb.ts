@@ -15,7 +15,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/player_panel.proto.
  */
 export const file_modl_v1_player_panel: GenFile = /*@__PURE__*/
-  fileDesc("Chptb2RsL3YxL3BsYXllcl9wYW5lbC5wcm90bxIHbW9kbC52MSKJAQoQQmFja2VuZE5vdGVFbnRyeRIKCgJpZBgBIAEoCRIMCgR0ZXh0GAIgASgJEgwKBGRhdGUYAyABKAkSEwoLaXNzdWVyX25hbWUYBCABKAkSEQoJaXNzdWVyX2lkGAUgASgJEiUKBGtpbmQYBiABKA4yFy5tb2RsLnYxLlBsYXllck5vdGVLaW5kIvQDChRQbGF5ZXJEZXRhaWxSZXNwb25zZRIKCgJpZBgBIAEoCRIWCg5taW5lY3JhZnRfdXVpZBgCIAEoCRIpCgl1c2VybmFtZXMYAyADKAsyFi5tb2RsLnYxLlVzZXJuYW1lRW50cnkSKAoFbm90ZXMYBCADKAsyGS5tb2RsLnYxLkJhY2tlbmROb3RlRW50cnkSJgoMaXBfYWRkcmVzc2VzGAUgAygLMhAubW9kbC52MS5JUEVudHJ5EjAKC3B1bmlzaG1lbnRzGAYgAygLMhsubW9kbC52MS5QdW5pc2htZW50UmVzcG9uc2USJQoEZGF0YRgHIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSDgoGc29jaWFsGAggASgJEhAKCGdhbWVwbGF5GAkgASgJEhUKDXNvY2lhbF9wb2ludHMYCiABKAUSFwoPZ2FtZXBsYXlfcG9pbnRzGAsgASgFEjsKDmxhdGVzdF9pcF9kYXRhGAwgASgLMhAubW9kbC52MS5JUEVudHJ5SABSDGxhdGVzdElQRGF0YYgBARIYCgtsYXN0X3NlcnZlchgNIAEoCUgBiAEBEhYKDnBsYXl0aW1lX2hvdXJzGA4gASgBQhEKD19sYXRlc3RfaXBfZGF0YUIOCgxfbGFzdF9zZXJ2ZXIibAoSUGxheWVyU2VhcmNoUmVzdWx0EgwKBHV1aWQYASABKAkSEAoIdXNlcm5hbWUYAiABKAkSDgoGc3RhdHVzGAMgASgJEhMKC2xhc3Rfb25saW5lGAQgASgJEhEKCWlzX29ubGluZRgFIAEoCCKkAQoVTGlua2VkQWNjb3VudFJlc3BvbnNlEhYKDm1pbmVjcmFmdF91dWlkGAEgASgJEhAKCHVzZXJuYW1lGAIgASgJEhMKC2FjdGl2ZV9iYW5zGAMgASgFEhQKDGFjdGl2ZV9tdXRlcxgEIAEoBRIfChJsYXN0X2xpbmtlZF91cGRhdGUYBSABKAlIAIgBAUIVChNfbGFzdF9saW5rZWRfdXBkYXRlIlYKG1BhbmVsTGlua2VkQWNjb3VudHNSZXNwb25zZRI3Cg9saW5rZWRfYWNjb3VudHMYASADKAsyHi5tb2RsLnYxLkxpbmtlZEFjY291bnRSZXNwb25zZSJjCiBQYW5lbEZpbmRBbmRMaW5rQWNjb3VudHNSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkSHQoVbGlua2VkX2FjY291bnRzX2ZvdW5kGAMgASgFImYKE1BhbmVsTGlua2VkQmFuRW50cnkSFQoNcHVuaXNobWVudF9pZBgBIAEoCRITCgtwbGF5ZXJfdXVpZBgCIAEoCRITCgtwbGF5ZXJfbmFtZRgDIAEoCRIOCgZhY3RpdmUYBCABKAgiTAoXUGFuZWxMaW5rZWRCYW5zUmVzcG9uc2USMQoLbGlua2VkX2JhbnMYASADKAsyHC5tb2RsLnYxLlBhbmVsTGlua2VkQmFuRW50cnkiyAEKFFBsYXllclJlcGxheVJlc3BvbnNlEhEKCXJlcGxheV9pZBgBIAEoCRITCgt0YXJnZXRfdXVpZBgCIAEoCRITCgt0YXJnZXRfbmFtZRgDIAEoCRISCgptY192ZXJzaW9uGAQgASgJEhEKCWZpbGVfc2l6ZRgFIAEoAxISCgpjcmVhdGVkX2F0GAYgASgDEg4KBnN0YXR1cxgHIAEoCRISCgpyZXBsYXlfdXJsGAggASgJEhQKDG1hdGNoX3NvdXJjZRgJIAEoCSJFChVQbGF5ZXJSZXBsYXlzUmVzcG9uc2USLAoFaXRlbXMYASADKAsyHS5tb2RsLnYxLlBsYXllclJlcGxheVJlc3BvbnNlIkcKGUFjdGl2ZVB1bmlzaG1lbnRzUmVzcG9uc2USKgoFaXRlbXMYASADKAsyGy5tb2RsLnYxLlB1bmlzaG1lbnRSZXNwb25zZSJJChtQbGF5ZXJTZWFyY2hSZXN1bHRzUmVzcG9uc2USKgoFaXRlbXMYASADKAsyGy5tb2RsLnYxLlBsYXllclNlYXJjaFJlc3VsdEJmChVnZy5tb2RsLnByb3RvLm1vZGwudjFCEFBsYXllclBhbmVsUHJvdG9QAaICA01YWKoCB01vZGwuVjHKAgdNb2RsXFYx4gITTW9kbFxWMVxHUEJNZXRhZGF0YeoCCE1vZGw6OlYxYgZwcm90bzM", [file_google_protobuf_struct, file_modl_v1_player, file_modl_v1_punishment]);
+  fileDesc("Chptb2RsL3YxL3BsYXllcl9wYW5lbC5wcm90bxIHbW9kbC52MSKJAQoQQmFja2VuZE5vdGVFbnRyeRIKCgJpZBgBIAEoCRIMCgR0ZXh0GAIgASgJEgwKBGRhdGUYAyABKAkSEwoLaXNzdWVyX25hbWUYBCABKAkSEQoJaXNzdWVyX2lkGAUgASgJEiUKBGtpbmQYBiABKA4yFy5tb2RsLnYxLlBsYXllck5vdGVLaW5kIvQDChRQbGF5ZXJEZXRhaWxSZXNwb25zZRIKCgJpZBgBIAEoCRIWCg5taW5lY3JhZnRfdXVpZBgCIAEoCRIpCgl1c2VybmFtZXMYAyADKAsyFi5tb2RsLnYxLlVzZXJuYW1lRW50cnkSKAoFbm90ZXMYBCADKAsyGS5tb2RsLnYxLkJhY2tlbmROb3RlRW50cnkSJgoMaXBfYWRkcmVzc2VzGAUgAygLMhAubW9kbC52MS5JUEVudHJ5EjAKC3B1bmlzaG1lbnRzGAYgAygLMhsubW9kbC52MS5QdW5pc2htZW50UmVzcG9uc2USJQoEZGF0YRgHIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSDgoGc29jaWFsGAggASgJEhAKCGdhbWVwbGF5GAkgASgJEhUKDXNvY2lhbF9wb2ludHMYCiABKAUSFwoPZ2FtZXBsYXlfcG9pbnRzGAsgASgFEjsKDmxhdGVzdF9pcF9kYXRhGAwgASgLMhAubW9kbC52MS5JUEVudHJ5SABSDGxhdGVzdElQRGF0YYgBARIYCgtsYXN0X3NlcnZlchgNIAEoCUgBiAEBEhYKDnBsYXl0aW1lX2hvdXJzGA4gASgBQhEKD19sYXRlc3RfaXBfZGF0YUIOCgxfbGFzdF9zZXJ2ZXIiagoSUGxheWVyU2VhcmNoUmVzdWx0EgwKBHV1aWQYASABKAkSEAoIdXNlcm5hbWUYAiABKAkSDgoGc3RhdHVzGAMgASgJEhEKCWlzX29ubGluZRgFIAEoCEoECAQQBVILbGFzdF9vbmxpbmUihgEKFUxpbmtlZEFjY291bnRSZXNwb25zZRIWCg5taW5lY3JhZnRfdXVpZBgBIAEoCRIQCgh1c2VybmFtZRgCIAEoCRITCgthY3RpdmVfYmFucxgDIAEoBRIUCgxhY3RpdmVfbXV0ZXMYBCABKAVKBAgFEAZSEmxhc3RfbGlua2VkX3VwZGF0ZSJWChtQYW5lbExpbmtlZEFjY291bnRzUmVzcG9uc2USNwoPbGlua2VkX2FjY291bnRzGAEgAygLMh4ubW9kbC52MS5MaW5rZWRBY2NvdW50UmVzcG9uc2UiYQogUGFuZWxGaW5kQW5kTGlua0FjY291bnRzUmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCBIPCgdtZXNzYWdlGAIgASgJSgQIAxAEUhVsaW5rZWRfYWNjb3VudHNfZm91bmQiZgoTUGFuZWxMaW5rZWRCYW5FbnRyeRIVCg1wdW5pc2htZW50X2lkGAEgASgJEhMKC3BsYXllcl91dWlkGAIgASgJEhMKC3BsYXllcl9uYW1lGAMgASgJEg4KBmFjdGl2ZRgEIAEoCCJMChdQYW5lbExpbmtlZEJhbnNSZXNwb25zZRIxCgtsaW5rZWRfYmFucxgBIAMoCzIcLm1vZGwudjEuUGFuZWxMaW5rZWRCYW5FbnRyeSLGAQoUUGxheWVyUmVwbGF5UmVzcG9uc2USEQoJcmVwbGF5X2lkGAEgASgJEhMKC3RhcmdldF91dWlkGAIgASgJEhMKC3RhcmdldF9uYW1lGAMgASgJEhIKCm1jX3ZlcnNpb24YBCABKAkSEQoJZmlsZV9zaXplGAUgASgDEhIKCmNyZWF0ZWRfYXQYBiABKAMSDgoGc3RhdHVzGAcgASgJEhIKCnJlcGxheV91cmwYCCABKAlKBAgJEApSDG1hdGNoX3NvdXJjZSJFChVQbGF5ZXJSZXBsYXlzUmVzcG9uc2USLAoFaXRlbXMYASADKAsyHS5tb2RsLnYxLlBsYXllclJlcGxheVJlc3BvbnNlIkkKG1BsYXllclNlYXJjaFJlc3VsdHNSZXNwb25zZRIqCgVpdGVtcxgBIAMoCzIbLm1vZGwudjEuUGxheWVyU2VhcmNoUmVzdWx0QmYKFWdnLm1vZGwucHJvdG8ubW9kbC52MUIQUGxheWVyUGFuZWxQcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw", [file_google_protobuf_struct, file_modl_v1_player, file_modl_v1_punishment]);
 
 /**
  * @generated from message modl.v1.BackendNoteEntry
@@ -161,11 +161,6 @@ export type PlayerSearchResult = Message<"modl.v1.PlayerSearchResult"> & {
   status: string;
 
   /**
-   * @generated from field: string last_online = 4;
-   */
-  lastOnline: string;
-
-  /**
    * @generated from field: bool is_online = 5;
    */
   isOnline: boolean;
@@ -201,11 +196,6 @@ export type LinkedAccountResponse = Message<"modl.v1.LinkedAccountResponse"> & {
    * @generated from field: int32 active_mutes = 4;
    */
   activeMutes: number;
-
-  /**
-   * @generated from field: optional string last_linked_update = 5;
-   */
-  lastLinkedUpdate?: string | undefined;
 };
 
 /**
@@ -245,11 +235,6 @@ export type PanelFindAndLinkAccountsResponse = Message<"modl.v1.PanelFindAndLink
    * @generated from field: string message = 2;
    */
   message: string;
-
-  /**
-   * @generated from field: int32 linked_accounts_found = 3;
-   */
-  linkedAccountsFound: number;
 };
 
 /**
@@ -351,11 +336,6 @@ export type PlayerReplayResponse = Message<"modl.v1.PlayerReplayResponse"> & {
    * @generated from field: string replay_url = 8;
    */
   replayUrl: string;
-
-  /**
-   * @generated from field: string match_source = 9;
-   */
-  matchSource: string;
 };
 
 /**
@@ -383,23 +363,6 @@ export const PlayerReplaysResponseSchema: GenMessage<PlayerReplaysResponse> = /*
   messageDesc(file_modl_v1_player_panel, 9);
 
 /**
- * @generated from message modl.v1.ActivePunishmentsResponse
- */
-export type ActivePunishmentsResponse = Message<"modl.v1.ActivePunishmentsResponse"> & {
-  /**
-   * @generated from field: repeated modl.v1.PunishmentResponse items = 1;
-   */
-  items: PunishmentResponse[];
-};
-
-/**
- * Describes the message modl.v1.ActivePunishmentsResponse.
- * Use `create(ActivePunishmentsResponseSchema)` to create a new message.
- */
-export const ActivePunishmentsResponseSchema: GenMessage<ActivePunishmentsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_player_panel, 10);
-
-/**
  * @generated from message modl.v1.PlayerSearchResultsResponse
  */
 export type PlayerSearchResultsResponse = Message<"modl.v1.PlayerSearchResultsResponse"> & {
@@ -414,5 +377,5 @@ export type PlayerSearchResultsResponse = Message<"modl.v1.PlayerSearchResultsRe
  * Use `create(PlayerSearchResultsResponseSchema)` to create a new message.
  */
 export const PlayerSearchResultsResponseSchema: GenMessage<PlayerSearchResultsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_player_panel, 11);
+  messageDesc(file_modl_v1_player_panel, 10);
 

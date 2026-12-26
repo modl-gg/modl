@@ -64,18 +64,6 @@ public interface ReplayItemStackOrBuilder extends
   int getDyeColor();
 
   /**
-   * <code>string custom_name = 6 [json_name = "customName"];</code>
-   * @return The customName.
-   */
-  java.lang.String getCustomName();
-  /**
-   * <code>string custom_name = 6 [json_name = "customName"];</code>
-   * @return The bytes for customName.
-   */
-  com.google.protobuf.ByteString
-      getCustomNameBytes();
-
-  /**
    * <code>uint32 damage = 7 [json_name = "damage"];</code>
    * @return The damage.
    */

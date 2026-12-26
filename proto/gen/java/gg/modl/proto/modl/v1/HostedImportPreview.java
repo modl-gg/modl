@@ -413,17 +413,6 @@ private static final long serialVersionUID = 0L;
     return retention_.get(index);
   }
 
-  public static final int REQUIRED_BYTES_FIELD_NUMBER = 11;
-  private long requiredBytes_ = 0L;
-  /**
-   * <code>int64 required_bytes = 11 [json_name = "requiredBytes"];</code>
-   * @return The requiredBytes.
-   */
-  @java.lang.Override
-  public long getRequiredBytes() {
-    return requiredBytes_;
-  }
-
   public static final int AVAILABLE_BYTES_FIELD_NUMBER = 12;
   private long availableBytes_ = 0L;
   /**
@@ -540,9 +529,6 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < retention_.size(); i++) {
       output.writeMessage(10, retention_.get(i));
     }
-    if (requiredBytes_ != 0L) {
-      output.writeInt64(11, requiredBytes_);
-    }
     if (availableBytes_ != 0L) {
       output.writeInt64(12, availableBytes_);
     }
@@ -609,10 +595,6 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
-    if (requiredBytes_ != 0L) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt64Size(11, requiredBytes_);
-    }
     if (availableBytes_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(12, availableBytes_);
@@ -675,8 +657,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getIssuesList())) return false;
     if (!getRetentionList()
         .equals(other.getRetentionList())) return false;
-    if (getRequiredBytes()
-        != other.getRequiredBytes()) return false;
     if (getAvailableBytes()
         != other.getAvailableBytes()) return false;
     if (getStaffTotal()
@@ -725,9 +705,6 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + RETENTION_FIELD_NUMBER;
       hash = (53 * hash) + getRetentionList().hashCode();
     }
-    hash = (37 * hash) + REQUIRED_BYTES_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
-        getRequiredBytes());
     hash = (37 * hash) + AVAILABLE_BYTES_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getAvailableBytes());
@@ -910,7 +887,6 @@ private static final long serialVersionUID = 0L;
         retentionBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000200);
-      requiredBytes_ = 0L;
       availableBytes_ = 0L;
       staffTotal_ = 0;
       archivedOwnerMinecraftUsername_ = "";
@@ -1005,18 +981,15 @@ private static final long serialVersionUID = 0L;
         result.ownerEmailsMatch_ = ownerEmailsMatch_;
       }
       if (((from_bitField0_ & 0x00000400) != 0)) {
-        result.requiredBytes_ = requiredBytes_;
-      }
-      if (((from_bitField0_ & 0x00000800) != 0)) {
         result.availableBytes_ = availableBytes_;
       }
-      if (((from_bitField0_ & 0x00001000) != 0)) {
+      if (((from_bitField0_ & 0x00000800) != 0)) {
         result.staffTotal_ = staffTotal_;
       }
-      if (((from_bitField0_ & 0x00002000) != 0)) {
+      if (((from_bitField0_ & 0x00001000) != 0)) {
         result.archivedOwnerMinecraftUsername_ = archivedOwnerMinecraftUsername_;
       }
-      if (((from_bitField0_ & 0x00004000) != 0)) {
+      if (((from_bitField0_ & 0x00002000) != 0)) {
         result.archivedOwnerHasStaffRecord_ = archivedOwnerHasStaffRecord_;
       }
       result.bitField0_ |= to_bitField0_;
@@ -1143,9 +1116,6 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
-      if (other.getRequiredBytes() != 0L) {
-        setRequiredBytes(other.getRequiredBytes());
-      }
       if (other.getAvailableBytes() != 0L) {
         setAvailableBytes(other.getAvailableBytes());
       }
@@ -1154,7 +1124,7 @@ private static final long serialVersionUID = 0L;
       }
       if (!other.getArchivedOwnerMinecraftUsername().isEmpty()) {
         archivedOwnerMinecraftUsername_ = other.archivedOwnerMinecraftUsername_;
-        bitField0_ |= 0x00002000;
+        bitField0_ |= 0x00001000;
         onChanged();
       }
       if (other.getArchivedOwnerHasStaffRecord() != false) {
@@ -1260,29 +1230,24 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 82
-            case 88: {
-              requiredBytes_ = input.readInt64();
-              bitField0_ |= 0x00000400;
-              break;
-            } // case 88
             case 96: {
               availableBytes_ = input.readInt64();
-              bitField0_ |= 0x00000800;
+              bitField0_ |= 0x00000400;
               break;
             } // case 96
             case 104: {
               staffTotal_ = input.readInt32();
-              bitField0_ |= 0x00001000;
+              bitField0_ |= 0x00000800;
               break;
             } // case 104
             case 114: {
               archivedOwnerMinecraftUsername_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00002000;
+              bitField0_ |= 0x00001000;
               break;
             } // case 114
             case 120: {
               archivedOwnerHasStaffRecord_ = input.readBool();
-              bitField0_ |= 0x00004000;
+              bitField0_ |= 0x00002000;
               break;
             } // case 120
             default: {
@@ -2515,38 +2480,6 @@ private static final long serialVersionUID = 0L;
       return retentionBuilder_;
     }
 
-    private long requiredBytes_ ;
-    /**
-     * <code>int64 required_bytes = 11 [json_name = "requiredBytes"];</code>
-     * @return The requiredBytes.
-     */
-    @java.lang.Override
-    public long getRequiredBytes() {
-      return requiredBytes_;
-    }
-    /**
-     * <code>int64 required_bytes = 11 [json_name = "requiredBytes"];</code>
-     * @param value The requiredBytes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRequiredBytes(long value) {
-
-      requiredBytes_ = value;
-      bitField0_ |= 0x00000400;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int64 required_bytes = 11 [json_name = "requiredBytes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRequiredBytes() {
-      bitField0_ = (bitField0_ & ~0x00000400);
-      requiredBytes_ = 0L;
-      onChanged();
-      return this;
-    }
-
     private long availableBytes_ ;
     /**
      * <code>int64 available_bytes = 12 [json_name = "availableBytes"];</code>
@@ -2564,7 +2497,7 @@ private static final long serialVersionUID = 0L;
     public Builder setAvailableBytes(long value) {
 
       availableBytes_ = value;
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00000400;
       onChanged();
       return this;
     }
@@ -2573,7 +2506,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearAvailableBytes() {
-      bitField0_ = (bitField0_ & ~0x00000800);
+      bitField0_ = (bitField0_ & ~0x00000400);
       availableBytes_ = 0L;
       onChanged();
       return this;
@@ -2596,7 +2529,7 @@ private static final long serialVersionUID = 0L;
     public Builder setStaffTotal(int value) {
 
       staffTotal_ = value;
-      bitField0_ |= 0x00001000;
+      bitField0_ |= 0x00000800;
       onChanged();
       return this;
     }
@@ -2605,7 +2538,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearStaffTotal() {
-      bitField0_ = (bitField0_ & ~0x00001000);
+      bitField0_ = (bitField0_ & ~0x00000800);
       staffTotal_ = 0;
       onChanged();
       return this;
@@ -2654,7 +2587,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       archivedOwnerMinecraftUsername_ = value;
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00001000;
       onChanged();
       return this;
     }
@@ -2664,7 +2597,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearArchivedOwnerMinecraftUsername() {
       archivedOwnerMinecraftUsername_ = getDefaultInstance().getArchivedOwnerMinecraftUsername();
-      bitField0_ = (bitField0_ & ~0x00002000);
+      bitField0_ = (bitField0_ & ~0x00001000);
       onChanged();
       return this;
     }
@@ -2678,7 +2611,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       archivedOwnerMinecraftUsername_ = value;
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00001000;
       onChanged();
       return this;
     }
@@ -2700,7 +2633,7 @@ private static final long serialVersionUID = 0L;
     public Builder setArchivedOwnerHasStaffRecord(boolean value) {
 
       archivedOwnerHasStaffRecord_ = value;
-      bitField0_ |= 0x00004000;
+      bitField0_ |= 0x00002000;
       onChanged();
       return this;
     }
@@ -2709,7 +2642,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearArchivedOwnerHasStaffRecord() {
-      bitField0_ = (bitField0_ & ~0x00004000);
+      bitField0_ = (bitField0_ & ~0x00002000);
       archivedOwnerHasStaffRecord_ = false;
       onChanged();
       return this;

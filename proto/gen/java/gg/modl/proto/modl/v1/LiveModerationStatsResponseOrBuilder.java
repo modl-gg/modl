@@ -33,16 +33,4 @@ public interface LiveModerationStatsResponseOrBuilder extends
    */
   gg.modl.proto.modl.v1.LiveOutcomeStatsOrBuilder getOutcomesOrBuilder(
       int index);
-
-  /**
-   * <code>string calibration_fingerprint = 2 [json_name = "calibrationFingerprint"];</code>
-   * @return The calibrationFingerprint.
-   */
-  java.lang.String getCalibrationFingerprint();
-  /**
-   * <code>string calibration_fingerprint = 2 [json_name = "calibrationFingerprint"];</code>
-   * @return The bytes for calibrationFingerprint.
-   */
-  com.google.protobuf.ByteString
-      getCalibrationFingerprintBytes();
 }

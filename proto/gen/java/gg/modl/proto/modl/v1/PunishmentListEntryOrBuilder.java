@@ -225,4 +225,21 @@ public interface PunishmentListEntryOrBuilder extends
    * @return The voiceMute.
    */
   boolean getVoiceMute();
+
+  /**
+   * <code>optional string effective_category = 14 [json_name = "effectiveCategory"];</code>
+   * @return Whether the effectiveCategory field is set.
+   */
+  boolean hasEffectiveCategory();
+  /**
+   * <code>optional string effective_category = 14 [json_name = "effectiveCategory"];</code>
+   * @return The effectiveCategory.
+   */
+  java.lang.String getEffectiveCategory();
+  /**
+   * <code>optional string effective_category = 14 [json_name = "effectiveCategory"];</code>
+   * @return The bytes for effectiveCategory.
+   */
+  com.google.protobuf.ByteString
+      getEffectiveCategoryBytes();
 }

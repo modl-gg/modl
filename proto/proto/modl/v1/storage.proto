@@ -74,6 +74,7 @@ message EvidenceUploadTokenInfo {
   string player_name = 3 [json_name = "playerName"];
   string issuer_name = 4 [json_name = "issuerName"];
   int64 max_upload_bytes = 5 [json_name = "maxUploadBytes"];
+  int32 max_files = 6 [json_name = "maxFiles"];
 }
 
 message EvidenceUploadGrant {
@@ -100,11 +101,10 @@ message EvidenceUploadSubmitted {
 }
 
 message MediaConfigResponse {
-  reserved 1, 4;
-  reserved "backblaze_configured", "cdn_domain";
+  reserved 1, 4, 5;
+  reserved "backblaze_configured", "cdn_domain", "storage_configured";
   map<string, MediaSupportedTypes> supported_types = 2 [json_name = "supportedTypes"];
   map<string, int64> file_size_limits = 3 [json_name = "fileSizeLimits"];
-  bool storage_configured = 5 [json_name = "storageConfigured"];
   string public_base_url = 6 [json_name = "publicBaseUrl"];
 }
 

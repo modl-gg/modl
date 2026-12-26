@@ -117,31 +117,6 @@ public interface PlayerAddressSettingsResponseOrBuilder extends
   gg.modl.proto.modl.v1.ForwardingNoticeViewOrBuilder getForwardingNoticeOrBuilder();
 
   /**
-   * <code>repeated string keyless_providers = 9 [json_name = "keylessProviders"];</code>
-   * @return A list containing the keylessProviders.
-   */
-  java.util.List<java.lang.String>
-      getKeylessProvidersList();
-  /**
-   * <code>repeated string keyless_providers = 9 [json_name = "keylessProviders"];</code>
-   * @return The count of keylessProviders.
-   */
-  int getKeylessProvidersCount();
-  /**
-   * <code>repeated string keyless_providers = 9 [json_name = "keylessProviders"];</code>
-   * @param index The index of the element to return.
-   * @return The keylessProviders at the given index.
-   */
-  java.lang.String getKeylessProviders(int index);
-  /**
-   * <code>repeated string keyless_providers = 9 [json_name = "keylessProviders"];</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the keylessProviders at the given index.
-   */
-  com.google.protobuf.ByteString
-      getKeylessProvidersBytes(int index);
-
-  /**
    * <code>bool lookup_choice_pending = 10 [json_name = "lookupChoicePending"];</code>
    * @return The lookupChoicePending.
    */

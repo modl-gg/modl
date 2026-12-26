@@ -67,6 +67,11 @@ public final class StaffPanelProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_StaffResponse_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_modl_v1_GrantableRole_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_modl_v1_GrantableRole_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_PanelStaffListResponse_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -112,11 +117,6 @@ public final class StaffPanelProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_RoleResponse_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_RoleDetailResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_RoleDetailResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_RoleMutationResponse_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -156,80 +156,93 @@ public final class StaffPanelProto extends com.google.protobuf.GeneratedFile {
       "\\S.*R\004role\"\213\001\n\022InviteStaffRequest\022#\n\005ema" +
       "il\030\001 \001(\tB\010\272H\005r\003\030\376\001H\000R\005email\210\001\001\022\'\n\006emails" +
       "\030\002 \003(\tB\017\272H\014\222\001\t\0202\"\005r\003\030\376\001R\006emails\022\035\n\004role\030" +
-      "\003 \001(\tB\t\272H\006r\004\020\001\030@R\004roleB\010\n\006_email\"s\n\027Acce" +
-      "ptInvitationRequest\022 \n\005token\030\001 \001(\tB\n\272H\007r" +
-      "\005\020\001\030\200\001R\005token\022)\n\010password\030\002 \001(\tB\010\272H\005r\003\030\200" +
-      "\010H\000R\010password\210\001\001B\013\n\t_password\"\210\002\n\034Assign" +
-      "MinecraftPlayerRequest\022\200\001\n\016minecraft_uui" +
-      "d\030\001 \001(\tBT\272HQrO2M^[0-9a-fA-F]{8}-[0-9a-fA" +
-      "-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-" +
-      "9a-fA-F]{12}$H\000R\rminecraftUuid\210\001\001\022;\n\022min" +
-      "ecraft_username\030\002 \001(\tB\007\272H\004r\002\030@H\001R\021minecr" +
-      "aftUsername\210\001\001B\021\n\017_minecraft_uuidB\025\n\023_mi" +
-      "necraft_username\"\214\001\n\013RoleRequest\022\035\n\004name" +
-      "\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\004name\022*\n\013description\030\002" +
-      " \001(\tB\010\272H\005r\003\030\200\002R\013description\0222\n\013permissio" +
-      "ns\030\003 \003(\tB\020\272H\r\222\001\n\020\310\001\"\005r\003\030\200\001R\013permissions\"" +
-      "\253\001\n\023ReorderRolesRequest\022T\n\nrole_order\030\001 " +
-      "\003(\0132*.modl.v1.ReorderRolesRequest.RoleOr" +
-      "derItemB\t\272H\006\222\001\003\020\310\001R\troleOrder\032>\n\rRoleOrd" +
-      "erItem\022\027\n\002id\030\001 \001(\tB\007\272H\004r\002\030@R\002id\022\024\n\005order" +
-      "\030\002 \001(\005R\005order\"\270\002\n\rStaffResponse\022\016\n\002id\030\001 " +
-      "\001(\tR\002id\022\024\n\005email\030\002 \001(\tR\005email\022\032\n\010usernam" +
-      "e\030\003 \001(\tR\010username\022\022\n\004role\030\004 \001(\tR\004role\0226\n" +
-      "\027assigned_minecraft_uuid\030\006 \001(\tR\025assigned" +
-      "MinecraftUuid\022>\n\033assigned_minecraft_user" +
-      "name\030\007 \001(\tR\031assignedMinecraftUsername\022\035\n" +
-      "\ncreated_at\030\010 \001(\003R\tcreatedAt\022,\n\004kind\030\t \001" +
-      "(\0162\030.modl.v1.StaffMemberKindR\004kindJ\004\010\005\020\006" +
-      "R\006status\"F\n\026PanelStaffListResponse\022,\n\005st" +
-      "aff\030\001 \003(\0132\026.modl.v1.StaffResponseR\005staff" +
-      "\"\317\002\n\024InviteResultResponse\022\030\n\007message\030\001 \001" +
-      "(\tR\007message\022\030\n\007success\030\002 \003(\tR\007success\022B\n" +
-      "\006failed\030\003 \003(\0132*.modl.v1.InviteResultResp" +
-      "onse.FailedInviteR\006failed\022K\n\014invite_link" +
-      "s\030\004 \003(\0132(.modl.v1.InviteResultResponse.I" +
-      "nviteLinkR\013inviteLinks\032<\n\014FailedInvite\022\024" +
-      "\n\005email\030\001 \001(\tR\005email\022\026\n\006reason\030\002 \001(\tR\006re" +
-      "ason\0324\n\nInviteLink\022\024\n\005email\030\001 \001(\tR\005email" +
-      "\022\020\n\003url\030\002 \001(\tR\003url\"9\n\025Staff2faVerifyRequ" +
-      "est\022 \n\005token\030\001 \001(\tB\n\272H\007r\005\020\001\030\200\001R\005token\"T\n" +
-      "\037Staff2faPendingApprovalResponse\022\016\n\002ip\030\001" +
-      " \001(\tR\002ip\022!\n\014requested_at\030\002 \001(\003R\013requeste" +
-      "dAt\"0\n\026Staff2faVerifyResponse\022\026\n\006status\030" +
-      "\001 \001(\tR\006status\"\202\001\n\025StaffMutationResponse\022" +
-      "\030\n\007message\030\001 \001(\tR\007message\022>\n\014staff_membe" +
-      "r\030\002 \001(\0132\026.modl.v1.StaffResponseH\000R\013staff" +
-      "Member\210\001\001B\017\n\r_staff_member\"\210\002\n\014RoleRespo" +
-      "nse\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022" +
-      " \n\013description\030\003 \001(\tR\013description\022 \n\013per" +
-      "missions\030\004 \003(\tR\013permissions\022\035\n\nis_defaul" +
-      "t\030\005 \001(\010R\tisDefault\022\024\n\005order\030\006 \001(\005R\005order" +
-      "\022\035\n\nuser_count\030\007 \001(\005R\tuserCount\022\035\n\ncreat" +
-      "ed_at\030\010 \001(\003R\tcreatedAt\022\035\n\nupdated_at\030\t \001" +
-      "(\003R\tupdatedAt\"?\n\022RoleDetailResponse\022)\n\004r" +
-      "ole\030\001 \001(\0132\025.modl.v1.RoleResponseR\004role\"i" +
-      "\n\024RoleMutationResponse\022\030\n\007message\030\001 \001(\tR" +
-      "\007message\022.\n\004role\030\002 \001(\0132\025.modl.v1.RoleRes" +
-      "ponseH\000R\004role\210\001\001B\007\n\005_role\"D\n\025PanelRoleLi" +
-      "stResponse\022+\n\005roles\030\001 \003(\0132\025.modl.v1.Role" +
-      "ResponseR\005roles\"\216\003\n\023PermissionsResponse\022" +
-      "I\n\013permissions\030\001 \003(\0132\'.modl.v1.Permissio" +
-      "nsResponse.PermissionR\013permissions\022L\n\nca" +
-      "tegories\030\002 \003(\0132,.modl.v1.PermissionsResp" +
-      "onse.CategoriesEntryR\ncategories\032=\n\017Cate" +
-      "goriesEntry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005value\030\002" +
-      " \001(\tR\005value:\0028\001\032\236\001\n\nPermission\022\016\n\002id\030\001 \001" +
-      "(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022 \n\013descriptio" +
-      "n\030\003 \001(\tR\013description\022\032\n\010category\030\004 \001(\tR\010" +
-      "category\022 \n\tparent_id\030\005 \001(\tH\000R\010parentId\210" +
-      "\001\001B\014\n\n_parent_id*t\n\017StaffMemberKind\022!\n\035S" +
-      "TAFF_MEMBER_KIND_UNSPECIFIED\020\000\022\034\n\030STAFF_" +
-      "MEMBER_KIND_ACTIVE\020\001\022 \n\034STAFF_MEMBER_KIN" +
-      "D_INVITATION\020\002Be\n\025gg.modl.proto.modl.v1B" +
-      "\017StaffPanelProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Mod" +
-      "l\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006p" +
-      "roto3"
+      "\003 \001(\tB\t\272H\006r\004\020\001\030@R\004roleB\010\n\006_email\"\252\001\n\027Acc" +
+      "eptInvitationRequest\022 \n\005token\030\001 \001(\tB\n\272H\007" +
+      "r\005\020\001\030\200\001R\005token\022)\n\010password\030\002 \001(\tB\010\272H\005r\003\030" +
+      "\200\010H\000R\010password\210\001\001\022(\n\010username\030\003 \001(\tB\007\272H\004" +
+      "r\002\030@H\001R\010username\210\001\001B\013\n\t_passwordB\013\n\t_use" +
+      "rname\"\210\002\n\034AssignMinecraftPlayerRequest\022\200" +
+      "\001\n\016minecraft_uuid\030\001 \001(\tBT\272HQrO2M^[0-9a-f" +
+      "A-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0" +
+      "-9a-fA-F]{4}-[0-9a-fA-F]{12}$H\000R\rminecra" +
+      "ftUuid\210\001\001\022;\n\022minecraft_username\030\002 \001(\tB\007\272" +
+      "H\004r\002\030@H\001R\021minecraftUsername\210\001\001B\021\n\017_minec" +
+      "raft_uuidB\025\n\023_minecraft_username\"\331\001\n\013Rol" +
+      "eRequest\022\035\n\004name\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\004name\022" +
+      "*\n\013description\030\002 \001(\tB\010\272H\005r\003\030\200\002R\013descript" +
+      "ion\0222\n\013permissions\030\003 \003(\tB\020\272H\r\222\001\n\020\310\001\"\005r\003\030" +
+      "\200\001R\013permissions\0223\n\023expected_updated_at\030\004" +
+      " \001(\003H\000R\021expectedUpdatedAt\210\001\001B\026\n\024_expecte" +
+      "d_updated_at\"\253\001\n\023ReorderRolesRequest\022T\n\n" +
+      "role_order\030\001 \003(\0132*.modl.v1.ReorderRolesR" +
+      "equest.RoleOrderItemB\t\272H\006\222\001\003\020\310\001R\troleOrd" +
+      "er\032>\n\rRoleOrderItem\022\027\n\002id\030\001 \001(\tB\007\272H\004r\002\030@" +
+      "R\002id\022\024\n\005order\030\002 \001(\005R\005order\"\375\002\n\rStaffResp" +
+      "onse\022\016\n\002id\030\001 \001(\tR\002id\022\024\n\005email\030\002 \001(\tR\005ema" +
+      "il\022\032\n\010username\030\003 \001(\tR\010username\022\022\n\004role\030\004" +
+      " \001(\tR\004role\0226\n\027assigned_minecraft_uuid\030\006 " +
+      "\001(\tR\025assignedMinecraftUuid\022>\n\033assigned_m" +
+      "inecraft_username\030\007 \001(\tR\031assignedMinecra" +
+      "ftUsername\022\035\n\ncreated_at\030\010 \001(\003R\tcreatedA" +
+      "t\022,\n\004kind\030\t \001(\0162\030.modl.v1.StaffMemberKin" +
+      "dR\004kind\022C\n\017allowed_actions\030\n \003(\0162\032.modl." +
+      "v1.StaffMemberActionR\016allowedActionsJ\004\010\005" +
+      "\020\006R\006status\"3\n\rGrantableRole\022\016\n\002id\030\001 \001(\tR" +
+      "\002id\022\022\n\004name\030\002 \001(\tR\004name\"\207\001\n\026PanelStaffLi" +
+      "stResponse\022,\n\005staff\030\001 \003(\0132\026.modl.v1.Staf" +
+      "fResponseR\005staff\022?\n\017grantable_roles\030\002 \003(" +
+      "\0132\026.modl.v1.GrantableRoleR\016grantableRole" +
+      "s\"\317\002\n\024InviteResultResponse\022\030\n\007message\030\001 " +
+      "\001(\tR\007message\022\030\n\007success\030\002 \003(\tR\007success\022B" +
+      "\n\006failed\030\003 \003(\0132*.modl.v1.InviteResultRes" +
+      "ponse.FailedInviteR\006failed\022K\n\014invite_lin" +
+      "ks\030\004 \003(\0132(.modl.v1.InviteResultResponse." +
+      "InviteLinkR\013inviteLinks\032<\n\014FailedInvite\022" +
+      "\024\n\005email\030\001 \001(\tR\005email\022\026\n\006reason\030\002 \001(\tR\006r" +
+      "eason\0324\n\nInviteLink\022\024\n\005email\030\001 \001(\tR\005emai" +
+      "l\022\020\n\003url\030\002 \001(\tR\003url\"9\n\025Staff2faVerifyReq" +
+      "uest\022 \n\005token\030\001 \001(\tB\n\272H\007r\005\020\001\030\200\001R\005token\"T" +
+      "\n\037Staff2faPendingApprovalResponse\022\016\n\002ip\030" +
+      "\001 \001(\tR\002ip\022!\n\014requested_at\030\002 \001(\003R\013request" +
+      "edAt\"0\n\026Staff2faVerifyResponse\022\026\n\006status" +
+      "\030\001 \001(\tR\006status\"\202\001\n\025StaffMutationResponse" +
+      "\022\030\n\007message\030\001 \001(\tR\007message\022>\n\014staff_memb" +
+      "er\030\002 \001(\0132\026.modl.v1.StaffResponseH\000R\013staf" +
+      "fMember\210\001\001B\017\n\r_staff_member\"\210\002\n\014RoleResp" +
+      "onse\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name" +
+      "\022 \n\013description\030\003 \001(\tR\013description\022 \n\013pe" +
+      "rmissions\030\004 \003(\tR\013permissions\022\035\n\nis_defau" +
+      "lt\030\005 \001(\010R\tisDefault\022\024\n\005order\030\006 \001(\005R\005orde" +
+      "r\022\035\n\nuser_count\030\007 \001(\005R\tuserCount\022\035\n\ncrea" +
+      "ted_at\030\010 \001(\003R\tcreatedAt\022\035\n\nupdated_at\030\t " +
+      "\001(\003R\tupdatedAt\"i\n\024RoleMutationResponse\022\030" +
+      "\n\007message\030\001 \001(\tR\007message\022.\n\004role\030\002 \001(\0132\025" +
+      ".modl.v1.RoleResponseH\000R\004role\210\001\001B\007\n\005_rol" +
+      "e\"D\n\025PanelRoleListResponse\022+\n\005roles\030\001 \003(" +
+      "\0132\025.modl.v1.RoleResponseR\005roles\"\216\003\n\023Perm" +
+      "issionsResponse\022I\n\013permissions\030\001 \003(\0132\'.m" +
+      "odl.v1.PermissionsResponse.PermissionR\013p" +
+      "ermissions\022L\n\ncategories\030\002 \003(\0132,.modl.v1" +
+      ".PermissionsResponse.CategoriesEntryR\nca" +
+      "tegories\032=\n\017CategoriesEntry\022\020\n\003key\030\001 \001(\t" +
+      "R\003key\022\024\n\005value\030\002 \001(\tR\005value:\0028\001\032\236\001\n\nPerm" +
+      "ission\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004na" +
+      "me\022 \n\013description\030\003 \001(\tR\013description\022\032\n\010" +
+      "category\030\004 \001(\tR\010category\022 \n\tparent_id\030\005 " +
+      "\001(\tH\000R\010parentId\210\001\001B\014\n\n_parent_id*t\n\017Staf" +
+      "fMemberKind\022!\n\035STAFF_MEMBER_KIND_UNSPECI" +
+      "FIED\020\000\022\034\n\030STAFF_MEMBER_KIND_ACTIVE\020\001\022 \n\034" +
+      "STAFF_MEMBER_KIND_INVITATION\020\002*\204\002\n\021Staff" +
+      "MemberAction\022#\n\037STAFF_MEMBER_ACTION_UNSP" +
+      "ECIFIED\020\000\022#\n\037STAFF_MEMBER_ACTION_CHANGE_" +
+      "ROLE\020\001\022\036\n\032STAFF_MEMBER_ACTION_REMOVE\020\002\022/" +
+      "\n+STAFF_MEMBER_ACTION_ASSIGN_MINECRAFT_P" +
+      "LAYER\020\003\022)\n%STAFF_MEMBER_ACTION_RESEND_IN" +
+      "VITATION\020\004\022)\n%STAFF_MEMBER_ACTION_CANCEL" +
+      "_INVITATION\020\005Be\n\025gg.modl.proto.modl.v1B\017" +
+      "StaffPanelProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl" +
+      "\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006pr" +
+      "oto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -253,7 +266,7 @@ public final class StaffPanelProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_AcceptInvitationRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_AcceptInvitationRequest_descriptor,
-        new java.lang.String[] { "Token", "Password", });
+        new java.lang.String[] { "Token", "Password", "Username", });
     internal_static_modl_v1_AssignMinecraftPlayerRequest_descriptor =
       getDescriptor().getMessageType(3);
     internal_static_modl_v1_AssignMinecraftPlayerRequest_fieldAccessorTable = new
@@ -265,7 +278,7 @@ public final class StaffPanelProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_RoleRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_RoleRequest_descriptor,
-        new java.lang.String[] { "Name", "Description", "Permissions", });
+        new java.lang.String[] { "Name", "Description", "Permissions", "ExpectedUpdatedAt", });
     internal_static_modl_v1_ReorderRolesRequest_descriptor =
       getDescriptor().getMessageType(5);
     internal_static_modl_v1_ReorderRolesRequest_fieldAccessorTable = new
@@ -283,15 +296,21 @@ public final class StaffPanelProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_StaffResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_StaffResponse_descriptor,
-        new java.lang.String[] { "Id", "Email", "Username", "Role", "AssignedMinecraftUuid", "AssignedMinecraftUsername", "CreatedAt", "Kind", });
-    internal_static_modl_v1_PanelStaffListResponse_descriptor =
+        new java.lang.String[] { "Id", "Email", "Username", "Role", "AssignedMinecraftUuid", "AssignedMinecraftUsername", "CreatedAt", "Kind", "AllowedActions", });
+    internal_static_modl_v1_GrantableRole_descriptor =
       getDescriptor().getMessageType(7);
+    internal_static_modl_v1_GrantableRole_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_modl_v1_GrantableRole_descriptor,
+        new java.lang.String[] { "Id", "Name", });
+    internal_static_modl_v1_PanelStaffListResponse_descriptor =
+      getDescriptor().getMessageType(8);
     internal_static_modl_v1_PanelStaffListResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PanelStaffListResponse_descriptor,
-        new java.lang.String[] { "Staff", });
+        new java.lang.String[] { "Staff", "GrantableRoles", });
     internal_static_modl_v1_InviteResultResponse_descriptor =
-      getDescriptor().getMessageType(8);
+      getDescriptor().getMessageType(9);
     internal_static_modl_v1_InviteResultResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_InviteResultResponse_descriptor,
@@ -309,41 +328,35 @@ public final class StaffPanelProto extends com.google.protobuf.GeneratedFile {
         internal_static_modl_v1_InviteResultResponse_InviteLink_descriptor,
         new java.lang.String[] { "Email", "Url", });
     internal_static_modl_v1_Staff2faVerifyRequest_descriptor =
-      getDescriptor().getMessageType(9);
+      getDescriptor().getMessageType(10);
     internal_static_modl_v1_Staff2faVerifyRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_Staff2faVerifyRequest_descriptor,
         new java.lang.String[] { "Token", });
     internal_static_modl_v1_Staff2faPendingApprovalResponse_descriptor =
-      getDescriptor().getMessageType(10);
+      getDescriptor().getMessageType(11);
     internal_static_modl_v1_Staff2faPendingApprovalResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_Staff2faPendingApprovalResponse_descriptor,
         new java.lang.String[] { "Ip", "RequestedAt", });
     internal_static_modl_v1_Staff2faVerifyResponse_descriptor =
-      getDescriptor().getMessageType(11);
+      getDescriptor().getMessageType(12);
     internal_static_modl_v1_Staff2faVerifyResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_Staff2faVerifyResponse_descriptor,
         new java.lang.String[] { "Status", });
     internal_static_modl_v1_StaffMutationResponse_descriptor =
-      getDescriptor().getMessageType(12);
+      getDescriptor().getMessageType(13);
     internal_static_modl_v1_StaffMutationResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_StaffMutationResponse_descriptor,
         new java.lang.String[] { "Message", "StaffMember", });
     internal_static_modl_v1_RoleResponse_descriptor =
-      getDescriptor().getMessageType(13);
+      getDescriptor().getMessageType(14);
     internal_static_modl_v1_RoleResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_RoleResponse_descriptor,
         new java.lang.String[] { "Id", "Name", "Description", "Permissions", "IsDefault", "Order", "UserCount", "CreatedAt", "UpdatedAt", });
-    internal_static_modl_v1_RoleDetailResponse_descriptor =
-      getDescriptor().getMessageType(14);
-    internal_static_modl_v1_RoleDetailResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_RoleDetailResponse_descriptor,
-        new java.lang.String[] { "Role", });
     internal_static_modl_v1_RoleMutationResponse_descriptor =
       getDescriptor().getMessageType(15);
     internal_static_modl_v1_RoleMutationResponse_fieldAccessorTable = new

@@ -226,6 +226,9 @@ message TogglePunishmentOptionResponse {
 }
 
 message PunishmentAcknowledgeRequest {
+  reserved 3, 4;
+  reserved "executed_at", "error_message";
+
   string punishment_id = 1 [
     json_name = "punishmentId",
     (buf.validate.field).string = {
@@ -240,14 +243,6 @@ message PunishmentAcknowledgeRequest {
       min_len: 1
       pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
     }
-  ];
-  string executed_at = 3 [
-    json_name = "executedAt",
-    (buf.validate.field).string.max_len = 64
-  ];
-  optional string error_message = 4 [
-    json_name = "errorMessage",
-    (buf.validate.field).string.max_len = 500
   ];
   bool success = 5;
 }
@@ -402,6 +397,9 @@ message PunishmentDetailResponse {
     repeated PunishmentModification modification_entries = 18;
     repeated PunishmentNote note_entries = 19;
     repeated PunishmentEvidence evidence_entries = 20;
+    repeated MuteChannel channels = 21 [(buf.validate.field).repeated.max_items = 2];
+    optional bool voice_mute = 22;
+    optional string effective_category = 23;
   }
 }
 
@@ -483,6 +481,9 @@ message RecentPunishmentsResponse {
     repeated PunishmentEvidence evidence = 11;
     repeated string attached_ticket_ids = 12;
     google.protobuf.Struct data = 13;
+    repeated MuteChannel channels = 14 [(buf.validate.field).repeated.max_items = 2];
+    optional bool voice_mute = 15;
+    optional string effective_category = 16;
   }
 }
 
@@ -500,6 +501,7 @@ message PunishmentListEntry {
   google.protobuf.Struct data = 11;
   repeated MuteChannel channels = 12 [(buf.validate.field).repeated.max_items = 2];
   optional bool voice_mute = 13;
+  optional string effective_category = 14;
 }
 
 message PunishmentTypesResponse {

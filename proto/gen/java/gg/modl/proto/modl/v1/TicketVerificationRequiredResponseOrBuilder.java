@@ -51,4 +51,34 @@ public interface TicketVerificationRequiredResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getMessageBytes();
+
+  /**
+   * <code>int32 status = 5 [json_name = "status"];</code>
+   * @return The status.
+   */
+  int getStatus();
+
+  /**
+   * <code>string error = 6 [json_name = "error"];</code>
+   * @return The error.
+   */
+  java.lang.String getError();
+  /**
+   * <code>string error = 6 [json_name = "error"];</code>
+   * @return The bytes for error.
+   */
+  com.google.protobuf.ByteString
+      getErrorBytes();
+
+  /**
+   * <code>string code = 7 [json_name = "code"];</code>
+   * @return The code.
+   */
+  java.lang.String getCode();
+  /**
+   * <code>string code = 7 [json_name = "code"];</code>
+   * @return The bytes for code.
+   */
+  com.google.protobuf.ByteString
+      getCodeBytes();
 }

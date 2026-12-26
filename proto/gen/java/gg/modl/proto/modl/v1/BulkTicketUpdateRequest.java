@@ -34,7 +34,6 @@ private static final long serialVersionUID = 0L;
         com.google.protobuf.LazyStringArrayList.emptyList();
     removeLabels_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
-    assignTo_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -186,53 +185,6 @@ private static final long serialVersionUID = 0L;
     return removeLabels_.getByteString(index);
   }
 
-  public static final int ASSIGN_TO_FIELD_NUMBER = 5;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object assignTo_ = "";
-  /**
-   * <code>optional string assign_to = 5 [json_name = "assignTo", (.buf.validate.field) = { ... }</code>
-   * @return Whether the assignTo field is set.
-   */
-  @java.lang.Override
-  public boolean hasAssignTo() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>optional string assign_to = 5 [json_name = "assignTo", (.buf.validate.field) = { ... }</code>
-   * @return The assignTo.
-   */
-  @java.lang.Override
-  public java.lang.String getAssignTo() {
-    java.lang.Object ref = assignTo_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      assignTo_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>optional string assign_to = 5 [json_name = "assignTo", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for assignTo.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getAssignToBytes() {
-    java.lang.Object ref = assignTo_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      assignTo_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int HIDDEN_FIELD_NUMBER = 6;
   private boolean hidden_ = false;
   /**
@@ -241,7 +193,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasHidden() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>optional bool hidden = 6 [json_name = "hidden"];</code>
@@ -250,6 +202,32 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public boolean getHidden() {
     return hidden_;
+  }
+
+  public static final int ASSIGNEES_FIELD_NUMBER = 7;
+  private gg.modl.proto.modl.v1.TicketAssignees assignees_;
+  /**
+   * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+   * @return Whether the assignees field is set.
+   */
+  @java.lang.Override
+  public boolean hasAssignees() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+   * @return The assignees.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.TicketAssignees getAssignees() {
+    return assignees_ == null ? gg.modl.proto.modl.v1.TicketAssignees.getDefaultInstance() : assignees_;
+  }
+  /**
+   * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.TicketAssigneesOrBuilder getAssigneesOrBuilder() {
+    return assignees_ == null ? gg.modl.proto.modl.v1.TicketAssignees.getDefaultInstance() : assignees_;
   }
 
   private byte memoizedIsInitialized = -1;
@@ -279,10 +257,10 @@ private static final long serialVersionUID = 0L;
       com.google.protobuf.GeneratedMessage.writeString(output, 4, removeLabels_.getRaw(i));
     }
     if (((bitField0_ & 0x00000002) != 0)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 5, assignTo_);
+      output.writeBool(6, hidden_);
     }
     if (((bitField0_ & 0x00000004) != 0)) {
-      output.writeBool(6, hidden_);
+      output.writeMessage(7, getAssignees());
     }
     getUnknownFields().writeTo(output);
   }
@@ -317,11 +295,12 @@ private static final long serialVersionUID = 0L;
       size += 1 * getRemoveLabelsList().size();
     }
     if (((bitField0_ & 0x00000002) != 0)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(5, assignTo_);
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(6, hidden_);
     }
     if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(6, hidden_);
+        .computeMessageSize(7, getAssignees());
     }
     return size;
   }
@@ -358,15 +337,15 @@ private static final long serialVersionUID = 0L;
         .equals(other.getAddLabelsList())) return false;
     if (!getRemoveLabelsList()
         .equals(other.getRemoveLabelsList())) return false;
-    if (hasAssignTo() != other.hasAssignTo()) return false;
-    if (hasAssignTo()) {
-      if (!getAssignTo()
-          .equals(other.getAssignTo())) return false;
-    }
     if (hasHidden() != other.hasHidden()) return false;
     if (hasHidden()) {
       if (getHidden()
           != other.getHidden()) return false;
+    }
+    if (hasAssignees() != other.hasAssignees()) return false;
+    if (hasAssignees()) {
+      if (!getAssignees()
+          .equals(other.getAssignees())) return false;
     }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
@@ -396,14 +375,14 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + REMOVE_LABELS_FIELD_NUMBER;
       hash = (53 * hash) + getRemoveLabelsList().hashCode();
     }
-    if (hasAssignTo()) {
-      hash = (37 * hash) + ASSIGN_TO_FIELD_NUMBER;
-      hash = (53 * hash) + getAssignTo().hashCode();
-    }
     if (hasHidden()) {
       hash = (37 * hash) + HIDDEN_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
           getHidden());
+    }
+    if (hasAssignees()) {
+      hash = (37 * hash) + ASSIGNEES_FIELD_NUMBER;
+      hash = (53 * hash) + getAssignees().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -524,13 +503,19 @@ private static final long serialVersionUID = 0L;
 
     // Construct using gg.modl.proto.modl.v1.BulkTicketUpdateRequest.newBuilder()
     private Builder() {
-
+      maybeForceBuilderInitialization();
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessage.BuilderParent parent) {
       super(parent);
-
+      maybeForceBuilderInitialization();
+    }
+    private void maybeForceBuilderInitialization() {
+      if (com.google.protobuf.GeneratedMessage
+              .alwaysUseFieldBuilders) {
+        internalGetAssigneesFieldBuilder();
+      }
     }
     @java.lang.Override
     public Builder clear() {
@@ -543,8 +528,12 @@ private static final long serialVersionUID = 0L;
           com.google.protobuf.LazyStringArrayList.emptyList();
       removeLabels_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
-      assignTo_ = "";
       hidden_ = false;
+      assignees_ = null;
+      if (assigneesBuilder_ != null) {
+        assigneesBuilder_.dispose();
+        assigneesBuilder_ = null;
+      }
       return this;
     }
 
@@ -596,11 +585,13 @@ private static final long serialVersionUID = 0L;
         result.removeLabels_ = removeLabels_;
       }
       if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.assignTo_ = assignTo_;
+        result.hidden_ = hidden_;
         to_bitField0_ |= 0x00000002;
       }
       if (((from_bitField0_ & 0x00000020) != 0)) {
-        result.hidden_ = hidden_;
+        result.assignees_ = assigneesBuilder_ == null
+            ? assignees_
+            : assigneesBuilder_.build();
         to_bitField0_ |= 0x00000004;
       }
       result.bitField0_ |= to_bitField0_;
@@ -651,13 +642,11 @@ private static final long serialVersionUID = 0L;
         }
         onChanged();
       }
-      if (other.hasAssignTo()) {
-        assignTo_ = other.assignTo_;
-        bitField0_ |= 0x00000010;
-        onChanged();
-      }
       if (other.hasHidden()) {
         setHidden(other.getHidden());
+      }
+      if (other.hasAssignees()) {
+        mergeAssignees(other.getAssignees());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -703,16 +692,18 @@ private static final long serialVersionUID = 0L;
               removeLabels_.add(input.readStringRequireUtf8());
               break;
             } // case 34
-            case 42: {
-              assignTo_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 42
             case 48: {
               hidden_ = input.readBool();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 48
+            case 58: {
+              input.readMessage(
+                  internalGetAssigneesFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 58
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1103,85 +1094,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object assignTo_ = "";
-    /**
-     * <code>optional string assign_to = 5 [json_name = "assignTo", (.buf.validate.field) = { ... }</code>
-     * @return Whether the assignTo field is set.
-     */
-    public boolean hasAssignTo() {
-      return ((bitField0_ & 0x00000010) != 0);
-    }
-    /**
-     * <code>optional string assign_to = 5 [json_name = "assignTo", (.buf.validate.field) = { ... }</code>
-     * @return The assignTo.
-     */
-    public java.lang.String getAssignTo() {
-      java.lang.Object ref = assignTo_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        assignTo_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>optional string assign_to = 5 [json_name = "assignTo", (.buf.validate.field) = { ... }</code>
-     * @return The bytes for assignTo.
-     */
-    public com.google.protobuf.ByteString
-        getAssignToBytes() {
-      java.lang.Object ref = assignTo_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        assignTo_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>optional string assign_to = 5 [json_name = "assignTo", (.buf.validate.field) = { ... }</code>
-     * @param value The assignTo to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAssignTo(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      assignTo_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string assign_to = 5 [json_name = "assignTo", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAssignTo() {
-      assignTo_ = getDefaultInstance().getAssignTo();
-      bitField0_ = (bitField0_ & ~0x00000010);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string assign_to = 5 [json_name = "assignTo", (.buf.validate.field) = { ... }</code>
-     * @param value The bytes for assignTo to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAssignToBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      assignTo_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-
     private boolean hidden_ ;
     /**
      * <code>optional bool hidden = 6 [json_name = "hidden"];</code>
@@ -1189,7 +1101,7 @@ private static final long serialVersionUID = 0L;
      */
     @java.lang.Override
     public boolean hasHidden() {
-      return ((bitField0_ & 0x00000020) != 0);
+      return ((bitField0_ & 0x00000010) != 0);
     }
     /**
      * <code>optional bool hidden = 6 [json_name = "hidden"];</code>
@@ -1207,7 +1119,7 @@ private static final long serialVersionUID = 0L;
     public Builder setHidden(boolean value) {
 
       hidden_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1216,10 +1128,129 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearHidden() {
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       hidden_ = false;
       onChanged();
       return this;
+    }
+
+    private gg.modl.proto.modl.v1.TicketAssignees assignees_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.TicketAssignees, gg.modl.proto.modl.v1.TicketAssignees.Builder, gg.modl.proto.modl.v1.TicketAssigneesOrBuilder> assigneesBuilder_;
+    /**
+     * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+     * @return Whether the assignees field is set.
+     */
+    public boolean hasAssignees() {
+      return ((bitField0_ & 0x00000020) != 0);
+    }
+    /**
+     * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+     * @return The assignees.
+     */
+    public gg.modl.proto.modl.v1.TicketAssignees getAssignees() {
+      if (assigneesBuilder_ == null) {
+        return assignees_ == null ? gg.modl.proto.modl.v1.TicketAssignees.getDefaultInstance() : assignees_;
+      } else {
+        return assigneesBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+     */
+    public Builder setAssignees(gg.modl.proto.modl.v1.TicketAssignees value) {
+      if (assigneesBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        assignees_ = value;
+      } else {
+        assigneesBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+     */
+    public Builder setAssignees(
+        gg.modl.proto.modl.v1.TicketAssignees.Builder builderForValue) {
+      if (assigneesBuilder_ == null) {
+        assignees_ = builderForValue.build();
+      } else {
+        assigneesBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+     */
+    public Builder mergeAssignees(gg.modl.proto.modl.v1.TicketAssignees value) {
+      if (assigneesBuilder_ == null) {
+        if (((bitField0_ & 0x00000020) != 0) &&
+          assignees_ != null &&
+          assignees_ != gg.modl.proto.modl.v1.TicketAssignees.getDefaultInstance()) {
+          getAssigneesBuilder().mergeFrom(value);
+        } else {
+          assignees_ = value;
+        }
+      } else {
+        assigneesBuilder_.mergeFrom(value);
+      }
+      if (assignees_ != null) {
+        bitField0_ |= 0x00000020;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+     */
+    public Builder clearAssignees() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      assignees_ = null;
+      if (assigneesBuilder_ != null) {
+        assigneesBuilder_.dispose();
+        assigneesBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+     */
+    public gg.modl.proto.modl.v1.TicketAssignees.Builder getAssigneesBuilder() {
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return internalGetAssigneesFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+     */
+    public gg.modl.proto.modl.v1.TicketAssigneesOrBuilder getAssigneesOrBuilder() {
+      if (assigneesBuilder_ != null) {
+        return assigneesBuilder_.getMessageOrBuilder();
+      } else {
+        return assignees_ == null ?
+            gg.modl.proto.modl.v1.TicketAssignees.getDefaultInstance() : assignees_;
+      }
+    }
+    /**
+     * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.TicketAssignees, gg.modl.proto.modl.v1.TicketAssignees.Builder, gg.modl.proto.modl.v1.TicketAssigneesOrBuilder> 
+        internalGetAssigneesFieldBuilder() {
+      if (assigneesBuilder_ == null) {
+        assigneesBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.TicketAssignees, gg.modl.proto.modl.v1.TicketAssignees.Builder, gg.modl.proto.modl.v1.TicketAssigneesOrBuilder>(
+                getAssignees(),
+                getParentForChildren(),
+                isClean());
+        assignees_ = null;
+      }
+      return assigneesBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.BulkTicketUpdateRequest)

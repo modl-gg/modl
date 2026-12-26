@@ -2,7 +2,6 @@ syntax = "proto3";
 package modl.v1;
 
 import "buf/validate/validate.proto";
-import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 import "modl/v1/common.proto";
 import "modl/v1/sign_in.proto";
@@ -162,12 +161,11 @@ message PunishmentTypeRequest {
 }
 
 message UpdateAIModerationSettingsRequest {
+  reserved 3;
+  reserved "ai_punishment_configs";
+
   optional bool enable_ai_review = 1 [json_name = "enableAIReview"];
   optional bool enable_automated_actions = 2 [json_name = "enableAutomatedActions"];
-  map<string, AIPunishmentConfigRequest> ai_punishment_configs = 3 [
-    json_name = "aiPunishmentConfigs",
-    deprecated = true
-  ];
   int64 expected_version = 4 [
     json_name = "expectedVersion",
     (buf.validate.field).int64.gte = 0
@@ -262,19 +260,11 @@ message WebhookEmbedFieldRequest {
 // --- Responses ---
 
 message PublicSettingsResponse {
-  bool server_exists = 1 [
-    json_name = "serverExists",
-    deprecated = true
-  ];
   string server_display_name = 2 [json_name = "serverDisplayName"];
   string panel_icon_url = 3 [json_name = "panelIconUrl"];
   string homepage_icon_url = 4 [json_name = "homepageIconUrl"];
-  google.protobuf.Struct ticket_forms = 5 [
-    json_name = "ticketForms",
-    deprecated = true
-  ];
-  reserved 6, 7;
-  reserved "maintenance_mode", "maintenance_message";
+  reserved 1, 5, 6, 7;
+  reserved "server_exists", "ticket_forms", "maintenance_mode", "maintenance_message";
   string default_language = 8 [json_name = "defaultLanguage"];
   bool email_delivery = 9 [json_name = "emailDelivery"];
   SignInMethod sign_in_method = 10 [json_name = "signInMethod"];
@@ -357,6 +347,9 @@ message TicketForm {
 }
 
 message FormField {
+  reserved 9;
+  reserved "go_to_section";
+
   string id = 1 [(buf.validate.field).string.max_len = 64];
   string type = 2 [(buf.validate.field).string.max_len = 32];
   string label = 3 [(buf.validate.field).string.max_len = 1000];
@@ -371,10 +364,6 @@ message FormField {
   int32 order = 7;
   string section_id = 8 [
     json_name = "sectionId",
-    (buf.validate.field).string.max_len = 64
-  ];
-  string go_to_section = 9 [
-    json_name = "goToSection",
     (buf.validate.field).string.max_len = 64
   ];
   map<string, string> option_section_mapping = 10 [
@@ -856,11 +845,13 @@ message HomepageFooterLink {
 }
 
 message HomepageSettings {
+  reserved 5;
+  reserved "cards";
+
   string tagline = 1;
   string server_address = 2 [json_name = "serverAddress"];
   bool show_player_count = 3 [json_name = "showPlayerCount"];
   repeated HomepageFooterLink footer_links = 4 [json_name = "footerLinks"];
-  repeated HomepageCardDraft cards = 5 [(buf.validate.field).repeated.max_items = 50];
   optional bool enabled = 6;
 }
 
@@ -897,6 +888,7 @@ message HomepageCardDraft {
 message HomepageSettingsEnvelope {
   HomepageSettings data = 1;
   SettingsMeta meta = 2 [json_name = "_meta"];
+  repeated HomepageCardDraft cards = 3;
 }
 
 message UpdateHomepageSettingsRequest {

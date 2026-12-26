@@ -98,4 +98,33 @@ public interface StaffResponseOrBuilder extends
    * @return The kind.
    */
   gg.modl.proto.modl.v1.StaffMemberKind getKind();
+
+  /**
+   * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+   * @return A list containing the allowedActions.
+   */
+  java.util.List<gg.modl.proto.modl.v1.StaffMemberAction> getAllowedActionsList();
+  /**
+   * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+   * @return The count of allowedActions.
+   */
+  int getAllowedActionsCount();
+  /**
+   * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+   * @param index The index of the element to return.
+   * @return The allowedActions at the given index.
+   */
+  gg.modl.proto.modl.v1.StaffMemberAction getAllowedActions(int index);
+  /**
+   * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+   * @return A list containing the enum numeric values on the wire for allowedActions.
+   */
+  java.util.List<java.lang.Integer>
+  getAllowedActionsValueList();
+  /**
+   * <code>repeated .modl.v1.StaffMemberAction allowed_actions = 10 [json_name = "allowedActions"];</code>
+   * @param index The index of the value to return.
+   * @return The enum numeric value on the wire of allowedActions at the given index.
+   */
+  int getAllowedActionsValue(int index);
 }

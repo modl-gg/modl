@@ -30,8 +30,6 @@ private static final long serialVersionUID = 0L;
   private PunishmentAcknowledgeRequest() {
     punishmentId_ = "";
     playerUuid_ = "";
-    executedAt_ = "";
-    errorMessage_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -52,7 +50,6 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.PunishmentAcknowledgeRequest.class, gg.modl.proto.modl.v1.PunishmentAcknowledgeRequest.Builder.class);
   }
 
-  private int bitField0_;
   public static final int PUNISHMENT_ID_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private volatile java.lang.Object punishmentId_ = "";
@@ -131,92 +128,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int EXECUTED_AT_FIELD_NUMBER = 3;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object executedAt_ = "";
-  /**
-   * <code>string executed_at = 3 [json_name = "executedAt", (.buf.validate.field) = { ... }</code>
-   * @return The executedAt.
-   */
-  @java.lang.Override
-  public java.lang.String getExecutedAt() {
-    java.lang.Object ref = executedAt_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      executedAt_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string executed_at = 3 [json_name = "executedAt", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for executedAt.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getExecutedAtBytes() {
-    java.lang.Object ref = executedAt_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      executedAt_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int ERROR_MESSAGE_FIELD_NUMBER = 4;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object errorMessage_ = "";
-  /**
-   * <code>optional string error_message = 4 [json_name = "errorMessage", (.buf.validate.field) = { ... }</code>
-   * @return Whether the errorMessage field is set.
-   */
-  @java.lang.Override
-  public boolean hasErrorMessage() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>optional string error_message = 4 [json_name = "errorMessage", (.buf.validate.field) = { ... }</code>
-   * @return The errorMessage.
-   */
-  @java.lang.Override
-  public java.lang.String getErrorMessage() {
-    java.lang.Object ref = errorMessage_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      errorMessage_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>optional string error_message = 4 [json_name = "errorMessage", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for errorMessage.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getErrorMessageBytes() {
-    java.lang.Object ref = errorMessage_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      errorMessage_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int SUCCESS_FIELD_NUMBER = 5;
   private boolean success_ = false;
   /**
@@ -248,12 +159,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(playerUuid_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 2, playerUuid_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(executedAt_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 3, executedAt_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 4, errorMessage_);
-    }
     if (success_ != false) {
       output.writeBool(5, success_);
     }
@@ -266,12 +171,6 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(playerUuid_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(2, playerUuid_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(executedAt_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(3, executedAt_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(4, errorMessage_);
     }
     if (success_ != false) {
       size += com.google.protobuf.CodedOutputStream
@@ -305,13 +204,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getPunishmentId())) return false;
     if (!getPlayerUuid()
         .equals(other.getPlayerUuid())) return false;
-    if (!getExecutedAt()
-        .equals(other.getExecutedAt())) return false;
-    if (hasErrorMessage() != other.hasErrorMessage()) return false;
-    if (hasErrorMessage()) {
-      if (!getErrorMessage()
-          .equals(other.getErrorMessage())) return false;
-    }
     if (getSuccess()
         != other.getSuccess()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -329,12 +221,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getPunishmentId().hashCode();
     hash = (37 * hash) + PLAYER_UUID_FIELD_NUMBER;
     hash = (53 * hash) + getPlayerUuid().hashCode();
-    hash = (37 * hash) + EXECUTED_AT_FIELD_NUMBER;
-    hash = (53 * hash) + getExecutedAt().hashCode();
-    if (hasErrorMessage()) {
-      hash = (37 * hash) + ERROR_MESSAGE_FIELD_NUMBER;
-      hash = (53 * hash) + getErrorMessage().hashCode();
-    }
     hash = (37 * hash) + SUCCESS_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getSuccess());
@@ -471,8 +357,6 @@ private static final long serialVersionUID = 0L;
       bitField0_ = 0;
       punishmentId_ = "";
       playerUuid_ = "";
-      executedAt_ = "";
-      errorMessage_ = "";
       success_ = false;
       return this;
     }
@@ -514,17 +398,8 @@ private static final long serialVersionUID = 0L;
         result.playerUuid_ = playerUuid_;
       }
       if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.executedAt_ = executedAt_;
-      }
-      int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.errorMessage_ = errorMessage_;
-        to_bitField0_ |= 0x00000001;
-      }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.success_ = success_;
       }
-      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -547,16 +422,6 @@ private static final long serialVersionUID = 0L;
       if (!other.getPlayerUuid().isEmpty()) {
         playerUuid_ = other.playerUuid_;
         bitField0_ |= 0x00000002;
-        onChanged();
-      }
-      if (!other.getExecutedAt().isEmpty()) {
-        executedAt_ = other.executedAt_;
-        bitField0_ |= 0x00000004;
-        onChanged();
-      }
-      if (other.hasErrorMessage()) {
-        errorMessage_ = other.errorMessage_;
-        bitField0_ |= 0x00000008;
         onChanged();
       }
       if (other.getSuccess() != false) {
@@ -596,19 +461,9 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 18
-            case 26: {
-              executedAt_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000004;
-              break;
-            } // case 26
-            case 34: {
-              errorMessage_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
-              break;
-            } // case 34
             case 40: {
               success_ = input.readBool();
-              bitField0_ |= 0x00000010;
+              bitField0_ |= 0x00000004;
               break;
             } // case 40
             default: {
@@ -772,157 +627,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object executedAt_ = "";
-    /**
-     * <code>string executed_at = 3 [json_name = "executedAt", (.buf.validate.field) = { ... }</code>
-     * @return The executedAt.
-     */
-    public java.lang.String getExecutedAt() {
-      java.lang.Object ref = executedAt_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        executedAt_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string executed_at = 3 [json_name = "executedAt", (.buf.validate.field) = { ... }</code>
-     * @return The bytes for executedAt.
-     */
-    public com.google.protobuf.ByteString
-        getExecutedAtBytes() {
-      java.lang.Object ref = executedAt_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        executedAt_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string executed_at = 3 [json_name = "executedAt", (.buf.validate.field) = { ... }</code>
-     * @param value The executedAt to set.
-     * @return This builder for chaining.
-     */
-    public Builder setExecutedAt(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      executedAt_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string executed_at = 3 [json_name = "executedAt", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearExecutedAt() {
-      executedAt_ = getDefaultInstance().getExecutedAt();
-      bitField0_ = (bitField0_ & ~0x00000004);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string executed_at = 3 [json_name = "executedAt", (.buf.validate.field) = { ... }</code>
-     * @param value The bytes for executedAt to set.
-     * @return This builder for chaining.
-     */
-    public Builder setExecutedAtBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      executedAt_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object errorMessage_ = "";
-    /**
-     * <code>optional string error_message = 4 [json_name = "errorMessage", (.buf.validate.field) = { ... }</code>
-     * @return Whether the errorMessage field is set.
-     */
-    public boolean hasErrorMessage() {
-      return ((bitField0_ & 0x00000008) != 0);
-    }
-    /**
-     * <code>optional string error_message = 4 [json_name = "errorMessage", (.buf.validate.field) = { ... }</code>
-     * @return The errorMessage.
-     */
-    public java.lang.String getErrorMessage() {
-      java.lang.Object ref = errorMessage_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        errorMessage_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>optional string error_message = 4 [json_name = "errorMessage", (.buf.validate.field) = { ... }</code>
-     * @return The bytes for errorMessage.
-     */
-    public com.google.protobuf.ByteString
-        getErrorMessageBytes() {
-      java.lang.Object ref = errorMessage_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        errorMessage_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>optional string error_message = 4 [json_name = "errorMessage", (.buf.validate.field) = { ... }</code>
-     * @param value The errorMessage to set.
-     * @return This builder for chaining.
-     */
-    public Builder setErrorMessage(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      errorMessage_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string error_message = 4 [json_name = "errorMessage", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearErrorMessage() {
-      errorMessage_ = getDefaultInstance().getErrorMessage();
-      bitField0_ = (bitField0_ & ~0x00000008);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string error_message = 4 [json_name = "errorMessage", (.buf.validate.field) = { ... }</code>
-     * @param value The bytes for errorMessage to set.
-     * @return This builder for chaining.
-     */
-    public Builder setErrorMessageBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      errorMessage_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-
     private boolean success_ ;
     /**
      * <code>bool success = 5 [json_name = "success"];</code>
@@ -940,7 +644,7 @@ private static final long serialVersionUID = 0L;
     public Builder setSuccess(boolean value) {
 
       success_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -949,7 +653,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearSuccess() {
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000004);
       success_ = false;
       onChanged();
       return this;

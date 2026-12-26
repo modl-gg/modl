@@ -65,14 +65,6 @@ public enum PanelResource
   PANEL_RESOURCE_TICKETS(11),
   /**
    * <pre>
-   * dashboard + analytics aggregates
-   * </pre>
-   *
-   * <code>PANEL_RESOURCE_DASHBOARD = 12;</code>
-   */
-  PANEL_RESOURCE_DASHBOARD(12),
-  /**
-   * <pre>
    * staff in-panel notifications/subscriptions
    * </pre>
    *
@@ -145,14 +137,6 @@ public enum PanelResource
   public static final int PANEL_RESOURCE_TICKETS_VALUE = 11;
   /**
    * <pre>
-   * dashboard + analytics aggregates
-   * </pre>
-   *
-   * <code>PANEL_RESOURCE_DASHBOARD = 12;</code>
-   */
-  public static final int PANEL_RESOURCE_DASHBOARD_VALUE = 12;
-  /**
-   * <pre>
    * staff in-panel notifications/subscriptions
    * </pre>
    *
@@ -197,7 +181,6 @@ public enum PanelResource
       case 9: return PANEL_RESOURCE_HOMEPAGE;
       case 10: return PANEL_RESOURCE_APPEALS;
       case 11: return PANEL_RESOURCE_TICKETS;
-      case 12: return PANEL_RESOURCE_DASHBOARD;
       case 13: return PANEL_RESOURCE_NOTIFICATIONS;
       default: return null;
     }

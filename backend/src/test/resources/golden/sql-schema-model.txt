@@ -9,6 +9,7 @@ table modl_audit_logs
   index modl_idx_audit_logs_source (source, id)
 table modl_auth_codes
   column email VARCHAR(254) String not null
+  column purpose VARCHAR(32) String not null
   column code_hash VARCHAR(255) String null
   column failed_attempts INTEGER Integer not null default 0
   column issued_at BIGINT Instant null
@@ -16,7 +17,7 @@ table modl_auth_codes
   column recent_failures INTEGER Integer not null default 0
   column failure_window_started_at BIGINT Instant null
   column expires_at BIGINT Instant not null
-  primary key pk_modl_auth_codes (email)
+  primary key pk_modl_auth_codes (email, purpose)
   index modl_idx_auth_codes_expires (expires_at)
 table modl_automod_episodes
   column id VARCHAR(64) String not null
@@ -85,6 +86,7 @@ table modl_evidence_upload_tokens
   column issuer_name VARCHAR(100) String null
   column created_at BIGINT Instant not null
   column expires_at BIGINT Instant not null
+  column issuer_id VARCHAR(64) String null
   primary key pk_modl_evidence_upload_tokens (token_hash)
   index modl_idx_evidence_upload_tokens_expires (expires_at)
 table modl_homepage_cards
@@ -92,11 +94,9 @@ table modl_homepage_cards
   column title VARCHAR(255) String not null
   column description CLOB String null
   column icon VARCHAR(128) String null
-  column icon_color VARCHAR(32) String null
   column action_type VARCHAR(64) String null
   column action_url CLOB String null
   column category_id VARCHAR(36) String null
-  column background_color VARCHAR(32) String null
   column ordinal INTEGER Integer not null default 0
   column is_enabled BOOLEAN Boolean not null default TRUE
   column created_at BIGINT Instant not null
@@ -178,6 +178,7 @@ table modl_invitations
   column expires_at BIGINT Instant not null
   column created_at BIGINT Instant not null
   column updated_at BIGINT Instant not null
+  column invited_by_id VARCHAR(36) String null
   primary key pk_modl_invitations (id)
   index modl_idx_invitations_email (email)
   index modl_idx_invitations_expires (expires_at)
@@ -230,7 +231,7 @@ table modl_live_outcomes
   primary key pk_modl_live_outcomes (id)
   index modl_idx_live_outcomes_decided (decided_at, id)
   index modl_idx_live_outcomes_episode (episode_id)
-  index modl_idx_live_outcomes_target (outcome_target, fingerprint, decided_at, id)
+  index modl_idx_live_outcomes_fingerprint (fingerprint, decided_at, outcome_target, agreed)
   foreign key modl_fk_live_outcomes_episode (episode_id) references modl_automod_episodes (id) on delete SET_NULL
 table modl_live_watch
   column player_id VARCHAR(36) String not null
@@ -493,7 +494,9 @@ table modl_replays
   column created_at BIGINT Instant not null
   column format_version INTEGER Integer null
   column validation_lease_expires_at BIGINT Instant null
+  column share_storage_key VARCHAR(512) String null
   primary key pk_modl_replays (id)
+  index modl_idx_replays_share_storage_key (share_storage_key)
   index modl_idx_replays_status_created (status, created_at, id)
   index modl_idx_replays_storage_key (storage_key)
   index modl_idx_replays_target (target_uuid, created_at)
@@ -534,7 +537,6 @@ table modl_staff
   column assigned_minecraft_username VARCHAR(100) String null
   column language VARCHAR(16) String not null default 'en'
   column date_format VARCHAR(32) String not null default 'MMM D, YYYY'
-  column ticket_subscription_settings_json CLOB String null
   column two_factor_token_hash VARCHAR(255) String null
   column two_factor_token_ip VARCHAR(64) String null
   column two_factor_token_created_at BIGINT Instant null
@@ -545,6 +547,7 @@ table modl_staff
   column created_at BIGINT Instant not null
   column updated_at BIGINT Instant not null
   column username_lower VARCHAR(64) String not null
+  column minecraft_link_confirmed BOOLEAN Boolean not null default FALSE
   primary key pk_modl_staff (id)
   index modl_idx_staff_role (role_id)
   unique index modl_uq_staff_assigned_minecraft_uuid (assigned_minecraft_uuid)
@@ -709,7 +712,6 @@ table modl_tickets
   column email_auth_enabled BOOLEAN Boolean not null default FALSE
   column appeal_workflow_status VARCHAR(32) String null
   column appeal_punishment_id VARCHAR(64) String null
-  column replay_url CLOB String null
   column public_access_key VARCHAR(128) String not null
   column form_data_json CLOB String null
   column data_json CLOB String null

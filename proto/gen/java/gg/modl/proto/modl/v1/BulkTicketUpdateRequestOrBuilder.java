@@ -97,23 +97,6 @@ public interface BulkTicketUpdateRequestOrBuilder extends
       getRemoveLabelsBytes(int index);
 
   /**
-   * <code>optional string assign_to = 5 [json_name = "assignTo", (.buf.validate.field) = { ... }</code>
-   * @return Whether the assignTo field is set.
-   */
-  boolean hasAssignTo();
-  /**
-   * <code>optional string assign_to = 5 [json_name = "assignTo", (.buf.validate.field) = { ... }</code>
-   * @return The assignTo.
-   */
-  java.lang.String getAssignTo();
-  /**
-   * <code>optional string assign_to = 5 [json_name = "assignTo", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for assignTo.
-   */
-  com.google.protobuf.ByteString
-      getAssignToBytes();
-
-  /**
    * <code>optional bool hidden = 6 [json_name = "hidden"];</code>
    * @return Whether the hidden field is set.
    */
@@ -123,4 +106,19 @@ public interface BulkTicketUpdateRequestOrBuilder extends
    * @return The hidden.
    */
   boolean getHidden();
+
+  /**
+   * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+   * @return Whether the assignees field is set.
+   */
+  boolean hasAssignees();
+  /**
+   * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+   * @return The assignees.
+   */
+  gg.modl.proto.modl.v1.TicketAssignees getAssignees();
+  /**
+   * <code>.modl.v1.TicketAssignees assignees = 7 [json_name = "assignees"];</code>
+   */
+  gg.modl.proto.modl.v1.TicketAssigneesOrBuilder getAssigneesOrBuilder();
 }

@@ -144,17 +144,6 @@ private static final long serialVersionUID = 0L;
     return keepsIpHistory_;
   }
 
-  public static final int IP_HISTORY_DAYS_FIELD_NUMBER = 9;
-  private int ipHistoryDays_ = 0;
-  /**
-   * <code>int32 ip_history_days = 9 [json_name = "ipHistoryDays"];</code>
-   * @return The ipHistoryDays.
-   */
-  @java.lang.Override
-  public int getIpHistoryDays() {
-    return ipHistoryDays_;
-  }
-
   public static final int REPLAYS_NOT_KEPT_FIELD_NUMBER = 10;
   private long replaysNotKept_ = 0L;
   /**
@@ -215,9 +204,6 @@ private static final long serialVersionUID = 0L;
     if (keepsIpHistory_ != false) {
       output.writeBool(8, keepsIpHistory_);
     }
-    if (ipHistoryDays_ != 0) {
-      output.writeInt32(9, ipHistoryDays_);
-    }
     if (replaysNotKept_ != 0L) {
       output.writeInt64(10, replaysNotKept_);
     }
@@ -259,10 +245,6 @@ private static final long serialVersionUID = 0L;
     if (keepsIpHistory_ != false) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(8, keepsIpHistory_);
-    }
-    if (ipHistoryDays_ != 0) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt32Size(9, ipHistoryDays_);
     }
     if (replaysNotKept_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
@@ -311,8 +293,6 @@ private static final long serialVersionUID = 0L;
         != other.getEstimatedBytes()) return false;
     if (getKeepsIpHistory()
         != other.getKeepsIpHistory()) return false;
-    if (getIpHistoryDays()
-        != other.getIpHistoryDays()) return false;
     if (getReplaysNotKept()
         != other.getReplaysNotKept()) return false;
     if (getRequiredBytes()
@@ -348,8 +328,6 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + KEEPS_IP_HISTORY_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getKeepsIpHistory());
-    hash = (37 * hash) + IP_HISTORY_DAYS_FIELD_NUMBER;
-    hash = (53 * hash) + getIpHistoryDays();
     hash = (37 * hash) + REPLAYS_NOT_KEPT_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getReplaysNotKept());
@@ -495,7 +473,6 @@ private static final long serialVersionUID = 0L;
       rowsNotKept_ = 0L;
       estimatedBytes_ = 0L;
       keepsIpHistory_ = false;
-      ipHistoryDays_ = 0;
       replaysNotKept_ = 0L;
       requiredBytes_ = 0L;
       return this;
@@ -556,12 +533,9 @@ private static final long serialVersionUID = 0L;
         result.keepsIpHistory_ = keepsIpHistory_;
       }
       if (((from_bitField0_ & 0x00000100) != 0)) {
-        result.ipHistoryDays_ = ipHistoryDays_;
-      }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
         result.replaysNotKept_ = replaysNotKept_;
       }
-      if (((from_bitField0_ & 0x00000400) != 0)) {
+      if (((from_bitField0_ & 0x00000200) != 0)) {
         result.requiredBytes_ = requiredBytes_;
       }
     }
@@ -601,9 +575,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getKeepsIpHistory() != false) {
         setKeepsIpHistory(other.getKeepsIpHistory());
-      }
-      if (other.getIpHistoryDays() != 0) {
-        setIpHistoryDays(other.getIpHistoryDays());
       }
       if (other.getReplaysNotKept() != 0L) {
         setReplaysNotKept(other.getReplaysNotKept());
@@ -675,19 +646,14 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 64
-            case 72: {
-              ipHistoryDays_ = input.readInt32();
-              bitField0_ |= 0x00000100;
-              break;
-            } // case 72
             case 80: {
               replaysNotKept_ = input.readInt64();
-              bitField0_ |= 0x00000200;
+              bitField0_ |= 0x00000100;
               break;
             } // case 80
             case 88: {
               requiredBytes_ = input.readInt64();
-              bitField0_ |= 0x00000400;
+              bitField0_ |= 0x00000200;
               break;
             } // case 88
             default: {
@@ -983,38 +949,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private int ipHistoryDays_ ;
-    /**
-     * <code>int32 ip_history_days = 9 [json_name = "ipHistoryDays"];</code>
-     * @return The ipHistoryDays.
-     */
-    @java.lang.Override
-    public int getIpHistoryDays() {
-      return ipHistoryDays_;
-    }
-    /**
-     * <code>int32 ip_history_days = 9 [json_name = "ipHistoryDays"];</code>
-     * @param value The ipHistoryDays to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIpHistoryDays(int value) {
-
-      ipHistoryDays_ = value;
-      bitField0_ |= 0x00000100;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int32 ip_history_days = 9 [json_name = "ipHistoryDays"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIpHistoryDays() {
-      bitField0_ = (bitField0_ & ~0x00000100);
-      ipHistoryDays_ = 0;
-      onChanged();
-      return this;
-    }
-
     private long replaysNotKept_ ;
     /**
      * <code>int64 replays_not_kept = 10 [json_name = "replaysNotKept"];</code>
@@ -1032,7 +966,7 @@ private static final long serialVersionUID = 0L;
     public Builder setReplaysNotKept(long value) {
 
       replaysNotKept_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -1041,7 +975,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearReplaysNotKept() {
-      bitField0_ = (bitField0_ & ~0x00000200);
+      bitField0_ = (bitField0_ & ~0x00000100);
       replaysNotKept_ = 0L;
       onChanged();
       return this;
@@ -1064,7 +998,7 @@ private static final long serialVersionUID = 0L;
     public Builder setRequiredBytes(long value) {
 
       requiredBytes_ = value;
-      bitField0_ |= 0x00000400;
+      bitField0_ |= 0x00000200;
       onChanged();
       return this;
     }
@@ -1073,7 +1007,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearRequiredBytes() {
-      bitField0_ = (bitField0_ & ~0x00000400);
+      bitField0_ = (bitField0_ & ~0x00000200);
       requiredBytes_ = 0L;
       onChanged();
       return this;

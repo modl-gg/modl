@@ -14,7 +14,6 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NetworkEnvelopeFixtureFilesTest {
@@ -53,12 +52,6 @@ class NetworkEnvelopeFixtureFilesTest {
         assertFalse(Files.exists(stale));
         assertTrue(Files.exists(unrelated));
         assertEquals(NetworkEnvelopeFixtureGenerator.fixtureFileNames(), fileNames(directory));
-    }
-
-    @Test
-    void aMemberReportsACountWhileACoreReportsItsPlayers() {
-        assertNotEquals(NetworkEnvelopeFixtures.CORE_HOSTED_PLAYERS.envelope(), NetworkEnvelopeFixtures.MEMBER_HOSTED_PLAYERS.envelope());
-        assertEquals(0, NetworkEnvelopeFixtures.MEMBER_HOSTED_PLAYERS.envelope().getHostedPlayers().getJoinedUuidsCount());
     }
 
     private static Set<String> fileNames(Path directory) throws IOException {

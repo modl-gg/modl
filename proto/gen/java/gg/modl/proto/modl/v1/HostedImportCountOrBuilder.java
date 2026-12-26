@@ -35,12 +35,6 @@ public interface HostedImportCountOrBuilder extends
   long getImported();
 
   /**
-   * <code>int64 changed = 4 [json_name = "changed"];</code>
-   * @return The changed.
-   */
-  long getChanged();
-
-  /**
    * <code>int64 skipped = 5 [json_name = "skipped"];</code>
    * @return The skipped.
    */

@@ -142,30 +142,6 @@ public interface CreateTicketRequestOrBuilder extends
       getReportedPlayerNameBytes();
 
   /**
-   * <code>repeated .google.protobuf.Struct chat_messages = 9 [json_name = "chatMessages", (.buf.validate.field) = { ... }</code>
-   */
-  java.util.List<com.google.protobuf.Struct> 
-      getChatMessagesList();
-  /**
-   * <code>repeated .google.protobuf.Struct chat_messages = 9 [json_name = "chatMessages", (.buf.validate.field) = { ... }</code>
-   */
-  com.google.protobuf.Struct getChatMessages(int index);
-  /**
-   * <code>repeated .google.protobuf.Struct chat_messages = 9 [json_name = "chatMessages", (.buf.validate.field) = { ... }</code>
-   */
-  int getChatMessagesCount();
-  /**
-   * <code>repeated .google.protobuf.Struct chat_messages = 9 [json_name = "chatMessages", (.buf.validate.field) = { ... }</code>
-   */
-  java.util.List<? extends com.google.protobuf.StructOrBuilder> 
-      getChatMessagesOrBuilderList();
-  /**
-   * <code>repeated .google.protobuf.Struct chat_messages = 9 [json_name = "chatMessages", (.buf.validate.field) = { ... }</code>
-   */
-  com.google.protobuf.StructOrBuilder getChatMessagesOrBuilder(
-      int index);
-
-  /**
    * <code>optional .google.protobuf.Struct form_data = 10 [json_name = "formData"];</code>
    * @return Whether the formData field is set.
    */
@@ -275,11 +251,11 @@ public interface CreateTicketRequestOrBuilder extends
   boolean getEmailAuthEnabled();
 
   /**
-   * <code>map&lt;string, string&gt; field_labels = 16 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 16 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   int getFieldLabelsCount();
   /**
-   * <code>map&lt;string, string&gt; field_labels = 16 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 16 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   boolean containsFieldLabels(
       java.lang.String key);
@@ -290,12 +266,12 @@ public interface CreateTicketRequestOrBuilder extends
   java.util.Map<java.lang.String, java.lang.String>
   getFieldLabels();
   /**
-   * <code>map&lt;string, string&gt; field_labels = 16 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 16 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   java.util.Map<java.lang.String, java.lang.String>
   getFieldLabelsMap();
   /**
-   * <code>map&lt;string, string&gt; field_labels = 16 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 16 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   /* nullable */
 java.lang.String getFieldLabelsOrDefault(
@@ -303,7 +279,7 @@ java.lang.String getFieldLabelsOrDefault(
       /* nullable */
 java.lang.String defaultValue);
   /**
-   * <code>map&lt;string, string&gt; field_labels = 16 [json_name = "fieldLabels"];</code>
+   * <code>map&lt;string, string&gt; field_labels = 16 [json_name = "fieldLabels", (.buf.validate.field) = { ... }</code>
    */
   java.lang.String getFieldLabelsOrThrow(
       java.lang.String key);

@@ -1,24 +1,16 @@
 syntax = "proto3";
 package modl.v1;
 
-import "google/protobuf/timestamp.proto";
-
 message HomepageCardResponse {
   string id = 1;
   string title = 2;
   string description = 3;
   string icon = 4;
-  string icon_color = 5;
   string action_type = 6;
   string action_url = 7;
-  reserved 8;
-  reserved "action_button_text";
-  string category_id = 9;
-  string background_color = 10;
+  reserved 5, 8, 9, 10, 12, 13, 14;
+  reserved "icon_color", "action_button_text", "category_id", "background_color", "is_enabled", "created_at", "updated_at";
   int32 ordinal = 11;
-  bool is_enabled = 12;
-  google.protobuf.Timestamp created_at = 13;
-  google.protobuf.Timestamp updated_at = 14;
   EmbeddedCategory category = 15;
 
   message EmbeddedCategory {

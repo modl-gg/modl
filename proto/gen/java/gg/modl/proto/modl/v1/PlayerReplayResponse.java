@@ -34,7 +34,6 @@ private static final long serialVersionUID = 0L;
     mcVersion_ = "";
     status_ = "";
     replayUrl_ = "";
-    matchSource_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -311,45 +310,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int MATCH_SOURCE_FIELD_NUMBER = 9;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object matchSource_ = "";
-  /**
-   * <code>string match_source = 9 [json_name = "matchSource"];</code>
-   * @return The matchSource.
-   */
-  @java.lang.Override
-  public java.lang.String getMatchSource() {
-    java.lang.Object ref = matchSource_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      matchSource_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string match_source = 9 [json_name = "matchSource"];</code>
-   * @return The bytes for matchSource.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getMatchSourceBytes() {
-    java.lang.Object ref = matchSource_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      matchSource_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -388,9 +348,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(replayUrl_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 8, replayUrl_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(matchSource_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 9, matchSource_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -420,9 +377,6 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(replayUrl_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(8, replayUrl_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(matchSource_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(9, matchSource_);
     }
     return size;
   }
@@ -464,8 +418,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getStatus())) return false;
     if (!getReplayUrl()
         .equals(other.getReplayUrl())) return false;
-    if (!getMatchSource()
-        .equals(other.getMatchSource())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -495,8 +447,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getStatus().hashCode();
     hash = (37 * hash) + REPLAY_URL_FIELD_NUMBER;
     hash = (53 * hash) + getReplayUrl().hashCode();
-    hash = (37 * hash) + MATCH_SOURCE_FIELD_NUMBER;
-    hash = (53 * hash) + getMatchSource().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -636,7 +586,6 @@ private static final long serialVersionUID = 0L;
       createdAt_ = 0L;
       status_ = "";
       replayUrl_ = "";
-      matchSource_ = "";
       return this;
     }
 
@@ -694,9 +643,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000080) != 0)) {
         result.replayUrl_ = replayUrl_;
       }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
-        result.matchSource_ = matchSource_;
-      }
     }
 
     @java.lang.Override
@@ -745,11 +691,6 @@ private static final long serialVersionUID = 0L;
       if (!other.getReplayUrl().isEmpty()) {
         replayUrl_ = other.replayUrl_;
         bitField0_ |= 0x00000080;
-        onChanged();
-      }
-      if (!other.getMatchSource().isEmpty()) {
-        matchSource_ = other.matchSource_;
-        bitField0_ |= 0x00000100;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -816,11 +757,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 66
-            case 74: {
-              matchSource_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000100;
-              break;
-            } // case 74
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1330,78 +1266,6 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       replayUrl_ = value;
       bitField0_ |= 0x00000080;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object matchSource_ = "";
-    /**
-     * <code>string match_source = 9 [json_name = "matchSource"];</code>
-     * @return The matchSource.
-     */
-    public java.lang.String getMatchSource() {
-      java.lang.Object ref = matchSource_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        matchSource_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string match_source = 9 [json_name = "matchSource"];</code>
-     * @return The bytes for matchSource.
-     */
-    public com.google.protobuf.ByteString
-        getMatchSourceBytes() {
-      java.lang.Object ref = matchSource_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        matchSource_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string match_source = 9 [json_name = "matchSource"];</code>
-     * @param value The matchSource to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMatchSource(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      matchSource_ = value;
-      bitField0_ |= 0x00000100;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string match_source = 9 [json_name = "matchSource"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMatchSource() {
-      matchSource_ = getDefaultInstance().getMatchSource();
-      bitField0_ = (bitField0_ & ~0x00000100);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string match_source = 9 [json_name = "matchSource"];</code>
-     * @param value The bytes for matchSource to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMatchSourceBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      matchSource_ = value;
-      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }

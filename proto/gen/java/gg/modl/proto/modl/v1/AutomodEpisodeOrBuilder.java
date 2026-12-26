@@ -128,21 +128,6 @@ public interface AutomodEpisodeOrBuilder extends
       getDecidedByBytes();
 
   /**
-   * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-   * @return Whether the decidedAt field is set.
-   */
-  boolean hasDecidedAt();
-  /**
-   * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-   * @return The decidedAt.
-   */
-  com.google.protobuf.Timestamp getDecidedAt();
-  /**
-   * <code>optional .google.protobuf.Timestamp decided_at = 9 [json_name = "decidedAt"];</code>
-   */
-  com.google.protobuf.TimestampOrBuilder getDecidedAtOrBuilder();
-
-  /**
    * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
    * @return Whether the punishmentId field is set.
    */

@@ -35,30 +35,6 @@ public interface PlayerJoinResponseOrBuilder extends
       int index);
 
   /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 2 [json_name = "pendingNotifications", deprecated = true];</code>
-   */
-  @java.lang.Deprecated java.util.List<com.google.protobuf.Struct> 
-      getPendingNotificationsList();
-  /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 2 [json_name = "pendingNotifications", deprecated = true];</code>
-   */
-  @java.lang.Deprecated com.google.protobuf.Struct getPendingNotifications(int index);
-  /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 2 [json_name = "pendingNotifications", deprecated = true];</code>
-   */
-  @java.lang.Deprecated int getPendingNotificationsCount();
-  /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 2 [json_name = "pendingNotifications", deprecated = true];</code>
-   */
-  @java.lang.Deprecated java.util.List<? extends com.google.protobuf.StructOrBuilder> 
-      getPendingNotificationsOrBuilderList();
-  /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 2 [json_name = "pendingNotifications", deprecated = true];</code>
-   */
-  @java.lang.Deprecated com.google.protobuf.StructOrBuilder getPendingNotificationsOrBuilder(
-      int index);
-
-  /**
    * <code>optional int64 session_started_at = 3 [json_name = "sessionStartedAt"];</code>
    * @return Whether the sessionStartedAt field is set.
    */
@@ -92,4 +68,15 @@ public interface PlayerJoinResponseOrBuilder extends
    */
   gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder getPlayerNotificationsOrBuilder(
       int index);
+
+  /**
+   * <code>optional int64 first_seen_at = 6 [json_name = "firstSeenAt"];</code>
+   * @return Whether the firstSeenAt field is set.
+   */
+  boolean hasFirstSeenAt();
+  /**
+   * <code>optional int64 first_seen_at = 6 [json_name = "firstSeenAt"];</code>
+   * @return The firstSeenAt.
+   */
+  long getFirstSeenAt();
 }

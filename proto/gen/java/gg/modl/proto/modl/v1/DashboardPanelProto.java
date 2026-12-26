@@ -27,11 +27,6 @@ public final class DashboardPanelProto extends com.google.protobuf.GeneratedFile
         (com.google.protobuf.ExtensionRegistryLite) registry);
   }
   static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_DashboardMetricsResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_DashboardMetricsResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_RecentPunishmentResponse_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -61,66 +56,51 @@ public final class DashboardPanelProto extends com.google.protobuf.GeneratedFile
   static {
     java.lang.String[] descriptorData = {
       "\n\035modl/v1/dashboard_panel.proto\022\007modl.v1" +
-      "\"\316\002\n\030DashboardMetricsResponse\022#\n\rtotal_t" +
-      "ickets\030\001 \001(\003R\014totalTickets\022!\n\014open_ticke" +
-      "ts\030\002 \001(\003R\013openTickets\022#\n\rtotal_players\030\003" +
-      " \001(\003R\014totalPlayers\022+\n\021total_punishments\030" +
-      "\004 \001(\003R\020totalPunishments\022-\n\022active_punish" +
-      "ments\030\005 \001(\003R\021activePunishments\022\037\n\013total_" +
-      "staff\030\006 \001(\003R\ntotalStaff\022#\n\rtickets_trend" +
-      "\030\007 \001(\005R\014ticketsTrend\022#\n\rplayers_trend\030\010 " +
-      "\001(\005R\014playersTrend\"\351\001\n\030RecentPunishmentRe" +
-      "sponse\022\016\n\002id\030\001 \001(\tR\002id\022\037\n\013player_name\030\002 " +
-      "\001(\tR\nplayerName\022\037\n\013player_uuid\030\003 \001(\tR\npl" +
-      "ayerUuid\022\022\n\004type\030\004 \001(\tR\004type\022\026\n\006reason\030\005" +
-      " \001(\tR\006reason\022\037\n\013issuer_name\030\006 \001(\tR\nissue" +
-      "rName\022\026\n\006issued\030\007 \001(\003R\006issued\022\026\n\006active\030" +
-      "\010 \001(\010R\006active\"\355\001\n\024RecentTicketResponse\022\016" +
-      "\n\002id\030\001 \001(\tR\002id\022\024\n\005title\030\002 \001(\tR\005title\022\'\n\017" +
-      "initial_message\030\003 \001(\tR\016initialMessage\022\026\n" +
-      "\006status\030\004 \001(\tR\006status\022\032\n\010priority\030\005 \001(\tR" +
-      "\010priority\022\035\n\ncreated_at\030\006 \001(\003R\tcreatedAt" +
-      "\022\037\n\013player_name\030\007 \001(\tR\nplayerName\022\022\n\004typ" +
-      "e\030\010 \001(\tR\004type\"Y\n\036DashboardRecentTicketsR" +
-      "esponse\0227\n\007tickets\030\001 \003(\0132\035.modl.v1.Recen" +
-      "tTicketResponseR\007tickets\"i\n\"DashboardRec" +
-      "entPunishmentsResponse\022C\n\013punishments\030\001 " +
-      "\003(\0132!.modl.v1.RecentPunishmentResponseR\013" +
-      "punishmentsBi\n\025gg.modl.proto.modl.v1B\023Da" +
-      "shboardPanelProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Mo" +
-      "dl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006" +
-      "proto3"
+      "\"\351\001\n\030RecentPunishmentResponse\022\016\n\002id\030\001 \001(" +
+      "\tR\002id\022\037\n\013player_name\030\002 \001(\tR\nplayerName\022\037" +
+      "\n\013player_uuid\030\003 \001(\tR\nplayerUuid\022\022\n\004type\030" +
+      "\004 \001(\tR\004type\022\026\n\006reason\030\005 \001(\tR\006reason\022\037\n\013i" +
+      "ssuer_name\030\006 \001(\tR\nissuerName\022\026\n\006issued\030\007" +
+      " \001(\003R\006issued\022\026\n\006active\030\010 \001(\010R\006active\"\355\001\n" +
+      "\024RecentTicketResponse\022\016\n\002id\030\001 \001(\tR\002id\022\024\n" +
+      "\005title\030\002 \001(\tR\005title\022\'\n\017initial_message\030\003" +
+      " \001(\tR\016initialMessage\022\026\n\006status\030\004 \001(\tR\006st" +
+      "atus\022\032\n\010priority\030\005 \001(\tR\010priority\022\035\n\ncrea" +
+      "ted_at\030\006 \001(\003R\tcreatedAt\022\037\n\013player_name\030\007" +
+      " \001(\tR\nplayerName\022\022\n\004type\030\010 \001(\tR\004type\"Y\n\036" +
+      "DashboardRecentTicketsResponse\0227\n\007ticket" +
+      "s\030\001 \003(\0132\035.modl.v1.RecentTicketResponseR\007" +
+      "tickets\"i\n\"DashboardRecentPunishmentsRes" +
+      "ponse\022C\n\013punishments\030\001 \003(\0132!.modl.v1.Rec" +
+      "entPunishmentResponseR\013punishmentsBi\n\025gg" +
+      ".modl.proto.modl.v1B\023DashboardPanelProto" +
+      "P\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\G" +
+      "PBMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
         });
-    internal_static_modl_v1_DashboardMetricsResponse_descriptor =
-      getDescriptor().getMessageType(0);
-    internal_static_modl_v1_DashboardMetricsResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_DashboardMetricsResponse_descriptor,
-        new java.lang.String[] { "TotalTickets", "OpenTickets", "TotalPlayers", "TotalPunishments", "ActivePunishments", "TotalStaff", "TicketsTrend", "PlayersTrend", });
     internal_static_modl_v1_RecentPunishmentResponse_descriptor =
-      getDescriptor().getMessageType(1);
+      getDescriptor().getMessageType(0);
     internal_static_modl_v1_RecentPunishmentResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_RecentPunishmentResponse_descriptor,
         new java.lang.String[] { "Id", "PlayerName", "PlayerUuid", "Type", "Reason", "IssuerName", "Issued", "Active", });
     internal_static_modl_v1_RecentTicketResponse_descriptor =
-      getDescriptor().getMessageType(2);
+      getDescriptor().getMessageType(1);
     internal_static_modl_v1_RecentTicketResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_RecentTicketResponse_descriptor,
         new java.lang.String[] { "Id", "Title", "InitialMessage", "Status", "Priority", "CreatedAt", "PlayerName", "Type", });
     internal_static_modl_v1_DashboardRecentTicketsResponse_descriptor =
-      getDescriptor().getMessageType(3);
+      getDescriptor().getMessageType(2);
     internal_static_modl_v1_DashboardRecentTicketsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_DashboardRecentTicketsResponse_descriptor,
         new java.lang.String[] { "Tickets", });
     internal_static_modl_v1_DashboardRecentPunishmentsResponse_descriptor =
-      getDescriptor().getMessageType(4);
+      getDescriptor().getMessageType(3);
     internal_static_modl_v1_DashboardRecentPunishmentsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_DashboardRecentPunishmentsResponse_descriptor,

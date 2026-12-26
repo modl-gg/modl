@@ -40,39 +40,6 @@ public interface HostedImportStateOrBuilder extends
   boolean getEligible();
 
   /**
-   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-   *     See modl/v1/hosted_import.proto;l=150
-   * @return A list containing the blockers.
-   */
-  @java.lang.Deprecated java.util.List<java.lang.String>
-      getBlockersList();
-  /**
-   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-   *     See modl/v1/hosted_import.proto;l=150
-   * @return The count of blockers.
-   */
-  @java.lang.Deprecated int getBlockersCount();
-  /**
-   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-   *     See modl/v1/hosted_import.proto;l=150
-   * @param index The index of the element to return.
-   * @return The blockers at the given index.
-   */
-  @java.lang.Deprecated java.lang.String getBlockers(int index);
-  /**
-   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
-   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
-   *     See modl/v1/hosted_import.proto;l=150
-   * @param index The index of the value to return.
-   * @return The bytes of the blockers at the given index.
-   */
-  @java.lang.Deprecated com.google.protobuf.ByteString
-      getBlockersBytes(int index);
-
-  /**
    * <code>.modl.v1.HostedImportPhase phase = 5 [json_name = "phase"];</code>
    * @return The enum numeric value on the wire for phase.
    */
@@ -106,28 +73,6 @@ public interface HostedImportStateOrBuilder extends
    * @return The phaseTotal.
    */
   long getPhaseTotal();
-
-  /**
-   * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
-   * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
-   *     See modl/v1/hosted_import.proto;l=156
-   * @return The reasonCode.
-   */
-  @java.lang.Deprecated java.lang.String getReasonCode();
-  /**
-   * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
-   * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
-   *     See modl/v1/hosted_import.proto;l=156
-   * @return The bytes for reasonCode.
-   */
-  @java.lang.Deprecated com.google.protobuf.ByteString
-      getReasonCodeBytes();
-
-  /**
-   * <code>int64 required_bytes = 11 [json_name = "requiredBytes"];</code>
-   * @return The requiredBytes.
-   */
-  long getRequiredBytes();
 
   /**
    * <code>string archive_sha256 = 12 [json_name = "archiveSha256"];</code>

@@ -29,18 +29,6 @@ public interface VoiceDataPurgeResponseOrBuilder extends
   int getPreservedClips();
 
   /**
-   * <code>int32 deleted_voice_logs = 4 [json_name = "deletedVoiceLogs"];</code>
-   * @return The deletedVoiceLogs.
-   */
-  int getDeletedVoiceLogs();
-
-  /**
-   * <code>int32 deleted_watch_entries = 5 [json_name = "deletedWatchEntries"];</code>
-   * @return The deletedWatchEntries.
-   */
-  int getDeletedWatchEntries();
-
-  /**
    * <code>int32 failed_clips = 6 [json_name = "failedClips"];</code>
    * @return The failedClips.
    */

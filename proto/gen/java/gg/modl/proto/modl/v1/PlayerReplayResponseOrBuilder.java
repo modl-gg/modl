@@ -93,16 +93,4 @@ public interface PlayerReplayResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getReplayUrlBytes();
-
-  /**
-   * <code>string match_source = 9 [json_name = "matchSource"];</code>
-   * @return The matchSource.
-   */
-  java.lang.String getMatchSource();
-  /**
-   * <code>string match_source = 9 [json_name = "matchSource"];</code>
-   * @return The bytes for matchSource.
-   */
-  com.google.protobuf.ByteString
-      getMatchSourceBytes();
 }
