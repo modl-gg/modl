@@ -1,5 +1,6 @@
 package gg.modl.build.mods
 
+import gg.modl.build.ClassPaths
 import org.gradle.api.DefaultTask
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
@@ -40,7 +41,7 @@ abstract class UnpackModLibraries @Inject constructor(
             from(roots)
             into(outputDirectory)
             exclude(EXCLUDED)
-            exclude(excludedClasses.get().map { "${it.replace('.', '/')}.class" })
+            exclude(excludedClasses.get().map(ClassPaths::classEntry))
             duplicatesStrategy = DuplicatesStrategy.EXCLUDE
         }
     }

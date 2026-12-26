@@ -50,6 +50,4 @@ object ForgeModLayout {
         "PROXY_COMPATIBLE_FORGE" to PROXY_COMPATIBLE_FORGE_MOD,
         "PROXY_COMPATIBLE_FORGE_NAME" to PROXY_COMPATIBLE_FORGE_NAME,
     )
-
-    fun internalName(binaryName: String): String = binaryName.replace('.', '/')
 }

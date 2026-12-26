@@ -1,5 +1,6 @@
 package gg.modl.build.fabric
 
+import gg.modl.build.ClassPaths
 import gg.modl.build.mods.MixinSources
 import gg.modl.build.mods.PacketEventsSupport
 import gg.modl.build.linkage.ClassFile
@@ -78,8 +79,8 @@ abstract class WriteFabricAdapterMetadata : DefaultTask() {
     }
 
     private fun adapterClass(): String {
-        val adapterInterface = FabricModLayout.internalName(FabricModLayout.ADAPTER_INTERFACE)
-        val implementations = classes.asFileTree.matching { include("**/*$CLASS_SUFFIX") }.files
+        val adapterInterface = ClassPaths.internalName(FabricModLayout.ADAPTER_INTERFACE)
+        val implementations = classes.asFileTree.matching { include("**/*${ClassPaths.CLASS_SUFFIX}") }.files
             .map { ClassFile.parse(it.readBytes()) }
             .filter { adapterInterface in it.interfaces }
             .map { it.name.replace('/', '.') }
@@ -91,8 +92,4 @@ abstract class WriteFabricAdapterMetadata : DefaultTask() {
     }
 
     private fun mixinClasses(): List<String> = MixinSources.classes(sources.files, FabricModLayout.MIXIN_PACKAGE)
-
-    private companion object {
-        const val CLASS_SUFFIX = ".class"
-    }
 }

@@ -8,27 +8,32 @@ import org.yaml.snakeyaml.constructor.DuplicateKeyException
 
 class LocaleKeysTest {
     @Test
-    fun nestedValuesAreLeafKeysByPath() {
-        val keys = LocaleKeys.leafKeysOf("prefix: modl\nmenu:\n  title: Menu\n  buttons:\n    close: Close\n")
+    fun nestedValuesAreLeavesByPath() {
+        val leaves = LocaleKeys.leavesOf("prefix: modl\nmenu:\n  title: Menu\n  buttons:\n    close: Close\n")
 
-        assertEquals(setOf("prefix", "menu.title", "menu.buttons.close"), keys)
+        assertEquals(mapOf("prefix" to "modl", "menu.title" to "Menu", "menu.buttons.close" to "Close"), leaves)
     }
 
     @Test
-    fun listEntriesAreLeafKeysByIndex() {
-        val keys = LocaleKeys.leafKeysOf("help:\n  lines:\n    - first\n    - second\n")
+    fun listEntriesAreLeavesByIndex() {
+        val leaves = LocaleKeys.leavesOf("help:\n  lines:\n    - first\n    - second\n")
 
-        assertEquals(setOf("help.lines[0]", "help.lines[1]"), keys)
+        assertEquals(mapOf("help.lines[0]" to "first", "help.lines[1]" to "second"), leaves)
+    }
+
+    @Test
+    fun aKeyWithoutAValueIsAnEmptyText() {
+        assertEquals(mapOf("title" to "", "count" to "3"), LocaleKeys.leavesOf("title:\ncount: 3\n"))
     }
 
     @Test
     fun anEmptyFileHasNoKeys() {
-        assertTrue(LocaleKeys.leafKeysOf("").isEmpty())
+        assertTrue(LocaleKeys.leavesOf("").isEmpty())
     }
 
     @Test
     fun aDuplicateKeyIsRefused() {
-        val duplicate = assertThrows<DuplicateKeyException> { LocaleKeys.leafKeysOf("a:\n  b: x\n  b: y\n") }
+        val duplicate = assertThrows<DuplicateKeyException> { LocaleKeys.leavesOf("a:\n  b: x\n  b: y\n") }
 
         assertEquals("found duplicate key b", duplicate.problem)
         assertEquals(2, duplicate.problemMark.line)
@@ -36,6 +41,6 @@ class LocaleKeysTest {
 
     @Test
     fun aDuplicateTopLevelKeyIsRefused() {
-        assertThrows<DuplicateKeyException> { LocaleKeys.leafKeysOf("prefix: one\nprefix: two\n") }
+        assertThrows<DuplicateKeyException> { LocaleKeys.leavesOf("prefix: one\nprefix: two\n") }
     }
 }

@@ -1,6 +1,7 @@
 package gg.modl.build.neoforge
 
 import gg.modl.build.ArchiveEntries
+import gg.modl.build.ClassPaths
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModuleHost
 import gg.modl.build.mods.ForgeFamilyExpectations
@@ -8,6 +9,7 @@ import gg.modl.build.mods.ForgeFamilyJarCheck
 import gg.modl.build.mods.ForgeFamilyMod
 import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModsTomlDialect
+import gg.modl.build.version
 import org.gradle.api.artifacts.VersionCatalog
 
 object NeoForgeDistribution : ForgeFamilyMod, ForgeFamilyJarCheck {
@@ -22,7 +24,7 @@ object NeoForgeDistribution : ForgeFamilyMod, ForgeFamilyJarCheck {
     override val minecraftMod = NeoForgeModLayout.MINECRAFT_MOD
 
     override fun loaderVersionRange(catalog: VersionCatalog): String =
-        "[${catalog.findVersion(OLDEST_FML).get().requiredVersion.substringBefore('.')},)"
+        "[${catalog.version(OLDEST_FML).substringBefore('.')},)"
 
     override fun loaderDependencyRange(lowestLoaderBuild: String): String = "[$lowestLoaderBuild,)"
 
@@ -35,7 +37,7 @@ object NeoForgeDistribution : ForgeFamilyMod, ForgeFamilyJarCheck {
     override fun problems(jar: ArchiveEntries, expected: ForgeFamilyExpectations): List<String> = NeoForgeModJarCheck(expected).check(jar)
 
     override fun ownEntry(entry: String, adapters: List<ModAdapter>): Boolean = adapters.any {
-        entry.startsWith(NeoForgeModLayout.internalName(NeoForgeModLayout.relocatedRoot(it.id)) + "/") ||
+        entry.startsWith(ClassPaths.packagePath(NeoForgeModLayout.relocatedRoot(it.id))) ||
             entry == NeoForgeModLayout.mixinConfig(it.id) || entry == NeoForgeModLayout.mixinList(it.id)
     }
 }

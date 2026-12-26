@@ -40,6 +40,9 @@ class ClassFile(
     val javaVersion: Int
         get() = javaVersionOf(majorVersion)
 
+    fun referencesInto(packagePaths: Collection<String>): List<String> =
+        packagePaths.filter { path -> referencedClasses.any { it.startsWith(path) } }
+
     companion object {
         private const val JAVA_1_0_MAJOR_VERSION_OFFSET = 44
         private const val MAJOR_VERSION_MASK = 0xFFFF

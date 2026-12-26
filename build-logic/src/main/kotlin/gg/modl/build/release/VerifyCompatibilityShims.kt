@@ -64,7 +64,8 @@ abstract class VerifyCompatibilityShims : DefaultTask() {
 
     fun scan(directory: Directory, providers: ProviderFactory) {
         val tracked = git(directory, providers, listOf("ls-files", "-z", "--cached", "--others", "--exclude-standard"), noMatchAllowed = false)
-        val names = tracked.map { paths -> paths.mapNotNull(CompatibilityShims::listNameOf).sorted() }
+        val present = tracked.map { paths -> paths.filter { directory.file(it).asFile.isFile } }
+        val names = present.map { paths -> paths.mapNotNull(CompatibilityShims::listNameOf).sorted() }
         val mentioning = names.flatMap { listNames ->
             if (listNames.isEmpty()) {
                 providers.provider { emptyList<String>() }
@@ -73,7 +74,7 @@ abstract class VerifyCompatibilityShims : DefaultTask() {
                 git(directory, providers, listOf("grep", "-l", "-z", "-I", "-i", "-F", "--untracked") + patterns, noMatchAllowed = true)
             }
         }
-        val searched = tracked.zip(mentioning) { paths, grepped ->
+        val searched = present.zip(mentioning) { paths, grepped ->
             val listNames = paths.mapNotNull(CompatibilityShims::listNameOf)
             val listed = paths.filter { CompatibilityShims.listNameOf(it) != null }
                 .flatMap { CompatibilityShims.listedPaths(directory.file(it).asFile.readText(Charsets.UTF_8)) }

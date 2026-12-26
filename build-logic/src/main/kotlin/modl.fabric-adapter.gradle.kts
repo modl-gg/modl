@@ -1,4 +1,5 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import gg.modl.build.ClassPaths
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModuleHost
@@ -14,6 +15,7 @@ import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModlClasspath
 import gg.modl.build.mods.ModTarget
 import gg.modl.build.modlArtifact
+import gg.modl.build.version
 import gg.modl.build.versionCatalog
 import net.fabricmc.loom.LoomGradleExtension
 import net.fabricmc.loom.api.LoomGradleExtensionAPI
@@ -28,15 +30,11 @@ plugins {
 }
 
 val catalog = versionCatalog
-fun catalogVersion(alias: String): String = catalog.findVersion(alias).orElseThrow {
-    GradleException("Missing version $alias in gradle/libs.versions.toml")
-}.requiredVersion
-
 val target = ModTarget.of(project)
 val adapterModId = FabricModLayout.adapterId(project.name)
-val fabricApi = "${catalog.library("fabric-api").get().module}:${catalogVersion(target.targetCatalogKey)}"
+val fabricApi = "${catalog.library("fabric-api").get().module}:${catalog.version(target.targetCatalogKey)}"
 val minecraft = "${catalog.library("fabric-minecraft").get().module}:${target.minecraft}"
-val loaderVersion = catalogVersion("fabric-loader")
+val loaderVersion = catalog.version("fabric-loader")
 
 pluginManager.apply(if (target.unobfuscated) "net.fabricmc.fabric-loom" else "net.fabricmc.fabric-loom-remap")
 val loom = extensions.getByType<LoomGradleExtensionAPI>()
@@ -62,7 +60,7 @@ sourceSets.test {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.errorprone.excludedPaths = ".*/build/generated/.*|.*/${FabricModLayout.MIXIN_PACKAGE.replace('.', '/')}/.*"
+    options.errorprone.excludedPaths = ".*/build/generated/.*|.*/${ClassPaths.packagePath(FabricModLayout.MIXIN_PACKAGE)}.*"
 }
 
 val outerMod = configurations.dependencyScope("outerMod")

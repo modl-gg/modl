@@ -51,7 +51,7 @@ abstract class GenerateLibraryVersions @Inject constructor(private val objects: 
         val qualifiedName = className.get()
         val packageName = qualifiedName.substringBeforeLast('.')
         val simpleName = qualifiedName.substringAfterLast('.')
-        val source = outputDirectory.get().asFile.resolve("${qualifiedName.replace('.', '/')}.java")
+        val source = outputDirectory.get().asFile.resolve(JavaConstantsSource.path(qualifiedName))
         source.parentFile.mkdirs()
         source.writeText(
             buildString {

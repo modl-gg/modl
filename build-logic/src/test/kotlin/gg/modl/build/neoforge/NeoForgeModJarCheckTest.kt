@@ -1,12 +1,12 @@
 package gg.modl.build.neoforge
 
+import gg.modl.build.TestJars
 import gg.modl.build.mods.ForgeFamilyExpectations
 import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlDependency
 import gg.modl.build.mods.ModsTomlDialect
-import gg.modl.build.mods.TestJars
 import gg.modl.build.mods.VoiceChatPluginCheck
 import groovy.json.JsonOutput
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -64,6 +64,14 @@ class NeoForgeModJarCheckTest {
         val problems = check.check(TestJars.archive(layout() + (NeoForgeModLayout.mixinList("v26_4") to "GoneMixin\n".toByteArray())))
 
         assertTrue(problems.any { it.contains("GoneMixin.class, which is not in the jar") }, problems.toString())
+    }
+
+    @Test
+    fun aMixinTheAdapterDoesNotListIsRefused() {
+        val forgotten = "${NeoForgeModLayout.mixinPackage("v26_4")}.ForgottenMixin"
+        val problems = check.check(TestJars.archive(layout() + (TestJars.classEntry(forgotten) to TestJars.classFile(forgotten, JAVA))))
+
+        assertEquals(listOf("${NeoForgeModLayout.mixinList("v26_4")} does not list ${TestJars.classEntry(forgotten)}, so no server applies it"), problems)
     }
 
     @Test

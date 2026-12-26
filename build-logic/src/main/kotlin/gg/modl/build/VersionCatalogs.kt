@@ -13,3 +13,6 @@ val Project.versionCatalog: VersionCatalog
 
 fun VersionCatalog.library(alias: String): Provider<MinimalExternalModuleDependency> =
     findLibrary(alias).orElseThrow { GradleException("Missing library alias '$alias' in gradle/libs.versions.toml") }
+
+fun VersionCatalog.version(alias: String): String =
+    findVersion(alias).orElseThrow { GradleException("Missing version alias '$alias' in gradle/libs.versions.toml") }.requiredVersion

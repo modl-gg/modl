@@ -2,6 +2,7 @@ package gg.modl.build.fabric
 
 import gg.modl.build.ArchiveEntries
 import gg.modl.build.PluginRelocations
+import gg.modl.build.TestJars
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.PacketEventsSupport
@@ -9,11 +10,6 @@ import groovy.json.JsonOutput
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.Opcodes
-import java.io.ByteArrayOutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 class FabricModJarCheckTest {
     private val check = FabricModJarCheck(
@@ -89,7 +85,7 @@ class FabricModJarCheckTest {
 
     @Test
     fun anAdapterEntrypointThatDoesNotImplementTheAdapterInterfaceIsRefused() {
-        val wrong = adapter(ADAPTER_26_4, "26.4", 25, entrypoint = classFile(name = ADAPTER_CLASS))
+        val wrong = adapter(ADAPTER_26_4, "26.4", 25, entrypoint = TestJars.classFile(name = ADAPTER_CLASS))
 
         assertContains(problems(mod(adapters = listOf(adapter(ADAPTER_1_20_1, "1.20.1", 17), wrong))), "does not implement ${FabricModLayout.ADAPTER_INTERFACE}")
     }
@@ -118,7 +114,7 @@ class FabricModJarCheckTest {
 
     @Test
     fun aServerEntrypointThatDoesNotLookUpTheAdaptersIsRefused() {
-        val problems = problems(mod(extra = mapOf(classEntry(FabricModLayout.SERVER_ENTRYPOINT) to CLASS)))
+        val problems = problems(mod(extra = mapOf(TestJars.classEntry(FabricModLayout.SERVER_ENTRYPOINT) to CLASS)))
 
         assertContains(problems, "does not look up the ${FabricModLayout.ADAPTER_ENTRYPOINT_KEY} entrypoint")
     }
@@ -133,7 +129,7 @@ class FabricModJarCheckTest {
     @Test
     fun anUnrelocatedLibraryReferenceInAnAdapterIsRefused() {
         val unrelocated = adapter(ADAPTER_26_4, "26.4", 25,
-            extra = mapOf("gg/modl/minecraft/fabric/Yaml.class" to classFile(references = listOf("org/yaml/snakeyaml/Yaml"))))
+            extra = mapOf("gg/modl/minecraft/fabric/Yaml.class" to TestJars.classFile(references = listOf("org/yaml/snakeyaml/Yaml"))))
 
         assertContains(problems(mod(adapters = listOf(adapter(ADAPTER_1_20_1, "1.20.1", 17), unrelocated))), "references the unrelocated org/yaml/snakeyaml/")
     }
@@ -160,9 +156,26 @@ class FabricModJarCheckTest {
 
     @Test
     fun anAdapterWithAVersionRangeIsRefused() {
-        val problems = problems(mod(adapters = listOf(adapter(ADAPTER_1_20_1, ">=1.20.1", 17), adapter(ADAPTER_26_4, "26.4", 25))))
+        val problems = problems(mod(adapters = listOf(adapter(ADAPTER_1_20_1, ">=1.20.1", 17), adapter(ADAPTER_26_4, ">=1.20.1", 25))))
 
         assertContains(problems, "one exact Minecraft release")
+        assertTrue(problems.none { "all claim Minecraft" in it }, problems.toString())
+    }
+
+    @Test
+    fun anAdapterWithoutAReleaseComesLastInTheReport() {
+        val adapters = check.check(mod(adapters = listOf(adapter(ADAPTER_1_20_1, ">=1.21", 17), adapter(ADAPTER_26_4, "26.4", 25)))).adapters
+
+        assertEquals(listOf(ADAPTER_26_4, ADAPTER_1_20_1), adapters.map { it.id })
+    }
+
+    @Test
+    fun aMixinTheAdapterDoesNotListIsRefused() {
+        val forgotten = TestJars.classEntry("${FabricModLayout.MIXIN_PACKAGE}.ForgottenMixin")
+        val unlisted = adapter(ADAPTER_26_4, "26.4", 25, extra = mapOf(forgotten to CLASS))
+
+        assertContains(problems(mod(adapters = listOf(adapter(ADAPTER_1_20_1, "1.20.1", 17), unlisted))),
+            "${FabricModLayout.mixinConfig(ADAPTER_26_4)} does not list $forgotten")
     }
 
     @Test
@@ -188,7 +201,7 @@ class FabricModJarCheckTest {
 
     @Test
     fun outerClassesThatReachMinecraftAreRefused() {
-        val problems = problems(mod(extra = mapOf("gg/modl/minecraft/fabric/Leak.class" to classFile(references = listOf("net/minecraft/server/MinecraftServer")))))
+        val problems = problems(mod(extra = mapOf("gg/modl/minecraft/fabric/Leak.class" to TestJars.classFile(references = listOf("net/minecraft/server/MinecraftServer")))))
 
         assertContains(problems, "Leak.class references net/minecraft/")
     }
@@ -218,15 +231,15 @@ class FabricModJarCheckTest {
         val metadata = FabricModMetadata.adapter(PROJECT, adapter).toMutableMap()
         metadata["provides"] = provides
         val mixins = FabricModMetadata.mixinConfig(adapter, listOf("LoginGateMixin"), refmap = true)
-        return "$id-$VERSION.jar" to jar(
+        return "$id-$VERSION.jar" to TestJars.zipped(
             mapOf(
                 "META-INF/MANIFEST.MF" to "Manifest-Version: 1.0\n".toByteArray(),
                 FabricModLayout.MOD_METADATA to JsonOutput.toJson(metadata).toByteArray(),
                 FabricModLayout.mixinConfig(id) to JsonOutput.toJson(mixins).toByteArray(),
                 FabricModLayout.refmap(id) to "{}".toByteArray(),
-                classEntry(ADAPTER_CLASS) to entrypoint,
-                classEntry(ModdedLayout.MIXIN_TARGET_PLUGIN) to CLASS,
-                "${FabricModLayout.MIXIN_PACKAGE.replace('.', '/')}/LoginGateMixin.class" to CLASS,
+                TestJars.classEntry(ADAPTER_CLASS) to entrypoint,
+                TestJars.classEntry(ModdedLayout.MIXIN_TARGET_PLUGIN) to CLASS,
+                TestJars.classEntry("${FabricModLayout.MIXIN_PACKAGE}.LoginGateMixin") to CLASS,
             ) + extra
         )
     }
@@ -255,31 +268,17 @@ class FabricModJarCheckTest {
     ): ArchiveEntries {
         val entries = linkedMapOf(
             FabricModLayout.MOD_METADATA to JsonOutput.toJson(metadata).toByteArray(),
-            classEntry(FabricModLayout.SERVER_ENTRYPOINT) to classFile(references = listOf("net/fabricmc/loader/api/FabricLoader"), strings = listOf(FabricModLayout.ADAPTER_ENTRYPOINT_KEY)),
-            classEntry(FabricModLayout.ADAPTER_INTERFACE) to CLASS,
+            TestJars.classEntry(FabricModLayout.SERVER_ENTRYPOINT) to TestJars.classFile(references = listOf("net/fabricmc/loader/api/FabricLoader"), strings = listOf(FabricModLayout.ADAPTER_ENTRYPOINT_KEY)),
+            TestJars.classEntry(FabricModLayout.ADAPTER_INTERFACE) to CLASS,
             "gg/modl/libs/cirrus/common/CirrusRegistration.class" to CLASS,
         )
-        if (withVoicePlugin) entries[classEntry(FabricModLayout.VOICE_CHAT_ENTRYPOINT)] = CLASS
+        if (withVoicePlugin) entries[TestJars.classEntry(FabricModLayout.VOICE_CHAT_ENTRYPOINT)] = CLASS
         adapters.forEach { (name, bytes) -> entries["${FabricModLayout.NESTED_JARS_DIRECTORY}/$name"] = bytes }
         entries.putAll(extra)
-        return ArchiveEntries.read("$MOD_ID-$VERSION.jar", jar(entries))
-    }
-
-    private fun jar(entries: Map<String, ByteArray>): ByteArray {
-        val bytes = ByteArrayOutputStream()
-        ZipOutputStream(bytes).use { zip ->
-            entries.forEach { (name, content) ->
-                zip.putNextEntry(ZipEntry(name))
-                zip.write(content)
-                zip.closeEntry()
-            }
-        }
-        return bytes.toByteArray()
+        return ArchiveEntries.read("$MOD_ID-$VERSION.jar", TestJars.zipped(entries))
     }
 
     private fun nested(id: String): String = "${FabricModLayout.NESTED_JARS_DIRECTORY}/$id-$VERSION.jar"
-
-    private fun classEntry(binaryName: String): String = binaryName.replace('.', '/') + ".class"
 
     private companion object {
         const val MOD_ID = "modl"
@@ -290,30 +289,7 @@ class FabricModJarCheckTest {
         val DESCRIPTION = FabricModMetadata.Description(PROJECT, "moderation")
         const val ADAPTER_CLASS = "gg.modl.minecraft.fabric.ModlFabricAdapter"
         val UNAVAILABLE = FabricModMetadata.PacketEvents(PacketEventsSupport.UNAVAILABLE, null)
-        val CLASS = classFile()
-        val ADAPTER_ENTRYPOINT_CLASS = classFile(name = ADAPTER_CLASS, interfaces = listOf(FabricModLayout.ADAPTER_INTERFACE))
-
-        fun classFile(
-            references: List<String> = emptyList(),
-            strings: List<String> = emptyList(),
-            name: String = "gg.modl.minecraft.fabric.Example",
-            interfaces: List<String> = emptyList(),
-        ): ByteArray {
-            val writer = ClassWriter(0)
-            writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, FabricModLayout.internalName(name), null, "java/lang/Object",
-                interfaces.map(FabricModLayout::internalName).toTypedArray())
-            references.forEachIndexed { index, type -> writer.visitField(Opcodes.ACC_PRIVATE, "field$index", "L$type;", null, null).visitEnd() }
-            val method = writer.visitMethod(Opcodes.ACC_STATIC, "constants", "()V", null, null)
-            method.visitCode()
-            strings.forEach {
-                method.visitLdcInsn(it)
-                method.visitInsn(Opcodes.POP)
-            }
-            method.visitInsn(Opcodes.RETURN)
-            method.visitMaxs(1, 0)
-            method.visitEnd()
-            writer.visitEnd()
-            return writer.toByteArray()
-        }
+        val CLASS = TestJars.classFile()
+        val ADAPTER_ENTRYPOINT_CLASS = TestJars.classFile(name = ADAPTER_CLASS, interfaces = listOf(FabricModLayout.ADAPTER_INTERFACE))
     }
 }

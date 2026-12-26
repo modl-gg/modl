@@ -1,6 +1,7 @@
 package gg.modl.build.forge
 
 import gg.modl.build.PluginJarContents
+import gg.modl.build.TestJars
 import gg.modl.build.mods.ForgeFamilyExpectations
 import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModLoader
@@ -8,7 +9,6 @@ import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlDependency
 import gg.modl.build.mods.ModsTomlDialect
-import gg.modl.build.mods.TestJars
 import gg.modl.build.mods.VoiceChatPluginCheck
 import groovy.json.JsonOutput
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -28,6 +28,23 @@ class ForgeModJarCheckTest {
         val problems = check.check(TestJars.archive(layout() - ForgeModLayout.REFMAP + (PluginJarContents.MANIFEST to "Manifest-Version: 1.0\n".toByteArray())))
 
         assertTrue(problems.any { it.contains(ForgeModLayout.MIXIN_CONFIGS_ATTRIBUTE) }, problems.toString())
+        assertTrue(problems.any { it.contains("missing ${ForgeModLayout.REFMAP}") }, problems.toString())
+    }
+
+    @Test
+    fun aMixinTheConfigurationDoesNotListIsRefused() {
+        val forgotten = "${ForgeModLayout.MIXIN_PACKAGE}.ForgottenMixin"
+        val problems = check.check(TestJars.archive(layout() + (TestJars.classEntry(forgotten) to TestJars.classFile(forgotten, JAVA))))
+
+        assertEquals(listOf("${ForgeModLayout.MIXIN_CONFIG} does not list ${TestJars.classEntry(forgotten)}, so no server applies it"), problems)
+    }
+
+    @Test
+    fun anEmptyMixinListIsRefusedTogetherWithTheMissingRefmap() {
+        val config = JsonOutput.toJson(WriteForgeMixinConfig.mixinConfig(JAVA, emptyList())).toByteArray()
+        val problems = check.check(TestJars.archive(layout() - ForgeModLayout.REFMAP + (ForgeModLayout.MIXIN_CONFIG to config)))
+
+        assertTrue(problems.any { it == "${ForgeModLayout.MIXIN_CONFIG} lists no mixins" }, problems.toString())
         assertTrue(problems.any { it.contains("missing ${ForgeModLayout.REFMAP}") }, problems.toString())
     }
 

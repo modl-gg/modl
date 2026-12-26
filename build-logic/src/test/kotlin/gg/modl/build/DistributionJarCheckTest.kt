@@ -3,16 +3,11 @@ package gg.modl.build
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.Opcodes
-import java.io.ByteArrayOutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 class DistributionJarCheckTest {
     private val pin = EmbeddedPayloadPin(VERSION, "5".repeat(64), 1234)
-    private val proto = archive(PROTO_JAR, mapOf(PROTO_CLASS to classFile(), BUF_VALIDATE_CLASS to classFile()), setOf(VendoredComponent.PROTOVALIDATE))
-    private val core = module(":minecraft:core", ModuleHost.ANY, CORE_ENTRIES + ("module-info.class" to classFile()), CORE_VENDORED)
+    private val proto = archive(PROTO_JAR, mapOf(PROTO_CLASS to CLASS, BUF_VALIDATE_CLASS to CLASS), setOf(VendoredComponent.PROTOVALIDATE))
+    private val core = module(":minecraft:core", ModuleHost.ANY, CORE_ENTRIES + ("module-info.class" to CLASS), CORE_VENDORED)
     private val spigot = module(":minecraft:platforms:spigot", ModuleHost.SPIGOT, SPIGOT_ENTRIES)
 
     @Test
@@ -22,54 +17,54 @@ class DistributionJarCheckTest {
 
     @Test
     fun aModuleOfAHostTheJarDoesNotServeIsRefused() {
-        val fabric = module(":minecraft:platforms:fabric:common", ModuleHost.FABRIC, mapOf(FABRIC_CLASS to classFile()))
+        val fabric = module(":minecraft:platforms:fabric:common", ModuleHost.FABRIC, mapOf(FABRIC_CLASS to CLASS))
 
-        assertContains(problems(jar(extra = mapOf(FABRIC_CLASS to classFile())), modules = listOf(core, spigot, fabric)),
+        assertContains(problems(jar(extra = mapOf(FABRIC_CLASS to CLASS)), modules = listOf(core, spigot, fabric)),
             ":minecraft:platforms:fabric:common is a FABRIC module")
     }
 
     @Test
     fun aBungeeChatModuleShipsInAJarThatServesSpigot() {
-        val chat = module(":minecraft:platforms:bungee-chat", ModuleHost.BUNGEE_CHAT, mapOf(BUNGEE_CHAT_CLASS to classFile()))
+        val chat = module(":minecraft:platforms:bungee-chat", ModuleHost.BUNGEE_CHAT, mapOf(BUNGEE_CHAT_CLASS to CLASS))
 
-        assertEquals(emptyList<String>(), problems(jar(extra = mapOf(BUNGEE_CHAT_CLASS to classFile())), modules = listOf(core, spigot, chat)))
+        assertEquals(emptyList<String>(), problems(jar(extra = mapOf(BUNGEE_CHAT_CLASS to CLASS)), modules = listOf(core, spigot, chat)))
     }
 
     @Test
     fun theEmbeddedServerModuleIsRefused() {
-        val server = module(":backend", ModuleHost.SERVER, mapOf(SERVER_CLASS to classFile()))
+        val server = module(":backend", ModuleHost.SERVER, mapOf(SERVER_CLASS to CLASS))
 
-        assertContains(problems(jar(extra = mapOf(SERVER_CLASS to classFile())), modules = listOf(core, spigot, server)),
+        assertContains(problems(jar(extra = mapOf(SERVER_CLASS to CLASS)), modules = listOf(core, spigot, server)),
             ":backend is a SERVER module")
     }
 
     @Test
     fun anExternalLibraryIsRefused() {
-        val gson = module("com.google.code.gson:gson:2.13.2", null, mapOf("com/google/gson/Gson.class" to classFile()))
+        val gson = module("com.google.code.gson:gson:2.13.2", null, mapOf("com/google/gson/Gson.class" to CLASS))
 
         assertContains(problems(jar(), modules = listOf(core, spigot, gson)), "com.google.code.gson:gson:2.13.2 is not a modl module")
     }
 
     @Test
     fun aDeclaredShadedLibraryShipsRelocatedWithItsLicenseText() {
-        val snakeyaml = module("org.yaml:snakeyaml:2.7", null, mapOf("org/yaml/snakeyaml/Yaml.class" to classFile()))
+        val snakeyaml = module("org.yaml:snakeyaml:2.7", null, mapOf("org/yaml/snakeyaml/Yaml.class" to CLASS))
         val relocated = "gg/modl/libs/snakeyaml/Yaml.class"
         val license = "${LegalNotices.JAR_LICENSE_TEXTS}/${ShadedLibrary.SNAKEYAML.license}"
         val modules = listOf(core, spigot, snakeyaml)
         val shaded = listOf(PluginRelocations.SNAKEYAML)
 
-        assertEquals(emptyList<String>(), problems(jar(extra = mapOf(relocated to classFile(), license to TEXT)), modules, shaded,
+        assertEquals(emptyList<String>(), problems(jar(extra = mapOf(relocated to CLASS, license to TEXT)), modules, shaded,
             shadedLibraries = setOf(ShadedLibrary.SNAKEYAML)))
-        assertContains(problems(jar(extra = mapOf(relocated to classFile())), modules, shaded, shadedLibraries = setOf(ShadedLibrary.SNAKEYAML)),
+        assertContains(problems(jar(extra = mapOf(relocated to CLASS)), modules, shaded, shadedLibraries = setOf(ShadedLibrary.SNAKEYAML)),
             "missing the license text $license of the packed ${ShadedLibrary.SNAKEYAML.module}")
-        assertContains(problems(jar(extra = mapOf(relocated to classFile(), license to TEXT)), modules, shaded),
+        assertContains(problems(jar(extra = mapOf(relocated to CLASS, license to TEXT)), modules, shaded),
             "org.yaml:snakeyaml:2.7 is not a modl module")
     }
 
     @Test
     fun aShadedLibraryThatPacksClassesOutsideItsRelocationIsRefused() {
         val snakeyaml = module("org.yaml:snakeyaml:2.7", null,
-            mapOf("org/yaml/snakeyaml/Yaml.class" to classFile(), "com/google/errorprone/Annotation.class" to classFile()))
+            mapOf("org/yaml/snakeyaml/Yaml.class" to CLASS, "com/google/errorprone/Annotation.class" to CLASS))
 
         assertContains(problems(jar(), listOf(core, spigot, snakeyaml), listOf(PluginRelocations.SNAKEYAML), shadedLibraries = setOf(ShadedLibrary.SNAKEYAML)),
             "org.yaml:snakeyaml:2.7 packs com/google/errorprone/, outside the relocated org.yaml.snakeyaml")
@@ -82,7 +77,7 @@ class DistributionJarCheckTest {
 
     @Test
     fun anEntryFromNoPackedModuleIsRefused() {
-        assertContains(problems(jar(extra = mapOf(SERVER_CLASS to classFile()))), "$SERVER_CLASS comes from no module this jar packs")
+        assertContains(problems(jar(extra = mapOf(SERVER_CLASS to CLASS))), "$SERVER_CLASS comes from no module this jar packs")
     }
 
     @Test
@@ -94,13 +89,13 @@ class DistributionJarCheckTest {
 
     @Test
     fun shadedModuleEntriesAreExpectedAtTheirRelocatedPath() {
-        val cirrus = module(":libs:cirrus:cirrus-common", ModuleHost.ANY, mapOf(CIRRUS_CLASS to classFile()), setOf(VendoredComponent.CIRRUS))
+        val cirrus = module(":libs:cirrus:cirrus-common", ModuleHost.ANY, mapOf(CIRRUS_CLASS to CLASS), setOf(VendoredComponent.CIRRUS))
         val relocated = "gg/modl/libs/cirrus/common/Menu.class"
         val cirrusLicense = "${LegalNotices.JAR_LICENSE_TEXTS}/${VendoredComponent.CIRRUS.license}"
 
-        assertEquals(emptyList<String>(), problems(jar(extra = mapOf(relocated to classFile(), cirrusLicense to TEXT)),
+        assertEquals(emptyList<String>(), problems(jar(extra = mapOf(relocated to CLASS, cirrusLicense to TEXT)),
             modules = listOf(core, spigot, cirrus), shaded = listOf(CIRRUS_RELOCATION)))
-        assertContains(problems(jar(extra = mapOf(CIRRUS_CLASS to classFile(), cirrusLicense to TEXT)),
+        assertContains(problems(jar(extra = mapOf(CIRRUS_CLASS to CLASS, cirrusLicense to TEXT)),
             modules = listOf(core, spigot, cirrus), shaded = listOf(CIRRUS_RELOCATION)), "missing $relocated")
     }
 
@@ -118,15 +113,15 @@ class DistributionJarCheckTest {
     @Test
     fun retiredBridgePackagesAreRefused() {
         val bridge = "gg/modl/minecraft/core/bridge/BridgeClient.class"
-        val withBridge = module(":minecraft:core", ModuleHost.ANY, CORE_ENTRIES + (bridge to classFile()), CORE_VENDORED)
+        val withBridge = module(":minecraft:core", ModuleHost.ANY, CORE_ENTRIES + (bridge to CLASS), CORE_VENDORED)
 
-        assertContains(problems(jar(extra = mapOf(bridge to classFile())), modules = listOf(withBridge, spigot)),
+        assertContains(problems(jar(extra = mapOf(bridge to CLASS)), modules = listOf(withBridge, spigot)),
             "removed TCP bridge protocol (gg/modl/minecraft/core/bridge/) must not ship")
     }
 
     @Test
     fun aBundledLibraryOtherThanThePinnedOneIsRefused() {
-        val other = archive(PROTO_JAR, mapOf(PROTO_CLASS to classFile(), "gg/modl/proto/Other.class" to classFile()), emptySet())
+        val other = archive(PROTO_JAR, mapOf(PROTO_CLASS to CLASS, "gg/modl/proto/Other.class" to CLASS), emptySet())
 
         assertContains(problems(jar(bundled = other)), "is not the library pinned for loading at runtime")
         assertContains(problems(jar(extra = mapOf("${PluginJarContents.BUNDLED_LIBRARIES_DIRECTORY}/gson.jar" to TEXT))),
@@ -135,9 +130,9 @@ class DistributionJarCheckTest {
 
     @Test
     fun classesOfABundledLibraryMustNotShipAsClasses() {
-        val shaded = module(":proto", ModuleHost.ANY, mapOf(PROTO_CLASS to classFile()))
+        val shaded = module(":proto", ModuleHost.ANY, mapOf(PROTO_CLASS to CLASS))
 
-        assertContains(problems(jar(extra = mapOf(PROTO_CLASS to classFile())), modules = listOf(core, spigot, shaded)),
+        assertContains(problems(jar(extra = mapOf(PROTO_CLASS to CLASS)), modules = listOf(core, spigot, shaded)),
             "gg/modl/proto/modl/v1/ belongs to a library bundled in modl-libs/")
     }
 
@@ -158,15 +153,15 @@ class DistributionJarCheckTest {
     @Test
     fun aClassThatReferencesAnUnrelocatedLibraryIsRefused() {
         val leak = "gg/modl/minecraft/core/Leak.class"
-        val leaking = module(":minecraft:core", ModuleHost.ANY, CORE_ENTRIES + (leak to classFile(references = listOf("com/google/gson/Gson"))), CORE_VENDORED)
+        val leaking = module(":minecraft:core", ModuleHost.ANY, CORE_ENTRIES + (leak to TestJars.classFile(java = 8, references = listOf("com/google/gson/Gson"))), CORE_VENDORED)
 
-        assertContains(problems(jar(extra = mapOf(leak to classFile(references = listOf("com/google/gson/Gson")))),
+        assertContains(problems(jar(extra = mapOf(leak to TestJars.classFile(java = 8, references = listOf("com/google/gson/Gson")))),
             modules = listOf(leaking, spigot)), "$leak references the unrelocated com/google/gson/")
     }
 
     @Test
     fun runtimeLoadedLibrariesMustNotShip() {
-        assertContains(problems(jar(extra = mapOf("gg/modl/libs/gson/Gson.class" to classFile()))), "the jar ships gg/modl/libs/gson/")
+        assertContains(problems(jar(extra = mapOf("gg/modl/libs/gson/Gson.class" to CLASS))), "the jar ships gg/modl/libs/gson/")
     }
 
     @Test
@@ -187,7 +182,7 @@ class DistributionJarCheckTest {
     fun packedThirdPartyDataNeedsItsLicenseText() {
         val license = "${LegalNotices.JAR_LICENSE_TEXTS}/${ThirdPartyData.UNICODE_DATA.license}"
         val rules = DistributionJarCheck.Module(":libs:chat-rules", ModuleHost.ANY, emptySet(),
-            ArchiveEntries.read("chat-rules.jar", zip(mapOf(CHAT_RULES_DATA to TEXT))), setOf(ThirdPartyData.UNICODE_DATA))
+            ArchiveEntries.read("chat-rules.jar", TestJars.zipped(mapOf(CHAT_RULES_DATA to TEXT))), setOf(ThirdPartyData.UNICODE_DATA))
 
         assertContains(problems(jar(extra = mapOf(CHAT_RULES_DATA to TEXT)), modules = listOf(core, spigot, rules)),
             "missing the license text $license of the packed data of :libs:chat-rules")
@@ -218,11 +213,11 @@ class DistributionJarCheckTest {
     @Test
     fun aDeclaredComponentNeedsItsLicenseTextWhereverItIsPacked() {
         val license = "${LegalNotices.JAR_LICENSE_TEXTS}/${VendoredComponent.LIBBY.license}"
-        val libby = module(":libs:libby:libby-core", ModuleHost.ANY, mapOf(LIBBY_CLASS to classFile()), setOf(VendoredComponent.LIBBY))
+        val libby = module(":libs:libby:libby-core", ModuleHost.ANY, mapOf(LIBBY_CLASS to CLASS), setOf(VendoredComponent.LIBBY))
 
-        assertContains(problems(jar(extra = mapOf(LIBBY_CLASS to classFile())), modules = listOf(core, spigot, libby)),
+        assertContains(problems(jar(extra = mapOf(LIBBY_CLASS to CLASS)), modules = listOf(core, spigot, libby)),
             "missing the license text $license")
-        assertEquals(emptyList<String>(), problems(jar(extra = mapOf(LIBBY_CLASS to classFile(), license to TEXT)),
+        assertEquals(emptyList<String>(), problems(jar(extra = mapOf(LIBBY_CLASS to CLASS, license to TEXT)),
             modules = listOf(core, spigot, libby)))
     }
 
@@ -289,7 +284,7 @@ class DistributionJarCheckTest {
         entries.putAll(CORE_ENTRIES.filterKeys { it != PluginJarContents.MANIFEST })
         entries.putAll(SPIGOT_ENTRIES)
         entries.putAll(extra)
-        return ArchiveEntries.read("modl-$VERSION.jar", zip(entries.filterKeys { it !in without }))
+        return ArchiveEntries.read("modl-$VERSION.jar", TestJars.zipped(entries.filterKeys { it !in without }))
     }
 
     private fun module(
@@ -297,10 +292,10 @@ class DistributionJarCheckTest {
         host: ModuleHost?,
         entries: Map<String, ByteArray>,
         vendored: Set<VendoredComponent> = emptySet(),
-    ) = DistributionJarCheck.Module(component, host, vendored, ArchiveEntries.read("${component.substringAfterLast(':')}.jar", zip(entries)))
+    ) = DistributionJarCheck.Module(component, host, vendored, ArchiveEntries.read("${component.substringAfterLast(':')}.jar", TestJars.zipped(entries)))
 
     private fun archive(name: String, entries: Map<String, ByteArray>, vendored: Set<VendoredComponent>): Bundle =
-        Bundle(name, zip(entries), vendored)
+        Bundle(name, TestJars.zipped(entries), vendored)
 
     private class Bundle(private val name: String, val bytes: ByteArray, val vendored: Set<VendoredComponent>) {
         val entries: ArchiveEntries = ArchiveEntries.read(name, bytes)
@@ -323,39 +318,20 @@ class DistributionJarCheckTest {
         const val CHAT_RULES_DATA = "gg/modl/chat/text/unicode-tables.bin"
         val CORE_VENDORED = setOf(VendoredComponent.SIGNED_VELOCITY)
         val TEXT = "text".toByteArray()
+        val CLASS = TestJars.classFile(java = 8)
         val CIRRUS_RELOCATION = PackageRelocation(VendoredComponent.CIRRUS.packageName, "gg.modl.libs.cirrus", providedBy = "TEST")
 
         val CORE_ENTRIES: Map<String, ByteArray> = mapOf(
             PluginJarContents.MANIFEST to TEXT,
-            LIFECYCLE_CLASS to classFile(),
-            "io/github/_4drian3d/signedvelocity/shared/SignedConstants.class" to classFile(),
+            LIFECYCLE_CLASS to CLASS,
+            "io/github/_4drian3d/signedvelocity/shared/SignedConstants.class" to CLASS,
             PluginJarContents.RELEASE_KEYS to TEXT,
             "config.yml" to TEXT,
         )
 
         val SPIGOT_ENTRIES: Map<String, ByteArray> = mapOf(
             ModuleHost.SPIGOT.requiredDescriptor() to "name: modl\nsoftdepend: [packetevents]\n".toByteArray(),
-            "gg/modl/minecraft/spigot/SpigotPlugin.class" to classFile(),
+            "gg/modl/minecraft/spigot/SpigotPlugin.class" to CLASS,
         )
-
-        fun zip(entries: Map<String, ByteArray>): ByteArray {
-            val bytes = ByteArrayOutputStream()
-            ZipOutputStream(bytes).use { zip ->
-                entries.forEach { (name, content) ->
-                    zip.putNextEntry(ZipEntry(name))
-                    zip.write(content)
-                    zip.closeEntry()
-                }
-            }
-            return bytes.toByteArray()
-        }
-
-        fun classFile(references: List<String> = emptyList()): ByteArray {
-            val writer = ClassWriter(0)
-            writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "gg/modl/Example", null, "java/lang/Object", null)
-            references.forEachIndexed { index, type -> writer.visitField(Opcodes.ACC_PRIVATE, "field$index", "L$type;", null, null).visitEnd() }
-            writer.visitEnd()
-            return writer.toByteArray()
-        }
     }
 }

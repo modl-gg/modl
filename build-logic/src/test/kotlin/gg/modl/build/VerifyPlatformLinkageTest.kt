@@ -1,7 +1,6 @@
 package gg.modl.build
 
 import gg.modl.build.linkage.SyntheticClass
-import gg.modl.build.mods.TestJars
 import org.gradle.api.GradleException
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.jupiter.api.Assertions.assertEquals

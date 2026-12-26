@@ -5,23 +5,23 @@ import org.yaml.snakeyaml.Yaml
 import org.yaml.snakeyaml.constructor.SafeConstructor
 
 object LocaleKeys {
-    fun leafKeysOf(text: String): Set<String> {
+    fun leavesOf(text: String): Map<String, String> {
         val options = LoaderOptions().apply { isAllowDuplicateKeys = false }
         val root = Yaml(SafeConstructor(options)).load<Any?>(text)
-        val keys = linkedSetOf<String>()
-        collectLeafKeys(root, "", keys)
-        return keys
+        val leaves = linkedMapOf<String, String>()
+        collectLeaves(root, "", leaves)
+        return leaves
     }
 
-    private fun collectLeafKeys(value: Any?, path: String, sink: MutableSet<String>) {
+    private fun collectLeaves(value: Any?, path: String, sink: MutableMap<String, String>) {
         when (value) {
             is Map<*, *> -> value.forEach { (key, child) ->
-                collectLeafKeys(child, if (path.isEmpty()) "$key" else "$path.$key", sink)
+                collectLeaves(child, if (path.isEmpty()) "$key" else "$path.$key", sink)
             }
             is List<*> -> value.forEachIndexed { index, child ->
-                collectLeafKeys(child, "$path[$index]", sink)
+                collectLeaves(child, "$path[$index]", sink)
             }
-            else -> if (path.isNotEmpty()) sink.add(path)
+            else -> if (path.isNotEmpty()) sink[path] = value?.toString().orEmpty()
         }
     }
 }

@@ -123,9 +123,9 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
             return PlatformLinkage(
                 label = descriptor.get(),
                 plugin = plugin,
-                entryPoint = internalName(entryPoint.orNull ?: mainClassOf(jar)),
+                entryPoint = ClassPaths.internalName(entryPoint.orNull ?: mainClassOf(jar)),
                 javaVersion = javaVersion.get(),
-                runtimeGates = runtimeGates.get().map(::internalName).toSet(),
+                runtimeGates = runtimeGates.get().map(ClassPaths::internalName).toSet(),
                 serverLibraries = ServerLibraries(
                     libraries.without(PackageSet(unavailablePackages)),
                     PackageSet(serverLibraryPackages.get()),
@@ -151,8 +151,6 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
 
         private fun serverEntrypointOf(root: Map<*, *>?): String? =
             ((root?.get(ENTRYPOINTS_KEY) as? Map<*, *>)?.get(entrypointKey.get()) as? List<*>)?.singleOrNull() as? String
-
-        private fun internalName(binaryName: String): String = binaryName.replace('.', '/')
 
         private fun describe(libraryFiles: List<File>, unavailablePackages: List<String>): String {
             val libraries = libraryFiles.joinToString(", ") { it.name }.ifEmpty { NO_SERVER_LIBRARIES }

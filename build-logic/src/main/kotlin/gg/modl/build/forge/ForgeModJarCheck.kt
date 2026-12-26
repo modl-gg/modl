@@ -1,6 +1,7 @@
 package gg.modl.build.forge
 
 import gg.modl.build.ArchiveEntries
+import gg.modl.build.ClassPaths
 import gg.modl.build.PluginJarContents
 import gg.modl.build.mods.ForgeFamilyExpectations
 import gg.modl.build.mods.ModAdapter
@@ -52,15 +53,14 @@ class ForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
         if (manifest?.mainAttributes?.getValue(ForgeModLayout.MIXIN_CONFIGS_ATTRIBUTE) != ForgeModLayout.MIXIN_CONFIG) {
             problems += "the manifest must name ${ForgeModLayout.MIXIN_CONFIG} in ${ForgeModLayout.MIXIN_CONFIGS_ATTRIBUTE}"
         }
-        if (!jar.has(ModuleJarRules.classEntry(ForgeModLayout.MOD_CLASS))) problems += "missing the mod class ${ForgeModLayout.MOD_CLASS}"
-        if (!jar.has(ModuleJarRules.classEntry(ModdedLayout.MIXIN_TARGET_PLUGIN))) problems += "missing the mixin plugin ${ModdedLayout.MIXIN_TARGET_PLUGIN}"
+        if (!jar.has(ClassPaths.classEntry(ForgeModLayout.MOD_CLASS))) problems += "missing the mod class ${ForgeModLayout.MOD_CLASS}"
+        if (!jar.has(ClassPaths.classEntry(ModdedLayout.MIXIN_TARGET_PLUGIN))) problems += "missing the mixin plugin ${ModdedLayout.MIXIN_TARGET_PLUGIN}"
         val config = jar.json(ForgeModLayout.MIXIN_CONFIG) ?: return problems + "missing ${ForgeModLayout.MIXIN_CONFIG}"
         val mixins = (config["mixins"] as? List<*>).orEmpty().filterIsInstance<String>()
         WriteForgeMixinConfig.mixinConfig(expected.java, mixins).filter { (key, value) -> config[key] != value }
             .forEach { (key, value) -> problems += "${ForgeModLayout.MIXIN_CONFIG} must set $key to $value" }
-        mixins.map { ModuleJarRules.classEntry("${ForgeModLayout.MIXIN_PACKAGE}.$it") }.filterNot(jar::has)
-            .forEach { problems += "${ForgeModLayout.MIXIN_CONFIG} lists $it, which is not in the jar" }
-        if (mixins.isNotEmpty() && !jar.has(ForgeModLayout.REFMAP)) problems += "missing ${ForgeModLayout.REFMAP}; Forge runs the mixins against SRG names"
+        problems += ModuleJarRules.mixinProblems(ForgeModLayout.MIXIN_CONFIG, jar, ForgeModLayout.MIXIN_PACKAGE, mixins)
+        if (!jar.has(ForgeModLayout.REFMAP)) problems += "missing ${ForgeModLayout.REFMAP}; Forge runs the mixins against SRG names"
         return problems
     }
 

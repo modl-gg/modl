@@ -7,7 +7,7 @@ enum class VendoredComponent(val packageName: String, val license: String) {
     PROTOVALIDATE("com.buf.validate", "protovalidate-Apache-2.0.txt");
 
     val packagePath: String
-        get() = packageName.replace('.', '/') + "/"
+        get() = ClassPaths.packagePath(packageName)
 
     operator fun contains(entry: String): Boolean = entry.startsWith(packagePath)
 

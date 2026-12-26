@@ -18,24 +18,12 @@ enum class PacketEventsSupport(val key: String) {
     }
 }
 
-enum class ProxyForwardingSupport(val key: String) {
-    SUPPORTED("supported"),
-    UNAVAILABLE("unavailable");
-
-    companion object {
-        fun of(key: String, source: String): ProxyForwardingSupport =
-            entries.firstOrNull { it.key == key }
-                ?: throw GradleException("$source: proxy forwarding support '$key' is not one of ${entries.map { it.key }}")
-    }
-}
-
 data class ModTargetSpec(
     val loader: ModLoader,
     val minecraft: String,
     val java: Int,
     val packetEvents: PacketEventsSupport,
     val packetEventsBreaks: String?,
-    val proxyForwarding: ProxyForwardingSupport,
 ) {
     val projectName: String
         get() = ModLoader.ADAPTER_PROJECT_PREFIX + minecraft.replace('.', '_')
@@ -71,14 +59,12 @@ object ModTargets {
         val minecraft = entry["minecraft"] as String
         val source = "${loader.targetsFile} target $minecraft"
         val packetEvents = entry["packetEvents"] as Map<*, *>
-        val forwarding = entry["proxyForwarding"] as Map<*, *>
         return ModTargetSpec(
             loader = loader,
             minecraft = minecraft,
             java = (entry["java"] as Number).toInt(),
             packetEvents = PacketEventsSupport.of(packetEvents["support"] as String, source),
             packetEventsBreaks = packetEvents["breaks"] as String?,
-            proxyForwarding = ProxyForwardingSupport.of(forwarding["support"] as String, source),
         )
     }
 }

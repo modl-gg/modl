@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${IMAGE:?}" "${DIGEST:?}" "${VERSION:?}" "${LINE:?}" "${MAJOR:?}" "${MOVE_MINOR:?}" "${MOVE_MAJOR:?}" "${MAKE_LATEST:?}"
+: "${IMAGE:?}" "${DIGEST:?}" "${VERSION:?}" "${LINE:?}" "${MAJOR:?}"
+
+channels="$("$(dirname "$0")/release-channels.sh" "$VERSION")"
+moves() {
+  grep -qxF "$1=true" <<< "$channels"
+}
+
 tags=(--tag "$IMAGE:$VERSION")
-[ "$MOVE_MINOR" = true ] && tags+=(--tag "$IMAGE:$LINE")
-[ "$MOVE_MAJOR" = true ] && tags+=(--tag "$IMAGE:$MAJOR")
-[ "$MAKE_LATEST" = true ] && tags+=(--tag "$IMAGE:latest")
+if moves move_minor; then tags+=(--tag "$IMAGE:$LINE"); fi
+if moves move_major; then tags+=(--tag "$IMAGE:$MAJOR"); fi
+if moves make_latest; then tags+=(--tag "$IMAGE:latest"); fi
 docker buildx imagetools create "${tags[@]}" "$IMAGE@$DIGEST"

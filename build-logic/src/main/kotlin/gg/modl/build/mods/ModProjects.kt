@@ -1,12 +1,13 @@
 package gg.modl.build.mods
 
+import gg.modl.build.buildSwitch
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.initialization.Settings
 
 class ModProjects : Plugin<Settings> {
     override fun apply(settings: Settings) {
-        if (settings.providers.gradleProperty(ModLoader.SKIP_PROPERTY).map(String::toBoolean).getOrElse(false)) return
+        if (settings.providers.buildSwitch(ModLoader.SKIP_PROPERTY).get()) return
         settings.include(ModdedLayout.OUTER_PROJECT)
         ModLoader.entries.forEach { include(settings, it) }
     }

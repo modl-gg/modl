@@ -1,5 +1,7 @@
 package gg.modl.build.mods
 
+import gg.modl.build.ArchiveEntries
+import gg.modl.build.TestJars
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -31,5 +33,38 @@ class ModuleJarRulesTest {
         val problems = ModuleJarRules.classVersionProblems(jar, ModLoader.NEOFORGE, 21)
 
         assertEquals(listOf("gg/modl/New.class needs Java 25, but NeoForge reads every class of the mod with Java 21"), problems)
+    }
+
+    @Test
+    fun aMixinListMustNameExactlyTheMixinsOfTheJar() {
+        val jar = mixinJar("LoginMixin", "LoginMixin${'$'}State", "network.PacketMixin", "network.ForgottenMixin")
+
+        val problems = ModuleJarRules.mixinProblems(LIST, jar, MIXIN_PACKAGE, listOf("LoginMixin", "network.PacketMixin", "GoneMixin"))
+
+        assertEquals(listOf(
+            "$LIST lists gg/modl/mixin/GoneMixin.class, which is not in the jar",
+            "$LIST does not list gg/modl/mixin/network/ForgottenMixin.class, so no server applies it",
+        ), problems)
+    }
+
+    @Test
+    fun aMatchingMixinListHasNoProblems() {
+        val jar = mixinJar("LoginMixin", "LoginMixin${'$'}State", "network.PacketMixin")
+
+        assertEquals(emptyList<String>(), ModuleJarRules.mixinProblems(LIST, jar, MIXIN_PACKAGE, listOf("LoginMixin", "network.PacketMixin")))
+    }
+
+    @Test
+    fun anEmptyMixinListIsRefused() {
+        assertEquals(listOf("$LIST lists no mixins"), ModuleJarRules.mixinProblems(LIST, mixinJar(), MIXIN_PACKAGE, emptyList()))
+    }
+
+    private fun mixinJar(vararg mixins: String): ArchiveEntries = TestJars.archive(
+        mixins.associate { TestJars.classEntry("$MIXIN_PACKAGE.$it") to TestJars.classFile("$MIXIN_PACKAGE.$it") } +
+            (TestJars.classEntry("gg.modl.Other") to TestJars.classFile("gg.modl.Other")))
+
+    private companion object {
+        const val LIST = "mixins.txt"
+        const val MIXIN_PACKAGE = "gg.modl.mixin"
     }
 }

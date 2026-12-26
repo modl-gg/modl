@@ -1,6 +1,7 @@
 package gg.modl.build.forge
 
 import gg.modl.build.ArchiveEntries
+import gg.modl.build.ClassPaths
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModuleHost
 import gg.modl.build.library
@@ -15,7 +16,7 @@ import org.gradle.api.artifacts.VersionCatalog
 
 object ForgeDistribution : ForgeFamilyMod, ForgeFamilyJarCheck {
     private const val NESTED_MIXIN_EXTRAS = "mixinextras-forge"
-    private val ADAPTER_PATHS = listOf(ForgeModLayout.ROOT_PACKAGE, ModdedLayout.ADAPTER_PACKAGE).map { ForgeModLayout.internalName(it) + "/" }
+    private val ADAPTER_PATHS = listOf(ForgeModLayout.ROOT_PACKAGE, ModdedLayout.ADAPTER_PACKAGE).map(ClassPaths::packagePath)
 
     override val host = ModuleHost.FORGE
     override val adapterArtifact = ModlArtifacts.FORGE_ADAPTER

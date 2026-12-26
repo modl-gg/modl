@@ -15,8 +15,24 @@ openssl genpkey -algorithm ed25519 -out "$work/recovery.pem"
   echo "recovery $(openssl pkey -in "$work/recovery.pem" -pubout -outform DER | base64 -w0)"
 } > "$work/keys.txt"
 
+without_revocations() {
+  sed '/^[[:space:]]*revokedKeys[[:space:]]*=/d' "$1"
+}
+
+written_lines() {
+  grep '[^[:space:]]' "$1" || true
+}
+
+version="$(sed -n 's/^modl\.version=//p' gradle.properties)"
+revoked="0123456789abcdef"
+without_revocations "releases/$version.properties" > "$work/policy.properties"
+{ cat "$work/policy.properties"; echo; echo "revokedKeys=$revoked"; } > "$work/recovery.properties"
+without_revocations "$work/recovery.properties" > "$work/stripped-recovery.properties"
+[ "$(written_lines "$work/stripped-recovery.properties")" = "$(written_lines "$work/policy.properties")" ] \
+  || { echo "::error::Taking the revoked keys out of a release policy changes the rest of it"; exit 1; }
+
 ./gradlew --quiet releaseManifest -Pmodl.releaseArtifacts="$DIST_DIR" -Pmodl.releaseManifestFile="$work/manifest.json" \
-  -Pmodl.releaseCommit="$(git rev-parse HEAD)" -Pmodl.releasePublishedAt=2026-01-01T00:00:00Z \
+  -Pmodl.releasePolicy="$work/policy.properties" -Pmodl.releaseCommit="$(git rev-parse HEAD)" -Pmodl.releasePublishedAt=2026-01-01T00:00:00Z \
   -Pmodl.releaseImageRepository=ghcr.io/modl-gg/modl -Pmodl.releaseImageDigest="$digest"
 
 signing_step="$(.github/scripts/workflow-step.sh .github/workflows/release.yml "Sign the manifest")"
@@ -52,9 +68,6 @@ if verify "$work/tampered-release.json" "$work/tampered.json" > "$work/tampered.
 fi
 grep -q "The release signature is not valid" "$work/tampered.log" || { cat "$work/tampered.log"; echo "::error::A tampered manifest failed for another reason"; exit 1; }
 
-version="$(sed -n 's/^modl\.version=//p' gradle.properties)"
-revoked="0123456789abcdef"
-{ cat "releases/$version.properties"; echo "revokedKeys=$revoked"; } > "$work/recovery.properties"
 ./gradlew --quiet releaseManifest -Pmodl.releaseArtifacts="$DIST_DIR" -Pmodl.releaseManifestFile="$work/recovery-manifest.json" \
   -Pmodl.releasePolicy="$work/recovery.properties" -Pmodl.releaseCommit="$(git rev-parse HEAD)" \
   -Pmodl.releasePublishedAt=2026-01-01T00:00:00Z -Pmodl.releaseImageRepository=ghcr.io/modl-gg/modl -Pmodl.releaseImageDigest="$digest"

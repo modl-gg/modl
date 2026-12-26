@@ -1,4 +1,5 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import gg.modl.build.ClassPaths
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModuleHost
@@ -15,6 +16,7 @@ import gg.modl.build.mods.UnpackModLibraries
 import gg.modl.build.mods.WriteModsToml
 import gg.modl.build.neoforge.NeoForgeModLayout
 import gg.modl.build.neoforge.WriteNeoForgeAdapterMixins
+import gg.modl.build.version
 import gg.modl.build.versionCatalog
 import net.ltgt.gradle.errorprone.errorprone
 import net.neoforged.moddevgradle.dsl.NeoForgeExtension
@@ -31,9 +33,7 @@ group = "gg.modl"
 val catalog = versionCatalog
 val target = ModTarget.of(project)
 val adapterProject = target.projectName
-val neoForgeVersion = catalog.findVersion(target.targetCatalogKey).orElseThrow {
-    GradleException("Missing version ${target.targetCatalogKey} in gradle/libs.versions.toml")
-}.requiredVersion
+val neoForgeVersion = catalog.version(target.targetCatalogKey)
 
 pluginManager.apply("net.neoforged.moddev")
 extensions.getByType<NeoForgeExtension>().apply {
@@ -64,7 +64,7 @@ sourceSets.main {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.errorprone.excludedPaths = ".*/build/generated/.*|.*/${NeoForgeModLayout.MIXIN_SOURCE_PACKAGE.replace('.', '/')}/.*"
+    options.errorprone.excludedPaths = ".*/build/generated/.*|.*/${ClassPaths.packagePath(NeoForgeModLayout.MIXIN_SOURCE_PACKAGE)}.*"
 }
 
 val modl = ModlClasspath.compile(project, target.lowestJava)

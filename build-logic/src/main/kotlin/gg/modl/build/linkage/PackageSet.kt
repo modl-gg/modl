@@ -1,7 +1,9 @@
 package gg.modl.build.linkage
 
+import gg.modl.build.ClassPaths
+
 class PackageSet(packageNames: Collection<String>) {
-    private val prefixes = packageNames.map { it.replace('.', '/') + "/" }
+    private val prefixes = packageNames.map(ClassPaths::packagePath)
 
     operator fun contains(internalName: String): Boolean = prefixes.any(internalName::startsWith)
 }

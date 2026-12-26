@@ -1,8 +1,12 @@
 package gg.modl.build.mods
 
+import org.gradle.api.GradleException
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.io.File
 
 class AdapterFamiliesTest {
@@ -22,6 +26,23 @@ class AdapterFamiliesTest {
         assertTrue(MinecraftRelease.of("1.21.11") > MinecraftRelease.of("1.21.4"))
         assertTrue(MinecraftRelease.of("1.21") < MinecraftRelease.of("1.21.1"))
         assertEquals(0, MinecraftRelease.of("26").compareTo(MinecraftRelease.of("26.0")))
+    }
+
+    @Test
+    fun trailingZeroPartsDoNotMakeAnotherRelease() {
+        assertEquals(MinecraftRelease.of("1.21"), MinecraftRelease.of("1.21.0"))
+        assertEquals(MinecraftRelease.of("1.21").hashCode(), MinecraftRelease.of("1.21.0").hashCode())
+        assertEquals("1.21", MinecraftRelease.of("1.21.0").toString())
+        assertNotEquals(MinecraftRelease.of("1.21"), MinecraftRelease.of("1.21.1"))
+    }
+
+    @Test
+    fun aVersionThatIsNotOneReleaseIsRefused() {
+        listOf("", "1..2", ">=1.21", "1.x", "+1.21", "1.99999999999").forEach { version ->
+            assertNull(MinecraftRelease.parse(version), version)
+            val failure = assertThrows<GradleException>(version) { MinecraftRelease.of(version) }
+            assertEquals("'$version' is not a Minecraft release", failure.message)
+        }
     }
 
     @Test

@@ -40,6 +40,4 @@ object FabricModLayout {
     fun mixinConfig(adapterId: String): String = "$adapterId.mixins.json"
 
     fun refmap(adapterId: String): String = "$adapterId.refmap.json"
-
-    fun internalName(binaryName: String): String = binaryName.replace('.', '/')
 }

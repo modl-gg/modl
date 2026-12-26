@@ -19,7 +19,7 @@ any() {
 jobs=()
 if any "$JAVA"; then jobs+=(java backend-tests mods); fi
 if any "$PANEL" "$WIKI"; then jobs+=(panel); fi
-if any "$HARNESS"; then jobs+=(harness); fi
+if any "$HARNESS" "$WIKI"; then jobs+=(harness); fi
 if any "$IMAGE" && any "$IMAGE_CHECK"; then jobs+=(docker); fi
 
 if [ "$PULL_REQUEST" = false ]; then

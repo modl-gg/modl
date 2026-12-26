@@ -29,9 +29,9 @@ class DistributionJarCheck(private val expected: Expectations) {
         val thirdPartyData: Set<ThirdPartyData> = emptySet(),
     )
 
-    private val relocations = (expected.runtimeLoaded + expected.shaded).map { pathOf(it.pattern) to pathOf(it.destination) }
+    private val relocations = (expected.runtimeLoaded + expected.shaded).map { ClassPaths.packagePath(it.pattern) to ClassPaths.packagePath(it.destination) }
     private val unrelocatedPackages = relocations.map { it.first }
-    private val runtimeLoadedPackages = expected.runtimeLoaded.map { pathOf(it.destination) }
+    private val runtimeLoadedPackages = expected.runtimeLoaded.map { ClassPaths.packagePath(it.destination) }
     private val servedDescriptors = expected.hosts.mapNotNull(ModuleHost::descriptor).toSet()
     private val moduleEntries: Map<String, String> = expected.modules.flatMap { module ->
         module.entries.files.filterNot { it == PluginJarContents.MANIFEST || PluginJarContents.isExcluded(it) }
@@ -54,7 +54,7 @@ class DistributionJarCheck(private val expected: Expectations) {
     private fun shadedLibraryProblems(module: Module): List<String> {
         val library = ShadedLibrary.of(module.component)?.takeIf { it in expected.shadedLibraries && it.relocation in expected.shaded }
             ?: return listOf("${module.component} is not a modl module; runtime libraries load through Libby or come from the server, never shaded")
-        val pattern = pathOf(library.relocation.pattern)
+        val pattern = ClassPaths.packagePath(library.relocation.pattern)
         return module.entries.classes().keys.filterNot { it.startsWith(pattern) || PluginJarContents.isExcluded(it) }
             .map(::packageOf).toSortedSet()
             .map { "${module.component} packs $it, outside the relocated ${library.relocation.pattern}" }
@@ -124,8 +124,7 @@ class DistributionJarCheck(private val expected: Expectations) {
             .map { "the jar ships $it; it must be relocated, and runtime-loaded libraries must not ship" }
         val references = jar.classes().flatMap { (entry, bytes) ->
             val parsed = runCatching { ClassFile.parse(bytes) }.getOrElse { return@flatMap listOf("$entry is not a readable class") }
-            unrelocatedPackages.filter { prefix -> parsed.referencedClasses.any { it.startsWith(prefix) } }
-                .map { "$entry references the unrelocated $it" }
+            parsed.referencesInto(unrelocatedPackages).map { "$entry references the unrelocated $it" }
         }
         return shippedPackages + references
     }
@@ -152,10 +151,8 @@ class DistributionJarCheck(private val expected: Expectations) {
 
     private fun packageOf(entry: String): String = if ('/' in entry) entry.substringBeforeLast('/') + "/" else entry
 
-    private fun pathOf(packageName: String): String = packageName.replace('.', '/') + "/"
-
     private companion object {
-        val MODL_PACKAGE = ModlPackages.ROOT.replace('.', '/') + "/"
+        val MODL_PACKAGE = ClassPaths.packagePath(ModlPackages.ROOT)
         const val META_INF = "META-INF/"
     }
 }

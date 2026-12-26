@@ -5,8 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 class EmbeddedPayloadArchiveTest {
     @TempDir
@@ -48,15 +46,7 @@ class EmbeddedPayloadArchiveTest {
             ServerLibraryIndex.FILE_NAME_IN_PAYLOAD to index.write().toByteArray(),
             EmbeddedPayloadArchive.VERSION_FILE to "$VERSION\n".toByteArray(),
         ) + extra
-        val file = directory.resolve("modl-embedded-$VERSION.zip")
-        ZipOutputStream(file.outputStream()).use { zip ->
-            entries.forEach { (name, content) ->
-                zip.putNextEntry(ZipEntry(name))
-                zip.write(content)
-                zip.closeEntry()
-            }
-        }
-        return file
+        return TestJars.write(directory.resolve("modl-embedded-$VERSION.zip"), entries)
     }
 
     private companion object {

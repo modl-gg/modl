@@ -29,7 +29,7 @@ releases/README.md rc1-compat.txt
 backend/src/main/java/gg/modl/backend/network/CoreModeration.java int mostPages
 backend/src/main/java/gg/modl/backend/network/CoreModeration.java CoreModeration replacing(CoreModeration earlier)
 backend/src/main/java/gg/modl/backend/network/CoreModeration.java List<ModerationStateEvent> asSeparateSources()
-backend/src/main/java/gg/modl/backend/network/ModerationStateCache.java state.replacing(previous.state())
+backend/src/main/java/gg/modl/backend/network/ModerationStateCache.java state.replacing(
 backend/src/main/java/gg/modl/backend/network/ModerationRelay.java state.asSeparateSources()
 backend/src/test/java/gg/modl/backend/network/NetworkHubTest.java void aMemberThatReadsNoPagesGetsEveryPageAsASourceOfItsOwnUntilThePageIsGone()
 minecraft/core/src/main/java/gg/modl/minecraft/core/network/link/ModerationStateSender.java if (!pagesAccepted.getAsBoolean())
@@ -37,3 +37,7 @@ minecraft/core/src/main/java/gg/modl/minecraft/core/network/link/ModerationState
 minecraft/core/src/test/java/gg/modl/minecraft/core/network/link/ModerationStateSenderTest.java void aHubThatReadsNoPagesGetsTheFirstOnesAndTheConsoleSaysSoOnce()
 testing/src/lib/contract.ts moderationStateClipped:
 testing/src/lib/console-policy.ts ConsolePatterns.moderationStateClipped
+backend/src/main/java/gg/modl/backend/ai/usage/ChatUsageHistory.java
+backend/src/main/java/gg/modl/backend/ai/usage/AiRuntimeState.java ChatUsageHistory::read
+backend/src/main/java/gg/modl/backend/ai/capability/UsageLedger.java interface EarlierFormat
+backend/src/test/java/gg/modl/backend/ai/usage/ChatUsageLedgerTest.java countsInTheEarlierFormatAreKept

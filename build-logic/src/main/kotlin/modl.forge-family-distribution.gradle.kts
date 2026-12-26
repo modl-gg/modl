@@ -16,6 +16,7 @@ import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlDependency
 import gg.modl.build.mods.VoiceChatPluginCheck
 import gg.modl.build.mods.WriteModsToml
+import gg.modl.build.version
 import gg.modl.build.versionCatalog
 
 plugins {
@@ -37,7 +38,7 @@ java {
 val targets = ModTargets.read(providers, layout.settingsDirectory, modLoader)
 val modAdapters = targets.map { ModAdapter(it.projectName, it.minecraft) }
 val lowestJava = targets.minOf { it.java }
-val lowestLoaderBuild = catalog.findVersion(modLoader.targetCatalogKey(targets.first())).get().requiredVersion
+val lowestLoaderBuild = catalog.version(modLoader.targetCatalogKey(targets.first()))
 
 val adapterProjects = configurations.dependencyScope("adapters")
 val adapterJarFiles = configurations.resolvable("adapterJarFiles") {

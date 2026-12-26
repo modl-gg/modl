@@ -30,12 +30,11 @@ class ModTargetsTest {
     }
 
     @Test
-    fun theSchemaAllowsExactlyTheSupportKindsTheBuildKnows() {
+    fun theSchemaAllowsExactlyThePacketEventsSupportTheBuildKnows() {
         val schema = JsonSlurper().parseText(SCHEMA) as Map<*, *>
         val target = schema.path("properties", "targets", "items", "properties")
 
         assertEquals(PacketEventsSupport.entries.map { it.key }.toSet(), supportKinds(target, "packetEvents"))
-        assertEquals(ProxyForwardingSupport.entries.map { it.key }.toSet(), supportKinds(target, "proxyForwarding"))
     }
 
     @Test
@@ -46,14 +45,6 @@ class ModTargetsTest {
         assertEquals(":minecraft:platforms:neoforge:v1_21_11", target.projectPath)
         assertEquals("1-21-11", target.catalogKey)
         assertEquals(PacketEventsSupport.SUPPORTED, target.packetEvents)
-        assertEquals(ProxyForwardingSupport.SUPPORTED, target.proxyForwarding)
-    }
-
-    @Test
-    fun aTargetWithoutForwardingNamesWhy() {
-        val target = ModTargets.parse(ModLoader.NEOFORGE, targets(entry("26.4", 25, SUPPORTED, """{"support":"unavailable","reason":"no mod"}""")), SCHEMA).single()
-
-        assertEquals(ProxyForwardingSupport.UNAVAILABLE, target.proxyForwarding)
     }
 
     @Test

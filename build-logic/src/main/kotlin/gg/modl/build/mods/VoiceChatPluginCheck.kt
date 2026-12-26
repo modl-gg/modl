@@ -1,6 +1,7 @@
 package gg.modl.build.mods
 
 import gg.modl.build.ArchiveEntries
+import gg.modl.build.ClassPaths
 import org.objectweb.asm.AnnotationVisitor
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
@@ -21,7 +22,7 @@ object VoiceChatPluginCheck {
         isOptional: (Map<String, String>) -> Boolean,
     ): List<String> = buildList {
         val plugin = ModdedLayout.SIMPLE_VOICE_CHAT_PLUGIN
-        val bytes = jar.bytes(ModuleJarRules.classEntry(plugin))
+        val bytes = jar.bytes(ClassPaths.classEntry(plugin))
         if (bytes == null) {
             add("missing the Simple Voice Chat plugin $plugin")
         } else if ("L${ModdedLayout.SIMPLE_VOICE_CHAT_PLUGIN_ANNOTATION};" !in annotations(bytes)) {

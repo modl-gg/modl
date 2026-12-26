@@ -26,15 +26,13 @@ abstract class WriteNeoForgeContractSources : DefaultTask() {
         val output = outputDirectory.get().asFile
         output.deleteRecursively()
         sources(modId.get(), adapters.get()).forEach { (className, source) ->
-            val file = output.resolve(NeoForgeModLayout.internalName(className) + JAVA_SUFFIX)
+            val file = output.resolve(JavaConstantsSource.path(className))
             file.parentFile.mkdirs()
             file.writeText(source)
         }
     }
 
     companion object {
-        private const val JAVA_SUFFIX = ".java"
-
         fun sources(modId: String, adapters: Map<String, String>): Map<String, String> = linkedMapOf(
             NeoForgeModLayout.ADAPTER_INTERFACE to adapterInterfaceSource(),
             NeoForgeModLayout.ADAPTERS_CLASS to adaptersSource(adapters),

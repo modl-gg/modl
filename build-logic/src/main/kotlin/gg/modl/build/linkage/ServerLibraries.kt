@@ -1,5 +1,7 @@
 package gg.modl.build.linkage
 
+import gg.modl.build.ClassPaths
+
 class ServerLibraries(private val libraries: ClassIndex, private val packages: PackageSet, val description: String) {
     private val jdk = JdkClasses()
 
@@ -38,7 +40,7 @@ class ServerLibraries(private val libraries: ClassIndex, private val packages: P
         }
 
         private fun load(name: String): ClassFile? =
-            ClassLoader.getPlatformClassLoader().getResourceAsStream("$name.class")?.use { ClassFile.parseIfSupported(it.readBytes()) }
+            ClassLoader.getPlatformClassLoader().getResourceAsStream(name + ClassPaths.CLASS_SUFFIX)?.use { ClassFile.parseIfSupported(it.readBytes()) }
 
         private companion object {
             const val JDK_PACKAGE_PREFIX = "java/"

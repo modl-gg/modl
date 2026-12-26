@@ -17,7 +17,7 @@ abstract class WriteFabricContractSources : DefaultTask() {
         val output = outputDirectory.get().asFile
         output.deleteRecursively()
         sources().forEach { (className, source) ->
-            val file = output.resolve(FabricModLayout.internalName(className) + JAVA_SUFFIX)
+            val file = output.resolve(JavaConstantsSource.path(className))
             file.parentFile.mkdirs()
             file.writeText(source)
         }
@@ -25,7 +25,6 @@ abstract class WriteFabricContractSources : DefaultTask() {
 
     companion object {
         const val MOD_IDS_CLASS = "gg.modl.minecraft.fabric.FabricModIds"
-        private const val JAVA_SUFFIX = ".java"
 
         fun sources(): Map<String, String> = linkedMapOf(
             FabricModLayout.ADAPTER_INTERFACE to adapterInterfaceSource(),

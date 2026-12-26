@@ -24,9 +24,6 @@ jobs:
       line: ${{ steps.preflight.outputs.line }}
       major: ${{ steps.preflight.outputs.major }}
       prerelease: ${{ steps.preflight.outputs.prerelease }}
-      make_latest: ${{ steps.preflight.outputs.make_latest }}
-      move_minor: ${{ steps.preflight.outputs.move_minor }}
-      move_major: ${{ steps.preflight.outputs.move_major }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -386,7 +383,6 @@ jobs:
           TAG: ${{ github.ref_name }}
           FILES_DIR: release-files
           PRERELEASE: ${{ needs.verify.outputs.prerelease }}
-          MAKE_LATEST: ${{ needs.verify.outputs.make_latest }}
         run: .github/scripts/release-publish.sh
 
   image-tags:
@@ -410,12 +406,11 @@ jobs:
 
       - name: Tag the published image
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           IMAGE: ghcr.io/${{ github.repository }}
           DIGEST: ${{ needs.image.outputs.digest }}
           VERSION: ${{ needs.verify.outputs.version }}
           LINE: ${{ needs.verify.outputs.line }}
           MAJOR: ${{ needs.verify.outputs.major }}
-          MOVE_MINOR: ${{ needs.verify.outputs.move_minor }}
-          MOVE_MAJOR: ${{ needs.verify.outputs.move_major }}
-          MAKE_LATEST: ${{ needs.verify.outputs.make_latest }}
         run: .github/scripts/release-tags.sh

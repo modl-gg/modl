@@ -1,6 +1,7 @@
 package gg.modl.build.neoforge
 
 import gg.modl.build.ArchiveEntries
+import gg.modl.build.ClassPaths
 import gg.modl.build.linkage.ClassFile
 import gg.modl.build.mods.ForgeFamilyExpectations
 import gg.modl.build.mods.ModAdapter
@@ -45,9 +46,9 @@ class NeoForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
 
     private fun entryProblems(jar: ArchiveEntries): List<String> {
         val problems = mutableListOf<String>()
-        if (!jar.has(ModuleJarRules.classEntry(NeoForgeModLayout.MOD_CLASS))) problems += "missing the mod class ${NeoForgeModLayout.MOD_CLASS}"
-        if (!jar.has(ModuleJarRules.classEntry(NeoForgeModLayout.MIXIN_PLUGIN))) problems += "missing the mixin plugin ${NeoForgeModLayout.MIXIN_PLUGIN}"
-        val adapters = jar.bytes(ModuleJarRules.classEntry(NeoForgeModLayout.ADAPTERS_CLASS))?.let(ClassFile::parseIfSupported)
+        if (!jar.has(ClassPaths.classEntry(NeoForgeModLayout.MOD_CLASS))) problems += "missing the mod class ${NeoForgeModLayout.MOD_CLASS}"
+        if (!jar.has(ClassPaths.classEntry(NeoForgeModLayout.MIXIN_PLUGIN))) problems += "missing the mixin plugin ${NeoForgeModLayout.MIXIN_PLUGIN}"
+        val adapters = jar.bytes(ClassPaths.classEntry(NeoForgeModLayout.ADAPTERS_CLASS))?.let(ClassFile::parseIfSupported)
             ?: return problems + "missing ${NeoForgeModLayout.ADAPTERS_CLASS}, which maps Minecraft releases to adapters"
         expected.adapters.filterNot { NeoForgeModLayout.adapterClass(it.id) in adapters.stringConstants && it.minecraft in adapters.stringConstants }
             .forEach { problems += "${NeoForgeModLayout.ADAPTERS_CLASS} does not map Minecraft ${it.minecraft} to ${NeoForgeModLayout.adapterClass(it.id)}" }
@@ -59,7 +60,7 @@ class NeoForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
     private fun adapterProblems(jar: ArchiveEntries, adapter: ModAdapter): List<String> {
         val label = "the Minecraft ${adapter.minecraft} adapter"
         val problems = mutableListOf<String>()
-        val adapterClass = jar.bytes(ModuleJarRules.classEntry(NeoForgeModLayout.adapterClass(adapter.id)))?.let(ClassFile::parseIfSupported)
+        val adapterClass = jar.bytes(ClassPaths.classEntry(NeoForgeModLayout.adapterClass(adapter.id)))?.let(ClassFile::parseIfSupported)
         if (adapterClass == null) {
             problems += "$label lacks ${NeoForgeModLayout.adapterClass(adapter.id)}"
         } else if (ADAPTER_INTERFACE_NAME !in adapterClass.interfaces) {
@@ -70,13 +71,13 @@ class NeoForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
         val expectedConfig = WriteNeoForgeAdapterMixins.mixinConfig(adapter.id, expected.java)
         expectedConfig.filter { (key, value) -> config[key] != value }.forEach { (key, value) -> problems += "$configName must set $key to $value" }
         val list = jar.text(NeoForgeModLayout.mixinList(adapter.id)) ?: return problems + "$label lacks ${NeoForgeModLayout.mixinList(adapter.id)}"
-        list.lines().filter(String::isNotEmpty).map { ModuleJarRules.classEntry("${NeoForgeModLayout.mixinPackage(adapter.id)}.$it") }.filterNot(jar::has)
-            .forEach { problems += "${NeoForgeModLayout.mixinList(adapter.id)} lists $it, which is not in the jar" }
+        problems += ModuleJarRules.mixinProblems(NeoForgeModLayout.mixinList(adapter.id), jar, NeoForgeModLayout.mixinPackage(adapter.id),
+            list.lines().filter(String::isNotEmpty))
         return problems
     }
 
     private fun outerProblems(jar: ArchiveEntries): List<String> {
-        val adapterRoots = expected.adapters.map { NeoForgeModLayout.internalName(NeoForgeModLayout.relocatedRoot(it.id)) + "/" }
+        val adapterRoots = expected.adapters.map { ClassPaths.packagePath(NeoForgeModLayout.relocatedRoot(it.id)) }
         val outer = jar.classes().filterKeys { entry -> adapterRoots.none(entry::startsWith) }
         return ModuleJarRules.referenceProblems("the outer mod", outer, GAME_PACKAGES, "only the Minecraft adapters may")
     }
@@ -84,8 +85,8 @@ class NeoForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
     private companion object {
         const val REQUIRED = "required"
         const val OPTIONAL = "optional"
-        val ADAPTER_INTERFACE_NAME = NeoForgeModLayout.internalName(NeoForgeModLayout.ADAPTER_INTERFACE)
-        val UNRELOCATED_ADAPTER_PATHS = NeoForgeModLayout.ADAPTER_SOURCE_PACKAGES.map { NeoForgeModLayout.internalName(it) + "/" }
+        val ADAPTER_INTERFACE_NAME = ClassPaths.internalName(NeoForgeModLayout.ADAPTER_INTERFACE)
+        val UNRELOCATED_ADAPTER_PATHS = NeoForgeModLayout.ADAPTER_SOURCE_PACKAGES.map(ClassPaths::packagePath)
         val GAME_PACKAGES = listOf("net/minecraft/", "net/neoforged/neoforge/", "org/spongepowered/asm/mixin/injection/")
     }
 }

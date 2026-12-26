@@ -1,3 +1,4 @@
+import gg.modl.build.ClassPaths
 import gg.modl.build.FileSystemProperty
 import gg.modl.build.GenerateJavaConstants
 import gg.modl.build.ModlArtifacts
@@ -12,6 +13,7 @@ import gg.modl.build.mods.ModAdapterSources
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModTarget
 import gg.modl.build.mods.ModlClasspath
+import gg.modl.build.version
 import gg.modl.build.versionCatalog
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import net.ltgt.gradle.errorprone.errorprone
@@ -29,9 +31,7 @@ group = "gg.modl"
 
 val catalog = versionCatalog
 val target = ModTarget.of(project)
-val forgeBuild = catalog.findVersion(target.targetCatalogKey).orElseThrow {
-    GradleException("Missing version ${target.targetCatalogKey} in gradle/libs.versions.toml")
-}.requiredVersion
+val forgeBuild = catalog.version(target.targetCatalogKey)
 
 pluginManager.apply("net.neoforged.moddev.legacyforge")
 extensions.getByType<LegacyForgeExtension>().apply {
@@ -66,7 +66,7 @@ sourceSets.main {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.errorprone.excludedPaths = ".*/build/generated/.*|.*/${ForgeModLayout.MIXIN_PACKAGE.replace('.', '/')}/.*"
+    options.errorprone.excludedPaths = ".*/build/generated/.*|.*/${ClassPaths.packagePath(ForgeModLayout.MIXIN_PACKAGE)}.*"
     options.errorprone.disable(*ForgeModLayout.CHECKS_UNSOUND_ON_OBFUSCATED_PARAMETERS.toTypedArray())
 }
 

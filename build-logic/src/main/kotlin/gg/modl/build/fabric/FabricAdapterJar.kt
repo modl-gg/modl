@@ -1,6 +1,7 @@
 package gg.modl.build.fabric
 
 import gg.modl.build.ArchiveEntries
+import gg.modl.build.mods.MinecraftRelease
 import org.gradle.api.GradleException
 import java.io.File
 
@@ -11,13 +12,8 @@ class FabricAdapterJar private constructor(val fileName: String, val id: String,
     companion object {
         private val JAVA_FLOOR = Regex(">=([0-9]+)")
 
-        val RELEASE_ORDER: Comparator<FabricAdapterJar> = Comparator { first, second ->
-            val left = first.minecraft.split('.').map { it.toIntOrNull() ?: 0 }
-            val right = second.minecraft.split('.').map { it.toIntOrNull() ?: 0 }
-            (0 until maxOf(left.size, right.size)).asSequence()
-                .map { index -> left.getOrElse(index) { 0 }.compareTo(right.getOrElse(index) { 0 }) }
-                .firstOrNull { it != 0 } ?: first.minecraft.compareTo(second.minecraft)
-        }
+        val RELEASE_ORDER: Comparator<FabricAdapterJar> =
+            compareBy<FabricAdapterJar, MinecraftRelease?>(nullsLast<MinecraftRelease>()) { MinecraftRelease.parse(it.minecraft) }.thenBy { it.minecraft }
 
         fun read(file: File): FabricAdapterJar = of(ArchiveEntries.read(file))
             ?: throw GradleException("${file.name} is not a modl Fabric adapter: its ${FabricModLayout.MOD_METADATA} names no id, Minecraft version, or Java floor")

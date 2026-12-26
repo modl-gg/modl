@@ -44,6 +44,7 @@ val dist = tasks.register<Sync>("dist") {
     description = "Builds the standalone modl server jar, the embedded server payload (modl-embedded-<v>.zip), the modl plugin jar, and the mod jars (modl-fabric-<v>.jar, modl-neoforge-<v>.jar, and modl-forge-<v>.jar) into dist/ (or -Pmodl.distDir)"
     from(releaseJarFiles)
     into(distDirectory)
+    outputs.upToDateWhen { false }
 }
 
 val releaseVersionText = providers.gradleProperty(ReleaseProperties.VERSION)

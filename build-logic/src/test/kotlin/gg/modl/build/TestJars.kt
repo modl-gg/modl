@@ -1,6 +1,6 @@
-package gg.modl.build.mods
+package gg.modl.build
 
-import gg.modl.build.ArchiveEntries
+import gg.modl.build.mods.ModdedLayout
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import java.io.ByteArrayOutputStream
@@ -13,7 +13,7 @@ object TestJars {
 
     fun write(jar: File, entries: Map<String, ByteArray>): File = jar.apply { writeBytes(zipped(entries)) }
 
-    private fun zipped(entries: Map<String, ByteArray>): ByteArray {
+    fun zipped(entries: Map<String, ByteArray>): ByteArray {
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
             entries.forEach { (name, content) ->
@@ -25,10 +25,10 @@ object TestJars {
         return bytes.toByteArray()
     }
 
-    fun classEntry(binaryName: String): String = binaryName.replace('.', '/') + ".class"
+    fun classEntry(binaryName: String): String = ClassPaths.classEntry(binaryName)
 
     fun classFile(
-        name: String,
+        name: String = "gg.modl.Example",
         java: Int = 17,
         interfaces: List<String> = emptyList(),
         references: List<String> = emptyList(),
@@ -36,10 +36,10 @@ object TestJars {
         annotations: List<String> = emptyList(),
     ): ByteArray {
         val writer = ClassWriter(0)
-        writer.visit(java + JAVA_1_0_OFFSET, Opcodes.ACC_PUBLIC, internal(name), null, "java/lang/Object",
-            interfaces.map(::internal).toTypedArray())
-        annotations.forEach { writer.visitAnnotation("L${internal(it)};", false).visitEnd() }
-        references.forEachIndexed { index, type -> writer.visitField(Opcodes.ACC_PRIVATE, "field$index", "L${internal(type)};", null, null).visitEnd() }
+        writer.visit(java + JAVA_1_0_OFFSET, Opcodes.ACC_PUBLIC, ClassPaths.internalName(name), null, "java/lang/Object",
+            interfaces.map(ClassPaths::internalName).toTypedArray())
+        annotations.forEach { writer.visitAnnotation("L${ClassPaths.internalName(it)};", false).visitEnd() }
+        references.forEachIndexed { index, type -> writer.visitField(Opcodes.ACC_PRIVATE, "field$index", "L${ClassPaths.internalName(type)};", null, null).visitEnd() }
         val method = writer.visitMethod(Opcodes.ACC_STATIC, "constants", "()V", null, null)
         method.visitCode()
         strings.forEach {
@@ -56,8 +56,6 @@ object TestJars {
     fun voicePlugin(java: Int, annotated: Boolean = true): Pair<String, ByteArray> =
         classEntry(ModdedLayout.SIMPLE_VOICE_CHAT_PLUGIN) to classFile(ModdedLayout.SIMPLE_VOICE_CHAT_PLUGIN, java,
             annotations = if (annotated) listOf(ModdedLayout.SIMPLE_VOICE_CHAT_PLUGIN_ANNOTATION) else emptyList())
-
-    private fun internal(name: String): String = name.replace('.', '/')
 
     private const val JAVA_1_0_OFFSET = 44
 }

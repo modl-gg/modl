@@ -15,7 +15,7 @@ object JavaConstantsSource {
         }
     }
 
-    fun path(className: String): String = className.replace('.', '/') + ".java"
+    fun path(className: String): String = ClassPaths.internalName(className) + ".java"
 
     fun javaString(value: String): String = buildString {
         append('"')

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${TAG:?}" "${FILES_DIR:?}" "${PRERELEASE:?}" "${MAKE_LATEST:?}"
+: "${TAG:?}" "${FILES_DIR:?}" "${PRERELEASE:?}"
+scripts="$(cd "$(dirname "$0")" && pwd)"
 cd "$FILES_DIR"
 sha256sum -- * > SHA256SUMS
 
@@ -25,4 +26,6 @@ mkdir -p ../draft
 gh release download "$TAG" --dir ../draft --clobber
 (cd ../draft && sha256sum -c SHA256SUMS)
 
-gh release edit "$TAG" --draft=false --latest="$MAKE_LATEST"
+channels="$("$scripts/release-channels.sh" "${TAG#v}")"
+make_latest="$(sed -n 's/^make_latest=//p' <<< "$channels")"
+gh release edit "$TAG" --draft=false --latest="$make_latest"

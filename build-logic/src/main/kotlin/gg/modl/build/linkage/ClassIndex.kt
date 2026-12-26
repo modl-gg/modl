@@ -1,5 +1,6 @@
 package gg.modl.build.linkage
 
+import gg.modl.build.ClassPaths
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -16,7 +17,6 @@ class ClassIndex private constructor(private val classes: Map<String, Lazy<Class
     override fun close() = archives.forEach(ZipFile::close)
 
     companion object {
-        private const val CLASS_SUFFIX = ".class"
         private const val METADATA_DIRECTORY = "META-INF/"
         private const val MODULE_DESCRIPTOR = "module-info.class"
 
@@ -34,7 +34,7 @@ class ClassIndex private constructor(private val classes: Map<String, Lazy<Class
 
         private fun classesOf(archive: ZipFile): Sequence<Pair<String, Lazy<ClassFile>>> =
             archive.entries().asSequence().filter(::isClassOnTheClassPath).map { entry ->
-                val name = entry.name.removeSuffix(CLASS_SUFFIX)
+                val name = entry.name.removeSuffix(ClassPaths.CLASS_SUFFIX)
                 name to lazy(LazyThreadSafetyMode.NONE) { parse(archive, entry, name) }
             }
 
@@ -46,7 +46,7 @@ class ClassIndex private constructor(private val classes: Map<String, Lazy<Class
 
         private fun isClassOnTheClassPath(entry: ZipEntry): Boolean =
             !entry.isDirectory &&
-                entry.name.endsWith(CLASS_SUFFIX) &&
+                entry.name.endsWith(ClassPaths.CLASS_SUFFIX) &&
                 !entry.name.startsWith(METADATA_DIRECTORY) &&
                 !entry.name.endsWith(MODULE_DESCRIPTOR)
     }

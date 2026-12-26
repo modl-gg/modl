@@ -1,14 +1,15 @@
 package gg.modl.build.mods
 
 import gg.modl.build.ArchiveEntries
+import gg.modl.build.ClassPaths
 import gg.modl.build.LegalNotices
 import gg.modl.build.ModlPackages
 import gg.modl.build.linkage.ClassFile
 
 object ModuleJarRules {
-    private val MODL_PATH = ModlPackages.ROOT.replace('.', '/') + "/"
+    private val MODL_PATH = ClassPaths.packagePath(ModlPackages.ROOT)
     private const val META_INF = "${LegalNotices.META_INF}/"
-    private const val CLASS_SUFFIX = ".class"
+    private const val NESTED_CLASS_MARK = '$'
     private val JAVA_IDENTIFIER = Regex("[A-Za-z_$][A-Za-z0-9_$]*")
 
     fun packageProblems(jar: ArchiveEntries, loader: ModLoader): List<String> =
@@ -28,8 +29,16 @@ object ModuleJarRules {
     fun referenceProblems(label: String, classes: Map<String, ByteArray>, forbidden: List<String>, reason: String): List<String> =
         classes.flatMap { (entry, bytes) ->
             val parsed = ClassFile.parseIfSupported(bytes) ?: return@flatMap emptyList()
-            forbidden.filter { prefix -> parsed.referencedClasses.any { it.startsWith(prefix) } }.map { "$label: $entry references $it; $reason" }
+            parsed.referencesInto(forbidden).map { "$label: $entry references $it; $reason" }
         }
 
-    fun classEntry(binaryName: String): String = binaryName.replace('.', '/') + CLASS_SUFFIX
+    fun mixinProblems(label: String, jar: ArchiveEntries, mixinPackage: String, listed: List<String>): List<String> {
+        val expected = listed.map { ClassPaths.classEntry("$mixinPackage.$it") }
+        val mixinPath = ClassPaths.packagePath(mixinPackage)
+        val empty = if (listed.isEmpty()) listOf("$label lists no mixins") else emptyList()
+        val missing = expected.filterNot(jar::has).map { "$label lists $it, which is not in the jar" }
+        val unlisted = jar.classes().keys.filter { it.startsWith(mixinPath) && NESTED_CLASS_MARK !in it.substringAfterLast('/') && it !in expected }
+            .map { "$label does not list $it, so no server applies it" }
+        return empty + missing + unlisted
+    }
 }

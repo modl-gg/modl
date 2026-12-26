@@ -31,30 +31,9 @@ compose_tag="$(sed -n 's/.*ghcr\.io\/modl-gg\/modl:\${MODL_IMAGE_TAG:-\([^}]*\)}
 .github/scripts/frozen-surfaces.sh
 .github/scripts/proto-breaking.sh
 
-published="$(gh release list --limit 200 --json tagName,isDraft,isPrerelease --jq '.[] | select(.isDraft | not) | "\(.tagName | ltrimstr("v")) \(.isPrerelease)"')"
-releases="$(awk '$2 == "false" { print $1 }' <<< "$published")"
-prereleases="$(awk '$2 == "true" { print $1 }' <<< "$published")"
-newest_of() {
-  { printf '%s\n' "$1" | grep -E "$2" || true; echo "$version"; } | grep . | sort -V | tail -n 1
-}
-line_pattern="^${line//./\\.}\\.[0-9]+"
-make_latest=false
-move_minor=false
-move_major=false
-if [ "$prerelease" = false ]; then
-  [ "$(newest_of "$releases" '^[0-9]+\.[0-9]+\.[0-9]+$')" = "$version" ] && make_latest=true
-  [ "$(newest_of "$releases" "${line_pattern}$")" = "$version" ] && move_minor=true
-  [ "$(newest_of "$releases" "^${major}\\.[0-9]+\\.[0-9]+$")" = "$version" ] && move_major=true
-elif ! grep -qE "${line_pattern}$" <<< "$releases"; then
-  [ "$(newest_of "$prereleases" "${line_pattern}-")" = "$version" ] && move_minor=true
-fi
-
 {
   echo "version=$version"
   echo "line=$line"
   echo "major=$major"
   echo "prerelease=$prerelease"
-  echo "make_latest=$make_latest"
-  echo "move_minor=$move_minor"
-  echo "move_major=$move_major"
 } >> "$GITHUB_OUTPUT"

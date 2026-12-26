@@ -22,11 +22,9 @@ class ArchiveEntries private constructor(val name: String, private val entries: 
         runCatching { JsonSlurper().parseText(content) as? Map<*, *> }.getOrNull()
     }
 
-    fun classes(): Map<String, ByteArray> = entries.filterKeys { it.endsWith(CLASS_SUFFIX) }
+    fun classes(): Map<String, ByteArray> = entries.filterKeys { it.endsWith(ClassPaths.CLASS_SUFFIX) }
 
     companion object {
-        private const val CLASS_SUFFIX = ".class"
-
         fun read(file: File): ArchiveEntries = read(file.name, file.readBytes())
 
         fun read(name: String, bytes: ByteArray): ArchiveEntries {

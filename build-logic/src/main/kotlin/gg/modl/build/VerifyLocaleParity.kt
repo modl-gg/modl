@@ -30,35 +30,33 @@ abstract class VerifyLocaleParity : DefaultTask() {
     @TaskAction
     fun verify() {
         val localeFiles = localeDirectory.get().asFile
-        val reference = referenceLocale.get()
+        val referenceName = referenceLocale.get()
         val problems = StringBuilder()
-        val referenceKeys = leafKeysOf(localeFiles.resolve(reference), problems)
+        val reference = leavesOf(localeFiles.resolve(referenceName), problems)
 
         localeFiles.listFiles()
             .orEmpty()
-            .filter { it.isFile && it.name.endsWith(".yml") && it.name != reference }
+            .filter { it.isFile && it.name.endsWith(".yml") && it.name != referenceName }
             .sortedBy { it.name }
             .forEach { file ->
-                val keys = leafKeysOf(file, problems) ?: return@forEach
-                if (referenceKeys == null) return@forEach
-                val missing = referenceKeys - keys
-                val extra = keys - referenceKeys
-                if (missing.isEmpty() && extra.isEmpty()) return@forEach
+                val translation = leavesOf(file, problems) ?: return@forEach
+                if (reference == null) return@forEach
+                val differences = LocaleParity.problems(reference, translation)
+                if (differences.isEmpty()) return@forEach
 
                 problems.appendLine("  ${file.name}:")
-                missing.sorted().forEach { problems.appendLine("    missing key: $it") }
-                extra.sorted().forEach { problems.appendLine("    unknown key: $it") }
+                differences.forEach { problems.appendLine("    $it") }
             }
 
         if (problems.isNotEmpty()) {
-            throw GradleException("Locale files are not in parity with $reference:\n$problems")
+            throw GradleException("Locale files are not in parity with $referenceName:\n$problems")
         }
-        report.get().asFile.writeText("${referenceKeys.orEmpty().size} keys verified against $reference\n")
+        report.get().asFile.writeText("${reference.orEmpty().size} keys and their placeholders verified against $referenceName\n")
     }
 
-    private fun leafKeysOf(file: File, problems: StringBuilder): Set<String>? =
+    private fun leavesOf(file: File, problems: StringBuilder): Map<String, String>? =
         try {
-            LocaleKeys.leafKeysOf(file.readText(Charsets.UTF_8))
+            LocaleKeys.leavesOf(file.readText(Charsets.UTF_8))
         } catch (duplicate: DuplicateKeyException) {
             val line = duplicate.problemMark?.let { " on line ${it.line + 1}" }.orEmpty()
             problems.appendLine("  ${file.name}:")

@@ -75,6 +75,4 @@ object NeoForgeModLayout {
     fun mixinConfig(adapterId: String): String = "modl-neoforge-$adapterId.mixins.json"
 
     fun mixinList(adapterId: String): String = "$MIXIN_LISTS_DIRECTORY/$adapterId$MIXIN_LIST_SUFFIX"
-
-    fun internalName(binaryName: String): String = binaryName.replace('.', '/')
 }

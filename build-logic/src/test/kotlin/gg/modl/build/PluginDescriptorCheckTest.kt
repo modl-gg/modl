@@ -2,9 +2,6 @@ package gg.modl.build
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import java.io.ByteArrayOutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 class PluginDescriptorCheckTest {
     @Test
@@ -23,12 +20,7 @@ class PluginDescriptorCheckTest {
     }
 
     private fun problems(descriptor: String): List<String> {
-        val bytes = ByteArrayOutputStream()
-        ZipOutputStream(bytes).use { zip ->
-            zip.putNextEntry(ZipEntry(ModuleHost.SPIGOT.requiredDescriptor()))
-            zip.write(descriptor.toByteArray())
-            zip.closeEntry()
-        }
-        return PluginDescriptorCheck.problems(ArchiveEntries.read("modl.jar", bytes.toByteArray()), setOf(ModuleHost.SPIGOT))
+        val jar = TestJars.archive(mapOf(ModuleHost.SPIGOT.requiredDescriptor() to descriptor.toByteArray()))
+        return PluginDescriptorCheck.problems(jar, setOf(ModuleHost.SPIGOT))
     }
 }
