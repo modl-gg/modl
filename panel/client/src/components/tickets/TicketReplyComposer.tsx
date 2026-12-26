@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
-import type { PunishmentType, QuickResponseAction } from '@proto/modl/v1/settings_pb.ts';
+import type { QuickResponseAction } from '@proto/modl/v1/settings_pb.ts';
 import { Chip, ChipRemoveButton } from '@/components/ui/chip';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,14 +10,24 @@ import MarkdownHelp from '@/components/ui/markdown-help';
 import { keyByContent } from '@/components/ui/stable-keys';
 import MediaUpload from '@/components/MediaUpload';
 import { usePermissions } from '@/hooks/use-permissions';
-import { useQuickResponses } from '@/hooks/data/settings';
 import type { PanelTicket } from '@/hooks/data/tickets';
 import { PendingFilePreview } from './PendingFilePreview';
 import { ReduceDurationFields } from './ReduceDurationFields';
 import { TicketPunishmentPanel } from './TicketPunishmentPanel';
 import { truncateFileName } from './file-names';
-import { appealDecisionNeedsPardon, showsAppealDecision } from '@/lib/punishment-actions';
-import { appealDecisionOf, CLOSE_ACTION, COMMENT_ACTION, fillQuickResponseMessage, isReduceAction, quickActionsFor } from './quick-actions';
+import { appealDecisionNeedsPardon } from '@/lib/punishment-actions';
+import {
+  appealDecisionOf,
+  choiceOfValue,
+  choiceValue,
+  draftWithChoice,
+  fillQuickResponseMessage,
+  isReduceAction,
+  quickActionOf,
+  resolveChoice,
+  type QuickActionEntry,
+  type ResolvedChoice,
+} from './quick-actions';
 import { isReportCategory, type TicketCategory } from '@/lib/ticket-categories';
 import type { TicketReply } from './use-ticket-reply';
 
@@ -28,52 +38,49 @@ function pendingFileKey(file: File): string {
 interface TicketReplyComposerProps {
   ticket: PanelTicket;
   category: TicketCategory;
-  punishmentTypes: readonly PunishmentType[];
+  quickActions: readonly QuickActionEntry[];
+  canReply: boolean;
   reply: TicketReply;
 }
 
-export function TicketReplyComposer({ ticket, category, punishmentTypes, reply }: TicketReplyComposerProps) {
+export function TicketReplyComposer({ ticket, category, quickActions, canReply, reply }: TicketReplyComposerProps) {
   const { t } = useTranslation();
   const { hasPermission, canCloseTickets } = usePermissions();
-  const { data: quickResponses } = useQuickResponses();
   const { draft, updateDraft, isSubmitting } = reply;
   const pendingFiles = draft.files;
 
-  const quickActions = quickActionsFor(
-    quickResponses?.data,
-    category,
-    (decision) => showsAppealDecision(hasPermission, decision),
-    canCloseTickets,
-  );
   const needsPardon = (action: QuickResponseAction) => {
     const decision = appealDecisionOf(action);
     return decision !== undefined && appealDecisionNeedsPardon(hasPermission, decision);
   };
-  const refusedDecisions = new Set(quickActions.filter(needsPardon).map((action) => appealDecisionOf(action)));
-  const selectedConfig = quickActions.find((action) => action.name === draft.selectedAction);
-  const isActionReply = draft.selectedAction !== '' && draft.selectedAction !== COMMENT_ACTION;
-  const showReduceFields = isActionReply && isReduceAction(selectedConfig);
-  const showPunishment = isReportCategory(category) && selectedConfig?.showPunishment === true;
-  const canSend = (selectedConfig === undefined || !needsPardon(selectedConfig))
-    && draft.text.trim() !== '';
-  const placeholder = draft.selectedAction !== CLOSE_ACTION && selectedConfig?.message
-    ? fillQuickResponseMessage(selectedConfig.message, ticket.reportedPlayer)
+  const refusedDecisions = new Set(quickActions.filter(({ action }) => needsPardon(action)).map(({ action }) => appealDecisionOf(action)));
+  const choice = resolveChoice(draft.choice, quickActions);
+  const quickAction = quickActionOf(choice);
+  const showPunishment = isReportCategory(category) && quickAction?.showPunishment === true;
+  const canSend = canReply && (quickAction === undefined || !needsPardon(quickAction)) && draft.text.trim() !== '';
+  const placeholder = quickAction?.message
+    ? fillQuickResponseMessage(quickAction.message, ticket.reportedPlayer)
     : t('ticket.replyLabel');
 
-  const selectAction = (action: string) => {
-    const config = quickActions.find((candidate) => candidate.name === action);
-    updateDraft((previous) => {
-      if (action === COMMENT_ACTION) return { ...previous, selectedAction: action, text: '' };
-      const text = action === CLOSE_ACTION
-        ? t('ticket.closeMessage')
-        : fillQuickResponseMessage(config?.message ?? '', ticket.reportedPlayer);
-      return { ...previous, selectedAction: action, text: text || previous.text };
-    });
+  const templateOf = (chosen: ResolvedChoice): string => {
+    switch (chosen.kind) {
+      case 'comment':
+        return '';
+      case 'close':
+        return t('ticket.closeMessage');
+      case 'quick':
+        return fillQuickResponseMessage(chosen.action.message, ticket.reportedPlayer);
+    }
+  };
+
+  const choose = (value: string) => {
+    const chosen = choiceOfValue(value);
+    const template = canReply ? templateOf(resolveChoice(chosen, quickActions)) : '';
+    updateDraft((previous) => draftWithChoice(previous, chosen, template));
   };
 
   const submit = () => {
-    if (!canSend) return;
-    reply.submit(selectedConfig);
+    if (canSend) reply.submit(choice);
   };
 
   return (
@@ -81,16 +88,16 @@ export function TicketReplyComposer({ ticket, category, punishmentTypes, reply }
       <div className="mb-3 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <Label htmlFor="ticket-reply-action">{t('ticket.replyAction')}</Label>
-          <Select value={draft.selectedAction || COMMENT_ACTION} onValueChange={selectAction}>
+          <Select value={choiceValue(choice.kind === 'quick' ? draft.choice : choice)} onValueChange={choose}>
             <SelectTrigger id="ticket-reply-action" className="h-9 w-auto min-w-48 max-w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={COMMENT_ACTION}>{t('ticket.actions.comment')}</SelectItem>
-              {keyByContent(quickActions, (action) => `${action.id}|${action.name}`).map(({ key, item: action }) => (
-                <SelectItem key={key} value={action.name} disabled={needsPardon(action)}>{action.name}</SelectItem>
+              <SelectItem value={choiceValue({ kind: 'comment' })}>{t('ticket.actions.comment')}</SelectItem>
+              {quickActions.map(({ key, action }) => (
+                <SelectItem key={key} value={choiceValue({ kind: 'quick', key })} disabled={needsPardon(action)}>{action.name}</SelectItem>
               ))}
-              {canCloseTickets && <SelectItem value={CLOSE_ACTION}>{t('common.close')}</SelectItem>}
+              {canCloseTickets && <SelectItem value={choiceValue({ kind: 'close' })}>{t('common.close')}</SelectItem>}
             </SelectContent>
           </Select>
         </div>
@@ -102,7 +109,7 @@ export function TicketReplyComposer({ ticket, category, punishmentTypes, reply }
         )}
       </div>
 
-      {showReduceFields && (
+      {isReduceAction(quickAction) && (
         <ReduceDurationFields
           duration={draft.reduceDuration}
           onChange={(reduceDuration) => {
@@ -117,8 +124,7 @@ export function TicketReplyComposer({ ticket, category, punishmentTypes, reply }
           ticketId={ticket.id}
           playerUuid={ticket.reportedPlayerUuid}
           playerName={ticket.reportedPlayer}
-          punishmentTypes={punishmentTypes}
-          sendWithPunishment={reply.sendWithPunishment}
+          sendWithPunishment={async (apply) => reply.sendWithPunishment(choice, apply)}
         />
       )}
 
@@ -127,6 +133,7 @@ export function TicketReplyComposer({ ticket, category, punishmentTypes, reply }
           className="min-h-[120px] resize-none"
           aria-label={t('ticket.replyLabel')}
           placeholder={placeholder}
+          disabled={!canReply}
           value={draft.text}
           onChange={(event) => {
             const text = event.target.value;
@@ -158,6 +165,7 @@ export function TicketReplyComposer({ ticket, category, punishmentTypes, reply }
               uploadType="ticket"
               attachedCount={pendingFiles.length}
               autoUpload={false}
+              disabled={!canReply}
               onFilesSelected={(files) => {
                 updateDraft((previous) => ({ ...previous, files: [...previous.files, ...files] }));
               }}

@@ -6,11 +6,11 @@ import { formatClipTime } from './voice-lanes';
 interface VoiceTranscriptListProps {
   readonly lines: readonly VoiceTranscriptLine[];
   readonly speakerNames: ReadonlyMap<number, string>;
-  readonly targetTrack: number | null;
+  readonly targetTracks: ReadonlySet<number>;
   readonly onSeek: (timeMs: number) => void;
 }
 
-export function VoiceTranscriptList({ lines, speakerNames, targetTrack, onSeek }: VoiceTranscriptListProps) {
+export function VoiceTranscriptList({ lines, speakerNames, targetTracks, onSeek }: VoiceTranscriptListProps) {
   const { t } = useTranslation();
   if (lines.length === 0) return null;
   return (
@@ -29,7 +29,7 @@ export function VoiceTranscriptList({ lines, speakerNames, targetTrack, onSeek }
               data-voice-transcript-line
             >
               <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatClipTime(line.startMs)}</span>
-              <span className={cn('truncate text-xs', line.trackIndex === targetTrack ? 'font-medium' : 'text-muted-foreground')}>
+              <span className={cn('truncate text-xs', targetTracks.has(line.trackIndex) ? 'font-medium' : 'text-muted-foreground')}>
                 {speakerNames.get(line.trackIndex) ?? t('common.unknown')}
               </span>
               <span className="wrap-anywhere">{line.text}</span>

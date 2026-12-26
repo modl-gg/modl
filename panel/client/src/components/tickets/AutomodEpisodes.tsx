@@ -2,15 +2,16 @@ import { useTranslation } from 'react-i18next';
 import type { PunishmentType } from '@proto/modl/v1/settings_pb.ts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { LoadFailure } from '@/components/ui/load-failure';
 import { usePermissions } from '@/hooks/use-permissions';
-import { useToast } from '@/hooks/use-toast';
 import {
   useAutomodEpisodes,
   useDecideAutomodEpisode,
   type AutomodDecisionId,
   type AutomodEpisodeValue,
   type AutomodEvidenceValue,
-} from '@/hooks/data/live-moderation';
+} from '@/hooks/data/automod-episodes';
+import { toastFailure } from '@/lib/failure-toast';
 import { describeError } from '@/lib/http-error';
 import { aiDecisionAccess, canListenToVoice } from '@/lib/permissions';
 import { formatDateWithTime, formatTime } from '@/utils/date-utils';
@@ -50,7 +51,6 @@ function EvidenceLine({ line }: { line: AutomodEvidenceValue }) {
 
 function Episode({ ticketId, episode, targetName, actionable, closed }: EpisodeProps) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { userPermissions, canCloseTickets } = usePermissions();
   const decide = useDecideAutomodEpisode(ticketId);
   const access = aiDecisionAccess(userPermissions, { suggestedType: episode.suggestedType, punished: episode.punishmentId !== null });
@@ -58,7 +58,7 @@ function Episode({ ticketId, episode, targetName, actionable, closed }: EpisodeP
   const run = (choice: 'apply' | 'dismiss') => {
     decide.mutate({ episodeId: episode.id, decision: choice }, {
       onError: (error) => {
-        toast({ title: t('toast.error'), description: describeError(error, t('ticket.automod.decideFailed')), variant: 'destructive' });
+        toastFailure(error, { title: t('toast.error'), description: describeError(error, t('ticket.automod.decideFailed')) });
       },
     });
   };
@@ -108,6 +108,15 @@ export function AutomodEpisodes({ ticketId, closed, punishmentTypes }: AutomodEp
   const { t } = useTranslation();
   const episodes = useAutomodEpisodes(ticketId);
   const data = episodes.data;
+  if (episodes.isLoadingError) {
+    return (
+      <Card className="shadow-card" data-testid="automod-episodes">
+        <CardContent>
+          <LoadFailure message={describeError(episodes.error, t('common.unknownError'))} retrying={episodes.isFetching} onRetry={() => { void episodes.refetch(); }} />
+        </CardContent>
+      </Card>
+    );
+  }
   if (data === undefined || data.episodes.length === 0) return null;
   const nameOf = (target: string): { name: string; actionable: boolean } => {
     const alert = ALERT_TARGET_LABELS[target];

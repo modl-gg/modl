@@ -40,7 +40,6 @@ export interface AtlasLayout {
 
 export interface AtlasImage extends AtlasLayout {
   readonly levels: readonly Uint8Array<ArrayBuffer>[];
-  readonly animated: readonly AtlasSprite[];
 }
 
 const CELL = 16;
@@ -180,7 +179,7 @@ export function buildAtlas(images: readonly SpriteImage[]): AtlasImage {
   const size = pack(placements);
   const base = new Uint8Array(size * size * 4);
   const sprites = new Map<string, AtlasSprite>();
-  const animated: AtlasSprite[] = [];
+  let animations = 0;
   for (const placement of placements) {
     const { sprite, frameWidth, frameHeight, origins } = placement;
     const columns = Math.max(1, Math.floor(sprite.width / frameWidth));
@@ -195,6 +194,7 @@ export function buildAtlas(images: readonly SpriteImage[]): AtlasImage {
     });
     const animation = parseAnimation(isRecord(sprite.metadata) ? recordField(sprite.metadata, 'animation') : null, placement.frameCount);
     const first = origins[0] ?? [0, 0];
+    if (animation !== null) animations += 1;
     const entry: AtlasSprite = {
       id: sprite.id,
       x: first[0],
@@ -204,9 +204,8 @@ export function buildAtlas(images: readonly SpriteImage[]): AtlasImage {
       frameOrigins: origins,
       animation,
       alpha: classifyAlpha(sprite.pixels, sprite.width, frameWidth, frameHeight),
-      animationSlot: animation === null ? 0 : animated.length + 1,
+      animationSlot: animation === null ? 0 : animations,
     };
-    if (animation !== null) animated.push(entry);
     sprites.set(sprite.id, entry);
   }
   const levels: Uint8Array<ArrayBuffer>[] = [base];
@@ -215,7 +214,7 @@ export function buildAtlas(images: readonly SpriteImage[]): AtlasImage {
     current = downsample(current, size >> (level - 1));
     levels.push(current);
   }
-  return { size, levels, sprites, animated };
+  return { size, levels, sprites };
 }
 
 export function frameAt(animation: SpriteAnimation, tick: number): { frame: number; next: number; blend: number } {

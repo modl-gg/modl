@@ -11,11 +11,20 @@ import { VoiceTranscriptList } from '@/components/voice/VoiceTranscriptList';
 import { useSharedVoiceClip, useSharedVoiceClipArchive, type SharedVoiceClip } from '@/hooks/data/voice-clips';
 import { formatDateWithTime } from '@/utils/date-utils';
 
+function targetTracksOf(clip: SharedVoiceClip, archiveTracks: readonly { readonly index: number }[]): ReadonlySet<number> {
+  return new Set([...archiveTracks.map((track) => track.index), ...clip.transcript.map((line) => line.trackIndex)]);
+}
+
 function SharedPlayer({ clip }: { readonly clip: SharedVoiceClip }) {
   const { t } = useTranslation();
   const file = useSharedVoiceClipArchive(clip.fileUrl);
   const parsed = useMemo(() => parseArchive(file.data), [file.data]);
-  const speakerNames = useMemo(() => new Map([[0, clip.targetName]]), [clip.targetName]);
+  const archive = parsed !== null && 'archive' in parsed ? parsed.archive : null;
+  const targetTracks = useMemo(() => targetTracksOf(clip, archive?.manifest.tracks ?? []), [clip, archive]);
+  const speakerNames = useMemo(
+    () => new Map([...targetTracks].map((track) => [track, clip.targetName])),
+    [targetTracks, clip.targetName],
+  );
   const controlsRef = useRef<VoiceClipControls>(null);
   if (file.isPending) return <ArchiveSpinner />;
   if (file.isError) {
@@ -26,11 +35,11 @@ function SharedPlayer({ clip }: { readonly clip: SharedVoiceClip }) {
       </div>
     );
   }
-  if (parsed === null || 'failed' in parsed) return <Notice variant="error">{t('voiceClip.failure.unreadable')}</Notice>;
+  if (archive === null) return <Notice variant="error">{t('voiceClip.failure.unreadable')}</Notice>;
   return (
     <div className="space-y-5">
-      <VoiceClipPlayer archive={parsed.archive} durationMs={parsed.archive.manifest.durationMs} speakerNames={speakerNames} controls={controlsRef} />
-      <VoiceTranscriptList lines={clip.transcript} speakerNames={speakerNames} targetTrack={0} onSeek={(timeMs) => { controlsRef.current?.seek(timeMs); }} />
+      <VoiceClipPlayer archive={archive} durationMs={archive.manifest.durationMs} speakerNames={speakerNames} controls={controlsRef} />
+      <VoiceTranscriptList lines={clip.transcript} speakerNames={speakerNames} targetTracks={targetTracks} onSeek={(timeMs) => { controlsRef.current?.seek(timeMs); }} />
     </div>
   );
 }

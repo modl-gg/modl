@@ -12,8 +12,7 @@ import {
   type ServerKey as ServerKeyMessage,
   type ServerKeysResponse,
 } from '@proto/modl/v1/servers_panel_pb.ts';
-import { apiFetch } from '@/lib/api';
-import { protoFetch, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
+import { protoFetch, protoSend, sendWithoutBody } from '@/lib/proto-fetch';
 import { tsToIso } from '@/lib/proto-ui';
 import type { QueryGate } from './query-gate';
 
@@ -144,8 +143,7 @@ export function useRevokeServerKey() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const response = await apiFetch(keyPath(id), { method: 'DELETE' });
-      if (!response.ok) throw await protoHttpErrorOf(response);
+      await sendWithoutBody('DELETE', keyPath(id));
     },
     onSettled: async () => queryClient.invalidateQueries({ queryKey: [SERVER_KEYS_PATH] }),
   });

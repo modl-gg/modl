@@ -2,17 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import i18next from 'i18next';
+import { repositoryFile } from '../../../test-support/repository-files.ts';
 import { STATUS_ITEM_KEYS, STATUS_SECTION_IDS, statusItemLabel, statusItemLabelKey, statusSectionTitle, statusSectionTitleKey } from './status-labels.ts';
 import { z } from './zod.ts';
 
-const STATUS_PACKAGE = new URL('../../../../backend/src/main/java/gg/modl/backend/status/', import.meta.url);
+const STATUS_PACKAGE = 'backend/src/main/java/gg/modl/backend/status';
 
 function locale(code: string): Record<string, unknown> {
   return z.record(z.string(), z.unknown()).parse(JSON.parse(readFileSync(new URL(`../locales/${code}.json`, import.meta.url), 'utf8')));
 }
 
 function backendIds(file: string, pattern: RegExp): string[] {
-  return Array.from(readFileSync(new URL(file, STATUS_PACKAGE), 'utf8').matchAll(pattern), (match) => match[1] ?? '');
+  return Array.from(readFileSync(repositoryFile(`${STATUS_PACKAGE}/${file}`), 'utf8').matchAll(pattern), (match) => match[1] ?? '');
 }
 
 const i18n = i18next.createInstance();

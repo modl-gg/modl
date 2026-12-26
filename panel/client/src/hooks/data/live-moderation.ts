@@ -1,4 +1,4 @@
-import { create, type MessageInitShape } from '@bufbuild/protobuf';
+import { create } from '@bufbuild/protobuf';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LiveChatMode,
@@ -34,28 +34,21 @@ import {
   type LiveModerationSettingsEnvelope,
   type LiveWatchEntry,
 } from '@proto/modl/v1/live_moderation_panel_pb.ts';
-import { ScreeningKind } from '@proto/modl/v1/screening_pb.ts';
-import {
-  AutomodEpisodeDecision,
-  AutomodEpisodeSource,
-  AutomodEpisodesResponseSchema,
-  type AutomodEpisode,
-} from '@proto/modl/v1/ticket_panel_pb.ts';
-import { apiFetch } from '@/lib/api';
 import { apiErrorCode } from '@/lib/http-error';
-import { protoFetch, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
+import { liveSaveChangesDataFlow, liveSaveRequest, rulesMessage } from '@/lib/live-moderation-save';
+import { protoFetch, protoSend, sendWithoutBody } from '@/lib/proto-fetch';
 import { toNum, tsToIso } from '@/lib/proto-ui';
-import { sameValue } from '@/lib/settings-save-model';
 import {
-  acknowledgementInputs,
-  acknowledgementRequest,
   holdsAcknowledgement,
   toAcknowledgements,
   toRequirements,
   type AcknowledgementRequirements,
 } from './acknowledgements';
-import { useVersionedSettingsSave, type SettingsWrite } from './settings';
+import { CHAT_MODES, SCREENING_KINDS, VOICE_MODES } from './live-moderation-modes';
 import type { QueryGate } from './query-gate';
+import type { ScreeningKindId } from './screening-settings';
+import { settingsVersion } from './settings-envelope';
+import { useVersionedSettingsSave } from './versioned-settings';
 
 export const LIVE_MODERATION_PATH = '/v1/panel/settings/live-moderation';
 const LIVE_MODERATION_DATA_FLOW_PATH = `${LIVE_MODERATION_PATH}/data-flow`;
@@ -68,10 +61,8 @@ export type LiveRuleActionId = 'off' | 'flag' | 'warn' | 'block';
 export type LiveMatchModeId = 'wholeWord' | 'anywhere' | 'prefix' | 'suffix';
 export type LiveOutcomeModeId = 'flag' | 'act';
 export type LiveAlertKindId = 'selfHarm' | 'threats';
-export type LiveScreeningKindId = 'none' | 'moderationApi' | 'guardModel';
 export type LiveRuleHitKindId = 'term' | 'regex' | 'heuristic';
 export type LiveLadderStateId = 'normal' | 'severeOnly' | 'reportsOnly' | 'paused';
-export type AutomodDecisionId = 'pending' | 'agreed' | 'disagreed' | 'unreviewed';
 
 export const LIVE_CHAT_MODES: readonly LiveChatModeId[] = ['off', 'measure', 'observe', 'act'];
 export const LIVE_VOICE_MODES: readonly LiveVoiceModeId[] = ['off', 'measure', 'observe'];
@@ -85,38 +76,10 @@ export const LIVE_WATCHED_CRITERIA = ['staffList', 'liveTextFlags', 'repeatedRep
 export type LiveHeuristicId = (typeof LIVE_HEURISTIC_IDS)[number];
 export type LiveWatchedCriterionId = (typeof LIVE_WATCHED_CRITERIA)[number];
 
-const CHAT_MODES: Record<LiveChatMode, LiveChatModeId> = {
-  [LiveChatMode.UNSPECIFIED]: 'off',
-  [LiveChatMode.OFF]: 'off',
-  [LiveChatMode.MEASURE]: 'measure',
-  [LiveChatMode.OBSERVE]: 'observe',
-  [LiveChatMode.ACT]: 'act',
-};
-const CHAT_MODE_PROTO: Record<LiveChatModeId, LiveChatMode> = {
-  off: LiveChatMode.OFF,
-  measure: LiveChatMode.MEASURE,
-  observe: LiveChatMode.OBSERVE,
-  act: LiveChatMode.ACT,
-};
-const VOICE_MODES: Record<LiveVoiceMode, LiveVoiceModeId> = {
-  [LiveVoiceMode.UNSPECIFIED]: 'off',
-  [LiveVoiceMode.OFF]: 'off',
-  [LiveVoiceMode.MEASURE]: 'measure',
-  [LiveVoiceMode.OBSERVE]: 'observe',
-};
-const VOICE_MODE_PROTO: Record<LiveVoiceModeId, LiveVoiceMode> = {
-  off: LiveVoiceMode.OFF,
-  measure: LiveVoiceMode.MEASURE,
-  observe: LiveVoiceMode.OBSERVE,
-};
 const VOICE_SCOPES: Record<LiveVoiceScope, LiveVoiceScopeId> = {
   [LiveVoiceScope.UNSPECIFIED]: 'watched',
   [LiveVoiceScope.WATCHED]: 'watched',
   [LiveVoiceScope.EVERYONE]: 'everyone',
-};
-const VOICE_SCOPE_PROTO: Record<LiveVoiceScopeId, LiveVoiceScope> = {
-  watched: LiveVoiceScope.WATCHED,
-  everyone: LiveVoiceScope.EVERYONE,
 };
 const RULE_ACTIONS: Record<LiveRuleAction, LiveRuleActionId> = {
   [LiveRuleAction.UNSPECIFIED]: 'off',
@@ -125,12 +88,6 @@ const RULE_ACTIONS: Record<LiveRuleAction, LiveRuleActionId> = {
   [LiveRuleAction.WARN]: 'warn',
   [LiveRuleAction.BLOCK]: 'block',
 };
-const RULE_ACTION_PROTO: Record<LiveRuleActionId, LiveRuleAction> = {
-  off: LiveRuleAction.OFF,
-  flag: LiveRuleAction.FLAG,
-  warn: LiveRuleAction.WARN,
-  block: LiveRuleAction.BLOCK,
-};
 const MATCH_MODES: Record<LiveMatchMode, LiveMatchModeId> = {
   [LiveMatchMode.UNSPECIFIED]: 'wholeWord',
   [LiveMatchMode.WHOLE_WORD]: 'wholeWord',
@@ -138,35 +95,15 @@ const MATCH_MODES: Record<LiveMatchMode, LiveMatchModeId> = {
   [LiveMatchMode.PREFIX]: 'prefix',
   [LiveMatchMode.SUFFIX]: 'suffix',
 };
-const MATCH_MODE_PROTO: Record<LiveMatchModeId, LiveMatchMode> = {
-  wholeWord: LiveMatchMode.WHOLE_WORD,
-  anywhere: LiveMatchMode.ANYWHERE,
-  prefix: LiveMatchMode.PREFIX,
-  suffix: LiveMatchMode.SUFFIX,
-};
 const OUTCOME_MODES: Record<LiveOutcomeMode, LiveOutcomeModeId> = {
   [LiveOutcomeMode.UNSPECIFIED]: 'flag',
   [LiveOutcomeMode.FLAG]: 'flag',
   [LiveOutcomeMode.ACT]: 'act',
 };
-const OUTCOME_MODE_PROTO: Record<LiveOutcomeModeId, LiveOutcomeMode> = {
-  flag: LiveOutcomeMode.FLAG,
-  act: LiveOutcomeMode.ACT,
-};
 const ALERT_KINDS: Record<LiveAlertKind, LiveAlertKindId | null> = {
   [LiveAlertKind.UNSPECIFIED]: null,
   [LiveAlertKind.SELF_HARM]: 'selfHarm',
   [LiveAlertKind.THREATS]: 'threats',
-};
-const ALERT_KIND_PROTO: Record<LiveAlertKindId, LiveAlertKind> = {
-  selfHarm: LiveAlertKind.SELF_HARM,
-  threats: LiveAlertKind.THREATS,
-};
-const SCREENING_KINDS: Record<ScreeningKind, LiveScreeningKindId> = {
-  [ScreeningKind.UNSPECIFIED]: 'none',
-  [ScreeningKind.NONE]: 'none',
-  [ScreeningKind.MODERATION_API]: 'moderationApi',
-  [ScreeningKind.GUARD_MODEL]: 'guardModel',
 };
 const HIT_KINDS: Record<LiveRuleHitKind, LiveRuleHitKindId | null> = {
   [LiveRuleHitKind.UNSPECIFIED]: null,
@@ -180,13 +117,6 @@ const LADDER_STATES: Record<LiveLadderState, LiveLadderStateId> = {
   [LiveLadderState.SEVERE_ONLY]: 'severeOnly',
   [LiveLadderState.REPORTS_ONLY]: 'reportsOnly',
   [LiveLadderState.PAUSED]: 'paused',
-};
-const EPISODE_DECISIONS: Record<AutomodEpisodeDecision, AutomodDecisionId> = {
-  [AutomodEpisodeDecision.UNSPECIFIED]: 'pending',
-  [AutomodEpisodeDecision.PENDING]: 'pending',
-  [AutomodEpisodeDecision.AGREED]: 'agreed',
-  [AutomodEpisodeDecision.DISAGREED]: 'disagreed',
-  [AutomodEpisodeDecision.UNREVIEWED]: 'unreviewed',
 };
 
 export interface LiveTermListValue {
@@ -303,7 +233,7 @@ export interface VersionedLiveModeration {
   version: number;
   choiceMade: boolean;
   rulesRevision: string;
-  screeningKind: LiveScreeningKindId;
+  screeningKind: ScreeningKindId;
   screeningAcknowledgementMissing: boolean;
   escalationReady: boolean;
   outcomeDefaults: LiveOutcomeDefaultsValue;
@@ -380,39 +310,6 @@ export interface LiveWatchEntryValue {
   expiresAt: string | null;
 }
 
-export interface AutomodVoiceQuoteValue {
-  clipId: string;
-  speakerUuid: string;
-  lineKey: string;
-}
-
-export interface AutomodEvidenceValue {
-  key: string;
-  text: string;
-  sentAt: string | null;
-  serverName: string;
-  bySubject: boolean;
-  voice: AutomodVoiceQuoteValue | null;
-}
-
-export interface AutomodEpisodeValue {
-  id: string;
-  openedAt: string | null;
-  voice: boolean;
-  outcomeTarget: string;
-  decision: AutomodDecisionId;
-  evidence: AutomodEvidenceValue[];
-  analysis: string | null;
-  suggestedType: number | null;
-  decidedBy: string | null;
-  punishmentId: string | null;
-}
-
-export interface AutomodEpisodesValue {
-  episodes: AutomodEpisodeValue[];
-  droppedEpisodes: number;
-}
-
 const DEFAULT_HEURISTIC: LiveHeuristicValue = { action: 'off', threshold: 0, windowSeconds: 0 };
 
 function heuristicOf(heuristic: LiveHeuristic | undefined): LiveHeuristicValue {
@@ -482,6 +379,12 @@ function heuristicLimitsOf(limits: LiveHeuristicLimits | undefined): Record<Live
   };
 }
 
+export function canonicalOutcomeRules(rules: readonly LiveOutcomeRuleValue[]): LiveOutcomeRuleValue[] {
+  return rules
+    .filter((rule) => rule.mode === 'act')
+    .sort((left, right) => left.outcomeTarget.localeCompare(right.outcomeTarget));
+}
+
 function versionedOf(envelope: LiveModerationSettingsEnvelope): VersionedLiveModeration {
   const data = envelope.data;
   const limits = data?.escalation?.limits;
@@ -509,11 +412,11 @@ function versionedOf(envelope: LiveModerationSettingsEnvelope): VersionedLiveMod
           contextSeconds: data?.escalation?.contextSeconds ?? 120,
         },
         outcomes: {
-          rules: (data?.outcomes?.rules ?? []).map((rule) => ({
+          rules: canonicalOutcomeRules((data?.outcomes?.rules ?? []).map((rule) => ({
             outcomeTarget: rule.outcomeTarget,
             mode: OUTCOME_MODES[rule.mode],
             maxMinutes: rule.maxMinutes ?? null,
-          })),
+          }))),
           alerts: alertsOf(data?.outcomes?.alerts ?? []),
           automodTicketsPerDay: data?.outcomes?.automodTicketsPerDay ?? 50,
           ticketWithoutEscalation: data?.outcomes?.ticketWithoutEscalation ?? null,
@@ -544,7 +447,7 @@ function versionedOf(envelope: LiveModerationSettingsEnvelope): VersionedLiveMod
       },
       acknowledgeLiveTranscription: false,
     },
-    version: envelope.meta === undefined ? 0 : toNum(envelope.meta.version),
+    version: settingsVersion(envelope.meta),
     choiceMade: envelope.choiceMadeAt !== undefined,
     rulesRevision: envelope.rulesRevision,
     screeningKind: SCREENING_KINDS[envelope.screeningKind],
@@ -568,88 +471,14 @@ export const NO_HEURISTIC_LIMITS = heuristicLimitsOf(undefined);
 
 export const EMPTY_LIVE_MODERATION: LiveModerationValue = versionedOf(create(LiveModerationSettingsEnvelopeSchema, {})).value;
 
-function heuristicMessage(heuristic: LiveHeuristicValue) {
-  return { action: RULE_ACTION_PROTO[heuristic.action], threshold: heuristic.threshold, windowSeconds: heuristic.windowSeconds };
-}
-
-export function rulesMessage(rules: LiveRulesValue) {
-  return {
-    termLists: rules.termLists.map((list) => ({
-      id: list.id,
-      matchMode: MATCH_MODE_PROTO[list.matchMode],
-      action: RULE_ACTION_PROTO[list.action],
-      terms: list.terms,
-      ...(list.outcomeTarget === null ? {} : { outcomeTarget: list.outcomeTarget }),
-    })),
-    allowTerms: rules.allowTerms,
-    regexRules: rules.regexRules.map((rule) => ({
-      id: rule.id,
-      pattern: rule.pattern,
-      action: RULE_ACTION_PROTO[rule.action],
-      ...(rule.outcomeTarget === null ? {} : { outcomeTarget: rule.outcomeTarget }),
-    })),
-    heuristics: {
-      messageRate: heuristicMessage(rules.heuristics.messageRate),
-      repetition: heuristicMessage(rules.heuristics.repetition),
-      similarity: heuristicMessage(rules.heuristics.similarity),
-      caps: heuristicMessage(rules.heuristics.caps),
-      links: heuristicMessage(rules.heuristics.links),
-      ipAddresses: heuristicMessage(rules.heuristics.ipAddresses),
-      newAccounts: heuristicMessage(rules.heuristics.newAccounts),
-      linkAllowlist: rules.linkAllowlist,
-    },
-  };
-}
-
-function policyFields({ escalation, outcomes, raid, rules, screen }: LivePolicyValue) {
-  return {
-    rules: rulesMessage(rules),
-    screen: { thresholds: screen.thresholds, windowSeconds: screen.windowSeconds },
-    escalation: {
-      enabled: escalation.enabled,
-      limits: { ...escalation.limits, tokensPerDay: BigInt(escalation.limits.tokensPerDay) },
-      contextLines: escalation.contextLines,
-      contextSeconds: escalation.contextSeconds,
-    },
-    outcomes: {
-      rules: outcomes.rules.map((rule) => ({
-        outcomeTarget: rule.outcomeTarget,
-        mode: OUTCOME_MODE_PROTO[rule.mode],
-        ...(rule.mode === 'act' && rule.maxMinutes !== null ? { maxMinutes: rule.maxMinutes } : {}),
-      })),
-      alerts: LIVE_ALERT_KINDS.map((kind) => ({ kind: ALERT_KIND_PROTO[kind], enabled: outcomes.alerts[kind] })),
-      automodTicketsPerDay: outcomes.automodTicketsPerDay,
-      automodWebhook: outcomes.automodWebhook,
-      ...(outcomes.ticketWithoutEscalation === null ? {} : { ticketWithoutEscalation: outcomes.ticketWithoutEscalation }),
-    },
-    raid: {
-      flaggedSharePercent: raid.flaggedSharePercent,
-      flaggedFloorPlayers: raid.flaggedFloorPlayers,
-      flaggedWindowSeconds: raid.flaggedWindowSeconds,
-      repeatMinCharacters: raid.repeatMinCharacters,
-      repeatPlayers: raid.repeatPlayers,
-      repeatWindowSeconds: raid.repeatWindowSeconds,
-    },
-  };
-}
-
-function dataFlowFields({ acknowledgeLiveTranscription, dataFlow }: LiveModerationValue, requirements: AcknowledgementRequirements) {
-  return {
-    chatMode: CHAT_MODE_PROTO[dataFlow.chatMode],
-    voiceMode: VOICE_MODE_PROTO[dataFlow.voiceMode],
-    voice: { scope: VOICE_SCOPE_PROTO[dataFlow.voice.scope], watched: dataFlow.voice.watched },
-    acknowledgements: acknowledgeLiveTranscription ? acknowledgementInputs([acknowledgementRequest(requirements, 'liveTranscription')]) : [],
-  };
-}
-
-const liveModerationQuery = () => queryOptions({
+const liveModerationQuery = queryOptions({
   queryKey: [LIVE_MODERATION_PATH],
   queryFn: async () => versionedOf(await protoFetch(LiveModerationSettingsEnvelopeSchema, LIVE_MODERATION_PATH)),
   refetchOnWindowFocus: false,
 });
 
 export function useLiveModerationSettings({ enabled = true }: QueryGate = {}) {
-  return useQuery({ ...liveModerationQuery(), enabled });
+  return useQuery({ ...liveModerationQuery, enabled });
 }
 
 export interface LiveModerationWrite {
@@ -657,22 +486,14 @@ export interface LiveModerationWrite {
   value: LiveModerationValue;
 }
 
-async function putSettings(path: string, init: MessageInitShape<typeof UpdateLiveModerationSettingsRequestSchema>): Promise<VersionedLiveModeration> {
-  const request = create(UpdateLiveModerationSettingsRequestSchema, init);
-  return versionedOf(await protoSend('PUT', path, UpdateLiveModerationSettingsRequestSchema, request, LiveModerationSettingsEnvelopeSchema));
-}
-
-async function saveLiveModeration({ base, value }: LiveModerationWrite): Promise<VersionedLiveModeration> {
-  const policy = { expectedVersion: BigInt(base.version), ...policyFields(value.policy) };
-  if (sameValue(value.dataFlow, base.value.dataFlow)) {
-    return putSettings(LIVE_MODERATION_PATH, policy);
-  }
-  return putSettings(LIVE_MODERATION_DATA_FLOW_PATH, { ...policy, ...dataFlowFields(value, base.voice.requirements) });
-}
-
 export function useSaveLiveModeration() {
-  return useVersionedSettingsSave(liveModerationQuery().queryKey, async ({ value }: SettingsWrite<LiveModerationWrite>) => saveLiveModeration(value),
-    { cached: (saved) => saved });
+  return useVersionedSettingsSave(liveModerationQuery.queryKey, async ({ base, value }: LiveModerationWrite) => versionedOf(await protoSend(
+    'PUT',
+    liveSaveChangesDataFlow(base, value) ? LIVE_MODERATION_DATA_FLOW_PATH : LIVE_MODERATION_PATH,
+    UpdateLiveModerationSettingsRequestSchema,
+    liveSaveRequest(base, value),
+    LiveModerationSettingsEnvelopeSchema,
+  )));
 }
 
 export type LiveSaveFailureId =
@@ -796,13 +617,6 @@ function watchEntryOf(entry: LiveWatchEntry): LiveWatchEntryValue {
 
 const LIVE_WATCH_QUERY_KEY = [LIVE_WATCH_PATH] as const;
 
-async function sendWithoutBody(method: 'POST' | 'DELETE', path: string): Promise<void> {
-  const response = await apiFetch(path, { method });
-  if (!response.ok) {
-    throw await protoHttpErrorOf(response);
-  }
-}
-
 export function useLiveWatchList({ enabled = true }: QueryGate = {}) {
   return useQuery({
     queryKey: LIVE_WATCH_QUERY_KEY,
@@ -848,74 +662,4 @@ const WATCH_FAILURES: Readonly<Record<string, 'limit' | 'full'>> = {
 export function watchFailure(error: unknown): 'limit' | 'full' | null {
   const code = apiErrorCode(error);
   return code === null ? null : WATCH_FAILURES[code] ?? null;
-}
-
-function evidenceOf(episode: AutomodEpisode): AutomodEvidenceValue[] {
-  return episode.evidence.flatMap((evidence, index): AutomodEvidenceValue[] => {
-    const source = evidence.source;
-    switch (source.case) {
-      case 'chat':
-        return [{
-          key: `chat-${source.value.chatLogId}`,
-          text: source.value.text,
-          sentAt: tsToIso(source.value.sentAt),
-          serverName: source.value.serverName,
-          bySubject: source.value.bySubject,
-          voice: null,
-        }];
-      case 'voice':
-        return [{
-          key: `voice-${source.value.clipId}-${source.value.speakerUuid}-${source.value.lineKey}-${String(index)}`,
-          text: '',
-          sentAt: null,
-          serverName: '',
-          bySubject: true,
-          voice: { clipId: source.value.clipId, speakerUuid: source.value.speakerUuid, lineKey: source.value.lineKey },
-        }];
-      case undefined:
-        return [];
-    }
-  });
-}
-
-function automodEpisodesPath(ticketId: string): string {
-  return `/v1/panel/tickets/${encodeURIComponent(ticketId)}/automod-episodes`;
-}
-
-export function useAutomodEpisodes(ticketId: string, { enabled = true }: QueryGate = {}) {
-  return useQuery({
-    queryKey: [automodEpisodesPath(ticketId)],
-    enabled,
-    queryFn: async (): Promise<AutomodEpisodesValue> => {
-      const response = await protoFetch(AutomodEpisodesResponseSchema, automodEpisodesPath(ticketId));
-      return {
-        droppedEpisodes: response.droppedEpisodes,
-        episodes: response.episodes.map((episode) => ({
-          id: episode.id,
-          openedAt: tsToIso(episode.openedAt),
-          voice: episode.source === AutomodEpisodeSource.VOICE,
-          outcomeTarget: episode.outcomeTarget,
-          decision: EPISODE_DECISIONS[episode.decision],
-          evidence: evidenceOf(episode),
-          analysis: episode.verdict?.analysis ?? null,
-          suggestedType: episode.verdict?.suggestedAction?.punishmentTypeId ?? null,
-          decidedBy: episode.decidedBy ?? null,
-          punishmentId: episode.punishmentId ?? null,
-        })),
-      };
-    },
-    refetchOnWindowFocus: false,
-  });
-}
-
-export function useDecideAutomodEpisode(ticketId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ episodeId, decision }: { episodeId: string; decision: 'apply' | 'dismiss' }) => {
-      await sendWithoutBody('POST', `${automodEpisodesPath(ticketId)}/${encodeURIComponent(episodeId)}/${decision}`);
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: [automodEpisodesPath(ticketId)] });
-    },
-  });
 }

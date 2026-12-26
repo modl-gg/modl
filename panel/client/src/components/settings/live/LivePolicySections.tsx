@@ -12,10 +12,12 @@ import {
   type LiveScreenValue,
   type LiveUsageLimitsValue,
 } from '@/hooks/data/live-moderation';
+import type { WholeNumberRange } from '@/lib/whole-number';
+import { SwitchRow } from '../layout/SettingFields';
 import { SettingsSection } from '../layout/SettingsSections';
 import { ScreeningConnectionSettings } from '../screening/ScreeningConnectionSettings';
-import { LiveNumber, LiveSelect, LiveSwitch } from './LiveFields';
-import { LIVE_RANGES, percentOf, scoreOf } from './live-draft';
+import { LiveNumber, LiveSelect } from './LiveFields';
+import { LIVE_RANGES, percentOf, scoreOf, withOutcomeRule } from './live-draft';
 import { LiveModelSettings } from './LiveModelSettings';
 import type { LiveOutcomeTarget } from './LiveRulesEditor';
 
@@ -46,7 +48,7 @@ const ALERT_LABELS: Record<LiveAlertKindId, string> = {
   threats: 'settings.live.outcomes.alertThreats',
 };
 
-const LIMIT_FIELDS: readonly { key: keyof LiveUsageLimitsValue; label: string; unit?: string; range: { min: number; max: number } }[] = [
+const LIMIT_FIELDS: readonly { key: keyof LiveUsageLimitsValue; label: string; unit?: string; range: WholeNumberRange }[] = [
   { key: 'callsPerHour', label: 'settings.live.escalation.callsPerHour', range: LIVE_RANGES.callsPerHour },
   { key: 'callsPerDay', label: 'settings.live.escalation.callsPerDay', range: LIVE_RANGES.callsPerDay },
   { key: 'tokensPerDay', label: 'settings.live.escalation.tokensPerDay', range: LIVE_RANGES.tokensPerDay },
@@ -104,7 +106,7 @@ export function LiveEscalationSection({ escalation, modelReady, modelEditable, d
   return (
     <SettingsSection title={t('settings.live.escalation.title')}>
       {modelEditable && <LiveModelSettings disabled={disabled} />}
-      <LiveSwitch id="live-escalation-enabled" label={t('settings.live.escalation.enabled')} checked={escalation.enabled}
+      <SwitchRow id="live-escalation-enabled" label={t('settings.live.escalation.enabled')} checked={escalation.enabled}
         disabled={disabled || (!modelReady && !escalation.enabled)}
         onChange={(enabled) => { onChange({ ...escalation, enabled }); }} />
       {escalation.enabled && (
@@ -142,11 +144,10 @@ interface OutcomeRowProps {
 function OutcomeRow({ target, outcomes, stats, defaultMuteMinutes, disabled, onChange }: OutcomeRowProps) {
   const { t } = useTranslation();
   const rule = outcomes.rules.find((candidate) => candidate.outcomeTarget === target.id);
-  const others = outcomes.rules.filter((candidate) => candidate.outcomeTarget !== target.id);
   const choice: LiveOutcomeModeId = rule?.mode ?? 'flag';
   const actAllowed = rule?.mode === 'act' || stats?.ready === true;
   const choose = (next: LiveOutcomeModeId) => {
-    onChange({ ...outcomes, rules: [...others, { outcomeTarget: target.id, mode: next, maxMinutes: rule?.maxMinutes ?? defaultMuteMinutes }] });
+    onChange(withOutcomeRule(outcomes, target.id, next, rule?.maxMinutes ?? defaultMuteMinutes));
   };
   return (
     <li className="flex flex-wrap items-end gap-4 py-4">
@@ -160,7 +161,7 @@ function OutcomeRow({ target, outcomes, stats, defaultMuteMinutes, disabled, onC
       {rule?.mode === 'act' && (
         <LiveNumber label={t('settings.live.outcomes.muteMinutes')} unit={t('settings.live.minutes')} value={rule.maxMinutes ?? Number.NaN}
           range={LIVE_RANGES.muteMinutes} disabled={disabled}
-          onChange={(maxMinutes) => { onChange({ ...outcomes, rules: [...others, { ...rule, maxMinutes }] }); }} />
+          onChange={(maxMinutes) => { onChange(withOutcomeRule(outcomes, target.id, 'act', maxMinutes)); }} />
       )}
       {stats !== undefined && stats.decided > 0 && (
         <p className="pb-2 text-xs tabular-nums text-muted-foreground">
@@ -200,13 +201,13 @@ export function LiveOutcomeTable({ outcomes, targets, stats, classifiesSeparatel
         </ul>
       )}
       {LIVE_ALERT_KINDS.map((kind) => (
-        <LiveSwitch key={kind} id={`live-alert-${kind}`} label={t(ALERT_LABELS[kind])} checked={outcomes.alerts[kind]} disabled={disabled}
+        <SwitchRow key={kind} id={`live-alert-${kind}`} label={t(ALERT_LABELS[kind])} checked={outcomes.alerts[kind]} disabled={disabled}
           onChange={(enabled) => { onChange({ ...outcomes, alerts: { ...outcomes.alerts, [kind]: enabled } }); }} />
       ))}
       <LiveNumber label={t('settings.live.outcomes.ticketsPerDay')} value={outcomes.automodTicketsPerDay} range={LIVE_RANGES.automodTicketsPerDay}
         disabled={disabled} onChange={(automodTicketsPerDay) => { onChange({ ...outcomes, automodTicketsPerDay }); }} />
       {classifiesSeparately && (
-        <LiveSwitch id="live-ticket-without-escalation" label={t('settings.live.outcomes.ticketWithoutEscalation')}
+        <SwitchRow id="live-ticket-without-escalation" label={t('settings.live.outcomes.ticketWithoutEscalation')}
           checked={ticketsWithoutEscalation !== null} disabled={disabled}
           onChange={(enabled) => { onChange({ ...outcomes, ticketWithoutEscalation: enabled ? defaults.ticketWithoutEscalation : null }); }} />
       )}
@@ -215,7 +216,7 @@ export function LiveOutcomeTable({ outcomes, targets, stats, classifiesSeparatel
           range={LIVE_RANGES.thresholdPercent} disabled={disabled}
           onChange={(percent) => { onChange({ ...outcomes, ticketWithoutEscalation: scoreOf(percent) }); }} />
       )}
-      <LiveSwitch id="live-automod-webhook" label={t('settings.live.outcomes.webhook')} checked={outcomes.automodWebhook} disabled={disabled}
+      <SwitchRow id="live-automod-webhook" label={t('settings.live.outcomes.webhook')} checked={outcomes.automodWebhook} disabled={disabled}
         onChange={(automodWebhook) => { onChange({ ...outcomes, automodWebhook }); }} />
     </SettingsSection>
   );

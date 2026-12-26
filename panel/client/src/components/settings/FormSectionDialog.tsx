@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -25,6 +25,7 @@ export default function FormSectionDialog({ section, onSubmit, onClose }: FormSe
     const trimmedTitle = title.trim();
     if (trimmedTitle === '') return;
     onSubmit({
+      ...section,
       id: section?.id ?? newSettingsEntryId('section'),
       title: trimmedTitle,
       description: sectionDescription.trim() || undefined,
@@ -37,7 +38,7 @@ export default function FormSectionDialog({ section, onSubmit, onClose }: FormSe
     <Dialog open onOpenChange={(open) => {
       if (!open) onClose();
     }}>
-      <DialogContent className="max-w-md" aria-describedby={undefined}>
+      <EditorDialogContent className="max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{section ? t('settings.tickets.editSection') : t('settings.tickets.addSection')}</DialogTitle>
         </DialogHeader>
@@ -84,7 +85,7 @@ export default function FormSectionDialog({ section, onSubmit, onClose }: FormSe
             {t('common.save')}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 }

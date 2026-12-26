@@ -39,12 +39,12 @@ export function SetupAccessLoading() {
 
 export function SetupAccess() {
   const { t } = useTranslation();
-  const { data: status, isLoading, isError, refetch } = useSetupStatus();
+  const { data: status, isLoading, isLoadingError, refetch } = useSetupStatus();
   const homePath = useHomePath();
 
   if (isLoading) return <SetupAccessLoading />;
 
-  if (isError || !status) {
+  if (isLoadingError || status === undefined) {
     return (
       <SetupAccessCard title={t('pages.setup.title')}>
         <Notice variant="error" announce>{t('pages.setup.statusFailed')}</Notice>

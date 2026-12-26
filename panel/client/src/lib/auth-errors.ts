@@ -17,7 +17,9 @@ export type AuthFailure =
   | 'passkey-address'
   | 'passkey-registration'
   | 'passkey-not-recognized'
-  | 'passkey-account-not-authorized';
+  | 'passkey-account-not-authorized'
+  | 'passkey-expired'
+  | 'passkey-other-account';
 
 const FAILURES_BY_CODE: ReadonlyMap<string, AuthFailure> = new Map<string, AuthFailure>([
   ['INVALID_CREDENTIALS', 'invalid-credentials'],
@@ -41,6 +43,8 @@ const FAILURES_BY_CODE: ReadonlyMap<string, AuthFailure> = new Map<string, AuthF
   ['PASSKEY_REGISTRATION_FAILED', 'passkey-registration'],
   ['PASSKEY_NOT_RECOGNIZED', 'passkey-not-recognized'],
   ['PASSKEY_ACCOUNT_NOT_AUTHORIZED', 'passkey-account-not-authorized'],
+  ['PASSKEY_CEREMONY_EXPIRED', 'passkey-expired'],
+  ['PASSKEY_OTHER_ACCOUNT', 'passkey-other-account'],
 ]);
 
 export const AUTH_FAILURE_KEYS: Readonly<Record<AuthFailure, string>> = {
@@ -63,6 +67,8 @@ export const AUTH_FAILURE_KEYS: Readonly<Record<AuthFailure, string>> = {
   'passkey-registration': 'settings.passkey.registerFailed',
   'passkey-not-recognized': 'auth.passkeyNotRecognized',
   'passkey-account-not-authorized': 'auth.passkeyAccountNotAuthorized',
+  'passkey-expired': 'auth.passkeyExpired',
+  'passkey-other-account': 'auth.passkeyOtherAccount',
 };
 
 export function authFailureOf(code: string | null): AuthFailure | null {

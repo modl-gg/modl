@@ -2,7 +2,7 @@ import { FileText, Image, Video, File } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Chip, ChipRemoveButton } from '@/components/ui/chip';
 import { truncateFileName } from '@/components/tickets/file-names';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import type { UploadedTicketAttachment } from '@/lib/ticket-attachments';
 import MediaUpload from './MediaUpload';
 
@@ -25,7 +25,6 @@ function FileIcon({ type }: { type: string }) {
 
 export function TicketAttachments({ ticketId, ticketType = 'general', attachments, onAdd, onRemove }: TicketAttachmentsProps) {
   const { t } = useTranslation();
-  const { toast } = useToast();
 
   const handleUploadComplete = (result: { url: string; key: string }, file?: File) => {
     onAdd({

@@ -1,12 +1,10 @@
 import { Check, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Notice } from '@/components/ui/notice';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useStatusReport, type StatusLevelId, type StatusReportEntry } from '@/hooks/data/operations';
 import { statusItemLabel, statusSectionTitle } from '@/lib/status-labels';
-import { SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { SettingsPageAction, SettingsPageActionButton } from './layout/SettingsPageFrame';
 
 const LEVEL_INTENTS = {
@@ -25,21 +23,11 @@ function groupBySection(entries: readonly StatusReportEntry[]): [string, StatusR
 
 const StatusSettings = () => {
   const { t } = useTranslation();
-  const { data, isLoading, isError, refetch } = useStatusReport();
+  const status = useStatusReport();
+  const { data } = status;
   const { copy, copiedValue } = useCopyToClipboard(t('settings.status.copyFailed'));
 
-  if (isLoading) return <SettingsLoading />;
-
-  if (isError || !data) {
-    return (
-      <div className="space-y-3">
-        <Notice variant="error" announce>{t('settings.status.loadFailed')}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => { void refetch(); }}>
-          {t('common.retry')}
-        </Button>
-      </div>
-    );
-  }
+  if (data === undefined) return <SettingsLoadPlaceholder loads={[status]} failureMessage={t('settings.status.loadFailed')} />;
 
   return (
     <SettingsSections>

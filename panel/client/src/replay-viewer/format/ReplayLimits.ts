@@ -9,6 +9,7 @@ export const MAX_KEYFRAMES = 4_096;
 export const MAX_SECTIONS = 65_536;
 export const MAX_SECTION_XZ = 2 ** 21 - 1;
 export const MAX_SECTION_Y = 2 ** 8 - 1;
+export const MAX_SNAPSHOT_ENTRIES = 1_000_000;
 export const MAX_STRINGS = 131_072;
 export const MAX_UNCOMPRESSED_BYTES = 256 * 1024 * 1024;
 export const MAX_WORLD_BYTES = 256 * 1024 * 1024;
@@ -41,6 +42,7 @@ export const REPLAY_LIMITS: ReadonlyMap<string, number> = new Map([
   ['max-section-xz', MAX_SECTION_XZ],
   ['max-section-y', MAX_SECTION_Y],
   ['max-sections', MAX_SECTIONS],
+  ['max-snapshot-entries', MAX_SNAPSHOT_ENTRIES],
   ['max-strings', MAX_STRINGS],
   ['max-uncompressed-bytes', MAX_UNCOMPRESSED_BYTES],
   ['max-world-bytes', MAX_WORLD_BYTES],

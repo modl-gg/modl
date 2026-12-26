@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { repositoryFile } from '../../../test-support/repository-files.ts';
 import { PUBLIC_MESSAGE_SENDERS } from './public-style-hooks.ts';
 import { PUBLIC_PAGE_IDS } from '../utils/routes.ts';
 
 const SOURCE_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GOLDEN = fileURLToPath(new URL('./public-style-hooks.golden.txt', import.meta.url));
-const WIKI_PAGE = fileURLToPath(new URL('../../../../wiki/Customizing-the-Public-Pages.md', import.meta.url));
+const WIKI_PAGE = repositoryFile('wiki/Customizing-the-Public-Pages.md');
 const HOOK_IN_JSX = /data-modl="([a-z-]+)"/g;
 const HOOK_IN_PROPS = /'data-modl': '([a-z-]+)'/g;
 

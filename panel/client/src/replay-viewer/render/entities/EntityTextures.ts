@@ -1,6 +1,7 @@
 import { NearestFilter, NoColorSpace, Texture } from 'three';
 import type { LoadedAssets } from '../../assets/loadAssets.ts';
 import { normalizeSkin } from '../../assets/Skins.ts';
+import { type SkinSource, skinKey } from '../../format/ReplayModel.ts';
 
 export interface LoadedTexture {
   readonly texture: Texture;
@@ -46,7 +47,6 @@ export class EntityTextures {
   private readonly assets: LoadedAssets;
   private readonly textures = new Map<string, Promise<LoadedTexture | null>>();
   private readonly ready = new Map<string, LoadedTexture | null>();
-  private readonly owned: ImageBitmap[] = [];
   private disposed = false;
 
   constructor(assets: LoadedAssets) {
@@ -75,18 +75,13 @@ export class EntityTextures {
     return available === undefined ? null : this.request(available);
   }
 
-  async skin(key: string, image: () => Promise<ImageBitmap | null>, owned: boolean): Promise<LoadedTexture | null> {
+  async skin(source: SkinSource): Promise<LoadedTexture | null> {
+    const key = skinKey(source);
     const existing = this.textures.get(key);
     if (existing !== undefined) return existing;
-    const promise = image().then((bitmap) => {
-      if (bitmap === null) return null;
-      if (this.disposed) {
-        if (owned) bitmap.close();
-        return null;
-      }
+    const promise = this.assets.skin(source).then((bitmap) => {
+      if (this.disposed) return null;
       const normalized = normalizeSkin(bitmap);
-      if (owned && normalized !== bitmap) bitmap.close();
-      else if (owned) this.owned.push(bitmap);
       const loaded = { texture: textureFrom(normalized), width: normalized.width, height: normalized.height };
       this.ready.set(key, loaded);
       return loaded;
@@ -99,8 +94,6 @@ export class EntityTextures {
     this.disposed = true;
     for (const loaded of this.ready.values()) loaded?.texture.dispose();
     this.ready.clear();
-    for (const bitmap of this.owned) bitmap.close();
-    this.owned.length = 0;
     this.textures.clear();
   }
 }

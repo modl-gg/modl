@@ -4,6 +4,8 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { LoadFailure } from '@/components/ui/load-failure';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Notice } from '@/components/ui/notice';
 import {
   Dialog,
@@ -13,9 +15,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { useConnectedServers } from '@/hooks/data/servers';
 import { useInstallUpdate, type AvailableUpdate, type UpdateStatus } from '@/hooks/data/updates';
+import { describeError } from '@/lib/http-error';
 import { platformLabel } from '@/lib/platform-labels';
 import { compatiblePluginVersions, pluginRunsWith } from '@/lib/release-versions';
 import { updateErrorKey } from './update-errors';
@@ -30,7 +33,17 @@ interface UpdateNowDialogProps {
 function ServersToUpdate({ release }: { release: string }) {
   const { t } = useTranslation();
   const servers = useConnectedServers();
-  const behind = (servers.data ?? []).filter((server) => !pluginRunsWith(server.pluginVersion, release));
+  if (servers.isLoadingError) {
+    return (
+      <LoadFailure
+        message={describeError(servers.error, t('common.unknownError'))}
+        retrying={servers.isFetching}
+        onRetry={() => { void servers.refetch(); }}
+      />
+    );
+  }
+  if (servers.data === undefined) return <LoadingSpinner className="h-5 w-5 text-muted-foreground" />;
+  const behind = servers.data.filter((server) => !pluginRunsWith(server.pluginVersion, release));
   if (behind.length === 0) return null;
   return (
     <ul className="max-h-40 overflow-y-auto rounded border text-sm">
@@ -46,7 +59,6 @@ function ServersToUpdate({ release }: { release: string }) {
 
 export function UpdateNowDialog({ status, release, open, onOpenChange }: UpdateNowDialogProps) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const install = useInstallUpdate();
   const [acknowledged, setAcknowledged] = useState(false);
   const needsAcknowledgement = release.requiresPluginUpdate;

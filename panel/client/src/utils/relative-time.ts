@@ -23,3 +23,8 @@ export function relativeTimeTier(elapsedMs: number): RelativeTimeTier {
   if (days < DAYS_PER_YEAR) return relative(Math.floor(days / DAYS_PER_MONTH), 'month');
   return relative(Math.floor(days / DAYS_PER_YEAR), 'year');
 }
+
+export function signedRelativeTimeTier(deltaMs: number): RelativeTimeTier {
+  const tier = relativeTimeTier(Math.abs(deltaMs));
+  return tier.kind === 'relative' && deltaMs < 0 ? relative(-tier.value, tier.unit) : tier;
+}

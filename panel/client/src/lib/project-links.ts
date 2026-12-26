@@ -1,8 +1,7 @@
 import { UPSTREAM_SOURCE_URL } from './upstream.ts';
-import { API_PAGE, MIGRATING_PAGE, PANEL_PORT_PAGE, wikiUrl } from './wiki-links.ts';
+import { API_PAGE, MIGRATING_PAGE, wikiUrl } from './wiki-links.ts';
 
 export const WIKI_API_URL = wikiUrl(API_PAGE);
-export const WIKI_PANEL_PORT_URL = wikiUrl(PANEL_PORT_PAGE);
 export const WIKI_MIGRATING_URL = wikiUrl(MIGRATING_PAGE);
 const SOURCE_COMMIT = import.meta.env.VITE_MODL_SOURCE_COMMIT ?? '';
 const BUILT_REPOSITORY = import.meta.env.VITE_MODL_SOURCE_REPOSITORY ?? '';

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
+import { useCheckOutcome } from '@/hooks/use-check-outcome';
 import {
   LIVE_HEURISTIC_IDS,
   LIVE_MATCH_MODES,
@@ -16,6 +17,7 @@ import {
   type LiveMatchModeId,
   type LiveRegexRuleValue,
   type LiveRuleActionId,
+  type LiveRuleTestResult,
   type LiveRulesValue,
   type LiveTermListValue,
 } from '@/hooks/data/live-moderation';
@@ -26,9 +28,14 @@ import {
   MAX_PATTERN_LENGTH,
   MAX_REGEX_RULES,
   MAX_TERM_LISTS,
+  MAX_TEST_LINE_LENGTH,
+  allowTermsProblem,
   inRange,
+  linkAllowlistProblem,
   nextRuleId,
   normalizedRules,
+  termListProblems,
+  type EntriesProblem,
   type LiveHeuristicLimitsValue,
 } from './live-draft';
 import { HEURISTIC_LABELS, liveRuleProblemText } from './live-rule-problem';
@@ -82,6 +89,16 @@ interface LiveRulesEditorProps {
   onChange: (rules: LiveRulesValue) => void;
 }
 
+function useEntriesProblemText(): (problem: EntriesProblem | null | undefined) => string | null {
+  const { t } = useTranslation();
+  return (problem) => {
+    if (problem === null || problem === undefined) return null;
+    return problem.kind === 'tooMany'
+      ? t('settings.live.rules.tooManyEntries', { max: problem.max })
+      : t('settings.live.rules.entryTooLong', { entry: problem.entry, max: problem.max });
+  };
+}
+
 function useActionChoices(): LiveChoice<LiveRuleActionId>[] {
   const { t } = useTranslation();
   return LIVE_RULE_ACTIONS.map((action) => ({ value: action, label: t(ACTION_LABELS[action]) }));
@@ -98,13 +115,14 @@ function targetOf(choice: string): string | null {
 
 interface TermListRowProps {
   list: LiveTermListValue;
+  error: string | null;
   targets: readonly LiveOutcomeTarget[];
   disabled: boolean;
   onChange: (list: LiveTermListValue) => void;
   onRemove: () => void;
 }
 
-function TermListRow({ list, targets, disabled, onChange, onRemove }: TermListRowProps) {
+function TermListRow({ list, error, targets, disabled, onChange, onRemove }: TermListRowProps) {
   const { t } = useTranslation();
   const actions = useActionChoices();
   const targetChoices = useTargetChoices(targets);
@@ -124,7 +142,8 @@ function TermListRow({ list, targets, disabled, onChange, onRemove }: TermListRo
           onChange={(choice) => { onChange({ ...list, outcomeTarget: targetOf(choice) }); }} />
         <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={onRemove}>{t('common.remove')}</Button>
       </div>
-      <LiveLines label={t('settings.live.rules.terms')} lines={list.terms} disabled={disabled} onChange={(terms) => { onChange({ ...list, terms }); }} />
+      <LiveLines label={t('settings.live.rules.terms')} lines={list.terms} disabled={disabled} error={error}
+        onChange={(terms) => { onChange({ ...list, terms }); }} />
     </li>
   );
 }
@@ -169,30 +188,31 @@ function RuleTester({ rules }: { rules: LiveRulesValue }) {
   const { t } = useTranslation();
   const [text, setText] = useState('');
   const test = useTestLiveRules();
-  const result = test.data;
+  const request = { text, rules: normalizedRules(rules) };
+  const { outcome, run } = useCheckOutcome<LiveRuleTestResult>(JSON.stringify([request.text, request.rules]));
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
         <Field label={t('settings.live.rules.testLine')}>
           {(control) => (
-            <Input {...control} value={text} maxLength={512} className={FIELD_WIDTH.text}
-              onChange={(event) => { setText(event.target.value); test.reset(); }} />
+            <Input {...control} value={text} maxLength={MAX_TEST_LINE_LENGTH} className={FIELD_WIDTH.text}
+              onChange={(event) => { setText(event.target.value); }} />
           )}
         </Field>
         <Button type="button" variant="outline" size="sm" disabled={text.trim() === '' || test.isPending}
-          onClick={() => { test.mutate({ text, rules: normalizedRules(rules) }); }}>
+          onClick={() => { void run(async () => test.mutateAsync(request)); }}>
           {t('settings.live.rules.test')}
         </Button>
       </div>
-      {test.isError && (
+      {outcome?.kind === 'error' && (
         <Notice variant="error" announce>
-          {liveRuleProblemText(test.error, t) ?? describeError(test.error, t('settings.live.rules.testFailed'))}
+          {liveRuleProblemText(outcome.error, t) ?? describeError(outcome.error, t('settings.live.rules.testFailed'))}
         </Notice>
       )}
-      {result !== undefined && (
+      {outcome?.kind === 'result' && (
         <div className="space-y-1 text-sm" aria-live="polite">
-          <p>{t(ACTION_LABELS[result.action])}</p>
-          {result.hits.map((hit) => (
+          <p>{t(ACTION_LABELS[outcome.result.action])}</p>
+          {outcome.result.hits.map((hit) => (
             <p key={`${hit.kind ?? ''}-${hit.ruleId}`} className="font-mono text-xs text-muted-foreground">
               {t('settings.live.rules.hit', { rule: hit.ruleId, action: t(ACTION_LABELS[hit.action]) })}
             </p>
@@ -239,6 +259,8 @@ function HeuristicRow({ id, heuristic, bounds, disabled, onChange }: HeuristicRo
 
 export function LiveRulesEditor({ rules, limits, targets, disabled, onChange }: LiveRulesEditorProps) {
   const { t } = useTranslation();
+  const problemText = useEntriesProblemText();
+  const termProblems = termListProblems(rules.termLists);
   const replaceList = (index: number, list: LiveTermListValue) => {
     onChange({ ...rules, termLists: rules.termLists.map((current, at) => (at === index ? list : current)) });
   };
@@ -270,6 +292,7 @@ export function LiveRulesEditor({ rules, limits, targets, disabled, onChange }: 
               <TermListRow
                 key={list.id}
                 list={list}
+                error={problemText(termProblems[index])}
                 targets={targets}
                 disabled={disabled}
                 onChange={(next) => { replaceList(index, next); }}
@@ -278,7 +301,7 @@ export function LiveRulesEditor({ rules, limits, targets, disabled, onChange }: 
             ))}
           </ul>
         )}
-        <LiveLines label={t('settings.live.rules.allowTerms')} lines={rules.allowTerms} disabled={disabled}
+        <LiveLines label={t('settings.live.rules.allowTerms')} lines={rules.allowTerms} disabled={disabled} error={problemText(allowTermsProblem(rules))}
           onChange={(allowTerms) => { onChange({ ...rules, allowTerms }); }} />
       </SettingsSection>
 
@@ -313,7 +336,7 @@ export function LiveRulesEditor({ rules, limits, targets, disabled, onChange }: 
               onChange={(heuristic) => { onChange({ ...rules, heuristics: { ...rules.heuristics, [id]: heuristic } }); }} />
           ))}
         </ul>
-        <LiveLines label={t('settings.live.rules.linkAllowlist')} lines={rules.linkAllowlist} disabled={disabled}
+        <LiveLines label={t('settings.live.rules.linkAllowlist')} lines={rules.linkAllowlist} disabled={disabled} error={problemText(linkAllowlistProblem(rules))}
           onChange={(linkAllowlist) => { onChange({ ...rules, linkAllowlist }); }} />
       </SettingsSection>
 

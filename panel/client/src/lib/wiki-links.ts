@@ -8,7 +8,6 @@ export interface WikiLink {
 }
 
 export const API_PAGE: WikiLink = { page: 'API' };
-export const PANEL_PORT_PAGE: WikiLink = { page: 'Panel-Port-and-Tunnels' };
 export const MIGRATING_PAGE: WikiLink = { page: 'Migrating-from-Other-Plugins' };
 
 export function wikiUrl({ page, section }: WikiLink): string {

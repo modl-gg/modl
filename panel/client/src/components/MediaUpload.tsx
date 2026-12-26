@@ -1,19 +1,21 @@
-import { useState, useRef, useEffect, type ChangeEvent, type MouseEvent } from 'react';
+import { useState, useRef, useEffect, useEffectEvent, type ChangeEvent, type MouseEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { LoadFailure } from '@/components/ui/load-failure';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import {
   mediaUploadRules,
-  useMediaUpload,
+  uploadMedia,
   useMediaUploadConfig,
   type MediaUploadRules,
   type MediaUploadType,
 } from '@/hooks/use-media-upload';
 import { formatFileSize } from '@/utils/file-utils';
+import { toastFailure } from '@/lib/failure-toast';
 import { describeError } from '@/lib/http-error';
+import { refusalText } from '@/lib/refusal-messages';
 import { freeUploadSlots, withinSlots } from '@/lib/upload-slots';
 
 interface MediaUploadProps {
@@ -21,6 +23,7 @@ interface MediaUploadProps {
   attachedCount: number;
   onUploadComplete?: (result: { url: string; key: string }, file?: File) => void;
   onFilesSelected?: (files: File[]) => void;
+  onUploadingChange?: (uploading: boolean) => void;
   autoUpload?: boolean;
   maxFiles?: number;
   metadata?: Record<string, unknown>;
@@ -39,14 +42,13 @@ export function MediaUpload({
   className,
   variant = 'button-only',
   autoUpload = true,
-  onFilesSelected
+  onFilesSelected,
+  onUploadingChange
 }: MediaUploadProps) {
   const { t } = useTranslation();
   const [inFlight, setInFlight] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isMountedRef = useRef(true);
-  const { toast } = useToast();
-  const { uploadMedia } = useMediaUpload();
   const mediaConfigQuery = useMediaUploadConfig();
   const mediaConfig = mediaConfigQuery.data;
 
@@ -59,6 +61,14 @@ export function MediaUpload({
 
   const rules = mediaConfig === undefined ? undefined : mediaUploadRules(mediaConfig, uploadType);
   const isUploading = inFlight > 0;
+  const reportUploading = useEffectEvent((uploading: boolean) => { onUploadingChange?.(uploading); });
+
+  useEffect(() => {
+    if (!isUploading) return undefined;
+    reportUploading(true);
+    return () => { reportUploading(false); };
+  }, [isUploading]);
+
   const freeSlots = freeUploadSlots(maxFiles, attachedCount, inFlight);
   const unavailable = disabled || rules === undefined || isUploading || freeSlots === 0;
 
@@ -106,10 +116,9 @@ export function MediaUpload({
         onUploadComplete?.(result, file);
       } catch (error) {
         if (!isMountedRef.current) return;
-        toast({
+        toastFailure(error, {
           title: t('upload.uploadFailed'),
-          description: t('upload.namedError', { name: file.name, error: describeError(error, t('upload.uploadFailed')) }),
-          variant: 'destructive',
+          description: t('upload.namedError', { name: file.name, error: refusalText(error, t, t('upload.uploadFailed')) }),
         });
       }
       setInFlight((count) => count - 1);

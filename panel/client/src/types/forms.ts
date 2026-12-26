@@ -1,7 +1,10 @@
-export const FORM_FIELD_LABEL_MAX_LENGTH = 1000;
-export const FORM_DESCRIPTION_MAX_LENGTH = 2000;
-export const FORM_OPTION_MAX_LENGTH = 256;
-export const FORM_SECTION_TITLE_MAX_LENGTH = 256;
+import { FormFieldSchema, FormSectionSchema } from '@proto/modl/v1/settings_pb.ts';
+import { maxItemLengthOf, maxLengthOf } from '../lib/proto-bounds.ts';
+
+export const FORM_FIELD_LABEL_MAX_LENGTH = maxLengthOf(FormFieldSchema.field.label);
+export const FORM_DESCRIPTION_MAX_LENGTH = maxLengthOf(FormFieldSchema.field.description);
+export const FORM_OPTION_MAX_LENGTH = maxItemLengthOf(FormFieldSchema.field.options);
+export const FORM_SECTION_TITLE_MAX_LENGTH = maxLengthOf(FormSectionSchema.field.title);
 
 export const APPEAL_FORM_FIELD_TYPES = [
   'text', 'textarea', 'dropdown', 'multiple_choice', 'checkbox', 'checkboxes', 'file_upload',
@@ -13,7 +16,7 @@ export type AppealFormFieldType = (typeof APPEAL_FORM_FIELD_TYPES)[number];
 
 export type TicketFormFieldType = (typeof TICKET_FORM_FIELD_TYPES)[number];
 
-interface FormFieldShape<Type extends TicketFormFieldType> {
+export interface FormFieldShape<Type extends TicketFormFieldType> {
   id: string;
   type: Type;
   label: string;
@@ -42,9 +45,7 @@ export interface AppealFormSettings {
   sections: AppealFormSection[];
 }
 
-export interface TicketFormField extends FormFieldShape<TicketFormFieldType> {
-  goToSection?: string | undefined;
-}
+export type TicketFormField = FormFieldShape<TicketFormFieldType>;
 
 export interface TicketFormSection extends FormSection {
   showIfFieldId?: string | undefined;

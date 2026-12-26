@@ -27,6 +27,7 @@ export const REPLAY_REFUSALS = {
   tooManyBlockEntities: 'too many block entities',
   blockOutsideWorld: 'block outside the world',
   tooManyKeyframes: 'too many keyframes',
+  tooManySnapshotEntries: 'too many snapshot entries',
   batchesOutOfOrder: 'event batches out of order',
   tooManyEvents: 'too many events',
   legacyRecordLength: 'v4 record length does not match its contents',

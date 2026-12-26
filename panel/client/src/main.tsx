@@ -5,6 +5,7 @@ import "./index.css";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import { AppThemeProvider } from "./components/layout/AppThemeProvider";
+import { ErrorBoundary } from "./components/layout/ErrorBoundary";
 import { Router } from "wouter";
 import { registerStaleChunkRecovery } from "./lib/stale-chunk-recovery";
 import { installHistoryGuard, useGuardedBrowserLocation } from "./lib/guarded-location";
@@ -24,7 +25,9 @@ createRoot(rootElement).render(
   <QueryClientProvider client={queryClient}>
     <Router hook={useGuardedBrowserLocation}>
       <AppThemeProvider>
-        <App />
+        <ErrorBoundary resetKey="root">
+          <App />
+        </ErrorBoundary>
       </AppThemeProvider>
     </Router>
   </QueryClientProvider>

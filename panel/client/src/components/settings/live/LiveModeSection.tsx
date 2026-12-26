@@ -14,8 +14,9 @@ import {
   type LiveVoiceValue,
   type LiveWatchedCriterionId,
 } from '@/hooks/data/live-moderation';
+import { SwitchRow } from '../layout/SettingFields';
 import { SettingsSection } from '../layout/SettingsSections';
-import { LiveSelect, LiveSwitch } from './LiveFields';
+import { LiveSelect } from './LiveFields';
 
 const CHAT_MODE_LABELS: Record<LiveChatModeId, string> = {
   off: 'settings.live.mode.off',
@@ -132,7 +133,7 @@ export function LiveVoiceSection({ voice, everyoneAllowed, disabled, onChange }:
         onChange={(scope) => { onChange({ ...voice, scope }); }}
       />
       {LIVE_WATCHED_CRITERIA.map((criterion) => (
-        <LiveSwitch key={criterion} id={`live-watched-${criterion}`} label={t(CRITERION_LABELS[criterion])} checked={voice.watched[criterion]}
+        <SwitchRow key={criterion} id={`live-watched-${criterion}`} label={t(CRITERION_LABELS[criterion])} checked={voice.watched[criterion]}
           disabled={disabled} onChange={(checked) => { onChange({ ...voice, watched: { ...voice.watched, [criterion]: checked } }); }} />
       ))}
     </SettingsSection>

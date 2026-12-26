@@ -1,6 +1,7 @@
 import { Color, DataTexture, LinearSRGBColorSpace, Matrix4, NoToneMapping, OrthographicCamera, PerspectiveCamera, Scene, WebGLRenderTarget, WebGLRenderer } from 'three';
 import type { LoadedAssets } from '../assets/loadAssets.ts';
-import { atLeast, parseVersion } from '../format/MinecraftVersion.ts';
+import { type MinecraftVersion, parseVersion } from '../format/MinecraftVersion.ts';
+import { eyeHeight, poseOf } from '../format/posture.ts';
 import { DEFAULT_DIMENSION, type DimensionInfo, type GameModeName } from '../format/ReplayModel.ts';
 import { SparseBlockMap } from '../format/WorldLayout.ts';
 import { BlockEntities } from '../render/entities/BlockEntities.ts';
@@ -35,7 +36,7 @@ import type {
   ReplayPlayerInfo,
   ScreenPoint,
 } from './ReplayPlayer.ts';
-import { ReplayTimeline } from './ReplayTimeline.ts';
+import { type EntityPose, ReplayTimeline } from './ReplayTimeline.ts';
 import { WorldProbe } from './WorldProbe.ts';
 
 const PUBLISH_INTERVAL_MS = 100;
@@ -43,8 +44,6 @@ const PORTRAIT_TURN = 25;
 const MAX_CHAT_LINES = 100;
 const MAX_PIXEL_RATIO = 2;
 const MAX_FRAME_DELTA_MS = 250;
-const EYE_HEIGHT = 1.62;
-const SNEAK_EYE_HEIGHT = 1.27;
 const FREE_SEED_HEIGHT = 3;
 const FREE_SEED_DISTANCE = 4;
 const FREE_SEED_PITCH = 30;
@@ -70,7 +69,7 @@ class ReplayPlayerImpl implements ReplayPlayer {
   private readonly slots = new Map<number, WorldSlot>();
   private readonly fullCubes: FullCubes;
   private readonly biomes: BiomeTable;
-  private readonly legacy: boolean;
+  private readonly version: MinecraftVersion;
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(70, 1, 0.05, 1024);
@@ -100,7 +99,6 @@ class ReplayPlayerImpl implements ReplayPlayer {
   private followed: number | null;
   private cameraMode: CameraMode = 'follow';
   private lighting: LightingMode = 'game';
-  private ready = false;
   private frameHandle = 0;
   private lastFrameAt = 0;
   private lastPublishAt = 0;
@@ -119,7 +117,7 @@ class ReplayPlayerImpl implements ReplayPlayer {
     this.timeline = new ReplayTimeline(replay.timeline);
     this.durationMs = Math.max(1, this.timeline.durationMs);
     this.snapshots = new PlayerSnapshots(this.timeline, replay.header.hardcore);
-    this.legacy = !atLeast(parseVersion(assets.version), '1.13');
+    this.version = parseVersion(assets.version);
     this.biomes = loadBiomes(assets.pack);
     this.fullCubes = new FullCubes(assets.library, replay.palette);
     for (const [index, world] of replay.worlds) {
@@ -133,7 +131,7 @@ class ReplayPlayerImpl implements ReplayPlayer {
     this.currentWorld = this.timeline.worldAt(0);
     this.current = this.slot(this.currentWorld);
     const target = replay.header.targetEntityId;
-    this.followed = target !== null && this.timeline.entities.has(target) ? target : null;
+    this.followed = target !== null && this.timeline.has(target) ? target : null;
 
     this.renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     this.renderer.outputColorSpace = LinearSRGBColorSpace;
@@ -143,7 +141,7 @@ class ReplayPlayerImpl implements ReplayPlayer {
     this.sky = new SkyDome();
     this.scene.add(this.sky.mesh);
     this.scene.add(this.world.group);
-    this.world.materials.uniforms.uGamma.value = this.legacy ? 0 : 0.5;
+    this.world.materials.uniforms.uGamma.value = assets.pack.legacy ? 0 : 0.5;
     this.entityTextures = new EntityTextures(assets);
     this.entities = new EntityRenderer(assets, this.entityTextures, this.world.materials.uniforms, this.timeline, (x, y, z) => this.lightAt(x, y, z));
     this.entities.onChange = () => { this.requestRender(); };
@@ -217,12 +215,6 @@ class ReplayPlayerImpl implements ReplayPlayer {
         this.sectionKeys.delete(key);
         this.requestRender();
       },
-      idle: () => {
-        if (!this.ready) {
-          this.ready = true;
-          this.publish(true);
-        }
-      },
       collision: (world, keys, bits) => {
         this.slot(world).probe.acceptCollision(keys, bits);
         this.requestRender();
@@ -235,7 +227,6 @@ class ReplayPlayerImpl implements ReplayPlayer {
 
   private fail(message: string): void {
     this.failure ??= message;
-    this.ready = true;
     this.publish(true);
   }
 
@@ -270,12 +261,16 @@ class ReplayPlayerImpl implements ReplayPlayer {
     for (const change of changes) this.blockEntities.set(change.x, change.y, change.z, this.replay.palette[change.state] ?? null);
   }
 
+  private poseOfEntity(entityId: number): EntityPose | null {
+    const track = this.timeline.entity(entityId, this.timeMs);
+    return track === null ? null : this.timeline.entityPose(track, this.timeMs);
+  }
+
   private focusPoint(): [number, number, number] {
-    const track = this.followed === null ? undefined : this.timeline.entities.get(this.followed);
-    const pose = track?.pose(this.timeMs) ?? null;
+    const pose = this.followed === null ? null : this.poseOfEntity(this.followed);
     if (pose !== null) return [pose.x, pose.y, pose.z];
-    for (const candidate of this.timeline.entities.values()) {
-      const first = candidate.pose(this.timeMs);
+    for (const candidate of this.timeline.tracks) {
+      const first = this.timeline.entityPose(candidate, this.timeMs);
       if (first !== null) return [first.x, first.y, first.z];
     }
     return [0, 64, 0];
@@ -325,15 +320,14 @@ class ReplayPlayerImpl implements ReplayPlayer {
 
   private subject(): FrameSubject | null {
     if (this.followed === null) return null;
-    const track = this.timeline.entities.get(this.followed);
+    const track = this.timeline.entity(this.followed, this.timeMs);
     if (track?.present(this.timeMs) !== true) return null;
-    const pose = track.pose(this.timeMs);
+    const pose = this.timeline.entityPose(track, this.timeMs);
     if (pose === null) return null;
-    const metadata = track.metadata.at(this.timeMs);
-    const sneaking = metadata?.flags?.sneaking === true || metadata?.pose === 'crouching';
+    const posture = poseOf(track.metadata.at(this.timeMs) ?? {});
     const info = track.uuid === null ? null : this.timeline.playerInfo(track.uuid, this.timeMs);
-    const gameMode = (track.id === this.timeline.targetEntityId ? this.timeline.targetAt(this.timeMs).gameMode : null) ?? info?.gameMode ?? null;
-    return { x: pose.x, y: pose.y, z: pose.z, yaw: pose.headYaw, pitch: pose.pitch, eyeHeight: sneaking ? SNEAK_EYE_HEIGHT : EYE_HEIGHT, gameMode };
+    const gameMode = (this.timeline.isTarget(track.id, track.uuid) ? this.timeline.targetAt(this.timeMs).gameMode : null) ?? info?.gameMode ?? null;
+    return { x: pose.x, y: pose.y, z: pose.z, yaw: pose.headYaw, pitch: pose.pitch, eyeHeight: eyeHeight(posture, this.version), gameMode };
   }
 
   private updateEnvironment(): Environment {
@@ -346,7 +340,7 @@ class ReplayPlayerImpl implements ReplayPlayer {
       biome: this.focusBiome(),
       radius: Math.max(32, this.replay.header.radiusBlocks || 64),
       day,
-      legacy: this.legacy,
+      legacy: this.assets.pack.legacy,
       fullBright: this.lighting === 'full-bright',
     });
     uniforms.uFogNear.value = result.fogNear;
@@ -423,7 +417,6 @@ class ReplayPlayerImpl implements ReplayPlayer {
 
   state(): PlaybackState {
     return {
-      ready: this.ready,
       error: this.failure ?? (this.contextIsLost ? 'webgl_context_lost' : null),
       playing: this.playing,
       timeMs: this.timeMs,
@@ -476,7 +469,7 @@ class ReplayPlayerImpl implements ReplayPlayer {
   }
 
   follow(entityId: number | null): void {
-    this.followed = entityId !== null && this.timeline.entities.has(entityId) ? entityId : null;
+    this.followed = entityId !== null && this.timeline.has(entityId) ? entityId : null;
     if (this.followed === null && this.cameraMode !== 'free') {
       this.setCameraMode('free');
       return;
@@ -497,13 +490,6 @@ class ReplayPlayerImpl implements ReplayPlayer {
     this.controls.captureMouse();
   }
 
-  setFreeCamera(x: number, y: number, z: number, yaw: number, pitch: number): void {
-    this.setCameraMode('free');
-    this.controls.setFree(x, y, z, yaw, pitch);
-    this.client.focus(x, y, z);
-    this.requestRender();
-  }
-
   private portraitTarget(width: number, height: number): WebGLRenderTarget {
     if (this.portrait?.width !== width || this.portrait.height !== height) {
       this.portrait?.dispose();
@@ -515,7 +501,7 @@ class ReplayPlayerImpl implements ReplayPlayer {
   renderPlayerPortrait(entityId: number, width: number, height: number): ImageBitmap | null {
     if (this.disposed || this.contextIsLost) return null;
     const visual = this.entities.visual(entityId);
-    const pose = this.timeline.entities.get(entityId)?.pose(this.timeMs) ?? null;
+    const pose = this.poseOfEntity(entityId);
     if (visual === null || pose === null) return null;
     const pixelWidth = Math.max(1, Math.min(1024, Math.round(width)));
     const pixelHeight = Math.max(1, Math.min(1024, Math.round(height)));

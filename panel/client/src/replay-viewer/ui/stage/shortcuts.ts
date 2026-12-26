@@ -1,3 +1,5 @@
+import { TEXT_ENTRY_SELECTOR } from '../../../lib/text-entry.ts';
+
 export const PLAYBACK_SPEEDS = [0.25, 0.5, 1, 2, 4, 8] as const;
 export const TICK_MS = 50;
 export const SHORT_SEEK_MS = 5_000;
@@ -52,7 +54,20 @@ export function shortcutFor(event: ShortcutKey): ShortcutAction | null {
   return LETTER_ACTIONS.get(event.key.toLowerCase()) ?? null;
 }
 
-const TEXT_ENTRY = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
+export function repeatsWhileHeld(action: ShortcutAction): boolean {
+  switch (action.kind) {
+    case 'seek-by':
+      return true;
+    case 'toggle-play':
+    case 'seek-to':
+    case 'speed':
+    case 'fullscreen':
+    case 'inventory':
+    case 'camera':
+      return false;
+  }
+}
+
 const ACTIVATABLE = 'button, a[href], [role="tab"], [role="menuitem"]';
 const ACTIVATION_KEYS: ReadonlySet<string> = new Set([' ', 'Enter']);
 
@@ -60,7 +75,7 @@ export const SHORTCUT_EXEMPT_ATTRIBUTE = 'data-replay-no-shortcuts';
 export const SHORTCUT_EXEMPT_MARKER = { [SHORTCUT_EXEMPT_ATTRIBUTE]: '' };
 
 export function ignoresShortcut(target: Element, key: string): boolean {
-  if (target.closest(`${TEXT_ENTRY}, [${SHORTCUT_EXEMPT_ATTRIBUTE}]`) !== null) return true;
+  if (target.closest(`${TEXT_ENTRY_SELECTOR}, [${SHORTCUT_EXEMPT_ATTRIBUTE}]`) !== null) return true;
   if (target.closest('[role="slider"]') !== null && (seekStepFor(key, false) !== null || key === 'Home' || key === 'End')) return true;
   return ACTIVATION_KEYS.has(key) && target.closest(ACTIVATABLE) !== null;
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,13 +8,22 @@ import { ReportTabs } from '@/components/report/ReportTabs';
 import { ReportQueryGate, type ReportQuery } from '@/components/report/ReportQueryGate';
 import PageContainer from '@/components/layout/PageContainer';
 import { PermissionWrapper } from '@/components/PermissionWrapper';
+import { AuditLogSection } from '@/components/audit/AuditLogSection';
 import { AuditPeriodSelect } from '@/components/audit/AuditPeriodSelect';
 import { AuditOverviewSection, type AuditOverviewSectionProps } from '@/components/audit/AuditOverviewSection';
 import { AuditTicketsSection } from '@/components/audit/AuditTicketsSection';
 import { AuditPunishmentsSection } from '@/components/audit/AuditPunishmentsSection';
 import { AuditStaffSection } from '@/components/audit/AuditStaffSection';
 import { AuditPlayersSection } from '@/components/audit/AuditPlayersSection';
-import { usePlayerActivity, usePunishmentAnalytics, useStaffPerformance, useTicketAnalytics, type StaffPerformance } from '@/hooks/data/audit';
+import {
+  useAuditLog,
+  usePlayerActivity,
+  usePunishmentAnalytics,
+  useStaffPerformance,
+  useTicketAnalytics,
+  type StaffPerformance,
+} from '@/hooks/data/audit';
+import { AUDIT_QUERY_ROOTS } from '@/hooks/data/audit-query-keys';
 import { usePermissions } from '@/hooks/use-permissions';
 import { AUDIT_PAGE_PERMISSIONS, auditAccess, auditTabs, shownAuditTab, type AuditAccess, type AuditTab } from '@/lib/audit-access';
 import { cn } from '@/lib/utils';
@@ -24,29 +34,51 @@ const AUDIT_TAB_LABEL_KEYS = {
   punishments: 'audit.tabPunishments',
   staff: 'audit.tabStaff',
   players: 'audit.tabPlayers',
+  log: 'audit.tabLog',
 } as const satisfies Record<AuditTab, string>;
 
 const DEFAULT_PERIOD = '30d';
 const NO_STAFF: readonly StaffPerformance[] = [];
 
+type AuditReportName = 'staffPerformance' | 'punishmentAnalytics' | 'playerActivity' | 'ticketAnalytics' | 'auditLog';
+
+function reportsOf(tab: AuditTab, access: AuditAccess): readonly AuditReportName[] {
+  switch (tab) {
+    case 'overview':
+      return ['ticketAnalytics', 'punishmentAnalytics', 'playerActivity'];
+    case 'tickets':
+      return ['ticketAnalytics'];
+    case 'punishments':
+      return access.analytics ? ['punishmentAnalytics'] : [];
+    case 'staff':
+      return ['staffPerformance'];
+    case 'players':
+      return ['playerActivity'];
+    case 'log':
+      return ['auditLog'];
+  }
+}
+
 function AuditReport({ access }: { access: AuditAccess }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [selectedTab, setSelectedTab] = useState<AuditTab>('overview');
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
   const tab = shownAuditTab(selectedTab, access);
 
-  const staffPerformance = useStaffPerformance(period, { enabled: access.logs });
-  const punishmentAnalytics = usePunishmentAnalytics(period, { enabled: access.analytics });
-  const playerActivity = usePlayerActivity(period, { enabled: access.analytics });
-  const ticketAnalytics = useTicketAnalytics(period, { enabled: access.analytics });
+  const shownReports = reportsOf(tab, access);
 
-  const queries = [
-    ...(access.logs ? [staffPerformance] : []),
-    ...(access.analytics ? [punishmentAnalytics, playerActivity, ticketAnalytics] : []),
-  ];
+  const staffPerformance = useStaffPerformance(period, { enabled: shownReports.includes('staffPerformance') });
+  const punishmentAnalytics = usePunishmentAnalytics(period, { enabled: shownReports.includes('punishmentAnalytics') });
+  const playerActivity = usePlayerActivity(period, { enabled: shownReports.includes('playerActivity') });
+  const ticketAnalytics = useTicketAnalytics(period, { enabled: shownReports.includes('ticketAnalytics') });
+  const auditLog = useAuditLog({ enabled: shownReports.includes('auditLog') });
+
+  const reports = { staffPerformance, punishmentAnalytics, playerActivity, ticketAnalytics, auditLog } satisfies Record<AuditReportName, ReportQuery>;
+  const queries = shownReports.map((name) => reports[name]);
   const isRefreshing = queries.some((query) => query.isRefetching);
   const refresh = () => {
-    for (const query of queries) void query.refetch();
+    for (const queryKey of AUDIT_QUERY_ROOTS) void queryClient.refetchQueries({ queryKey, type: 'active' });
   };
 
   return (
@@ -55,7 +87,7 @@ function AuditReport({ access }: { access: AuditAccess }) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="text-xl font-semibold">{t('audit.title')}</h2>
           <div className="flex items-center gap-2">
-            <AuditPeriodSelect value={period} onChange={setPeriod} />
+            {tab !== 'log' && <AuditPeriodSelect value={period} onChange={setPeriod} />}
             <Button
               variant="ghost"
               size="icon"
@@ -75,12 +107,13 @@ function AuditReport({ access }: { access: AuditAccess }) {
           onChange={setSelectedTab}
           tabs={auditTabs(access).map((value) => ({ value, label: t(AUDIT_TAB_LABEL_KEYS[value]) }))}
         >
-          <ReportQueryGate queries={tabQueries(tab, access, { staffPerformance, punishmentAnalytics, playerActivity, ticketAnalytics })}>
+          <ReportQueryGate queries={queries}>
             <AuditTabContent
               tab={tab}
               access={access}
               period={period}
               staff={staffPerformance.data ?? NO_STAFF}
+              log={auditLog}
               sections={{
                 ticketAnalytics: ticketAnalytics.data,
                 punishmentAnalytics: punishmentAnalytics.data,
@@ -94,33 +127,12 @@ function AuditReport({ access }: { access: AuditAccess }) {
   );
 }
 
-interface AuditQueries {
-  staffPerformance: ReportQuery;
-  punishmentAnalytics: ReportQuery;
-  playerActivity: ReportQuery;
-  ticketAnalytics: ReportQuery;
-}
-
-function tabQueries(tab: AuditTab, access: AuditAccess, queries: AuditQueries): readonly ReportQuery[] {
-  switch (tab) {
-    case 'overview':
-      return [queries.ticketAnalytics, queries.punishmentAnalytics, queries.playerActivity];
-    case 'tickets':
-      return [queries.ticketAnalytics];
-    case 'punishments':
-      return access.analytics ? [queries.punishmentAnalytics] : [];
-    case 'staff':
-      return [queries.staffPerformance];
-    case 'players':
-      return [queries.playerActivity];
-  }
-}
-
-function AuditTabContent({ tab, access, period, staff, sections }: {
+function AuditTabContent({ tab, access, period, staff, log, sections }: {
   tab: AuditTab;
   access: AuditAccess;
   period: string;
   staff: readonly StaffPerformance[];
+  log: ReturnType<typeof useAuditLog>;
   sections: AuditOverviewSectionProps;
 }) {
   switch (tab) {
@@ -134,13 +146,14 @@ function AuditTabContent({ tab, access, period, staff, sections }: {
           analytics={sections.punishmentAnalytics}
           showCharts={access.analytics}
           showList={access.logs}
-          staffNames={staff.map((member) => member.username)}
         />
       );
     case 'staff':
       return <AuditStaffSection staff={staff} period={period} />;
     case 'players':
       return <AuditPlayersSection activity={sections.playerActivity} />;
+    case 'log':
+      return <AuditLogSection log={log} />;
   }
 }
 

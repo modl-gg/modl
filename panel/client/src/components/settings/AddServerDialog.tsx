@@ -7,11 +7,11 @@ import { SettingsPageActionButton } from './layout/SettingsPageFrame';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
-  DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  EditorDialogContent,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,9 +26,13 @@ const ROLE_OPTIONS: readonly { role: ServerKeyRole; labelKey: string }[] = [
 ];
 const NAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 
-function NewServerForm({ onIssued }: { onIssued: (issued: IssuedServerKey) => void }) {
+interface NewServerFormProps {
+  readonly createKey: ReturnType<typeof useCreateServerKey>;
+  readonly onIssued: (issued: IssuedServerKey) => void;
+}
+
+function NewServerForm({ createKey, onIssued }: NewServerFormProps) {
   const { t } = useTranslation();
-  const createKey = useCreateServerKey();
   const [name, setName] = useState('');
   const [role, setRole] = useState<ServerKeyRole>('core');
   const [allowProxyCommands, setAllowProxyCommands] = useState(false);
@@ -101,12 +105,17 @@ function NewServerForm({ onIssued }: { onIssued: (issued: IssuedServerKey) => vo
 
 const AddServerDialog = () => {
   const { t } = useTranslation();
+  const createKey = useCreateServerKey();
   const [open, setOpen] = useState(false);
   const [issued, setIssued] = useState<IssuedServerKey | null>(null);
 
   const changeOpen = (next: boolean) => {
+    if (createKey.isPending) return;
     setOpen(next);
-    if (!next) setIssued(null);
+    if (!next) {
+      setIssued(null);
+      createKey.reset();
+    }
   };
 
   return (
@@ -114,17 +123,12 @@ const AddServerDialog = () => {
       <DialogTrigger asChild>
         <SettingsPageActionButton icon={Plus} label={t('settings.servers.addServer')} />
       </DialogTrigger>
-      <DialogContent
-        aria-describedby={undefined}
-        onInteractOutside={(event) => {
-          if (issued) event.preventDefault();
-        }}
-      >
+      <EditorDialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{issued?.name ?? t('settings.servers.addServerTitle')}</DialogTitle>
         </DialogHeader>
-        {issued ? <IssuedKeyConfiguration issued={issued} /> : <NewServerForm onIssued={setIssued} />}
-      </DialogContent>
+        {issued ? <IssuedKeyConfiguration issued={issued} /> : <NewServerForm createKey={createKey} onIssued={setIssued} />}
+      </EditorDialogContent>
     </Dialog>
   );
 };

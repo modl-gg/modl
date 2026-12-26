@@ -1,78 +1,86 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { QuickResponseAction } from '@proto/modl/v1/settings_pb.ts';
 import { apiErrorCode } from '@/lib/http-error';
+import { toastFailure } from '@/lib/failure-toast';
+import { refusalText } from '@/lib/refusal-messages';
 import {
   APPEAL_REDUCTION_NOT_SHORTER_CODE,
   APPROVAL_NEEDS_PARDON_CODE,
   SHORTENING_NEEDS_PARDON_CODE,
 } from '@/lib/punishment-actions';
 import { useAuth } from '@/hooks/use-auth';
-import { useMediaUpload } from '@/hooks/use-media-upload';
-import { useToast } from '@/hooks/use-toast';
+import { uploadMedia } from '@/hooks/use-media-upload';
+import { useRememberedUploads } from '@/hooks/use-remembered-uploads';
+import { toast } from '@/hooks/use-toast';
 import { useModifyPunishment } from '@/hooks/data/punishments';
-import {
-  useUpdateTicket,
-  type PanelTicket,
-  type TicketReplyInput,
-} from '@/hooks/data/tickets';
+import { useUpdateTicket, type PanelTicket } from '@/hooks/data/tickets';
 import type { TicketAttachmentInput } from '@/lib/ticket-attachments';
+import type { TicketReplyInput } from '@/lib/ticket-wire';
 import { appealModificationOf, type AppealModification } from './appeal-decision';
-import { appealDecisionOf, CLOSE_ACTION, COMMENT_ACTION } from './quick-actions';
+import { appealDecisionOf, closesTicket, quickActionOf, replyActionLabel, type ReplyChoice, type ResolvedChoice } from './quick-actions';
 import type { ReduceDuration } from './ReduceDurationFields';
 
 const LARGE_UPLOAD_BYTES = 5 * 1024 * 1024;
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 
+function asSentence(text: string): string {
+  return /[.!?。।]$/u.test(text) ? text : `${text}.`;
+}
+
+class AttachmentUploadError extends Error {}
+
 export interface ReplyDraft {
-  text: string;
-  selectedAction: string;
-  reduceDuration: ReduceDuration;
-  files: readonly File[];
+  readonly text: string;
+  readonly template: string;
+  readonly choice: ReplyChoice;
+  readonly reduceDuration: ReduceDuration;
+  readonly files: readonly File[];
 }
 
 export const INITIAL_REPLY_DRAFT: ReplyDraft = {
   text: '',
-  selectedAction: COMMENT_ACTION,
+  template: '',
+  choice: { kind: 'comment' },
   reduceDuration: { value: 0, unit: 'days' },
   files: [],
 };
 
+export type PunishmentWithReply = (reply: TicketReplyInput | undefined) => Promise<void>;
+
 export interface TicketReply {
   draft: ReplyDraft;
   updateDraft: (update: (draft: ReplyDraft) => ReplyDraft) => void;
-  submit: (actionConfig: QuickResponseAction | undefined) => void;
-  sendWithPunishment: (apply: (reply: TicketReplyInput | undefined) => Promise<void>) => Promise<void>;
+  submit: (choice: ResolvedChoice) => void;
+  sendWithPunishment: (choice: ResolvedChoice, apply: PunishmentWithReply) => Promise<void>;
   isSubmitting: boolean;
   sentCount: number;
 }
 
-function closesTicket(draft: ReplyDraft, actionConfig: QuickResponseAction | undefined): boolean {
-  return draft.selectedAction === CLOSE_ACTION || actionConfig?.closeTicket === true;
-}
-
 export function useTicketReply(ticket: PanelTicket): TicketReply {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { user } = useAuth();
-  const { uploadMedia } = useMediaUpload();
+  const rememberedUploads = useRememberedUploads<Awaited<ReturnType<typeof uploadMedia>>>();
   const updateTicket = useUpdateTicket();
   const modifyPunishment = useModifyPunishment();
   const [draft, setDraft] = useState<ReplyDraft>(INITIAL_REPLY_DRAFT);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sentCount, setSentCount] = useState(0);
 
-  const uploadFiles = async (files: readonly File[]): Promise<TicketAttachmentInput[] | undefined> => {
+  const uploadFile = async (file: File) => rememberedUploads.upload(file, async () => {
+    if (file.size > LARGE_UPLOAD_BYTES) {
+      toast({
+        title: t('upload.uploading'),
+        description: t('ticket.uploadingFile', { name: file.name, size: Math.round(file.size / BYTES_PER_MEGABYTE) }),
+      });
+    }
+    return uploadMedia(file, 'ticket', { ticketId: ticket.id, fieldId: 'reply' });
+  });
+
+  const uploadFiles = async (files: readonly File[], consequence: string): Promise<TicketAttachmentInput[]> => {
     const uploaded: TicketAttachmentInput[] = [];
     try {
       for (const file of files) {
-        if (file.size > LARGE_UPLOAD_BYTES) {
-          toast({
-            title: t('upload.uploading'),
-            description: t('ticket.uploadingFile', { name: file.name, size: Math.round(file.size / BYTES_PER_MEGABYTE) }),
-          });
-        }
-        const result = await uploadMedia(file, 'ticket', { ticketId: ticket.id, fieldId: 'reply' });
+        const result = await uploadFile(file);
         uploaded.push({
           id: result.key,
           url: result.url,
@@ -84,17 +92,19 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
           uploadedBy: user?.username ?? '',
         });
       }
-    } catch {
-      return undefined;
+    } catch (error) {
+      const reason = refusalText(error, t, t('upload.uploadFailed'));
+      throw new AttachmentUploadError(`${asSentence(reason)} ${consequence}`, { cause: error });
     }
     return uploaded;
   };
 
-  const appealRefusalMessage = (code: string | null): string => {
+  const appealRefusalMessage = (error: unknown): string => {
+    const code = apiErrorCode(error);
     if (code === APPROVAL_NEEDS_PARDON_CODE) return t('ticket.appeal.approvalNeedsPardon');
     if (code === SHORTENING_NEEDS_PARDON_CODE) return t('ticket.appeal.reductionNeedsPardon');
     if (code === APPEAL_REDUCTION_NOT_SHORTER_CODE) return t('ticket.appeal.reductionNotShorter');
-    return t('ticket.appealActionFailed');
+    return refusalText(error, t, t('ticket.appealActionFailed'));
   };
 
   const decideAppeal = async (modification: AppealModification, appealReply: TicketReplyInput): Promise<boolean> => {
@@ -103,13 +113,12 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
         uuid: modification.playerUuid,
         punishmentId: modification.punishmentId,
         modificationType: modification.modificationType,
-        newDuration: modification.newDuration,
+        newDurationMs: modification.newDurationMs,
         appealTicketId: ticket.id,
         appealReply,
       });
     } catch (error) {
-      const description = appealRefusalMessage(apiErrorCode(error));
-      toast({ title: t('toast.error'), description, variant: 'destructive' });
+      toastFailure(error, { title: t('toast.error'), description: appealRefusalMessage(error) });
       return false;
     }
     toast({
@@ -119,21 +128,11 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
     return true;
   };
 
-  const send = async (
-    sent: ReplyDraft,
-    actionConfig: QuickResponseAction | undefined,
-    modification: AppealModification | undefined,
-  ): Promise<boolean> => {
-    const attachments = await uploadFiles(sent.files);
-    if (attachments === undefined) {
-      toast({ title: t('upload.uploadFailed'), description: t('ticket.uploadFailedDesc'), variant: 'destructive' });
-      return false;
-    }
-
+  const send = async (sent: ReplyDraft, choice: ResolvedChoice, modification: AppealModification | undefined): Promise<boolean> => {
     const newReply: TicketReplyInput = {
       content: sent.text.trim(),
-      action: sent.selectedAction,
-      attachments,
+      action: replyActionLabel(choice),
+      attachments: await uploadFiles(sent.files, t('ticket.uploadFailedDesc')),
     };
     if (modification !== undefined) {
       return decideAppeal(modification, newReply);
@@ -143,7 +142,7 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
       id: ticket.id,
       author: user?.username ?? '',
       data: {
-        ...(closesTicket(sent, actionConfig) ? { locked: true, status: 'Closed' } : {}),
+        ...(closesTicket(choice) ? { locked: true, status: 'Closed' } : {}),
         newReply,
       },
     });
@@ -151,14 +150,21 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
   };
 
   const markSent = (sent: ReplyDraft) => {
+    rememberedUploads.forget(sent.files);
     setDraft((current) => (current === sent ? INITIAL_REPLY_DRAFT : current));
     setSentCount((count) => count + 1);
   };
 
-  const submit = (actionConfig: QuickResponseAction | undefined) => {
+  const reportFailure = (error: unknown) => {
+    toastFailure(error, error instanceof AttachmentUploadError
+      ? { title: t('upload.uploadFailed'), description: error.message }
+      : { title: t('toast.error'), description: refusalText(error, t, t('ticket.replyFailed')) });
+  };
+
+  const submit = (choice: ResolvedChoice) => {
     if (isSubmitting) return;
     const sent = draft;
-    const decision = appealDecisionOf(actionConfig);
+    const decision = appealDecisionOf(quickActionOf(choice));
     const appealModification = decision === undefined
       ? undefined
       : appealModificationOf(decision, sent.reduceDuration, ticket);
@@ -168,19 +174,17 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
     }
 
     setIsSubmitting(true);
-    send(sent, actionConfig, appealModification?.modification)
+    send(sent, choice, appealModification?.modification)
       .then((delivered) => {
         if (delivered) markSent(sent);
       })
-      .catch(() => {
-        toast({ title: t('toast.error'), description: t('ticket.replyFailed'), variant: 'destructive' });
-      })
+      .catch(reportFailure)
       .finally(() => {
         setIsSubmitting(false);
       });
   };
 
-  const sendWithPunishment = async (apply: (reply: TicketReplyInput | undefined) => Promise<void>): Promise<void> => {
+  const sendWithPunishment = async (choice: ResolvedChoice, apply: PunishmentWithReply): Promise<void> => {
     const sent = draft;
     const content = sent.text.trim();
     if (content === '') {
@@ -190,11 +194,8 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
     }
     setIsSubmitting(true);
     try {
-      const attachments = await uploadFiles(sent.files);
-      if (attachments === undefined) {
-        throw new Error(t('ticket.punishment.attachmentsNotUploaded'));
-      }
-      await apply({ content, action: sent.selectedAction, attachments });
+      const attachments = await uploadFiles(sent.files, t('ticket.punishment.attachmentsNotUploaded'));
+      await apply({ content, action: replyActionLabel(choice), attachments });
       markSent(sent);
     } finally {
       setIsSubmitting(false);

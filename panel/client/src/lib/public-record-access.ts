@@ -1,7 +1,11 @@
 import { z } from '@/lib/zod';
 import { apiFetch, type ApiRequestOptions } from '@/lib/api';
+import { apiErrorBodyCode } from '@/lib/http-error';
 
-export type PublicRecordKind = 'tickets' | 'appeals';
+export const RECORD_VERIFICATION_REQUIRED = 'RECORD_VERIFICATION_REQUIRED';
+
+const RECORD_TOKEN_HEADER = 'X-Modl-Record-Token';
+const HOUR_MS = 60 * 60 * 1000;
 
 const storedGrantSchema = z.object({
   token: z.string(),
@@ -12,8 +16,11 @@ const storedGrantSchema = z.object({
 type StoredGrant = z.infer<typeof storedGrantSchema>;
 export type PublicRecordGrant = StoredGrant['grant'];
 
-const STORAGE_PREFIX = 'modl.recordAccess.';
-const GRANT_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+const GRANT_STORAGE: Readonly<Record<PublicRecordGrant, { prefix: string; lifetimeMs: number }>> = {
+  'access-key': { prefix: 'modl.recordAccess.', lifetimeMs: 7 * 24 * HOUR_MS },
+  verification: { prefix: 'modl.recordVerification.', lifetimeMs: 24 * HOUR_MS },
+};
+
 const memoryGrants = new Map<string, StoredGrant>();
 
 function grantStore(): Storage | null {
@@ -24,61 +31,89 @@ function grantStore(): Storage | null {
   }
 }
 
-function storageKey(recordId: string): string {
-  return `${STORAGE_PREFIX}${recordId}`;
+function storageKey(recordId: string, grant: PublicRecordGrant): string {
+  return `${GRANT_STORAGE[grant].prefix}${recordId}`;
 }
 
-function readStoredGrant(recordId: string): StoredGrant | null {
+function readStoredGrant(key: string): StoredGrant | null {
   try {
-    const parsed: unknown = JSON.parse(grantStore()?.getItem(storageKey(recordId)) ?? 'null');
+    const parsed: unknown = JSON.parse(grantStore()?.getItem(key) ?? 'null');
     return storedGrantSchema.safeParse(parsed).data ?? null;
   } catch {
     return null;
   }
 }
 
-function forgetGrant(recordId: string): void {
-  memoryGrants.delete(recordId);
+function storeGrant(recordId: string, stored: StoredGrant): void {
+  const key = storageKey(recordId, stored.grant);
+  memoryGrants.set(key, stored);
   try {
-    grantStore()?.removeItem(storageKey(recordId));
+    grantStore()?.setItem(key, JSON.stringify(stored));
   } catch {
     return;
   }
 }
 
-function readGrant(recordId: string): StoredGrant | null {
-  const grant = readStoredGrant(recordId) ?? memoryGrants.get(recordId) ?? null;
-  if (grant && grant.expiresAt > Date.now()) return grant;
-  if (grant) forgetGrant(recordId);
+function forgetGrant(key: string): void {
+  memoryGrants.delete(key);
+  try {
+    grantStore()?.removeItem(key);
+  } catch {
+    return;
+  }
+}
+
+function moveVerificationOutOfAccessKeySlot(recordId: string): void {
+  const key = storageKey(recordId, 'access-key');
+  const stored = readStoredGrant(key);
+  if (stored?.grant !== 'verification') return;
+  forgetGrant(key);
+  const issuedAt = stored.expiresAt - GRANT_STORAGE['access-key'].lifetimeMs;
+  storeGrant(recordId, { ...stored, expiresAt: issuedAt + GRANT_STORAGE.verification.lifetimeMs });
+}
+
+function readGrant(recordId: string, grant: PublicRecordGrant): string | null {
+  moveVerificationOutOfAccessKeySlot(recordId);
+  const key = storageKey(recordId, grant);
+  const stored = readStoredGrant(key) ?? memoryGrants.get(key) ?? null;
+  if (stored && stored.expiresAt > Date.now()) return stored.token;
+  if (stored) forgetGrant(key);
   return null;
 }
 
 export function rememberPublicRecordGrant(recordId: string, token: string, grant: PublicRecordGrant): void {
-  const stored: StoredGrant = { token, grant, expiresAt: Date.now() + GRANT_LIFETIME_MS };
-  memoryGrants.set(recordId, stored);
-  try {
-    grantStore()?.setItem(storageKey(recordId), JSON.stringify(stored));
-  } catch {
-    return;
-  }
+  storeGrant(recordId, { token, grant, expiresAt: Date.now() + GRANT_STORAGE[grant].lifetimeMs });
 }
 
 export function readPublicRecordToken(recordId: string): string | null {
-  return readGrant(recordId)?.token ?? null;
+  return readGrant(recordId, 'verification') ?? readPublicRecordAccessKey(recordId);
 }
 
 export function readPublicRecordAccessKey(recordId: string): string | null {
-  const grant = readGrant(recordId);
-  return grant?.grant === 'access-key' ? grant.token : null;
+  return readGrant(recordId, 'access-key');
 }
 
-export async function publicRecordFetch(
-  kind: PublicRecordKind,
-  recordId: string,
-  subPath = '',
-  options?: ApiRequestOptions,
-): Promise<Response> {
-  const path = `/v1/public/${kind}/${encodeURIComponent(recordId)}${subPath}`;
-  const token = readPublicRecordToken(recordId);
-  return apiFetch(token ? `${path}?token=${encodeURIComponent(token)}` : path, options);
+function withRecordToken(headers: HeadersInit | undefined, token: string | null): Headers {
+  const merged = new Headers(headers);
+  if (token !== null) merged.set(RECORD_TOKEN_HEADER, token);
+  return merged;
+}
+
+async function asksForVerification(response: Response): Promise<boolean> {
+  if (response.status !== 403) return false;
+  const bodyText = await response.clone().text().catch(() => '');
+  return apiErrorBodyCode(bodyText) === RECORD_VERIFICATION_REQUIRED;
+}
+
+export async function publicRecordFetch(recordId: string, subPath = '', options: ApiRequestOptions = {}): Promise<Response> {
+  const path = `/v1/public/tickets/${encodeURIComponent(recordId)}${subPath}`;
+  const send = async (token: string | null) =>
+    apiFetch(path, { ...options, headers: withRecordToken(options.headers, token) });
+
+  const verification = readGrant(recordId, 'verification');
+  const accessKey = readPublicRecordAccessKey(recordId);
+  const response = await send(verification ?? accessKey);
+  if (verification === null || accessKey === null || !await asksForVerification(response)) return response;
+  forgetGrant(storageKey(recordId, 'verification'));
+  return send(accessKey);
 }

@@ -16,13 +16,13 @@ import { usePlayerWindow } from '@/contexts/PlayerWindowContext';
 import { useStaffDetails, type StaffDetailPunishment, type StaffDetailTicket, type StaffPerformance } from '@/hooks/data/audit';
 import { useNow } from '@/hooks/use-now';
 import { usePermissions } from '@/hooks/use-permissions';
+import { formatCompactDuration } from '@/lib/compact-duration';
 import { normalizeTicketStatus } from '@/lib/ticket-enums';
 import { ticketRoutePath } from '@/components/tickets/ticket-view';
 import { formatChartDateLabel, formatDateOnly } from '@/utils/date-utils';
 import type { PunishmentStatusKind } from '@/utils/punishment-status';
 import { AuditPeriodSelect } from './AuditPeriodSelect';
-import { formatCompactDuration } from '@/components/player/punishment-timeline';
-import { MINUTE_MS, PHASE_STATUS_KINDS, punishmentTypeBadgeVariant } from './audit-format';
+import { MINUTE_MS, PHASE_STATUS_KINDS, punishmentTypeBadgeVariant, staffPunishmentDuration } from './audit-format';
 import { CHART_AXIS_PROPS, CHART_GRID_PROPS, ChartEmpty, ChartTooltip, formatPieSliceLabel, withPaletteFill } from './chart-kit';
 import { RollbackPunishmentDialog, type RollbackTarget } from './RollbackPunishmentDialog';
 import { useModalBackground } from './use-modal-background';
@@ -76,7 +76,7 @@ function RecentPunishmentsTable({ punishments, onRollback }: {
             <td className="p-2">
               <Badge variant={punishmentTypeBadgeVariant(punishment.banLike)}>{punishment.type}</Badge>
             </td>
-            <td className="p-2">{punishment.durationMs === null ? t('audit.permanent') : formatCompactDuration(punishment.durationMs, t)}</td>
+            <td className="p-2">{staffPunishmentDuration(punishment, t)}</td>
             <td className="p-2">{punishment.issued ? formatDateOnly(punishment.issued) : '--'}</td>
             <td className="p-2">
               <div className="flex items-center gap-2">

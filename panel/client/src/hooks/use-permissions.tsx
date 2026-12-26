@@ -2,14 +2,12 @@ import { useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from './use-auth';
 import { PanelPermissionsResponseSchema } from '@proto/modl/v1/auth_pb.ts';
-import { SUPER_ADMIN_ROLE, buildRoleHierarchy, canRemoveUser, grantableRoles, hasHigherAuthority, type RoleDefinition } from '@/utils/role-hierarchy';
 import { protoFetch } from '@/lib/proto-fetch';
 import { RATE_LIMIT_AWARE_RETRY } from '@/lib/query-retry';
-import { PERMISSIONS, canAttachTicketsAtCreation, canViewPlayers } from '@/lib/permissions';
+import { PERMISSIONS, SUPER_ADMIN_ROLE, canAttachTicketsAtCreation, canViewPlayers } from '@/lib/permissions';
 import { shouldLoadSettingsData, type SettingsAccess, type SettingsData } from '@/lib/settings-access';
-import { useRoles } from '@/hooks/data/staff';
 
-export { PERMISSIONS, SUPER_ADMIN_ROLE };
+export { PERMISSIONS };
 
 const NO_PERMISSIONS: readonly string[] = [];
 
@@ -65,7 +63,6 @@ export function usePermissions() {
     [isSuperAdmin, hasPermission]
   );
 
-
   const canLoadSettingsData = useCallback(
     (data: SettingsData): boolean => shouldLoadSettingsData(data, settingsAccess),
     [settingsAccess]
@@ -88,30 +85,6 @@ export function usePermissions() {
     [user, userPermissions]
   );
 
-  const { data: rolesData } = useRoles({ enabled: hasPermission(PERMISSIONS.ADMIN_STAFF_MANAGE_ROLES) });
-
-  const roles = rolesData?.roles;
-  const roleHierarchy = useMemo(() => buildRoleHierarchy(roles ?? []), [roles]);
-
-  const canModifyUserRole = (targetUserRole: string): boolean => {
-    if (!user) return false;
-    if (isSuperAdmin && targetUserRole !== SUPER_ADMIN_ROLE) return true;
-    return hasHigherAuthority(user.role, targetUserRole, roleHierarchy);
-  };
-
-  const canRemoveStaffUser = (targetUserRole: string): boolean => {
-    if (!user) return false;
-    return canRemoveUser(user.role, targetUserRole, roleHierarchy);
-  };
-
-  const canAssignStaffMinecraftPlayer = (targetUserRole: string): boolean =>
-    isSuperAdmin || canModifyUserRole(targetUserRole);
-
-  const grantableRolesOf = useCallback(
-    <Role extends RoleDefinition>(candidates: readonly Role[]): Role[] => (user ? grantableRoles(user.role, candidates) : []),
-    [user]
-  );
-
   return {
     userPermissions,
     isPermissionsLoading,
@@ -132,10 +105,5 @@ export function usePermissions() {
     canAddPlayerNotes,
     canModifyPunishments,
     canAttachTicketsToNewPunishment,
-    canModifyUserRole,
-    canRemoveStaffUser,
-    canAssignStaffMinecraftPlayer,
-    grantableRolesOf,
-    roleHierarchy,
   };
 }

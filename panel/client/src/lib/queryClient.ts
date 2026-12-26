@@ -7,7 +7,6 @@ export const queryClient = new QueryClient({
       refetchInterval: false,
       refetchOnWindowFocus: false,
       refetchOnReconnect: true,
-      retryOnMount: false,
       staleTime: 30_000,
       retry: (failureCount, error) => failureCount < 1 && isRetryableHttpError(error),
     },

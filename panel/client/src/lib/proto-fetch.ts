@@ -1,6 +1,6 @@
 import { fromJsonString, toJson, type DescMessage, type MessageShape } from '@bufbuild/protobuf';
 import { apiFetch, type ApiRequestOptions, type RequestMethod } from '@/lib/api';
-import { ApiHttpError } from '@/lib/http-error';
+import { httpErrorOf } from '@/lib/http-error';
 
 type MutateMethod = Exclude<RequestMethod, 'GET'>;
 
@@ -15,17 +15,6 @@ type ProtoSendOptions = Pick<ApiRequestOptions, 'rateLimitFeedback'>;
 const HTTP_NOT_FOUND = 404;
 
 export const READ_OPTS = { ignoreUnknownFields: true } as const;
-
-export class ProtoHttpError extends ApiHttpError {
-  constructor(status: number, statusText: string, bodyText: string) {
-    super(status, statusText, bodyText);
-    this.name = 'ProtoHttpError';
-  }
-}
-
-export async function protoHttpErrorOf(res: Response): Promise<ProtoHttpError> {
-  return new ProtoHttpError(res.status, res.statusText, await res.text().catch(() => ''));
-}
 
 export async function decodeProtoResponse<Desc extends DescMessage>(
   schema: Desc,
@@ -45,7 +34,7 @@ export async function protoFetch<Desc extends DescMessage>(
 ): Promise<MessageShape<Desc>> {
   const res = await sendProtoRequest(path, init);
   if (!res.ok) {
-    throw await protoHttpErrorOf(res);
+    throw await httpErrorOf(res);
   }
   return decodeProtoResponse(schema, res);
 }
@@ -58,9 +47,16 @@ export async function protoFetchOrNull<Desc extends DescMessage>(
   const res = await sendProtoRequest(path, init);
   if (res.status === HTTP_NOT_FOUND) return null;
   if (!res.ok) {
-    throw await protoHttpErrorOf(res);
+    throw await httpErrorOf(res);
   }
   return decodeProtoResponse(schema, res);
+}
+
+export async function sendWithoutBody(method: MutateMethod, path: string): Promise<void> {
+  const res = await apiFetch(path, { method });
+  if (!res.ok) {
+    throw await httpErrorOf(res);
+  }
 }
 
 export async function protoSend<ReqDesc extends DescMessage, ResDesc extends DescMessage>(
@@ -74,7 +70,7 @@ export async function protoSend<ReqDesc extends DescMessage, ResDesc extends Des
   const body = toJson(reqSchema, req);
   const res = await apiFetch(path, { ...options, method, body });
   if (!res.ok) {
-    throw await protoHttpErrorOf(res);
+    throw await httpErrorOf(res);
   }
   return decodeProtoResponse(resSchema, res);
 }

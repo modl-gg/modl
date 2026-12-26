@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+import { repositoryFile } from '../../../test-support/repository-files.ts';
 import {
   LAST_SETUP_STEP,
   SETUP_SCREEN_COUNT,
@@ -21,7 +22,8 @@ import {
   type SetupStepProgress,
 } from './setup-steps.ts';
 
-const SETUP_PROTO = new URL('../../../../proto/proto/modl/v1/setup.proto', import.meta.url);
+const SETUP_PROTO = repositoryFile('proto/proto/modl/v1/setup.proto');
+const SETUP_STEP_SOURCE = repositoryFile('backend/src/main/java/gg/modl/backend/server/data/SetupStep.java');
 const ENUM_PREFIX = 'SETUP_STEP_';
 
 function protoStepPathValues(): string[] {
@@ -34,11 +36,21 @@ function protoStepPathValues(): string[] {
     .map((value) => value.name.slice(ENUM_PREFIX.length).toLowerCase().replaceAll('_', '-'));
 }
 
+function backendStepPathValues(): string[] {
+  return Array.from(readFileSync(SETUP_STEP_SOURCE, 'utf8').matchAll(/^ {4}[A-Z_]+\("([a-z-]+)"\)[,;]$/gm), (match) => match[1] ?? '');
+}
+
 const progress = (...entries: [SetupStepProgress['step'], SetupStepProgress['status']][]): SetupStepProgress[] =>
   entries.map(([step, status]) => ({ step, status }));
 
 await test('the path values match the SetupStep enum of the wire contract', () => {
   assert.deepEqual(protoStepPathValues().sort(), [...SETUP_STEP_IDS].sort());
+});
+
+await test('the wizard shows the steps in the order the server requires', () => {
+  const steps = backendStepPathValues();
+  assert.notEqual(steps.length, 0);
+  assert.deepEqual([...SETUP_STEP_IDS], steps);
 });
 
 await test('the import step comes right after the account step', () => {

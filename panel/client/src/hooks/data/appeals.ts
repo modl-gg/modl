@@ -1,111 +1,13 @@
 import { useMutation } from '@tanstack/react-query';
-import { fromJson, toJson, type JsonObject, type JsonValue } from '@bufbuild/protobuf';
+import { fromJson, type JsonObject, type JsonValue } from '@bufbuild/protobuf';
 import { z } from '@/lib/zod';
-import { ProtoHttpError, protoFetchOrNull, protoSend } from '@/lib/proto-fetch';
+import { protoFetchOrNull, protoSend } from '@/lib/proto-fetch';
 import { apiErrorCode } from '@/lib/http-error';
 import { parseAppealFormSettings } from '@/lib/appeal-form';
 import type { AppealFormSettings } from '@/types/forms';
 import { PublicPunishmentAppealInfoResponseSchema, type PublicPunishmentAppealInfoResponse } from '@proto/modl/v1/punishment_panel_pb.ts';
-import { definedJsonFields, tsToIso, toNum } from '@/lib/proto-ui';
-import {
-  AddAppealReplyRequestSchema,
-  AddPublicAppealReplyResponseSchema,
-  CreateAppealRequestSchema,
-  CreatePublicAppealResponseSchema,
-  PublicAppealResponseSchema,
-  type PublicAppealResponse,
-} from '@proto/modl/v1/appeal_pb.ts';
-import type { TicketReply } from '@proto/modl/v1/ticket_panel_pb.ts';
-import {
-  fetchPublicRecord,
-  postPublicRecord,
-  requestPublicVerification,
-  verifyPublicCode,
-  type PublicRecordVerificationRequired,
-} from './public-verification';
-
-const publicAppealAttachmentSchema = z.object({
-  id: z.string().optional(),
-  url: z.string(),
-  fileName: z.string().optional(),
-  fileType: z.string().catch('application/octet-stream'),
-  fileSize: z.number().optional(),
-});
-
-export type PublicAppealAttachment = z.infer<typeof publicAppealAttachmentSchema>;
-
-export interface PublicAppealReply {
-  id: string;
-  name: string;
-  content: string;
-  staff: boolean;
-  created: string | null;
-  attachments: PublicAppealAttachment[];
-}
-
-export interface PublicAppeal {
-  id: string;
-  status: string;
-  appealWorkflowStatus: string;
-  locked: boolean;
-  created: string | null;
-  messages: PublicAppealReply[];
-}
-
-export interface PublicAppealReplyInput {
-  content: string;
-  attachments: JsonObject[];
-}
-
-function mapPublicAppealAttachments(attachments: readonly JsonObject[]): PublicAppealAttachment[] {
-  return attachments.flatMap((attachment) => {
-    const parsed = publicAppealAttachmentSchema.safeParse(attachment);
-    return parsed.success ? [parsed.data] : [];
-  });
-}
-
-function epochMillisToIso(millis: bigint): string | null {
-  return millis > 0n ? new Date(toNum(millis)).toISOString() : null;
-}
-
-function mapPublicAppealReply(reply: TicketReply): PublicAppealReply {
-  return {
-    id: reply.id,
-    name: reply.name,
-    content: reply.content,
-    staff: reply.staff,
-    created: epochMillisToIso(reply.created),
-    attachments: mapPublicAppealAttachments(reply.attachments),
-  };
-}
-
-function mapPublicAppeal(appeal: PublicAppealResponse): PublicAppeal {
-  return {
-    id: appeal.id,
-    status: appeal.status,
-    appealWorkflowStatus: appeal.appealWorkflowStatus,
-    locked: appeal.locked,
-    created: tsToIso(appeal.created),
-    messages: appeal.messages.map(mapPublicAppealReply),
-  };
-}
-
-export async function fetchPublicAppeal(appealId: string): Promise<PublicAppeal | PublicRecordVerificationRequired | null> {
-  const appeal = await fetchPublicRecord('appeals', appealId, PublicAppealResponseSchema);
-  if (appeal === null || 'requiresVerification' in appeal) return appeal;
-  return mapPublicAppeal(appeal);
-}
-
-export async function postPublicAppealReply(appealId: string, reply: PublicAppealReplyInput) {
-  const request = fromJson(AddAppealReplyRequestSchema, { ...reply });
-  return postPublicRecord(
-    'appeals',
-    appealId,
-    '/replies',
-    toJson(AddAppealReplyRequestSchema, request),
-    AddPublicAppealReplyResponseSchema,
-  );
-}
+import { definedJsonFields, toNum } from '@/lib/proto-ui';
+import { CreateAppealRequestSchema, CreatePublicAppealResponseSchema } from '@proto/modl/v1/appeal_pb.ts';
 
 const existingAppealSchema = z.object({
   id: z.string(),
@@ -156,7 +58,7 @@ const PUNISHMENT_NOT_STARTED_CODE = 'PUNISHMENT_NOT_STARTED';
 const PUNISHMENT_NOT_ACTIVE_CODE = 'PUNISHMENT_NOT_ACTIVE';
 
 function isPunishmentNotStartedError(error: unknown): boolean {
-  return error instanceof ProtoHttpError && apiErrorCode(error) === PUNISHMENT_NOT_STARTED_CODE;
+  return apiErrorCode(error) === PUNISHMENT_NOT_STARTED_CODE;
 }
 
 export function isPunishmentNotActiveError(error: unknown): boolean {
@@ -207,18 +109,5 @@ export function useCreateAppeal() {
         CreatePublicAppealResponseSchema,
       );
     },
-  });
-}
-
-export function useRequestAppealVerification() {
-  return useMutation({
-    mutationFn: async (appealId: string) => requestPublicVerification('appeals', appealId)
-  });
-}
-
-export function useVerifyAppealCode() {
-  return useMutation({
-    mutationFn: async ({ appealId, code }: { appealId: string, code: string }) =>
-      verifyPublicCode('appeals', appealId, code)
   });
 }

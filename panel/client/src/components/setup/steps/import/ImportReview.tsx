@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Notice } from '@/components/ui/notice';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
@@ -15,7 +14,9 @@ import {
   type RetentionChoiceId,
   type RetentionOption,
 } from '@/hooks/data/hosted-import';
+import { formatDateWithTime } from '@/utils/date-utils';
 import { formatFileSize } from '@/utils/file-utils';
+import { StepLoadState } from '../StepLoadState';
 import { ImportIssues, ImportTotals } from './ImportIssues';
 import { importFailureKey } from './import-failure';
 import { useImportDiscard } from './use-import-discard';
@@ -52,7 +53,7 @@ function RetentionChoice({ options, value, onChange }: {
               </span>
               <span className="block text-xs text-muted-foreground">
                 {option.replayRetentionEnabled
-                  ? t('pages.setup.import.retention.replayDays', { days: option.replayDays })
+                  ? t('pages.setup.import.retention.replayDays', { count: option.replayDays })
                   : t('pages.setup.import.retention.untilDeleted')}
               </span>
               <span className="block text-xs text-muted-foreground">
@@ -74,16 +75,14 @@ function RetentionChoice({ options, value, onChange }: {
   );
 }
 
-function StaffSelection({ preview, selected, onChange }: {
+function StaffSelection({ importId, preview, selected, onChange }: {
+  importId: string;
   preview: ImportPreviewView;
   selected: ReadonlySet<string>;
   onChange: (next: Set<string>) => void;
 }) {
   const { t } = useTranslation();
-  const staff = useHostedImportStaff(preview.staffTotal > 0);
-  const candidates = staff.data ?? [];
-  const selectable = candidates.filter((candidate) => candidate.selectable);
-
+  const staff = useHostedImportStaff(importId, preview.staffTotal > 0);
   const toggle = (sourceId: string, checked: boolean) => {
     const next = new Set(selected);
     if (checked) next.add(sourceId);
@@ -92,9 +91,20 @@ function StaffSelection({ preview, selected, onChange }: {
   };
 
   if (preview.staffTotal === 0) return null;
+  const title = <legend className="text-sm font-medium">{t('pages.setup.import.staff.title')}</legend>;
+  if (staff.data === undefined) {
+    return (
+      <fieldset className="space-y-2">
+        {title}
+        <StepLoadState isError={staff.isLoadingError} onRetry={() => { void staff.refetch(); }} />
+      </fieldset>
+    );
+  }
+  const candidates = staff.data;
+  const selectable = candidates.filter((candidate) => candidate.selectable);
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">{t('pages.setup.import.staff.title')}</legend>
+      {title}
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" disabled={staff.hasNextPage}
           onClick={() => onChange(new Set([...selected, ...selectable.map((candidate) => candidate.sourceId)]))}>
@@ -105,7 +115,6 @@ function StaffSelection({ preview, selected, onChange }: {
         </Button>
         <span className="self-center text-xs text-muted-foreground">{t('pages.setup.import.staff.selected', { count: selected.size })}</span>
       </div>
-      {staff.isLoading && <LoadingSpinner className="h-4 w-4" />}
       <ul className="space-y-1">
         {candidates.map((candidate) => (
           <li key={candidate.sourceId} className="flex items-start gap-2 rounded-md border p-2 text-sm">
@@ -140,8 +149,8 @@ function StaffSelection({ preview, selected, onChange }: {
 }
 
 export function ImportReview({ state }: { state: ImportState }) {
-  const { t, i18n } = useTranslation();
-  const preview = useHostedImportPreview(true);
+  const { t } = useTranslation();
+  const preview = useHostedImportPreview(state.importId, true);
   const start = useStartImport();
   const discard = useImportDiscard(state.importId);
   const [retention, setRetention] = useState<RetentionChoiceId | null>(null);
@@ -149,8 +158,9 @@ export function ImportReview({ state }: { state: ImportState }) {
   const [mergeOwner, setMergeOwner] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
 
-  if (preview.isError) return <Notice variant="error" announce>{t('pages.setup.import.errors.wrongState')}</Notice>;
-  if (!preview.data) return <LoadingSpinner className="h-5 w-5" />;
+  if (preview.data === undefined) {
+    return <StepLoadState isError={preview.isLoadingError} onRetry={() => { void preview.refetch(); }} />;
+  }
   const view = preview.data;
   const diskShort = view.availableBytes < (view.retention.find((option) => option.choice === retention)?.requiredBytes ?? 0);
   const canStart = retention !== null && confirmed && !diskShort && !start.isPending;
@@ -169,7 +179,7 @@ export function ImportReview({ state }: { state: ImportState }) {
           {t('pages.setup.import.review.source', { name: view.serverName === '' ? view.subdomain : view.serverName })}
         </p>
         {view.exportedAt !== null && (
-          <p className="text-xs text-muted-foreground">{t('pages.setup.import.review.exportedAt', { date: new Date(view.exportedAt).toLocaleString(i18n.language) })}</p>
+          <p className="text-xs text-muted-foreground">{t('pages.setup.import.review.exportedAt', { date: formatDateWithTime(view.exportedAt) })}</p>
         )}
       </div>
       <ImportTotals counts={view.counts} />
@@ -192,7 +202,7 @@ export function ImportReview({ state }: { state: ImportState }) {
       {view.archivedOwnerMinecraftUsername !== '' && (
         <p className="text-xs text-muted-foreground">{t('pages.setup.import.owner.minecraftHint', { name: view.archivedOwnerMinecraftUsername })}</p>
       )}
-      <StaffSelection preview={view} selected={selected} onChange={setSelected} />
+      <StaffSelection importId={state.importId} preview={view} selected={selected} onChange={setSelected} />
       <RetentionChoice options={view.retention} value={retention} onChange={setRetention} />
       <p className="text-xs text-muted-foreground">{t('pages.setup.import.review.disk', { size: formatFileSize(view.availableBytes) })}</p>
       {diskShort && <Notice variant="error">{t('pages.setup.import.review.diskShort')}</Notice>}

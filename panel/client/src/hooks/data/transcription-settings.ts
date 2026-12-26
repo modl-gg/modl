@@ -15,6 +15,7 @@ import {
   type TranscriptionTestResponse,
 } from '@proto/modl/v1/transcription_pb.ts';
 import { apiErrorCode, isConflictError } from '@/lib/http-error';
+import { invalidateTargets, SETTINGS_TARGETS } from '@/lib/realtime-invalidation-targets';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { tsToIso, toNum } from '@/lib/proto-ui';
 import { optionalField } from '@/lib/defined-fields';
@@ -258,6 +259,7 @@ function useTranscriptionMutation<Input>(send: (input: Input) => Promise<Transcr
     mutationFn: async (input: Input) => toSettings(await send(input)),
     onSuccess: (state) => {
       queryClient.setQueryData(TRANSCRIPTION_QUERY_KEY, state);
+      void invalidateTargets(queryClient, SETTINGS_TARGETS);
     },
     onError: (error) => {
       if (classifyTranscriptionSaveFailure(error) === 'managedByConfig' || isConflictError(error)) {

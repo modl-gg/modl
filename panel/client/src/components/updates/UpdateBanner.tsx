@@ -5,7 +5,7 @@ import { useIsSettingsPage } from '@/hooks/use-is-settings-page';
 import { Button } from '@/components/ui/button';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { usePermissions } from '@/hooks/use-permissions';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { isInstalling, useDismissUpdate, useUpdateStatus } from '@/hooks/data/updates';
 import { canUpdateNow } from '@/lib/update-instructions';
 import { settingsPagePath } from '@/lib/settings-access';
@@ -25,7 +25,6 @@ export function UpdateBanner() {
 
 function SuperAdminUpdateBanner() {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const status = useUpdateStatus();
   const dismiss = useDismissUpdate();
   const [dialogOpen, setDialogOpen] = useState(false);

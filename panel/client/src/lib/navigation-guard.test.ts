@@ -50,6 +50,21 @@ await test('a history step away is undone to the page with its query and history
   assert.deepEqual(guard.restoreTarget('https://panel.example.com/panel/tickets'), { path: `${PATH}?replay=r1`, state: { opened: true } });
 });
 
+await test('a block that watches a search parameter stops leaving it and changing it', () => {
+  const guard = createNavigationGuard();
+  let blocked = 0;
+  guard.activate({ path: `${PATH}?tab=a&replay=r1`, state: { opened: true }, searchParams: ['replay'], onBlocked: () => { blocked += 1; } });
+  const opened = `${CURRENT}?tab=a&replay=r1`;
+  assert.equal(guard.intercept(`${PATH}?tab=a`, opened), true);
+  assert.equal(guard.intercept(`${PATH}?tab=a&replay=r2`, opened), true);
+  assert.equal(blocked, 2);
+  assert.equal(guard.intercept(`${PATH}?tab=b&replay=r1`, opened), false);
+  assert.equal(guard.restoreTarget(`${CURRENT}?tab=b&replay=r1`), null);
+  assert.deepEqual(guard.restoreTarget(`${CURRENT}?tab=a`), { path: `${PATH}?tab=a&replay=r1`, state: { opened: true } });
+  assert.deepEqual(guard.restoreTarget(`${CURRENT}?tab=a&replay=r2`), { path: `${PATH}?tab=a&replay=r1`, state: { opened: true } });
+  assert.equal(blocked, 4);
+});
+
 await test('releasing either of two blocks keeps the other active', () => {
   const guard = createNavigationGuard();
   const releaseFirst = guard.activate({ path: PATH, onBlocked: () => undefined });

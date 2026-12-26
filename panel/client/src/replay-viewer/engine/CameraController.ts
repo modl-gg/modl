@@ -1,5 +1,5 @@
 import type { PerspectiveCamera } from 'three';
-import { type Blocked, type CameraSubject, CameraRig } from './CameraRig.ts';
+import { type Blocked, type CameraSubject, CameraRig, wheelNotches } from './CameraRig.ts';
 import type { CameraMode } from './ReplayPlayer.ts';
 
 const MOVE_KEYS: ReadonlySet<string> = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight']);
@@ -89,7 +89,9 @@ export class CameraController {
     element.addEventListener('pointercancel', release, { signal });
     element.addEventListener('wheel', (event) => {
       event.preventDefault();
-      this.rig.zoom(event.deltaY <= 0);
+      const notches = wheelNotches(event.deltaY, event.deltaMode);
+      if (notches === 0) return;
+      this.rig.zoom(notches);
       this.onInput();
     }, { signal, passive: false });
     element.addEventListener('keydown', (event) => {

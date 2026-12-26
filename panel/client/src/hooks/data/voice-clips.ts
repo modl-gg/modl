@@ -22,10 +22,13 @@ import {
   type VoiceTrackSummary,
 } from '@proto/modl/v1/voice_panel_pb.ts';
 import { apiFetch } from '@/lib/api';
-import { protoFetchOrNull, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
+import { httpErrorOf } from '@/lib/http-error';
+import { protoFetchOrNull, protoSend } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
-import { readStream } from '@/replay-viewer/format/readStream';
-import { VOICE_ARCHIVE_LIMITS, VoiceArchiveError } from '@/components/voice/voice-archive';
+import { readStream } from '@/lib/read-stream';
+import { awaitsUpload, PROCESSING_POLL_MS } from '@/lib/pending-media';
+import { VOICE_ARCHIVE_LIMITS, VoiceArchiveError } from '@/lib/voice-archive';
+import { sharedVoiceClipFileQuery, voiceClipFileQuery, voiceClipFileQueryKey } from '@/lib/voice-clip-file';
 import { epochOf } from './media-shares';
 import { PANEL_TICKETS_QUERY_ROOT } from './ticket-query-keys';
 import { mediaStatusOf, type MediaStatusId } from './media-status';
@@ -118,7 +121,6 @@ export interface SharedVoiceClip {
 }
 
 const PANEL_VOICE_CLIPS_PATH = '/v1/panel/voice-clips';
-const PANEL_VOICE_CLIP_FILES_KEY = 'voice-clip-files';
 const PUBLIC_SHARED_VOICE_CLIPS_PATH = '/v1/public/voice-clips/shared';
 const HTTP_NOT_FOUND = 404;
 
@@ -303,6 +305,10 @@ export function voiceClipQueryKey(clipId: string) {
   return [PANEL_VOICE_CLIPS_PATH, clipId] as const;
 }
 
+function awaitsClipFile(clip: VoiceClip | null | undefined): boolean {
+  return clip !== null && clip !== undefined && awaitsUpload({ status: clip.status, capturedAt: clip.createdAt }, Date.now());
+}
+
 export function useVoiceClip(clipId: string) {
   return useQuery({
     queryKey: voiceClipQueryKey(clipId),
@@ -312,11 +318,12 @@ export function useVoiceClip(clipId: string) {
     },
     retry: false,
     refetchOnWindowFocus: false,
+    refetchInterval: (query) => (awaitsClipFile(query.state.data) ? PROCESSING_POLL_MS : false),
   });
 }
 
 async function readArchive(response: Response): Promise<Uint8Array<ArrayBuffer>> {
-  if (!response.ok) throw await protoHttpErrorOf(response);
+  if (!response.ok) throw await httpErrorOf(response);
   const body = response.body;
   if (body === null) throw new VoiceArchiveError('truncated');
   return readStream(body, VOICE_ARCHIVE_LIMITS.maxCompressedBytes, () => new VoiceArchiveError('tooLarge'));
@@ -331,20 +338,8 @@ export async function fetchSharedVoiceClipFile(fileUrl: string, signal?: AbortSi
   return readArchive(await fetch(fileUrl, { credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', ...(signal === undefined ? {} : { signal }) }));
 }
 
-export function voiceClipFileQueryKey(clipId: string) {
-  return [PANEL_VOICE_CLIP_FILES_KEY, clipId] as const;
-}
-
 export function useVoiceClipArchive(clipId: string, enabled: boolean) {
-  return useQuery({
-    queryKey: voiceClipFileQueryKey(clipId),
-    queryFn: async ({ signal }) => fetchVoiceClipFile(clipId, false, signal),
-    enabled,
-    retry: false,
-    refetchOnWindowFocus: false,
-    staleTime: Infinity,
-    gcTime: 0,
-  });
+  return useQuery({ ...voiceClipFileQuery(clipId, async ({ signal }) => fetchVoiceClipFile(clipId, false, signal)), enabled });
 }
 
 export function useSharedVoiceClip(token: string) {
@@ -368,25 +363,15 @@ export function useSharedVoiceClip(token: string) {
   });
 }
 
-export function useSharedVoiceClipArchive(fileUrl: string | null) {
-  return useQuery({
-    queryKey: [PUBLIC_SHARED_VOICE_CLIPS_PATH, 'file', fileUrl],
-    queryFn: async ({ signal }) => fetchSharedVoiceClipFile(fileUrl ?? '', signal),
-    enabled: fileUrl !== null,
-    retry: false,
-    refetchOnWindowFocus: false,
-    staleTime: Infinity,
-    gcTime: 0,
-  });
+export function useSharedVoiceClipArchive(fileUrl: string) {
+  return useQuery(sharedVoiceClipFileQuery(fileUrl, async ({ signal }) => fetchSharedVoiceClipFile(fileUrl, signal)));
 }
 
 function useClipMutation<Input>(clipId: string, send: (input: Input) => Promise<unknown>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: send,
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: voiceClipQueryKey(clipId) });
-    },
+    onSettled: async () => queryClient.invalidateQueries({ queryKey: voiceClipQueryKey(clipId) }),
   });
 }
 
@@ -434,7 +419,7 @@ export function useDeleteVoiceClip(clipId: string) {
         method: 'DELETE',
         body: toJson(DeleteVoiceClipRequestSchema, create(DeleteVoiceClipRequestSchema, { reason })),
       });
-      if (!response.ok && response.status !== HTTP_NOT_FOUND) throw await protoHttpErrorOf(response);
+      if (!response.ok && response.status !== HTTP_NOT_FOUND) throw await httpErrorOf(response);
     },
     onSettled: () => {
       queryClient.removeQueries({ queryKey: voiceClipFileQueryKey(clipId) });

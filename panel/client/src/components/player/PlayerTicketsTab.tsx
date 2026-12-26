@@ -1,15 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 import { Badge } from '@/components/ui/badge';
+import { LoadFailure } from '@/components/ui/load-failure';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ProfileEmpty } from './ProfileEmpty';
 import { keyByContent } from '@/components/ui/stable-keys';
 import type { PlayerTicket } from '@/hooks/data/tickets';
+import { refusalText } from '@/lib/refusal-messages';
 import { normalizeTicketStatus } from '@/lib/ticket-enums';
 import { TicketStatusBadge } from '@/components/ui/ticket-status-badge';
 import { formatDateWithTime } from '@/utils/date-utils';
 import { ticketRoutePath } from '@/components/tickets/ticket-view';
+import type { ProfileLoad } from './use-player-profile';
 
 function TicketCard({ playerId, ticket }: { readonly playerId: string; readonly ticket: PlayerTicket }) {
   const { t } = useTranslation();
@@ -54,25 +57,29 @@ function TicketCard({ playerId, ticket }: { readonly playerId: string; readonly 
 interface PlayerTicketsTabProps {
   readonly playerId: string;
   readonly tickets: readonly PlayerTicket[];
+  readonly load: ProfileLoad;
   readonly isLoading: boolean;
 }
 
-export function PlayerTicketsTab({ playerId, tickets, isLoading }: PlayerTicketsTabProps) {
+export function PlayerTicketsTab({ playerId, tickets, load, isLoading }: PlayerTicketsTabProps) {
   const { t } = useTranslation();
 
-  return (
-    isLoading ? (
+  if (isLoading) {
+    return (
       <div className="flex justify-center py-8">
         <LoadingSpinner className="h-5 w-5 text-muted-foreground" />
       </div>
-    ) : tickets.length > 0 ? (
-      <div className="divide-y">
-        {keyByContent(tickets, (ticket) => ticket.id).map(({ key, item: ticket }) => (
-          <TicketCard key={key} playerId={playerId} ticket={ticket} />
-        ))}
-      </div>
-    ) : (
-      <ProfileEmpty>{t('player.noTickets')}</ProfileEmpty>
-    )
+    );
+  }
+  if (load.error !== null) {
+    return <LoadFailure message={refusalText(load.error, t, t('common.unknownError'))} retrying={load.retrying} onRetry={load.retry} />;
+  }
+  if (tickets.length === 0) return <ProfileEmpty>{t('player.noTickets')}</ProfileEmpty>;
+  return (
+    <div className="divide-y">
+      {keyByContent(tickets, (ticket) => ticket.id).map(({ key, item: ticket }) => (
+        <TicketCard key={key} playerId={playerId} ticket={ticket} />
+      ))}
+    </div>
   );
 }

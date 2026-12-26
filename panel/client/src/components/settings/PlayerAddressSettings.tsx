@@ -1,23 +1,20 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Notice } from '@/components/ui/notice';
 import {
   usePlayerAddressSettings,
   useUpdatePlayerAddressSettings,
   type PlayerAddressSettings as PlayerAddressSettingsData,
 } from '@/hooks/data/player-addresses';
+import { wholeNumberInRange, type WholeNumberRange } from '@/lib/whole-number';
 import { ForwardingNoticeBanner } from './ForwardingNoticeBanner';
 import { LookupChoice } from './LookupChoice';
 import { usePlayerAddressFailureMessage } from './use-player-address-failure';
-import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { useSettingsDraft } from './save/use-settings-draft';
 
-function parseLimit(value: string, settings: PlayerAddressSettingsData): number | null {
-  if (!/^\d+$/.test(value.trim())) return null;
-  const limit = Number(value);
-  return limit >= settings.minSharedAccountLimit && limit <= settings.maxSharedAccountLimit ? limit : null;
+function limitRangeOf(settings: PlayerAddressSettingsData): WholeNumberRange {
+  return { min: settings.minSharedAccountLimit, max: settings.maxSharedAccountLimit };
 }
 
 function limitTextOf(settings: PlayerAddressSettingsData): string {
@@ -28,24 +25,24 @@ function SharedAccountLimitField({ settings }: { settings: PlayerAddressSettings
   const { t } = useTranslation();
   const update = useUpdatePlayerAddressSettings();
   const describeFailure = usePlayerAddressFailureMessage();
+  const range = limitRangeOf(settings);
   const draft = useSettingsDraft({
     snapshot: settings,
     fallback: limitTextOf(settings),
     valueOf: limitTextOf,
-    isValid: (value) => parseLimit(value, settings) !== null,
+    isValid: (value) => wholeNumberInRange(value, range) !== null,
     describeRejection: describeFailure,
     save: async (value, base) => {
-      const sharedAccountLimit = parseLimit(value, base);
+      const sharedAccountLimit = wholeNumberInRange(value, limitRangeOf(base));
       return sharedAccountLimit === null ? null : update.mutateAsync({ sharedAccountLimit });
     },
   });
   const invalid = !draft.isValid;
-  const range = { min: settings.minSharedAccountLimit, max: settings.maxSharedAccountLimit };
 
   return (
     <Field
       label={t('settings.playerAddresses.sharedLimitLabel')}
-      error={invalid ? t('settings.playerAddresses.sharedLimitInvalid', range) : null}
+      error={invalid ? t('settings.playerAddresses.sharedLimitInvalid', { min: range.min, max: range.max }) : null}
     >
       {(control) => (
         <div className="flex items-center gap-2">
@@ -71,18 +68,9 @@ const PlayerAddressSettings = () => {
   const { t } = useTranslation();
   const settings = usePlayerAddressSettings(true);
 
-  if (settings.isLoading) return <SettingsLoading />;
-
-  const data = settings.data;
+  const { data } = settings;
   if (data === undefined) {
-    return (
-      <div className="space-y-3">
-        <Notice variant="error" announce>{t('settings.playerAddresses.loadFailed')}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => { void settings.refetch(); }}>
-          {t('common.retry')}
-        </Button>
-      </div>
-    );
+    return <SettingsLoadPlaceholder loads={[settings]} failureMessage={t('settings.playerAddresses.loadFailed')} />;
   }
 
   return (

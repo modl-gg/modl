@@ -87,6 +87,8 @@ export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, o
           playerId={playerId}
           history={profile.history}
           tickets={state.tickets}
+          ticketsLoad={state.ticketsLoad}
+          now={state.now}
           focus={focus}
           onOpenPlayer={onOpenPlayer}
         />
@@ -94,6 +96,7 @@ export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, o
       <ProfileTabContent value="linked">
         <LinkedAccountsTab
           linkedAccounts={profile.linkedAccounts}
+          load={state.linkedAccountsLoad}
           isLoading={state.isLoadingLinkedAccounts}
           isSearching={state.isSearchingLinkedAccounts}
           searchFailed={state.linkedAccountSearchFailed}
@@ -106,7 +109,7 @@ export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, o
       </ProfileTabContent>
       {access.tickets && (
         <ProfileTabContent value="tickets">
-          <PlayerTicketsTab playerId={playerId} tickets={state.tickets} isLoading={state.isLoadingTickets} />
+          <PlayerTicketsTab playerId={playerId} tickets={state.tickets} load={state.ticketsLoad} isLoading={state.isLoadingTickets} />
         </ProfileTabContent>
       )}
       <ProfileTabContent value="replays">
@@ -134,6 +137,7 @@ export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, o
             playerId={playerId}
             profile={profile}
             tickets={state.tickets}
+            ticketsLoad={state.ticketsLoad}
             punishmentTypes={state.punishmentTypes}
             permittedTypesByCategory={state.permittedTypesByCategory}
             isLoadingPunishmentTypes={state.isLoadingPunishmentTypes}

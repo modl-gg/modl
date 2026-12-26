@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { useToast } from '@/hooks/use-toast';
-import { panelUrlSaveFailure, usePatchGeneralSettings, type PanelUrlSaveOutcome } from '@/hooks/data/settings';
+import { toast } from '@/hooks/use-toast';
+import { panelUrlSaveFailure, usePatchGeneralSettings, type PanelUrlSaveOutcome } from '@/hooks/data/general-settings';
 
 export function usePanelUrlSave() {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const patchSettings = usePatchGeneralSettings();
 
   return async (origin: string, expectedVersion: number): Promise<PanelUrlSaveOutcome> => {

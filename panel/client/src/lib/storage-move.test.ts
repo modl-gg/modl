@@ -53,8 +53,10 @@ await test('a move to S3 needs a saved, complete connection', () => {
   assert.equal(storageMove(SETTLED, true).allowed, true);
 });
 
-await test('old copies name each kind of place once', () => {
-  assert.deepEqual(oldCopyPlaces(['local', 's3', 's3', 's3']), ['local', 's3']);
-  assert.deepEqual(oldCopyPlaces(['s3', 'local', 's3']), ['s3', 'local']);
-  assert.deepEqual(oldCopyPlaces([]), []);
+await test('old copies are on one kind of storage, on both, or nowhere', () => {
+  assert.equal(oldCopyPlaces(['local']), 'local');
+  assert.equal(oldCopyPlaces(['s3', 's3']), 's3');
+  assert.equal(oldCopyPlaces(['local', 's3', 's3', 's3']), 'both');
+  assert.equal(oldCopyPlaces(['s3', 'local', 's3']), 'both');
+  assert.equal(oldCopyPlaces([]), null);
 });

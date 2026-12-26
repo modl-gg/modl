@@ -1,3 +1,5 @@
+import type { SkinSource } from '../format/ReplayModel.ts';
+
 export type AssetLoadFailureKind = 'network' | 'unsupported_version' | 'aborted' | 'corrupt';
 
 export class AssetLoadError extends Error {
@@ -45,7 +47,7 @@ export interface AssetLibrary {
   guiSprite(id: string): GuiSprite | null;
   font(): BitmapFont;
   lang(key: string): string | undefined;
-  skin(textureHash: string): Promise<ImageBitmap>;
+  skin(source: SkinSource): Promise<ImageBitmap>;
   itemIcon(itemKey: string): ImageBitmap | null;
   dispose(): void;
 }

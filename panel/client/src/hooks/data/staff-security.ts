@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PasswordResetLinkResponseSchema, StaffSecurityListResponseSchema } from '@proto/modl/v1/sign_in_pb.ts';
-import { apiFetch } from '@/lib/api';
-import { protoFetch, protoHttpErrorOf } from '@/lib/proto-fetch';
+import { protoFetch, sendWithoutBody } from '@/lib/proto-fetch';
 import { SIGN_IN_SETTINGS_QUERY_KEY } from './sign-in';
 
 const STAFF_SECURITY_PATH = '/v1/panel/staff-security';
@@ -50,8 +49,7 @@ export function useResetSecondFactor() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (staffId: string) => {
-      const response = await apiFetch(`${STAFF_SECURITY_PATH}/${encodeURIComponent(staffId)}/second-factor`, { method: 'DELETE' });
-      if (!response.ok) throw await protoHttpErrorOf(response);
+      await sendWithoutBody('DELETE', `${STAFF_SECURITY_PATH}/${encodeURIComponent(staffId)}/second-factor`);
     },
     onSuccess: async () => {
       await Promise.all([

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/hooks/use-confirmation';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { useContinueGateActive } from '@/hooks/use-before-continue';
 import { useCreateMinecraftLinkCode, useUnlinkMinecraftAccount, type MinecraftLinkCode } from '@/hooks/data/account';
@@ -44,7 +44,6 @@ function PendingLinkCode({ linkCode, secondsLeft, onCancel }: { linkCode: Minecr
 
 const MinecraftAccountSettings = () => {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { user } = useAuth();
   const minecraftAccount = user?.minecraftAccount ?? null;
   const createLinkCode = useCreateMinecraftLinkCode();

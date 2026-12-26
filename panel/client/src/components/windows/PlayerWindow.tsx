@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Button } from '@/components/ui/button';
 import { LoadFailure } from '@/components/ui/load-failure';
+import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { ResizableWindow } from '@/components/layout/ResizableWindow';
 import { PlayerProfileHeader } from '@/components/player/PlayerProfileHeader';
 import { PlayerProfileTabs } from '@/components/player/PlayerProfileTabs';
@@ -93,7 +94,9 @@ function PlayerWindow({ playerWindow, layer, stagger, onActivate, onClose }: Pla
       onRefresh={state.status === 'loaded' ? state.refresh : undefined}
       isRefreshing={state.playerQuery.isFetching || state.isLoadingLinkedAccounts || state.isSearchingLinkedAccounts}
     >
-      <PlayerWindowBody playerWindow={playerWindow} state={state} onClose={close} />
+      <ErrorBoundary resetKey={playerId}>
+        <PlayerWindowBody playerWindow={playerWindow} state={state} onClose={close} />
+      </ErrorBoundary>
     </ResizableWindow>
   );
 }

@@ -4,8 +4,8 @@ import { useParams } from 'wouter';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { LoadFailure } from '@/components/ui/load-failure';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import {
   useAddTicketReply,
@@ -18,29 +18,30 @@ import {
 } from '@/hooks/data/tickets';
 import TicketAttachments from '@/components/TicketAttachments';
 import { ticketAttachmentInput, type UploadedTicketAttachment } from '@/lib/ticket-attachments';
+import { EmailCodeInput } from '@/components/auth/EmailCodeInput';
 import { TicketStatusBadge } from '@/components/ui/ticket-status-badge';
 import { TicketFormBody, TicketSubjectInput } from '@/components/tickets/TicketFormBody';
 import { closingActionOf, senderTypeOfReplyType, type TicketSenderType } from '@/components/tickets/ticket-reply-kind';
 import { ActionBadge } from '@/components/tickets/ActionBadge';
 import { MessageHeader } from '@/components/tickets/MessageHeader';
 import { safeExternalHref } from '@/lib/utils';
-import { isCompleteVerificationCode, verificationCodeInput } from '@/lib/verification-code';
+import { isCompleteVerificationCode } from '@/lib/verification-code';
 import { toast } from '@/hooks/use-toast';
 import MarkdownRenderer from '@/components/ui/markdown-renderer';
 import MarkdownHelp from '@/components/ui/markdown-help';
 import { formatDate } from '@/utils/date-utils';
 import { Notice } from '@/components/ui/notice';
-import { useMediaUpload } from '@/hooks/use-media-upload';
 import { resolveTicketEmailPolicy } from '@/utils/ticket-email-policy';
 import { useEmailDelivery, usePublicSettings } from '@/hooks/use-public-settings';
 import { usePublicRecordAccessKey } from '@/hooks/use-public-record-access';
 import { PrivateRecordNotice } from '@/components/public/PrivateRecordNotice';
 import { ClaimTicketNotice } from '@/components/tickets/ClaimTicketNotice';
+import { useTicketFormUploads } from '@/components/tickets/use-ticket-form-uploads';
 import { readPublicRecordAccessKey, readPublicRecordToken } from '@/lib/public-record-access';
 import { normalizeTicketStatus, type NormalizedTicketStatus } from '@/lib/ticket-enums';
 import { describeError } from '@/lib/http-error';
 import { toastFailure } from '@/lib/failure-toast';
-import { isThreadFullError } from '@/lib/public-reply';
+import { refusalText } from '@/lib/refusal-messages';
 import { PublicReplyInput } from '@/components/public/PublicReplyInput';
 import type { PublicMessageSender } from '@/lib/public-style-hooks';
 import { optionalField } from '@/lib/defined-fields';
@@ -94,11 +95,11 @@ interface TicketDetails {
 
 function toTicketDetails(ticket: PublicTicket): TicketDetails {
   return {
-    id: ticket.id || ticket._id,
+    id: ticket.id,
     subject: ticket.subject,
     status: normalizeTicketStatus(ticket.status),
     creatorName: ticket.creatorName || ticket.reportedBy,
-    date: ticket.created ?? ticket.date ?? new Date().toISOString(),
+    date: ticket.created ?? new Date().toISOString(),
     category: ticket.category,
     type: ticket.type.toLowerCase(),
     locked: ticket.locked,
@@ -137,14 +138,12 @@ const PlayerTicket = () => {
   const { formData, pendingFiles, setField, selectFile } = useTicketFormDraft();
   const { reportValidationProblem, reportHiddenFiles } = useTicketFormNotices();
   const [replyAttachments, setReplyAttachments] = useState<UploadedTicketAttachment[]>([]);
-  const [pendingMessages, setPendingMessages] = useState<TicketMessage[]>([]);
-  const { uploadMedia } = useMediaUpload();
+  const formUploads = useTicketFormUploads();
   const emailDelivery = useEmailDelivery();
 
   const accessKeyAdopted = usePublicRecordAccessKey(id);
   const ticketQuery = useTicket(ticketId, accessKeyAdopted);
-  const { data: ticketData, isLoading: isLoadingTicket, isError } = ticketQuery;
-  const isLoading = isLoadingTicket || !accessKeyAdopted;
+  const { data: ticketData } = ticketQuery;
 
   const { data: publicSettings, isLoading: isLoadingSettings } = usePublicSettings();
   const addReplyMutation = useAddTicketReply();
@@ -167,7 +166,7 @@ const PlayerTicket = () => {
     [ticketForms, ticketType],
   );
 
-  if (isLoading) {
+  if (ticketQuery.isPending || !accessKeyAdopted) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4">
         <Loader2 className="w-8 h-8 animate-spin text-primary mb-4" />
@@ -176,7 +175,18 @@ const PlayerTicket = () => {
     );
   }
 
-  if (isError || !ticketData) {
+  if (ticketQuery.isLoadingError) {
+    return (
+      <div className="flex items-center justify-center min-h-screen p-4">
+        <LoadFailure
+          message={describeError(ticketQuery.error, t('common.unknownError'))}
+          onRetry={() => { void ticketQuery.refetch(); }}
+        />
+      </div>
+    );
+  }
+
+  if (!ticketData) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4">
         <div className="bg-destructive/10 text-destructive-text rounded-lg p-6 max-w-md">
@@ -202,7 +212,7 @@ const PlayerTicket = () => {
         onError: (error) => {
           toastFailure(error, {
             title: t('playerTicket.codeFailed'),
-            description: describeError(error, t('playerTicket.tryAgain')),
+            description: refusalText(error, t, t('playerTicket.tryAgain')),
           });
         },
       });
@@ -221,7 +231,7 @@ const PlayerTicket = () => {
         onError: (error) => {
           toastFailure(error, {
             title: t('playerTicket.verificationFailed'),
-            description: describeError(error, t('playerTicket.invalidCode')),
+            description: refusalText(error, t, t('playerTicket.invalidCode')),
           });
         },
       });
@@ -253,14 +263,13 @@ const PlayerTicket = () => {
               <>
                 <div className="space-y-2">
                   <Label htmlFor="verificationCode">{t('playerTicket.enterCode', { email: verificationEmailHint || ticketData.emailHint })}</Label>
-                  <Input
+                  <EmailCodeInput
                     id="verificationCode"
-                    type="text"
                     placeholder={t('playerTicket.codePlaceholder')}
                     value={verificationCode}
-                    onChange={(e) => setVerificationCode(verificationCodeInput(e.target.value, codeLength))}
-                    maxLength={codeLength ?? undefined}
-                    className="text-center text-lg tracking-widest"
+                    onChange={setVerificationCode}
+                    codeLength={codeLength}
+                    className="text-center text-lg"
                   />
                 </div>
                 <Button onClick={handleVerifyCode} disabled={verifyCodeMutation.isPending || !isCompleteVerificationCode(verificationCode, codeLength)} className="w-full">
@@ -282,56 +291,27 @@ const PlayerTicket = () => {
   }
 
   const ticketDetails = loadedTicketDetails ?? toTicketDetails(ticketData);
-  const messages = [...ticketDetails.messages, ...pendingMessages];
   const ticketCategory = ticketCategoryOfName(ticketDetails.type);
   const isApplication = ticketCategory === 'application';
-
-  const sendReply = async (content: string, attachments: UploadedTicketAttachment[]) => {
-    const timestamp = new Date().toISOString();
-    const pendingMessage: TicketMessage = {
-      id: `pending-${Date.now()}`,
-      sender: ticketDetails.creatorName || t('common.unknown'),
-      senderType: 'user',
-      content,
-      timestamp,
-      staff: false,
-      attachments: attachments.map((attachment) => ({ key: attachment.id, url: attachment.url, fileName: attachment.fileName })),
-      closedAs: undefined,
-      avatar: '',
-    };
-    const removePendingMessage = () => {
-      setPendingMessages((prev) => prev.filter((message) => message.id !== pendingMessage.id));
-    };
-
-    setPendingMessages((prev) => [...prev, pendingMessage]);
-    setNewReply('');
-    setReplyAttachments([]);
-
-    try {
-      await addReplyMutation.mutateAsync({
-        id: ticketDetails.id,
-        reply: {
-          content,
-          attachments: attachments.map(ticketAttachmentInput),
-        },
-      });
-      await ticketQuery.refetch({ cancelRefetch: false });
-      removePendingMessage();
-    } catch (error: unknown) {
-      toastFailure(error, {
-        title: t('playerTicket.replyFailed'),
-        ...(isThreadFullError(error) ? { description: t('publicReply.threadFull') } : {}),
-      });
-      removePendingMessage();
-      setNewReply(content);
-      setReplyAttachments(attachments);
-    }
-  };
 
   const handleSendReply = () => {
     const content = newReply.trim();
     if (!content) return;
-    void sendReply(content, replyAttachments);
+    addReplyMutation.mutate({
+      id: ticketDetails.id,
+      reply: { content, attachments: replyAttachments.map(ticketAttachmentInput) },
+    }, {
+      onSuccess: () => {
+        setNewReply((current) => (current === newReply ? '' : current));
+        setReplyAttachments((current) => current.filter((attachment) => !replyAttachments.includes(attachment)));
+      },
+      onError: (error) => {
+        toastFailure(error, {
+          title: t('playerTicket.replyFailed'),
+          description: refusalText(error, t, t('playerTicket.tryAgain')),
+        });
+      },
+    });
   };
 
   const completeTicket = async (
@@ -341,8 +321,8 @@ const PlayerTicket = () => {
     email: string | null,
     emailAuthSelected: boolean,
   ) => {
-    const prepared = await prepareTicketSubmission(form, formData, visibleSections, pendingFiles, async (file, field) =>
-      uploadMedia(file, 'ticket', { ticketId: ticketDetails.id, ticketType: ticketDetails.type, fieldId: field.id }));
+    const upload = formUploads.uploaderFor({ ticketId: ticketDetails.id, ticketType: ticketDetails.type });
+    const prepared = await prepareTicketSubmission(form, formData, visibleSections, pendingFiles, upload);
     reportHiddenFiles(prepared.hiddenExcludedFiles);
 
     await submitFormMutation.mutateAsync({
@@ -357,6 +337,7 @@ const PlayerTicket = () => {
       }
     });
 
+    formUploads.forget(pendingFiles);
     await ticketQuery.refetch({ cancelRefetch: false });
     setFormSubject('');
   };
@@ -390,7 +371,7 @@ const PlayerTicket = () => {
     } catch (error) {
       toastFailure(error, {
         title: t('playerTicket.submissionFailed'),
-        description: describeError(error, t('playerTicket.submissionFailedDesc')),
+        description: refusalText(error, t, t('playerTicket.submissionFailedDesc')),
       });
     } finally {
       setIsSubmitting(false);
@@ -494,7 +475,7 @@ const PlayerTicket = () => {
                 )}
               </div>
               <div data-modl="message-list" className="divide-y">
-                {messages.map((message) => (
+                {ticketDetails.messages.map((message) => (
                   <div data-modl="message" data-modl-sender={SENDER_HOOKS[message.senderType]} key={message.id} className="p-4">
                     <div className="flex items-start gap-3">
                       <TicketSenderAvatar

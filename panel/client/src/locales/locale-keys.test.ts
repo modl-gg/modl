@@ -1,18 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { basename, extname, join } from 'node:path';
+import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { z } from '../lib/zod.ts';
+import { readLocale, REFERENCE_LOCALE, translatedLocales, type LocaleStrings } from '../../../test-support/locale-files.ts';
 
-interface LocaleTree { [key: string]: string | LocaleTree }
-type LocaleStrings = Map<string, string>;
-
-const localeTreeSchema: z.ZodType<LocaleTree> = z.lazy(() => z.record(z.string(), z.union([z.string(), localeTreeSchema])));
-
-const LOCALES_DIRECTORY = fileURLToPath(new URL('.', import.meta.url));
 const SOURCE_DIRECTORY = fileURLToPath(new URL('..', import.meta.url));
-const REFERENCE_LOCALE = 'en';
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
 const PLURAL_SUFFIX = /_(?:zero|one|two|few|many|other)$/;
 const PLACEHOLDER = /\{\{\s*([^}\s,]+)[^}]*\}\}/g;
@@ -22,31 +15,18 @@ const LITERAL_KEY_REFERENCES = [
   /(?<![\w$.])(?:i18n\.)?t\(\s*(['"`])([^'"`$\\]+)\1/g,
   /\bi18nKey\s*=\s*\{?\s*(['"`])([^'"`$\\]+)\1/g,
 ];
+const QUOTED_TEXT = /(['"`])([\w.-]+)\1/g;
+const KEY_TEMPLATE = /`((?:[\w-]+\.)+[\w-]*)\$\{[^{}`]*\}((?:[\w.-]|\$\{[^{}`]*\})*)`/g;
+const TEMPLATE_EXPRESSION = /\$\{[^{}`]*\}/;
+const FIELD_TYPE_NAME = /^settings\.tickets\.fieldType[A-Z]/;
+const LATIN_TEXT = /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u;
+const TEXT_BY_LOCALE: ReadonlyMap<string, RegExp> = new Map([
+  ['hi', /^[\p{Script=Devanagari}\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u],
+  ['ja', /^[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u],
+  ['ru', /^[\p{Script=Cyrillic}\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u],
+  ['zh', /^[\p{Script=Han}\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u],
+]);
 const KEY_PROPERTY_REFERENCE = /\b[a-z]\w*Key\s*:\s*(['"`])([^'"`$\\]+)\1/g;
-
-function flatten(tree: LocaleTree, prefix = '', into: LocaleStrings = new Map()): LocaleStrings {
-  for (const [segment, value] of Object.entries(tree)) {
-    const key = prefix ? `${prefix}.${segment}` : segment;
-    if (typeof value === 'string') {
-      into.set(key, value);
-    } else {
-      flatten(value, key, into);
-    }
-  }
-  return into;
-}
-
-function localeCodes(): string[] {
-  return readdirSync(LOCALES_DIRECTORY)
-    .filter((file) => extname(file) === '.json')
-    .map((file) => basename(file, '.json'))
-    .sort();
-}
-
-function readLocale(code: string): LocaleStrings {
-  const tree = localeTreeSchema.parse(JSON.parse(readFileSync(join(LOCALES_DIRECTORY, `${code}.json`), 'utf8')));
-  return flatten(tree);
-}
 
 function isTestFile(file: string): boolean {
   return /\.test\.tsx?$/.test(file);
@@ -89,6 +69,25 @@ function referencedKeys(namespaces: Set<string>): Map<string, Set<string>> {
   return references;
 }
 
+function templatePattern(prefix: string, rest: string): RegExp {
+  const parts = [prefix, ...rest.split(TEMPLATE_EXPRESSION)].map((part) => part.replaceAll('.', '\\.'));
+  return new RegExp(`^${parts.join('.+')}$`);
+}
+
+function unusedKeys(strings: LocaleStrings): string[] {
+  const quoted = new Set<string>();
+  const templates: RegExp[] = [];
+  for (const file of sourceFiles(SOURCE_DIRECTORY)) {
+    const source = readFileSync(file, 'utf8');
+    matchedKeys(source, QUOTED_TEXT).forEach((text) => quoted.add(text));
+    for (const [, prefix = '', rest = ''] of source.matchAll(KEY_TEMPLATE)) {
+      templates.push(templatePattern(prefix, rest));
+    }
+  }
+  const isUsed = (key: string) => quoted.has(key) || templates.some((template) => template.test(key));
+  return Array.from(strings.keys()).filter((key) => !isUsed(key) && !isUsed(key.replace(PLURAL_SUFFIX, '')));
+}
+
 function resolves(key: string, strings: LocaleStrings): boolean {
   return strings.has(key) || strings.has(`${key}_other`);
 }
@@ -117,7 +116,7 @@ function placeholders(text: string): string[] {
 }
 
 const reference = readLocale(REFERENCE_LOCALE);
-const translations = localeCodes().filter((code) => code !== REFERENCE_LOCALE);
+const translations = translatedLocales();
 
 await test('every translation key referenced in source exists in the reference locale', () => {
   const namespaces = new Set(Array.from(reference.keys(), namespaceOf));
@@ -126,6 +125,10 @@ await test('every translation key referenced in source exists in the reference l
     .map(([key, files]) => `${key} (${Array.from(files).sort().join(', ')})`)
     .sort();
   assert.deepEqual(missing, []);
+});
+
+await test('every key of the reference locale is used in source', () => {
+  assert.deepEqual(unusedKeys(reference), []);
 });
 
 await test('every locale has exactly the keys of the reference locale', () => {
@@ -167,6 +170,34 @@ await test('no locale string contains an em-dash', () => {
   for (const code of [REFERENCE_LOCALE, ...translations]) {
     const offending = Array.from(readLocale(code))
       .filter(([, text]) => text.includes(EM_DASH))
+      .map(([key]) => key);
+    assert.deepEqual({ code, offending }, { code, offending: [] });
+  }
+});
+
+await test('no reference text with a placeholder writes an optional plural in brackets', () => {
+  const offending = Array.from(reference)
+    .filter(([, text]) => placeholders(text).length > 0 && text.includes('(s)'))
+    .map(([key]) => key);
+  assert.deepEqual(offending, []);
+});
+
+await test('every locale names each form field type differently', () => {
+  for (const code of [REFERENCE_LOCALE, ...translations]) {
+    const names = Array.from(readLocale(code)).filter(([key]) => FIELD_TYPE_NAME.test(key));
+    const repeated = names
+      .filter(([, name]) => names.filter(([, other]) => other === name).length > 1)
+      .map(([key]) => key);
+    assert.ok(names.length > 1);
+    assert.deepEqual({ code, repeated }, { code, repeated: [] });
+  }
+});
+
+await test('every locale is written in the scripts of its language', () => {
+  for (const code of [REFERENCE_LOCALE, ...translations]) {
+    const allowed = TEXT_BY_LOCALE.get(code) ?? LATIN_TEXT;
+    const offending = Array.from(readLocale(code))
+      .filter(([, text]) => !allowed.test(text))
       .map(([key]) => key);
     assert.deepEqual({ code, offending }, { code, offending: [] });
   }

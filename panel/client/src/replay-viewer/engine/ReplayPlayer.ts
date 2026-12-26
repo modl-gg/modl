@@ -1,11 +1,10 @@
+import type { GameModeName, SkinSource } from '../format/ReplayModel.ts';
+
 export type CameraMode = 'follow' | 'free' | 'first-person';
 
 export type LightingMode = 'game' | 'full-bright';
 
-export type GameMode = 'survival' | 'creative' | 'adventure' | 'spectator';
-
 export interface PlaybackState {
-  readonly ready: boolean;
   readonly error: string | null;
   readonly playing: boolean;
   readonly timeMs: number;
@@ -39,7 +38,7 @@ export interface ReplayPlayerInfo {
   readonly entityId: number;
   readonly uuid: string;
   readonly name: string;
-  readonly skinHash: string | null;
+  readonly skin: SkinSource | null;
   readonly slim: boolean;
   readonly isTarget: boolean;
   readonly present: boolean;
@@ -57,7 +56,7 @@ export interface ReplayPlayerInfo {
   readonly offhand: ItemStackView | null;
   readonly armorSlots: ArmorSlotsView;
   readonly effects: readonly EffectView[];
-  readonly gamemode: GameMode | null;
+  readonly gamemode: GameModeName | null;
   readonly hardcore: boolean;
 }
 
@@ -103,7 +102,6 @@ export interface ReplayPlayer {
   follow(entityId: number | null): void;
   setCameraMode(mode: CameraMode): void;
   captureMouse(): void;
-  setFreeCamera(x: number, y: number, z: number, yaw: number, pitch: number): void;
   setLighting(mode: LightingMode): void;
   renderPlayerPortrait(entityId: number, width: number, height: number): ImageBitmap | null;
   state(): PlaybackState;

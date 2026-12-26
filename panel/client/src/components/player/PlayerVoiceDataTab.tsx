@@ -1,18 +1,20 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { LoadFailure } from '@/components/ui/load-failure';
 import { Switch } from '@/components/ui/switch';
 import { VoiceReasonDialog } from '@/components/voice/VoiceReasonDialog';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { useExportVoiceData, usePurgeVoiceData, useSetVoiceExempt, useVoiceExempt } from '@/hooks/data/voice-data';
+import { refusalText } from '@/lib/refusal-messages';
 import { saveBlob } from '@/lib/save-blob';
 
 type VoiceDataAction = 'export' | 'purge' | 'exempt' | 'unexempt';
 
 export function PlayerVoiceDataTab({ playerId, playerName }: { readonly playerId: string; readonly playerName: string }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
+  const exemptId = useId();
   const [action, setAction] = useState<VoiceDataAction | null>(null);
   const exempt = useVoiceExempt(playerId);
   const setExempt = useSetVoiceExempt(playerId);
@@ -67,15 +69,23 @@ export function PlayerVoiceDataTab({ playerId, playerName }: { readonly playerId
 
   return (
     <div className="space-y-4" data-player-voice-data>
-      <div className="flex items-center justify-between gap-4">
-        <Label htmlFor="player-voice-exempt">{t('voiceClip.data.exempt')}</Label>
-        <Switch
-          id="player-voice-exempt"
-          checked={exempt.data === true}
-          disabled={exempt.data === undefined || setExempt.isPending}
-          onCheckedChange={(checked) => { setAction(checked ? 'exempt' : 'unexempt'); }}
+      {exempt.isLoadingError ? (
+        <LoadFailure
+          message={refusalText(exempt.error, t, t('common.unknownError'))}
+          retrying={exempt.isFetching}
+          onRetry={() => { void exempt.refetch(); }}
         />
-      </div>
+      ) : (
+        <div className="flex items-center justify-between gap-4">
+          <Label htmlFor={exemptId}>{t('voiceClip.data.exempt')}</Label>
+          <Switch
+            id={exemptId}
+            checked={exempt.data === true}
+            disabled={exempt.data === undefined || setExempt.isPending}
+            onCheckedChange={(checked) => { setAction(checked ? 'exempt' : 'unexempt'); }}
+          />
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => { setAction('export'); }}>{titles.export}</Button>
         <Button type="button" variant="outline" size="sm" className="text-destructive-text" onClick={() => { setAction('purge'); }}>
@@ -84,7 +94,7 @@ export function PlayerVoiceDataTab({ playerId, playerName }: { readonly playerId
       </div>
       {action !== null && (
         <VoiceReasonDialog
-          title={titles[action]}
+          title={t('voiceClip.data.dialogTitle', { action: titles[action], player: playerName || playerId })}
           action={titles[action]}
           destructive={action === 'purge'}
           pending={exportData.isPending || purgeData.isPending || setExempt.isPending}

@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { usePlayer, useLinkedAccounts, useLinkedAccountSearch } from '@/hooks/data/players';
 import { usePlayerAllTickets } from '@/hooks/data/tickets';
 import { usePunishmentTypes } from '@/hooks/data/punishments';
+import { useNow } from '@/hooks/use-now';
 import { usePermissions } from '@/hooks/use-permissions';
 import { playerProfileAccess } from '@/lib/permissions';
 import { buildPlayerProfile, type PlayerProfile } from './player-profile';
@@ -9,10 +10,32 @@ import { usePunishmentTypeCatalog } from '@/hooks/use-punishment-type-catalog';
 import { hasPunishmentTypes } from '@/lib/punishment-categories';
 
 const PLAYER_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PROFILE_CLOCK_MS = 30_000;
 
 export type PlayerProfileView =
   | { readonly status: 'loaded'; readonly profile: PlayerProfile }
   | { readonly status: 'loading' | 'failed' | 'not-found'; readonly profile: null };
+
+export interface ProfileLoad {
+  readonly error: Error | null;
+  readonly retrying: boolean;
+  readonly retry: () => void;
+}
+
+interface LoadedQuery {
+  readonly error: Error | null;
+  readonly isLoadingError: boolean;
+  readonly isFetching: boolean;
+  readonly refetch: () => Promise<unknown>;
+}
+
+function profileLoadOf(query: LoadedQuery): ProfileLoad {
+  return {
+    error: query.isLoadingError ? query.error : null,
+    retrying: query.isFetching,
+    retry: () => { void query.refetch(); },
+  };
+}
 
 function validPlayerId(playerId: string): string {
   return PLAYER_UUID_PATTERN.test(playerId) ? playerId : '';
@@ -25,6 +48,7 @@ function profileViewOf(profile: PlayerProfile | null, query: { data: unknown; is
 }
 
 export function usePlayerProfile(requestedPlayerId: string) {
+  const now = useNow(PROFILE_CLOCK_MS);
   const playerId = validPlayerId(requestedPlayerId);
   const { userPermissions, canReadPunishmentTypes, canModifyPunishments, isSuperAdmin } = usePermissions();
   const punishmentTypesQuery = usePunishmentTypes({ enabled: canReadPunishmentTypes });
@@ -41,8 +65,8 @@ export function usePlayerProfile(requestedPlayerId: string) {
 
   const linkedAccounts = linkedAccountsQuery.data?.linkedAccounts;
   const profile = useMemo(
-    () => (player ? buildPlayerProfile(player, linkedAccounts ?? [], punishmentTypes) : null),
-    [player, linkedAccounts, punishmentTypes],
+    () => (player ? buildPlayerProfile(player, linkedAccounts ?? [], punishmentTypes, now) : null),
+    [player, linkedAccounts, punishmentTypes, now],
   );
 
   const { refetch: refetchPlayer } = playerQuery;
@@ -61,12 +85,15 @@ export function usePlayerProfile(requestedPlayerId: string) {
   return {
     ...profileViewOf(profile, playerQuery),
     playerId,
+    now,
     playerQuery,
     access,
     refresh,
     retryLoad,
     tickets: ticketsQuery.data ?? [],
+    ticketsLoad: profileLoadOf(ticketsQuery),
     isLoadingTickets: ticketsQuery.isLoading,
+    linkedAccountsLoad: profileLoadOf(linkedAccountsQuery),
     isLoadingLinkedAccounts: linkedAccountsQuery.isLoading,
     isSearchingLinkedAccounts: linkedAccountSearch.isFetching,
     linkedAccountSearchFailed: linkedAccountSearch.isError,

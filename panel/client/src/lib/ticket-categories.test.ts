@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { repositoryFile } from '../../../test-support/repository-files.ts';
 import {
   isReportCategory,
   offersAppealTools,
@@ -12,9 +12,7 @@ import {
   TICKET_CATEGORIES,
 } from './ticket-categories.ts';
 
-const BACKEND_TICKET_CATEGORY = fileURLToPath(
-  new URL('../../../../backend/src/main/java/gg/modl/backend/ticket/data/TicketCategory.java', import.meta.url),
-);
+const BACKEND_TICKET_CATEGORY = repositoryFile('backend/src/main/java/gg/modl/backend/ticket/data/TicketCategory.java');
 const REPORT_BUCKET_NAMES: readonly string[] = ['report'];
 
 interface BackendCategory {

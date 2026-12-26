@@ -1,4 +1,4 @@
-import { type MinecraftVersion, atLeast } from '../../format/MinecraftVersion.ts';
+import { FLATTENING, type MinecraftVersion, isPreFlattening } from '../../format/MinecraftVersion.ts';
 import { crc32 } from '../../../lib/crc32.ts';
 
 export const MODEL_SOURCE_FOR_LEGACY = '1.13.2';
@@ -16,7 +16,6 @@ const ASSET_PREFIX = 'assets/minecraft/';
 const BIOME_PREFIX = 'data/minecraft/worldgen/biome/';
 const BIOME_DIRECTORY = 'biome/';
 const MODEL_SOURCE_TEXTURES = ['textures/block/', 'textures/item/'];
-const FIRST_FLATTENED_VERSION = '1.13';
 
 const MODEL_DIRECTORIES = ['blockstates/', 'models/', 'items/', 'equipment/'];
 const TEXTURE_DIRECTORIES = [
@@ -78,12 +77,8 @@ function acceptingAssets(test: (path: string) => boolean, biomes: boolean): (nam
   };
 }
 
-export function isLegacyVersion(version: MinecraftVersion): boolean {
-  return !atLeast(version, FIRST_FLATTENED_VERSION);
-}
-
 export function sourceJars(version: MinecraftVersion): SourceJar[] {
-  if (isLegacyVersion(version)) {
+  if (isPreFlattening(version)) {
     return [
       { version: version.id, role: 'primary', accepts: acceptingAssets(legacyPrimaryAsset, false) },
       { version: MODEL_SOURCE_FOR_LEGACY, role: 'models', accepts: acceptingAssets(modelSourceAsset, false) },
@@ -94,7 +89,7 @@ export function sourceJars(version: MinecraftVersion): SourceJar[] {
 
 export const SELECTION_REVISION = crc32(new TextEncoder().encode(JSON.stringify([
   SELECTION_LOGIC_VERSION,
-  FIRST_FLATTENED_VERSION,
+  FLATTENING,
   MODEL_SOURCE_FOR_LEGACY,
   BIOME_DIRECTORY,
   MODEL_SOURCE_TEXTURES,

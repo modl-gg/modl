@@ -1,3 +1,5 @@
+export const SUPER_ADMIN_ROLE = 'Super Admin';
+
 export const PERMISSIONS = {
   ADMIN_SETTINGS_VIEW: 'admin.settings.view',
   ADMIN_SETTINGS_VIEW_PUNISHMENTS: 'admin.settings.view.punishments',
@@ -137,4 +139,14 @@ export function ticketNoteAccess(granted: readonly string[]): TicketNoteAccess {
     canView: granted.includes(PERMISSIONS.TICKET_VIEW_ALL_NOTES),
     canAdd: granted.includes(PERMISSIONS.TICKET_REPLY_ALL_NOTES),
   };
+}
+
+export interface TicketConversationAccess {
+  readonly canReply: boolean;
+  readonly canReopen: boolean;
+}
+
+export function ticketConversationAccess(granted: readonly string[]): TicketConversationAccess {
+  const canReply = granted.includes(PERMISSIONS.TICKET_REPLY_ALL);
+  return { canReply, canReopen: canReply && granted.includes(PERMISSIONS.TICKET_CLOSE_ALL) };
 }

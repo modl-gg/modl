@@ -6,9 +6,10 @@ import { STAFF_PERMISSION_CATEGORIES, useDeleteRole, usePermissions, useReorderR
 import { useAuth } from '@/hooks/use-auth';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useFlipList } from '@/hooks/use-flip';
-import { SUPER_ADMIN_ROLE, usePermissions as useUserPermissions } from '@/hooks/use-permissions';
-import { useToast } from '@/hooks/use-toast';
+import { usePermissions as useUserPermissions } from '@/hooks/use-permissions';
+import { toast } from '@/hooks/use-toast';
 import { describeError } from '@/lib/http-error';
+import { SUPER_ADMIN_ROLE } from '@/lib/permissions';
 import { indexRoleCatalog } from '@/lib/role-catalog';
 import { isRoleInUseError } from '@/lib/role-delete';
 import { canEditRole, editableRoleOrder, type RoleEditor } from '@/lib/role-order';
@@ -34,7 +35,6 @@ function isSuperAdminRole(role: StaffRole): boolean {
 
 export default function StaffRolesCard() {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const rolesQuery = useRoles();
   const permissionsQuery = usePermissions();
   const rolesData = rolesQuery.data;

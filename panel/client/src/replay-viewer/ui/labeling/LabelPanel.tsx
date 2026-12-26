@@ -6,8 +6,8 @@ import { IconAction } from '@/components/ui/icon-action';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
-import { isReplayAlreadyLabeledError, useSubmitReplayLabels } from '@/hooks/data/replays';
-import { useToast } from '@/hooks/use-toast';
+import { useSubmitReplayLabels } from '@/hooks/data/replays';
+import { toast } from '@/hooks/use-toast';
 import { REPLAY_LABEL_LIMITS } from '@/lib/limits';
 import { cn } from '@/lib/utils';
 import type { ReplayPlayer } from '../../engine/ReplayPlayer';
@@ -55,7 +55,6 @@ interface LabelPanelProps {
 
 export function LabelPanel({ hidden, replayId, player, store, onClose }: LabelPanelProps) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const drafts = useSyncExternalStore(store.subscribe, store.snapshot);
   const dispatch = store.dispatch;
   const submit = useSubmitReplayLabels(replayId);
@@ -71,16 +70,10 @@ export function LabelPanel({ hidden, replayId, player, store, onClose }: LabelPa
     submit.mutate(labels, {
       onSuccess: () => {
         toast({ title: t('replayViewer.labels.submitted') });
-        dispatch({ kind: 'reset' });
+        store.markSaved(drafts);
         onClose();
       },
-      onError: (error) => {
-        if (isReplayAlreadyLabeledError(error)) {
-          toast({ title: t('replayViewer.labels.alreadyLabeled') });
-          dispatch({ kind: 'reset' });
-          onClose();
-          return;
-        }
+      onError: () => {
         toast({ title: t('toast.error'), description: t('replayViewer.labels.submitFailed'), variant: 'destructive' });
       },
     });

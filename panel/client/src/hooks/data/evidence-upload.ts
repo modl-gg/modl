@@ -1,14 +1,13 @@
 import { skipToken, useMutation, useQuery } from '@tanstack/react-query';
-import { fromJsonString, type DescMessage, type MessageShape } from '@bufbuild/protobuf';
+import type { DescMessage, MessageShape } from '@bufbuild/protobuf';
 import {
   EvidenceUploadConfirmedSchema,
   EvidenceUploadGrantSchema,
   EvidenceUploadSubmittedSchema,
   EvidenceUploadTokenInfoSchema,
 } from '@proto/modl/v1/storage_pb.ts';
-import { apiFetch, type ApiRequestOptions } from '@/lib/api';
-import { apiErrorBodyMessage } from '@/lib/http-error';
-import { READ_OPTS } from '@/lib/proto-fetch';
+import { ApiHttpError } from '@/lib/http-error';
+import { protoFetch } from '@/lib/proto-fetch';
 import i18n from '@/lib/i18n';
 import { uploadObject, type UploadProgress } from '@/lib/object-upload';
 
@@ -17,6 +16,7 @@ export interface EvidenceUploadTokenInfo {
   playerName: string;
   issuerName: string;
   maxUploadBytes: number;
+  maxFiles: number;
 }
 
 export interface UploadedEvidence {
@@ -27,13 +27,11 @@ export interface UploadedEvidence {
 export interface EvidenceSubmission {
   url: string;
   fileName: string;
-  fileType: string;
-  fileSize: number;
 }
 
-export class EvidenceUploadError extends Error {
-  constructor(message: string) {
-    super(message);
+class EvidenceUploadError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = 'EvidenceUploadError';
   }
 }
@@ -42,61 +40,28 @@ function evidenceUploadPath(token: string, action = ''): string {
   return `/v1/public/evidence-upload/${encodeURIComponent(token)}${action}`;
 }
 
-function decodeEvidence<Desc extends DescMessage>(schema: Desc, bodyText: string): MessageShape<Desc> | null {
-  try {
-    return fromJsonString(schema, bodyText, READ_OPTS);
-  } catch {
-    return null;
-  }
-}
-
-async function readEvidenceResponse<Desc extends DescMessage>(
-  response: Response,
-  schema: Desc,
-  fallbackMessage: string,
-): Promise<MessageShape<Desc>> {
-  const bodyText = await response.text().catch(() => '');
-  if (!response.ok) {
-    throw new EvidenceUploadError(apiErrorBodyMessage(bodyText) ?? fallbackMessage);
-  }
-  const decoded = decodeEvidence(schema, bodyText);
-  if (decoded === null) {
-    throw new EvidenceUploadError(fallbackMessage);
-  }
-  return decoded;
-}
-
-interface EvidenceFailureMessages {
-  readonly unreachable: string;
-  readonly rejected: string;
-}
-
-function evidenceFailure(message: string): EvidenceFailureMessages {
-  return { unreachable: message, rejected: message };
-}
-
 async function requestEvidence<Desc extends DescMessage>(
   path: string,
-  options: ApiRequestOptions,
   schema: Desc,
-  messages: EvidenceFailureMessages,
+  failureMessage: string,
+  body?: unknown,
 ): Promise<MessageShape<Desc>> {
-  const response = await apiFetch(path, options).catch(() => {
-    throw new EvidenceUploadError(messages.unreachable);
-  });
-  return readEvidenceResponse(response, schema, messages.rejected);
+  try {
+    return await protoFetch(schema, path, body === undefined ? {} : { method: 'POST', body });
+  } catch (error) {
+    if (error instanceof ApiHttpError) throw error;
+    throw new EvidenceUploadError(failureMessage, { cause: error });
+  }
 }
 
 async function fetchEvidenceUploadToken(token: string): Promise<EvidenceUploadTokenInfo> {
-  const info = await requestEvidence(evidenceUploadPath(token), {}, EvidenceUploadTokenInfoSchema, {
-    unreachable: i18n.t('evidence.validateFailed'),
-    rejected: i18n.t('evidence.invalidToken'),
-  });
+  const info = await requestEvidence(evidenceUploadPath(token), EvidenceUploadTokenInfoSchema, i18n.t('evidence.validateFailed'));
   return {
     punishmentId: info.punishmentId,
     playerName: info.playerName,
     issuerName: info.issuerName,
     maxUploadBytes: Number(info.maxUploadBytes),
+    maxFiles: info.maxFiles,
   };
 }
 
@@ -111,29 +76,29 @@ export function useEvidenceUploadToken(token: string) {
 }
 
 async function presignEvidenceUpload(token: string, file: File) {
-  const failure = evidenceFailure(i18n.t('evidence.presignFailed'));
+  const failureMessage = i18n.t('evidence.presignFailed');
   const grant = await requestEvidence(
     evidenceUploadPath(token, '/presign'),
-    { method: 'POST', body: { fileName: file.name, contentType: file.type, fileSize: file.size } },
     EvidenceUploadGrantSchema,
-    failure,
+    failureMessage,
+    { fileName: file.name, contentType: file.type, fileSize: file.size },
   );
   if (grant.presignedUrl === '' || grant.key === '') {
-    throw new EvidenceUploadError(failure.rejected);
+    throw new EvidenceUploadError(failureMessage);
   }
   return grant;
 }
 
 async function confirmEvidenceUpload(token: string, key: string): Promise<UploadedEvidence> {
-  const failure = evidenceFailure(i18n.t('evidence.confirmFailed'));
+  const failureMessage = i18n.t('evidence.confirmFailed');
   const confirmed = await requestEvidence(
     evidenceUploadPath(token, '/confirm'),
-    { method: 'POST', body: { key } },
     EvidenceUploadConfirmedSchema,
-    failure,
+    failureMessage,
+    { key },
   );
   if (confirmed.url === '' || confirmed.key === '') {
-    throw new EvidenceUploadError(failure.rejected);
+    throw new EvidenceUploadError(failureMessage);
   }
   return { url: confirmed.url, key: confirmed.key };
 }
@@ -155,9 +120,9 @@ export async function uploadEvidenceFile(
 async function submitEvidence(token: string, evidence: EvidenceSubmission[]): Promise<void> {
   await requestEvidence(
     evidenceUploadPath(token, '/submit'),
-    { method: 'POST', body: { evidence } },
     EvidenceUploadSubmittedSchema,
-    evidenceFailure(i18n.t('evidence.submitFailed')),
+    i18n.t('evidence.submitFailed'),
+    { evidence },
   );
 }
 

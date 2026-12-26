@@ -1,45 +1,60 @@
 import {
+  LiveEscalationSettingsSchema,
+  LiveOutcomeRuleSchema,
+  LiveOutcomeSettingsSchema,
+  LiveRaidSettingsSchema,
+  LiveRuleTestRequestSchema,
+  LiveScreenSettingsSchema,
+  LiveUsageLimitsSchema,
+} from '@proto/modl/v1/live_moderation_panel_pb.ts';
+import { LiveHeuristicsSchema, LiveRegexRuleSchema, LiveRulesSchema, LiveTermListSchema } from '@proto/modl/v1/live_moderation_pb.ts';
+import {
+  canonicalOutcomeRules,
   LIVE_HEURISTIC_IDS,
   type LiveHeuristicBoundsValue,
   type LiveHeuristicId,
   type LiveHeuristicValue,
   type LiveModerationValue,
+  type LiveOutcomeModeId,
+  type LiveOutcomesValue,
   type LiveRulesValue,
+  type LiveTermListValue,
   type LiveVoiceModeId,
 } from '@/hooks/data/live-moderation';
-
-export interface LiveRange {
-  readonly min: number;
-  readonly max: number;
-}
+import type { ScreeningKindId } from '@/hooks/data/screening-settings';
+import { inclusiveRangeOf, maxItemLengthOf, maxItemsOf, maxLengthOf } from '@/lib/proto-bounds';
+import type { WholeNumberRange } from '@/lib/whole-number';
 
 export const LIVE_RANGES = {
-  screenWindowSeconds: { min: 5, max: 30 },
+  screenWindowSeconds: inclusiveRangeOf(LiveScreenSettingsSchema.field.windowSeconds),
   thresholdPercent: { min: 0, max: 100 },
-  callsPerHour: { min: 1, max: 100_000 },
-  callsPerDay: { min: 1, max: 1_000_000 },
-  tokensPerDay: { min: 1, max: 1_000_000_000 },
-  concurrentCalls: { min: 1, max: 8 },
-  playerCooldownSeconds: { min: 0, max: 86_400 },
-  contextLines: { min: 1, max: 100 },
-  contextSeconds: { min: 10, max: 600 },
-  muteMinutes: { min: 5, max: 60 },
-  automodTicketsPerDay: { min: 1, max: 1_000 },
-  flaggedSharePercent: { min: 1, max: 100 },
-  flaggedFloorPlayers: { min: 2, max: 1_000 },
-  flaggedWindowSeconds: { min: 10, max: 600 },
-  repeatMinCharacters: { min: 4, max: 256 },
-  repeatPlayers: { min: 2, max: 100 },
-  repeatWindowSeconds: { min: 5, max: 600 },
-} as const satisfies Record<string, LiveRange>;
+  callsPerHour: inclusiveRangeOf(LiveUsageLimitsSchema.field.callsPerHour),
+  callsPerDay: inclusiveRangeOf(LiveUsageLimitsSchema.field.callsPerDay),
+  tokensPerDay: inclusiveRangeOf(LiveUsageLimitsSchema.field.tokensPerDay),
+  concurrentCalls: inclusiveRangeOf(LiveUsageLimitsSchema.field.concurrentCalls),
+  playerCooldownSeconds: inclusiveRangeOf(LiveUsageLimitsSchema.field.playerCooldownSeconds),
+  contextLines: inclusiveRangeOf(LiveEscalationSettingsSchema.field.contextLines),
+  contextSeconds: inclusiveRangeOf(LiveEscalationSettingsSchema.field.contextSeconds),
+  muteMinutes: inclusiveRangeOf(LiveOutcomeRuleSchema.field.maxMinutes),
+  automodTicketsPerDay: inclusiveRangeOf(LiveOutcomeSettingsSchema.field.automodTicketsPerDay),
+  flaggedSharePercent: inclusiveRangeOf(LiveRaidSettingsSchema.field.flaggedSharePercent),
+  flaggedFloorPlayers: inclusiveRangeOf(LiveRaidSettingsSchema.field.flaggedFloorPlayers),
+  flaggedWindowSeconds: inclusiveRangeOf(LiveRaidSettingsSchema.field.flaggedWindowSeconds),
+  repeatMinCharacters: inclusiveRangeOf(LiveRaidSettingsSchema.field.repeatMinCharacters),
+  repeatPlayers: inclusiveRangeOf(LiveRaidSettingsSchema.field.repeatPlayers),
+  repeatWindowSeconds: inclusiveRangeOf(LiveRaidSettingsSchema.field.repeatWindowSeconds),
+} as const satisfies Record<string, WholeNumberRange>;
 
-export const MAX_TERM_LISTS = 20;
-export const MAX_REGEX_RULES = 50;
-export const MAX_TERMS = 1_000;
-export const MAX_TERM_LENGTH = 64;
-export const MAX_PATTERN_LENGTH = 256;
-export const MAX_LINK_HOSTS = 200;
-export const MAX_LINK_HOST_LENGTH = 253;
+export const MAX_TERM_LISTS = maxItemsOf(LiveRulesSchema.field.termLists);
+export const MAX_REGEX_RULES = maxItemsOf(LiveRulesSchema.field.regexRules);
+export const MAX_TERMS = maxItemsOf(LiveTermListSchema.field.terms);
+export const MAX_TERM_LENGTH = maxItemLengthOf(LiveTermListSchema.field.terms);
+export const MAX_ALLOW_TERMS = maxItemsOf(LiveRulesSchema.field.allowTerms);
+export const MAX_ALLOW_TERM_LENGTH = maxItemLengthOf(LiveRulesSchema.field.allowTerms);
+export const MAX_PATTERN_LENGTH = maxLengthOf(LiveRegexRuleSchema.field.pattern);
+export const MAX_LINK_HOSTS = maxItemsOf(LiveHeuristicsSchema.field.linkAllowlist);
+export const MAX_LINK_HOST_LENGTH = maxItemLengthOf(LiveHeuristicsSchema.field.linkAllowlist);
+export const MAX_TEST_LINE_LENGTH = maxLengthOf(LiveRuleTestRequestSchema.field.text);
 
 const DIGITS_ONLY = /^\d+$/;
 const RULE_ID = /^[A-Za-z0-9_-]{1,36}$/;
@@ -49,7 +64,7 @@ export function wholeNumberOf(text: string): number {
   return DIGITS_ONLY.test(trimmed) ? Number(trimmed) : Number.NaN;
 }
 
-export function inRange(value: number, range: LiveRange): boolean {
+export function inRange(value: number, range: WholeNumberRange): boolean {
   return Number.isSafeInteger(value) && value >= range.min && value <= range.max;
 }
 
@@ -84,9 +99,33 @@ export function nextRuleId(prefix: string, taken: readonly string[]): string {
   return `${prefix}-${String(index)}`;
 }
 
-function entriesFit(lines: readonly string[], maxEntries: number, maxLength: number): boolean {
+export type EntriesProblem = { kind: 'tooMany'; max: number } | { kind: 'tooLong'; entry: string; max: number };
+
+function tooLongEntry(entries: readonly string[], maxLength: number): EntriesProblem | null {
+  const entry = entries.find((candidate) => Array.from(candidate).length > maxLength);
+  return entry === undefined ? null : { kind: 'tooLong', entry, max: maxLength };
+}
+
+function entriesProblem(lines: readonly string[], maxEntries: number, maxLength: number): EntriesProblem | null {
   const entries = entriesOf(lines);
-  return entries.length <= maxEntries && entries.every((entry) => entry.length <= maxLength);
+  return entries.length > maxEntries ? { kind: 'tooMany', max: maxEntries } : tooLongEntry(entries, maxLength);
+}
+
+export function termListProblems(lists: readonly LiveTermListValue[]): (EntriesProblem | null)[] {
+  const entriesOfLists = lists.map((list) => entriesOf(list.terms));
+  const total = entriesOfLists.reduce((sum, entries) => sum + entries.length, 0);
+  return entriesOfLists.map((entries) => {
+    if (total > MAX_TERMS && entries.length > 0) return { kind: 'tooMany', max: MAX_TERMS };
+    return tooLongEntry(entries, MAX_TERM_LENGTH);
+  });
+}
+
+export function allowTermsProblem(rules: LiveRulesValue): EntriesProblem | null {
+  return entriesProblem(rules.allowTerms, MAX_ALLOW_TERMS, MAX_ALLOW_TERM_LENGTH);
+}
+
+export function linkAllowlistProblem(rules: LiveRulesValue): EntriesProblem | null {
+  return entriesProblem(rules.linkAllowlist, MAX_LINK_HOSTS, MAX_LINK_HOST_LENGTH);
 }
 
 export type LiveHeuristicLimitsValue = Readonly<Record<LiveHeuristicId, LiveHeuristicBoundsValue>>;
@@ -100,10 +139,11 @@ function heuristicValid(heuristic: LiveHeuristicValue, bounds: LiveHeuristicBoun
 function rulesValid(rules: LiveRulesValue, limits: LiveHeuristicLimitsValue): boolean {
   return rules.termLists.length <= MAX_TERM_LISTS
     && rules.regexRules.length <= MAX_REGEX_RULES
-    && rules.termLists.every((list) => RULE_ID.test(list.id) && entriesFit(list.terms, MAX_TERMS, MAX_TERM_LENGTH))
+    && rules.termLists.every((list) => RULE_ID.test(list.id))
+    && termListProblems(rules.termLists).every((problem) => problem === null)
     && rules.regexRules.every((rule) => RULE_ID.test(rule.id) && rule.pattern.trim() !== '' && rule.pattern.length <= MAX_PATTERN_LENGTH)
-    && entriesFit(rules.allowTerms, MAX_TERMS, MAX_TERM_LENGTH)
-    && entriesFit(rules.linkAllowlist, MAX_LINK_HOSTS, MAX_LINK_HOST_LENGTH)
+    && allowTermsProblem(rules) === null
+    && linkAllowlistProblem(rules) === null
     && LIVE_HEURISTIC_IDS.every((id) => heuristicValid(rules.heuristics[id], limits[id]));
 }
 
@@ -131,8 +171,35 @@ export function isValidLiveDraft(value: LiveModerationValue, heuristicLimits: Li
     && inRange(raid.repeatWindowSeconds, LIVE_RANGES.repeatWindowSeconds);
 }
 
-export function needsVoiceAcknowledgement(saved: LiveVoiceModeId, chosen: LiveVoiceModeId, acknowledged: boolean): boolean {
-  return saved === 'off' && chosen !== 'off' && !acknowledged;
+export function visibleLiveValue(value: LiveModerationValue, stored: LiveModerationValue, screeningKind: ScreeningKindId): LiveModerationValue {
+  const chatActive = value.dataFlow.chatMode !== 'off';
+  if (!chatActive && value.dataFlow.voiceMode === 'off') return { ...value, policy: stored.policy };
+  const { escalation, outcomes, raid } = value.policy;
+  return {
+    ...value,
+    policy: {
+      ...value.policy,
+      raid: chatActive ? raid : stored.policy.raid,
+      escalation: escalation.enabled ? escalation : { ...stored.policy.escalation, enabled: false },
+      outcomes: screeningKind === 'moderationApi'
+        ? outcomes
+        : { ...outcomes, ticketWithoutEscalation: stored.policy.outcomes.ticketWithoutEscalation },
+    },
+  };
+}
+
+export function withOutcomeRule(
+  outcomes: LiveOutcomesValue,
+  outcomeTarget: string,
+  mode: LiveOutcomeModeId,
+  maxMinutes: number,
+): LiveOutcomesValue {
+  const others = outcomes.rules.filter((rule) => rule.outcomeTarget !== outcomeTarget);
+  return { ...outcomes, rules: canonicalOutcomeRules([...others, { outcomeTarget, mode, maxMinutes }]) };
+}
+
+export function needsVoiceAcknowledgement(chosen: LiveVoiceModeId, acknowledged: boolean, canChangeDataFlow: boolean): boolean {
+  return canChangeDataFlow && chosen !== 'off' && !acknowledged;
 }
 
 export function normalizedRules(rules: LiveRulesValue): LiveRulesValue {
@@ -146,15 +213,5 @@ export function normalizedRules(rules: LiveRulesValue): LiveRulesValue {
 }
 
 export function normalizedLiveValue(value: LiveModerationValue): LiveModerationValue {
-  return {
-    ...value,
-    policy: {
-      ...value.policy,
-      rules: normalizedRules(value.policy.rules),
-      outcomes: {
-        ...value.policy.outcomes,
-        rules: value.policy.outcomes.rules.map((rule) => (rule.mode === 'act' ? rule : { ...rule, maxMinutes: null })),
-      },
-    },
-  };
+  return { ...value, policy: { ...value.policy, rules: normalizedRules(value.policy.rules) } };
 }

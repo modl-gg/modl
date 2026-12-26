@@ -9,12 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
-import { describeError } from '@/lib/http-error';
-import { useRoles } from '@/hooks/use-data';
-import { useInviteStaff, type InviteLink } from '@/hooks/data/staff';
+import { toast } from '@/hooks/use-toast';
+import { refusalText } from '@/lib/refusal-messages';
+import { useInviteStaff, useStaff, type InviteLink } from '@/hooks/data/staff';
 import { useEmailDelivery } from '@/hooks/use-public-settings';
-import { usePermissions } from '@/hooks/use-permissions';
 import { useContinueGateActive } from '@/hooks/use-before-continue';
 
 export function useInviteCopy() {
@@ -42,13 +40,11 @@ interface InviteStaffFormProps {
 
 export function InviteStaffForm({ onInvited, onCancel }: InviteStaffFormProps) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const inviteStaff = useInviteStaff();
   const copy = useInviteCopy();
   const insideSetup = useContinueGateActive();
-  const { data: rolesData } = useRoles();
-  const { grantableRolesOf } = usePermissions();
-  const availableRoles = grantableRolesOf(rolesData?.roles ?? []);
+  const staff = useStaff();
+  const grantableRoles = staff.data?.grantableRoles ?? [];
 
   const inviteSchema = useMemo(() => z.object({
     email: signInEmail(t('settings.staff.invalidEmail')),
@@ -74,7 +70,7 @@ export function InviteStaffForm({ onInvited, onCancel }: InviteStaffFormProps) {
       }
       onInvited(links);
     } catch (error) {
-      toast({ title: t('toast.error'), description: describeError(error, copy.failed), variant: 'destructive' });
+      toast({ title: t('toast.error'), description: refusalText(error, t, copy.failed), variant: 'destructive' });
     }
   };
 
@@ -107,7 +103,7 @@ export function InviteStaffForm({ onInvited, onCancel }: InviteStaffFormProps) {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {availableRoles.map((role) => (
+                  {grantableRoles.map((role) => (
                     <SelectItem key={role.id} value={role.name}>
                       {role.name}
                     </SelectItem>

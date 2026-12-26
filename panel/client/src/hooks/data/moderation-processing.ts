@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { ModerationProcessingResponseSchema } from '@proto/modl/v1/live_moderation_panel_pb.ts';
-import { LiveChatMode, LiveVoiceMode } from '@proto/modl/v1/live_moderation_pb.ts';
 import { VoiceContextPolicy } from '@proto/modl/v1/voice_pb.ts';
 import { protoFetch } from '@/lib/proto-fetch';
+import type { LiveChatModeId, LiveVoiceModeId } from './live-moderation';
+import { CHAT_MODES, VOICE_MODES } from './live-moderation-modes';
 
 export interface ModerationProcessing {
   readonly voiceEvidence: boolean;
-  readonly liveChat: 'off' | 'measure' | 'observe' | 'act';
-  readonly liveVoice: 'off' | 'measure' | 'observe';
+  readonly liveChat: LiveChatModeId;
+  readonly liveVoice: LiveVoiceModeId;
   readonly voiceClipSeconds: number;
   readonly voiceClipDays: number;
   readonly voiceLogDays: number;
@@ -23,21 +24,6 @@ export interface ModerationProcessing {
   readonly privacyContact: string;
 }
 
-const LIVE_CHAT: Readonly<Record<LiveChatMode, ModerationProcessing['liveChat']>> = {
-  [LiveChatMode.UNSPECIFIED]: 'off',
-  [LiveChatMode.OFF]: 'off',
-  [LiveChatMode.MEASURE]: 'measure',
-  [LiveChatMode.OBSERVE]: 'observe',
-  [LiveChatMode.ACT]: 'act',
-};
-
-const LIVE_VOICE: Readonly<Record<LiveVoiceMode, ModerationProcessing['liveVoice']>> = {
-  [LiveVoiceMode.UNSPECIFIED]: 'off',
-  [LiveVoiceMode.OFF]: 'off',
-  [LiveVoiceMode.MEASURE]: 'measure',
-  [LiveVoiceMode.OBSERVE]: 'observe',
-};
-
 const MODERATION_PROCESSING_PATH = '/v1/public/moderation-processing';
 
 export function useModerationProcessing() {
@@ -48,8 +34,8 @@ export function useModerationProcessing() {
       const aiProvider = facts.aiProvider ?? null;
       return {
         voiceEvidence: facts.voiceEvidence,
-        liveChat: LIVE_CHAT[facts.liveChatMode],
-        liveVoice: LIVE_VOICE[facts.liveVoiceMode],
+        liveChat: CHAT_MODES[facts.liveChatMode],
+        liveVoice: VOICE_MODES[facts.liveVoiceMode],
         voiceClipSeconds: facts.voiceClipSeconds,
         voiceClipDays: facts.voiceClipDays,
         voiceLogDays: facts.voiceLogDays,

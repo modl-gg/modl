@@ -1,6 +1,6 @@
 import { isRecord } from '../../assets/json.ts';
 import type { AlphaClass, AtlasSprite, SpriteAnimation } from './Atlas.ts';
-import { isBlockState, isSection, isStringList, isWorldDimension } from '../../format/guards.ts';
+import { isBlockState, isFiniteNumber, isSection, isStringList, isWorldDimension } from '../../format/guards.ts';
 import type { BlockState } from '../../format/BlockState.ts';
 import type { ReplaySection, WorldDimension } from '../../format/ReplayModel.ts';
 import { SECTION_BIT_BYTES } from './CollisionBits.ts';
@@ -69,11 +69,6 @@ export interface SectionFailedMessage {
   readonly key: number;
 }
 
-export interface IdleMessage {
-  readonly type: 'idle';
-  readonly generation: number;
-}
-
 export interface CollisionMessage {
   readonly type: 'collision';
   readonly world: number;
@@ -86,11 +81,7 @@ export interface WorldErrorMessage {
   readonly message: string;
 }
 
-export type WorldResponse = AtlasMessage | SectionMessage | SectionFailedMessage | IdleMessage | CollisionMessage | WorldErrorMessage;
-
-function isNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
-}
+export type WorldResponse = AtlasMessage | SectionMessage | SectionFailedMessage | CollisionMessage | WorldErrorMessage;
 
 function isLayer(value: unknown): value is LayerMesh {
   return isRecord(value)
@@ -99,7 +90,7 @@ function isLayer(value: unknown): value is LayerMesh {
     && value['colors'] instanceof Uint8Array
     && value['lights'] instanceof Uint8Array
     && value['indices'] instanceof Uint32Array
-    && isNumber(value['quadCount']);
+    && isFiniteNumber(value['quadCount']);
 }
 
 function isAlpha(value: unknown): value is AlphaClass {
@@ -108,15 +99,15 @@ function isAlpha(value: unknown): value is AlphaClass {
 
 function isAnimation(value: unknown): value is SpriteAnimation | null {
   if (value === null) return true;
-  return isRecord(value) && Array.isArray(value['frames']) && typeof value['interpolate'] === 'boolean' && isNumber(value['totalTicks'])
-    && value['frames'].every((frame) => isRecord(frame) && isNumber(frame['index']) && isNumber(frame['ticks']));
+  return isRecord(value) && Array.isArray(value['frames']) && typeof value['interpolate'] === 'boolean' && isFiniteNumber(value['totalTicks'])
+    && value['frames'].every((frame) => isRecord(frame) && isFiniteNumber(frame['index']) && isFiniteNumber(frame['ticks']));
 }
 
 function isSprite(value: unknown): value is AtlasSprite {
-  return isRecord(value) && typeof value['id'] === 'string' && isNumber(value['x']) && isNumber(value['y'])
-    && isNumber(value['width']) && isNumber(value['height']) && isNumber(value['animationSlot']) && isAlpha(value['alpha'])
+  return isRecord(value) && typeof value['id'] === 'string' && isFiniteNumber(value['x']) && isFiniteNumber(value['y'])
+    && isFiniteNumber(value['width']) && isFiniteNumber(value['height']) && isFiniteNumber(value['animationSlot']) && isAlpha(value['alpha'])
     && isAnimation(value['animation'])
-    && Array.isArray(value['frameOrigins']) && value['frameOrigins'].every((origin) => Array.isArray(origin) && origin.length === 2 && origin.every(isNumber));
+    && Array.isArray(value['frameOrigins']) && value['frameOrigins'].every((origin) => Array.isArray(origin) && origin.length === 2 && origin.every(isFiniteNumber));
 }
 
 export function parseWorldResponse(value: unknown): WorldResponse | null {
@@ -126,14 +117,14 @@ export function parseWorldResponse(value: unknown): WorldResponse | null {
       const levels = value['levels'];
       const sprites = value['sprites'];
       const size = value['size'];
-      if (!isNumber(size) || !Array.isArray(levels) || !Array.isArray(sprites)) return null;
+      if (!isFiniteNumber(size) || !Array.isArray(levels) || !Array.isArray(sprites)) return null;
       if (!levels.every((level) => level instanceof Uint8Array) || !sprites.every(isSprite)) return null;
       return { type: 'atlas', size, levels: levels.filter((level): level is Uint8Array<ArrayBuffer> => level instanceof Uint8Array), sprites };
     }
     case 'section': {
       const mesh = value['mesh'];
       const { generation, key, x, y, z } = value;
-      if (!isNumber(generation) || !isNumber(key) || !isNumber(x) || !isNumber(y) || !isNumber(z) || !isRecord(mesh)) return null;
+      if (!isFiniteNumber(generation) || !isFiniteNumber(key) || !isFiniteNumber(x) || !isFiniteNumber(y) || !isFiniteNumber(z) || !isRecord(mesh)) return null;
       const solid = mesh['solid'];
       const cutout = mesh['cutout'];
       const translucent = mesh['translucent'];
@@ -142,13 +133,11 @@ export function parseWorldResponse(value: unknown): WorldResponse | null {
     }
     case 'section-failed': {
       const { generation, key } = value;
-      return isNumber(generation) && isNumber(key) ? { type: 'section-failed', generation, key } : null;
+      return isFiniteNumber(generation) && isFiniteNumber(key) ? { type: 'section-failed', generation, key } : null;
     }
-    case 'idle':
-      return isNumber(value['generation']) ? { type: 'idle', generation: value['generation'] } : null;
     case 'collision': {
       const { world, keys, bits } = value;
-      if (!isNumber(world) || !(keys instanceof Float64Array) || !(bits instanceof Uint8Array)) return null;
+      if (!isFiniteNumber(world) || !(keys instanceof Float64Array) || !(bits instanceof Uint8Array)) return null;
       if (bits.length !== keys.length * SECTION_BIT_BYTES) return null;
       return { type: 'collision', world, keys, bits };
     }
@@ -164,15 +153,15 @@ function isFiles(value: unknown): value is Map<string, Uint8Array<ArrayBuffer>> 
 }
 
 function isTriple(value: unknown): value is readonly [number, number, number] {
-  return Array.isArray(value) && value.length === 3 && value.every(isNumber);
+  return Array.isArray(value) && value.length === 3 && value.every(isFiniteNumber);
 }
 
 function isChange(value: unknown): value is BlockChange {
-  return isRecord(value) && isNumber(value['x']) && isNumber(value['y']) && isNumber(value['z']) && isNumber(value['state']);
+  return isRecord(value) && isFiniteNumber(value['x']) && isFiniteNumber(value['y']) && isFiniteNumber(value['z']) && isFiniteNumber(value['state']);
 }
 
 function isWireWorld(value: unknown): value is WireWorld {
-  return isRecord(value) && isNumber(value['world']) && isWorldDimension(value['dimension'])
+  return isRecord(value) && isFiniteNumber(value['world']) && isWorldDimension(value['dimension'])
     && Array.isArray(value['sections']) && value['sections'].every(isSection);
 }
 
@@ -188,12 +177,12 @@ export function parseWorldRequest(value: unknown): WorldRequest | null {
     }
     case 'world': {
       const { generation, world, changes, focus } = value;
-      if (!isNumber(generation) || !isNumber(world) || !Array.isArray(changes) || !changes.every(isChange) || !isTriple(focus)) return null;
+      if (!isFiniteNumber(generation) || !isFiniteNumber(world) || !Array.isArray(changes) || !changes.every(isChange) || !isTriple(focus)) return null;
       return { type: 'world', generation, world, changes, focus };
     }
     case 'changes': {
       const { generation, changes } = value;
-      return isNumber(generation) && Array.isArray(changes) && changes.every(isChange) ? { type: 'changes', generation, changes } : null;
+      return isFiniteNumber(generation) && Array.isArray(changes) && changes.every(isChange) ? { type: 'changes', generation, changes } : null;
     }
     case 'focus': {
       const focus = value['focus'];

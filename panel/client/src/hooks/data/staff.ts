@@ -12,6 +12,7 @@ import {
   RoleRequestSchema,
   RoleMutationResponseSchema,
   AssignMinecraftPlayerRequestSchema,
+  StaffMemberAction as ProtoStaffMemberAction,
   StaffMemberKind as ProtoStaffMemberKind,
   StaffMutationResponseSchema,
   UpdateStaffRoleRequestSchema,
@@ -19,11 +20,29 @@ import {
 } from '@proto/modl/v1/staff_panel_pb.ts';
 import { ApiHttpError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
-import { toNum } from '@/lib/proto-ui';
+import { isoToMillis, millisToIso, toNum } from '@/lib/proto-ui';
 import { optionalField } from '@/lib/defined-fields';
+import { invalidateSignedInProfile } from '@/lib/session-cache';
 import type { QueryGate } from './query-gate';
 import { useInvalidatingMutation } from './invalidating-mutation';
-import { invalidateSignedInProfile, isSignedInEmail } from './signed-in-profile';
+import { isSignedInEmail } from './signed-in-profile';
+
+export type StaffAction =
+  | 'change-role'
+  | 'remove'
+  | 'assign-minecraft-player'
+  | 'resend-invitation'
+  | 'cancel-invitation';
+
+export interface GrantableRole {
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface StaffListing {
+  readonly staff: readonly StaffMember[];
+  readonly grantableRoles: readonly GrantableRole[];
+}
 
 export interface StaffMember {
   id: string;
@@ -34,6 +53,7 @@ export interface StaffMember {
   createdAt: string;
   assignedMinecraftUuid?: string;
   assignedMinecraftUsername?: string;
+  allowedActions: ReadonlySet<StaffAction>;
 }
 
 export type StaffMemberKind = 'active' | 'invitation';
@@ -48,6 +68,18 @@ function staffMemberKindOf(kind: ProtoStaffMemberKind): StaffMemberKind {
   }
 }
 
+const STAFF_ACTIONS: ReadonlyMap<ProtoStaffMemberAction, StaffAction> = new Map<ProtoStaffMemberAction, StaffAction>([
+  [ProtoStaffMemberAction.CHANGE_ROLE, 'change-role'],
+  [ProtoStaffMemberAction.REMOVE, 'remove'],
+  [ProtoStaffMemberAction.ASSIGN_MINECRAFT_PLAYER, 'assign-minecraft-player'],
+  [ProtoStaffMemberAction.RESEND_INVITATION, 'resend-invitation'],
+  [ProtoStaffMemberAction.CANCEL_INVITATION, 'cancel-invitation'],
+]);
+
+function staffActionsOf(actions: readonly ProtoStaffMemberAction[]): ReadonlySet<StaffAction> {
+  return new Set(actions.flatMap((action) => STAFF_ACTIONS.get(action) ?? []));
+}
+
 export function isPendingInvitation(member: StaffMember): boolean {
   return member.kind === 'invitation';
 }
@@ -60,6 +92,7 @@ export interface StaffRole {
   isDefault: boolean;
   order: number;
   userCount: number;
+  updatedAt: string;
 }
 
 export interface RolesResult {
@@ -88,6 +121,10 @@ export interface PermissionsResult {
 }
 
 const STAFF_QUERY_KEY = ['/v1/panel/staff'] as const;
+const ROLES_PATH = '/v1/panel/roles';
+const ROLES_QUERY_KEY = [ROLES_PATH] as const;
+const ROLE_DEPENDENT_QUERY_KEYS = [ROLES_QUERY_KEY, STAFF_QUERY_KEY] as const;
+const ROLE_CHANGED_CODE = 'ROLE_CHANGED';
 
 export interface InviteLink {
   email: string;
@@ -150,32 +187,36 @@ export function classifyAcceptInvitationFailure(error: unknown): AcceptInvitatio
 
 export function useAcceptInvitation() {
   return useMutation({
-    mutationFn: async ({ token, password }: { token: string; password?: string }) => protoSend(
+    mutationFn: async ({ token, username, password }: { token: string; username: string; password?: string }) => protoSend(
       'POST',
       '/v1/public/staff/invitations/accept',
       AcceptInvitationRequestSchema,
-      create(AcceptInvitationRequestSchema, { token, ...optionalField('password', password) }),
+      create(AcceptInvitationRequestSchema, { token, username, ...optionalField('password', password) }),
       PanelAuthResponseSchema,
     ),
   });
 }
 
 export function useStaff({ enabled = true }: QueryGate = {}) {
-  return useQuery<StaffMember[]>({
+  return useQuery({
     queryKey: STAFF_QUERY_KEY,
     enabled,
-    queryFn: async () => {
-      const res = await protoFetch(PanelStaffListResponseSchema, '/v1/panel/staff');
-      return res.staff.map((member) => ({
-        id: member.id,
-        email: member.email,
-        username: member.username,
-        role: member.role,
-        kind: staffMemberKindOf(member.kind),
-        createdAt: new Date(toNum(member.createdAt)).toISOString(),
-        ...optionalField('assignedMinecraftUuid', member.assignedMinecraftUuid || undefined),
-        ...optionalField('assignedMinecraftUsername', member.assignedMinecraftUsername || undefined),
-      }));
+    queryFn: async (): Promise<StaffListing> => {
+      const response = await protoFetch(PanelStaffListResponseSchema, '/v1/panel/staff');
+      return {
+        staff: response.staff.map((member) => ({
+          id: member.id,
+          email: member.email,
+          username: member.username,
+          role: member.role,
+          kind: staffMemberKindOf(member.kind),
+          createdAt: new Date(toNum(member.createdAt)).toISOString(),
+          ...optionalField('assignedMinecraftUuid', member.assignedMinecraftUuid || undefined),
+          ...optionalField('assignedMinecraftUsername', member.assignedMinecraftUsername || undefined),
+          allowedActions: staffActionsOf(member.allowedActions),
+        })),
+        grantableRoles: response.grantableRoles.map(({ id, name }) => ({ id, name })),
+      };
     },
     staleTime: 1000 * 60 * 5,
   });
@@ -183,10 +224,10 @@ export function useStaff({ enabled = true }: QueryGate = {}) {
 
 export function useRoles({ enabled = true }: QueryGate = {}) {
   return useQuery<RolesResult>({
-    queryKey: ['/v1/panel/roles'],
+    queryKey: ROLES_QUERY_KEY,
     enabled,
     queryFn: async () => {
-      const res = await protoFetch(PanelRoleListResponseSchema, '/v1/panel/roles');
+      const res = await protoFetch(PanelRoleListResponseSchema, ROLES_PATH);
       return {
         roles: res.roles.map((role) => ({
           id: role.id,
@@ -196,6 +237,7 @@ export function useRoles({ enabled = true }: QueryGate = {}) {
           isDefault: role.isDefault,
           order: role.order,
           userCount: role.userCount,
+          updatedAt: millisToIso(role.updatedAt),
         })),
       };
     },
@@ -217,52 +259,38 @@ export function usePermissions() {
   });
 }
 
-export function useCreateRole() {
-  const queryClient = useQueryClient();
+export interface RoleFields {
+  name: string;
+  description: string;
+  permissions: string[];
+}
 
-  return useMutation({
-    mutationFn: async (roleData: { name: string; description: string; permissions: string[] }) =>
-      protoSend(
-        'POST',
-        '/v1/panel/roles',
-        RoleRequestSchema,
-        create(RoleRequestSchema, roleData),
-        RoleMutationResponseSchema,
-      ),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/roles'] });
-    },
-  });
+export interface RoleUpdate extends RoleFields {
+  id: string;
+  expectedUpdatedAt: string;
+}
+
+const rolePath = (roleId: string): string => `${ROLES_PATH}/${encodeURIComponent(roleId)}`;
+
+export function useCreateRole() {
+  return useInvalidatingMutation(ROLE_DEPENDENT_QUERY_KEYS, async (role: RoleFields) =>
+    protoSend('POST', ROLES_PATH, RoleRequestSchema, create(RoleRequestSchema, role), RoleMutationResponseSchema));
 }
 
 export function useUpdateRole() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({ id, ...roleData }: { id: string; name: string; description: string; permissions: string[] }) =>
-      protoSend(
-        'PUT',
-        `/v1/panel/roles/${encodeURIComponent(id)}`,
-        RoleRequestSchema,
-        create(RoleRequestSchema, roleData),
-        RoleMutationResponseSchema,
-      ),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/roles'] });
-    },
-  });
+  return useInvalidatingMutation(ROLE_DEPENDENT_QUERY_KEYS, async ({ id, expectedUpdatedAt, ...role }: RoleUpdate) =>
+    protoSend(
+      'PUT',
+      rolePath(id),
+      RoleRequestSchema,
+      create(RoleRequestSchema, { ...role, expectedUpdatedAt: isoToMillis(expectedUpdatedAt) }),
+      RoleMutationResponseSchema,
+    ), { staleRecordCode: ROLE_CHANGED_CODE });
 }
 
 export function useDeleteRole() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (roleId: string) =>
-      protoFetch(RoleMutationResponseSchema, `/v1/panel/roles/${encodeURIComponent(roleId)}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/roles'] });
-    },
-  });
+  return useInvalidatingMutation(ROLE_DEPENDENT_QUERY_KEYS, async (roleId: string) =>
+    protoFetch(RoleMutationResponseSchema, rolePath(roleId), { method: 'DELETE' }));
 }
 
 export interface RoleOrderEntry {
@@ -271,7 +299,7 @@ export interface RoleOrderEntry {
 }
 
 export function useReorderRoles() {
-  return useInvalidatingMutation([['/v1/panel/roles']], async (roleOrder: RoleOrderEntry[]) =>
+  return useInvalidatingMutation(ROLE_DEPENDENT_QUERY_KEYS, async (roleOrder: RoleOrderEntry[]) =>
     protoSend(
       'POST',
       '/v1/panel/roles/reorder',

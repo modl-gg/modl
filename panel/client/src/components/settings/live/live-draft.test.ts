@@ -1,8 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { LiveModerationValue } from '@/hooks/data/live-moderation';
-import { entriesOf, isValidLiveDraft, needsVoiceAcknowledgement, nextRuleId, normalizedLiveValue, wholeNumberOf, type LiveHeuristicLimitsValue } from './live-draft.ts';
+import type { LiveModerationValue, LiveOutcomesValue, LiveTermListValue } from '@/hooks/data/live-moderation';
+import type { ScreeningKindId } from '@/hooks/data/screening-settings';
+import { sameValue } from '@/lib/settings-save-model';
+import {
+  allowTermsProblem,
+  entriesOf,
+  isValidLiveDraft,
+  linkAllowlistProblem,
+  needsVoiceAcknowledgement,
+  nextRuleId,
+  normalizedLiveValue,
+  termListProblems,
+  visibleLiveValue,
+  wholeNumberOf,
+  withOutcomeRule,
+  type LiveHeuristicLimitsValue,
+} from './live-draft.ts';
 
 const HEURISTIC = { action: 'off', threshold: 0, windowSeconds: 0 } as const;
 const UNUSED = { threshold: null, windowSeconds: null };
@@ -42,7 +57,7 @@ const VALID: LiveModerationValue = {
       contextSeconds: 120,
     },
     outcomes: {
-      rules: [{ outcomeTarget: '4', mode: 'flag', maxMinutes: 15 }],
+      rules: [{ outcomeTarget: '4', mode: 'act', maxMinutes: 15 }],
       alerts: { selfHarm: true, threats: true },
       automodTicketsPerDay: 50,
       ticketWithoutEscalation: 0.97,
@@ -107,18 +122,127 @@ await test('a heuristic is checked only against the bounds it uses, and only whi
   assert.equal(isValidLiveDraft(caps, LIMITS), false);
 });
 
-await test('saving trims, drops blank lines and duplicates, and clears unused lengths', () => {
+await test('saving trims and drops blank lines and duplicates', () => {
   const normalized = normalizedLiveValue(VALID);
   assert.deepEqual(normalized.policy.rules.termLists[0]?.terms, ['slur', 'other']);
-  assert.equal(normalized.policy.outcomes.rules[0]?.maxMinutes, null);
   assert.deepEqual(entriesOf(['a', ' a ', '', 'b']), ['a', 'b']);
 });
 
-await test('only turning voice on without a recorded acknowledgement asks for one', () => {
-  assert.equal(needsVoiceAcknowledgement('off', 'measure', false), true);
-  assert.equal(needsVoiceAcknowledgement('off', 'observe', true), false);
-  assert.equal(needsVoiceAcknowledgement('measure', 'observe', false), false);
-  assert.equal(needsVoiceAcknowledgement('off', 'off', false), false);
+await test('running voice without a current acknowledgement asks the owner for one', () => {
+  assert.equal(needsVoiceAcknowledgement('measure', false, true), true);
+  assert.equal(needsVoiceAcknowledgement('observe', false, true), true);
+  assert.equal(needsVoiceAcknowledgement('observe', true, true), false);
+  assert.equal(needsVoiceAcknowledgement('off', false, true), false);
+  assert.equal(needsVoiceAcknowledgement('observe', false, false), false);
+});
+
+function outcomesWith(rules: LiveOutcomesValue['rules']): LiveOutcomesValue {
+  return { ...VALID.policy.outcomes, rules };
+}
+
+await test('switching an outcome to act and back to flag leaves nothing to save', () => {
+  const none = outcomesWith([]);
+  assert.ok(sameValue(withOutcomeRule(withOutcomeRule(none, '4', 'act', 15), '4', 'flag', 15), none));
+  const other = outcomesWith([{ outcomeTarget: '9', mode: 'act', maxMinutes: 30 }]);
+  assert.ok(sameValue(withOutcomeRule(withOutcomeRule(other, '4', 'act', 15), '4', 'flag', 15), other));
+});
+
+await test('changing a length and back leaves nothing to save, whatever the place of the rule', () => {
+  const stored = outcomesWith([
+    { outcomeTarget: '4', mode: 'act', maxMinutes: 15 },
+    { outcomeTarget: '9', mode: 'act', maxMinutes: 30 },
+  ]);
+  for (const [target, minutes] of [['4', 15], ['9', 30]] as const) {
+    const changed = withOutcomeRule(stored, target, 'act', 60);
+    assert.ok(!sameValue(changed, stored));
+    assert.ok(sameValue(withOutcomeRule(changed, target, 'act', minutes), stored));
+  }
+});
+
+function termList(id: string, terms: string[]): LiveTermListValue {
+  return { id, matchMode: 'wholeWord', action: 'flag', outcomeTarget: null, terms };
+}
+
+function words(prefix: string, count: number): string[] {
+  return Array.from({ length: count }, (_, index) => `${prefix}${String(index)}`);
+}
+
+await test('the terms of all lists share one limit', () => {
+  assert.deepEqual(termListProblems([termList('a', words('a', 1_000))]), [null]);
+  assert.deepEqual(termListProblems([termList('a', words('a', 1_001))]), [{ kind: 'tooMany', max: 1_000 }]);
+  assert.deepEqual(termListProblems([termList('a', words('a', 600)), termList('b', []), termList('c', words('c', 600))]), [
+    { kind: 'tooMany', max: 1_000 },
+    null,
+    { kind: 'tooMany', max: 1_000 },
+  ]);
+  const over = structuredClone(VALID);
+  over.policy.rules.termLists = [termList('a', words('a', 600)), termList('b', words('b', 600))];
+  assert.equal(isValidLiveDraft(over, LIMITS), false);
+});
+
+await test('a term is measured in characters, not in code units', () => {
+  const long = 'a'.repeat(65);
+  assert.deepEqual(termListProblems([termList('a', ['fine', long]), termList('b', ['fine'])]), [{ kind: 'tooLong', entry: long, max: 64 }, null]);
+  assert.deepEqual(termListProblems([termList('a', ['\u{1F600}'.repeat(64)])]), [null]);
+});
+
+await test('allowed terms and link hosts have limits of their own', () => {
+  const { rules } = VALID.policy;
+  assert.equal(allowTermsProblem({ ...rules, allowTerms: words('a', 1_000) }), null);
+  assert.deepEqual(allowTermsProblem({ ...rules, allowTerms: words('a', 1_001) }), { kind: 'tooMany', max: 1_000 });
+  assert.equal(linkAllowlistProblem({ ...rules, linkAllowlist: words('host', 200) }), null);
+  assert.deepEqual(linkAllowlistProblem({ ...rules, linkAllowlist: words('host', 201) }), { kind: 'tooMany', max: 200 });
+});
+
+interface HiddenCase {
+  readonly name: string;
+  readonly spoil: (draft: LiveModerationValue) => void;
+  readonly hide: (draft: LiveModerationValue) => void;
+  readonly hiddenKind?: ScreeningKindId;
+}
+
+const HIDDEN: readonly HiddenCase[] = [
+  {
+    name: 'everything while chat and voice are off',
+    spoil: (draft) => { draft.policy.screen.windowSeconds = 0; },
+    hide: (draft) => { draft.dataFlow.chatMode = 'off'; },
+  },
+  {
+    name: 'raid limits while chat is off',
+    spoil: (draft) => {
+      draft.dataFlow.voiceMode = 'observe';
+      draft.policy.raid.repeatPlayers = Number.NaN;
+    },
+    hide: (draft) => { draft.dataFlow.chatMode = 'off'; },
+  },
+  {
+    name: 'escalation limits while escalation is off',
+    spoil: (draft) => {
+      draft.policy.escalation.contextLines = 0;
+      draft.policy.escalation.contextSeconds = 0;
+      draft.policy.escalation.limits.callsPerHour = Number.NaN;
+    },
+    hide: (draft) => { draft.policy.escalation.enabled = false; },
+  },
+  {
+    name: 'the ticket score without a moderation API',
+    spoil: (draft) => { draft.policy.outcomes.ticketWithoutEscalation = Number.NaN; },
+    hide: () => undefined,
+    hiddenKind: 'guardModel',
+  },
+];
+
+await test('an invalid number blocks Save only while it is shown', () => {
+  for (const { name, spoil, hide, hiddenKind = 'moderationApi' } of HIDDEN) {
+    const draft = structuredClone(VALID);
+    spoil(draft);
+    assert.equal(isValidLiveDraft(visibleLiveValue(draft, VALID, 'moderationApi'), LIMITS), false, `${name}, shown`);
+    hide(draft);
+    const saved = visibleLiveValue(draft, VALID, hiddenKind);
+    assert.equal(isValidLiveDraft(saved, LIMITS), true, `${name}, hidden`);
+    assert.ok(sameValue({ ...saved.policy, escalation: { ...saved.policy.escalation, enabled: true } }, VALID.policy), `${name}, saved as stored`);
+    assert.equal(saved.policy.escalation.enabled, draft.policy.escalation.enabled, `${name}, keeps the switch`);
+  }
 });
 
 await test('new rule ids never collide with existing ones', () => {

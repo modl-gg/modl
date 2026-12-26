@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Notice } from '@/components/ui/notice';
 import { useHostedImport, type ImportState } from '@/hooks/data/hosted-import';
 import { ImportOutcomeView } from './ImportOutcomeView';
@@ -11,6 +10,7 @@ import { useArchiveUploader, type ArchiveUploader } from './use-archive-uploader
 import { useImportDiscard } from './use-import-discard';
 import { WIKI_MIGRATING_URL } from '@/lib/project-links';
 import { StepChoice, useStepChoice, type StepOption } from '../StepChoice';
+import { StepLoadState } from '../StepLoadState';
 import type { SetupStepProps } from '../step-props';
 
 function ImportStart({ state, uploader }: { state: ImportState; uploader: ArchiveUploader }) {
@@ -103,10 +103,9 @@ function ImportDecision({ state, done }: { state: ImportState; done: boolean }) 
 }
 
 export function ImportStep({ done }: SetupStepProps) {
-  const { t } = useTranslation();
   const hostedImport = useHostedImport();
-  const state = hostedImport.data;
-  if (hostedImport.isError) return <Notice variant="error" announce>{t('pages.setup.stepLoadFailed')}</Notice>;
-  if (!state) return <LoadingSpinner className="h-5 w-5" />;
-  return <ImportDecision state={state} done={done} />;
+  if (hostedImport.data === undefined) {
+    return <StepLoadState isError={hostedImport.isLoadingError} onRetry={() => { void hostedImport.refetch(); }} />;
+  }
+  return <ImportDecision state={hostedImport.data} done={done} />;
 }

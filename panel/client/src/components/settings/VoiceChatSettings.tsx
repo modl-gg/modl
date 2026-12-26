@@ -1,12 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { usePermissions } from '@/hooks/use-permissions';
 import {
@@ -16,26 +13,14 @@ import {
   useVoiceChatSettings,
   type VersionedVoiceChatSettings,
   type VoiceContextChoice,
-  type VoiceChatValue,
 } from '@/hooks/data/voice-chat-settings';
 import { describeError } from '@/lib/http-error';
-import { PRIVACY_CONTACT_MAX_LENGTH, VOICE_SETTING_RANGES, type VoiceNumberSetting } from '@/lib/voice-setting-bounds';
-import { wholeNumberInRange, type WholeNumberRange } from '@/lib/whole-number';
+import { PRIVACY_CONTACT_MAX_LENGTH, type VoiceNumberSetting } from '@/lib/voice-setting-bounds';
 import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
-import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { NumberField, SwitchRow } from './layout/SettingFields';
+import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { useSettingsDraft } from './save/use-settings-draft';
-
-type NumberDrafts = Record<VoiceNumberSetting, string>;
-
-interface VoiceChatDraft {
-  enforceVoiceMutes: boolean;
-  evidenceEnabled: boolean;
-  bufferEveryone: boolean;
-  contextSpeakers: VoiceContextChoice;
-  privacyContact: string;
-  numbers: NumberDrafts;
-  acknowledgeEvidence: boolean;
-}
+import { draftOf, isPrivacyContactTooLong, rangesOf, valueOf, type VoiceChatDraft } from './voice-chat-draft';
 
 interface NumberFieldDefinition {
   readonly setting: VoiceNumberSetting;
@@ -66,107 +51,8 @@ const FALLBACK_DRAFT: VoiceChatDraft = {
   acknowledgeEvidence: false,
 };
 
-function draftOf({ value }: VersionedVoiceChatSettings): VoiceChatDraft {
-  return {
-    enforceVoiceMutes: value.policy.enforceVoiceMutes,
-    evidenceEnabled: value.flow.evidenceEnabled,
-    bufferEveryone: value.flow.bufferEveryone,
-    contextSpeakers: value.flow.contextSpeakers,
-    privacyContact: value.flow.privacyContact,
-    numbers: {
-      windowSeconds: String(value.flow.windowSeconds),
-      maxContextSpeakers: String(value.flow.maxContextSpeakers),
-      memoryShareMb: String(value.policy.memoryShareMb),
-      clipSeconds: String(value.policy.clipSeconds),
-    },
-    acknowledgeEvidence: false,
-  };
-}
-
-function rangesOf(numbers: NumberDrafts): Readonly<Record<VoiceNumberSetting, WholeNumberRange>> {
-  const windowSeconds = wholeNumberInRange(numbers.windowSeconds, VOICE_SETTING_RANGES.windowSeconds);
-  const clip = VOICE_SETTING_RANGES.clipSeconds;
-  return {
-    ...VOICE_SETTING_RANGES,
-    clipSeconds: windowSeconds === null ? clip : { min: clip.min, max: Math.min(clip.max, windowSeconds) },
-  };
-}
-
-function parsedNumbers(numbers: NumberDrafts): Record<VoiceNumberSetting, number> | null {
-  const ranges = rangesOf(numbers);
-  const windowSeconds = wholeNumberInRange(numbers.windowSeconds, ranges.windowSeconds);
-  const maxContextSpeakers = wholeNumberInRange(numbers.maxContextSpeakers, ranges.maxContextSpeakers);
-  const memoryShareMb = wholeNumberInRange(numbers.memoryShareMb, ranges.memoryShareMb);
-  const clipSeconds = wholeNumberInRange(numbers.clipSeconds, ranges.clipSeconds);
-  if (windowSeconds === null || maxContextSpeakers === null || memoryShareMb === null || clipSeconds === null) return null;
-  return { windowSeconds, maxContextSpeakers, memoryShareMb, clipSeconds };
-}
-
-function valueOf(draft: VoiceChatDraft): VoiceChatValue | null {
-  const numbers = parsedNumbers(draft.numbers);
-  if (numbers === null || draft.privacyContact.trim().length > PRIVACY_CONTACT_MAX_LENGTH) return null;
-  return {
-    policy: { enforceVoiceMutes: draft.enforceVoiceMutes, memoryShareMb: numbers.memoryShareMb, clipSeconds: numbers.clipSeconds },
-    flow: {
-      evidenceEnabled: draft.evidenceEnabled,
-      bufferEveryone: draft.bufferEveryone,
-      windowSeconds: numbers.windowSeconds,
-      contextSpeakers: draft.contextSpeakers,
-      maxContextSpeakers: numbers.maxContextSpeakers,
-      privacyContact: draft.privacyContact.trim(),
-    },
-  };
-}
-
-interface NumberFieldProps {
-  readonly definition: NumberFieldDefinition;
-  readonly range: WholeNumberRange;
-  readonly value: string;
-  readonly disabled: boolean;
-  readonly onChange: (value: string) => void;
-}
-
-function NumberField({ definition, range, value, disabled, onChange }: NumberFieldProps) {
-  const { t } = useTranslation();
-  const invalid = wholeNumberInRange(value, range) === null;
-  return (
-    <Field label={t(definition.labelKey)} error={invalid ? t('settings.replays.outOfRange', { min: range.min, max: range.max }) : null}>
-      {(control) => (
-        <div className="flex items-center gap-2">
-          <Input
-            {...control}
-            type="number"
-            inputMode="numeric"
-            min={range.min}
-            max={range.max}
-            step={1}
-            value={value}
-            disabled={disabled}
-            className={FIELD_WIDTH.number}
-            onChange={(event) => { onChange(event.target.value); }}
-          />
-          <span className="text-sm text-muted-foreground">{t(definition.unitKey)}</span>
-        </div>
-      )}
-    </Field>
-  );
-}
-
-interface SwitchRowProps {
-  readonly id: string;
-  readonly label: string;
-  readonly checked: boolean;
-  readonly disabled: boolean;
-  readonly onChange: (checked: boolean) => void;
-}
-
-function SwitchRow({ id, label, checked, disabled, onChange }: SwitchRowProps) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <Label htmlFor={id}>{label}</Label>
-      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
-    </div>
-  );
+function draftOfSettings({ value }: VersionedVoiceChatSettings): VoiceChatDraft {
+  return draftOf(value);
 }
 
 const VoiceChatSettings = () => {
@@ -175,40 +61,43 @@ const VoiceChatSettings = () => {
   const { isSuperAdmin } = usePermissions();
   const settings = useVoiceChatSettings();
   const save = useSaveVoiceChatSettings();
-  const snapshot = settings.data ?? undefined;
+  const snapshot = settings.data;
   const acknowledged = snapshot !== undefined && evidenceAcknowledged(snapshot);
+  const flowEditable = canModify && isSuperAdmin;
   const draft = useSettingsDraft({
     snapshot,
     fallback: FALLBACK_DRAFT,
-    valueOf: draftOf,
-    isValid: (candidate) => valueOf(candidate) !== null && (!candidate.evidenceEnabled || acknowledged || candidate.acknowledgeEvidence),
+    valueOf: draftOfSettings,
+    isValid: (candidate) => snapshot !== undefined && valueOf(candidate, snapshot.value) !== null
+      && (!candidate.evidenceEnabled || acknowledged || candidate.acknowledgeEvidence || !flowEditable),
     save: async (candidate, base) => {
-      const value = valueOf(candidate);
+      const value = valueOf(candidate, base.value);
       if (value === null) return null;
-      return save.mutateAsync({
-        expectedVersion: base.version,
-        value: { value, base, acknowledgeEvidence: candidate.acknowledgeEvidence && !acknowledged },
-      });
+      return save.mutateAsync({ value, base, acknowledgeEvidence: candidate.acknowledgeEvidence && !acknowledged });
     },
   });
 
-  if (settings.isPending) return <SettingsLoading />;
-  if (settings.isError || settings.data === null) {
-    return (
-      <div className="space-y-3">
-        <Notice variant="error" announce>{describeError(settings.error, t('voice.loadFailed'))}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => { void settings.refetch(); }}>{t('common.retry')}</Button>
-      </div>
-    );
+  if (snapshot === undefined) {
+    return <SettingsLoadPlaceholder loads={[settings]} failureMessage={describeError(settings.error, t('voice.loadFailed'))} />;
   }
 
   const value = draft.value;
-  const flowEditable = canModify && isSuperAdmin;
   const changeNumber = (setting: VoiceNumberSetting, text: string) => {
     draft.update((current) => ({ ...current, numbers: { ...current.numbers, [setting]: text } }));
   };
-  const contactTooLong = value.privacyContact.trim().length > PRIVACY_CONTACT_MAX_LENGTH;
+  const contactTooLong = isPrivacyContactTooLong(value.privacyContact);
   const ranges = rangesOf(value.numbers);
+  const numberField = ({ setting, labelKey, unitKey }: NumberFieldDefinition, editable: boolean) => (
+    <NumberField
+      key={setting}
+      label={t(labelKey)}
+      unit={t(unitKey)}
+      range={ranges[setting]}
+      value={value.numbers[setting]}
+      disabled={!editable}
+      onChange={(text) => { changeNumber(setting, text); }}
+    />
+  );
 
   return (
     <SettingsSections>
@@ -255,12 +144,8 @@ const VoiceChatSettings = () => {
               disabled={!flowEditable}
               onChange={(bufferEveryone) => { draft.update((current) => ({ ...current, bufferEveryone })); }}
             />
-            <NumberField definition={EVIDENCE_WINDOW} range={ranges.windowSeconds} value={value.numbers.windowSeconds} disabled={!flowEditable}
-              onChange={(text) => { changeNumber('windowSeconds', text); }} />
-            {POLICY_NUMBERS.map((definition) => (
-              <NumberField key={definition.setting} definition={definition} range={ranges[definition.setting]} value={value.numbers[definition.setting]} disabled={!canModify}
-                onChange={(text) => { changeNumber(definition.setting, text); }} />
-            ))}
+            {numberField(EVIDENCE_WINDOW, flowEditable)}
+            {POLICY_NUMBERS.map((definition) => numberField(definition, canModify))}
             <RadioGroup
               value={value.contextSpeakers}
               disabled={!flowEditable}
@@ -277,10 +162,7 @@ const VoiceChatSettings = () => {
                 </div>
               ))}
             </RadioGroup>
-            {value.contextSpeakers === 'targetAndConversation' && (
-              <NumberField definition={CONTEXT_LIMIT} range={ranges.maxContextSpeakers} value={value.numbers.maxContextSpeakers} disabled={!flowEditable}
-                onChange={(text) => { changeNumber('maxContextSpeakers', text); }} />
-            )}
+            {value.contextSpeakers === 'targetAndConversation' && numberField(CONTEXT_LIMIT, flowEditable)}
           </>
         )}
       </SettingsSection>

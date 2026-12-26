@@ -3,7 +3,7 @@ export * from './data/ticket-subscriptions';
 export * from './data/players';
 export * from './data/punishments';
 export * from './data/staff';
-export * from './data/settings';
+export * from './data/ticket-settings';
 export * from './data/dashboard';
 export * from './data/appeals';
 export * from './data/audit';

@@ -17,8 +17,8 @@ interface CountableQuery<T> {
 }
 
 function countOf<T>(query: CountableQuery<T>, count: (data: T) => number): number | null | undefined {
-  if (query.isError) return null;
-  return query.data === undefined ? undefined : count(query.data);
+  if (query.data !== undefined) return count(query.data);
+  return query.isError ? null : undefined;
 }
 
 type TicketFormsEnvelope = NonNullable<ReturnType<typeof useTicketFormSettings>['data']>;

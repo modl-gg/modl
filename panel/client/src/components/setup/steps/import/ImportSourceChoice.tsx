@@ -53,7 +53,7 @@ export function ImportSourceChoice({ onUploadStarted }: ImportSourceChoiceProps)
         </TabsList>
         <TabsContent value="file" className="mt-4">
           <Field label={t('pages.setup.import.source.file')}>
-            {(control) => <FileInput id={control.id} accept=".zip,application/zip" fileName={file?.name ?? null} onChange={chooseFile} />}
+            {(control) => <FileInput {...control} accept=".zip,application/zip" fileName={file?.name ?? null} onChange={chooseFile} />}
           </Field>
         </TabsContent>
         <TabsContent value="link" className="mt-4">
@@ -64,7 +64,10 @@ export function ImportSourceChoice({ onUploadStarted }: ImportSourceChoiceProps)
           </Field>
         </TabsContent>
       </Tabs>
-      <Field label={t('pages.setup.import.source.checksum')}>
+      <Field
+        label={t('pages.setup.import.source.checksum')}
+        error={checksumValid ? null : t('pages.setup.import.source.checksumInvalid')}
+      >
         {(control) => (
           <Input
             {...control}
@@ -72,7 +75,6 @@ export function ImportSourceChoice({ onUploadStarted }: ImportSourceChoiceProps)
             spellCheck={false}
             className="max-w-md font-mono"
             value={checksum}
-            aria-invalid={!checksumValid}
             onChange={(event) => setChecksum(event.target.value)}
           />
         )}

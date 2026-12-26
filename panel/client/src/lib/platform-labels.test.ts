@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import i18next from 'i18next';
+import { repositoryFile } from '../../../test-support/repository-files.ts';
 import { platformLabel, platformLabelKey } from './platform-labels.ts';
 import { z } from './zod.ts';
 
-const PLATFORM_TYPE = new URL('../../../../minecraft/core/src/main/java/gg/modl/minecraft/core/boot/PlatformType.java', import.meta.url);
+const PLATFORM_TYPE = repositoryFile('minecraft/core/src/main/java/gg/modl/minecraft/core/boot/PlatformType.java');
 
 function locale(code: string): Record<string, unknown> {
   return z.record(z.string(), z.unknown()).parse(JSON.parse(readFileSync(new URL(`../locales/${code}.json`, import.meta.url), 'utf8')));

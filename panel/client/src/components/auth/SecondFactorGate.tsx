@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { SignInBrand } from '@/components/brand/BrandLogo';
 import { Notice } from '@/components/ui/notice';
 import { useAuth } from '@/hooks/use-auth';
-import { useFinishPasskeyRegistration, useStartPasskeyRegistration } from '@/hooks/data/passkeys';
+import { useRegisterPasskey } from '@/hooks/data/passkeys';
 import { useAccountSecurity } from '@/hooks/data/sign-in';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { proofKindFor, type ProofFactors } from '@/lib/reauthentication';
@@ -30,8 +30,7 @@ function EnrollmentOptions({ factors }: { factors: ProofFactors }) {
   const proofKind = proofKindFor('add-credential', factors);
   const proceed = useContinueWithFullAccess();
   const failureMessage = useAuthFailureMessage();
-  const start = useStartPasskeyRegistration();
-  const finish = useFinishPasskeyRegistration();
+  const registerPasskey = useRegisterPasskey();
   const passkeysAvailable = usePasskeysAvailable();
   const [failure, setFailure] = useState<string | null>(null);
   const { run, request } = useCredentialProof((error) => {
@@ -41,8 +40,7 @@ function EnrollmentOptions({ factors }: { factors: ProofFactors }) {
   const addPasskey = async () => {
     setFailure(null);
     await run(proofKind, async (proof) => {
-      const registration = await start.mutateAsync(proof);
-      await finish.mutateAsync({ ...registration, name: '' });
+      await registerPasskey.mutateAsync({ name: '', proof });
       proceed();
     });
   };
@@ -51,7 +49,7 @@ function EnrollmentOptions({ factors }: { factors: ProofFactors }) {
     <div className="space-y-4">
       <TotpEnrollment proofKind={proofKind} startLabel={t('settings.authenticator.enable')} onDone={proceed} />
       {passkeysAvailable ? (
-        <Button type="button" variant="outline" onClick={() => { void addPasskey(); }} disabled={start.isPending || finish.isPending}>
+        <Button type="button" variant="outline" onClick={() => { void addPasskey(); }} disabled={registerPasskey.isPending}>
           {t('pages.secondFactor.usePasskey')}
         </Button>
       ) : (

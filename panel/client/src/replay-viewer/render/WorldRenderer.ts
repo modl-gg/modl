@@ -14,6 +14,12 @@ interface SectionEntry {
   sorted: boolean;
 }
 
+interface SquareLimit {
+  readonly chunkX: number;
+  readonly chunkZ: number;
+  readonly chunks: number;
+}
+
 const LAYERS: readonly WorldLayerName[] = ['solid', 'cutout', 'translucent'];
 const SORT_DISTANCE = 48;
 const SORT_MOVE = 1;
@@ -47,6 +53,7 @@ export class WorldRenderer {
   private readonly sections = new Map<number, SectionEntry>();
   private order = new Uint32Array(0);
   private distances = new Float32Array(0);
+  private limit: SquareLimit | null = null;
 
   setSection(key: number, x: number, y: number, z: number, mesh: SectionMesh): void {
     this.removeSection(key);
@@ -65,7 +72,9 @@ export class WorldRenderer {
       meshes[layer] = object;
       if (layer === 'translucent') translucentCenters = quadCenters(data.positions, data.quadCount);
     }
-    this.sections.set(key, { x, y, z, meshes, translucentCenters, sortedFrom: new Float64Array(3), sorted: false });
+    const entry: SectionEntry = { x, y, z, meshes, translucentCenters, sortedFrom: new Float64Array(3), sorted: false };
+    this.sections.set(key, entry);
+    this.applyLimit(entry);
   }
 
   removeSection(key: number): void {
@@ -136,12 +145,17 @@ export class WorldRenderer {
   }
 
   limitToSquare(cameraX: number, cameraZ: number, chunks: number | null): void {
-    const chunkX = sectionOf(Math.floor(cameraX));
-    const chunkZ = sectionOf(Math.floor(cameraZ));
-    for (const entry of this.sections.values()) {
-      const visible = chunks === null || (Math.abs(entry.x - chunkX) <= chunks && Math.abs(entry.z - chunkZ) <= chunks);
-      for (const mesh of Object.values(entry.meshes)) mesh.visible = visible;
-    }
+    const limit = chunks === null ? null : { chunkX: sectionOf(Math.floor(cameraX)), chunkZ: sectionOf(Math.floor(cameraZ)), chunks };
+    const current = this.limit;
+    if (limit?.chunkX === current?.chunkX && limit?.chunkZ === current?.chunkZ && limit?.chunks === current?.chunks) return;
+    this.limit = limit;
+    for (const entry of this.sections.values()) this.applyLimit(entry);
+  }
+
+  private applyLimit(entry: SectionEntry): void {
+    const limit = this.limit;
+    const visible = limit === null || (Math.abs(entry.x - limit.chunkX) <= limit.chunks && Math.abs(entry.z - limit.chunkZ) <= limit.chunks);
+    for (const mesh of Object.values(entry.meshes)) mesh.visible = visible;
   }
 
   dispose(): void {

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/ui/copy-button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
 import type { IssuedServerKey, ServerKeyRole } from '@/hooks/data/server-keys';
 import { apiErrorCode } from '@/lib/http-error';
@@ -70,12 +70,12 @@ interface IssuedServerKeyDialogProps {
 export function IssuedServerKeyDialog({ issued, open, onClose, onClosed }: IssuedServerKeyDialogProps) {
   return (
     <Dialog open={open && issued !== null} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <DialogContent aria-describedby={undefined} onInteractOutside={(event) => { event.preventDefault(); }} onCloseAutoFocus={onClosed}>
+      <EditorDialogContent aria-describedby={undefined} onCloseAutoFocus={onClosed}>
         <DialogHeader>
           <DialogTitle>{issued?.name}</DialogTitle>
         </DialogHeader>
         {issued && <IssuedKeyConfiguration issued={issued} />}
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 }

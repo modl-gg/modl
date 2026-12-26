@@ -9,16 +9,9 @@ import {
   type MediaShare as MediaShareMessage,
   type MediaSharesResponse,
 } from '@proto/modl/v1/media_panel_pb.ts';
+import type { MediaKindId } from '@/lib/media-kind';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { toNum, tsToDate } from '@/lib/proto-ui';
-
-export type MediaKindId = 'replay' | 'voice';
-
-const MEDIA_KIND_IDS: readonly string[] = ['replay', 'voice'] satisfies readonly MediaKindId[];
-
-export function isMediaKindId(value: string): value is MediaKindId {
-  return MEDIA_KIND_IDS.includes(value);
-}
 
 export const SHARE_EXPIRY_CHOICES = ['one-day', 'seven-days', 'thirty-days', 'never'] as const;
 
@@ -42,7 +35,6 @@ const COLLECTION_PATHS: Readonly<Record<MediaKindId, string>> = {
   replay: '/v1/panel/replays',
   voice: '/v1/panel/voice-clips',
 };
-
 
 export interface MediaShare {
   readonly id: string;

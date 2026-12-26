@@ -40,7 +40,6 @@ export interface PlayerReplaySummary {
   createdAt: string;
   status: string;
   replayUrl: string;
-  matchSource: string;
 }
 
 export interface PlayerPresence {
@@ -106,7 +105,6 @@ const mapReplay = (replay: PlayerReplayResponse): PlayerReplaySummary => ({
   createdAt: new Date(toNum(replay.createdAt)).toISOString(),
   status: replay.status,
   replayUrl: replay.replayUrl,
-  matchSource: replay.matchSource,
 });
 
 export function usePlayer(uuid: string) {

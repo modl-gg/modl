@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
+import { fragmentToken } from '@/lib/fragment-token';
 
 export function readSearchParam(search: string, name: string): string {
   return new URLSearchParams(search).get(name)?.trim() ?? '';
@@ -33,6 +34,28 @@ export function useCapturedSearchParam(name: string): string {
   useEffect(() => {
     if (current) removeFromAddressBar();
   }, [current, removeFromAddressBar]);
+
+  return captured;
+}
+
+function clearFragment(): void {
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+}
+
+export function useCapturedFragmentToken(): string {
+  const [captured, setCaptured] = useState(() => fragmentToken(window.location.hash));
+
+  useEffect(() => {
+    if (fragmentToken(window.location.hash) !== '') clearFragment();
+    const captureNewToken = () => {
+      const token = fragmentToken(window.location.hash);
+      if (token === '') return;
+      setCaptured(token);
+      clearFragment();
+    };
+    window.addEventListener('hashchange', captureNewToken);
+    return () => { window.removeEventListener('hashchange', captureNewToken); };
+  }, []);
 
   return captured;
 }

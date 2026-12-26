@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
-import { ArrowUpDown, Loader2 } from 'lucide-react';
+import { ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Chip, ChipButton } from '@/components/ui/chip';
@@ -13,6 +12,7 @@ import { ReportHeaderCell, ReportTable } from '@/components/report/ReportTable';
 import { usePlayerWindow } from '@/contexts/PlayerWindowContext';
 import {
   useAuditPunishments,
+  useAuditPunishmentStaff,
   useAuditPunishmentTypes,
   type AuditPunishment,
   type AuditPunishmentEvidence,
@@ -27,9 +27,9 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { cn, openExternalUrl } from '@/lib/utils';
 import { formatDateOnly } from '@/utils/date-utils';
 import { BulkPunishmentActionsModal } from './BulkPunishmentActionsModal';
-import { formatCompactDuration } from '@/components/player/punishment-timeline';
-import { DAY_MS, HOUR_MS, MINUTE_MS, PHASE_STATUS_KINDS, pickOption, punishmentTypeBadgeVariant } from './audit-format';
+import { MINUTE_MS, PHASE_STATUS_KINDS, auditDuration, auditTimeLeft, pickOption, punishmentTypeBadgeVariant } from './audit-format';
 import { ChartEmpty } from './chart-kit';
+import { ShowMoreRows } from './ShowMoreRows';
 
 interface SortOrder {
   field: AuditPunishmentSortField;
@@ -49,21 +49,6 @@ function hasNarrowingFilter(query: AuditPunishmentQuery): boolean {
 function typeOrdinalOf(value: string): number | null {
   const ordinal = Number.parseInt(value, 10);
   return value === ALL || Number.isNaN(ordinal) ? null : ordinal;
-}
-
-function formatDuration(durationMs: number | null, t: TFunction): string {
-  return durationMs === null || durationMs <= 0 ? t('audit.permanent') : formatCompactDuration(durationMs, t);
-}
-
-function formatTimeRemaining(expires: Date | null, now: number, t: TFunction): string {
-  if (expires === null) return t('audit.permanent');
-  const remainingMs = expires.getTime() - now;
-  if (remainingMs <= 0) return t('audit.expiring');
-  const days = Math.floor(remainingMs / DAY_MS);
-  const hours = Math.floor((remainingMs % DAY_MS) / HOUR_MS);
-  if (days > 0) return t('audit.daysHoursLeft', { days, hours });
-  if (hours > 0) return t('audit.hoursLeft', { hours });
-  return t('audit.minutesLeft', { minutes: Math.floor((remainingMs % HOUR_MS) / MINUTE_MS) });
 }
 
 function SortHeader({ field, label, sort, onSort }: {
@@ -107,7 +92,7 @@ function RemainingTime({ punishment, now }: { punishment: AuditPunishment; now: 
   if (punishment.phase !== 'active') return <span className="text-xs text-muted-foreground">{t('common.notAvailable')}</span>;
   return (
     <span className={cn('text-xs font-medium', punishment.expires === null ? 'text-destructive-text' : 'text-warning')}>
-      {formatTimeRemaining(punishment.expires, now, t)}
+      {auditTimeLeft(punishment.expires, now, t)}
     </span>
   );
 }
@@ -129,7 +114,7 @@ function FilterSelect({ value, onChange, label, className, children }: {
   );
 }
 
-export function AuditPunishmentsList({ staffNames }: { staffNames: readonly string[] }) {
+export function AuditPunishmentsList() {
   const { t } = useTranslation();
   const { isSuperAdmin } = usePermissions();
   const { openPlayerWindow } = usePlayerWindow();
@@ -150,9 +135,9 @@ export function AuditPunishmentsList({ staffNames }: { staffNames: readonly stri
   };
   const punishmentsQuery = useAuditPunishments(query);
   const { data: punishmentTypes = [] } = useAuditPunishmentTypes();
-  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = punishmentsQuery;
+  const { data: staffNames = [] } = useAuditPunishmentStaff();
   const punishments = punishmentsQuery.data ?? NO_PUNISHMENTS;
-  const loadedCount = `${String(punishments.length)}${hasNextPage ? '+' : ''}`;
+  const loadedCount = `${String(punishments.length)}${punishmentsQuery.hasNextPage ? '+' : ''}`;
   const showStatus = statusFilter === 'all';
 
   const toggleSort = (field: AuditPunishmentSortField) => {
@@ -270,7 +255,7 @@ export function AuditPunishmentsList({ staffNames }: { staffNames: readonly stri
                 <td className="p-2">
                   {punishment.started ? formatDateOnly(punishment.started) : <span className="text-muted-foreground">--</span>}
                 </td>
-                <td className="p-2">{formatDuration(punishment.durationMs, t)}</td>
+                <td className="p-2">{auditDuration(punishment.durationMs, t)}</td>
                 <td className="p-2"><RemainingTime punishment={punishment} now={now} /></td>
                 <td className="p-2">
                   {punishment.hasEvidence
@@ -281,15 +266,7 @@ export function AuditPunishmentsList({ staffNames }: { staffNames: readonly stri
             ))}
           </ReportTable>
         )}
-        {hasNextPage && (
-          <div className="flex flex-col items-center gap-2 pt-4">
-            {isFetchNextPageError && <p role="alert" className="text-sm text-destructive-text">{t('common.unknownError')}</p>}
-            <Button variant="outline" size="sm" disabled={isFetchingNextPage} onClick={() => { void fetchNextPage(); }}>
-              {isFetchingNextPage && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isFetchNextPageError ? t('common.retry') : t('common.showMore')}
-            </Button>
-          </div>
-        )}
+        <ShowMoreRows query={punishmentsQuery} />
       </ReportQueryGate>
     </ReportSection>
   );

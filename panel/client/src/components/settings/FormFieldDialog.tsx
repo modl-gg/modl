@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/dialog';
 import { IconAction } from '@/components/ui/icon-action';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,12 +20,11 @@ import {
   navigableOptions,
   optionNavigationOf,
   submittedFormField,
-  type EditableFormField,
   type FormFieldDraft,
   type FormFieldType,
   type NavigableOption,
 } from '@/lib/form-field-editing';
-import { FORM_DESCRIPTION_MAX_LENGTH, FORM_FIELD_LABEL_MAX_LENGTH, FORM_OPTION_MAX_LENGTH, type FormSection } from '@/types/forms';
+import { FORM_DESCRIPTION_MAX_LENGTH, FORM_FIELD_LABEL_MAX_LENGTH, FORM_OPTION_MAX_LENGTH, type FormFieldShape, type FormSection } from '@/types/forms';
 
 export type FormFieldDialogKind = 'ticket' | 'appeal';
 
@@ -72,7 +71,7 @@ const DIALOG_COPY: Record<FormFieldDialogKind, FormFieldDialogCopy> = {
   },
 };
 
-export const FORM_FIELD_TYPE_LABEL_KEYS = {
+const FORM_FIELD_TYPE_LABEL_KEYS = {
   text: 'settings.tickets.fieldTypeText',
   textarea: 'settings.tickets.fieldTypeTextarea',
   dropdown: 'settings.tickets.fieldTypeDropdown',
@@ -83,7 +82,7 @@ export const FORM_FIELD_TYPE_LABEL_KEYS = {
   description: 'settings.tickets.fieldTypeDescription',
 } as const satisfies Record<FormFieldType, string>;
 
-function fieldTypeLabelKey(type: FormFieldType) {
+export function formFieldTypeLabelKey(type: FormFieldType) {
   return FORM_FIELD_TYPE_LABEL_KEYS[type];
 }
 
@@ -106,10 +105,10 @@ interface FormFieldDialogProps<Type extends FormFieldType> {
   kind: FormFieldDialogKind;
   fieldTypes: readonly Type[];
   defaultType: Type;
-  field: EditableFormField<Type> | null;
+  field: FormFieldShape<Type> | null;
   sectionId: string;
   sections: readonly FormSection[];
-  onSubmit: (field: EditableFormField<Type>) => void;
+  onSubmit: (field: FormFieldShape<Type>) => void;
   onClose: () => void;
 }
 
@@ -179,7 +178,7 @@ export default function FormFieldDialog<Type extends FormFieldType>({
     <Dialog open onOpenChange={(open) => {
       if (!open) onClose();
     }}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <EditorDialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{field ? t(copy.editTitleKey) : t(copy.addTitleKey)}</DialogTitle>
           <DialogDescription className="sr-only">{t(copy.descriptionKey)}</DialogDescription>
@@ -213,7 +212,7 @@ export default function FormFieldDialog<Type extends FormFieldType>({
               </SelectTrigger>
               <SelectContent>
                 {fieldTypes.map((fieldType) => (
-                  <SelectItem key={fieldType} value={fieldType}>{t(fieldTypeLabelKey(fieldType))}</SelectItem>
+                  <SelectItem key={fieldType} value={fieldType}>{t(formFieldTypeLabelKey(fieldType))}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -348,7 +347,7 @@ export default function FormFieldDialog<Type extends FormFieldType>({
             {field ? t(copy.updateKey) : t(copy.addKey)}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 }

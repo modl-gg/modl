@@ -9,8 +9,10 @@ import {
   useSubmitEvidence,
   type EvidenceSubmission,
 } from "@/hooks/data/evidence-upload";
-import { describeError } from "@/lib/http-error";
 import { hasUploadsInFlight, splitBySizeLimit, type EvidenceUploadState } from "@/lib/evidence-upload-rows";
+import { refusalText } from "@/lib/refusal-messages";
+import { freeUploadSlots, withinSlots } from "@/lib/upload-slots";
+import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/utils/file-utils";
 
 interface EvidenceFileRow {
@@ -28,7 +30,7 @@ function makeFileId(): string {
 
 function toSubmission(row: EvidenceFileRow): EvidenceSubmission[] {
   return row.upload.status === "uploaded"
-    ? [{ url: row.upload.url, fileName: row.file.name, fileType: row.file.type, fileSize: row.file.size }]
+    ? [{ url: row.upload.url, fileName: row.file.name }]
     : [];
 }
 
@@ -58,6 +60,9 @@ export default function UploadEvidencePage() {
 
   const submitted = submitMutation.isSuccess;
   const submitting = submitMutation.isPending;
+  const attachedCount = files.filter((row) => row.upload.status !== "error").length;
+  const freeSlots = tokenQuery.data === undefined ? 0 : freeUploadSlots(tokenQuery.data.maxFiles, attachedCount, 0);
+  const acceptsFiles = !submitted && !submitting && freeSlots > 0;
 
   const updateUpload = (fileId: string, upload: EvidenceUploadState) => {
     setFiles((prev) => prev.map((f) => (f.id === fileId ? { ...f, upload } : f)));
@@ -71,7 +76,7 @@ export default function UploadEvidencePage() {
       });
       updateUpload(row.id, { status: "uploaded", ...uploaded });
     } catch (err) {
-      updateUpload(row.id, { status: "error", error: describeError(err, t('evidence.uploadFailed')) });
+      updateUpload(row.id, { status: "error", error: refusalText(err, t, t('evidence.uploadFailed')) });
     }
   };
 
@@ -82,19 +87,23 @@ export default function UploadEvidencePage() {
   };
 
   const handleFiles = (newFiles: File[]) => {
-    const maxUploadBytes = tokenQuery.data?.maxUploadBytes;
-    if (token === "" || submitted || submitting || maxUploadBytes === undefined) return;
-    setError(null);
+    if (!acceptsFiles || tokenQuery.data === undefined) return;
+    const { maxUploadBytes, maxFiles } = tokenQuery.data;
 
     const { fitting, oversized } = splitBySizeLimit(newFiles, maxUploadBytes);
-    if (oversized.length > 0) {
-      setError(t('evidence.filesTooLarge', {
-        limit: formatFileSize(maxUploadBytes),
-        names: oversized.map((file) => file.name).join(", "),
-      }));
-    }
+    const { accepted, dropped } = withinSlots(fitting, freeSlots);
+    const problems = [
+      ...(oversized.length > 0
+        ? [t('evidence.filesTooLarge', {
+          limit: formatFileSize(maxUploadBytes),
+          names: oversized.map((file) => file.name).join(", "),
+        })]
+        : []),
+      ...(dropped > 0 ? [t('upload.maxFilesReachedDesc', { count: maxFiles })] : []),
+    ];
+    setError(problems.length > 0 ? problems.join("\n") : null);
 
-    const rows: EvidenceFileRow[] = fitting.map((file) => ({
+    const rows: EvidenceFileRow[] = accepted.map((file) => ({
       id: makeFileId(),
       file,
       upload: { status: "pending" },
@@ -118,7 +127,7 @@ export default function UploadEvidencePage() {
     setError(null);
     submitMutation.mutate(uploadedEvidence, {
       onError: (err) => {
-        setError(describeError(err, t('evidence.submitFailed')));
+        setError(refusalText(err, t, t('evidence.submitFailed')));
       },
     });
   };
@@ -126,7 +135,6 @@ export default function UploadEvidencePage() {
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    if (submitted) return;
     const droppedFiles = Array.from(e.dataTransfer.files);
     if (droppedFiles.length > 0) {
       handleFiles(droppedFiles);
@@ -135,7 +143,7 @@ export default function UploadEvidencePage() {
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
-    setIsDragging(true);
+    setIsDragging(acceptsFiles);
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
@@ -156,7 +164,7 @@ export default function UploadEvidencePage() {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center max-w-md p-8">
           <h1 className="text-xl font-semibold mb-2">{t('evidence.uploadUnavailable')}</h1>
-          <p className="text-sm text-muted-foreground">{describeError(tokenQuery.error, t('evidence.validateFailed'))}</p>
+          <p className="text-sm text-muted-foreground">{refusalText(tokenQuery.error, t, t('evidence.validateFailed'))}</p>
         </div>
       </div>
     );
@@ -194,11 +202,12 @@ export default function UploadEvidencePage() {
 
         <label
           data-modl="evidence-dropzone"
-          className={`block border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-ring ${
-            isDragging
-              ? "border-primary bg-primary/5"
-              : "border-muted-foreground/25 hover:border-muted-foreground/50"
-          }`}
+          className={cn(
+            "block border-2 border-dashed rounded-lg p-8 text-center transition-colors focus-within:ring-2 focus-within:ring-ring",
+            acceptsFiles ? "cursor-pointer" : "cursor-not-allowed opacity-50",
+            isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25",
+            acceptsFiles && !isDragging && "hover:border-muted-foreground/50",
+          )}
           onDrop={handleDrop}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -213,7 +222,7 @@ export default function UploadEvidencePage() {
             type="file"
             multiple
             className="sr-only"
-            disabled={submitting}
+            disabled={!acceptsFiles}
             onChange={(e) => {
               if (e.target.files) {
                 handleFiles(Array.from(e.target.files));
@@ -272,7 +281,7 @@ export default function UploadEvidencePage() {
         )}
 
         {error !== null && (
-          <div className="mt-4 p-3 rounded-lg bg-destructive/10 text-destructive-text text-sm">
+          <div className="mt-4 p-3 rounded-lg bg-destructive/10 text-destructive-text text-sm whitespace-pre-line">
             {error}
           </div>
         )}

@@ -8,7 +8,7 @@ function holder(overrides: Partial<ReplayPlayerInfo>): ReplayPlayerInfo {
     entityId: 7,
     uuid: 'a',
     name: 'Armored',
-    skinHash: null,
+    skin: null,
     slim: false,
     isTarget: true,
     present: true,

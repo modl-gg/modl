@@ -1,15 +1,15 @@
 import type { TFunction } from 'i18next';
 import type { PunishmentPreviewResponse_SeverityPreview } from '@proto/modl/v1/punishment_pb.ts';
+import { formatCompactDuration } from './compact-duration.ts';
 import {
   isManualPunishment,
   manualPunishmentOf,
   type ManualPunishmentAction,
   type ManualPunishmentDescriptor,
 } from './manual-punishments.ts';
+import { DURATION_UNITS, OFFENSE_LEVELS, type DurationUnit, type OffenseLevel } from './punishment-durations.ts';
 
-export type DurationUnit = 'seconds' | 'minutes' | 'hours' | 'days' | 'weeks' | 'months';
 export type PunishmentSeverity = 'Lenient' | 'Regular' | 'Aggravated';
-export type OffenseLevel = 'first' | 'medium' | 'habitual';
 
 interface PunishmentDurationConfig {
   value?: number | undefined;
@@ -59,27 +59,31 @@ export const SEVERITY_OPTIONS = [
   { value: 'Aggravated', labelKey: 'punishment.severityAggravated' },
 ] as const satisfies readonly { value: PunishmentSeverity; labelKey: string }[];
 
-export const OFFENSE_LEVELS = [
-  { id: 'first', status: 'low', labelKey: 'punishment.offenseFirst', previewKey: 'punishment.preview.offenseFirst' },
-  { id: 'medium', status: 'medium', labelKey: 'punishment.offenseMedium', previewKey: 'punishment.preview.offenseMedium' },
-  { id: 'habitual', status: 'habitual', labelKey: 'punishment.offenseHabitual', previewKey: 'punishment.preview.offenseHabitual' },
-] as const satisfies readonly { id: OffenseLevel; status: string; labelKey: string; previewKey: string }[];
+const OFFENSE_LEVEL_DETAILS = {
+  first: { status: 'low', labelKey: 'punishment.offenseLow' },
+  medium: { status: 'medium', labelKey: 'punishment.offenseMedium' },
+  habitual: { status: 'habitual', labelKey: 'punishment.offenseHabitual' },
+} as const satisfies Record<OffenseLevel, { status: string; labelKey: string }>;
+
+export const OFFENSE_LEVEL_OPTIONS = OFFENSE_LEVELS.map((id) => ({ id, ...OFFENSE_LEVEL_DETAILS[id] }));
 
 const SECOND_MILLIS = 1000;
 const MINUTE_MILLIS = 60 * SECOND_MILLIS;
 const HOUR_MILLIS = 60 * MINUTE_MILLIS;
 const DAY_MILLIS = 24 * HOUR_MILLIS;
 
-export const DURATION_UNITS = [
-  { value: 'seconds', millis: SECOND_MILLIS, labelKey: 'punishment.seconds', previewKey: 'punishment.preview.seconds' },
-  { value: 'minutes', millis: MINUTE_MILLIS, labelKey: 'punishment.minutes', previewKey: 'punishment.preview.minutes' },
-  { value: 'hours', millis: HOUR_MILLIS, labelKey: 'punishment.hours', previewKey: 'punishment.preview.hours' },
-  { value: 'days', millis: DAY_MILLIS, labelKey: 'punishment.days', previewKey: 'punishment.preview.days' },
-  { value: 'weeks', millis: 7 * DAY_MILLIS, labelKey: 'punishment.weeks', previewKey: 'punishment.preview.weeks' },
-  { value: 'months', millis: 30 * DAY_MILLIS, labelKey: 'punishment.months', previewKey: 'punishment.preview.months' },
-] as const satisfies readonly { value: DurationUnit; millis: number; labelKey: string; previewKey: string }[];
+const DURATION_UNIT_DETAILS = {
+  seconds: { millis: SECOND_MILLIS, labelKey: 'punishment.seconds', previewKey: 'punishment.preview.seconds' },
+  minutes: { millis: MINUTE_MILLIS, labelKey: 'punishment.minutes', previewKey: 'punishment.preview.minutes' },
+  hours: { millis: HOUR_MILLIS, labelKey: 'punishment.hours', previewKey: 'punishment.preview.hours' },
+  days: { millis: DAY_MILLIS, labelKey: 'punishment.days', previewKey: 'punishment.preview.days' },
+  weeks: { millis: 7 * DAY_MILLIS, labelKey: 'punishment.weeks', previewKey: 'punishment.preview.weeks' },
+  months: { millis: 30 * DAY_MILLIS, labelKey: 'punishment.months', previewKey: 'punishment.preview.months' },
+} as const satisfies Record<DurationUnit, { millis: number; labelKey: string; previewKey: string }>;
 
-export const DURATION_UNIT_MILLIS: ReadonlyMap<string, number> = new Map(DURATION_UNITS.map((unit) => [unit.value, unit.millis]));
+export const DURATION_UNIT_OPTIONS = DURATION_UNITS.map((value) => ({ value, ...DURATION_UNIT_DETAILS[value] }));
+
+export const DURATION_UNIT_MILLIS: ReadonlyMap<string, number> = new Map(DURATION_UNIT_OPTIONS.map((unit) => [unit.value, unit.millis]));
 
 const ACTION_KEYS = {
   kick: { label: 'punishment.preview.actionKick', permanent: 'punishment.preview.permanentKick' },
@@ -111,7 +115,7 @@ function identityChangeKey(punishmentType: PunishmentTypeConfig) {
 }
 
 export function findDurationUnit(value: string) {
-  return DURATION_UNITS.find((unit) => unit.value === value);
+  return DURATION_UNIT_OPTIONS.find((unit) => unit.value === value);
 }
 
 function severityLabel(severity: PunishmentSeverity, t: TFunction): string {
@@ -155,11 +159,12 @@ function manualOutcome(manual: ManualPunishmentDescriptor, selection: Punishment
   }
 }
 
-function previewedOutcome(severityPreview: PunishmentPreviewResponse_SeverityPreview): PunishmentOutcome {
+function previewedOutcome(severityPreview: PunishmentPreviewResponse_SeverityPreview, t: TFunction): PunishmentOutcome {
+  const durationMs = Number(severityPreview.durationMs);
   return {
     action: severityPreview.punishmentType || 'ban',
     permanent: severityPreview.permanent,
-    duration: severityPreview.durationFormatted || null,
+    duration: durationMs > 0 ? formatCompactDuration(durationMs, t) : null,
   };
 }
 
@@ -172,7 +177,7 @@ function resolveOutcome(
   const manual = manualPunishmentOf(punishmentType.name);
   if (manual !== undefined) return manualOutcome(manual, selection, t);
   if (severityPreview === null) return null;
-  return previewedOutcome(severityPreview);
+  return previewedOutcome(severityPreview, t);
 }
 
 export function offenseLevelToApply(
@@ -182,7 +187,7 @@ export function offenseLevelToApply(
 ): OffenseLevel | undefined {
   if (punishmentType.singleSeverityPunishment !== true) return undefined;
   if (isManualPunishment(punishmentType.name) || isPermanentUntilIdentityChange(punishmentType)) return undefined;
-  return picked ?? OFFENSE_LEVELS.find((level) => level.status === offenderStatus)?.id;
+  return picked ?? OFFENSE_LEVEL_OPTIONS.find((level) => level.status === offenderStatus)?.id;
 }
 
 function selectionQualifier(punishmentType: PunishmentTypeConfig, selection: PunishmentSelection, t: TFunction): string | null {
@@ -191,8 +196,8 @@ function selectionQualifier(punishmentType: PunishmentTypeConfig, selection: Pun
     return severityLabel(selection.selectedSeverity, t);
   }
   if (selection.selectedOffenseLevel && singleSeverity) {
-    const level = OFFENSE_LEVELS.find((candidate) => candidate.id === selection.selectedOffenseLevel);
-    return level ? t(level.previewKey) : null;
+    const level = OFFENSE_LEVEL_OPTIONS.find((candidate) => candidate.id === selection.selectedOffenseLevel);
+    return level ? t(level.labelKey) : null;
   }
   return null;
 }

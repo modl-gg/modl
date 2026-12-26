@@ -7,11 +7,13 @@ import { Notice } from '@/components/ui/notice';
 import { useWatchPlayer, watchFailure } from '@/hooks/data/live-moderation';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { describeError } from '@/lib/http-error';
+import { inclusiveRangeOf, maxLengthOf } from '@/lib/proto-bounds';
 import { wholeNumberInRange } from '@/lib/whole-number';
 import { formatDateWithTime } from '@/utils/date-utils';
+import { WatchPlayerRequestSchema } from '@proto/modl/v1/live_moderation_pb.ts';
 
-const HOURS = { min: 1, max: 72 } as const;
-const MAX_REASON_LENGTH = 200;
+const HOURS = inclusiveRangeOf(WatchPlayerRequestSchema.field.hours);
+const MAX_REASON_LENGTH = maxLengthOf(WatchPlayerRequestSchema.field.reason);
 
 const WATCH_FAILURE_KEYS = {
   limit: 'player.watch.limit',
@@ -39,7 +41,7 @@ function WatchForm({ minecraftUuid, onDone }: { minecraftUuid: string; onDone: (
         watch.mutate({ minecraftUuid, hours: validHours, reason: reason.trim() });
       }}
     >
-      <Field label={t('player.watch.hours')} error={validHours === null ? t('player.watch.hoursRange', HOURS) : null}>
+      <Field label={t('player.watch.hours')} error={validHours === null ? t('player.watch.hoursRange', { min: HOURS.min, max: HOURS.max }) : null}>
         {(control) => (
           <Input {...control} type="number" inputMode="numeric" min={HOURS.min} max={HOURS.max} step={1} value={hours} className="max-w-24"
             onChange={(event) => { setHours(event.target.value); }} />

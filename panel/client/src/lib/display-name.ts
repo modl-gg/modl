@@ -1,4 +1,7 @@
-export const DISPLAY_NAME_MAX_LENGTH = 64;
+import { PanelUpdateProfileRequestSchema } from '@proto/modl/v1/auth_pb.ts';
+import { maxLengthOf } from './proto-bounds.ts';
+
+export const DISPLAY_NAME_MAX_LENGTH = maxLengthOf(PanelUpdateProfileRequestSchema.field.username);
 
 export function isValidDisplayName(name: string): boolean {
   const trimmed = name.trim();

@@ -1,22 +1,25 @@
 import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "@/lib/zod";
-import { PanelAuthResponseSchema, type PanelAuthResponse } from "@proto/modl/v1/auth_pb.ts";
+import type { PanelAuthResponse } from "@proto/modl/v1/auth_pb.ts";
 import { useLocation } from "wouter";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 import { apiFetch } from "@/lib/api";
-import { decodeProtoResponse } from "@/lib/proto-fetch";
 import { signInOutcomeOf, type SignInChallenge, type SignInOutcome } from "@/lib/sign-in-outcome";
-import { sendPasswordLogin, sendSecondFactorCode, toSignInChallenge } from "@/hooks/data/sign-in";
 import {
-  invalidateSignedInProfile,
-  markSignedOut,
+  requestLoginCode,
+  sendEmailCodeLogin,
+  sendPasswordLogin,
+  sendSecondFactorCode,
+  toSignInChallenge,
+} from "@/hooks/data/sign-in";
+import {
   refetchSignedInProfile,
   useSignedInProfile,
   type SignedInUser,
 } from "@/hooks/data/signed-in-profile";
-import { subscribeToSessionKeyChanges } from "@/lib/panel-session";
-import { DEFAULT_DATE_FORMAT, chooseDateFormat } from "@/utils/date-utils";
+import { readSessionKey, subscribeToSessionKeyChanges } from "@/lib/panel-session";
+import { invalidateSignedInProfile, markSignedOut, replaceSession } from "@/lib/session-cache";
 import { startAuthentication, type PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { isWebAuthnCancellation, publicKeyRequestOptionsSchema } from "@/utils/webauthn";
 import i18n from "@/lib/i18n";
@@ -49,7 +52,7 @@ interface AuthContextType {
   login: (email: string, code: string) => Promise<SignInOutcome>;
   logout: () => void;
   signOutAllSessions: () => void;
-  requestEmailVerification: (email: string) => Promise<boolean>;
+  requestEmailVerification: (email: string) => Promise<void>;
   loginWithPasskey: (secondFactorChallenge?: string) => Promise<boolean>;
 }
 
@@ -57,7 +60,6 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [, navigate] = useLocation();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   const profile = useSignedInProfile();
   const status = signedInStatusOf(profile);
@@ -74,43 +76,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await refetchSignedInProfile(queryClient).catch(() => null);
   }, [queryClient]);
 
-  useEffect(() => subscribeToSessionKeyChanges((sessionKey) => {
-    if (sessionKey === null) {
-      markSignedOut(queryClient);
-      return;
-    }
-    void invalidateSignedInProfile(queryClient);
-  }), [queryClient]);
-
   useEffect(() => {
-    chooseDateFormat(user?.dateFormat ?? DEFAULT_DATE_FORMAT, user?.language || 'en');
-  }, [user?.language, user?.dateFormat]);
-
-  const requestEmailVerification = useCallback(async (email: string): Promise<boolean> => {
-    try {
-      const response = await apiFetch('/v1/panel/auth/send-email-code', {
-        method: 'POST',
-        body: { email },
-      });
-      if (!response.ok) {
-        toast({
-          title: i18n.t('toast.error'),
-          description: await authFailureDescription(response, 'toast.sendCodeFailed'),
-          variant: "destructive",
-        });
-        return false;
+    let knownSessionKey = readSessionKey();
+    return subscribeToSessionKeyChanges((sessionKey) => {
+      const replaced = sessionKey !== knownSessionKey;
+      knownSessionKey = sessionKey;
+      if (sessionKey === null) {
+        markSignedOut(queryClient);
+      } else if (replaced) {
+        void replaceSession(queryClient);
+      } else {
+        void invalidateSignedInProfile(queryClient);
       }
-      return true;
-    } catch (error) {
-      if (isRateLimitedError(error)) return false;
-      toast({
-        title: i18n.t('toast.networkError'),
-        description: i18n.t('toast.networkErrorDesc'),
-        variant: "destructive",
-      });
-      return false;
-    }
-  }, [toast]);
+    });
+  }, [queryClient]);
 
   const completeSignIn = useCallback(async (): Promise<boolean> => {
     const authenticatedUser = await refreshUser();
@@ -125,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setChallenge(null);
     return true;
-  }, [refreshUser, toast]);
+  }, [refreshUser]);
 
   const receiveSignInResponse = useCallback(async (response: PanelAuthResponse): Promise<SignInOutcome> => {
     const pending = toSignInChallenge(response);
@@ -148,28 +127,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [receiveSignInResponse],
   );
 
-  const login = useCallback(async (email: string, code: string): Promise<SignInOutcome> => {
-    try {
-      const response = await apiFetch('/v1/panel/auth/verify-email-code', {
-        method: 'POST',
-        body: { email, code },
-      });
-
-      if (!response.ok) {
-        return 'failed';
-      }
-
-      return await receiveSignInResponse(await decodeProtoResponse(PanelAuthResponseSchema, response));
-    } catch (error) {
-      if (isRateLimitedError(error)) return 'failed';
-      toast({
-        title: i18n.t('toast.loginError'),
-        description: i18n.t('toast.loginErrorDesc'),
-        variant: "destructive",
-      });
-      return 'failed';
-    }
-  }, [receiveSignInResponse, toast]);
+  const login = useCallback(
+    async (email: string, code: string) => receiveSignInResponse(await sendEmailCodeLogin(email, code)),
+    [receiveSignInResponse],
+  );
 
   const verifyPasskeyAssertion = useCallback(async (challengeId: string, optionsJson: PublicKeyCredentialRequestOptionsJSON): Promise<boolean> => {
     const assertionResponse = await startAuthentication({ optionsJSON: optionsJson });
@@ -188,7 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     return completeSignIn();
-  }, [completeSignIn, toast]);
+  }, [completeSignIn]);
 
   const reportPasskeyError = useCallback((error: unknown) => {
     if (isWebAuthnCancellation(error) || isRateLimitedError(error)) return;
@@ -197,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       description: i18n.t('toast.passkeyFailed'),
       variant: 'destructive',
     });
-  }, [toast]);
+  }, []);
 
   const loginWithPasskey = useCallback(async (secondFactorChallenge?: string): Promise<boolean> => {
     try {
@@ -218,7 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       reportPasskeyError(error);
       return false;
     }
-  }, [verifyPasskeyAssertion, reportPasskeyError, toast]);
+  }, [verifyPasskeyAssertion, reportPasskeyError]);
 
   const finalizeSignOut = useCallback(async (invalidate: () => Promise<Response>) => {
     const reportFailure = (description: string) => {
@@ -244,7 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     markSignedOut(queryClient);
     toast({ title: i18n.t('toast.logoutSuccess') });
     navigate('/auth');
-  }, [queryClient, resyncAfterFailedSignOut, navigate, toast]);
+  }, [queryClient, resyncAfterFailedSignOut, navigate]);
 
   const logout = useCallback(() => {
     void finalizeSignOut(async () => apiFetch('/v1/panel/auth/logout', { method: 'POST' }));
@@ -268,7 +229,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login,
     logout,
     signOutAllSessions,
-    requestEmailVerification,
+    requestEmailVerification: requestLoginCode,
     loginWithPasskey,
   }), [
     user,
@@ -284,7 +245,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login,
     logout,
     signOutAllSessions,
-    requestEmailVerification,
     loginWithPasskey,
   ]);
 

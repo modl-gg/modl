@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
@@ -10,13 +9,10 @@ import { NewPasswordFields } from '@/components/auth/NewPasswordFields';
 import { usePasswordResetInspection, useResetPassword } from '@/hooks/data/sign-in';
 import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
 import { useNewPassword } from '@/hooks/use-new-password';
+import { useCapturedFragmentToken } from '@/hooks/use-search-param';
 import { authFailureOf } from '@/lib/auth-errors';
 import { apiErrorCode } from '@/lib/http-error';
 import { PANEL_SIGN_IN_PATH } from '@/lib/return-path';
-
-function tokenFromFragment(): string {
-  return new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '';
-}
 
 function ResetPasswordForm({ token }: { token: string }) {
   const { t } = useTranslation();
@@ -68,11 +64,7 @@ function ResetPasswordForm({ token }: { token: string }) {
 
 const ResetPasswordPage = () => {
   const { t } = useTranslation();
-  const [token] = useState(tokenFromFragment);
-
-  useEffect(() => {
-    window.history.replaceState(null, '', window.location.pathname);
-  }, []);
+  const token = useCapturedFragmentToken();
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
@@ -85,7 +77,7 @@ const ResetPasswordPage = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {token === '' ? <Notice variant="error">{t('pages.resetPassword.invalid')}</Notice> : <ResetPasswordForm token={token} />}
+            {token === '' ? <Notice variant="error">{t('pages.resetPassword.invalid')}</Notice> : <ResetPasswordForm key={token} token={token} />}
           </CardContent>
         </Card>
       </div>

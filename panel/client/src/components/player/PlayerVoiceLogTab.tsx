@@ -32,7 +32,7 @@ export function PlayerVoiceLogTab({ playerId }: { readonly playerId: string }) {
   const { userPermissions } = usePermissions();
   const logs = usePlayerVoiceLogs(playerId);
   if (logs.isPending) return <LoadingSpinner className="mx-auto my-8 h-5 w-5 text-muted-foreground" />;
-  if (logs.isError) return <LoadFailure message={t('player.voiceLogs.loadFailed')} onRetry={() => { void logs.refetch(); }} />;
+  if (logs.isLoadingError) return <LoadFailure message={t('player.voiceLogs.loadFailed')} onRetry={() => { void logs.refetch(); }} />;
   if (logs.data.length === 0) return <ProfileEmpty>{t('player.voiceLogs.none')}</ProfileEmpty>;
   const canListen = canListenToVoice(userPermissions);
   return (

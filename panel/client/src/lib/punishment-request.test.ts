@@ -5,11 +5,13 @@ import { punishmentOptionsLayout } from './manual-punishments.ts';
 import {
   buildPunishmentRequest,
   durationInputValue,
+  evidenceInit,
   isWebUrl,
   parseDurationInput,
   punishmentFormIssue,
   voiceToggleState,
   type PunishmentRequestContext,
+  type UploadedEvidenceFile,
 } from './punishment-request.ts';
 
 const HOUR = 60 * 60 * 1000;
@@ -26,33 +28,33 @@ const context: PunishmentRequestContext = {
   ticketIds: ['abc123'],
 };
 
-await test('a form without a category is rejected first', () => {
+await test('a form without a type is rejected first', () => {
   assert.deepEqual(buildPunishmentRequest({}, context), { ok: false, issue: 'missingCategory' });
 });
 
-await test('a category that is not a configured type is unknown before anything else is checked', () => {
-  assert.deepEqual(buildPunishmentRequest({ selectedPunishmentCategory: 'Gone' }, context), { ok: false, issue: 'unknownType' });
+await test('an ordinal that is not a configured type is unknown before anything else is checked', () => {
+  assert.deepEqual(buildPunishmentRequest({ selectedTypeOrdinal: 99 }, context), { ok: false, issue: 'unknownType' });
 });
 
 await test('manual punishments that are shown to the player may go without a reason', () => {
-  const result = buildPunishmentRequest({ selectedPunishmentCategory: 'Kick', reason: '  ' }, context);
+  const result = buildPunishmentRequest({ selectedTypeOrdinal: 0, reason: '  ' }, context);
   assert.ok(result.ok);
   assert.equal(result.request.reason, undefined);
 });
 
 await test('multi severity punishments need a severity', () => {
-  assert.deepEqual(buildPunishmentRequest({ selectedPunishmentCategory: 'Chat Abuse' }, context), { ok: false, issue: 'missingSeverity' });
+  assert.deepEqual(buildPunishmentRequest({ selectedTypeOrdinal: 6 }, context), { ok: false, issue: 'missingSeverity' });
 });
 
 await test('a single severity punishment without a level leaves the decision to the history on the server', () => {
-  const result = buildPunishmentRequest({ selectedPunishmentCategory: 'Bad Skin' }, context);
+  const result = buildPunishmentRequest({ selectedTypeOrdinal: 7 }, context);
   assert.ok(result.ok);
   assert.equal(result.request.severity, 'single');
   assert.equal(result.request.status, undefined);
 });
 
 await test('punishments that last until the player changes their name or skin need no severity and send none', () => {
-  const result = buildPunishmentRequest({ selectedPunishmentCategory: 'Bad Name', selectedSeverity: 'Regular' }, context);
+  const result = buildPunishmentRequest({ selectedTypeOrdinal: 8, selectedSeverity: 'Regular' }, context);
   assert.equal(result.ok, true);
   assert.ok(result.ok);
   assert.equal(result.request.typeOrdinal, 8);
@@ -62,14 +64,14 @@ await test('punishments that last until the player changes their name or skin ne
 
 await test('the form issue the apply button checks is the one the request is rejected with', () => {
   const mute = { name: 'Manual Mute', ordinal: 1 };
-  const form = { selectedPunishmentCategory: 'Manual Mute', reason: 'spam' };
+  const form = { selectedTypeOrdinal: 1, reason: 'spam' };
   assert.equal(punishmentFormIssue(form, mute), 'invalidDuration');
   assert.deepEqual(buildPunishmentRequest(form, context), { ok: false, issue: 'invalidDuration' });
   assert.equal(punishmentFormIssue({ ...form, isPermanent: true }, mute), null);
 });
 
 await test('a manual mute sends its duration in the request and needs a known unit unless it is permanent', () => {
-  const mute = { selectedPunishmentCategory: 'Manual Mute', reason: 'spam' };
+  const mute = { selectedTypeOrdinal: 1, reason: 'spam' };
   assert.deepEqual(buildPunishmentRequest({ ...mute, duration: { value: 0, unit: 'hours' } }, context), { ok: false, issue: 'invalidDuration' });
   assert.deepEqual(buildPunishmentRequest({ ...mute, duration: { value: 2, unit: 'fortnights' } }, context), { ok: false, issue: 'invalidDuration' });
   const permanent = buildPunishmentRequest({ ...mute, isPermanent: true, duration: { value: 2, unit: 'hours' } }, context);
@@ -82,7 +84,7 @@ await test('a manual mute sends its duration in the request and needs a known un
 });
 
 await test('a multi severity request maps the severity and leaves duration and offense status to the server', () => {
-  const result = buildPunishmentRequest({ selectedPunishmentCategory: 'Chat Abuse', selectedSeverity: 'Aggravated', silentPunishment: true }, context);
+  const result = buildPunishmentRequest({ selectedTypeOrdinal: 6, selectedSeverity: 'Aggravated', silentPunishment: true }, context);
   assert.ok(result.ok);
   assert.equal(result.request.typeOrdinal, 6);
   assert.equal(result.request.severity, 'severe');
@@ -99,7 +101,7 @@ await test('a multi severity request maps the severity and leaves duration and o
 });
 
 await test('a single severity request records the chosen offense level', () => {
-  const result = buildPunishmentRequest({ selectedPunishmentCategory: 'Bad Skin', selectedOffenseLevel: 'medium' }, context);
+  const result = buildPunishmentRequest({ selectedTypeOrdinal: 7, selectedOffenseLevel: 'medium' }, context);
   assert.ok(result.ok);
   assert.equal(result.request.severity, 'single');
   assert.equal(result.request.status, 'medium');
@@ -107,14 +109,14 @@ await test('a single severity request records the chosen offense level', () => {
 });
 
 await test('manual punishments ignore a leftover severity', () => {
-  const result = buildPunishmentRequest({ selectedPunishmentCategory: 'Linked Ban', selectedSeverity: 'Regular', banToLink: 'KQZPTRMA' }, context);
+  const result = buildPunishmentRequest({ selectedTypeOrdinal: 4, selectedSeverity: 'Regular', banToLink: 'KQZPTRMA' }, context);
   assert.ok(result.ok);
   assert.equal(result.request.severity, undefined);
 });
 
 await test('a linked ban cannot be applied until the ban it links to is chosen', () => {
   const linkedBan = { name: 'Linked Ban', ordinal: 4 };
-  const form = { selectedPunishmentCategory: 'Linked Ban' };
+  const form = { selectedTypeOrdinal: 4 };
   assert.equal(punishmentFormIssue(form, linkedBan), 'missingLinkedBan');
   assert.equal(punishmentFormIssue({ ...form, banToLink: '   ' }, linkedBan), 'missingLinkedBan');
   assert.deepEqual(buildPunishmentRequest(form, context), { ok: false, issue: 'missingLinkedBan' });
@@ -123,16 +125,16 @@ await test('a linked ban cannot be applied until the ban it links to is chosen',
 
 await test('options, notes, the linked ban id and tickets are carried over', () => {
   const result = buildPunishmentRequest({
-    selectedPunishmentCategory: 'Linked Ban',
+    selectedTypeOrdinal: 4,
     altBlocking: true,
     statWiping: true,
     banToLink: ' KQZPTRMA ',
     staffNotes: '  repeat offender ',
-    attachReports: ['ticket-abc123', 'ticket-new', 'def456', ''],
+    attachReports: [' abc123 ', 'def456', 'ticket-def456', ''],
   }, context);
   assert.ok(result.ok);
   assert.deepEqual(result.request.notes, [{ text: 'repeat offender' }]);
-  assert.deepEqual(result.request.attachedTicketIds, ['abc123', 'def456']);
+  assert.deepEqual(result.request.attachedTicketIds, ['abc123', 'def456', 'ticket-def456']);
   assert.equal(result.request.data.linkedBanId, 'KQZPTRMA');
   assert.equal(result.request.data.altBlocking, true);
   assert.equal(result.request.data.wipeAfterExpiry, true);
@@ -140,7 +142,7 @@ await test('options, notes, the linked ban id and tickets are carried over', () 
 
 await test('a manual ban sends the alt-blocking and stat wipe options its type is configured with', () => {
   const result = buildPunishmentRequest({
-    selectedPunishmentCategory: 'Manual Ban',
+    selectedTypeOrdinal: 2,
     isPermanent: true,
     altBlocking: true,
     statWiping: true,
@@ -156,22 +158,50 @@ await test('a manual ban sends the alt-blocking and stat wipe options its type i
   });
 });
 
+await test('a renamed type is still found by its ordinal', () => {
+  const result = buildPunishmentRequest(
+    { selectedTypeOrdinal: 6, selectedSeverity: 'Regular' },
+    { punishmentTypes: [{ name: 'Chat Offense', ordinal: 6 }] },
+  );
+  assert.ok(result.ok);
+  assert.equal(result.request.typeOrdinal, 6);
+  assert.equal(result.request.severity, 'regular');
+});
+
+await test('a blacklist offers and sends alt blocking, stat wipe, and silent', () => {
+  assert.deepEqual(punishmentOptionsLayout('Blacklist'), { kind: 'configured' });
+  const result = buildPunishmentRequest(
+    { selectedTypeOrdinal: 5, altBlocking: true, statWiping: true, silentPunishment: true },
+    { punishmentTypes: [{ name: 'Blacklist', ordinal: 5 }] },
+  );
+  assert.ok(result.ok);
+  assert.deepEqual(result.request.data, {
+    silent: true,
+    altBlocking: true,
+    wipeAfterExpiry: true,
+    voiceMute: undefined,
+    linkedBanId: undefined,
+  });
+});
+
 await test('the manual kick and ban forms offer only the options their type is configured with', () => {
   assert.deepEqual(punishmentOptionsLayout('Kick'), { kind: 'configured' });
   assert.deepEqual(punishmentOptionsLayout('Manual Ban'), { kind: 'configured' });
 });
 
-await test('evidence entries become uploaded files, links or text', () => {
+const screenshot: UploadedEvidenceFile = { url: '/v1/storage/a.png', fileName: 'a.png', fileType: 'image/png', fileSize: 42 };
+
+await test('evidence entries become uploaded files, links, or text', () => {
   const result = buildPunishmentRequest({
-    selectedPunishmentCategory: 'Chat Abuse',
+    selectedTypeOrdinal: 6,
     selectedSeverity: 'Lenient',
     evidence: [
-      { kind: 'file', url: '/v1/storage/a.png', fileName: 'a.png', fileType: 'image/png', fileSize: 42 },
-      { kind: 'text', text: 'https://cdn.example.com/clip.mp4' },
-      { kind: 'text', text: 'httpd crashed' },
-      { kind: 'text', text: ' said a bad word ' },
-      { kind: 'text', text: '' },
-      { kind: 'text', text: '{"url":"/v1/storage/b.png","fileName":"b.png"}' },
+      { text: '', file: screenshot },
+      { text: 'https://cdn.example.com/clip.mp4', file: null },
+      { text: 'httpd crashed', file: null },
+      { text: ' said a bad word ', file: null },
+      { text: '', file: null },
+      { text: '{"url":"/v1/storage/b.png","fileName":"b.png"}', file: null },
     ],
   }, context);
   assert.ok(result.ok);
@@ -182,6 +212,19 @@ await test('evidence entries become uploaded files, links or text', () => {
     { text: 'said a bad word', type: 'text' },
     { text: '{"url":"/v1/storage/b.png","fileName":"b.png"}', type: 'text' },
   ]);
+});
+
+await test('a text typed beside an uploaded file is sent with it', () => {
+  const sent = { type: 'file', fileUrl: '/v1/storage/a.png', fileName: 'a.png', fileType: 'image/png', fileSize: 42 };
+  assert.deepEqual(evidenceInit({ text: ' fly hack at spawn ', file: screenshot }), { text: 'fly hack at spawn', ...sent });
+  assert.deepEqual(evidenceInit({ text: 'https://example.com', file: screenshot }), { text: 'https://example.com', ...sent });
+  assert.deepEqual(evidenceInit({ text: '  ', file: screenshot }), { text: 'a.png', ...sent });
+});
+
+await test('an entry without a file is a link, a text, or nothing', () => {
+  assert.deepEqual(evidenceInit({ text: ' https://example.com/a ', file: null }), { text: 'https://example.com/a', type: 'url' });
+  assert.deepEqual(evidenceInit({ text: 'note', file: null }), { text: 'note', type: 'text' });
+  assert.equal(evidenceInit({ text: '   ', file: null }), null);
 });
 
 await test('only http and https links count as web urls', () => {
@@ -219,12 +262,12 @@ await test('a mute sends the voice choice only when staff changed it and shows t
     assert.ok(result.ok);
     return result.request.data.voiceMute;
   };
-  const manualMute = { selectedPunishmentCategory: 'Manual Mute', isPermanent: true };
+  const manualMute = { selectedTypeOrdinal: 1, isPermanent: true };
   assert.equal(voiceOf(manualMute), undefined);
   assert.equal(voiceOf({ ...manualMute, voiceMute: false }), false);
-  assert.equal(voiceOf({ selectedPunishmentCategory: 'Spam' }), undefined);
-  assert.equal(voiceOf({ selectedPunishmentCategory: 'Spam', voiceMute: true }), true);
-  assert.equal(voiceOf({ selectedPunishmentCategory: 'Voice Abuse', voiceMute: false }), undefined);
+  assert.equal(voiceOf({ selectedTypeOrdinal: 9 }), undefined);
+  assert.equal(voiceOf({ selectedTypeOrdinal: 9, voiceMute: true }), true);
+  assert.equal(voiceOf({ selectedTypeOrdinal: 10, voiceMute: false }), undefined);
 
   const [manualMuteType, spamType, voiceAbuseType] = types.punishmentTypes;
   assert.ok(manualMuteType !== undefined && spamType !== undefined && voiceAbuseType !== undefined);

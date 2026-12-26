@@ -1,5 +1,13 @@
+import { PlaybackClock } from './playback-clock';
+
 const OPUS_TYPE = 'audio/ogg; codecs=opus';
 const DRIFT_TOLERANCE_S = 0.08;
+
+export interface PlaybackSettings {
+  readonly rate: number;
+  readonly muted: ReadonlySet<number>;
+  readonly solo: number | null;
+}
 
 export function canPlayOggOpus(): boolean {
   if (typeof document === 'undefined') return false;
@@ -10,15 +18,15 @@ export class VoicePlayback {
   private readonly elements: HTMLAudioElement[];
   private readonly urls: string[];
   private readonly durationMs: number;
-  private startedAt = 0;
-  private offsetMs = 0;
-  private playing = false;
-  private rate = 1;
-  private readonly muted = new Set<number>();
-  private solo: number | null = null;
+  private readonly clock: PlaybackClock;
+  private readonly muted: Set<number>;
+  private solo: number | null;
 
-  constructor(tracks: readonly Uint8Array<ArrayBuffer>[], durationMs: number) {
+  constructor(tracks: readonly Uint8Array<ArrayBuffer>[], durationMs: number, initial: PlaybackSettings) {
     this.durationMs = durationMs;
+    this.clock = new PlaybackClock(durationMs);
+    this.muted = new Set(initial.muted);
+    this.solo = initial.solo;
     this.urls = tracks.map((track) => URL.createObjectURL(new Blob([track], { type: OPUS_TYPE })));
     this.elements = this.urls.map((url) => {
       const element = new Audio(url);
@@ -26,50 +34,41 @@ export class VoicePlayback {
       element.preservesPitch = true;
       return element;
     });
+    this.setRate(initial.rate);
+    this.applyAudibility();
   }
 
   get isPlaying(): boolean {
-    return this.playing;
+    return this.clock.running;
   }
 
   timeMs(): number {
-    if (!this.playing) return this.offsetMs;
-    const elapsed = this.offsetMs + (performance.now() - this.startedAt) * this.rate;
-    if (elapsed >= this.durationMs) {
-      this.pause();
-      this.offsetMs = this.durationMs;
-      return this.durationMs;
-    }
-    return elapsed;
+    const time = this.clock.timeAt(performance.now());
+    if (this.clock.running && time >= this.durationMs) this.pause();
+    return time;
   }
 
   async play(): Promise<void> {
-    if (this.offsetMs >= this.durationMs) this.offsetMs = 0;
-    this.align(this.offsetMs);
-    this.startedAt = performance.now();
-    this.playing = true;
+    const now = performance.now();
+    this.clock.start(now);
+    this.align(this.clock.timeAt(now));
     await Promise.all(this.elements.map(async (element) => element.play()));
   }
 
   pause(): void {
-    if (!this.playing) return;
-    this.offsetMs = Math.min(this.durationMs, this.offsetMs + (performance.now() - this.startedAt) * this.rate);
-    this.playing = false;
+    if (!this.clock.running) return;
+    this.clock.pause(performance.now());
     for (const element of this.elements) element.pause();
   }
 
   seek(timeMs: number): void {
-    const target = Math.max(0, Math.min(this.durationMs, timeMs));
-    this.offsetMs = target;
-    this.startedAt = performance.now();
-    this.align(target);
+    const now = performance.now();
+    this.clock.seek(timeMs, now);
+    this.align(this.clock.timeAt(now));
   }
 
   setRate(rate: number): void {
-    const now = this.timeMs();
-    this.rate = rate;
-    this.offsetMs = now;
-    this.startedAt = performance.now();
+    this.clock.setRate(rate, performance.now());
     for (const element of this.elements) element.playbackRate = rate;
   }
 
@@ -85,7 +84,7 @@ export class VoicePlayback {
   }
 
   keepInSync(): void {
-    if (!this.playing) return;
+    if (!this.clock.running) return;
     const expected = this.timeMs() / 1000;
     for (const element of this.elements) {
       if (Math.abs(element.currentTime - expected) > DRIFT_TOLERANCE_S) element.currentTime = expected;
@@ -93,9 +92,8 @@ export class VoicePlayback {
   }
 
   dispose(): void {
-    this.playing = false;
+    this.pause();
     for (const element of this.elements) {
-      element.pause();
       element.removeAttribute('src');
       element.load();
     }

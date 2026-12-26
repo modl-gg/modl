@@ -15,83 +15,36 @@ import { checkPassed, useCheckOutcome } from '@/hooks/use-check-outcome';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { usePermissions } from '@/hooks/use-permissions';
 import {
-  EMPTY_WEBHOOK_EMBED_TEMPLATES,
   useSaveWebhookSettings,
   useTestWebhook,
   useWebhookSettings,
-  type VersionedSettings,
   type WebhookConfiguration,
-  type WebhookEmbedTemplatesConfig,
-} from '@/hooks/data/settings';
+} from '@/hooks/data/webhook-settings';
+import type { VersionedSettings } from '@/hooks/data/versioned-settings';
+import { WEBHOOK_LIMITS } from '@/lib/limits';
 import { formatDate } from '@/utils/date-utils';
 import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { isSettingsLoadReady } from './layout/settings-load';
 import { useSettingsDraft } from './save/use-settings-draft';
-import EmbedTemplateEditor, {
-  toEditableEmbedTemplate,
-  toEmbedTemplateConfig,
+import EmbedTemplateEditor from './EmbedTemplateEditor';
+import {
+  DEFAULT_BOT_NAME,
+  embedTemplateProblems,
+  isValidRoleId,
+  isValidWebhookDraft,
+  webhookConfigurationOfDraft,
+  webhookDraftOf,
   type EditableEmbedTemplate,
   type EmbedTemplateType,
-} from './EmbedTemplateEditor';
-
-interface WebhookDraft extends Pick<WebhookConfiguration, 'replacementWebhookUrl' | 'discordAdminRoleId' | 'botName' | 'avatarUrl' | 'enabled' | 'notifications'> {
-  embedTemplates: Record<EmbedTemplateType, EditableEmbedTemplate>;
-}
-
-const DEFAULT_BOT_NAME = 'modl Panel';
+  type WebhookDraft,
+} from './webhook-draft';
 
 const WEBHOOK_URL_PLACEHOLDER = 'https://discord.com/api/webhooks/...';
 
 const ADMIN_ROLE_ID_PLACEHOLDER = '123456789012345678';
 
 const AVATAR_URL_PLACEHOLDER = 'https://cdn.discordapp.com/avatars/123456789/avatar.png';
-
-const toEditableTemplates = (templates: WebhookEmbedTemplatesConfig): WebhookDraft['embedTemplates'] => ({
-  newTickets: toEditableEmbedTemplate(templates.newTickets),
-  newPunishments: toEditableEmbedTemplate(templates.newPunishments),
-  auditLogs: toEditableEmbedTemplate(templates.auditLogs),
-});
-
-function webhookDraftOf(webhookSettings: WebhookConfiguration | null): WebhookDraft {
-  if (webhookSettings === null) {
-    return {
-      replacementWebhookUrl: null,
-      discordAdminRoleId: '',
-      botName: DEFAULT_BOT_NAME,
-      avatarUrl: '',
-      enabled: false,
-      notifications: {
-        newTickets: true,
-        newPunishments: true,
-        auditLogs: false,
-      },
-      embedTemplates: toEditableTemplates(EMPTY_WEBHOOK_EMBED_TEMPLATES),
-    };
-  }
-  return {
-    replacementWebhookUrl: webhookSettings.replacementWebhookUrl,
-    discordAdminRoleId: webhookSettings.discordAdminRoleId,
-    botName: webhookSettings.botName,
-    avatarUrl: webhookSettings.avatarUrl,
-    enabled: webhookSettings.enabled,
-    notifications: webhookSettings.notifications,
-    embedTemplates: toEditableTemplates(webhookSettings.embedTemplates),
-  };
-}
-
-function webhookConfigurationOfDraft(draft: WebhookDraft, stored: WebhookConfiguration | null): WebhookConfiguration {
-  return {
-    discordWebhookConfigured: stored?.discordWebhookConfigured ?? false,
-    discordWebhookUrlSuffix: stored?.discordWebhookUrlSuffix ?? '',
-    ...draft,
-    embedTemplates: {
-      newTickets: toEmbedTemplateConfig(draft.embedTemplates.newTickets),
-      newPunishments: toEmbedTemplateConfig(draft.embedTemplates.newPunishments),
-      auditLogs: toEmbedTemplateConfig(draft.embedTemplates.auditLogs),
-    },
-  };
-}
 
 function webhookUrlStatus(t: TFunction, replacement: string | null, stored: WebhookConfiguration | null | undefined): string | null {
   if (replacement === '') {
@@ -132,25 +85,27 @@ interface WebhookEventRowProps {
 
 function WebhookEventRow({ event, enabled, template, disabled, onEnabledChange, onTemplateChange }: WebhookEventRowProps) {
   const { t } = useTranslation();
-  const [editing, setEditing] = useState(false);
   const switchId = `webhook-event-${event.type}`;
+  const problems = embedTemplateProblems(template);
+  const [editing, setEditing] = useState(problems !== null);
+  const open = editing || problems !== null;
 
   return (
-    <Collapsible open={editing} onOpenChange={setEditing}>
+    <Collapsible open={open} onOpenChange={(next) => { setEditing(next || problems !== null); }}>
       <div className="flex items-center justify-between gap-3 px-3 py-2">
         <div className="flex items-center gap-3">
           <Switch id={switchId} checked={enabled} onCheckedChange={onEnabledChange} disabled={disabled} />
           <Label htmlFor={switchId}>{t(event.labelKey)}</Label>
         </div>
         <CollapsibleTrigger asChild>
-          <Button type="button" variant="ghost" size="sm" aria-expanded={editing}>
+          <Button type="button" variant="ghost" size="sm" aria-expanded={open}>
             {t('settings.webhook.editMessage')}
-            <ChevronDown className={editing ? 'h-4 w-4 rotate-180 transition-transform' : 'h-4 w-4 transition-transform'} aria-hidden="true" />
+            <ChevronDown className={open ? 'h-4 w-4 rotate-180 transition-transform' : 'h-4 w-4 transition-transform'} aria-hidden="true" />
           </Button>
         </CollapsibleTrigger>
       </div>
       <CollapsibleContent className="border-t px-3 py-4">
-        <EmbedTemplateEditor template={template} templateType={event.type} onChange={onTemplateChange} disabled={disabled} />
+        <EmbedTemplateEditor template={template} templateType={event.type} problems={problems} onChange={onTemplateChange} disabled={disabled} />
       </CollapsibleContent>
     </Collapsible>
   );
@@ -171,6 +126,7 @@ export default function WebhookSettings() {
     valueOf: (saved: VersionedSettings<WebhookConfiguration>) => webhookDraftOf(saved.value),
     save: async (value, base) =>
       saveWebhook.mutateAsync({ expectedVersion: base.version, value: webhookConfigurationOfDraft(value, base.value) }),
+    isValid: isValidWebhookDraft,
   });
   const settings = draft.value;
   const stored = webhookSettings?.value;
@@ -275,6 +231,7 @@ export default function WebhookSettings() {
                     type={showWebhookUrl ? 'text' : 'password'}
                     placeholder={WEBHOOK_URL_PLACEHOLDER}
                     value={settings.replacementWebhookUrl ?? ''}
+                    maxLength={WEBHOOK_LIMITS.urlLength}
                     onChange={(e) => handleInputChange('replacementWebhookUrl', e.target.value === '' ? null : e.target.value)}
                     disabled={!canModify}
                     className="pr-10"
@@ -300,7 +257,10 @@ export default function WebhookSettings() {
             )}
           </Field>
 
-          <Field label={t('settings.webhook.adminRoleId')}>
+          <Field
+            label={t('settings.webhook.adminRoleId')}
+            error={isValidRoleId(settings.discordAdminRoleId) ? null : t('settings.webhook.adminRoleIdInvalid')}
+          >
             {(control) => (
               <Input
                 {...control}
@@ -319,6 +279,7 @@ export default function WebhookSettings() {
                 {...control}
                 placeholder={DEFAULT_BOT_NAME}
                 value={settings.botName}
+                maxLength={WEBHOOK_LIMITS.botNameLength}
                 onChange={(e) => handleInputChange('botName', e.target.value)}
                 disabled={!canModify}
                 className={FIELD_WIDTH.text}
@@ -332,6 +293,7 @@ export default function WebhookSettings() {
                 {...control}
                 placeholder={AVATAR_URL_PLACEHOLDER}
                 value={settings.avatarUrl}
+                maxLength={WEBHOOK_LIMITS.avatarUrlLength}
                 onChange={(e) => handleInputChange('avatarUrl', e.target.value)}
                 disabled={!canModify}
                 className={FIELD_WIDTH.wide}

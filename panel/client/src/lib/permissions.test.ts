@@ -10,6 +10,7 @@ import {
   dashboardFeedAccess,
   playerProfileAccess,
   punishmentApplyPermission,
+  ticketConversationAccess,
   ticketNoteAccess,
 } from './permissions.ts';
 
@@ -99,4 +100,11 @@ await test('listening to voice clips needs the listen permission and access to p
   assert.equal(canListenToVoice([PERMISSIONS.VOICE_LISTEN, PERMISSIONS.PUNISHMENT_VIEW]), true);
   assert.equal(canListenToVoice([PERMISSIONS.VOICE_LISTEN]), false);
   assert.equal(canListenToVoice([PERMISSIONS.PUNISHMENT_VIEW]), false);
+});
+
+await test('replying needs the reply permission and reopening also the close permission', () => {
+  assert.deepEqual(ticketConversationAccess([PERMISSIONS.TICKET_VIEW_ALL]), { canReply: false, canReopen: false });
+  assert.deepEqual(ticketConversationAccess([PERMISSIONS.TICKET_VIEW_ALL, PERMISSIONS.TICKET_REPLY_ALL]), { canReply: true, canReopen: false });
+  assert.deepEqual(ticketConversationAccess([PERMISSIONS.TICKET_CLOSE_ALL]), { canReply: false, canReopen: false });
+  assert.deepEqual(ticketConversationAccess([PERMISSIONS.TICKET_REPLY_ALL, PERMISSIONS.TICKET_CLOSE_ALL]), { canReply: true, canReopen: true });
 });

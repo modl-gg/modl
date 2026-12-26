@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { ApiHttpError, describeError, isConflictError } from '@/lib/http-error';
 
 const HTTP_FORBIDDEN = 403;
@@ -10,7 +10,6 @@ export type SaveFailureReporter = (error: unknown, describeRejection?: SaveRejec
 
 export function useSaveFailureReporter(): SaveFailureReporter {
   const { t } = useTranslation();
-  const { toast } = useToast();
 
   return (error, describeRejection) => {
     const rejection = describeRejection?.(error) ?? null;

@@ -1,12 +1,8 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageForm } from '@/components/ui/action-form';
 import { Button } from '@/components/ui/button';
 import { CheckButton } from '@/components/ui/check-button';
 import { Notice } from '@/components/ui/notice';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { useCheckOutcome } from '@/hooks/use-check-outcome';
-import { useConfirmation } from '@/hooks/use-confirmation';
 import { useBeforeContinue, useContinueGateActive, useContinueReady } from '@/hooks/use-before-continue';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import {
@@ -28,6 +24,8 @@ import { AiModelPicker } from '../ai-connection/AiModelPicker';
 import { AiProviderSelect } from '../ai-connection/AiProviderSelect';
 import { aiErrorMessageKey, READINESS_MESSAGES } from '../ai-connection/ai-messages';
 import { useAiProviderDraft } from '../ai-connection/use-ai-provider-draft';
+import { useConnectionForm } from '../ai-connection/use-connection-form';
+import { SettingsLoadPlaceholder } from '../layout/SettingsSections';
 import { useSettingsSaveSource } from '../save/settings-save-scope';
 
 function AiConnectionForm({ state }: { state: AiSettingsState }) {
@@ -36,8 +34,6 @@ function AiConnectionForm({ state }: { state: AiSettingsState }) {
   const saveConnection = useSaveAiConnection();
   const removeConnection = useRemoveAiConnection();
   const testConnection = useTestAiConnection();
-  const confirmation = useConfirmation();
-  const [errorKey, setErrorKey] = useState<string | null>(null);
 
   const { managed } = state;
   const configured = managed.provider || managed.apiKey || managed.model || managed.baseUrl;
@@ -46,55 +42,17 @@ function AiConnectionForm({ state }: { state: AiSettingsState }) {
   const locked = busy || misconfigured;
   const complete = draft !== null && canSave(draft);
   const request = draft ? draftRequest(draft) : null;
-  const check = useCheckOutcome<AiTestResult>(JSON.stringify([request, draft?.storedKeyApplies]));
+  const form = useConnectionForm<AiTestResult>({ tested: [request, draft?.storedKeyApplies], reset, errorMessageKey: aiErrorMessageKey });
 
-  const save = async (): Promise<boolean> => {
-    if (!draft) return false;
-    setErrorKey(null);
-    try {
-      await saveConnection.mutateAsync(saveRequest(draft, edits, true));
-      reset();
-      return true;
-    } catch (error) {
-      setErrorKey(aiErrorMessageKey(error, 'settings.ai.saveFailed'));
-      return false;
-    }
-  };
+  const save = async () => (draft === null
+    ? false
+    : form.runSave(async () => saveConnection.mutateAsync(saveRequest(draft, edits, true)), 'settings.ai.saveFailed'));
 
   useContinueReady(changed ? complete : state.activeProvider !== null);
 
-  useSettingsSaveSource({ isDirty: changed && !misconfigured, isValid: complete, save, reset });
+  useSettingsSaveSource({ isDirty: changed && !misconfigured, isValid: complete, save, reset: form.resetAll });
 
-  useBeforeContinue(async () => {
-    if (!changed) return true;
-    if (complete) return save();
-    setErrorKey('settings.ai.wizardIncomplete');
-    return false;
-  });
-
-  const runTest = async () => {
-    if (!request) return;
-    setErrorKey(null);
-    await check.run(async () => testConnection.mutateAsync(request));
-  };
-
-  const remove = async () => {
-    if (!draft) return;
-    const confirmed = await confirmation.confirm({
-      title: t('settings.ai.removeTitle'),
-      description: t('settings.ai.removeConfirm', { provider: draft.provider.displayName }),
-      action: t('settings.ai.remove'),
-      destructive: true,
-    });
-    if (!confirmed) return;
-    setErrorKey(null);
-    try {
-      await removeConnection.mutateAsync(providerId);
-      reset();
-    } catch (error) {
-      setErrorKey(aiErrorMessageKey(error, 'settings.ai.removeFailed'));
-    }
-  };
+  useBeforeContinue(async () => !changed || (complete && await save()));
 
   return (
     <PageForm className="max-w-md space-y-4">
@@ -103,7 +61,7 @@ function AiConnectionForm({ state }: { state: AiSettingsState }) {
         value={providerId}
         disabled={busy || configured}
         onChange={(chosen) => {
-          setErrorKey(null);
+          form.clearError();
           choose(chosen);
         }}
       />
@@ -136,80 +94,64 @@ function AiConnectionForm({ state }: { state: AiSettingsState }) {
               edit({ model });
             }}
           />
-          <AiConnectionTestFailure outcome={check.outcome} />
+          <AiConnectionTestFailure outcome={form.outcome} />
         </>
       )}
 
-      {errorKey !== null && <Notice variant="error" announce>{t(errorKey)}</Notice>}
+      {form.errorKey !== null && <Notice variant="error" announce>{t(form.errorKey)}</Notice>}
 
-      {draft && (
+      {draft && request && (
         <div className="flex flex-wrap items-center gap-2">
           <CheckButton
             label={t('settings.ai.test')}
             pending={testConnection.isPending}
             disabled={locked || !complete}
-            passed={aiConnectionTestPassed(check.outcome, !draft.dirty && (draft.saved?.verifiedAt ?? null) !== null)}
+            passed={aiConnectionTestPassed(form.outcome, !draft.dirty && (draft.saved?.verifiedAt ?? null) !== null)}
             onClick={() => {
-              void runTest();
+              void form.runTest(async () => testConnection.mutateAsync(request));
             }}
           />
           {draft.saved && !configured && (
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => { void remove(); }}>
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => {
+              void form.runRemove({
+                title: t('settings.ai.removeTitle'),
+                description: t('settings.ai.removeConfirm', { provider: draft.provider.displayName }),
+                action: t('settings.ai.remove'),
+                destructive: true,
+              }, async () => removeConnection.mutateAsync(providerId), 'settings.ai.removeFailed');
+            }}>
               {t('settings.ai.remove')}
             </Button>
           )}
         </div>
       )}
-      {confirmation.dialog}
+      {form.dialog}
     </PageForm>
   );
 }
 
 function OwnerSettings({ showLimits }: { showLimits: boolean }) {
   const { t } = useTranslation();
-  const { data: state, isLoading, refetch } = useAiSettings(true);
+  const settings = useAiSettings(true);
+  const state = settings.data;
 
-  if (state) {
-    return (
-      <>
-        <AiHealthBanner state={state} />
-        <AiConnectionForm state={state} />
-        {showLimits && <AiLimitsFields settings={state} />}
-      </>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <div className="flex justify-center py-4">
-        <LoadingSpinner className="h-5 w-5 text-muted-foreground" />
-      </div>
-    );
-  }
+  if (state === undefined) return <SettingsLoadPlaceholder loads={[settings]} failureMessage={t('settings.ai.loadFailed')} />;
 
   return (
     <>
-      <Notice variant="error" announce>{t('settings.ai.loadFailed')}</Notice>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => {
-          void refetch();
-        }}
-      >
-        {t('common.retry')}
-      </Button>
+      <AiHealthBanner state={state} />
+      <AiConnectionForm state={state} />
+      {showLimits && <AiLimitsFields settings={state} />}
     </>
   );
 }
 
 function ViewerStatus() {
   const { t } = useTranslation();
-  const { data: status, isError } = useAiStatus(true);
+  const load = useAiStatus(true);
+  const status = load.data;
 
-  if (isError) return <Notice variant="error">{t('settings.ai.loadFailed')}</Notice>;
-  if (!status) return null;
+  if (status === undefined) return <SettingsLoadPlaceholder loads={[load]} failureMessage={t('settings.ai.loadFailed')} />;
 
   return status.readiness === 'ready' ? (
     <Notice variant="success">

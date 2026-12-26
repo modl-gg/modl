@@ -5,7 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import type { PanelUrlSaveOutcome } from '@/hooks/data/settings';
+import type { PanelUrlSaveOutcome } from '@/hooks/data/general-settings';
 import { useBeforeContinue, useContinueReady } from '@/hooks/use-before-continue';
 import { normalizeHttpOrigin } from '@/lib/http-origin';
 import { useConfirmation, type ConfirmationRequest } from '@/hooks/use-confirmation';

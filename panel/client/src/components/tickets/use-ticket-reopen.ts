@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/hooks/use-auth';
-import { useToast } from '@/hooks/use-toast';
 import { useUpdateTicket } from '@/hooks/data/tickets';
+import { toastFailure } from '@/lib/failure-toast';
+import { refusalText } from '@/lib/refusal-messages';
 import { REOPEN_ACTION } from './quick-actions';
 
 export interface TicketReopen {
@@ -14,7 +15,6 @@ export interface TicketReopen {
 
 export function useTicketReopen(ticketId: string): TicketReopen {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { user } = useAuth();
   const updateTicket = useUpdateTicket();
   const [text, setText] = useState('');
@@ -36,8 +36,8 @@ export function useTicketReopen(ticketId: string): TicketReopen {
       () => {
         setText((current) => (current === sent ? '' : current));
       },
-      () => {
-        toast({ title: t('toast.error'), description: t('ticket.reopen.failed'), variant: 'destructive' });
+      (error: unknown) => {
+        toastFailure(error, { title: t('toast.error'), description: refusalText(error, t, t('ticket.reopen.failed')) });
       },
     );
   };

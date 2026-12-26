@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  allowedModifications, appealDecisionNeedsPardon, canDecideAppeal, canShorten, endsEarlierWith, showsAppealDecision,
+  allowedModifications, appealDecisionNeedsPardon, canDecideAppeal, canShorten, endsEarlierWith, hasEnded, showsAppealDecision,
   type ShortenablePunishment,
 } from './punishment-actions.ts';
 import type { PunishmentTypeConfig } from './punishment-preview.ts';
@@ -150,4 +150,26 @@ await test('shortening needs the duration and the pardon permission', () => {
 await test('a permanent punishment offers no duration change to staff who cannot shorten', () => {
   assert.deepEqual(allowedModifications(holding('punishment.modify.duration'), permanentBan, manualBan, NOW), []);
   assert.deepEqual(allowedModifications(holding('punishment.modify.duration'), timedBan, manualBan, NOW), ['MANUAL_DURATION_CHANGE']);
+});
+
+await test('a punishment has ended when it was a kick, was lifted, or ran out', () => {
+  const end = NOW + DAY;
+  assert.equal(hasEnded(timedBan, end - 1), false);
+  assert.equal(hasEnded(timedBan, end), true);
+  assert.equal(hasEnded(permanentBan, NOW + 365 * DAY), false);
+  assert.equal(hasEnded({ ...timedBan, typeOrdinal: 0 }, NOW), true);
+  assert.equal(hasEnded({ ...timedBan, modifications: [{ type: 'ROLLBACK', date: iso(NOW) }] }, NOW), true);
+  assert.equal(hasEnded({ ...timedBan, started: null }, end), false);
+  assert.equal(hasEnded({ ...timedBan, unstarted: true }, end), false);
+  assert.equal(hasEnded({ ...timedBan, modifications: [{ type: 'MANUAL_DURATION_CHANGE', date: iso(NOW), effectiveDuration: 2 * DAY }] }, end), false);
+});
+
+await test('an ended punishment offers no duration change and is pardoned at most once', () => {
+  const full = holding('punishment.modify');
+  assert.deepEqual(allowedModifications(full, timedBan, undefined, NOW + 2 * DAY), ['MANUAL_PARDON']);
+  assert.deepEqual(allowedModifications(full, { ...timedBan, typeOrdinal: 0 }, undefined, NOW), []);
+  for (const type of ['MANUAL_PARDON', 'ROLLBACK']) {
+    assert.deepEqual(allowedModifications(full, { ...timedBan, modifications: [{ type, date: iso(NOW) }] }, undefined, NOW), []);
+  }
+  assert.deepEqual(allowedModifications(full, { ...timedBan, started: null }, undefined, NOW + 2 * DAY), ['MANUAL_DURATION_CHANGE', 'MANUAL_PARDON']);
 });

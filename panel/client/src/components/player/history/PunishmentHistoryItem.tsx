@@ -4,16 +4,19 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useConfirmAutomatedPunishment } from '@/hooks/data/punishments';
 import type { PlayerTicket } from '@/hooks/data/tickets';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
+import { formatPunishmentDuration } from '@/lib/compact-duration';
 import { MANUAL_PUNISHMENTS } from '@/lib/manual-punishments';
 import { apiErrorCode, describeError } from '@/lib/http-error';
 import { allowedModifications, type ModificationType } from '@/lib/punishment-actions';
+import { punishmentReason } from '@/lib/punishment-reason';
 import { motionScrollBehavior } from '@/lib/reduced-motion';
 import { formatDateWithTime } from '@/utils/date-utils';
 import { derivePunishmentStatusFromState } from '@/utils/punishment-status';
-import { hasPunishmentDetails, isRecordedPunishment, punishmentReason, type PunishmentHistoryEntry } from '../player-profile';
-import { formatPunishmentDuration, punishmentTimeline } from '../punishment-timeline';
+import { hasPunishmentDetails, isRecordedPunishment, type PunishmentHistoryEntry } from '../player-profile';
+import type { ProfileLoad } from '../use-player-profile';
+import { punishmentTimeline } from '../punishment-timeline';
 import { PunishmentHistoryBadges } from './PunishmentHistoryBadges';
 import { PunishmentTimelineLine } from './PunishmentTimelineLine';
 import { PunishmentHistoryDetails } from './PunishmentHistoryDetails';
@@ -30,6 +33,7 @@ interface PunishmentHistoryItemProps {
   readonly playerId: string;
   readonly entry: PunishmentHistoryEntry;
   readonly tickets: readonly PlayerTicket[];
+  readonly ticketsLoad: ProfileLoad;
   readonly now: number;
   readonly focusRequest: number | null;
   readonly onOpenPlayer: (uuid: string, username: string) => void;
@@ -51,7 +55,6 @@ function ActionButton({ label, disabled = false, onClick }: {
 
 function ConfirmAutomatedButton({ playerId, punishmentId }: { readonly playerId: string; readonly punishmentId: string }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const confirmPunishment = useConfirmAutomatedPunishment();
   const confirm = () => {
     confirmPunishment.mutate({ uuid: playerId, punishmentId }, {
@@ -69,13 +72,14 @@ function ConfirmAutomatedButton({ playerId, punishmentId }: { readonly playerId:
   return <ActionButton label={t('ticket.ai.confirm')} disabled={confirmPunishment.isPending} onClick={confirm} />;
 }
 
-function ActionForm({ form, playerId, entry, modifications, tickets, now, onClose }: {
+function ActionForm({ form, playerId, entry, modifications, tickets, ticketsLoad, now, onClose }: {
   readonly form: PunishmentActionForm;
   readonly modifications: readonly ModificationType[];
   readonly now: number;
   readonly playerId: string;
   readonly entry: PunishmentHistoryEntry;
   readonly tickets: readonly PlayerTicket[];
+  readonly ticketsLoad: ProfileLoad;
   readonly onClose: () => void;
 }) {
   switch (form) {
@@ -86,11 +90,11 @@ function ActionForm({ form, playerId, entry, modifications, tickets, now, onClos
     case 'modify':
       return <ModifyPunishmentForm playerId={playerId} entry={entry} modifications={modifications} now={now} onClose={onClose} />;
     case 'tickets':
-      return <PunishmentTicketsForm playerId={playerId} entry={entry} tickets={tickets} onClose={onClose} />;
+      return <PunishmentTicketsForm playerId={playerId} entry={entry} tickets={tickets} ticketsLoad={ticketsLoad} onClose={onClose} />;
   }
 }
 
-export function PunishmentHistoryItem({ playerId, entry, tickets, now, focusRequest, onOpenPlayer }: PunishmentHistoryItemProps) {
+export function PunishmentHistoryItem({ playerId, entry, tickets, ticketsLoad, now, focusRequest, onOpenPlayer }: PunishmentHistoryItemProps) {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const detailsId = useId();
@@ -176,6 +180,7 @@ export function PunishmentHistoryItem({ playerId, entry, tickets, now, focusRequ
               entry={entry}
               modifications={modifications}
               tickets={tickets}
+              ticketsLoad={ticketsLoad}
               now={now}
               onClose={() => setActionForm(null)}
             />

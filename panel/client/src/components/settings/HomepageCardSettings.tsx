@@ -2,7 +2,7 @@ import { createElement, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/dialog';
 import { GroupRow, GroupRows } from '@/components/ui/group-list';
 import { IconAction } from '@/components/ui/icon-action';
 import { Input } from '@/components/ui/input';
@@ -11,25 +11,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import type { HomepageCardActionType } from '@/hooks/data/homepage';
-import {
-  MAX_HOMEPAGE_CARD_DESCRIPTION_LENGTH,
-  MAX_HOMEPAGE_CARD_TITLE_LENGTH,
-  MAX_HOMEPAGE_CARD_URL_LENGTH,
-  MAX_HOMEPAGE_CARDS,
-  type HomepageCardDraft,
-} from '@/hooks/data/homepage-settings';
+import type { HomepageCardDraft } from '@/hooks/data/homepage-settings';
 import { useKnowledgebaseCategories } from '@/hooks/data/knowledgebase';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useFlipList } from '@/hooks/use-flip';
 import { useSortable } from '@/hooks/use-sortable';
 import { homepageIcon, HOMEPAGE_ICON_NAMES } from '@/lib/homepage-icons';
+import { HOMEPAGE_CARD_LIMITS } from '@/lib/limits';
 import { movedItem } from '@/lib/move-item';
-import { safeExternalHref } from '@/lib/utils';
+import { isHomepageCardValid, type EditableHomepageCard } from './homepage-draft';
 import { SettingsSection } from './layout/SettingsSections';
-
-export interface EditableHomepageCard extends HomepageCardDraft {
-  key: string;
-}
 
 const ITEM_TYPE_HOMEPAGE_CARD = 'homepage-card';
 const NEW_CARD_PREFIX = 'new-';
@@ -45,33 +36,6 @@ const EMPTY_CARD: HomepageCardDraft = {
   categoryName: '',
   enabled: true,
 };
-
-export function editableHomepageCards(cards: readonly HomepageCardDraft[]): EditableHomepageCard[] {
-  return cards.map((card) => ({ key: card.id, ...card }));
-}
-
-export function savedHomepageCards(cards: readonly EditableHomepageCard[]): HomepageCardDraft[] {
-  return cards.map((card) => ({
-    id: card.id,
-    title: card.title,
-    description: card.description,
-    icon: card.icon,
-    actionType: card.actionType,
-    actionUrl: card.actionUrl,
-    categoryId: card.categoryId,
-    categoryName: card.categoryName,
-    enabled: card.enabled,
-  }));
-}
-
-export function isHomepageCardValid(card: HomepageCardDraft): boolean {
-  const title = card.title.trim();
-  if (title === '' || title.length > MAX_HOMEPAGE_CARD_TITLE_LENGTH || card.description.length > MAX_HOMEPAGE_CARD_DESCRIPTION_LENGTH) return false;
-  if (card.actionType === 'url') {
-    return card.actionUrl.trim().length <= MAX_HOMEPAGE_CARD_URL_LENGTH && safeExternalHref(card.actionUrl) !== undefined;
-  }
-  return card.categoryId !== '';
-}
 
 const isHomepageCardActionType = (value: string): value is HomepageCardActionType =>
   value === 'url' || value === 'category_dropdown';
@@ -146,7 +110,7 @@ function HomepageCardDialog({ editing, onClose, onSubmit }: HomepageCardDialogPr
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-2xl" aria-describedby={undefined} onInteractOutside={(event) => { event.preventDefault(); }}>
+      <EditorDialogContent className="max-w-2xl" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{editing === null ? t('settings.homepage.addNewCard') : t('settings.homepage.editCard')}</DialogTitle>
         </DialogHeader>
@@ -165,7 +129,7 @@ function HomepageCardDialog({ editing, onClose, onSubmit }: HomepageCardDialogPr
                 id={`${fieldId}-title`}
                 placeholder={t('settings.homepage.cardTitlePlaceholder')}
                 value={form.title}
-                maxLength={MAX_HOMEPAGE_CARD_TITLE_LENGTH}
+                maxLength={HOMEPAGE_CARD_LIMITS.titleLength}
                 onChange={(event) => { setForm({ ...form, title: event.target.value }); }}
               />
             </div>
@@ -195,7 +159,7 @@ function HomepageCardDialog({ editing, onClose, onSubmit }: HomepageCardDialogPr
               id={`${fieldId}-description`}
               placeholder={t('settings.homepage.cardDescriptionPlaceholder')}
               value={form.description}
-              maxLength={MAX_HOMEPAGE_CARD_DESCRIPTION_LENGTH}
+              maxLength={HOMEPAGE_CARD_LIMITS.descriptionLength}
               onChange={(event) => { setForm({ ...form, description: event.target.value }); }}
             />
           </div>
@@ -225,7 +189,7 @@ function HomepageCardDialog({ editing, onClose, onSubmit }: HomepageCardDialogPr
                 id={`${fieldId}-actionUrl`}
                 placeholder={t('settings.homepage.urlPlaceholder')}
                 value={form.actionUrl}
-                maxLength={MAX_HOMEPAGE_CARD_URL_LENGTH}
+                maxLength={HOMEPAGE_CARD_LIMITS.urlLength}
                 onChange={(event) => { setForm({ ...form, actionUrl: event.target.value }); }}
               />
             </div>
@@ -260,7 +224,7 @@ function HomepageCardDialog({ editing, onClose, onSubmit }: HomepageCardDialogPr
             {editing === null ? t('common.add') : t('common.update')}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 }
@@ -289,7 +253,7 @@ export function HomepageCardList({ cards, canModify, onChange }: HomepageCardLis
     } else {
       nextCardIdRef.current += 1;
       const key = `${NEW_CARD_PREFIX}${String(nextCardIdRef.current)}`;
-      onChange((current) => (current.length >= MAX_HOMEPAGE_CARDS ? current : [...current, { ...card, id: '', key }]));
+      onChange((current) => (current.length >= HOMEPAGE_CARD_LIMITS.cards ? current : [...current, { ...card, id: '', key }]));
     }
     closeEditor();
   };
@@ -315,7 +279,7 @@ export function HomepageCardList({ cards, canModify, onChange }: HomepageCardLis
         <IconAction
           icon={Plus}
           label={t('settings.homepage.addNewCard')}
-          disabled={cards.length >= MAX_HOMEPAGE_CARDS}
+          disabled={cards.length >= HOMEPAGE_CARD_LIMITS.cards}
           onClick={() => { setEditor({ mode: 'create' }); }}
         />
       )}

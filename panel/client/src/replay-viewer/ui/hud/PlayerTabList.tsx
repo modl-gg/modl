@@ -6,20 +6,16 @@ import { useDrawnValue } from '../gui/drawn-value';
 import { GuiCanvas, useGuiEnvironment } from '../gui/GuiCanvas';
 import type { GuiPainter } from '../gui/painter';
 import { paintHead, useSkin } from '../gui/skins';
-import { sameTabRows, tabRows, type TabRow } from './tab-rows';
+import { COLUMN_GAP, PADDING, ROW_HEIGHT, sameTabRows, tabGrid, tabRows, type TabRow } from './tab-rows';
 
-const ROW_HEIGHT = 9;
 const ENTRY_HEIGHT = 8;
 const HEAD_SIZE = 8;
 const NAME_OFFSET = 9;
 const SCORE_GAP = 6;
-const PADDING = 1;
 const ENTRY_FILL = 0x20ffffff;
 const HIGHLIGHT_FILL = 0x50ffffff;
 const BACKGROUND_FILL = 0x80000000;
 const ABSENT_ALPHA = 0x90 / 0xff;
-const MAX_ROWS = 20;
-const COLUMN_GAP = 5;
 
 function entryOrigin(index: number, perColumn: number, entryWidth: number): { readonly x: number; readonly y: number } {
   return {
@@ -31,13 +27,14 @@ function entryOrigin(index: number, perColumn: number, entryWidth: number): { re
 interface PlayerTabListProps {
   readonly players: readonly ReplayPlayerInfo[];
   readonly followedEntityId: number | null;
+  readonly maxWidth: number;
   readonly maxHeight: number;
   readonly onSelect: (entityId: number) => void;
 }
 
 function TabHead({ row }: { readonly row: TabRow }) {
   const { assets } = useGuiEnvironment();
-  const skin = useSkin(assets, row.skinHash, row.slim);
+  const skin = useSkin(assets, row.skin, row.slim);
   const present = row.present;
   const paint = useCallback((painter: GuiPainter) => {
     painter.context.save();
@@ -48,7 +45,7 @@ function TabHead({ row }: { readonly row: TabRow }) {
   return <GuiCanvas width={HEAD_SIZE} height={HEAD_SIZE} paint={paint} />;
 }
 
-export function PlayerTabList({ players, followedEntityId, maxHeight, onSelect }: PlayerTabListProps) {
+export function PlayerTabList({ players, followedEntityId, maxWidth, maxHeight, onSelect }: PlayerTabListProps) {
   const { t } = useTranslation();
   const { assets, scale } = useGuiEnvironment();
   const [hovered, setHovered] = useState<string | null>(null);
@@ -59,14 +56,10 @@ export function PlayerTabList({ players, followedEntityId, maxHeight, onSelect }
     const scoreWidth = Math.max(0, ...rows.map((row) => font.measure(row.score)));
     return NAME_OFFSET + nameWidth + (scoreWidth > 0 ? SCORE_GAP + scoreWidth : 0) + 1;
   }, [assets, rows]);
-  const rowsThatFit = Math.max(1, Math.floor((maxHeight - PADDING * 2 + 1) / ROW_HEIGHT));
-  const columns = Math.ceil(rows.length / Math.min(MAX_ROWS, rowsThatFit));
-  const perColumn = Math.ceil(rows.length / columns);
-  const width = columns * entryWidth + (columns - 1) * COLUMN_GAP + PADDING * 2;
-  const height = perColumn * ROW_HEIGHT - 1 + PADDING * 2;
+  const { perColumn, width, contentHeight, visibleHeight } = tabGrid({ count: rows.length, entryWidth, maxWidth, maxHeight });
 
   const paint = useCallback((painter: GuiPainter) => {
-    painter.fill(0, 0, width, height, BACKGROUND_FILL);
+    painter.fill(0, 0, width, contentHeight, BACKGROUND_FILL);
     rows.forEach((row, index) => {
       const { x, y } = entryOrigin(index, perColumn, entryWidth);
       const highlighted = (row.entityId !== null && row.entityId === followedEntityId) || row.uuid === hovered;
@@ -77,28 +70,30 @@ export function PlayerTabList({ players, followedEntityId, maxHeight, onSelect }
       painter.context.restore();
       if (row.score !== '') painter.text(row.score, x + entryWidth - 1 - painter.textWidth(row.score), y, { color: GUI_COLORS.scoreboardNumber });
     });
-  }, [entryWidth, followedEntityId, height, hovered, perColumn, rows, width]);
+  }, [contentHeight, entryWidth, followedEntityId, hovered, perColumn, rows, width]);
 
   return (
-    <div className="relative" style={{ width: width * scale, height: height * scale }}>
-      <GuiCanvas width={width} height={height} paint={paint} />
-      <ul className="absolute inset-0" aria-label={t('replayViewer.players')}>
-        {rows.map((row, index) => {
-          const origin = entryOrigin(index, perColumn, entryWidth);
-          return (
-            <li key={row.uuid} className="absolute" style={{ left: origin.x * scale, top: origin.y * scale, width: entryWidth * scale, height: ENTRY_HEIGHT * scale }}>
-              {row.entityId === null ? (
-                <div className="flex h-full w-full items-center">
-                  <TabHead row={row} />
-                  <span className="sr-only">{row.name}</span>
-                </div>
-              ) : (
-                <TabButton row={row} entityId={row.entityId} followed={row.entityId === followedEntityId} onSelect={onSelect} onHover={setHovered} />
-              )}
-            </li>
-          );
-        })}
-      </ul>
+    <div className={visibleHeight < contentHeight ? 'overflow-x-hidden overflow-y-scroll' : undefined} style={{ height: visibleHeight * scale }}>
+      <div className="relative" style={{ width: width * scale, height: contentHeight * scale }}>
+        <GuiCanvas width={width} height={contentHeight} paint={paint} />
+        <ul className="absolute inset-0" aria-label={t('replayViewer.players')}>
+          {rows.map((row, index) => {
+            const origin = entryOrigin(index, perColumn, entryWidth);
+            return (
+              <li key={row.uuid} className="absolute" style={{ left: origin.x * scale, top: origin.y * scale, width: entryWidth * scale, height: ENTRY_HEIGHT * scale }}>
+                {row.entityId === null ? (
+                  <div className="flex h-full w-full items-center">
+                    <TabHead row={row} />
+                    <span className="sr-only">{row.name}</span>
+                  </div>
+                ) : (
+                  <TabButton row={row} entityId={row.entityId} followed={row.entityId === followedEntityId} onSelect={onSelect} onHover={setHovered} />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }

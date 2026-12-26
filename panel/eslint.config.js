@@ -32,6 +32,7 @@ const asyncComponents = [
   'VariableDeclarator[id.name=/^[A-Z]/] > FunctionExpression[async=true]',
 ].map((selector) => ({ selector, message: asyncComponentMessage }));
 const zodMessage = 'Import z from client/src/lib/zod, which runs zod jitless so it never probes eval, which the panel CSP refuses.';
+const zodSubpaths = { group: ['zod/*'], message: zodMessage };
 
 function asErrors(rules) {
   return Object.fromEntries(Object.entries(rules).map(([name, level]) => [name, level === 'off' ? 'off' : 'error']));
@@ -54,7 +55,20 @@ export default defineConfig(
     rules: {
       'no-restricted-imports': ['error', {
         paths: [{ name: 'zod', message: zodMessage }],
-        patterns: [{ group: ['zod/*'], message: zodMessage }],
+        patterns: [zodSubpaths],
+      }],
+    },
+  },
+  {
+    files: ['client/src/lib/**/*.ts', 'client/src/lib/**/*.tsx'],
+    ignores: ['client/src/lib/zod.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{ name: 'zod', message: zodMessage }],
+        patterns: [
+          zodSubpaths,
+          { group: ['@/components/**', '@/pages/**', '**/components/**', '**/pages/**'], message: 'lib holds rules that components use, so move the shared code into lib instead.' },
+        ],
       }],
     },
   },

@@ -34,9 +34,7 @@ const NAMED_COLORS: Readonly<Record<string, string>> = {
 const CODE_COLORS = 'black dark_blue dark_green dark_aqua dark_red dark_purple gold gray dark_gray blue green aqua red light_purple yellow white'.split(' ');
 const DEFAULT_STYLE: Style = { color: '#ffffff', bold: false, italic: false, underlined: false, strikethrough: false, obfuscated: false };
 const MAX_DEPTH = 16;
-const MAX_SEGMENTS = 256;
-const MAX_NODES = 4096;
-const MAX_CHARACTERS = 8192;
+export const CHAT_BUDGET = { segments: 256, nodes: 4096, characters: 8192 } as const;
 const MAX_COMPONENT_LENGTH = 262_144;
 
 interface Budget {
@@ -63,12 +61,12 @@ function styleOf(node: Readonly<Record<string, unknown>>, parent: Style): Style 
 }
 
 function pushLegacy(source: string, base: Style, out: ChatSegment[], budget: Budget): void {
-  const text = source.slice(0, Math.max(0, MAX_CHARACTERS - budget.characters));
+  const text = source.slice(0, Math.max(0, CHAT_BUDGET.characters - budget.characters));
   budget.characters += text.length;
   let style = base;
   let buffer = '';
   const flush = (): void => {
-    if (buffer !== '' && out.length < MAX_SEGMENTS) out.push({ text: buffer, ...style });
+    if (buffer !== '' && out.length < CHAT_BUDGET.segments) out.push({ text: buffer, ...style });
     buffer = '';
   };
   for (let index = 0; index < text.length; index++) {
@@ -117,12 +115,12 @@ interface WalkContext {
 }
 
 function exhausted(budget: Budget): boolean {
-  return budget.nodes > MAX_NODES || budget.characters >= MAX_CHARACTERS;
+  return budget.nodes > CHAT_BUDGET.nodes || budget.characters >= CHAT_BUDGET.characters;
 }
 
 function walk(node: unknown, parent: Style, context: WalkContext, depth: number): void {
   context.budget.nodes += 1;
-  if (depth > MAX_DEPTH || context.out.length >= MAX_SEGMENTS || exhausted(context.budget)) return;
+  if (depth > MAX_DEPTH || context.out.length >= CHAT_BUDGET.segments || exhausted(context.budget)) return;
   const { translate, out, budget } = context;
   if (typeof node === 'string') {
     pushLegacy(node, parent, out, budget);

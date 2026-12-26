@@ -7,10 +7,10 @@ import {
   type PunishmentPoints,
   type PunishmentType,
 } from '@proto/modl/v1/settings_pb.ts';
-import { apiFetch } from '@/lib/api';
+import { changedFields } from '@/lib/changed-fields';
 import { optionalField } from '@/lib/defined-fields';
 import { oneOf } from '@/lib/one-of';
-import { protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
+import { protoSend, sendWithoutBody } from '@/lib/proto-fetch';
 import {
   toOffenseDurations,
   toOffenseDurationsInit,
@@ -24,8 +24,7 @@ import { APPEAL_FORM_FIELD_TYPES, type AppealFormField, type AppealFormSection, 
 import { voiceScopeChoiceOf, voiceScopeOf, type VoiceScopeChoice } from '@/lib/voice-scope';
 import { punishmentTypesQuery } from './punishments';
 import type { QueryGate } from './query-gate';
-
-const PUNISHMENT_TYPES_PATH = '/v1/panel/settings/punishment-types';
+import { PUNISHMENT_TYPES_PATH } from './punishment-query-keys';
 
 export const PUNISHMENT_CATEGORIES = ['Gameplay', 'Social', 'Administrative'] as const;
 export type PunishmentCategory = (typeof PUNISHMENT_CATEGORIES)[number];
@@ -54,6 +53,11 @@ export interface PunishmentTypeConfig {
   permanentUntilUsernameChange: boolean;
   permanentUntilSkinChange: boolean;
   voiceScope: VoiceScopeChoice | null;
+}
+
+export interface PunishmentTypeUpdate {
+  opened: PunishmentTypeConfig;
+  edited: PunishmentTypeConfig;
 }
 
 export interface NewPunishmentType {
@@ -155,7 +159,7 @@ function toAppealFormInit(form: AppealFormSettings): PunishmentTypeRequestInit['
   };
 }
 
-function toPunishmentTypeRequest(config: PunishmentTypeConfig): PunishmentTypeRequestInit {
+function toPunishmentTypeRequest(config: PunishmentTypeConfig) {
   return {
     name: config.name,
     category: config.category,
@@ -210,15 +214,15 @@ export function useCreatePunishmentType() {
 export function useUpdatePunishmentType() {
   const cache = usePunishmentTypesCache();
   return useMutation({
-    mutationFn: async (config: PunishmentTypeConfig) => protoSend(
+    mutationFn: async ({ opened, edited }: PunishmentTypeUpdate) => protoSend(
       'PATCH',
-      `${PUNISHMENT_TYPES_PATH}/${config.ordinal}`,
+      `${PUNISHMENT_TYPES_PATH}/${edited.ordinal}`,
       PunishmentTypeRequestSchema,
-      create(PunishmentTypeRequestSchema, toPunishmentTypeRequest(config)),
+      create(PunishmentTypeRequestSchema, changedFields(toPunishmentTypeRequest(opened), toPunishmentTypeRequest(edited))),
       PunishmentTypeSchema,
     ),
-    onSuccess: (saved, config) => {
-      cache.update((types) => types.map((type) => (type.ordinal === config.ordinal ? saved : type)));
+    onSuccess: (saved, { edited }) => {
+      cache.update((types) => types.map((type) => (type.ordinal === edited.ordinal ? saved : type)));
     },
   });
 }
@@ -227,10 +231,7 @@ export function useDeletePunishmentType() {
   const cache = usePunishmentTypesCache();
   return useMutation({
     mutationFn: async (ordinal: number): Promise<void> => {
-      const response = await apiFetch(`${PUNISHMENT_TYPES_PATH}/${ordinal}`, { method: 'DELETE' });
-      if (!response.ok) {
-        throw await protoHttpErrorOf(response);
-      }
+      await sendWithoutBody('DELETE', `${PUNISHMENT_TYPES_PATH}/${ordinal}`);
     },
     onSuccess: (_result, ordinal) => {
       cache.update((types) => types.filter((type) => type.ordinal !== ordinal));

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AssetLibrary } from '../../assets/AssetLibrary';
+import { type SkinSource, skinKey } from '../../format/ReplayModel';
 import type { GuiPainter } from './painter';
 
 const WIDE_DEFAULTS = ['entity/player/wide/steve', 'entity/steve'];
@@ -15,25 +16,25 @@ export function defaultSkin(assets: AssetLibrary, slim: boolean): ImageBitmap | 
 }
 
 interface LoadedSkin {
-  readonly hash: string;
+  readonly key: string;
   readonly image: ImageBitmap;
 }
 
-export function useSkin(assets: AssetLibrary, hash: string | null, slim: boolean): ImageBitmap | null {
+export function useSkin(assets: AssetLibrary, skin: SkinSource | null, slim: boolean): ImageBitmap | null {
   const [loaded, setLoaded] = useState<LoadedSkin | null>(null);
 
   useEffect(() => {
-    if (hash === null) return undefined;
+    if (skin === null) return undefined;
     let active = true;
-    assets.skin(hash).then((image) => {
-      if (active) setLoaded({ hash, image });
+    assets.skin(skin).then((image) => {
+      if (active) setLoaded({ key: skinKey(skin), image });
     }, () => undefined);
     return () => {
       active = false;
     };
-  }, [assets, hash]);
+  }, [assets, skin]);
 
-  return loaded !== null && loaded.hash === hash ? loaded.image : defaultSkin(assets, slim);
+  return loaded !== null && loaded.key === skinKey(skin) ? loaded.image : defaultSkin(assets, slim);
 }
 
 export function paintHead(painter: GuiPainter, skin: ImageBitmap | null, x: number, y: number, size: number): void {

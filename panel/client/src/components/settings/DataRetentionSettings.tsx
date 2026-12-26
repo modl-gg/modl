@@ -1,21 +1,19 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Notice } from '@/components/ui/notice';
 import { usePermissions } from '@/hooks/use-permissions';
-import { useDataRetentionSettings, useUpdateDataRetentionSettings } from '@/hooks/data/settings';
+import { useDataRetentionSettings, useUpdateDataRetentionSettings } from '@/hooks/data/retention-settings';
 import {
   usePatchRetentionLimits,
   useRetentionLimits,
-  type OperatorLimitId,
-  type OperatorLimitSetting,
   type VersionedLimits,
 } from '@/hooks/data/operations';
 import { inclusiveRangeOf } from '@/lib/proto-bounds';
-import { wholeNumberInRange, type WholeNumberRange } from '@/lib/whole-number';
+import { wholeNumberInRange } from '@/lib/whole-number';
 import { PatchDataRetentionSettingsRequestSchema } from '@proto/modl/v1/settings_pb.ts';
 import { DaysField } from './DaysField';
 import { ReplayRetentionSection, useReplayRetentionDraft } from './ReplayRetentionSection';
-import { SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { isSettingsLoadReady } from './layout/settings-load';
+import { changedLimitValues, limitDraftsOf, type LimitDrafts } from './operator-limit-drafts';
 import { useSettingsDraft } from './save/use-settings-draft';
 
 const LOG_RANGES = {
@@ -40,8 +38,6 @@ type DataRetentionEnvelope = NonNullable<ReturnType<typeof useDataRetentionSetti
 
 type LogRetentionDraft = Readonly<Record<LogRetentionField, string>>;
 
-type LimitDrafts = Partial<Record<OperatorLimitId, string>>;
-
 const EMPTY_LOG_RETENTION: LogRetentionDraft = { chatLogDays: '', auditLogDays: '', voiceClipDays: '', voiceLogDays: '' };
 const NO_LIMIT_DRAFTS: LimitDrafts = {};
 
@@ -63,23 +59,8 @@ function parsedLogRetention(draft: LogRetentionDraft): Record<LogRetentionField,
   return { chatLogDays, auditLogDays, voiceClipDays, voiceLogDays };
 }
 
-function limitDraftsOf(limits: VersionedLimits): LimitDrafts {
-  return Object.fromEntries(limits.limits.filter((limit) => !limit.managed).map((limit) => [limit.id, String(limit.value)]));
-}
-
-function rangeOf(limit: OperatorLimitSetting): WholeNumberRange {
-  return { min: limit.min, max: limit.max };
-}
-
-function parsedLimitValues(drafts: LimitDrafts, limits: VersionedLimits): Partial<Record<OperatorLimitId, number>> | null {
-  const values: Partial<Record<OperatorLimitId, number>> = {};
-  for (const limit of limits.limits) {
-    if (limit.managed) continue;
-    const parsed = wholeNumberInRange(drafts[limit.id] ?? String(limit.value), rangeOf(limit));
-    if (parsed === null) return null;
-    if (parsed !== limit.value) values[limit.id] = parsed;
-  }
-  return values;
+function editableLimitsOf(limits: VersionedLimits): LimitDrafts {
+  return limitDraftsOf(limits.limits);
 }
 
 function useRetentionDrafts() {
@@ -105,40 +86,26 @@ function useRetentionDrafts() {
   const limitDrafts = useSettingsDraft({
     snapshot: limits,
     fallback: NO_LIMIT_DRAFTS,
-    valueOf: limitDraftsOf,
-    isValid: (drafts) => limits === undefined || parsedLimitValues(drafts, limits) !== null,
+    valueOf: editableLimitsOf,
+    isValid: (drafts) => limits === undefined || changedLimitValues(drafts, limits.limits) !== null,
     save: async (drafts, base) => {
-      const values = parsedLimitValues(drafts, base);
+      const values = changedLimitValues(drafts, base.limits);
       if (values === null) return null;
       return patchRetentionLimits.mutateAsync({ expectedVersion: base.version, values });
     },
   });
 
-  const loading = dataRetention.isPending || replayRetention.query.isPending || retentionLimits.isPending;
-  const failed = !loading && ((dataRetention.data ?? null) === null || (replayRetention.query.data ?? null) === null || limits === undefined);
-  const retry = () => {
-    void dataRetention.refetch();
-    void replayRetention.query.refetch();
-    void retentionLimits.refetch();
-  };
-
-  return { logs, replayRetention, limitDrafts, limits, loading, failed, retry };
+  return { logs, replayRetention, limitDrafts, limits, loads: [dataRetention, replayRetention.query, retentionLimits] };
 }
 
 const DataRetentionSettings = () => {
   const { t } = useTranslation();
   const { isSuperAdmin } = usePermissions();
-  const { logs, replayRetention, limitDrafts, limits, loading, failed, retry } = useRetentionDrafts();
+  const { logs, replayRetention, limitDrafts, limits, loads } = useRetentionDrafts();
   const disabled = !isSuperAdmin;
 
-  if (loading) return <SettingsLoading />;
-  if (failed || limits === undefined) {
-    return (
-      <div className="space-y-3">
-        <Notice variant="error" announce>{t('settings.dataRetention.loadFailed')}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={retry}>{t('common.retry')}</Button>
-      </div>
-    );
+  if (!isSettingsLoadReady(loads) || limits === undefined) {
+    return <SettingsLoadPlaceholder loads={loads} failureMessage={t('settings.dataRetention.loadFailed')} />;
   }
 
   return (
@@ -163,7 +130,7 @@ const DataRetentionSettings = () => {
             label={t(`settings.dataRetention.limits.${limit.id}.label`)}
             hint={limit.managed ? t('settings.operatorLimits.managedBy', { variable: limit.environmentVariable }) : undefined}
             value={limit.managed ? String(limit.value) : limitDrafts.value[limit.id] ?? String(limit.value)}
-            range={rangeOf(limit)}
+            range={limit}
             disabled={disabled || limit.managed}
             onChange={(value) => { limitDrafts.update((current) => ({ ...current, [limit.id]: value })); }}
           />

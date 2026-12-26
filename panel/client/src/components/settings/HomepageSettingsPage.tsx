@@ -2,26 +2,21 @@ import { useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { LoadFailure } from '@/components/ui/load-failure';
 import { Switch } from '@/components/ui/switch';
 import {
   DEFAULT_HOMEPAGE_SETTINGS,
-  MAX_FOOTER_LINKS,
-  MAX_HOMEPAGE_CARDS,
-  MAX_SERVER_ADDRESS_LENGTH,
-  MAX_TAGLINE_LENGTH,
   useHomepageSettings,
   useSaveHomepageSettings,
-  type HomepageSettings,
 } from '@/hooks/data/homepage-settings';
-import type { VersionedSettings } from '@/hooks/data/settings';
-import { apiErrorCode, describeError } from '@/lib/http-error';
-import { editableFooterLinks, FooterLinkSettings, isFooterLinkValid, savedFooterLinks, type EditableFooterLink } from './FooterLinkSettings';
-import { editableHomepageCards, HomepageCardList, isHomepageCardValid, savedHomepageCards, type EditableHomepageCard } from './HomepageCardSettings';
+import { HOMEPAGE_TEXT_LIMITS } from '@/lib/limits';
+import { FooterLinkSettings } from './FooterLinkSettings';
+import { homepageDraftOf, homepageSettingsOf, isHomepageDraftValid, type HomepageDraft } from './homepage-draft';
+import { HomepageCardList } from './HomepageCardSettings';
 import { OpenHomepageButton } from './OpenPublicPageButton';
 import { SettingsPageAction, useSettingsPageCanModify } from './layout/SettingsPageFrame';
-import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { SettingsDndProvider } from './save/SettingsDndProvider';
+import { rejectionTextOf } from './save/rejection-text';
 import { useVersionedSettingsDraft } from './save/use-settings-draft';
 
 const WHITESPACE = /\s/g;
@@ -33,36 +28,7 @@ const REJECTION_KEYS: Readonly<Record<string, string>> = {
   HOMEPAGE_TOO_MANY_LINKS: 'settings.homepage.tooManyLinks',
 };
 
-interface HomepageDraft extends Omit<HomepageSettings, 'footerLinks' | 'cards'> {
-  footerLinks: EditableFooterLink[];
-  cards: EditableHomepageCard[];
-}
-
 const EMPTY_DRAFT: HomepageDraft = { ...DEFAULT_HOMEPAGE_SETTINGS, footerLinks: [], cards: [] };
-
-function toDraft(settings: VersionedSettings<HomepageSettings>): VersionedSettings<HomepageDraft> {
-  return {
-    version: settings.version,
-    value: {
-      ...settings.value,
-      footerLinks: editableFooterLinks(settings.value.footerLinks),
-      cards: editableHomepageCards(settings.value.cards),
-    },
-  };
-}
-
-function fromDraft(draft: HomepageDraft): HomepageSettings {
-  return { ...draft, footerLinks: savedFooterLinks(draft.footerLinks), cards: savedHomepageCards(draft.cards) };
-}
-
-function isSavable(settings: HomepageDraft): boolean {
-  return settings.tagline.trim().length <= MAX_TAGLINE_LENGTH
-    && settings.serverAddress.length <= MAX_SERVER_ADDRESS_LENGTH
-    && settings.footerLinks.length <= MAX_FOOTER_LINKS
-    && settings.footerLinks.every(isFooterLinkValid)
-    && settings.cards.length <= MAX_HOMEPAGE_CARDS
-    && settings.cards.every(isHomepageCardValid);
-}
 
 interface HeaderFieldsProps {
   settings: HomepageDraft;
@@ -90,7 +56,7 @@ function HeaderFields({ settings, disabled, onChange }: HeaderFieldsProps) {
           id={`${fieldId}-tagline`}
           className={FIELD_WIDTH.wide}
           value={settings.tagline}
-          maxLength={MAX_TAGLINE_LENGTH}
+          maxLength={HOMEPAGE_TEXT_LIMITS.taglineLength}
           disabled={disabled}
           onChange={(event) => { onChange({ tagline: event.target.value }); }}
         />
@@ -102,7 +68,7 @@ function HeaderFields({ settings, disabled, onChange }: HeaderFieldsProps) {
           className={`${FIELD_WIDTH.text} font-mono`}
           value={settings.serverAddress}
           placeholder={t('settings.homepage.serverAddressPlaceholder')}
-          maxLength={MAX_SERVER_ADDRESS_LENGTH}
+          maxLength={HOMEPAGE_TEXT_LIMITS.serverAddressLength}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
@@ -128,25 +94,18 @@ export default function HomepageSettingsPage() {
   const canModify = useSettingsPageCanModify();
   const settings = useHomepageSettings();
   const saveSettings = useSaveHomepageSettings();
-  const persisted = useMemo(() => (settings.data === undefined ? undefined : toDraft(settings.data)), [settings.data]);
+  const persisted = useMemo(() => (settings.data === undefined ? undefined : homepageDraftOf(settings.data)), [settings.data]);
   const draft = useVersionedSettingsDraft({
     persisted,
     fallback: EMPTY_DRAFT,
     save: async ({ expectedVersion, value }) => ({
-      saved: toDraft(await saveSettings.mutateAsync({ expectedVersion, value: fromDraft(value) })),
+      saved: homepageDraftOf(await saveSettings.mutateAsync({ expectedVersion, value: homepageSettingsOf(value) })),
     }),
-    isValid: isSavable,
-    describeRejection: (error) => {
-      const code = apiErrorCode(error);
-      const key = code === null ? undefined : REJECTION_KEYS[code];
-      return key === undefined ? null : t(key);
-    },
+    isValid: isHomepageDraftValid,
+    describeRejection: rejectionTextOf(REJECTION_KEYS, t),
   });
 
-  if (settings.isPending) return <SettingsLoading />;
-  if (settings.isError) {
-    return <LoadFailure message={describeError(settings.error, t('common.unknownError'))} onRetry={() => { void settings.refetch(); }} />;
-  }
+  if (settings.data === undefined) return <SettingsLoadPlaceholder loads={[settings]} />;
 
   const change = (patch: Partial<HomepageDraft>) => {
     draft.update((current) => ({ ...current, ...patch }));

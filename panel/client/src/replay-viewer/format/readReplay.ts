@@ -1,6 +1,6 @@
 import { readReplayV4 } from './readReplayV4.ts';
 import { decodeFrames } from './readReplayV5.ts';
-import { readStream } from './readStream.ts';
+import { readStream } from '../../lib/read-stream.ts';
 import { MAX_COMPRESSED_BYTES, MAX_UNCOMPRESSED_BYTES } from './ReplayLimits.ts';
 import { type ParsedReplay, REPLAY_MAGIC, ReplayFormatError } from './ReplayModel.ts';
 

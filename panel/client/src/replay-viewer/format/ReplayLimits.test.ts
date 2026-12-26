@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import path from 'node:path';
+import { repositoryFile } from '../../../../test-support/repository-files.ts';
 import { REPLAY_LIMITS } from './ReplayLimits.ts';
 
-const REPOSITORY = path.resolve(import.meta.dirname, '../../../../..');
-const FIXTURE = path.join(REPOSITORY, 'libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt');
+const FIXTURE = repositoryFile('libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt');
 
 function fixtureLimits(): Map<string, number> {
   const limits = new Map<string, number>();

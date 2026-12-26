@@ -2,8 +2,8 @@ import { fromJsonString } from '@bufbuild/protobuf';
 import { HostedImportStateSchema, type HostedImportState } from '@proto/modl/v1/hosted_import_pb.ts';
 import { apiFetch } from '@/lib/api';
 import { PAYLOAD_TOO_LARGE, TOO_MANY_REQUESTS, type ArchiveUploadPlan, type ChunkSender } from '@/lib/archive-upload';
-import { ApiHttpError } from '@/lib/http-error';
-import { READ_OPTS, protoHttpErrorOf } from '@/lib/proto-fetch';
+import { ApiHttpError, httpErrorOf } from '@/lib/http-error';
+import { READ_OPTS } from '@/lib/proto-fetch';
 
 export function httpChunkSender(plan: Pick<ArchiveUploadPlan, 'path' | 'importId'>): ChunkSender<HostedImportState> {
   return async (offset, chunk, signal) => {
@@ -27,6 +27,6 @@ export function httpChunkSender(plan: Pick<ArchiveUploadPlan, 'path' | 'importId
       return { status: response.status, retryAfterSeconds: null, state: fromJsonString(HostedImportStateSchema, await response.text(), READ_OPTS) };
     }
     if (response.status === PAYLOAD_TOO_LARGE) return { status: response.status, retryAfterSeconds: null, state: null };
-    throw await protoHttpErrorOf(response);
+    throw await httpErrorOf(response);
   };
 }

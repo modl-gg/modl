@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { ActionForm } from '@/components/ui/action-form';
@@ -22,6 +22,7 @@ interface VoiceReasonDialogProps {
 
 export function VoiceReasonDialog({ title, action, destructive = false, pending, onSubmit, onClose }: VoiceReasonDialogProps) {
   const { t } = useTranslation();
+  const reasonId = useId();
   const [reason, setReason] = useState('');
   const trimmed = reason.trim();
   const canSubmit = trimmed !== '' && trimmed.length <= REASON_MAX_LENGTH && !pending;
@@ -35,8 +36,8 @@ export function VoiceReasonDialog({ title, action, destructive = false, pending,
         </DialogHeader>
         <ActionForm action={{ submit, canSubmit }} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="voice-action-reason">{t('voiceClip.reason')}</Label>
-            <Textarea id="voice-action-reason" value={reason} maxLength={REASON_MAX_LENGTH} rows={3}
+            <Label htmlFor={reasonId}>{t('voiceClip.reason')}</Label>
+            <Textarea id={reasonId} value={reason} maxLength={REASON_MAX_LENGTH} rows={3}
               onChange={(event) => { setReason(event.target.value); }} />
           </div>
           <DialogFooter>

@@ -1,8 +1,4 @@
-import { apiErrorCode } from './http-error.ts';
+import { AddReplyRequestSchema } from '@proto/modl/v1/ticket_panel_pb.ts';
+import { maxLengthOf } from './proto-bounds.ts';
 
-export const MAX_PUBLIC_REPLY_CHARACTERS = 10_000;
-export const TICKET_THREAD_FULL_CODE = 'TICKET_THREAD_FULL';
-
-export function isThreadFullError(error: unknown): boolean {
-  return apiErrorCode(error) === TICKET_THREAD_FULL_CODE;
-}
+export const MAX_PUBLIC_REPLY_CHARACTERS = maxLengthOf(AddReplyRequestSchema.field.content);

@@ -1,115 +1,115 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, type ComponentType } from "react";
 import { Switch, Route, Redirect, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
+import { noop } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import Sidebar from "@/components/layout/Sidebar";
-import MobileNavbar from "@/components/layout/MobileNavbar";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
-import { ProtectedRoute, AuthRoute } from "@/lib/protected-route";
-import { useIsMobile } from '@/hooks/use-mobile';
+import { AuthRoute } from "@/lib/protected-route";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useHomepageEnabled, usePublicSettings } from "@/hooks/use-public-settings";
 import { useLanguagePreference } from "@/hooks/use-language-preference";
-import { RealtimeProvider } from "@/hooks/use-realtime";
-import { PlayerWindowProvider } from "@/contexts/PlayerWindowContext";
-import { SetupGate } from "@/components/setup/SetupGate";
-import { PanelNotices } from "@/components/layout/PanelNotices";
-import { SecondFactorGate } from "@/components/auth/SecondFactorGate";
-import { mobileNavHeight } from "@/components/layout/mobile-nav-height";
+import { ErrorBoundary } from "@/components/layout/ErrorBoundary";
+import { PageLoader } from "@/components/layout/PageLoader";
 import { PublicMain } from "@/components/layout/PublicMain";
-import { RouteErrorBoundary } from "@/components/layout/RouteErrorBoundary";
-import { VoiceDialogHost } from '@/components/voice/VoiceDialogHost';
-import { ReplayDialogHost } from "@/components/replays/ReplayDialogHost";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { Button } from "@/components/ui/button";
-import { isNavPathActive } from "@/lib/nav-active";
+import {
+  needsSecondFactorGate,
+  needsSignedInProfile,
+  reachableWithoutSettings,
+  type PagePath,
+  type PagePathOf,
+} from "@/lib/app-pages";
 import { routeBranch } from "@/lib/route-branch";
-import { SETTINGS_ROOT_PATH } from "@/lib/settings-access";
-import { cn } from "@/lib/utils";
 
+const loadPanelShell = async () => import("@/components/layout/PanelShell");
+const PanelShell = lazy(loadPanelShell);
+if (window.location.pathname.startsWith("/panel")) void loadPanelShell().catch(noop);
+
+const SecondFactorGate = lazy(async () => ({ default: (await import("@/components/auth/SecondFactorGate")).SecondFactorGate }));
+const RealtimeProvider = lazy(async () => ({ default: (await import("@/hooks/use-realtime")).RealtimeProvider }));
 const NotFound = lazy(async () => import("@/pages/not-found"));
-const Home = lazy(async () => import("@/pages/home"));
-const LookupPage = lazy(async () => import("@/pages/lookup-page"));
-const PlayerDetailPage = lazy(async () => import("@/pages/player-detail-page"));
-const Tickets = lazy(async () => import("@/pages/tickets"));
-const TicketDetail = lazy(async () => import("@/pages/ticket-detail"));
-const PlayerTicket = lazy(async () => import("@/pages/player-ticket"));
-const Audit = lazy(async () => import("@/pages/audit"));
-const Settings = lazy(async () => import("@/pages/settings"));
 const AuthPage = lazy(async () => import("@/pages/auth-page"));
-const AuthLinkPage = lazy(async () => import("@/pages/AuthLinkPage"));
-const AppealsPage = lazy(async () => import("@/pages/appeals"));
-const SubmitTicketPage = lazy(async () => import("@/pages/submit-ticket"));
-const AcceptInvitationPage = lazy(async () => import("@/pages/AcceptInvitationPage"));
 const SetupPage = lazy(async () => import("@/pages/SetupPage"));
-const UploadEvidencePage = lazy(async () => import("@/pages/upload-evidence-page"));
-const ResetPasswordPage = lazy(async () => import("@/pages/ResetPasswordPage"));
-const VerifyPage = lazy(async () => import("@/pages/VerifyPage"));
-const ReplayPage = lazy(async () => import("@/pages/replay-page"));
-const SharedReplayPage = lazy(async () => import("@/pages/shared-replay-page"));
-const SharedVoicePage = lazy(async () => import("@/pages/shared-voice-page"));
-const ModerationProcessingPage = lazy(async () => import("@/pages/moderation-processing-page"));
-const KnowledgebasePage = lazy(async () => import("@/pages/KnowledgebasePage"));
-const ArticleDetailPage = lazy(async () => import("@/pages/ArticleDetailPage"));
-const HomePage = lazy(async () => import("@/pages/HomePage"));
+const SubmitTicketPage = lazy(async () => import("@/pages/submit-ticket"));
 
-const ALWAYS_REACHABLE_PATH_PREFIXES = ['/verify/', '/replay', '/voice/', '/setup', '/auth/link', '/reset-password'];
-const SECOND_FACTOR_GATED_PATH_PREFIXES = ['/panel', '/setup', '/verify/'];
+const STANDALONE_PAGES: Readonly<Record<PagePathOf<"standalone">, ComponentType>> = {
+  "/auth": AuthPage,
+  "/panel/auth": AuthPage,
+  "/auth/link": lazy(async () => import("@/pages/AuthLinkPage")),
+  "/setup": SetupPage,
+  "/setup/:step": SetupPage,
+  "/appeal": lazy(async () => import("@/pages/appeals")),
+  "/submit-ticket": SubmitTicketPage,
+  "/submit-ticket/:type": SubmitTicketPage,
+  "/ticket/:id": lazy(async () => import("@/pages/player-ticket")),
+  "/accept-invitation": lazy(async () => import("@/pages/AcceptInvitationPage")),
+  "/upload-evidence/:token": lazy(async () => import("@/pages/upload-evidence-page")),
+  "/verify/:token": lazy(async () => import("@/pages/VerifyPage")),
+  "/replay": lazy(async () => import("@/pages/replay-page")),
+  "/voice/:token": lazy(async () => import("@/pages/shared-voice-page")),
+  "/reset-password": lazy(async () => import("@/pages/ResetPasswordPage")),
+};
 
-const isAlwaysReachablePath = (location: string) =>
-  ALWAYS_REACHABLE_PATH_PREFIXES.some((prefix) => location.startsWith(prefix));
+const PUBLIC_PAGES: Readonly<Record<PagePathOf<"public">, ComponentType>> = {
+  "/": lazy(async () => import("@/pages/HomePage")),
+  "/knowledgebase": lazy(async () => import("@/pages/KnowledgebasePage")),
+  "/article/:articleSlug": lazy(async () => import("@/pages/ArticleDetailPage")),
+  "/privacy/moderation": lazy(async () => import("@/pages/moderation-processing-page")),
+};
 
-const needsSecondFactorGate = (location: string) =>
-  location !== '/panel/auth' && SECOND_FACTOR_GATED_PATH_PREFIXES.some((prefix) => location.startsWith(prefix));
+const SHARED_REPLAY_PAGES: Readonly<Record<PagePathOf<"shared-replay">, ComponentType>> = {
+  "/replay/:token": lazy(async () => import("@/pages/shared-replay-page")),
+};
 
-const isAuthPath = (location: string) => location === '/auth' || location.startsWith('/auth/') || location === '/panel/auth';
+const SIGNED_OUT_ONLY_PATHS: ReadonlySet<string> = new Set<PagePath>(["/auth", "/panel/auth"]);
 
-const needsSignedInProfile = (location: string) =>
-  location.startsWith('/panel') || isAuthPath(location) || needsSecondFactorGate(location);
-
-const SIGNED_OUT_WINDOW_SCOPE = 'signed-out';
-
-const PageLoader = () => (
-  <div className="flex items-center justify-center min-h-[200px]">
-    <LoadingSpinner className="h-6 w-6 text-primary" />
-  </div>
-);
-
-function PanelRoutes() {
-  const [location] = useLocation();
+function PageSwitch({ pages }: { pages: Readonly<Record<string, ComponentType>> }) {
   return (
-    <RouteErrorBoundary resetKey={location}>
-      <Suspense fallback={<PageLoader />}>
-        <SetupGate>
-          <PanelNotices />
-          <Switch>
-            <ProtectedRoute path="/panel" component={Home} />
-            <ProtectedRoute path="/panel/lookup" component={LookupPage} />
-            <ProtectedRoute path="/panel/player/:uuid" component={PlayerDetailPage} />
-            <ProtectedRoute path="/panel/tickets" component={Tickets} />
-            <ProtectedRoute path="/panel/tickets/:id" component={TicketDetail} />
-            <ProtectedRoute path="/panel/audit" component={Audit} />
-            <ProtectedRoute path="/panel/settings/:page?" component={Settings} />
-            <Route component={NotFound} />
-          </Switch>
-        </SetupGate>
-      </Suspense>
-    </RouteErrorBoundary>
+    <Switch>
+      {Object.entries(pages).map(([path, component]) => (
+        SIGNED_OUT_ONLY_PATHS.has(path)
+          ? <AuthRoute key={path} path={path} component={component} />
+          : <Route key={path} path={path} component={component} />
+      ))}
+      <Route component={NotFound} />
+    </Switch>
   );
 }
 
 function SharedReplayRoute() {
   const [location] = useLocation();
   return (
-    <RouteErrorBoundary resetKey={location}>
+    <ErrorBoundary resetKey={location}>
       <Suspense fallback={<div className="h-dvh bg-black" />}>
-        <Switch>
-          <Route path="/replay/:token" component={SharedReplayPage} />
-          <Route component={NotFound} />
-        </Switch>
+        <PageSwitch pages={SHARED_REPLAY_PAGES} />
       </Suspense>
-    </RouteErrorBoundary>
+    </ErrorBoundary>
+  );
+}
+
+function PublicPages({ pages }: { pages: Readonly<Record<string, ComponentType>> }) {
+  const [location] = useLocation();
+  return (
+    <PublicMain>
+      <ErrorBoundary resetKey={location}>
+        <Suspense fallback={<PageLoader />}>
+          <PageSwitch pages={pages} />
+        </Suspense>
+      </ErrorBoundary>
+    </PublicMain>
+  );
+}
+
+function PanelPages() {
+  const [location] = useLocation();
+  return (
+    <ErrorBoundary resetKey={location}>
+      <Suspense fallback={<PageLoader />}>
+        <PanelShell />
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 
@@ -123,71 +123,21 @@ function Router() {
     case 'redirect':
       return <Redirect to={branch.to} replace />;
     case 'standalone':
+      return <PublicPages pages={STANDALONE_PAGES} />;
     case 'public':
-      return <PublicPages pages={branch.kind} />;
+      return <PublicPages pages={PUBLIC_PAGES} />;
     case 'panel':
-      return <PanelShell />;
+      return <PanelPages />;
   }
 }
 
-function PublicPages({ pages }: { pages: 'standalone' | 'public' }) {
-  const [location] = useLocation();
+function Realtime({ userId }: { userId: string }) {
   return (
-    <PublicMain>
-      <RouteErrorBoundary resetKey={location}>
-        <Suspense fallback={<PageLoader />}>
-          {pages === 'standalone' ? (
-            <Switch>
-              <AuthRoute path="/auth" component={AuthPage} />
-              <AuthRoute path="/panel/auth" component={AuthPage} />
-              <Route path="/auth/link" component={AuthLinkPage} />
-              <Route path="/setup" component={SetupPage} />
-              <Route path="/setup/:step" component={SetupPage} />
-              <Route path="/appeal" component={AppealsPage} />
-              <Route path="/submit-ticket" component={SubmitTicketPage} />
-              <Route path="/submit-ticket/:type" component={SubmitTicketPage} />
-              <Route path="/ticket/:id" component={PlayerTicket} />
-              <Route path="/accept-invitation" component={AcceptInvitationPage} />
-              <Route path="/upload-evidence/:token" component={UploadEvidencePage} />
-              <Route path="/verify/:token" component={VerifyPage} />
-              <Route path="/replay" component={ReplayPage} />
-              <Route path="/voice/:token" component={SharedVoicePage} />
-              <Route path="/reset-password" component={ResetPasswordPage} />
-              <Route component={NotFound} />
-            </Switch>
-          ) : (
-            <Switch>
-              <Route path="/" component={HomePage} />
-              <Route path="/knowledgebase" component={KnowledgebasePage} />
-              <Route path="/article/:articleSlug" component={ArticleDetailPage} />
-              <Route path="/privacy/moderation" component={ModerationProcessingPage} />
-              <Route component={NotFound} />
-            </Switch>
-          )}
-        </Suspense>
-      </RouteErrorBoundary>
-    </PublicMain>
-  );
-}
-
-function PanelShell() {
-  const { user } = useAuth();
-  const [location] = useLocation();
-  const isMobile = useIsMobile();
-  const isSettingsPage = isNavPathActive(SETTINGS_ROOT_PATH, location);
-
-  return (
-    <PlayerWindowProvider key={user?.id ?? SIGNED_OUT_WINDOW_SCOPE}>
-      {user !== null && <ReplayDialogHost />}
-      {user !== null && <VoiceDialogHost />}
-      <div className={cn("flex min-h-dvh bg-background", isMobile && `flex-col ${mobileNavHeight(isSettingsPage)}`)}>
-        {!isMobile && <Sidebar showSourceLink={isSettingsPage} />}
-        <main className={cn("flex-1 bg-background", isMobile ? "pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom))]" : "min-w-0 pl-24")}>
-          <PanelRoutes />
-        </main>
-        {isMobile && <MobileNavbar showSourceLink={isSettingsPage} />}
-      </div>
-    </PlayerWindowProvider>
+    <ErrorBoundary resetKey={userId} onFailed={noop}>
+      <Suspense fallback={null}>
+        <RealtimeProvider />
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 
@@ -225,7 +175,7 @@ function AppContent() {
     );
   }
 
-  const settingsUnavailable = isSettingsError && !publicSettings && !isAlwaysReachablePath(location);
+  const settingsUnavailable = isSettingsError && !publicSettings && !reachableWithoutSettings(location);
   const signedInProfileUnavailable = profileNeeded && profileUnavailable;
 
   if (settingsUnavailable || signedInProfileUnavailable) {
@@ -245,14 +195,18 @@ function AppContent() {
     return (
       <>
         <Toaster />
-        <SecondFactorGate />
+        <ErrorBoundary resetKey={location}>
+          <Suspense fallback={<PageLoader />}>
+            <SecondFactorGate />
+          </Suspense>
+        </ErrorBoundary>
       </>
     );
   }
 
   return (
     <>
-      <RealtimeProvider />
+      {user !== null && <Realtime userId={user.id} />}
       <Toaster />
       <Router />
     </>

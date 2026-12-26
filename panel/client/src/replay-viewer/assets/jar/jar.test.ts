@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { deflateRawSync } from 'node:zlib';
 import { AssetLoadError } from '../AssetLibrary.ts';
 import { assetPath, sourceJars } from './AssetSelection.ts';
 import { packFiles, unpackFiles } from './FileBundle.ts';
 import { crc32 } from '../../../lib/crc32.ts';
 import { JarReader } from './JarReader.ts';
-import { trustedObjectUrl } from './mojangVersions.ts';
+import { loadBundles } from './loadBundles.ts';
+import { MANIFEST_URL, trustedObjectUrl } from './mojangVersions.ts';
 import { Zip64ArchiveError, readEndRecord } from './ZipDirectory.ts';
 import { parseVersion } from '../../format/MinecraftVersion.ts';
 
@@ -80,6 +82,45 @@ void test('the jar reader range-reads only selected entries and verifies them', 
   assert.deepEqual([...files.keys()].sort(), ['assets/minecraft/blockstates/stone.json', 'assets/minecraft/textures/block/stone.png']);
   assert.equal(new TextDecoder().decode(files.get('assets/minecraft/textures/block/stone.png')), 'png bytes');
   assert.ok(received > 0);
+});
+
+function mojangFetcher(clients: ReadonlyMap<string, Uint8Array>): (url: string, init: RequestInit) => Promise<Response> {
+  const sha1 = (bytes: Uint8Array): string => createHash('sha1').update(bytes).digest('hex');
+  const documents = new Map<string, Uint8Array<ArrayBuffer>>();
+  const jars = new Map<string, Uint8Array>();
+  const versions = [...clients].map(([id, archive]) => {
+    const jarUrl = `https://piston-data.mojang.com/v1/objects/${sha1(archive)}/client.jar`;
+    const json = new TextEncoder().encode(JSON.stringify({ downloads: { client: { url: jarUrl, sha1: sha1(archive), size: archive.length } } }));
+    const url = `https://piston-meta.mojang.com/v1/packages/${sha1(json)}/${id}.json`;
+    jars.set(jarUrl, archive);
+    documents.set(url, json);
+    return { id, url, sha1: sha1(json) };
+  });
+  documents.set(MANIFEST_URL, new TextEncoder().encode(JSON.stringify({ versions })));
+  return async (url, init) => {
+    const archive = jars.get(url);
+    if (archive !== undefined) return rangeFetcher(archive)(url, init);
+    const found = documents.get(url);
+    return await Promise.resolve(found === undefined ? new Response(null, { status: 404 }) : new Response(found));
+  };
+}
+
+void test('the asset download reports one constant total and never runs backwards', async () => {
+  const noise = (size: number): Uint8Array => Uint8Array.from({ length: size }, (_, index) => (index * index * 31 + (index >> 3)) & 255);
+  const fetcher = mojangFetcher(new Map([
+    ['1.8.8', zip([{ name: 'assets/minecraft/textures/blocks/stone.png', data: noise(3000) }, { name: 'assets/minecraft/textures/items/apple.png', data: noise(2000) }])],
+    ['1.13.2', zip([{ name: 'assets/minecraft/blockstates/stone.json', data: noise(4000) }])],
+  ]));
+  const reports: { readonly loaded: number; readonly total: number }[] = [];
+  const bundles = await loadBundles('1.8.8', fetcher, (loaded, total) => { reports.push({ loaded, total }); });
+  assert.deepEqual(bundles.map((bundle) => bundle.role), ['primary', 'models']);
+  assert.ok(reports.length > 1);
+  assert.equal(new Set(reports.map((report) => report.total)).size, 1);
+  reports.forEach(({ loaded, total }, index) => {
+    assert.ok(loaded <= total);
+    assert.ok(loaded >= (reports[index - 1]?.loaded ?? 0));
+  });
+  assert.equal(reports.at(-1)?.loaded, reports[0]?.total);
 });
 
 void test('an entry with a wrong CRC-32 is refused', async () => {

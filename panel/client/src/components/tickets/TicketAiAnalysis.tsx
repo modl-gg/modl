@@ -2,8 +2,10 @@ import { useTranslation } from 'react-i18next';
 import type { PunishmentType } from '@proto/modl/v1/settings_pb.ts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { LoadFailure } from '@/components/ui/load-failure';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { severityLabel } from '@/components/ui/punishment-level-badges';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import {
   useApplyTicketAiSuggestion,
@@ -14,8 +16,10 @@ import {
 } from '@/hooks/data/tickets';
 import { useConfirmAutomatedPunishment, usePunishmentById } from '@/hooks/data/punishments';
 import { VoiceQuoteLine } from './VoiceQuoteLine';
+import { quotedRange } from './quoted-range';
+import { toastFailure } from '@/lib/failure-toast';
 import { apiErrorCode, describeError } from '@/lib/http-error';
-import { aiDecisionAccess, canListenToVoice } from '@/lib/permissions';
+import { aiDecisionAccess, canListenToVoice, canViewPlayers } from '@/lib/permissions';
 import { formatDateWithTime } from '@/utils/date-utils';
 
 const SUGGESTION_ERROR_KEYS: Readonly<Record<string, string>> = {
@@ -62,14 +66,13 @@ function useSuggestionFailure() {
 }
 
 function QuotedText({ text, quoted }: { text: string; quoted: string }) {
-  const start = text.toLocaleLowerCase().indexOf(quoted.toLocaleLowerCase());
-  if (quoted === '' || start < 0) return <>{text}</>;
-  const end = start + quoted.length;
+  const range = quotedRange(text, quoted);
+  if (range === null) return <>{text}</>;
   return (
     <>
-      {text.slice(0, start)}
-      <span className="font-medium text-foreground">{text.slice(start, end)}</span>
-      {text.slice(end)}
+      {text.slice(0, range.start)}
+      <span className="font-medium text-foreground">{text.slice(range.start, range.end)}</span>
+      {text.slice(range.end)}
     </>
   );
 }
@@ -115,7 +118,6 @@ function AiVerdict({ analysis, chatMessages }: { analysis: PanelTicketAiAnalysis
 
 function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, chatMessages, punishmentTypes }: Omit<TicketAiAnalysisProps, 'isClosed'>) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const describeFailure = useSuggestionFailure();
   const applySuggestion = useApplyTicketAiSuggestion();
   const dismissSuggestion = useDismissTicketAiSuggestion();
@@ -134,7 +136,7 @@ function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, chatMessages
         toast({ title: t('toast.success'), description: t('ticket.aiApplied') });
       },
       onError: (error) => {
-        toast({ title: t('toast.error'), description: describeFailure(error, 'ticket.aiApplyFailed'), variant: 'destructive' });
+        toastFailure(error, { title: t('toast.error'), description: describeFailure(error, 'ticket.aiApplyFailed') });
       },
     });
   };
@@ -145,7 +147,7 @@ function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, chatMessages
         toast({ title: t('toast.success'), description: t('ticket.aiDismissed') });
       },
       onError: (error) => {
-        toast({ title: t('toast.error'), description: describeFailure(error, 'ticket.aiDismissFailed'), variant: 'destructive' });
+        toastFailure(error, { title: t('toast.error'), description: describeFailure(error, 'ticket.aiDismissFailed') });
       },
     });
   };
@@ -192,14 +194,13 @@ interface AutomatedActionReviewProps {
 
 function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, chatMessages, punishmentId }: AutomatedActionReviewProps) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { userPermissions } = usePermissions();
   const access = aiDecisionAccess(userPermissions, { suggestedType: null, punished: true });
   const describeFailure = useSuggestionFailure();
-  const { data: punishment } = usePunishmentById(punishmentId);
+  const viewsPunishment = canViewPlayers(userPermissions);
+  const { data: punishment, isPending, isLoadingError, isFetching, refetch } = usePunishmentById(punishmentId, { enabled: viewsPunishment });
   const confirmPunishment = useConfirmAutomatedPunishment();
   const dismissSuggestion = useDismissTicketAiSuggestion();
-  const awaitsConfirmation = punishment?.awaitingConfirmation === true;
   const playerUuid = punishment?.playerUuid ?? reportedPlayerUuid;
   const busy = confirmPunishment.isPending || dismissSuggestion.isPending;
 
@@ -209,7 +210,7 @@ function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, chatMes
         toast({ title: t('toast.success'), description: t('ticket.aiConfirmed') });
       },
       onError: (error) => {
-        toast({ title: t('toast.error'), description: describeFailure(error, 'ticket.aiConfirmFailed'), variant: 'destructive' });
+        toastFailure(error, { title: t('toast.error'), description: describeFailure(error, 'ticket.aiConfirmFailed') });
       },
     });
   };
@@ -220,12 +221,13 @@ function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, chatMes
         toast({ title: t('toast.success'), description: t('ticket.aiDismissed') });
       },
       onError: (error) => {
-        toast({ title: t('toast.error'), description: describeFailure(error, 'ticket.aiDismissFailed'), variant: 'destructive' });
+        toastFailure(error, { title: t('toast.error'), description: describeFailure(error, 'ticket.aiDismissFailed') });
       },
     });
   };
 
-  if (!awaitsConfirmation) {
+  const settled = !isPending && !isLoadingError && punishment?.awaitingConfirmation !== true;
+  if (!viewsPunishment || settled) {
     return <p className="text-sm text-muted-foreground">{t('ticket.ai.appliedAutomatically')}</p>;
   }
 
@@ -236,14 +238,20 @@ function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, chatMes
       </CardHeader>
       <CardContent className="space-y-3">
         <AiVerdict analysis={analysis} chatMessages={chatMessages} />
-        <div className="flex justify-end gap-2 border-t pt-3">
-          <Button size="sm" variant="outline" disabled={busy || !access.confirm} onClick={confirm}>
-            {t('ticket.ai.confirm')}
-          </Button>
-          <Button size="sm" variant="ghost" disabled={busy || !access.dismiss} onClick={dismiss}>
-            {t('ticket.ai.dismiss')}
-          </Button>
-        </div>
+        {isPending && <LoadingSpinner className="h-5 w-5" />}
+        {isLoadingError && (
+          <LoadFailure message={t('ticket.appeal.loadFailed')} retrying={isFetching} onRetry={() => { void refetch(); }} />
+        )}
+        {punishment?.awaitingConfirmation === true && (
+          <div className="flex justify-end gap-2 border-t pt-3">
+            <Button size="sm" variant="outline" disabled={busy || !access.confirm} onClick={confirm}>
+              {t('ticket.ai.confirm')}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={busy || !access.dismiss} onClick={dismiss}>
+              {t('ticket.ai.dismiss')}
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

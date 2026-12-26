@@ -9,7 +9,6 @@ import { CheckButton } from '@/components/ui/check-button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Notice } from '@/components/ui/notice';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { checkPassed, useCheckOutcome, type CheckOutcome } from '@/hooks/use-check-outcome';
 import { useConfirmation } from '@/hooks/use-confirmation';
@@ -24,20 +23,19 @@ import {
   type MailFailureReason,
   type MailSettingsState,
   type MailTestResult,
-} from '@/hooks/data/settings';
+} from '@/hooks/data/mail-settings';
 import { trimmedEmail } from '@/lib/form-schemas';
 import { optionalField } from '@/lib/defined-fields';
 import { needsPasswordEntry } from '@/lib/mail-password-reuse';
 import { useBeforeContinue, useContinueReady } from '@/hooks/use-before-continue';
+import { SettingsLoadPlaceholder } from './layout/SettingsSections';
+import { PORT_RANGE, portOf } from './network-port';
 import { useSettingsSaveSource } from './save/settings-save-scope';
 
 const DEFAULT_SMTP_PORT = '587';
-const MIN_PORT = 1;
-const MAX_PORT = 65535;
 const HOST_MAX_LENGTH = 253;
 const USERNAME_MAX_LENGTH = 254;
 const PASSWORD_MAX_LENGTH = 1024;
-const PORT_DIGITS = /^\d{1,5}$/;
 
 const FAILURE_MESSAGES: Record<MailFailureReason, string> = {
   'connect-failed': 'settings.mail.failureConnect',
@@ -59,17 +57,11 @@ function testFeedback(outcome: CheckOutcome<MailTestResult> | null): MailFeedbac
   return { kind: 'failure', titleKey: 'settings.mail.testFailed', reason: result.outcome, detail: result.detail };
 }
 
-function isValidPort(value: string): boolean {
-  if (!PORT_DIGITS.test(value)) return false;
-  const port = Number(value);
-  return port >= MIN_PORT && port <= MAX_PORT;
-}
-
 function useMailSchema(stored: MailSettingsState) {
   const { t } = useTranslation();
   return useMemo(() => z.object({
     host: z.string().trim().min(1, { error: t('settings.mail.hostRequired') }).max(HOST_MAX_LENGTH, { error: t('settings.mail.hostTooLong') }),
-    port: z.string().trim().refine(isValidPort, { error: t('settings.mail.portInvalid', { min: MIN_PORT, max: MAX_PORT }) }),
+    port: z.string().trim().refine((port) => portOf(port) !== null, { error: t('settings.mail.portInvalid', { min: PORT_RANGE.min, max: PORT_RANGE.max }) }),
     username: z.string().trim().max(USERNAME_MAX_LENGTH, { error: t('settings.mail.usernameTooLong') }),
     password: z.string().max(PASSWORD_MAX_LENGTH, { error: t('settings.mail.passwordTooLong') }),
     from: trimmedEmail(t('settings.mail.fromInvalid')),
@@ -166,8 +158,8 @@ function MailSettingsForm({ state }: { state: MailSettingsState }) {
     setFeedback(null);
     try {
       const tested = JSON.stringify(form.getValues());
-      await saveMail.mutateAsync(credentialsOf(submitted));
-      form.resetField('password');
+      const saved = await saveMail.mutateAsync(credentialsOf(submitted));
+      form.reset(formValuesOf(saved), { keepDirtyValues: false });
       check.carry(tested, JSON.stringify(form.getValues()));
       return true;
     } catch (error) {
@@ -343,35 +335,19 @@ function MailSettingsForm({ state }: { state: MailSettingsState }) {
 const MailSettingsCard = () => {
   const { t } = useTranslation();
   const { isSuperAdmin } = usePermissions();
-  const { data: state, isLoading, isError, refetch } = useMailSettings({ enabled: isSuperAdmin });
+  const settings = useMailSettings({ enabled: isSuperAdmin });
+  const state = settings.data;
 
   if (!isSuperAdmin) {
     return null;
   }
 
-  const renderBody = () => {
-    if (isLoading) {
-      return (
-        <div className="flex justify-center py-6">
-          <LoadingSpinner className="h-6 w-6 text-muted-foreground" />
-        </div>
-      );
-    }
-    if (isError || !state) {
-      return (
-        <div className="space-y-3">
-          <Notice variant="error" announce>{t('settings.mail.loadFailed')}</Notice>
-          <Button type="button" variant="outline" size="sm" onClick={() => { void refetch(); }}>
-            {t('common.retry')}
-          </Button>
-        </div>
-      );
-    }
-    return <MailSettingsForm state={state} />;
-  };
-
   return (
-    <div className="max-w-3xl">{renderBody()}</div>
+    <div className="max-w-3xl">
+      {state === undefined
+        ? <SettingsLoadPlaceholder loads={[settings]} failureMessage={t('settings.mail.loadFailed')} />
+        : <MailSettingsForm state={state} />}
+    </div>
   );
 };
 

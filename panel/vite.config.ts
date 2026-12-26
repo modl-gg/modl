@@ -103,6 +103,7 @@ export default defineConfig({
     outDir: path.resolve(panelDir, "dist"),
     emptyOutDir: true,
     sourcemap: false,
+    license: { fileName: "third-party-licenses.md" },
     rolldownOptions: {
       output: {
         codeSplitting: {

@@ -14,7 +14,7 @@ import { INVENTORY_HEIGHT, INVENTORY_WIDTH } from '../hud/inventory-layout';
 import { PlayerTabList } from '../hud/PlayerTabList';
 import { FailureNotice } from '../FailureNotice';
 import { hasEntity, usePlayback, viewedPlayer } from './playback-store';
-import { ignoresShortcut, nextSpeed, shortcutFor, type ShortcutAction } from './shortcuts';
+import { ignoresShortcut, nextSpeed, repeatsWhileHeld, shortcutFor, type ShortcutAction } from './shortcuts';
 import { fullscreenAvailable, readGuiScaleChoice, storeGuiScaleChoice, useIsFullscreen, type MeasuredViewport } from './use-viewport';
 
 const CAMERA_CYCLE: readonly CameraMode[] = ['follow', 'first-person', 'free'];
@@ -145,6 +145,7 @@ export function ReplayStage({ root, shortcutScope, viewport, player, assets, onR
     const action = shortcutFor(event);
     if (action === null || !(event.target instanceof Element) || ignoresShortcut(event.target, event.key)) return;
     event.preventDefault();
+    if (event.repeat && !repeatsWhileHeld(action)) return;
     run(action);
   });
 
@@ -202,7 +203,7 @@ export function ReplayStage({ root, shortcutScope, viewport, player, assets, onR
         <HudLayer player={player} hudPlayer={hudPlayer} timeMs={state.timeMs} width={frame.width} height={frame.height} bottomInset={strip.height} />
         {playersOpen && players.length > 0 && (
           <div className="pointer-events-auto absolute" style={place(OVERLAY_MARGIN, OVERLAY_MARGIN)}>
-            <PlayerTabList players={players} followedEntityId={state.cameraMode === 'free' ? null : state.followedEntityId} maxHeight={frame.height - strip.height - OVERLAY_MARGIN * 2} onSelect={selectPlayer} />
+            <PlayerTabList players={players} followedEntityId={state.cameraMode === 'free' ? null : state.followedEntityId} maxWidth={frame.width - OVERLAY_MARGIN * 2} maxHeight={frame.height - strip.height - OVERLAY_MARGIN * 2} onSelect={selectPlayer} />
           </div>
         )}
         {inventoryOpen && viewed !== null && (

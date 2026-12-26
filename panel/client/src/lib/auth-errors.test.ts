@@ -29,6 +29,12 @@ await test('machine codes choose the message, never the message text', () => {
   assert.equal(authFailureKey('SOMETHING_ELSE', 'toast.error'), 'toast.error');
 });
 
+await test('a wrong email code and a lockout are told apart', () => {
+  assert.equal(authFailureOf('LOGIN_CODE_INVALID'), 'code-invalid');
+  assert.equal(authFailureOf('TOO_MANY_ATTEMPTS'), 'too-many-attempts');
+  assert.equal(authFailureKey('TOO_MANY_ATTEMPTS', 'toast.loginErrorDesc'), 'auth.tooManyAttempts');
+});
+
 await test('a passkey ceremony refused for the Panel URL explains where passkeys work', () => {
   assert.equal(authFailureKey('PASSKEY_ADDRESS_UNSUPPORTED', 'toast.passkeyStartFailed'), 'pages.secondFactor.passkeyNeedsPanelDomain');
 });
@@ -36,6 +42,8 @@ await test('a passkey ceremony refused for the Panel URL explains where passkeys
 await test('passkey refusals explain an unknown passkey and an account without access', () => {
   assert.equal(authFailureKey('PASSKEY_NOT_RECOGNIZED', 'toast.passkeyFailed'), 'auth.passkeyNotRecognized');
   assert.equal(authFailureKey('PASSKEY_ACCOUNT_NOT_AUTHORIZED', 'toast.passkeyFailed'), 'auth.passkeyAccountNotAuthorized');
+  assert.equal(authFailureKey('PASSKEY_CEREMONY_EXPIRED', 'toast.passkeyFailed'), 'auth.passkeyExpired');
+  assert.equal(authFailureKey('PASSKEY_OTHER_ACCOUNT', 'toast.passkeyFailed'), 'auth.passkeyOtherAccount');
   assert.equal(authFailureKey('PASSKEY_VERIFICATION_FAILED', 'toast.passkeyFailed'), 'toast.passkeyFailed');
   assert.equal(authFailureKey('PASSKEY_REGISTRATION_FAILED', 'toast.error'), 'settings.passkey.registerFailed');
 });

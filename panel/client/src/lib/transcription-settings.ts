@@ -1,23 +1,32 @@
+import type { ReportTranscriptionModeId } from '@/hooks/data/ai-moderation-settings';
 import type { LiveTranscriptionLimitsValue, TranscriptionLimitsValue } from '@/hooks/data/transcription-settings';
+import {
+  LiveTranscriptionLimitsSchema,
+  SaveTranscriptionConnectionRequestSchema,
+  TranscriptionHintsUpdateSchema,
+  TranscriptionLimitsSchema,
+  TranscriptionPricesSchema,
+} from '@proto/modl/v1/transcription_pb.ts';
 import { parsedPriceOf, type PriceFormat } from './price.ts';
+import { inclusiveRangeOf, maxItemLengthOf, maxItemsOf, maxNumberOf } from './proto-bounds.ts';
 import { wholeNumberInRange, type WholeNumberRange } from './whole-number.ts';
 
 export type TranscriptionLimitField = keyof TranscriptionLimitsValue;
 export type LiveTranscriptionLimitField = keyof LiveTranscriptionLimitsValue;
 
 export const TRANSCRIPTION_LIMIT_BOUNDS: Readonly<Record<TranscriptionLimitField, WholeNumberRange>> = {
-  minutesPerHour: { min: 1, max: 6_000 },
-  minutesPerDay: { min: 1, max: 100_000 },
-  concurrentJobs: { min: 1, max: 8 },
-  maxMinutesPerClip: { min: 1, max: 60 },
-  autoPerReporterPerHour: { min: 1, max: 1_000 },
-  manualPerStaffPerHour: { min: 1, max: 1_000 },
+  minutesPerHour: inclusiveRangeOf(TranscriptionLimitsSchema.field.minutesPerHour),
+  minutesPerDay: inclusiveRangeOf(TranscriptionLimitsSchema.field.minutesPerDay),
+  concurrentJobs: inclusiveRangeOf(TranscriptionLimitsSchema.field.concurrentJobs),
+  maxMinutesPerClip: inclusiveRangeOf(TranscriptionLimitsSchema.field.maxMinutesPerClip),
+  autoPerReporterPerHour: inclusiveRangeOf(TranscriptionLimitsSchema.field.autoPerReporterPerHour),
+  manualPerStaffPerHour: inclusiveRangeOf(TranscriptionLimitsSchema.field.manualPerStaffPerHour),
 };
 
 export const LIVE_TRANSCRIPTION_LIMIT_BOUNDS: Readonly<Record<LiveTranscriptionLimitField, WholeNumberRange>> = {
-  minutesPerHour: { min: 1, max: 6_000 },
-  minutesPerDay: { min: 1, max: 100_000 },
-  concurrentJobs: { min: 1, max: 8 },
+  minutesPerHour: inclusiveRangeOf(LiveTranscriptionLimitsSchema.field.minutesPerHour),
+  minutesPerDay: inclusiveRangeOf(LiveTranscriptionLimitsSchema.field.minutesPerDay),
+  concurrentJobs: inclusiveRangeOf(LiveTranscriptionLimitsSchema.field.concurrentJobs),
 };
 
 export const TRANSCRIPTION_LIMIT_FIELDS: readonly TranscriptionLimitField[] = [
@@ -46,10 +55,10 @@ export const DEFAULT_LIVE_TRANSCRIPTION_LIMITS: LiveTranscriptionLimitsValue = {
   concurrentJobs: 1,
 };
 
-export const MAX_PRICE_PER_AUDIO_MINUTE = 1000;
-export const MAX_LANGUAGES = 4;
-export const MAX_HINT_TERMS = 100;
-export const MAX_HINT_TERM_LENGTH = 32;
+export const MAX_PRICE_PER_AUDIO_MINUTE = maxNumberOf(TranscriptionPricesSchema.field.perAudioMinute);
+export const MAX_LANGUAGES = maxItemsOf(SaveTranscriptionConnectionRequestSchema.field.languages);
+export const MAX_HINT_TERMS = maxItemsOf(TranscriptionHintsUpdateSchema.field.hintTerms);
+export const MAX_HINT_TERM_LENGTH = maxItemLengthOf(TranscriptionHintsUpdateSchema.field.hintTerms);
 
 const LANGUAGE_CODE = /^[a-z]{2,3}$/u;
 const AUDIO_PRICE: PriceFormat = { pattern: /^\d{1,4}(?:\.\d{1,4})?$/u, max: MAX_PRICE_PER_AUDIO_MINUTE };
@@ -123,6 +132,14 @@ export function parsedLimits(text: TranscriptionLimitsText): ParsedTranscription
     liveLimits: { minutesPerHour: live.minutesPerHour, minutesPerDay: live.minutesPerDay, concurrentJobs: live.concurrentJobs },
     pricePerAudioMinute: price,
   };
+}
+
+export function needsReportTranscriptionAcknowledgement(
+  mode: ReportTranscriptionModeId,
+  acknowledged: boolean,
+  canChangeDataFlow: boolean,
+): boolean {
+  return canChangeDataFlow && mode !== 'off' && !acknowledged;
 }
 
 export function languagesText(languages: readonly string[]): string {

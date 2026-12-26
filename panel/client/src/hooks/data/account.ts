@@ -18,10 +18,12 @@ import {
 } from '@proto/modl/v1/staff_panel_pb.ts';
 import { CredentialProofSchema } from '@proto/modl/v1/sign_in_pb.ts';
 import { apiFetch } from '@/lib/api';
-import { protoFetch, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
+import { httpErrorOf } from '@/lib/http-error';
+import { protoFetch, protoSend, sendWithoutBody } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
+import { invalidateSignedInProfile } from '@/lib/session-cache';
 import type { CredentialProofInput } from './sign-in';
-import { forgetMinecraftAccount, invalidateSignedInProfile } from './signed-in-profile';
+import { forgetMinecraftAccount } from './signed-in-profile';
 
 const MINECRAFT_LINK_PATH = '/v1/panel/account/minecraft-link';
 
@@ -49,10 +51,7 @@ export function useUnlinkMinecraftAccount() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (): Promise<void> => {
-      const response = await apiFetch(MINECRAFT_LINK_PATH, { method: 'DELETE' });
-      if (!response.ok) {
-        throw await protoHttpErrorOf(response);
-      }
+      await sendWithoutBody('DELETE', MINECRAFT_LINK_PATH);
     },
     onSuccess: () => {
       forgetMinecraftAccount(queryClient);
@@ -152,7 +151,7 @@ export function useRevokePanelSession() {
     mutationFn: async (sessionId: string): Promise<void> => {
       const response = await apiFetch(`${PANEL_SESSIONS_PATH}/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
       if (!response.ok && response.status !== HTTP_NOT_FOUND) {
-        throw await protoHttpErrorOf(response);
+        throw await httpErrorOf(response);
       }
     },
     onSuccess: (_result, sessionId) => {

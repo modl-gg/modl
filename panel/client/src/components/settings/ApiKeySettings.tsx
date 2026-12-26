@@ -14,29 +14,22 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { Notice } from '@/components/ui/notice';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { usePermissions } from '@/hooks/use-permissions';
-import { useApiKeySecret, useApiKeyStatus, useGenerateApiKey } from '@/hooks/data/settings';
+import { useApiKeySecret, useApiKeyStatus, useGenerateApiKey } from '@/hooks/data/general-settings';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { WIKI_API_URL } from '@/lib/project-links';
-import { SettingsSection } from './layout/SettingsSections';
+import { SettingsLoadPlaceholder, SettingsSection } from './layout/SettingsSections';
 
 const MASKED_API_KEY = '••••••••••••••••••••••••••••••••';
 
-function presentApiKey(secret: string | null, visible: boolean): string {
-  if (!secret) return MASKED_API_KEY;
-  if (visible) return secret;
-  return `${secret.substring(0, 8)}••••••••••••••••••••••••${secret.substring(secret.length - 4)}`;
-}
-
 const ApiKeySettings = () => {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { isSuperAdmin } = usePermissions();
-  const { data: status, isLoading, isError, refetch } = useApiKeyStatus(isSuperAdmin);
-  const { secret, isFetching: isFetchingSecret, fetchSecret } = useApiKeySecret();
+  const keyStatus = useApiKeyStatus(isSuperAdmin);
+  const status = keyStatus.data;
+  const { secret, fetchSecret } = useApiKeySecret();
   const generateApiKey = useGenerateApiKey();
   const { copy, copiedValue } = useCopyToClipboard(t('settings.general.copyApiKeyFailed'));
   const [isKeyVisible, setIsKeyVisible] = useState(false);
@@ -90,12 +83,11 @@ const ApiKeySettings = () => {
   const renderKey = () => (
     <>
       <div className="flex max-w-xl items-center gap-2">
-        <code className="min-w-0 flex-1 break-all rounded-md border bg-surface-2 px-3 py-2 font-mono text-sm">{presentApiKey(secret, isKeyVisible)}</code>
+        <code className="min-w-0 flex-1 break-all rounded-md border bg-surface-2 px-3 py-2 font-mono text-sm">{isKeyVisible && secret !== null ? secret : MASKED_API_KEY}</code>
         <Button
           variant="outline"
           size="icon"
           onClick={() => { void toggleVisibility(); }}
-          disabled={isFetchingSecret}
           aria-label={isKeyVisible ? t('settings.general.hideApiKey') : t('settings.general.showApiKey')}
           title={isKeyVisible ? t('settings.general.hideApiKey') : t('settings.general.showApiKey')}
         >
@@ -105,7 +97,6 @@ const ApiKeySettings = () => {
           copied={copied}
           label={t('settings.general.copyApiKey')}
           size="icon"
-          disabled={isFetchingSecret}
           onCopy={(origin) => { void copyKey(origin); }}
           onPointerEnter={prefetchSecret}
           onFocus={prefetchSecret}
@@ -146,23 +137,8 @@ const ApiKeySettings = () => {
   );
 
   const renderBody = () => {
-    if (isLoading) {
-      return (
-        <div className="flex justify-center py-6">
-          <LoadingSpinner className="h-6 w-6 text-muted-foreground" />
-        </div>
-      );
-    }
-
-    if (isError || !status) {
-      return (
-        <>
-          <Notice variant="error" announce>{t('settings.general.apiKeyLoadFailed')}</Notice>
-          <Button type="button" variant="outline" size="sm" onClick={() => { void refetch(); }}>
-            {t('common.retry')}
-          </Button>
-        </>
-      );
+    if (status === undefined) {
+      return <SettingsLoadPlaceholder loads={[keyStatus]} failureMessage={t('settings.general.apiKeyLoadFailed')} />;
     }
 
     if (!status.exists) {

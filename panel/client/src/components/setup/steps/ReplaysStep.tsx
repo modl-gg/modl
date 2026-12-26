@@ -123,8 +123,8 @@ function ReplayChoices({ settings, done }: { settings: VersionedReplaySettings; 
 
 export function ReplaysStep({ done }: SetupStepProps) {
   const settings = useReplaySettings();
-  if (settings.data === undefined || settings.data === null) {
-    return <StepLoadState isError={settings.isError || settings.data === null} onRetry={() => { void settings.refetch(); }} />;
+  if (settings.data === undefined) {
+    return <StepLoadState isError={settings.isError} onRetry={() => { void settings.refetch(); }} />;
   }
   return <ReplayChoices settings={settings.data} done={done} />;
 }

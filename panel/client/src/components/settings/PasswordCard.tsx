@@ -10,11 +10,10 @@ import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
 import { useCredentialProof } from '@/hooks/use-credential-proof';
 import { passwordOperation, proofKindFor } from '@/lib/reauthentication';
 import { useNewPassword } from '@/hooks/use-new-password';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 
 function PasswordEditor({ security }: { security: AccountSecurity }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { user } = useAuth();
   const failureMessage = useAuthFailureMessage();
   const savePassword = useSetPassword();

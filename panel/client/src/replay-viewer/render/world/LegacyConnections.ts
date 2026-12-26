@@ -20,6 +20,7 @@ const OPPOSITE: Readonly<Record<Horizontal, Horizontal>> = { north: 'south', sou
 
 const REDSTONE_COMPONENTS = /^(repeater|comparator|redstone_torch|redstone_wall_torch|lever|redstone_block|observer|daylight_detector|tripwire_hook|target|lectern|trapped_chest|.*_button|.*_pressure_plate)$/;
 const SNOW_COVERS = new Set(['snow', 'snow_block', 'powder_snow']);
+const DOUBLE_PLANTS = new Set(['sunflower', 'lilac', 'tall_grass', 'large_fern', 'rose_bush', 'peony']);
 const SNOWY_BLOCKS = new Set(['grass_block', 'podzol', 'mycelium']);
 
 function horizontal(value: string | undefined): Horizontal | null {
@@ -150,6 +151,11 @@ export function deriveLegacyState(state: BlockState, neighbor: NeighborLookup, s
     const powered = other.properties['powered'];
     return withProperties(state, { ...(hinge === undefined ? {} : { hinge }), ...(powered === undefined ? {} : { powered }) });
   }
+  if (DOUBLE_PLANTS.has(name)) {
+    const below = state.properties['half'] === 'upper' ? neighbor(0, -1, 0) : null;
+    if (below === null || below.name === name || !DOUBLE_PLANTS.has(below.name) || below.properties['half'] !== 'lower') return null;
+    return { name: below.name, properties: state.properties };
+  }
   if (name === 'redstone_wire') {
     const changes: Record<string, string> = {};
     for (const [direction] of HORIZONTAL) changes[direction] = wireSide(state, direction, neighbor, solid);
@@ -163,5 +169,5 @@ export function deriveLegacyState(state: BlockState, neighbor: NeighborLookup, s
 }
 
 export function needsLegacyDerivation(name: string): boolean {
-  return name.endsWith('_stairs') || isFence(name) || isPaneLike(name) || isWall(name) || name.endsWith('_door') || name === 'redstone_wire' || SNOWY_BLOCKS.has(name);
+  return name.endsWith('_stairs') || isFence(name) || isPaneLike(name) || isWall(name) || name.endsWith('_door') || name === 'redstone_wire' || SNOWY_BLOCKS.has(name) || DOUBLE_PLANTS.has(name);
 }

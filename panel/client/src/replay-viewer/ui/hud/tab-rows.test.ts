@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ReplayPlayerInfo } from '../../engine/ReplayPlayer.ts';
-import { sameTabRows, tabRows } from './tab-rows.ts';
+import { sameTabRows, tabGrid, tabRows } from './tab-rows.ts';
 
 function info(uuid: string, name: string, overrides: Partial<ReplayPlayerInfo> = {}): ReplayPlayerInfo {
   return {
     entityId: 1,
     uuid,
     name,
-    skinHash: null,
+    skin: null,
     slim: false,
     isTarget: false,
     present: true,
@@ -44,4 +44,28 @@ await test('fields that are not drawn never count as a change', () => {
   assert.equal(sameTabRows(before, tabRows([info('a', 'Alex', { health: 19 })])), false);
   assert.equal(sameTabRows(before, tabRows([info('a', 'Alex', { present: false })])), false);
   assert.equal(sameTabRows(before, []), false);
+});
+
+await test('a new skin image changes the row and the same one does not', () => {
+  const png = new Uint8Array([1, 2, 3]);
+  const row = (id: string) => tabRows([info('a', 'Alex', { skin: { kind: 'image', id, png } })]);
+  assert.equal(sameTabRows(row('one'), row('one')), true);
+  assert.equal(sameTabRows(row('one'), row('two')), false);
+  assert.equal(sameTabRows(row('one'), tabRows([info('a', 'Alex')])), false);
+});
+
+await test('a narrow list keeps one column and scrolls', () => {
+  const grid = tabGrid({ count: 60, entryWidth: 115, maxWidth: 191, maxHeight: 340 });
+  assert.deepEqual(grid, { columns: 1, perColumn: 60, width: 117, contentHeight: 541, visibleHeight: 340 });
+});
+
+await test('a wide list opens a second column after twenty rows', () => {
+  const grid = tabGrid({ count: 40, entryWidth: 115, maxWidth: 600, maxHeight: 340 });
+  assert.equal(grid.columns, 2);
+  assert.equal(grid.perColumn, 20);
+  assert.equal(grid.visibleHeight, grid.contentHeight);
+});
+
+await test('one row makes one column of its own height', () => {
+  assert.deepEqual(tabGrid({ count: 1, entryWidth: 50, maxWidth: 600, maxHeight: 340 }), { columns: 1, perColumn: 1, width: 52, contentHeight: 10, visibleHeight: 10 });
 });

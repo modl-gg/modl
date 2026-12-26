@@ -1,5 +1,5 @@
 import { Suspense, lazy, type ReactNode, type RefObject } from 'react';
-import { RouteErrorBoundary } from '@/components/layout/RouteErrorBoundary';
+import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import type { ReplayLabeling } from '@/replay-viewer/ui/ReplayViewer';
 import type { SessionSource } from '@/replay-viewer/ui/load/load-session';
@@ -29,10 +29,10 @@ interface ReplayViewerSurfaceProps {
 
 export function ReplayViewerSurface({ attempt, resetKey, source, shortcutScope, labeling, onRetry }: ReplayViewerSurfaceProps) {
   return (
-    <RouteErrorBoundary resetKey={`${resetKey}:${String(attempt)}`}>
+    <ErrorBoundary resetKey={`${resetKey}:${String(attempt)}`}>
       <Suspense fallback={<DarkSpinner />}>
         <ReplayViewer key={attempt} source={source} shortcutScope={shortcutScope} labeling={labeling} onRetry={onRetry} />
       </Suspense>
-    </RouteErrorBoundary>
+    </ErrorBoundary>
   );
 }

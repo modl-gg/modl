@@ -4,33 +4,15 @@ import type { BlockState } from '../../format/BlockState.ts';
 import type { SharedUniforms } from '../WorldMaterials.ts';
 import { createEntityMaterial, setEntityLight } from './EntityMaterial.ts';
 import type { EntityTextures, LoadedTexture } from './EntityTextures.ts';
-import { type ModelDef, buildModel, cube, part } from './ModelParts.ts';
+import { type ModelDef, buildModel, part } from './ModelParts.ts';
 import type { LightProbe } from './EntityRenderer.ts';
-import { type ChestKind, chestSkin, chestTexture } from './blockEntityStates.ts';
+import { CHEST_CUBES, type ChestKind, chestSkin, chestTexture } from './blockEntityStates.ts';
 import { packedBlock, packedSky } from '../world/PackedLight.ts';
 
 const FACING_ANGLE: ReadonlyMap<string, number> = new Map([['south', 0], ['west', 90], ['north', 180], ['east', 270]]);
 
 function chestModel(kind: ChestKind): ModelDef {
-  if (kind === 'left') {
-    return { parts: [
-      part('bottom', [0, 0, 0], [cube(0, 19, [1, 0, 1], [15, 10, 14])]),
-      part('lid', [0, 9, 1], [cube(0, 0, [1, 0, 0], [15, 5, 14])]),
-      part('lock', [0, 8, 0], [cube(0, 0, [15, -2, 14], [1, 4, 1])]),
-    ] };
-  }
-  if (kind === 'right') {
-    return { parts: [
-      part('bottom', [0, 0, 0], [cube(0, 19, [0, 0, 1], [15, 10, 14])]),
-      part('lid', [0, 9, 1], [cube(0, 0, [0, 0, 0], [15, 5, 14])]),
-      part('lock', [0, 8, 0], [cube(0, 0, [0, -2, 14], [1, 4, 1])]),
-    ] };
-  }
-  return { parts: [
-    part('bottom', [0, 0, 0], [cube(0, 19, [1, 0, 1], [14, 10, 14])]),
-    part('lid', [0, 9, 1], [cube(0, 0, [1, 0, 0], [14, 5, 14])]),
-    part('lock', [0, 8, 0], [cube(0, 0, [7, -2, 14], [2, 4, 1])]),
-  ] };
+  return { parts: [part('chest', [0, 0, 0], CHEST_CUBES[kind])] };
 }
 
 function chestKind(state: BlockState): ChestKind {

@@ -22,8 +22,8 @@ const SEVERITY_LABEL_KEYS: ReadonlyMap<string, string> = new Map([
 ]);
 
 const OFFENSE_STATUS_LABEL_KEYS: ReadonlyMap<string, string> = new Map([
-  ['low', 'punishment.offenseFirst'],
-  ['first', 'punishment.offenseFirst'],
+  ['low', 'punishment.offenseLow'],
+  ['first', 'punishment.offenseLow'],
   ['medium', 'punishment.offenseMedium'],
   ['habitual', 'punishment.offenseHabitual'],
 ]);

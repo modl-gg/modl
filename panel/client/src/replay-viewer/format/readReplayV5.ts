@@ -55,6 +55,7 @@ import {
   MAX_FRAME_BYTES,
   MAX_KEYFRAMES,
   MAX_SECTIONS,
+  MAX_SNAPSHOT_ENTRIES,
   MAX_STRINGS,
   SECTION_BLOCKS_PER_AXIS,
   SECTION_LIGHT_BYTES,
@@ -227,12 +228,12 @@ class FrameDecoder {
   readonly events: ReplayEventData[] = [];
   header: ProtoHeader | null = null;
   durationMs: number | null = null;
-  truncated = false;
   private lastBatchStart = 0;
   private sectionCount = 0;
   private readonly budget = new SectionBudget();
   private blockEntityCount = 0;
   private eventCount = 0;
+  private snapshotEntries = 0;
 
   addPalette(states: readonly { name: string; properties: readonly { name: string; value: string }[] }[]): void {
     if (this.palette.length + states.length > MAX_BLOCK_STATES) throw new ReplayFormatError('paletteTooLarge');
@@ -308,7 +309,6 @@ class FrameDecoder {
       count: value.count,
       enchanted: value.enchanted,
       dyeColor: value.dyeColor ?? null,
-      customName: value.customName === '' ? null : value.customName,
       damage: value.damage,
       maxDamage: value.maxDamage,
     };
@@ -337,13 +337,17 @@ class FrameDecoder {
       ...(value.baby === undefined ? {} : { baby: value.baby }),
       ...(value.health === undefined ? {} : { health: value.health }),
       ...(value.blockState === undefined ? {} : { blockState: this.stateIndex(value.blockState) }),
-      ...(value.skinParts === undefined ? {} : { skinParts: value.skinParts }),
-      ...(value.leftHanded === undefined ? {} : { leftHanded: value.leftHanded }),
       ...(value.variant === undefined ? {} : { variant: value.variant }),
     };
   }
 
+  private countEntries(values: readonly unknown[]): void {
+    this.snapshotEntries += values.length;
+    if (this.snapshotEntries > MAX_SNAPSHOT_ENTRIES) throw new ReplayFormatError('tooManySnapshotEntries');
+  }
+
   equipment(values: readonly ReplayEquipment[]): EquipmentData[] {
+    this.countEntries(values);
     const result: EquipmentData[] = [];
     for (const value of values) {
       const slot = equipmentSlot(value.slot);
@@ -359,6 +363,7 @@ class FrameDecoder {
 
   entity(value: ReplayEntitySnapshot): EntitySnapshotData {
     const [x, y, z] = position(value.position);
+    this.countEntries(value.effects);
     return {
       entityId: value.entityId,
       type: this.strings.get(value.type),
@@ -381,14 +386,14 @@ class FrameDecoder {
     return {
       uuid: value.uuid,
       name: value.name,
-      skinHash: value.skinHash === '' ? null : value.skinHash,
+      skin: value.skinHash === '' ? null : { kind: 'hash', hash: value.skinHash },
       slim: value.slim,
       gameMode: gameMode(value.gameMode),
-      skinPng: null,
     };
   }
 
   slots(values: readonly ReplayInventorySlot[]): InventorySlotData[] {
+    this.countEntries(values);
     return values.map((value) => ({ slot: value.slot, item: this.item(value.item) }));
   }
 
@@ -411,6 +416,8 @@ class FrameDecoder {
 
   keyframe(value: ReplayKeyframe): void {
     if (this.keyframes.length >= MAX_KEYFRAMES) throw new ReplayFormatError('tooManyKeyframes');
+    this.countEntries(value.players);
+    this.countEntries(value.entities);
     this.keyframes.push({
       timeMs: value.timeMs,
       world: value.world,
@@ -451,7 +458,7 @@ class FrameDecoder {
       }
       case 'entityTeleport': {
         const [x, y, z] = position(value.value.position);
-        return { kind: 'teleport', timeMs, entityId: value.value.entityId, x, y, z, yaw: value.value.yaw, pitch: value.value.pitch, onGround: value.value.onGround };
+        return { kind: 'teleport', timeMs, entityId: value.value.entityId, x, y, z, yaw: value.value.yaw, pitch: value.value.pitch, headYaw: null, onGround: value.value.onGround };
       }
       case 'entityMetadata':
         return { kind: 'metadata', timeMs, entityId: value.value.entityId, metadata: this.metadata(value.value.metadata) };
@@ -562,7 +569,6 @@ export function decodeFrames(bytes: Uint8Array): ParsedReplay {
         break;
       case 'end':
         decoder.durationMs = frame.value.durationMs;
-        decoder.truncated = frame.value.truncated;
         break;
       case undefined:
         break;
@@ -591,7 +597,6 @@ export function decodeFrames(bytes: Uint8Array): ParsedReplay {
       hardcore: header.hardcore,
       lightRecorded: header.lightRecorded,
       radiusBlocks: header.radiusBlocks,
-      truncated: decoder.truncated || decoder.durationMs === null,
     },
     palette: decoder.palette.length === 0 ? [{ name: AIR_NAME, properties: {} }] : decoder.palette,
     biomeKeys: decoder.strings.values,

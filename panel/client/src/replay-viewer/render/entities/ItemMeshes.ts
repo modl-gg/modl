@@ -3,11 +3,12 @@ import type { ResourcePack } from '../../assets/ResourcePack.ts';
 import type { AtlasSprite } from '../world/Atlas.ts';
 import { type BlockLibrary, MISSING_SPRITE } from '../world/BlockLibrary.ts';
 import { DIRECTION_VECTORS } from '../world/Direction.ts';
-import { itemModelId } from '../world/ItemModels.ts';
+import type { MeshContext } from '../world/ItemModels.ts';
 import type { BakedQuad } from '../world/ModelBaker.ts';
-import { type DisplayTransform, type ResolvedModel, resolveTexture } from '../world/ModelResolver.ts';
+import type { DisplayTransform, ResolvedModel } from '../world/ModelResolver.ts';
 import type { SharedUniforms } from '../WorldMaterials.ts';
 import { createEntityMaterial } from './EntityMaterial.ts';
+import { itemGeometry } from './itemGeometry.ts';
 
 export interface AtlasView {
   readonly size: number;
@@ -16,15 +17,10 @@ export interface AtlasView {
   readonly texture: Texture;
 }
 
-export type DisplayContext = 'thirdperson_righthand' | 'thirdperson_lefthand' | 'ground' | 'head' | 'fixed';
-
 const DEG = Math.PI / 180;
-const DEFAULT_DISPLAYS: Readonly<Record<DisplayContext, DisplayTransform>> = {
+const DEFAULT_DISPLAYS: Readonly<Record<Exclude<MeshContext, 'thirdperson_lefthand'>, DisplayTransform>> = {
   thirdperson_righthand: { rotation: [0, 0, 0], translation: [0, 3, 1], scale: [0.55, 0.55, 0.55] },
-  thirdperson_lefthand: { rotation: [0, 0, 0], translation: [0, 3, 1], scale: [0.55, 0.55, 0.55] },
   ground: { rotation: [0, 0, 0], translation: [0, 2, 0], scale: [0.5, 0.5, 0.5] },
-  head: { rotation: [0, 180, 0], translation: [0, 13, 7], scale: [1, 1, 1] },
-  fixed: { rotation: [0, 180, 0], translation: [0, 0, 0], scale: [1, 1, 1] },
 };
 
 class GeometryWriter {
@@ -129,12 +125,17 @@ export interface ItemMesh {
   readonly materials: readonly RawShaderMaterial[];
 }
 
+interface ItemEntry {
+  readonly geometry: BufferGeometry;
+  readonly model: ResolvedModel;
+}
+
 export class ItemMeshFactory {
   private readonly pack: ResourcePack;
   private readonly library: BlockLibrary;
   private readonly atlas: AtlasView;
   private readonly uniforms: SharedUniforms;
-  private readonly geometries = new Map<string, { geometry: BufferGeometry; model: ResolvedModel } | null>();
+  private readonly geometries = new Map<string, ItemEntry | null>();
 
   constructor(pack: ResourcePack, library: BlockLibrary, atlas: AtlasView, uniforms: SharedUniforms) {
     this.pack = pack;
@@ -143,31 +144,31 @@ export class ItemMeshFactory {
     this.uniforms = uniforms;
   }
 
-  private geometry(item: string): { geometry: BufferGeometry; model: ResolvedModel } | null {
-    if (this.geometries.has(item)) return this.geometries.get(item) ?? null;
-    let entry: { geometry: BufferGeometry; model: ResolvedModel } | null = null;
-    const modelId = itemModelId(this.pack, item);
-    const model = modelId === null ? null : this.library.resolveModel(modelId);
-    if (model !== null && modelId !== null) {
-      if (model.generatedItem) {
-        const sprites: AtlasSprite[] = [];
-        for (let layer = 0; layer < 8; layer++) {
-          const id = resolveTexture(model, `#layer${String(layer)}`);
-          const sprite = id === null ? undefined : this.atlas.sprites.get(id);
-          if (sprite !== undefined) sprites.push(sprite);
-        }
-        if (sprites.length > 0) entry = { geometry: generatedItemGeometry(this.atlas, sprites), model };
-      } else {
-        const baked = this.library.bakeModelId(modelId);
-        if (baked !== null && baked.quads.length > 0) entry = { geometry: bakedGeometry(this.atlas, baked.quads, true), model };
-      }
-    }
-    this.geometries.set(item, entry);
+  private geometry(item: string, context: MeshContext): ItemEntry | null {
+    const key = `${item}|${context}`;
+    const cached = this.geometries.get(key);
+    if (cached !== undefined) return cached;
+    const entry = this.build(item, context);
+    this.geometries.set(key, entry);
     return entry;
   }
 
-  create(item: string, context: DisplayContext): ItemMesh | null {
-    const entry = this.geometry(item);
+  private build(item: string, context: MeshContext): ItemEntry | null {
+    const found = itemGeometry(this.pack, this.library, item, context);
+    if (found === null) return null;
+    const { shape, model } = found;
+    switch (shape.kind) {
+      case 'layers': {
+        const sprites = shape.sprites.map((id) => this.atlas.sprites.get(id)).filter((sprite) => sprite !== undefined);
+        return sprites.length === 0 ? null : { geometry: generatedItemGeometry(this.atlas, sprites), model };
+      }
+      case 'quads':
+        return { geometry: bakedGeometry(this.atlas, shape.quads, true), model };
+    }
+  }
+
+  create(item: string, context: MeshContext): ItemMesh | null {
+    const entry = this.geometry(item, context);
     if (entry === null) return null;
     const material = createEntityMaterial(this.uniforms, this.atlas.texture, { cutoff: 0.1, doubleSided: false });
     const mesh = new Mesh(entry.geometry, material);

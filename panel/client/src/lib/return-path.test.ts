@@ -12,6 +12,9 @@ await test('anything that could leave the panel is rejected', () => {
   assert.equal(safeReturnPath('https://evil.example.com'), null);
   assert.equal(safeReturnPath('//evil.example.com/path'), null);
   assert.equal(safeReturnPath('/\\evil.example.com'), null);
+  assert.equal(safeReturnPath('/.//evil.example.com'), null);
+  assert.equal(safeReturnPath('/a/..//evil.example.com'), null);
+  assert.equal(safeReturnPath('/%2e//evil.example.com'), null);
   assert.equal(safeReturnPath('javascript:alert(1)'), null);
   assert.equal(safeReturnPath('verify/abc'), null);
   assert.equal(safeReturnPath(''), null);

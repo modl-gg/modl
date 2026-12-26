@@ -34,7 +34,6 @@ export interface ReplayHeader {
   readonly hardcore: boolean;
   readonly lightRecorded: boolean;
   readonly radiusBlocks: number;
-  readonly truncated: boolean;
 }
 
 export interface WorldDimension {
@@ -70,7 +69,6 @@ export interface ItemStackData {
   readonly count: number;
   readonly enchanted: boolean;
   readonly dyeColor: number | null;
-  readonly customName: string | null;
   readonly damage: number;
   readonly maxDamage: number;
 }
@@ -94,8 +92,6 @@ export interface EntityMetadataData {
   readonly baby?: boolean;
   readonly health?: number;
   readonly blockState?: number;
-  readonly skinParts?: number;
-  readonly leftHanded?: boolean;
   readonly variant?: number;
 }
 
@@ -127,13 +123,26 @@ export interface EntitySnapshotData {
   readonly vehicle: number | null;
 }
 
+export type SkinSource =
+  | { readonly kind: 'hash'; readonly hash: string }
+  | { readonly kind: 'image'; readonly id: string; readonly png: Uint8Array<ArrayBuffer> };
+
+export function skinKey(skin: SkinSource | null): string {
+  if (skin === null) return '';
+  switch (skin.kind) {
+    case 'hash':
+      return `hash:${skin.hash.toLowerCase()}`;
+    case 'image':
+      return `image:${skin.id}`;
+  }
+}
+
 export interface PlayerInfoData {
   readonly uuid: string;
   readonly name: string;
-  readonly skinHash: string | null;
+  readonly skin: SkinSource | null;
   readonly slim: boolean;
   readonly gameMode: GameModeName | null;
-  readonly skinPng: Uint8Array<ArrayBuffer> | null;
 }
 
 export interface InventorySlotData {
@@ -170,7 +179,7 @@ export type ReplayEventData =
   | { readonly kind: 'spawn'; readonly timeMs: number; readonly entity: EntitySnapshotData }
   | { readonly kind: 'remove'; readonly timeMs: number; readonly entityIds: readonly number[] }
   | { readonly kind: 'move'; readonly timeMs: number; readonly entityId: number; readonly dx: number; readonly dy: number; readonly dz: number; readonly yaw: number | null; readonly pitch: number | null; readonly headYaw: number | null; readonly onGround: boolean }
-  | { readonly kind: 'teleport'; readonly timeMs: number; readonly entityId: number; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly pitch: number; readonly onGround: boolean }
+  | { readonly kind: 'teleport'; readonly timeMs: number; readonly entityId: number; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly pitch: number; readonly headYaw: number | null; readonly onGround: boolean }
   | { readonly kind: 'metadata'; readonly timeMs: number; readonly entityId: number; readonly metadata: EntityMetadataData }
   | { readonly kind: 'equipment'; readonly timeMs: number; readonly entityId: number; readonly equipment: readonly EquipmentData[] }
   | { readonly kind: 'animation'; readonly timeMs: number; readonly entityId: number; readonly animation: AnimationName }

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react';
+import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Headphones, Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { cn } from '@/lib/utils';
-import type { VoiceArchive } from './voice-archive';
+import type { VoiceArchive } from '@/lib/voice-archive';
 import { formatClipTime, voiceLanes, type VoiceLane } from './voice-lanes';
 import { VoicePlayback, canPlayOggOpus } from './voice-playback';
 
@@ -101,18 +101,19 @@ export function VoiceClipPlayer({ archive, durationMs, speakerNames, startMs, co
     sliderRef.current?.setAttribute('aria-valuetext', formatClipTime(now));
   }, [durationMs]);
 
+  const currentSettings = useEffectEvent(() => ({ rate: Number(rate), muted, solo }));
+  const currentStartMs = useEffectEvent(() => startMs ?? 0);
+
   useEffect(() => {
-    const created = new VoicePlayback(archive.tracks, durationMs);
+    const created = new VoicePlayback(archive.tracks, durationMs, currentSettings());
     playbackRef.current = created;
-    if (startMs !== undefined) {
-      created.seek(startMs);
-      showPosition(created.timeMs());
-    }
+    created.seek(currentStartMs());
+    showPosition(created.timeMs());
     return () => {
       created.dispose();
       if (playbackRef.current === created) playbackRef.current = null;
     };
-  }, [archive, durationMs, showPosition, startMs]);
+  }, [archive, durationMs, showPosition]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -149,6 +150,10 @@ export function VoiceClipPlayer({ archive, durationMs, speakerNames, startMs, co
     playback.seek(timeMs);
     showPosition(playback.timeMs());
   }, [showPosition]);
+
+  useEffect(() => {
+    if (startMs !== undefined) seek(startMs);
+  }, [seek, startMs]);
 
   useImperativeHandle(controls, () => ({ seek }), [seek]);
 

@@ -156,6 +156,22 @@ await test('validation errors come from the supplied messages', () => {
   assert.equal(errorOf(schemas['story'], 'long enough story'), undefined);
 });
 
+await test('spaces do not answer a required text and an answer keeps its own spaces', () => {
+  const form: AppealFormSettings = {
+    fields: [field('name', 'text', { label: 'Name', required: true }), field('story', 'textarea', { label: 'Story', required: true })],
+    sections: [],
+  };
+
+  const schemas = appealFieldSchemas(form, values({}), messages);
+
+  assert.equal(errorOf(schemas['name'], '   '), 'required:Name');
+  assert.equal(schemas['name']?.safeParse(' a ').data, ' a ');
+  assert.equal(errorOf(schemas['story'], `short${' '.repeat(20)}`), 'tooShort:Story:10');
+
+  const fallback = appealFieldSchemas({ fields: [], sections: [] }, values({}), messages);
+  assert.equal(errorOf(fallback[FALLBACK_REASON_FIELD_ID], ' '.repeat(40)), 'explanationTooShort:20');
+});
+
 await test('the fallback reason asks for a detailed explanation through the supplied message', () => {
   const schemas = appealFieldSchemas({ fields: [], sections: [] }, values({}), messages);
 

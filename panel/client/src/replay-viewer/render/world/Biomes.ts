@@ -8,6 +8,7 @@ export interface Biome {
   readonly downfall: number;
   readonly grassColor: number | null;
   readonly foliageColor: number | null;
+  readonly dryFoliageColor: number | null;
   readonly waterColor: number;
   readonly grassModifier: GrassModifier;
   readonly skyColor: number | null;
@@ -147,6 +148,7 @@ function rowBiome(key: string, row: BiomeRow): Biome {
     downfall: row[1],
     grassColor: row[2],
     foliageColor: row[3],
+    dryFoliageColor: null,
     waterColor: row[4],
     grassModifier: row[5],
     skyColor: row[6],
@@ -176,6 +178,7 @@ export function parseBiome(json: unknown): Biome | null {
     downfall,
     grassColor: colorValue(effects['grass_color']),
     foliageColor: colorValue(effects['foliage_color']),
+    dryFoliageColor: colorValue(effects['dry_foliage_color']),
     waterColor: colorValue(effects['water_color']) ?? 0x3f76e4,
     grassModifier: grassModifier(stringField(effects, 'grass_color_modifier')),
     skyColor: colorValue(effects['sky_color']) ?? colorValue(attributes['minecraft:visual/sky_color']),
@@ -203,6 +206,6 @@ export class BiomeTable {
   }
 
   private fallback(): Biome {
-    return { temperature: 0.8, downfall: 0.4, grassColor: null, foliageColor: null, waterColor: 0x3f76e4, grassModifier: 'none', skyColor: DEFAULT_SKY_COLOR, fogColor: null };
+    return { temperature: 0.8, downfall: 0.4, grassColor: null, foliageColor: null, dryFoliageColor: null, waterColor: 0x3f76e4, grassModifier: 'none', skyColor: DEFAULT_SKY_COLOR, fogColor: null };
   }
 }

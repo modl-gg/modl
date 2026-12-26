@@ -31,6 +31,49 @@ void test('replacing and disposing sections releases every geometry and material
   assert.equal(disposed.filter((entry) => entry === 'material').length, 3);
 });
 
+function visibleSections(renderer: WorldRenderer): boolean[] {
+  return renderer.group.children.map((child) => child.visible);
+}
+
+void test('the square limit is applied only when it changed', () => {
+  const renderer = new WorldRenderer();
+  renderer.setSection(1, 0, 0, 0, section(0));
+  renderer.setSection(2, 4, 0, 0, section(0));
+  let writes = 0;
+  for (const mesh of renderer.group.children) {
+    let visible = mesh.visible;
+    Object.defineProperty(mesh, 'visible', {
+      get: () => visible,
+      set: (value: boolean) => {
+        writes += 1;
+        visible = value;
+      },
+    });
+  }
+  renderer.limitToSquare(0, 0, null);
+  assert.equal(writes, 0);
+  renderer.limitToSquare(0, 0, 2);
+  assert.deepEqual([writes, visibleSections(renderer)], [2, [true, false]]);
+  renderer.limitToSquare(15, 15, 2);
+  assert.equal(writes, 2);
+  renderer.limitToSquare(32, 0, 2);
+  assert.deepEqual([writes, visibleSections(renderer)], [4, [true, true]]);
+  renderer.limitToSquare(-1, 0, 2);
+  assert.deepEqual(visibleSections(renderer), [true, false]);
+  renderer.limitToSquare(-1, 0, null);
+  assert.deepEqual(visibleSections(renderer), [true, true]);
+  renderer.dispose();
+});
+
+void test('a section that arrives later takes the current limit', () => {
+  const renderer = new WorldRenderer();
+  renderer.limitToSquare(0, 0, 2);
+  renderer.setSection(1, 0, 0, 2, section(0));
+  renderer.setSection(2, 0, 0, 3, section(0));
+  assert.deepEqual(visibleSections(renderer), [true, false]);
+  renderer.dispose();
+});
+
 void test('translucent quads are drawn back to front from the camera', () => {
   const renderer = new WorldRenderer();
   renderer.setSection(2, 0, 0, 0, section(3));

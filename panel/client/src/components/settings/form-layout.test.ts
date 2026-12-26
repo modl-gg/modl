@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { moveFieldInSection, moveFieldToSection, moveSection, removeField, removeSection, sectionFields, sortedSections, upsertField } from './form-layout.ts';
+import { UNSECTIONED, moveFieldInSection, moveFieldToSection, moveSection, removeField, removeSection, sectionFields, sortedSections, upsertField } from './form-layout.ts';
 
 const FORM = {
   sections: [{ id: 's1', order: 0 }, { id: 's2', order: 1 }],
@@ -44,6 +44,21 @@ await test('a new field, or one moved to another section, goes to the end of its
   assert.deepEqual(idsIn(upsertField(reordered, { id: 'n', order: 0, sectionId: 's2' }), 's2'), ['y', 'x', 'n']);
   assert.deepEqual(idsIn(upsertField(reordered, { id: 'a', order: 0, sectionId: 's2' }), 's2'), ['y', 'x', 'a']);
   assert.deepEqual(idsIn(upsertField(reordered, { id: 'y', order: 0, sectionId: 's2' }), 's2'), ['y', 'x']);
+});
+
+await test('fields without a section are listed in order and get a free place in the section they are moved to', () => {
+  const form = {
+    fields: [
+      { id: 'late', order: 1 },
+      { id: 'early', order: 0, sectionId: undefined },
+      { id: 'a', order: 0, sectionId: 's1' },
+    ],
+    sections: [{ id: 's1', order: 0 }],
+  };
+  assert.deepEqual(sectionFields(form, UNSECTIONED).map((field) => field.id), ['early', 'late']);
+  const moved = moveFieldToSection(form, 'early', 's1');
+  assert.deepEqual(sectionFields(moved, 's1').map(({ id, order, sectionId }) => [id, order, sectionId]), [['a', 0, 's1'], ['early', 1, 's1']]);
+  assert.deepEqual(sectionFields(moved, UNSECTIONED).map(({ id, order }) => [id, order]), [['late', 0]]);
 });
 
 await test('removing a section keeps the order of the others even when they are stored out of order', () => {

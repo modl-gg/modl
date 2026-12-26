@@ -1,4 +1,5 @@
-import { useDraftOrder, type DraftOrder, type Orderable } from '@/hooks/use-draft-order';
+import { useDraftOrder, type DraftOrder } from '@/hooks/use-draft-order';
+import type { Orderable } from '@/lib/draft-order';
 import { useSaveFailureReporter } from './save-failure';
 import { useSettingsSaveSource } from './settings-save-scope';
 

@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { foundPlayers, usePlayerSearch, useAssignMinecraftPlayer, useStaff } from '@/hooks/use-data';
 import { PlayerSearchFailure } from '@/components/player/PlayerSearchFailure';
 import type { StaffMember } from '@/hooks/data/staff';
@@ -31,15 +31,14 @@ const AssignMinecraftPlayerModal: React.FC<AssignMinecraftPlayerModalProps> = ({
   const searchRef = useRef<HTMLInputElement>(null);
   const [selectedPlayerUuid, setSelectedPlayerUuid] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const { toast } = useToast();
 
-  const { data: staff } = useStaff();
+  const { data: listing } = useStaff();
   const playerSearch = usePlayerSearch(searchQuery);
   const assignPlayerMutation = useAssignMinecraftPlayer();
 
   const assignedUuids = useMemo(() => new Set(
-    (staff ?? []).flatMap((member) => member.assignedMinecraftUuid ? [member.assignedMinecraftUuid] : []),
-  ), [staff]);
+    (listing?.staff ?? []).flatMap((member) => member.assignedMinecraftUuid ? [member.assignedMinecraftUuid] : []),
+  ), [listing]);
 
   const searchResults = foundPlayers(playerSearch);
   const availablePlayers = useMemo(

@@ -59,10 +59,10 @@ function offenderLevel(value: string): OffenderLevel {
   return 'low';
 }
 
-function restrictionOf(punishments: readonly PlayerPunishmentRecord[]): PlayerRestriction | null {
-  const enforced = punishments.filter((punishment) => punishment.active && punishment.typeOrdinal !== KICK_ORDINAL);
-  if (enforced.some((punishment) => punishment.effectiveCategory === 'BAN')) return 'banned';
-  if (enforced.some((punishment) => punishment.effectiveCategory === 'MUTE')) return 'muted';
+function restrictionOf(history: readonly PunishmentHistoryEntry[]): PlayerRestriction | null {
+  const enforced = history.filter((entry) => entry.effectiveState.effectiveActive && entry.punishment.typeOrdinal !== KICK_ORDINAL);
+  if (enforced.some((entry) => entry.punishment.effectiveCategory === 'BAN')) return 'banned';
+  if (enforced.some((entry) => entry.punishment.effectiveCategory === 'MUTE')) return 'muted';
   return null;
 }
 
@@ -76,13 +76,17 @@ function issuedTime(punishment: PlayerPunishmentRecord): number {
   return punishment.issued === null ? 0 : new Date(punishment.issued).getTime();
 }
 
-function historyEntry(punishment: PlayerPunishmentRecord, punishmentTypes: readonly PunishmentTypeConfig[]): PunishmentHistoryEntry {
+function historyEntry(
+  punishment: PlayerPunishmentRecord,
+  punishmentTypes: readonly PunishmentTypeConfig[],
+  now: number,
+): PunishmentHistoryEntry {
   const punishmentType = punishmentTypes.find((type) => type.ordinal === punishment.typeOrdinal);
   return {
     punishment,
     typeName: punishmentType?.name ?? punishment.type,
     punishmentType,
-    effectiveState: getEffectivePunishmentState(punishment),
+    effectiveState: getEffectivePunishmentState(punishment, now),
   };
 }
 
@@ -90,15 +94,16 @@ export function buildPlayerProfile(
   player: PlayerDetail,
   linkedAccounts: readonly LinkedAccountResponse[],
   punishmentTypes: readonly PunishmentTypeConfig[],
+  now: number,
 ): PlayerProfile {
   const history = player.punishments
-    .map((punishment) => historyEntry(punishment, punishmentTypes))
+    .map((punishment) => historyEntry(punishment, punishmentTypes, now))
     .sort((a, b) => issuedTime(b.punishment) - issuedTime(a.punishment));
   const latestIpActivity = latestIpActivityOf(player);
   return {
     username: player.usernames.at(-1)?.username ?? '',
     isOnline: player.presence.isOnline,
-    restriction: restrictionOf(player.punishments),
+    restriction: restrictionOf(history),
     region: player.latestIPData?.region ?? '',
     country: player.latestIPData?.country ?? '',
     firstJoined: player.presence.firstJoined,
@@ -144,11 +149,6 @@ export function hasPunishmentDetails(entry: PunishmentHistoryEntry): boolean {
     || punishment.attachedTicketIds.length > 0
     || (punishment.altBlocking === true && isRecordedPunishment(entry))
     || effectiveState.hasModifications;
-}
-
-export function punishmentReason(punishment: PlayerPunishmentRecord): string | null {
-  const reason = punishment.reason?.trim() ?? '';
-  return reason === '' ? null : reason;
 }
 
 export function toEvidenceEntry(evidence: PunishmentEvidenceRecord): EvidenceEntry {

@@ -2,7 +2,6 @@ import { create } from '@bufbuild/protobuf';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   SaveScreeningConnectionRequestSchema,
-  ScreeningKind,
   ScreeningSettingsResponseSchema,
   ScreeningTestResponseSchema,
   TestScreeningConnectionRequestSchema,
@@ -14,6 +13,7 @@ import {
   type ScreeningTestResponse,
 } from '@proto/modl/v1/screening_pb.ts';
 import { apiErrorCode, isConflictError } from '@/lib/http-error';
+import { invalidateTargets, SETTINGS_TARGETS } from '@/lib/realtime-invalidation-targets';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { tsToIso, toNum } from '@/lib/proto-ui';
 import { optionalField } from '@/lib/defined-fields';
@@ -26,6 +26,7 @@ import {
   type AcknowledgementRequirements,
   type ProcessingAcknowledgementValue,
 } from './acknowledgements';
+import { SCREENING_KINDS, WIRE_SCREENING_KINDS } from './live-moderation-modes';
 
 export const SCREENING_SETTINGS_PATH = '/v1/panel/settings/screening';
 export const SCREENING_MODELS_PATH = `${SCREENING_SETTINGS_PATH}/models`;
@@ -109,19 +110,6 @@ const SAVE_ERROR_CODES: ReadonlyMap<string, ScreeningSaveErrorId> = new Map([
   ['ACKNOWLEDGEMENT_REQUIRED', 'acknowledgementRequired'],
 ]);
 
-const KINDS: Record<ScreeningKind, ScreeningKindId> = {
-  [ScreeningKind.UNSPECIFIED]: 'none',
-  [ScreeningKind.NONE]: 'none',
-  [ScreeningKind.MODERATION_API]: 'moderationApi',
-  [ScreeningKind.GUARD_MODEL]: 'guardModel',
-};
-
-const WIRE_KINDS: Record<ScreeningKindId, ScreeningKind> = {
-  none: ScreeningKind.NONE,
-  moderationApi: ScreeningKind.MODERATION_API,
-  guardModel: ScreeningKind.GUARD_MODEL,
-};
-
 export const DEFAULT_SCREENING_LIMITS: ScreeningLimitsValue = { linesPerDay: 500_000, tokensPerDay: 5_000_000, concurrentCalls: 2 };
 
 function toLimits(limits: ScreeningLimits | undefined): ScreeningLimitsValue {
@@ -142,7 +130,7 @@ function toSettings(response: ScreeningSettingsResponse): ScreeningSettingsState
   const connection = response.connection;
   return {
     connection: {
-      kind: connection ? KINDS[connection.kind] : 'none',
+      kind: connection ? SCREENING_KINDS[connection.kind] : 'none',
       hasModerationApiKey: connection?.hasModerationApiKey ?? false,
       guardBaseUrl: connection?.guardBaseUrl ?? '',
       hasGuardKey: connection?.hasGuardKey ?? false,
@@ -177,7 +165,7 @@ function toTestResult(response: ScreeningTestResponse): ScreeningTestResult {
 
 function connectionMessage(input: ScreeningConnectionInput, acknowledge: readonly AcknowledgementRequest[] = []): SaveScreeningConnectionRequest {
   return create(SaveScreeningConnectionRequestSchema, {
-    kind: WIRE_KINDS[input.kind],
+    kind: WIRE_SCREENING_KINDS[input.kind],
     ...optionalField('moderationApiKey', input.moderationApiKey),
     ...optionalField('guardBaseUrl', input.guardBaseUrl),
     ...optionalField('guardKey', input.guardKey),
@@ -206,6 +194,7 @@ function useScreeningMutation<Input>(send: (input: Input) => Promise<ScreeningSe
     mutationFn: async (input: Input) => toSettings(await send(input)),
     onSuccess: (state) => {
       queryClient.setQueryData(SCREENING_QUERY_KEY, state);
+      void invalidateTargets(queryClient, SETTINGS_TARGETS);
     },
     onError: (error) => {
       if (classifyScreeningSaveFailure(error) === 'managedByConfig' || isConflictError(error)) {

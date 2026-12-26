@@ -2,7 +2,7 @@ import type { PlayerProfileAccess } from '../../lib/permissions.ts';
 
 export const PROFILE_TABS = [
   { value: 'history', labelKey: 'player.tabs.history' },
-  { value: 'linked', labelKey: 'player.tabs.connected' },
+  { value: 'linked', labelKey: 'player.tabs.linked' },
   { value: 'notes', labelKey: 'player.tabs.notes' },
   { value: 'tickets', labelKey: 'player.tabs.tickets' },
   { value: 'replays', labelKey: 'player.tabs.replays' },

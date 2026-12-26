@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { LoadFailure } from '@/components/ui/load-failure';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,12 +23,12 @@ import {
   type StaffSecurityMember,
 } from '@/hooks/data/staff-security';
 import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
+import { describeError } from '@/lib/http-error';
 import { PasswordResetLinkDialog } from './PasswordResetLinkDialog';
 
 function MemberActions({ staffId, member }: { staffId: string; member: StaffSecurityMember }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const failureMessage = useAuthFailureMessage();
   const signInMethod = useSignInMethod();
   const createLink = useCreatePasswordResetLink();
@@ -75,31 +77,48 @@ function MemberActions({ staffId, member }: { staffId: string; member: StaffSecu
   );
 }
 
+function SecurityMemberList() {
+  const { t } = useTranslation();
+  const members = useStaffSecurity();
+
+  if (members.isLoadingError) {
+    return (
+      <LoadFailure
+        message={describeError(members.error, t('common.unknownError'))}
+        retrying={members.isFetching}
+        onRetry={() => { void members.refetch(); }}
+      />
+    );
+  }
+  if (members.data === undefined) return <LoadingSpinner className="h-5 w-5 text-muted-foreground" />;
+
+  return (
+    <ul className="divide-y rounded-md border">
+      {members.data.map((member) => (
+        <li key={member.email} className="flex flex-wrap items-center justify-between gap-2 p-3">
+          <div className="min-w-0 space-y-1">
+            <p className="break-all text-sm">{member.email}</p>
+            <div className="flex flex-wrap gap-1">
+              <Badge variant="outline">
+                {t(member.hasPassword ? 'settings.staff.security.password' : 'settings.staff.security.noPassword')}
+              </Badge>
+              {member.hasSecondFactor && <Badge variant="outline">{t('settings.staff.security.twoFactor')}</Badge>}
+            </div>
+          </div>
+          {!member.owner && member.staffId !== null && <MemberActions staffId={member.staffId} member={member} />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function StaffSecurityList() {
   const { t } = useTranslation();
-  const { data: members } = useStaffSecurity();
-
-  if (!members) return null;
 
   return (
     <section className="space-y-3">
       <h3 className="text-sm font-semibold">{t('settings.staff.security.title')}</h3>
-      <ul className="divide-y rounded-md border">
-        {members.map((member) => (
-          <li key={member.email} className="flex flex-wrap items-center justify-between gap-2 p-3">
-            <div className="min-w-0 space-y-1">
-              <p className="break-all text-sm">{member.email}</p>
-              <div className="flex flex-wrap gap-1">
-                <Badge variant="outline">
-                  {t(member.hasPassword ? 'settings.staff.security.password' : 'settings.staff.security.noPassword')}
-                </Badge>
-                {member.hasSecondFactor && <Badge variant="outline">{t('settings.staff.security.twoFactor')}</Badge>}
-              </div>
-            </div>
-            {!member.owner && member.staffId !== null && <MemberActions staffId={member.staffId} member={member} />}
-          </li>
-        ))}
-      </ul>
+      <SecurityMemberList />
     </section>
   );
 }

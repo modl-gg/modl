@@ -5,6 +5,7 @@ import type { EntityMetadataData, ItemStackData } from '../../format/ReplayModel
 import { plainText } from '../../engine/ChatFormat.ts';
 import type { EntityPose, EntityTrack, EquipmentState, ReplayTimeline } from '../../engine/ReplayTimeline.ts';
 import { bareName } from '../../format/ids.ts';
+import { flagsOf } from '../../format/posture.ts';
 import type { BlockLibrary } from '../world/BlockLibrary.ts';
 import type { BlockState } from '../../format/BlockState.ts';
 import type { SharedUniforms } from '../WorldMaterials.ts';
@@ -38,7 +39,6 @@ import {
   type EntityVisual,
   type MobOptions,
   ModelVisual,
-  flagsOf,
   humanoidAnimator,
   quadrupedAnimator,
   spiderAnimator,
@@ -49,14 +49,14 @@ import { type AtlasView, ItemMeshFactory } from './ItemMeshes.ts';
 import { armorAssets } from './armorAssets.ts';
 import { NameTag } from './NameTag.ts';
 import { hasNoModel, shadowRadius, showsNameWhileInvisible } from './entityKinds.ts';
-import { decodeSkin } from '../../assets/Skins.ts';
+import { ENDERMAN_EYES, SHEEP_WOOL, VILLAGER_TYPE, entityTextures, isBoat } from './entityTexturePaths.ts';
 import { MAX_LIGHT, packedBlock, packedSky } from '../world/PackedLight.ts';
 
 export type LightProbe = (x: number, y: number, z: number) => number;
 
 const NO_METADATA: EntityMetadataData = {};
 const NO_EQUIPMENT: EquipmentState = {};
-const REST_POSE: EntityPose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, headYaw: 0, onGround: true, speed: 0, walkDistance: 0 };
+const REST_POSE: EntityPose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, headYaw: 0, onGround: true, speed: 0, walkDistance: 0, riding: false };
 
 class FrameScratch implements EntityFrame {
   time = 0;
@@ -73,7 +73,6 @@ class FrameScratch implements EntityFrame {
 }
 
 const DYE_COLORS = [0xf9fffe, 0xf9801d, 0xc74ebd, 0x3ab3da, 0xfed83d, 0x80c71f, 0xf38baa, 0x474f52, 0x9d9d97, 0x169c9c, 0x8932b8, 0x3c44aa, 0x835432, 0x5e7c16, 0xb02e26, 0x1d1d21];
-const HORSE_COLORS = ['white', 'creamy', 'chestnut', 'brown', 'black', 'gray', 'darkbrown'];
 const ARMOR_SLOTS = ['head', 'chest', 'legs', 'feet'] as const;
 
 function shadowMap(): Texture {
@@ -183,9 +182,9 @@ export class EntityRenderer {
   update(time: number): void {
     const seen = this.seen;
     seen.clear();
-    for (const track of this.timeline.entities.values()) {
+    for (const track of this.timeline.tracks) {
       if (!track.present(time)) continue;
-      const pose = track.pose(time);
+      const pose = this.timeline.entityPose(track, time);
       if (pose === null) continue;
       seen.add(track.id);
       let instance = this.instances.get(track.id);
@@ -230,7 +229,7 @@ export class EntityRenderer {
 
   private equipmentFor(track: EntityTrack, time: number): EquipmentState {
     const recorded = track.equipment.at(time) ?? NO_EQUIPMENT;
-    if (track.id !== this.timeline.targetEntityId) return recorded;
+    if (!this.timeline.isTarget(track.id, track.uuid)) return recorded;
     return this.targetMerge.of(recorded, this.timeline.targetEquipment(time));
   }
 
@@ -266,10 +265,10 @@ export class EntityRenderer {
 
   private nameTagText(instance: Instance, time: number, metadata: EntityMetadataData): string | null {
     const track = instance.track;
-    if (track.type === 'minecraft:player' && track.uuid !== null) return this.timeline.playerInfo(track.uuid, time)?.name ?? null;
+    if (track.type === 'minecraft:player' && track.uuid !== null) return this.timeline.playerName(track.uuid, time);
     const customName = metadata.customName ?? null;
     if (customName !== null && metadata.customNameVisible === true) return this.customText(instance, customName);
-    return instance.standInLabel;
+    return flagsOf(metadata).invisible ? null : instance.standInLabel;
   }
 
   private showsName(track: EntityTrack, metadata: EntityMetadataData): boolean {
@@ -375,13 +374,9 @@ export class EntityRenderer {
     const fallback = defaultSkin(track.uuid, this.modernSkins);
     let texture: LoadedTexture | null = null;
     let slim = fallback.slim;
-    const png = info?.skinPng ?? null;
-    const hash = info?.skinHash ?? null;
-    if (png !== null) {
-      texture = await this.textures.skin(`png:${track.uuid ?? ''}`, async () => decodeSkin(png), true);
-      slim = false;
-    } else if (hash !== null) {
-      texture = await this.textures.skin(`hash:${hash}`, async () => this.assets.skin(hash).catch(() => null), false);
+    const skin = info?.skin ?? null;
+    if (skin !== null) {
+      texture = await this.textures.skin(skin);
       slim = info?.slim ?? false;
     }
     if (texture === null) {
@@ -398,60 +393,59 @@ export class EntityRenderer {
     const textures = this.textures;
     const metadata = track.metadata.valueAt(0) ?? {};
     if (hasNoModel(name)) return new EmptyVisual();
+    const paths = entityTextures(name, metadata.variant ?? 0);
     switch (name) {
       case 'player':
         return this.playerVisual(track);
       case 'zombie':
       case 'husk':
       case 'drowned': {
-        const texture = await textures.first([`textures/entity/zombie/${name}.png`]);
+        const texture = await textures.first(paths);
         return this.mob({ definition: zombieModel(), animator: humanoidAnimator(true), height: 1.95, wearsArmor: true }, texture, 64, [0.6, 1.95]);
       }
       case 'skeleton':
       case 'stray':
       case 'wither_skeleton': {
-        const texture = await textures.first([`textures/entity/skeleton/${name}.png`]);
+        const texture = await textures.first(paths);
         return this.mob({ definition: skeletonModel(), animator: humanoidAnimator(false), height: 1.99, scale: name === 'wither_skeleton' ? 1.2 : 1, wearsArmor: true }, texture, 64, [0.6, 1.99]);
       }
       case 'creeper': {
-        const texture = await textures.first(['textures/entity/creeper/creeper.png']);
+        const texture = await textures.first(paths);
         return this.mob({ definition: creeperModel(), animator: quadrupedAnimator, height: 1.7 }, texture, 64, [0.6, 1.7]);
       }
       case 'spider':
       case 'cave_spider': {
-        const texture = await textures.first([`textures/entity/spider/${name}.png`]);
+        const texture = await textures.first(paths);
         return this.mob({ definition: spiderModel(), animator: spiderAnimator, height: name === 'spider' ? 0.9 : 0.5, scale: name === 'spider' ? 1 : 0.7 }, texture, 64, [1.4, 0.9]);
       }
       case 'enderman': {
-        const texture = await textures.first(['textures/entity/enderman/enderman.png']);
-        const eyes = await textures.first(['textures/entity/enderman/enderman_eyes.png']);
+        const texture = await textures.first(paths);
+        const eyes = await textures.first(ENDERMAN_EYES);
         return this.mob({ definition: endermanModel(), animator: humanoidAnimator(false), height: 2.9, overlays: eyes === null ? [] : [{ definition: endermanModel(), texture: eyes, emissive: true }] }, texture, 64, [0.6, 2.9]);
       }
       case 'villager':
       case 'wandering_trader': {
-        const texture = await textures.first(name === 'villager' ? ['textures/entity/villager/villager.png'] : ['textures/entity/wandering_trader.png']);
-        const type = name === 'villager' ? await textures.first(['textures/entity/villager/type/plains.png']) : null;
+        const texture = await textures.first(paths);
+        const type = name === 'villager' ? await textures.first(VILLAGER_TYPE) : null;
         return this.mob({ definition: villagerModel(), animator: villagerAnimator, height: 1.95, overlays: type === null ? [] : [{ definition: villagerModel(), texture: type }] }, texture, 64, [0.6, 1.95]);
       }
       case 'cow':
       case 'mooshroom': {
-        const texture = await textures.first(name === 'cow'
-          ? ['textures/entity/cow/cow_temperate.png', 'textures/entity/cow/temperate_cow.png', 'textures/entity/cow/cow.png']
-          : ['textures/entity/cow/mooshroom_red.png', 'textures/entity/cow/red_mooshroom.png', 'textures/entity/cow/mooshroom.png']);
+        const texture = await textures.first(paths);
         return this.mob({ definition: cowModel(), animator: quadrupedAnimator, height: 1.4, scale: metadata.baby === true ? 0.5 : 1 }, texture, 64, [0.9, 1.4]);
       }
       case 'pig': {
-        const texture = await textures.first(['textures/entity/pig/pig_temperate.png', 'textures/entity/pig/temperate_pig.png', 'textures/entity/pig/pig.png']);
+        const texture = await textures.first(paths);
         return this.mob({ definition: pigModel(), animator: quadrupedAnimator, height: 0.9, scale: metadata.baby === true ? 0.5 : 1 }, texture, 64, [0.9, 0.9]);
       }
       case 'sheep': {
-        const texture = await textures.first(['textures/entity/sheep/sheep.png']);
-        const wool = await textures.first(['textures/entity/sheep/sheep_wool.png', 'textures/entity/sheep/sheep_fur.png']);
+        const texture = await textures.first(paths);
+        const wool = await textures.first(SHEEP_WOOL);
         const color = DYE_COLORS[(metadata.variant ?? 0) & 15] ?? 0xffffff;
         return this.mob({ definition: sheepModel(), animator: quadrupedAnimator, height: 1.3, overlays: wool === null ? [] : [{ definition: sheepWoolModel(), texture: wool, tint: color }] }, texture, 64, [0.9, 1.3]);
       }
       case 'chicken': {
-        const texture = await textures.first(['textures/entity/chicken/chicken_temperate.png', 'textures/entity/chicken/temperate_chicken.png', 'textures/entity/chicken.png']);
+        const texture = await textures.first(paths);
         return this.mob({ definition: chickenModel(), animator: quadrupedAnimator, height: 0.7 }, texture, 64, [0.4, 0.7]);
       }
       case 'horse':
@@ -459,14 +453,12 @@ export class EntityRenderer {
       case 'mule':
       case 'skeleton_horse':
       case 'zombie_horse': {
-        const variant = HORSE_COLORS[(metadata.variant ?? 0) & 255] ?? 'white';
-        const path = name === 'horse' ? `textures/entity/horse/horse_${variant}.png` : `textures/entity/horse/${name === 'skeleton_horse' ? 'horse_skeleton' : name === 'zombie_horse' ? 'horse_zombie' : name}.png`;
-        const texture = await textures.first([path]);
+        const texture = await textures.first(paths);
         if (texture?.height !== 64) return new BoxVisual(1.4, 1.6, 0x8b5a2b);
         return this.mob({ definition: horseModel(), animator: quadrupedAnimator, height: 1.6 }, texture, 64, [1.4, 1.6]);
       }
       case 'armor_stand': {
-        const texture = await textures.first(['textures/entity/armorstand/wood.png']);
+        const texture = await textures.first(paths);
         return this.mob({ definition: armorStandModel(), animator: staticAnimator, height: 1.975, wearsArmor: true }, texture, 64, [0.5, 1.975]);
       }
       case 'minecart':
@@ -476,7 +468,7 @@ export class EntityRenderer {
       case 'tnt_minecart':
       case 'command_block_minecart':
       case 'spawner_minecart': {
-        const texture = await textures.first(['textures/entity/minecart.png', 'textures/entity/minecart/minecart.png']);
+        const texture = await textures.first(paths);
         return this.mob({ definition: minecartModel(), animator: staticAnimator, height: 0.7, rootOffset: -1.5 + 0.375, innerYaw: 90 }, texture, 64, [0.98, 0.7]);
       }
       case 'item':
@@ -487,9 +479,8 @@ export class EntityRenderer {
       default:
         break;
     }
-    if (name.endsWith('_boat') || name.endsWith('_raft') || name === 'boat') {
-      const wood = name === 'boat' ? 'oak' : name.replace(/_(chest_)?(boat|raft)$/, '');
-      const texture = await textures.first([`textures/entity/boat/${wood}.png`]);
+    if (isBoat(name)) {
+      const texture = await textures.first(paths);
       return this.mob({ definition: boatModel(), animator: staticAnimator, height: 0.5625, rootOffset: -1.5 + 0.375, innerYaw: -90 }, texture, 128, [1.375, 0.5625]);
     }
     if (name === 'arrow' || name === 'spectral_arrow' || name === 'trident') return new BoxVisual(0.15, 0.15, 0xcccccc);

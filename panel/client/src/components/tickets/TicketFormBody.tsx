@@ -9,6 +9,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import MediaUpload from '@/components/MediaUpload';
+import { RequiredMarker } from '@/components/public/RequiredMarker';
 import { byOrder } from '@/lib/form-definition';
 import { joinedCheckboxValues, selectedCheckboxValues } from '@/lib/form-visibility';
 import {
@@ -32,8 +33,11 @@ interface TicketFieldProps {
   isApplication: boolean;
 }
 
-const RequiredMarker = ({ required }: { required: boolean }) =>
-  required ? <span className="text-destructive-text ml-1">*</span> : null;
+const GROUPED_FIELD_TYPES: ReadonlySet<TicketFormField['type']> = new Set(['multiple_choice', 'checkboxes', 'file_upload']);
+
+function fieldTitleId(field: TicketFormField): string {
+  return `${field.id}-title`;
+}
 
 const TicketFieldInput = ({ field, formData, onFieldChange, pendingFiles, onFileSelected, uploadMetadata, isApplication }: TicketFieldProps) => {
   const { t } = useTranslation();
@@ -53,7 +57,7 @@ const TicketFieldInput = ({ field, formData, onFieldChange, pendingFiles, onFile
     case 'dropdown':
       return (
         <Select value={value} onValueChange={(selected) => onFieldChange(field.id, selected)}>
-          <SelectTrigger>
+          <SelectTrigger id={field.id} aria-required={field.required}>
             <SelectValue placeholder={t('submitTicket.selectField', { label: field.label })} />
           </SelectTrigger>
           <SelectContent>
@@ -86,7 +90,7 @@ const TicketFieldInput = ({ field, formData, onFieldChange, pendingFiles, onFile
       );
     case 'multiple_choice':
       return (
-        <RadioGroup value={value} onValueChange={(selected) => onFieldChange(field.id, selected)} aria-label={field.label}>
+        <RadioGroup value={value} onValueChange={(selected) => onFieldChange(field.id, selected)} aria-labelledby={fieldTitleId(field)} aria-required={field.required}>
           {field.options?.map((option) => (
             <div key={option} className="flex items-center gap-2">
               <RadioGroupItem id={`${field.id}-${option}`} value={option} />
@@ -100,7 +104,7 @@ const TicketFieldInput = ({ field, formData, onFieldChange, pendingFiles, onFile
     case 'checkboxes': {
       const selected = selectedCheckboxValues(value);
       return (
-        <div role="group" aria-label={field.label} className="grid gap-2">
+        <div role="group" aria-labelledby={fieldTitleId(field)} className="grid gap-2">
           {field.options?.map((option) => (
             <div key={option} className="flex items-center gap-2">
               <Checkbox
@@ -127,7 +131,7 @@ const TicketFieldInput = ({ field, formData, onFieldChange, pendingFiles, onFile
     case 'file_upload': {
       const pendingFile = pendingFiles[field.id]?.[0];
       return (
-        <div className="space-y-2">
+        <div role="group" aria-labelledby={fieldTitleId(field)} className="space-y-2">
           <MediaUpload
             uploadType="ticket"
             attachedCount={0}
@@ -162,6 +166,19 @@ const TicketFieldInput = ({ field, formData, onFieldChange, pendingFiles, onFile
   }
 };
 
+const TicketFieldTitle = ({ field }: { field: TicketFormField }) => {
+  if (field.type === 'checkbox') return null;
+  const title = (
+    <>
+      {field.label}
+      <RequiredMarker required={field.required} />
+    </>
+  );
+  return GROUPED_FIELD_TYPES.has(field.type)
+    ? <span id={fieldTitleId(field)} className="text-sm font-medium leading-none">{title}</span>
+    : <Label htmlFor={field.id} className="font-medium">{title}</Label>;
+};
+
 const TicketField = (props: TicketFieldProps) => {
   const { field } = props;
 
@@ -180,12 +197,7 @@ const TicketField = (props: TicketFieldProps) => {
 
   return (
     <div data-modl="form-field" className="space-y-1">
-      {field.type !== 'checkbox' ? (
-        <Label htmlFor={field.id} className="font-medium">
-          {field.label}
-          <RequiredMarker required={field.required} />
-        </Label>
-      ) : null}
+      <TicketFieldTitle field={field} />
 
       {field.description && (
         <p className="text-sm text-muted-foreground mb-1">{field.description}</p>

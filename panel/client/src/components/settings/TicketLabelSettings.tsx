@@ -2,21 +2,20 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/dialog';
 import { GroupRow, GroupRows } from '@/components/ui/group-list';
 import { ColorDot } from '@/components/ui/chip';
 import { IconAction } from '@/components/ui/icon-action';
 import { DEFAULT_LABEL_COLOR } from '@/components/ui/label-chip';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { TicketLabel } from '@/hooks/data/settings';
+import type { TicketLabel } from '@/hooks/data/ticket-settings';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { optionalField } from '@/lib/defined-fields';
 import { cn } from '@/lib/utils';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { newSettingsEntryId } from '@/lib/settings-ids';
 import { TICKET_LABEL_LIMITS } from '@/lib/limits';
-
 
 const LABEL_COLOR_PRESETS = [
   '#d73a4a',
@@ -121,7 +120,7 @@ function LabelDialog({ label, labels, onSubmit, onClose }: LabelDialogProps) {
     <Dialog open onOpenChange={(open) => {
       if (!open) onClose();
     }}>
-      <DialogContent className="max-w-md" aria-describedby={undefined}>
+      <EditorDialogContent className="max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{label === null ? t('settings.tickets.addLabel') : t('settings.tickets.editLabel')}</DialogTitle>
         </DialogHeader>
@@ -170,14 +169,14 @@ function LabelDialog({ label, labels, onSubmit, onClose }: LabelDialogProps) {
           <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" form={`${fieldId}-form`} disabled={!valid}>{t('common.save')}</Button>
         </DialogFooter>
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 }
 
 interface TicketLabelSettingsProps {
   labels: TicketLabel[];
-  onLabelsChange: (labels: TicketLabel[]) => void;
+  onLabelsChange: (update: (labels: TicketLabel[]) => TicketLabel[]) => void;
 }
 
 export default function TicketLabelSettings({ labels, onLabelsChange }: TicketLabelSettingsProps) {
@@ -187,9 +186,10 @@ export default function TicketLabelSettings({ labels, onLabelsChange }: TicketLa
   const confirmation = useConfirmation();
 
   const submit = (label: TicketLabel | null, draft: LabelDraft) => {
-    onLabelsChange(label === null
-      ? [...labels, labelOf(newSettingsEntryId('label'), draft)]
-      : labels.map((current) => (current.id === label.id ? labelOf(label.id, draft) : current)));
+    const edited = labelOf(label?.id ?? newSettingsEntryId('label'), draft);
+    onLabelsChange((current) => (label === null
+      ? [...current, edited]
+      : current.map((candidate) => (candidate.id === edited.id ? edited : candidate))));
     setEditor(null);
   };
 
@@ -200,7 +200,7 @@ export default function TicketLabelSettings({ labels, onLabelsChange }: TicketLa
       action: t('common.delete'),
       destructive: true,
     });
-    if (confirmed) onLabelsChange(labels.filter((current) => current.id !== label.id));
+    if (confirmed) onLabelsChange((current) => current.filter((candidate) => candidate.id !== label.id));
   };
 
   return (

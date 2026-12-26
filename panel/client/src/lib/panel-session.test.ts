@@ -67,3 +67,47 @@ await test('a reissued session key reaches every subscriber in the same tab', as
   unsubscribe();
   assert.deepEqual(received, ['reissued-key']);
 });
+
+interface FakeStorageOptions {
+  readonly refusesWrites?: boolean;
+  readonly refusesRemovals?: boolean;
+}
+
+function windowWithStoredKey(sessionKey: string, { refusesWrites = false, refusesRemovals = false }: FakeStorageOptions): Map<string, string> {
+  const stored = new Map([['modl.sessionKey', sessionKey]]);
+  const localStorage = {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      if (refusesWrites) throw new DOMException('full', 'QuotaExceededError');
+      stored.set(key, value);
+    },
+    removeItem: (key: string) => {
+      if (refusesRemovals) throw new DOMException('denied', 'SecurityError');
+      stored.delete(key);
+    },
+  };
+  Object.defineProperty(globalThis, 'window', { configurable: true, writable: true, value: Object.assign(new EventTarget(), { localStorage }) });
+  return stored;
+}
+
+await test('a full storage uses the new key and forgets the stored one', async () => {
+  const stored = windowWithStoredKey('old-key', { refusesWrites: true });
+  await observeSessionResponse('POST', '/v1/panel/auth/password/login', issued('new-key'), null);
+  assert.equal(readSessionKey(), 'new-key');
+  assert.equal(stored.size, 0);
+});
+
+await test('a storage that refuses every change still uses the new key and the sign-out', async () => {
+  windowWithStoredKey('old-key', { refusesWrites: true, refusesRemovals: true });
+  await observeSessionResponse('POST', '/v1/panel/auth/password/login', issued('new-key'), null);
+  assert.equal(readSessionKey(), 'new-key');
+  await signOut();
+  assert.equal(readSessionKey(), null);
+});
+
+await test('a storage that takes the key keeps it for the next visit', async () => {
+  const stored = windowWithStoredKey('old-key', {});
+  await observeSessionResponse('POST', '/v1/panel/auth/password/login', issued('new-key'), null);
+  assert.equal(stored.get('modl.sessionKey'), 'new-key');
+  assert.equal(readSessionKey(), 'new-key');
+});

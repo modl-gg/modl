@@ -2,6 +2,7 @@ import type { EffectData, ItemStackData } from '../format/ReplayModel.ts';
 import type { EquipmentState, ReplayTimeline } from './ReplayTimeline.ts';
 import type { ArmorSlotsView, EffectView, ItemStackView, ReplayPlayerInfo } from './ReplayPlayer.ts';
 
+const NO_ENTITY = -1;
 const EMPTY_ARMOR: ArmorSlotsView = { head: null, chest: null, legs: null, feet: null };
 
 function view(stack: ItemStackData | null | undefined, slot: number): ItemStackView | null {
@@ -39,21 +40,22 @@ export class PlayerSnapshots {
 
   at(time: number): ReplayPlayerInfo[] {
     const result: ReplayPlayerInfo[] = [];
-    const entityByUuid = new Map<string, number>();
-    const presentByUuid = new Set<string>();
-    for (const track of this.timeline.entities.values()) {
-      if (track.uuid === null || track.type !== 'minecraft:player') continue;
-      if (!entityByUuid.has(track.uuid) || track.present(time)) entityByUuid.set(track.uuid, track.id);
-      if (track.present(time)) presentByUuid.add(track.uuid);
-    }
-    const uuids = new Set<string>([...this.timeline.players.keys(), ...entityByUuid.keys()]);
+    const uuids = new Set<string>([...this.timeline.players.keys(), ...this.timeline.playerUuids()]);
     for (const uuid of uuids) {
       const info = this.timeline.playerInfo(uuid, time);
-      const entityId = entityByUuid.get(uuid) ?? -1;
-      const track = this.timeline.entities.get(entityId);
-      const isTarget = uuid === this.timeline.targetUuid || (entityId >= 0 && entityId === this.timeline.targetEntityId);
+      const track = this.timeline.playerTrack(uuid, time);
+      const entityId = track?.id ?? NO_ENTITY;
+      const identity = {
+        entityId,
+        uuid,
+        name: this.timeline.playerName(uuid, time) ?? uuid,
+        skin: info?.skin ?? null,
+        slim: info?.slim ?? false,
+        present: track?.present(time) ?? false,
+        hardcore: this.hardcore,
+      };
       const equipment = track?.equipment.at(time) ?? {};
-      if (isTarget) {
+      if (this.timeline.isTarget(entityId, uuid)) {
         const target = this.timeline.targetAt(time);
         const inventory: ItemStackView[] = [];
         for (const [menuSlot, stack] of target.inventory) {
@@ -65,13 +67,8 @@ export class PlayerSnapshots {
         const selected = target.selectedSlot;
         const targetEquipment = this.timeline.targetEquipment(time);
         result.push({
-          entityId,
-          uuid,
-          name: info?.name ?? this.timeline.targetUuid ?? uuid,
-          skinHash: info?.skinHash ?? null,
-          slim: info?.slim ?? false,
+          ...identity,
           isTarget: true,
-          present: presentByUuid.has(uuid),
           health: target.health,
           maxHealth: target.maxHealth,
           absorption: target.absorption,
@@ -87,19 +84,13 @@ export class PlayerSnapshots {
           armorSlots: target.inventory.size > 0 ? armorOf(targetEquipment) : armorOf(equipment),
           effects: effects(track?.effects.at(time)),
           gamemode: target.gameMode ?? info?.gameMode ?? null,
-          hardcore: this.hardcore,
         });
         continue;
       }
       const metadataHealth = track?.metadata.at(time)?.health;
       result.push({
-        entityId,
-        uuid,
-        name: info?.name ?? uuid,
-        skinHash: info?.skinHash ?? null,
-        slim: info?.slim ?? false,
+        ...identity,
         isTarget: false,
-        present: presentByUuid.has(uuid),
         health: metadataHealth ?? null,
         maxHealth: null,
         absorption: null,
@@ -112,10 +103,9 @@ export class PlayerSnapshots {
         inventory: [],
         mainHand: view(equipment.mainhand, 0),
         offhand: view(equipment.offhand, 40),
-        armorSlots: track === undefined ? EMPTY_ARMOR : armorOf(equipment),
+        armorSlots: track === null ? EMPTY_ARMOR : armorOf(equipment),
         effects: effects(track?.effects.at(time)),
         gamemode: info?.gameMode ?? null,
-        hardcore: this.hardcore,
       });
     }
     return result.sort((left, right) => Number(right.isTarget) - Number(left.isTarget) || left.name.localeCompare(right.name));

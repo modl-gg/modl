@@ -5,8 +5,8 @@ import { type MessageInitShape, create } from '@bufbuild/protobuf';
 import { sizeDelimitedEncode } from '@bufbuild/protobuf/wire';
 import { ReplayFrameSchema } from '../../../../../proto/gen/ts/modl/v1/replay_format_pb.ts';
 import { readReplay } from './readReplay.ts';
-import { MAX_BLOCK_ENTITIES, MAX_COMPRESSED_BYTES, MAX_KEYFRAMES } from './ReplayLimits.ts';
-import { ReplayFormatError } from './ReplayModel.ts';
+import { MAX_BLOCK_ENTITIES, MAX_COMPRESSED_BYTES, MAX_KEYFRAMES, MAX_SNAPSHOT_ENTRIES } from './ReplayLimits.ts';
+import { ReplayFormatError, skinKey } from './ReplayModel.ts';
 
 type FrameInit = MessageInitShape<typeof ReplayFrameSchema>;
 
@@ -49,6 +49,15 @@ void test('the keyframe count is capped', async () => {
   const frames: FrameInit[] = [HEADER];
   for (let index = 0; index <= MAX_KEYFRAMES; index++) frames.push({ frame: { case: 'keyframe', value: { timeMs: index } } });
   await assert.rejects(readReplay(v5(frames), 5), /too many keyframes/);
+});
+
+void test('snapshot entries are counted over the whole file', async () => {
+  const half = new Array<{ slot: number }>(MAX_SNAPSHOT_ENTRIES / 2).fill({ slot: 0 });
+  const inventory: FrameInit = { frame: { case: 'events', value: { events: [{ event: { case: 'targetInventory', value: { slots: half } } }] } } };
+  const replay = await readReplay(v5([HEADER, inventory, inventory]), 5);
+  assert.equal(replay.events.length, 2);
+  const oneMore: FrameInit = { frame: { case: 'keyframe', value: { players: [{ uuid: 'a' }] } } };
+  await assert.rejects(readReplay(v5([HEADER, inventory, oneMore, inventory]), 5), /too many snapshot entries/);
 });
 
 void test('block entities within the limits parse, and too many or outside the world are refused', async () => {
@@ -144,4 +153,34 @@ void test('v4 player ids never collide with recorded entity ids', async () => {
   const ids = replay.events.flatMap((event) => (event.kind === 'spawn' ? [event.entity.entityId] : []));
   assert.equal(ids.length, 2);
   assert.equal(new Set(ids).size, 2);
+});
+
+function string8(writer: V4Writer, value: string): V4Writer {
+  const encoded = new TextEncoder().encode(value);
+  writer.u8(encoded.length);
+  for (const byte of encoded) writer.u8(byte);
+  return writer;
+}
+
+function skinRecord(low: number, png: readonly number[]): V4Writer {
+  const writer = uuid(new V4Writer(), low).i32(png.length);
+  for (const byte of png) writer.u8(byte);
+  return writer;
+}
+
+void test('a v4 player keeps the last recorded skin and two skins of equal length stay apart', async () => {
+  const spawn = (): V4Writer => string8(uuid(new V4Writer(), 1), 'Steve').f32(1).f32(64).f32(1).f32(0).f32(0).u16(0);
+  const file = v4Header()
+    .record(0x0f, 0, skinRecord(1, [1, 2, 3]))
+    .record(0x05, 5, spawn())
+    .record(0x0f, 10, skinRecord(1, [1, 2, 4]))
+    .record(0x05, 15, spawn());
+  const replay = await readReplay(file.buffer(), 4);
+  const infos = replay.events.flatMap((event) => (event.kind === 'player_info' ? [event.player] : []));
+  const [first, second, third, fourth] = infos.map((info) => skinKey(info.skin));
+  assert.deepEqual(infos.map((info) => info.name), ['', 'Steve', 'Steve', 'Steve']);
+  assert.notEqual(first, '');
+  assert.equal(second, first);
+  assert.notEqual(third, second);
+  assert.equal(fourth, third);
 });

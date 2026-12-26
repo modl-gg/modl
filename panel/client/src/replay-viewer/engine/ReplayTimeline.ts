@@ -2,6 +2,7 @@ import type { EffectData, EntityMetadataData, EquipmentSlotName, ItemStackData, 
 import type { ReplayMarker } from './ReplayPlayer.ts';
 import { Timeline, searchTimes } from './Timeline.ts';
 import { angleDelta } from './angles.ts';
+import { seatOffset } from './seats.ts';
 import {
   BLOCK_STRIDE,
   type BlockChangeData,
@@ -11,9 +12,11 @@ import {
   POSITION_ON_GROUND,
   POSITION_STRIDE,
   POSITION_TELEPORT,
+  type TargetIdentity,
   type TargetSnapshot,
   type TimelineData,
   type TrackData,
+  isTargetEntity,
 } from './TimelineData.ts';
 
 export type { ChatEntry, DayCycle, EquipmentState, TargetSnapshot } from './TimelineData.ts';
@@ -28,6 +31,19 @@ export interface EntityPose {
   readonly onGround: boolean;
   readonly speed: number;
   readonly walkDistance: number;
+  readonly riding: boolean;
+}
+
+interface Position {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+interface Ride {
+  readonly vehicle: number;
+  readonly start: number;
+  readonly end: number;
 }
 
 export interface TimedBlockChange {
@@ -43,6 +59,9 @@ export interface TimedBlockChange {
 export const TELEPORT_DISTANCE = 8;
 const SWING_MS = 300;
 const HURT_MS = 500;
+const MAX_RIDE_DEPTH = 8;
+const DISMOUNT_HOLD_MS = 1000;
+const MINECRAFT_PLAYER = 'minecraft:player';
 export const NOON = 6000;
 
 export const EMPTY_TARGET: TargetSnapshot = {
@@ -80,6 +99,7 @@ export class EntityTrack {
   readonly equipment: Timeline<EquipmentState>;
   readonly effects: Timeline<readonly EffectData[]>;
   readonly vehicle: Timeline<number | null>;
+  private readonly sampleWindowMs: number;
   private readonly presence: Float64Array;
   private readonly positionTimes: Float64Array;
   private readonly positions: Float64Array;
@@ -92,6 +112,7 @@ export class EntityTrack {
     this.id = data.id;
     this.type = data.type;
     this.uuid = data.uuid;
+    this.sampleWindowMs = data.sampleWindowMs;
     this.presence = data.presence;
     this.positionTimes = data.positionTimes;
     this.positions = data.positions;
@@ -106,15 +127,13 @@ export class EntityTrack {
   }
 
   present(time: number): boolean {
-    return this.presenceStart(time) !== null;
+    const index = searchTimes(this.presence, time);
+    return index >= 0 && index % 2 === 0;
   }
 
-  private presenceStart(time: number): number | null {
-    for (let index = 0; index + 1 < this.presence.length; index += 2) {
-      const start = this.presence[index] ?? 0;
-      if (time >= start && time < (this.presence[index + 1] ?? 0)) return start;
-    }
-    return null;
+  lastStart(time: number): number | null {
+    const index = searchTimes(this.presence, time);
+    return index < 0 ? null : this.presence[index - (index % 2)] ?? null;
   }
 
   private column(index: number, offset: number): number {
@@ -123,6 +142,22 @@ export class EntityTrack {
 
   private flag(index: number, bit: number): boolean {
     return (this.column(index, 6) & bit) !== 0;
+  }
+
+  restingPosition(time: number): Position | null {
+    if (this.positionTimes.length === 0) return null;
+    const index = Math.max(0, searchTimes(this.positionTimes, time));
+    return { x: this.column(index, 0), y: this.column(index, 1), z: this.column(index, 2) };
+  }
+
+  lastRide(time: number): Ride | null {
+    let index = this.vehicle.indexAt(time);
+    if ((this.vehicle.valueAt(index) ?? null) !== null) return null;
+    const end = this.vehicle.timeAt(index);
+    const vehicle = this.vehicle.valueAt(index - 1) ?? null;
+    if (end === undefined || vehicle === null) return null;
+    while ((this.vehicle.valueAt(index - 1) ?? null) !== null) index -= 1;
+    return { vehicle, start: this.vehicle.timeAt(index) ?? end, end };
   }
 
   pose(time: number): EntityPose | null {
@@ -141,12 +176,15 @@ export class EntityTrack {
       onGround: this.flag(index, POSITION_ON_GROUND),
       speed: 0,
       walkDistance: distance,
+      riding: false,
     });
     const next = index + 1;
     if (found < 0 || next >= count || this.flag(next, POSITION_TELEPORT)) return resting();
-    const startTime = this.positionTimes[index] ?? 0;
-    const span = Math.max(1, (this.positionTimes[next] ?? 0) - startTime);
-    const t = Math.min(1, Math.max(0, (time - startTime) / span));
+    const nextTime = this.positionTimes[next] ?? 0;
+    const span = Math.min(this.sampleWindowMs, Math.max(1, nextTime - (this.positionTimes[index] ?? 0)));
+    const elapsed = time - (nextTime - span);
+    if (elapsed <= 0) return resting();
+    const t = Math.min(1, elapsed / span);
     const dx = this.column(next, 0) - this.column(index, 0);
     const dy = this.column(next, 1) - this.column(index, 1);
     const dz = this.column(next, 2) - this.column(index, 2);
@@ -162,6 +200,7 @@ export class EntityTrack {
       onGround: this.flag(next, POSITION_ON_GROUND),
       speed: horizontal / (span / 1000),
       walkDistance: distance + horizontal * t,
+      riding: false,
     };
   }
 
@@ -175,10 +214,35 @@ export class EntityTrack {
 
   deathTime(time: number): number | null {
     const index = searchTimes(this.deaths, time);
-    if (index < 0) return null;
-    const found = this.deaths[index] ?? 0;
-    return found >= (this.presenceStart(time) ?? 0) ? time - found : null;
+    return index >= 0 && index % 2 === 0 ? time - (this.deaths[index] ?? time) : null;
   }
+}
+
+function indexTracks<K>(tracks: readonly EntityTrack[], keyOf: (track: EntityTrack) => K | null): Map<K, EntityTrack[]> {
+  const index = new Map<K, EntityTrack[]>();
+  for (const track of tracks) {
+    const key = keyOf(track);
+    if (key === null) continue;
+    const known = index.get(key);
+    if (known === undefined) index.set(key, [track]);
+    else known.push(track);
+  }
+  return index;
+}
+
+function trackAt(tracks: readonly EntityTrack[] | undefined, time: number): EntityTrack | null {
+  if (tracks === undefined) return null;
+  let latest = tracks[0] ?? null;
+  let latestStart = -Infinity;
+  for (const track of tracks) {
+    if (track.present(time)) return track;
+    const start = track.lastStart(time);
+    if (start !== null && start >= latestStart) {
+      latest = track;
+      latestStart = start;
+    }
+  }
+  return latest;
 }
 
 export class BlockChanges {
@@ -208,7 +272,7 @@ export class BlockChanges {
 
 export class ReplayTimeline {
   readonly durationMs: number;
-  readonly entities = new Map<number, EntityTrack>();
+  readonly tracks: readonly EntityTrack[];
   readonly players = new Map<string, Timeline<PlayerInfoData | null>>();
   readonly target: Timeline<TargetSnapshot>;
   readonly chat: readonly ChatEntry[];
@@ -216,16 +280,18 @@ export class ReplayTimeline {
   readonly worlds: Timeline<number>;
   readonly day: Timeline<DayCycle>;
   readonly markers: readonly ReplayMarker[];
-  readonly targetEntityId: number | null;
-  readonly targetUuid: string | null;
+  private readonly identity: TargetIdentity;
+  private readonly tracksById: ReadonlyMap<number, readonly EntityTrack[]>;
+  private readonly playerTracks: ReadonlyMap<string, readonly EntityTrack[]>;
   private equipmentSource: TargetSnapshot | null = null;
   private equipmentOfSource: EquipmentState = {};
 
   constructor(data: TimelineData) {
     this.durationMs = data.durationMs;
-    this.targetEntityId = data.targetEntityId;
-    this.targetUuid = data.targetUuid;
-    for (const track of data.tracks) this.entities.set(track.id, new EntityTrack(track));
+    this.identity = { targetEntityId: data.targetEntityId, targetUuid: data.targetUuid, targetName: data.targetName };
+    this.tracks = data.tracks.map((track) => new EntityTrack(track));
+    this.tracksById = indexTracks(this.tracks, (track) => track.id);
+    this.playerTracks = indexTracks(this.tracks, (track) => (track.type === MINECRAFT_PLAYER ? track.uuid : null));
     for (const [uuid, timeline] of data.players) this.players.set(uuid, new Timeline(timeline));
     this.target = new Timeline(data.target);
     this.chat = data.chat;
@@ -233,6 +299,66 @@ export class ReplayTimeline {
     this.worlds = new Timeline(data.worlds);
     this.day = new Timeline(data.day);
     this.markers = data.markers;
+  }
+
+  entity(id: number, time: number): EntityTrack | null {
+    return trackAt(this.tracksById.get(id), time);
+  }
+
+  has(id: number): boolean {
+    return this.tracksById.has(id);
+  }
+
+  playerUuids(): Iterable<string> {
+    return this.playerTracks.keys();
+  }
+
+  playerTrack(uuid: string, time: number): EntityTrack | null {
+    return trackAt(this.playerTracks.get(uuid), time);
+  }
+
+  isTarget(entityId: number, uuid: string | null): boolean {
+    return isTargetEntity(this.identity, entityId, uuid);
+  }
+
+  entityPose(track: EntityTrack, time: number): EntityPose | null {
+    const own = track.pose(time);
+    if (own === null) return null;
+    const seat = this.seatPosition(track, track.vehicle.at(time) ?? null, time, true);
+    if (seat !== null) return { ...own, ...seat, onGround: false, speed: 0, riding: true };
+    const left = this.dismountPosition(track, time);
+    return left === null ? own : { ...own, ...left, onGround: false, speed: 0 };
+  }
+
+  private seatPosition(rider: EntityTrack, firstVehicle: number | null, time: number, presentOnly: boolean): Position | null {
+    if (firstVehicle === null) return null;
+    const visited = new Set<number>([rider.id]);
+    let position: Position | null = null;
+    let height = 0;
+    let seated = rider;
+    let vehicleId: number | null = firstVehicle;
+    while (vehicleId !== null && visited.size <= MAX_RIDE_DEPTH && !visited.has(vehicleId)) {
+      const vehicle = this.entity(vehicleId, time);
+      if (vehicle === null || (presentOnly && !vehicle.present(time))) break;
+      const pose = vehicle.pose(time);
+      if (pose === null) break;
+      height += seatOffset(vehicle.type, seated.type);
+      position = { x: pose.x, y: pose.y + height, z: pose.z };
+      visited.add(vehicleId);
+      seated = vehicle;
+      vehicleId = vehicle.vehicle.at(time) ?? null;
+    }
+    return position;
+  }
+
+  private dismountPosition(track: EntityTrack, time: number): Position | null {
+    const ride = track.lastRide(time);
+    if (ride === null || time >= ride.end + DISMOUNT_HOLD_MS) return null;
+    const mounted = track.restingPosition(ride.start);
+    const resting = track.restingPosition(time);
+    if (mounted === null || resting === null) return null;
+    if (mounted.x !== resting.x || mounted.y !== resting.y || mounted.z !== resting.z) return null;
+    return this.seatPosition(track, ride.vehicle, ride.end, false);
   }
 
   worldAt(time: number): number {
@@ -251,6 +377,12 @@ export class ReplayTimeline {
     const timeline = this.players.get(uuid);
     if (timeline === undefined) return null;
     return timeline.at(time) ?? timeline.valueAt(0) ?? null;
+  }
+
+  playerName(uuid: string, time: number): string | null {
+    const recorded = this.playerInfo(uuid, time)?.name ?? '';
+    if (recorded !== '') return recorded;
+    return uuid === this.identity.targetUuid ? this.identity.targetName : null;
   }
 
   targetEquipment(time: number): EquipmentState {

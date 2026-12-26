@@ -9,10 +9,12 @@ import type {
   ParsedReplay,
   PlayerInfoData,
   ReplayEventData,
+  ReplayHeader,
 } from '../format/ReplayModel.ts';
 import { SparseBlockMap } from '../format/WorldLayout.ts';
 import type { MarkerKind, ReplayMarker } from './ReplayPlayer.ts';
 import { EMPTY_TARGET, NOON, TELEPORT_DISTANCE } from './ReplayTimeline.ts';
+import { sampleWindowMs } from './sampleWindow.ts';
 import { TimelineBuilder, type TimelineSeries } from './Timeline.ts';
 import {
   type ChatEntry,
@@ -24,6 +26,7 @@ import {
   type TargetSnapshot,
   type TimelineData,
   type TrackData,
+  isTargetEntity,
 } from './TimelineData.ts';
 
 export type InitialState = (world: number, x: number, y: number, z: number) => number;
@@ -60,6 +63,7 @@ class TrackBuilder {
   readonly id: number;
   readonly type: string;
   readonly uuid: string | null;
+  private readonly sampleWindowMs: number;
   readonly metadata = new TimelineBuilder<EntityMetadataData>();
   readonly equipment = new TimelineBuilder<EquipmentState>();
   readonly effects = new TimelineBuilder<readonly EffectData[]>();
@@ -67,15 +71,20 @@ class TrackBuilder {
   readonly swings: number[] = [];
   readonly offhandSwings: number[] = [];
   readonly hurts: number[] = [];
-  readonly deaths: number[] = [];
+  private readonly deaths: number[] = [];
   private readonly presence: number[] = [];
   private readonly positionTimes: number[] = [];
   private readonly positions: number[] = [];
 
-  constructor(id: number, type: string, uuid: string | null) {
-    this.id = id;
-    this.type = type;
-    this.uuid = uuid;
+  constructor(entity: EntitySnapshotData, windowMs: number) {
+    this.id = entity.entityId;
+    this.type = entity.type;
+    this.uuid = entity.uuid;
+    this.sampleWindowMs = windowMs;
+  }
+
+  describes(entity: EntitySnapshotData): boolean {
+    return this.type === entity.type && (this.uuid === null || entity.uuid === null || this.uuid === entity.uuid);
   }
 
   isOpen(): boolean {
@@ -85,6 +94,19 @@ class TrackBuilder {
   open(time: number): void {
     if (this.isOpen()) return;
     this.presence.push(time, Infinity);
+    this.revive(time);
+  }
+
+  die(time: number): void {
+    if (!this.isDead()) this.deaths.push(time, Infinity);
+  }
+
+  revive(time: number): void {
+    if (this.isDead()) this.deaths[this.deaths.length - 1] = time;
+  }
+
+  private isDead(): boolean {
+    return this.deaths.at(-1) === Infinity;
   }
 
   close(time: number): void {
@@ -133,6 +155,7 @@ class TrackBuilder {
       id: this.id,
       type: this.type,
       uuid: this.uuid,
+      sampleWindowMs: this.sampleWindowMs,
       presence: Float64Array.from(this.presence),
       positionTimes: Float64Array.from(this.positionTimes),
       positions: Float64Array.from(this.positions),
@@ -170,8 +193,12 @@ class MarkerSet {
 }
 
 class TimelineAssembler {
+  private readonly header: ReplayHeader;
   private readonly durationMs: number;
-  private readonly entities = new Map<number, TrackBuilder>();
+  private readonly tracks: TrackBuilder[] = [];
+  private readonly current = new Map<number, TrackBuilder>();
+  private readonly riders = new Map<number, Set<TrackBuilder>>();
+  private targetTrack: TrackBuilder | null = null;
   private readonly players = new Map<string, TimelineBuilder<PlayerInfoData | null>>();
   private readonly target = new TimelineBuilder<TargetSnapshot>();
   private readonly chat: ChatEntry[] = [];
@@ -183,32 +210,43 @@ class TimelineAssembler {
   private readonly overlay = new Map<number, SparseBlockMap<number>>();
   private readonly initialState: InitialState;
 
-  constructor(durationMs: number, initialWorld: number, initialState: InitialState) {
-    this.durationMs = durationMs;
+  constructor(header: ReplayHeader, initialWorld: number, initialState: InitialState) {
+    this.header = header;
+    this.durationMs = Math.max(1, header.durationMs);
     this.initialState = initialState;
-    this.markers = new MarkerSet(durationMs);
+    this.markers = new MarkerSet(this.durationMs);
     this.worlds.push(0, initialWorld);
     this.day.push(0, { timeOfDay: NOON, rain: 0, thunder: 0 });
     this.target.push(0, EMPTY_TARGET);
   }
 
-  private track(entity: EntitySnapshotData): TrackBuilder {
-    let track = this.entities.get(entity.entityId);
-    if (track === undefined || (track.type !== entity.type && !track.isOpen())) {
-      track = new TrackBuilder(entity.entityId, entity.type, entity.uuid);
-      this.entities.set(entity.entityId, track);
+  private track(time: number, entity: EntitySnapshotData): TrackBuilder {
+    const current = this.current.get(entity.entityId);
+    if (current?.describes(entity) === true) return current;
+    current?.close(time);
+    return this.startTrack(time, entity);
+  }
+
+  private startTrack(time: number, entity: EntitySnapshotData): TrackBuilder {
+    const target = isTargetEntity(this.header, entity.entityId, entity.uuid);
+    const track = new TrackBuilder(entity, sampleWindowMs(entity.type, target, this.header.formatVersion));
+    this.tracks.push(track);
+    this.current.set(entity.entityId, track);
+    if (target) {
+      this.targetTrack?.close(time);
+      this.targetTrack = track;
     }
     return track;
   }
 
   private snapshot(time: number, entity: EntitySnapshotData, full: boolean): void {
-    const track = this.track(entity);
+    const track = this.track(time, entity);
     track.open(time);
     track.addPosition(time, { x: entity.x, y: entity.y, z: entity.z, yaw: entity.yaw, pitch: entity.pitch, headYaw: entity.headYaw, onGround: entity.onGround, teleport: full });
     track.metadata.push(time, mergeMetadata(full ? undefined : track.metadata.last(), entity.metadata));
     track.equipment.push(time, mergeEquipment(undefined, entity.equipment));
     track.effects.push(time, entity.effects);
-    track.vehicle.push(time, entity.vehicle);
+    this.seat(time, track, entity.vehicle);
   }
 
   keyframe(keyframe: KeyframeData): void {
@@ -216,15 +254,15 @@ class TimelineAssembler {
     const seen = new Set<number>();
     for (const entity of keyframe.entities) {
       seen.add(entity.entityId);
-      const track = this.entities.get(entity.entityId);
-      if (track?.isOpen() === true && track.positionCount > 0) {
-        track.metadata.push(time, mergeMetadata(track.metadata.last(), entity.metadata));
+      const track = this.current.get(entity.entityId);
+      if (track?.isOpen() === true && track.positionCount > 0 && track.describes(entity)) {
+        this.updateMetadata(time, track, entity.metadata);
         continue;
       }
       this.snapshot(time, entity, false);
     }
-    for (const track of this.entities.values()) {
-      if (!seen.has(track.id) && track.isOpen()) track.close(time);
+    for (const track of this.current.values()) {
+      if (!seen.has(track.id) && track.isOpen()) this.remove(time, track.id);
     }
     for (const player of keyframe.players) this.playerTimeline(player.uuid).push(time, player);
     if (keyframe.target !== null) {
@@ -233,6 +271,7 @@ class TimelineAssembler {
         if (slot.item !== null) inventory.set(slot.slot, slot.item);
       }
       this.target.push(time, { ...keyframe.target, inventory });
+      this.reviveTarget(time, keyframe.target.health);
     }
     this.day.push(time, { timeOfDay: dayTime(keyframe.timeOfDay), rain: keyframe.rain, thunder: keyframe.thunder });
   }
@@ -244,6 +283,45 @@ class TimelineAssembler {
       this.players.set(uuid, timeline);
     }
     return timeline;
+  }
+
+  private updateMetadata(time: number, track: TrackBuilder, update: EntityMetadataData): void {
+    track.metadata.push(time, mergeMetadata(track.metadata.last(), update));
+    if (update.health !== undefined && update.health > 0) track.revive(time);
+  }
+
+  private reviveTarget(time: number, health: number): void {
+    if (health > 0) this.targetTrack?.revive(time);
+  }
+
+  private remove(time: number, entityId: number): void {
+    this.current.get(entityId)?.close(time);
+    this.dismount(time, entityId, new Set());
+  }
+
+  private seat(time: number, rider: TrackBuilder, vehicle: number | null): void {
+    const previous = rider.vehicle.last() ?? null;
+    if (previous === vehicle) return;
+    if (previous !== null) this.riders.get(previous)?.delete(rider);
+    if (vehicle !== null) {
+      const seated = this.riders.get(vehicle) ?? new Set<TrackBuilder>();
+      seated.add(rider);
+      this.riders.set(vehicle, seated);
+    }
+    rider.vehicle.push(time, vehicle);
+  }
+
+  private dismount(time: number, vehicle: number, remaining: ReadonlySet<number>): void {
+    for (const rider of [...this.riders.get(vehicle) ?? []]) {
+      if (!remaining.has(rider.id)) this.seat(time, rider, null);
+    }
+  }
+
+  private leaveDimension(time: number): void {
+    for (const track of this.current.values()) {
+      if (track !== this.targetTrack) track.close(time);
+    }
+    if (this.targetTrack !== null) this.seat(time, this.targetTrack, null);
   }
 
   private updateTarget(time: number, update: (previous: TargetSnapshot) => TargetSnapshot): void {
@@ -270,10 +348,10 @@ class TimelineAssembler {
         this.snapshot(time, event.entity, true);
         return world;
       case 'remove':
-        for (const id of event.entityIds) this.entities.get(id)?.close(time);
+        for (const id of event.entityIds) this.remove(time, id);
         return world;
       case 'move': {
-        const track = this.entities.get(event.entityId);
+        const track = this.current.get(event.entityId);
         const last = track?.lastPosition();
         if (track === undefined || last === undefined) return world;
         track.addPosition(time, {
@@ -289,56 +367,58 @@ class TimelineAssembler {
         return world;
       }
       case 'teleport': {
-        const track = this.entities.get(event.entityId);
+        const track = this.current.get(event.entityId);
         if (track === undefined) return world;
         const last = track.lastPosition();
         const far = last === undefined || Math.hypot(event.x - last.x, event.y - last.y, event.z - last.z) > TELEPORT_DISTANCE;
-        track.addPosition(time, { x: event.x, y: event.y, z: event.z, yaw: event.yaw, pitch: event.pitch, headYaw: event.yaw, onGround: event.onGround, teleport: far });
+        const headYaw = event.headYaw ?? (track === this.targetTrack ? event.yaw : last?.headYaw ?? event.yaw);
+        track.addPosition(time, { x: event.x, y: event.y, z: event.z, yaw: event.yaw, pitch: event.pitch, headYaw, onGround: event.onGround, teleport: far });
         return world;
       }
       case 'metadata': {
-        const track = this.entities.get(event.entityId);
-        track?.metadata.push(time, mergeMetadata(track.metadata.last(), event.metadata));
+        const track = this.current.get(event.entityId);
+        if (track !== undefined) this.updateMetadata(time, track, event.metadata);
         return world;
       }
       case 'equipment': {
-        const track = this.entities.get(event.entityId);
+        const track = this.current.get(event.entityId);
         track?.equipment.push(time, mergeEquipment(track.equipment.last(), event.equipment));
         return world;
       }
       case 'animation': {
-        const track = this.entities.get(event.entityId);
+        const track = this.current.get(event.entityId);
         if (event.animation === 'swing_main') track?.swings.push(time);
         if (event.animation === 'swing_off') track?.offhandSwings.push(time);
         return world;
       }
       case 'hurt':
-        this.entities.get(event.entityId)?.hurts.push(time);
+        this.current.get(event.entityId)?.hurts.push(time);
         this.markers.add(time, 'damage');
         return world;
       case 'death':
-        this.entities.get(event.entityId)?.deaths.push(time);
+        this.current.get(event.entityId)?.die(time);
         this.markers.add(time, 'death');
         return world;
       case 'effect': {
-        const track = this.entities.get(event.entityId);
+        const track = this.current.get(event.entityId);
         if (track === undefined) return world;
         const current = (track.effects.last() ?? []).filter((effect) => effect.effect !== event.effect.effect);
         track.effects.push(time, [...current, event.effect]);
         return world;
       }
       case 'effect_remove': {
-        const track = this.entities.get(event.entityId);
+        const track = this.current.get(event.entityId);
         if (track === undefined) return world;
         track.effects.push(time, (track.effects.last() ?? []).filter((effect) => effect.effect !== event.effect));
         return world;
       }
       case 'passengers': {
         const riders = new Set(event.passengers);
-        for (const track of this.entities.values()) {
-          if (track.vehicle.last() === event.vehicle && !riders.has(track.id)) track.vehicle.push(time, null);
+        this.dismount(time, event.vehicle, riders);
+        for (const passenger of riders) {
+          const rider = this.current.get(passenger);
+          if (rider !== undefined) this.seat(time, rider, event.vehicle);
         }
-        for (const passenger of riders) this.entities.get(passenger)?.vehicle.push(time, event.vehicle);
         return world;
       }
       case 'pickup':
@@ -365,6 +445,7 @@ class TimelineAssembler {
           if (previous.health !== null && event.health < previous.health) this.markers.add(time, 'damage');
           return { ...previous, health: event.health, food: event.food, saturation: event.saturation };
         });
+        this.reviveTarget(time, event.health);
         return world;
       case 'target_attributes':
         this.updateTarget(time, (previous) => ({
@@ -395,6 +476,7 @@ class TimelineAssembler {
         return world;
       case 'dimension':
         this.worlds.push(time, event.dimension.world);
+        this.leaveDimension(time);
         return event.dimension.world;
       case 'time': {
         const previous = this.day.last();
@@ -409,15 +491,16 @@ class TimelineAssembler {
     }
   }
 
-  build(targetEntityId: number | null, targetUuid: string | null): TimelineData {
+  build(): TimelineData {
     this.markers.markers.push({ timeMs: this.durationMs, kind: 'capture' });
     const players = new Map<string, TimelineSeries<PlayerInfoData | null>>();
     for (const [uuid, timeline] of this.players) players.set(uuid, timeline.build());
     return {
       durationMs: this.durationMs,
-      targetEntityId,
-      targetUuid,
-      tracks: [...this.entities.values()].map((track) => track.build()),
+      targetEntityId: this.header.targetEntityId,
+      targetUuid: this.header.targetUuid,
+      targetName: this.header.targetName,
+      tracks: this.tracks.map((track) => track.build()),
       players,
       target: this.target.build(),
       chat: this.chat,
@@ -430,10 +513,9 @@ class TimelineAssembler {
 }
 
 export function buildTimelineData(replay: ParsedReplay, initialState: InitialState): TimelineData {
-  const durationMs = Math.max(1, replay.header.durationMs);
   const keyframes = [...replay.keyframes].sort((left, right) => left.timeMs - right.timeMs);
   const initialWorld = keyframes[0]?.world ?? replay.worlds.keys().next().value ?? 0;
-  const assembler = new TimelineAssembler(durationMs, initialWorld, initialState);
+  const assembler = new TimelineAssembler(replay.header, initialWorld, initialState);
   let keyframeIndex = 0;
   let world = initialWorld;
   for (const event of replay.events) {
@@ -445,5 +527,5 @@ export function buildTimelineData(replay: ParsedReplay, initialState: InitialSta
     world = assembler.event(event, world);
   }
   for (const keyframe of keyframes.slice(keyframeIndex)) assembler.keyframe(keyframe);
-  return assembler.build(replay.header.targetEntityId, replay.header.targetUuid);
+  return assembler.build();
 }

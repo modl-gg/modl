@@ -5,7 +5,7 @@ import { ArrowUpRight, Loader2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePlayerWindow } from '@/contexts/PlayerWindowContext';
 import { playerLookupQueryOptions } from '@/hooks/use-player-lookup';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { describeError } from '@/lib/http-error';
 import { extractPlayerIdentifier } from '@/lib/player-lookup';
 import { cn } from '@/lib/utils';
@@ -33,7 +33,6 @@ export function ClickablePlayer({
   const [lookupFailed, setLookupFailed] = useState(false);
   const { openPlayerWindow } = usePlayerWindow();
   const queryClient = useQueryClient();
-  const { toast } = useToast();
   const { t } = useTranslation();
 
   const knownUuid = uuid?.trim() ?? '';

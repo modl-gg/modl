@@ -40,8 +40,7 @@ export type LabelAction =
   | { readonly kind: 'set-range'; readonly uuid: string; readonly cheat: CheatType; readonly id: number; readonly edge: RangeEdge; readonly timeMs: number }
   | { readonly kind: 'remove-range'; readonly uuid: string; readonly cheat: CheatType; readonly id: number }
   | { readonly kind: 'confidence'; readonly uuid: string; readonly value: number }
-  | { readonly kind: 'notes'; readonly uuid: string; readonly value: string }
-  | { readonly kind: 'reset' };
+  | { readonly kind: 'notes'; readonly uuid: string; readonly value: string };
 
 export const EMPTY_DRAFTS: LabelDrafts = { players: {}, nextRangeId: 1 };
 
@@ -87,13 +86,24 @@ export function labelReducer(drafts: LabelDrafts, action: LabelAction): LabelDra
       return withPlayer(drafts, action.uuid, (draft) => ({ ...draft, confidence: action.value }));
     case 'notes':
       return withPlayer(drafts, action.uuid, (draft) => ({ ...draft, notes: action.value }));
-    case 'reset':
-      return EMPTY_DRAFTS;
   }
 }
 
-export function hasUnsubmittedLabels(drafts: LabelDrafts): boolean {
-  return Object.values(drafts.players).some((draft) => draft.verdict !== null);
+export function labelDraftsOf(labels: readonly ReplayLabelInput[]): LabelDrafts {
+  const players: Record<string, PlayerDraft> = {};
+  let nextRangeId = EMPTY_DRAFTS.nextRangeId;
+  for (const label of labels) {
+    const verdict = VERDICTS.find((known) => known === label.verdict);
+    if (verdict === undefined) continue;
+    const cheats: CheatDraft[] = [];
+    for (const cheat of label.cheats) {
+      const type = CHEAT_TYPES.find((known) => known === cheat.type);
+      if (type === undefined) continue;
+      cheats.push({ type, ranges: cheat.timeRanges.map((range) => ({ id: nextRangeId++, startMs: range.startMs, endMs: range.endMs })) });
+    }
+    players[label.uuid] = { verdict, cheats, confidence: label.confidence, notes: label.notes };
+  }
+  return { players, nextRangeId };
 }
 
 export function rangeComplete(range: RangeDraft): boolean {
@@ -133,11 +143,18 @@ export interface LabelDraftStore {
   readonly subscribe: (onChange: () => void) => () => void;
   readonly snapshot: () => LabelDrafts;
   readonly dispatch: (action: LabelAction) => void;
+  readonly load: (drafts: LabelDrafts) => void;
+  readonly markSaved: (drafts: LabelDrafts) => void;
+  readonly edited: () => boolean;
 }
 
 export function createLabelDraftStore(): LabelDraftStore {
-  let current = EMPTY_DRAFTS;
+  let baseline = EMPTY_DRAFTS;
+  let current = baseline;
   const listeners = new Set<() => void>();
+  const notify = () => {
+    for (const listener of listeners) listener();
+  };
   return {
     subscribe: (onChange) => {
       listeners.add(onChange);
@@ -146,7 +163,17 @@ export function createLabelDraftStore(): LabelDraftStore {
     snapshot: () => current,
     dispatch: (action) => {
       current = labelReducer(current, action);
-      for (const listener of listeners) listener();
+      notify();
     },
+    load: (drafts) => {
+      baseline = drafts;
+      current = drafts;
+      notify();
+    },
+    markSaved: (drafts) => {
+      baseline = drafts;
+      notify();
+    },
+    edited: () => current !== baseline,
   };
 }

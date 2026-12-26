@@ -34,7 +34,7 @@ function isHeader(value: unknown): value is ReplayHeader {
     && typeof value['minecraftVersion'] === 'string' && typeof value['dimension'] === 'string'
     && isNullableString(value['targetUuid']) && isNullableString(value['targetName'])
     && isNullableNumber(value['targetEntityId'])
-    && ['hardcore', 'lightRecorded', 'truncated'].every((key) => typeof value[key] === 'boolean');
+    && ['hardcore', 'lightRecorded'].every((key) => typeof value[key] === 'boolean');
 }
 
 function isPreparedWorld(value: unknown): value is PreparedWorld {

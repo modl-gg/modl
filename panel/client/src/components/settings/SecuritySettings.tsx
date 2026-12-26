@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, LogOut } from 'lucide-react';
+import { LoadFailure } from '@/components/ui/load-failure';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Button } from '@/components/ui/button';
 import { IconAction } from '@/components/ui/icon-action';
@@ -15,7 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { usePanelSessions, useRevokePanelSession, type PanelSession } from '@/hooks/data/account';
 import { useAccountSecurity } from '@/hooks/data/sign-in';
@@ -43,9 +44,8 @@ function AccountSecuritySections() {
 
 function SessionsSection() {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { logout, signOutAllSessions } = useAuth();
-  const { data: sessions = [], isLoading: loading, isError: loadError } = usePanelSessions();
+  const sessions = usePanelSessions();
   const revokeSession = useRevokePanelSession();
   const [pendingSession, setPendingSession] = useState<PanelSession | null>(null);
   const [signAllOutOpen, setSignAllOutOpen] = useState(false);
@@ -72,15 +72,19 @@ function SessionsSection() {
     <section className="space-y-3">
       <h3 className="text-sm font-semibold">{t('settings.sessions.title')}</h3>
 
-      {loading ? (
+      {sessions.isLoadingError ? (
+        <LoadFailure
+          message={t('settings.sessions.loadFailed')}
+          retrying={sessions.isFetching}
+          onRetry={() => { void sessions.refetch(); }}
+        />
+      ) : sessions.data === undefined ? (
         <LoadingSpinner className="h-5 w-5 text-muted-foreground" />
-      ) : loadError ? (
-        <p className="text-sm text-destructive-text">{t('settings.sessions.loadFailed')}</p>
-      ) : sessions.length === 0 ? (
+      ) : sessions.data.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('settings.sessions.empty')}</p>
       ) : (
         <div className="space-y-2">
-          {sessions.map((s) => {
+          {sessions.data.map((s) => {
             const ua = s.userAgent ?? '';
             const browser = detectBrowser(ua) ?? t('settings.sessions.unknownBrowser');
             const os = detectOperatingSystem(ua) ?? t('settings.sessions.unknownOs');
@@ -115,7 +119,6 @@ function SessionsSection() {
         variant="outline"
         size="sm"
         onClick={() => setSignAllOutOpen(true)}
-        disabled={loading || sessions.length === 0}
       >
         {t('settings.sessions.signAllOut')}
       </Button>

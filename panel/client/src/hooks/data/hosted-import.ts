@@ -29,9 +29,9 @@ import { toNum } from '@/lib/proto-ui';
 
 export const IMPORT_PATH = '/v1/panel/setup/import';
 const IMPORT_QUERY_KEY = [IMPORT_PATH] as const;
-const PREVIEW_QUERY_KEY = [`${IMPORT_PATH}/preview`] as const;
-const REPORT_QUERY_KEY = [`${IMPORT_PATH}/report`] as const;
-const STAFF_QUERY_KEY = `${IMPORT_PATH}/staff`;
+const PREVIEW_PATH = `${IMPORT_PATH}/preview`;
+const REPORT_PATH = `${IMPORT_PATH}/report`;
+const STAFF_PATH = `${IMPORT_PATH}/staff`;
 const ACTIVE_POLL_MS = 2_000;
 
 export type ImportStatusId =
@@ -102,7 +102,6 @@ export interface ImportState {
   phaseDone: number;
   phaseTotal: number;
   reason: HostedImportReason;
-  requiredBytes: number;
   archiveSha256: string;
   canDiscard: boolean;
   canResume: boolean;
@@ -116,7 +115,6 @@ export interface ImportCount {
   subject: string;
   total: number;
   imported: number;
-  changed: number;
   skipped: number;
 }
 
@@ -207,7 +205,6 @@ function toState(state: HostedImportState): ImportState {
     phaseDone: toNum(state.phaseDone),
     phaseTotal: toNum(state.phaseTotal),
     reason: state.reason,
-    requiredBytes: toNum(state.requiredBytes),
     archiveSha256: state.archiveSha256,
     canDiscard: state.canDiscard,
     canResume: state.canResume,
@@ -223,7 +220,6 @@ function toCount(count: HostedImportCount): ImportCount {
     subject: count.subject,
     total: toNum(count.total),
     imported: toNum(count.imported),
-    changed: toNum(count.changed),
     skipped: toNum(count.skipped),
   };
 }
@@ -290,12 +286,12 @@ export function useHostedImport({ enabled = true }: { enabled?: boolean } = {}) 
   });
 }
 
-export function useHostedImportPreview(enabled: boolean) {
+export function useHostedImportPreview(importId: string, enabled: boolean) {
   return useQuery({
-    queryKey: PREVIEW_QUERY_KEY,
+    queryKey: [PREVIEW_PATH, importId],
     enabled,
     queryFn: async (): Promise<ImportPreviewView> => {
-      const preview = await protoFetch(HostedImportPreviewSchema, `${IMPORT_PATH}/preview`);
+      const preview = await protoFetch(HostedImportPreviewSchema, PREVIEW_PATH);
       return {
         importId: preview.importId,
         serverName: preview.serverName,
@@ -322,13 +318,13 @@ function flattenStaffPages(data: InfiniteData<StaffCandidatePage>): StaffCandida
   return data.pages.flatMap((page) => page.staff);
 }
 
-export function useHostedImportStaff(enabled: boolean) {
+export function useHostedImportStaff(importId: string, enabled: boolean) {
   return useInfiniteQuery({
-    queryKey: [STAFF_QUERY_KEY],
+    queryKey: [STAFF_PATH, importId],
     enabled,
     initialPageParam: '',
     queryFn: async ({ pageParam }): Promise<StaffCandidatePage> => {
-      const page = await protoFetch(HostedImportStaffPageSchema, `${STAFF_QUERY_KEY}?cursor=${encodeURIComponent(pageParam)}`);
+      const page = await protoFetch(HostedImportStaffPageSchema, `${STAFF_PATH}?cursor=${encodeURIComponent(pageParam)}`);
       return {
         staff: page.staff.map((candidate): StaffCandidate => ({
           sourceId: candidate.sourceId,
@@ -349,12 +345,12 @@ export function useHostedImportStaff(enabled: boolean) {
   });
 }
 
-export function useHostedImportReport(enabled: boolean) {
+export function useHostedImportReport(importId: string, enabled: boolean) {
   return useQuery({
-    queryKey: REPORT_QUERY_KEY,
+    queryKey: [REPORT_PATH, importId],
     enabled,
     queryFn: async (): Promise<ImportReportView> => {
-      const report = await protoFetch(HostedImportReportSchema, `${IMPORT_PATH}/report`);
+      const report = await protoFetch(HostedImportReportSchema, REPORT_PATH);
       return {
         status: STATUSES.get(report.status) ?? 'none',
         exportId: report.exportId,
@@ -378,7 +374,7 @@ function useImportMutation<Input>(send: (input: Input) => Promise<HostedImportSt
     mutationFn: async (input: Input) => toState(await send(input)),
     onSuccess: (state) => {
       recordImportState(queryClient, state);
-      void queryClient.invalidateQueries({ queryKey: PREVIEW_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: [PREVIEW_PATH] });
     },
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: IMPORT_QUERY_KEY });
@@ -427,20 +423,14 @@ export function useFinishImport() {
 }
 
 export function useStartImport() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: StartImportInput) => toState(await protoSend('POST', `${IMPORT_PATH}/start`,
-      StartHostedImportRequestSchema, create(StartHostedImportRequestSchema, {
-        importId: input.importId,
-        staffIds: input.staffIds,
-        mergeArchivedOwner: input.mergeArchivedOwner,
-        retention: RETENTION_CHOICES[input.retention],
-        confirmed: true,
-      }), HostedImportStateSchema)),
-    onSuccess: (state) => {
-      recordImportState(queryClient, state);
-    },
-  });
+  return useImportMutation(async (input: StartImportInput) => protoSend('POST', `${IMPORT_PATH}/start`,
+    StartHostedImportRequestSchema, create(StartHostedImportRequestSchema, {
+      importId: input.importId,
+      staffIds: input.staffIds,
+      mergeArchivedOwner: input.mergeArchivedOwner,
+      retention: RETENTION_CHOICES[input.retention],
+      confirmed: true,
+    }), HostedImportStateSchema));
 }
 
 export function useImportUploadProgress() {

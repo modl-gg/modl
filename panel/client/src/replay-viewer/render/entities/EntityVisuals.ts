@@ -1,12 +1,15 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, type Object3D, type RawShaderMaterial } from 'three';
-import type { EntityFlags, EntityMetadataData, ItemStackData, PoseName } from '../../format/ReplayModel.ts';
+import { flagsOf, poseOf } from '../../format/posture.ts';
+import type { EntityMetadataData, ItemStackData } from '../../format/ReplayModel.ts';
 import type { EntityPose, EquipmentState } from '../../engine/ReplayTimeline.ts';
 import { angleDelta } from '../../engine/angles.ts';
+import { bodyTransform } from './bodyTransform.ts';
 import { disposeGeometries } from '../disposeTree.ts';
 import { createEntityMaterial, setEntityLight, setEntityOverlay, setEntityTint } from './EntityMaterial.ts';
 import type { LoadedTexture } from './EntityTextures.ts';
 import { type BuiltModel, type ModelDef, buildModel, javaRotate, resetPose } from './ModelParts.ts';
 import type { ItemMesh, ItemMeshFactory } from './ItemMeshes.ts';
+import type { HandContext } from '../world/ItemModels.ts';
 import type { SharedUniforms } from '../WorldMaterials.ts';
 
 export interface EntityFrame {
@@ -33,20 +36,9 @@ export interface EntityVisual {
 export type Animator = (model: BuiltModel, frame: EntityFrame, netHeadYaw: number) => void;
 
 const DEG = Math.PI / 180;
-const FLAGS_NONE: EntityFlags = { onFire: false, sneaking: false, sprinting: false, swimming: false, invisible: false, glowing: false, gliding: false };
-
-export function flagsOf(metadata: EntityMetadataData): EntityFlags {
-  return metadata.flags ?? FLAGS_NONE;
-}
-
-export function poseOf(metadata: EntityMetadataData): PoseName {
-  const flags = flagsOf(metadata);
-  if (metadata.pose !== undefined && metadata.pose !== 'standing') return metadata.pose;
-  if (flags.gliding) return 'fall_flying';
-  if (flags.swimming) return 'swimming';
-  if (flags.sneaking) return 'crouching';
-  return 'standing';
-}
+const SEATED_LEG_X = -1.4137;
+const SEATED_LEG_Y = Math.PI / 10;
+const SEATED_LEG_Z = 0.0785;
 
 function holding(stack: ItemStackData | null | undefined): boolean {
   return stack !== undefined && stack !== null;
@@ -61,6 +53,25 @@ function headAngles(frame: EntityFrame, netHeadYaw: number): [number, number] {
   return [frame.pose.pitch * DEG, netHeadYaw * DEG];
 }
 
+interface LimbAngles {
+  x: number;
+  y: number;
+  z: number;
+}
+
+function swingArm(swinging: LimbAngles, other: LimbAngles, side: 1 | -1, swing: number, headPitch: number): number {
+  const twist = Math.sin(Math.sqrt(swing) * Math.PI * 2) * 0.2;
+  const bodyYaw = twist * side;
+  const lift = Math.sin((1 - (1 - swing) ** 4) * Math.PI);
+  const reach = Math.sin(swing * Math.PI) * -(headPitch - 0.7) * 0.75;
+  swinging.x -= lift * 1.2 + reach;
+  swinging.y += bodyYaw * 3;
+  swinging.z += Math.sin(swing * Math.PI) * -0.4 * side;
+  other.x += twist;
+  other.y += bodyYaw;
+  return bodyYaw;
+}
+
 export const humanoidAnimator = (zombieArms: boolean): Animator => (model, frame, netHeadYaw) => {
   resetPose(model);
   const [position, amount] = limbSwing(frame);
@@ -71,40 +82,26 @@ export const humanoidAnimator = (zombieArms: boolean): Animator => (model, frame
   const leftArm = model.parts.get('left_arm');
   const rightLeg = model.parts.get('right_leg');
   const leftLeg = model.parts.get('left_leg');
-  let rightArmX = Math.cos(position * 0.6662 + Math.PI) * 2 * amount * 0.5;
-  let leftArmX = Math.cos(position * 0.6662) * 2 * amount * 0.5;
-  let rightArmY = 0;
-  let leftArmY = 0;
-  let rightArmZ = 0;
+  const right: LimbAngles = { x: Math.cos(position * 0.6662 + Math.PI) * 2 * amount * 0.5, y: 0, z: 0 };
+  const left: LimbAngles = { x: Math.cos(position * 0.6662) * 2 * amount * 0.5, y: 0, z: 0 };
+  if (holding(frame.equipment.mainhand)) right.x = right.x * 0.5 - Math.PI / 10;
+  if (holding(frame.equipment.offhand)) left.x = left.x * 0.5 - Math.PI / 10;
+  if (frame.pose.riding) {
+    right.x -= Math.PI / 5;
+    left.x -= Math.PI / 5;
+  }
+  if (zombieArms) {
+    right.x = -Math.PI / 2 + Math.cos(position * 0.6662) * 0.05;
+    left.x = -Math.PI / 2 - Math.cos(position * 0.6662) * 0.05;
+  }
   let bodyX = 0;
   let bodyY = 0;
-  if (holding(frame.equipment.mainhand)) rightArmX = rightArmX * 0.5 - Math.PI / 10;
-  if (holding(frame.equipment.offhand)) leftArmX = leftArmX * 0.5 - Math.PI / 10;
-  if (zombieArms) {
-    rightArmX = -Math.PI / 2 + Math.cos(position * 0.6662) * 0.05;
-    leftArmX = -Math.PI / 2 - Math.cos(position * 0.6662) * 0.05;
-  }
-  const swing = frame.swing;
-  if (swing !== null) {
-    bodyY = Math.sin(Math.sqrt(swing) * Math.PI * 2) * 0.2;
-    rightArmY += bodyY;
-    leftArmY += bodyY;
-    leftArmX += bodyY;
-    let eased = 1 - swing;
-    eased = eased * eased;
-    eased = eased * eased;
-    eased = 1 - eased;
-    const lift = Math.sin(eased * Math.PI);
-    const reach = Math.sin(swing * Math.PI) * -(headPitch - 0.7) * 0.75;
-    rightArmX -= lift * 1.2 + reach;
-    rightArmY += bodyY * 2;
-    rightArmZ += Math.sin(swing * Math.PI) * -0.4;
-  }
-  const crouching = poseOf(frame.metadata) === 'crouching';
-  if (crouching) {
+  if (frame.swing !== null) bodyY = swingArm(right, left, 1, frame.swing, headPitch);
+  else if (frame.offhandSwing !== null) bodyY = swingArm(left, right, -1, frame.offhandSwing, headPitch);
+  if (!frame.pose.riding && poseOf(frame.metadata) === 'crouching') {
     bodyX = 0.5;
-    rightArmX += 0.4;
-    leftArmX += 0.4;
+    right.x += 0.4;
+    left.x += 0.4;
     body?.position.setY(24 - 3.2);
     head?.position.setY(24 - 4.2);
     rightArm?.position.setY(24 - 5.2);
@@ -114,10 +111,15 @@ export const humanoidAnimator = (zombieArms: boolean): Animator => (model, frame
   }
   javaRotate(head, headPitch, headYaw, 0);
   javaRotate(body, bodyX, bodyY, 0);
-  javaRotate(rightArm, rightArmX, rightArmY, rightArmZ);
-  javaRotate(leftArm, leftArmX, leftArmY, 0);
-  javaRotate(rightLeg, Math.cos(position * 0.6662) * 1.4 * amount, 0, 0);
-  javaRotate(leftLeg, Math.cos(position * 0.6662 + Math.PI) * 1.4 * amount, 0, 0);
+  javaRotate(rightArm, right.x, right.y, right.z);
+  javaRotate(leftArm, left.x, left.y, left.z);
+  if (frame.pose.riding) {
+    javaRotate(rightLeg, SEATED_LEG_X, SEATED_LEG_Y, SEATED_LEG_Z);
+    javaRotate(leftLeg, SEATED_LEG_X, -SEATED_LEG_Y, -SEATED_LEG_Z);
+  } else {
+    javaRotate(rightLeg, Math.cos(position * 0.6662) * 1.4 * amount, 0, 0);
+    javaRotate(leftLeg, Math.cos(position * 0.6662 + Math.PI) * 1.4 * amount, 0, 0);
+  }
 };
 
 export const quadrupedAnimator: Animator = (model, frame, netHeadYaw) => {
@@ -251,7 +253,7 @@ export class ModelVisual implements EntityVisual {
     this.attachItem(factory, off, 'left_arm', 1, 'thirdperson_lefthand');
   }
 
-  private attachItem(factory: ItemMeshFactory, stack: ItemStackData | null, armName: string, side: number, context: 'thirdperson_righthand' | 'thirdperson_lefthand'): void {
+  private attachItem(factory: ItemMeshFactory, stack: ItemStackData | null, armName: string, side: number, context: HandContext): void {
     if (stack === null) return;
     const arm = this.part(armName);
     if (arm === undefined) return;
@@ -279,12 +281,14 @@ export class ModelVisual implements EntityVisual {
     this.body.rotation.set(0, -bodyYaw * DEG, 0, 'YXZ');
     this.body.position.set(0, 0, 0);
     const posture = poseOf(frame.metadata);
+    const transform = bodyTransform(posture, pose.pitch, flagsOf(frame.metadata).swimming);
     if (frame.deathMs !== null) {
       const progress = Math.min(1, Math.sqrt(Math.max(0, frame.deathMs / 50 - 1) / 20 * 1.6));
       this.body.rotation.z = progress * HALF_TURN;
-    } else if (posture === 'swimming' || posture === 'fall_flying') {
-      this.body.rotation.x = (90 + pose.pitch) * DEG;
-      this.body.position.y = 0.3;
+    } else if (transform !== null) {
+      this.body.rotation.x = transform.tilt * DEG;
+      this.body.translateY(-transform.back);
+      this.body.translateZ(-transform.up);
     } else if (posture === 'sleeping') {
       this.body.rotation.z = HALF_TURN;
       this.body.position.y = 0.2;

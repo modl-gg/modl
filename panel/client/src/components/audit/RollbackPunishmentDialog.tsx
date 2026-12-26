@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useRollbackAuditPunishment } from '@/hooks/data/audit';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { describeError } from '@/lib/http-error';
 import { MAX_REASON_LENGTH } from './audit-format';
 
@@ -17,7 +17,6 @@ export interface RollbackTarget {
 
 export function RollbackPunishmentDialog({ target, onClose }: { target: RollbackTarget | null; onClose: () => void }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const rollback = useRollbackAuditPunishment();
   const reasonId = useId();
   const [reason, setReason] = useState('');

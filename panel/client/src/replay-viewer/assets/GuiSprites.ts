@@ -67,27 +67,37 @@ const LEGACY_SPRITES: Readonly<Record<string, SpriteRegion>> = {
   'container/slot': region(INVENTORY, 7, 83, 18, 18),
 };
 
-const LEGACY_EFFECT_ICONS: Readonly<Record<string, number>> = {
-  speed: 0,
-  slowness: 1,
-  haste: 2,
-  mining_fatigue: 3,
-  strength: 4,
-  weakness: 5,
-  poison: 6,
-  regeneration: 7,
-  invisibility: 8,
-  hunger: 9,
-  jump_boost: 10,
-  nausea: 11,
-  night_vision: 12,
-  blindness: 13,
-  resistance: 14,
-  fire_resistance: 15,
-  water_breathing: 16,
-  wither: 17,
-  health_boost: 23,
-  absorption: 18,
+const LEGACY_EFFECT_ICON_SIZE = 18;
+const LEGACY_EFFECT_ICONS_TOP = 198;
+
+const LEGACY_EFFECT_CELLS: Readonly<Record<string, readonly [column: number, row: number]>> = {
+  speed: [0, 0],
+  slowness: [1, 0],
+  haste: [2, 0],
+  mining_fatigue: [3, 0],
+  strength: [4, 0],
+  weakness: [5, 0],
+  poison: [6, 0],
+  regeneration: [7, 0],
+  slow_falling: [8, 0],
+  conduit_power: [9, 0],
+  dolphins_grace: [10, 0],
+  invisibility: [0, 1],
+  hunger: [1, 1],
+  jump_boost: [2, 1],
+  nausea: [3, 1],
+  night_vision: [4, 1],
+  blindness: [5, 1],
+  resistance: [6, 1],
+  fire_resistance: [7, 1],
+  water_breathing: [0, 2],
+  wither: [1, 2],
+  absorption: [2, 2],
+  levitation: [3, 2],
+  glowing: [4, 2],
+  luck: [5, 2],
+  unluck: [6, 2],
+  health_boost: [7, 2],
 };
 
 export function legacySprite(id: string): SpriteRegion | null {
@@ -101,8 +111,10 @@ export function legacySprite(id: string): SpriteRegion | null {
     return column === undefined ? null : heart(column, hardcore);
   }
   if (id.startsWith('mob_effect/')) {
-    const index = LEGACY_EFFECT_ICONS[id.slice('mob_effect/'.length)];
-    return index === undefined ? null : region(INVENTORY, (index % 8) * 18, 198 + Math.floor(index / 8) * 18, 18, 18);
+    const cell = LEGACY_EFFECT_CELLS[id.slice('mob_effect/'.length)];
+    if (cell === undefined) return null;
+    const [column, row] = cell;
+    return region(INVENTORY, column * LEGACY_EFFECT_ICON_SIZE, LEGACY_EFFECT_ICONS_TOP + row * LEGACY_EFFECT_ICON_SIZE, LEGACY_EFFECT_ICON_SIZE, LEGACY_EFFECT_ICON_SIZE);
   }
   return null;
 }

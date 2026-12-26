@@ -15,7 +15,7 @@ import {
   useAssignedTicketUpdates,
   useMarkTicketAsRead
 } from '@/hooks/use-data';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { dashboardFeedAccess } from '@/lib/permissions';
 import PageContainer from '@/components/layout/PageContainer';
@@ -73,7 +73,6 @@ function DashboardLoadingSkeleton() {
 
 const Home = () => {
   const [isSpinning, setIsSpinning] = useState(false);
-  const { toast } = useToast();
   const { resolvedTheme, setTheme } = useTheme();
   const { t } = useTranslation();
 

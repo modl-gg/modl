@@ -1,6 +1,6 @@
 import { VoiceTrackRole } from '@proto/modl/v1/voice_pb.ts';
-import { readOggOpus } from './ogg-opus.ts';
-import type { VoiceArchive } from './voice-archive.ts';
+import type { VoiceArchive } from '../../lib/voice-archive.ts';
+import { readOggOpus, type OpusPacket } from './ogg-opus.ts';
 
 export type VoiceLaneRole = 'target' | 'reporter' | 'context';
 
@@ -23,7 +23,7 @@ export interface VoiceLane {
   readonly peaks: readonly VoicePeak[];
 }
 
-const SILENCE_PACKET_BYTES = 8;
+const SILENCE_BYTES_PER_MS = 0.4;
 
 function roleOf(role: VoiceTrackRole): VoiceLaneRole {
   switch (role) {
@@ -37,15 +37,18 @@ function roleOf(role: VoiceTrackRole): VoiceLaneRole {
   }
 }
 
+function bytesPerMs(packet: OpusPacket): number {
+  return packet.bytes / Math.max(1, packet.durationMs);
+}
+
 function peaksOf(track: Uint8Array<ArrayBuffer> | undefined): VoicePeak[] {
   if (track === undefined) return [];
-  const packets = readOggOpus(track).packets.filter((packet) => packet.bytes > SILENCE_PACKET_BYTES);
-  const loudest = packets.reduce((max, packet) => Math.max(max, packet.bytes / Math.max(1, packet.durationMs)), 0);
-  if (loudest === 0) return [];
+  const packets = readOggOpus(track).packets.filter((packet) => bytesPerMs(packet) > SILENCE_BYTES_PER_MS);
+  const loudest = packets.reduce((max, packet) => Math.max(max, bytesPerMs(packet)), 0);
   return packets.map((packet) => ({
     startMs: packet.startMs,
     durationMs: packet.durationMs,
-    level: packet.bytes / Math.max(1, packet.durationMs) / loudest,
+    level: bytesPerMs(packet) / loudest,
   }));
 }
 

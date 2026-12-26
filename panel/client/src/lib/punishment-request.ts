@@ -1,9 +1,9 @@
 import { hasStaffChosenDuration, isManualPunishment, playerFacingReason, punishmentOptionsLayout } from './manual-punishments.ts';
+import type { OffenseLevel } from './punishment-durations.ts';
 import {
   DURATION_UNIT_MILLIS,
-  OFFENSE_LEVELS,
+  OFFENSE_LEVEL_OPTIONS,
   isPermanentUntilIdentityChange,
-  type OffenseLevel,
   type PunishmentSeverity,
 } from './punishment-preview.ts';
 
@@ -43,7 +43,7 @@ export interface PunishmentFormDuration {
 }
 
 export interface PunishmentRequestForm {
-  readonly selectedPunishmentCategory?: string | undefined;
+  readonly selectedTypeOrdinal?: number | undefined;
   readonly selectedSeverity?: PunishmentSeverity | undefined;
   readonly selectedOffenseLevel?: OffenseLevel | undefined;
   readonly duration?: PunishmentFormDuration | undefined;
@@ -79,15 +79,17 @@ export interface PunishmentNoteInit {
 
 export type PunishmentEvidenceType = 'file' | 'url' | 'text';
 
-export type PunishmentEvidenceEntry =
-  | { readonly kind: 'text'; readonly text: string }
-  | {
-    readonly kind: 'file';
-    readonly url: string;
-    readonly fileName: string;
-    readonly fileType: string;
-    readonly fileSize: number;
-  };
+export interface UploadedEvidenceFile {
+  readonly url: string;
+  readonly fileName: string;
+  readonly fileType: string;
+  readonly fileSize: number;
+}
+
+export interface PunishmentEvidenceEntry {
+  readonly text: string;
+  readonly file: UploadedEvidenceFile | null;
+}
 
 export interface PunishmentEvidenceInit {
   readonly text: string;
@@ -129,7 +131,6 @@ const SEVERITY_REQUEST_VALUES = {
 } as const satisfies Record<PunishmentSeverity, string>;
 
 const SINGLE_SEVERITY = 'single';
-const NEW_TICKET_PLACEHOLDER = 'ticket-new';
 const WEB_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
 
 export function durationToMilliseconds(duration: PunishmentFormDuration): number | null {
@@ -176,7 +177,7 @@ function severityAndStatus(
   if (punishmentType.singleSeverityPunishment === true) {
     return {
       severity: SINGLE_SEVERITY,
-      status: OFFENSE_LEVELS.find((level) => level.id === form.selectedOffenseLevel)?.status,
+      status: OFFENSE_LEVEL_OPTIONS.find((level) => level.id === form.selectedOffenseLevel)?.status,
     };
   }
   return form.selectedSeverity === undefined ? {} : { severity: SEVERITY_REQUEST_VALUES[form.selectedSeverity] };
@@ -211,14 +212,8 @@ function applicationData(form: PunishmentRequestForm, punishmentType: Punishment
   };
 }
 
-function attachedTicketId(report: string): string | null {
-  const trimmed = report.trim();
-  if (trimmed === '' || trimmed === NEW_TICKET_PLACEHOLDER) return null;
-  return /ticket-(\w+)/.exec(trimmed)?.[1] ?? trimmed;
-}
-
 function attachedTicketIds(contextTicketIds: readonly string[], reports: readonly string[]): string[] {
-  const ids = [...contextTicketIds, ...reports.flatMap((report) => attachedTicketId(report) ?? [])];
+  const ids = [...contextTicketIds, ...reports].map((id) => id.trim());
   return [...new Set(ids.filter((id) => id !== ''))];
 }
 
@@ -226,26 +221,17 @@ export function textEvidenceType(text: string): 'url' | 'text' {
   return isWebUrl(text) ? 'url' : 'text';
 }
 
-function evidenceInit(entry: PunishmentEvidenceEntry): PunishmentEvidenceInit[] {
-  switch (entry.kind) {
-    case 'file':
-      return [{
-        text: entry.fileName,
-        type: 'file',
-        fileUrl: entry.url,
-        fileName: entry.fileName,
-        fileType: entry.fileType,
-        fileSize: entry.fileSize,
-      }];
-    case 'text': {
-      const text = entry.text.trim();
-      return text === '' ? [] : [{ text, type: textEvidenceType(text) }];
-    }
+export function evidenceInit(entry: PunishmentEvidenceEntry): PunishmentEvidenceInit | null {
+  const text = entry.text.trim();
+  if (entry.file !== null) {
+    const { url, fileName, fileType, fileSize } = entry.file;
+    return { text: text || fileName, type: 'file', fileUrl: url, fileName, fileType, fileSize };
   }
+  return text === '' ? null : { text, type: textEvidenceType(text) };
 }
 
 function punishmentEvidence(entries: readonly PunishmentEvidenceEntry[]): PunishmentEvidenceInit[] {
-  return entries.flatMap(evidenceInit);
+  return entries.flatMap((entry) => evidenceInit(entry) ?? []);
 }
 
 function staffNotes(staffNotesText: string | undefined): PunishmentNoteInit[] {
@@ -254,24 +240,24 @@ function staffNotes(staffNotesText: string | undefined): PunishmentNoteInit[] {
 }
 
 export function buildPunishmentRequest(form: PunishmentRequestForm, context: PunishmentRequestContext): PunishmentRequestResult {
-  const category = form.selectedPunishmentCategory ?? '';
-  if (category === '') return { ok: false, issue: 'missingCategory' };
+  const typeOrdinal = form.selectedTypeOrdinal;
+  if (typeOrdinal === undefined) return { ok: false, issue: 'missingCategory' };
 
-  const punishmentType = context.punishmentTypes.find((type) => type.name === category);
-  if (punishmentType?.ordinal === undefined) return { ok: false, issue: 'unknownType' };
+  const punishmentType = context.punishmentTypes.find((type) => type.ordinal === typeOrdinal);
+  if (punishmentType === undefined) return { ok: false, issue: 'unknownType' };
   const issue = punishmentFormIssue(form, punishmentType);
   if (issue !== null) return { ok: false, issue };
 
   return {
     ok: true,
     request: {
-      typeOrdinal: punishmentType.ordinal,
-      reason: playerFacingReason(category, form.reason),
+      typeOrdinal,
+      reason: playerFacingReason(punishmentType.name, form.reason),
       ...severityAndStatus(form, punishmentType),
       notes: staffNotes(form.staffNotes),
       evidence: punishmentEvidence(form.evidence ?? []),
       attachedTicketIds: attachedTicketIds(context.ticketIds ?? [], form.attachReports ?? []),
-      duration: manualDuration(form, category),
+      duration: manualDuration(form, punishmentType.name),
       data: applicationData(form, punishmentType),
     },
   };

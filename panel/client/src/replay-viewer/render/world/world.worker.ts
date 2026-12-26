@@ -133,10 +133,7 @@ function work(): void {
   const started = performance.now();
   while (performance.now() - started < SLICE_MS) {
     const key = nextKey();
-    if (key === null) {
-      send({ type: 'idle', generation });
-      return;
-    }
+    if (key === null) return;
     const [x, y, z] = unpackSectionKey(key);
     try {
       const mesh = service.mesh(key);

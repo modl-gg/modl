@@ -2,14 +2,13 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'wouter';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { usePermissions } from '@/hooks/use-permissions';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { useDismissLookupChoice, usePlayerAddressSettings } from '@/hooks/data/player-addresses';
 import { useIsSettingsPage } from '@/hooks/use-is-settings-page';
 import { settingsPagePath } from '@/lib/settings-access';
 
 export function LookupChoiceBanner() {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { isSuperAdmin } = usePermissions();
   const settings = usePlayerAddressSettings(isSuperAdmin);
   const dismiss = useDismissLookupChoice();

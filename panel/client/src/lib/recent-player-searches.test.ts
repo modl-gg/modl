@@ -98,3 +98,15 @@ await test('remembers from two views share one list, reach every subscriber, and
   assert.equal(sidebarNotified, 2);
   assert.equal(recentPlayerSearchesSnapshot().length, 3);
 });
+
+await test('searches another tab stored while nobody listened are read again', () => {
+  const stop = subscribeRecentPlayerSearches(() => undefined);
+  storeRaw([]);
+  rememberRecentPlayer({ uuid: 'u-1', username: 'Steve' }, 10);
+  stop();
+  storeRaw([{ player: { uuid: 'u-9', username: 'Notch' }, timestamp: 90 }]);
+
+  const stopAgain = subscribeRecentPlayerSearches(() => undefined);
+  assert.deepEqual(recentPlayerSearchesSnapshot(), [{ player: { uuid: 'u-9', username: 'Notch' }, timestamp: 90 }]);
+  stopAgain();
+});

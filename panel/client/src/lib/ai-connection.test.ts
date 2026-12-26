@@ -54,23 +54,14 @@ function model(id: string, chatCapable = true, displayName: string | null = null
   return { id, displayName, chatCapable, deprecated: false, retiresOn: null, structuredOutputs: null };
 }
 
-const AI_PROTO = new URL('../../../../proto/proto/modl/v1/ai.proto', import.meta.url);
-const AI_LIMITS_MESSAGE = /message AiLimits \{([\s\S]*?)\n\}/;
-const AI_LIMIT_RULE = /json_name = "(\w+)",\s*\(buf\.validate\.field\)\.int32 = \{\s*gte: (\d+)\s*lte: (\d+)\s*\}/g;
-
-function protoLimitBounds(): Record<string, { min: number; max: number }> {
-  const message = AI_LIMITS_MESSAGE.exec(readFileSync(AI_PROTO, 'utf8'))?.[1];
-  assert.ok(message !== undefined);
-  const bounds: Record<string, { min: number; max: number }> = {};
-  for (const [, field, min, max] of message.matchAll(AI_LIMIT_RULE)) {
-    assert.ok(field !== undefined && min !== undefined && max !== undefined);
-    bounds[field] = { min: Number(min), max: Number(max) };
-  }
-  return bounds;
-}
-
 await test('the usage limit bounds are the bounds of the save request', () => {
-  assert.deepEqual(AI_LIMIT_BOUNDS, protoLimitBounds());
+  assert.deepEqual(AI_LIMIT_BOUNDS, {
+    callsPerHour: { min: 1, max: 10_000 },
+    callsPerDay: { min: 1, max: 100_000 },
+    reportsPerReporterPerHour: { min: 1, max: 1_000 },
+    concurrentCalls: { min: 1, max: 16 },
+    maxOutputTokens: { min: 256, max: 32_768 },
+  });
 });
 
 await test('an untouched provider starts at its first endpoint with no model chosen', () => {

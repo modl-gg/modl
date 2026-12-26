@@ -6,10 +6,11 @@ import { InviteLinksDialog } from '@/components/settings/InviteLinksDialog';
 import { InviteStaffForm } from '@/components/settings/InviteStaffForm';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useAuth } from '@/hooks/use-auth';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { isPendingInvitation, useRemoveStaffMember, useStaff, type InviteLink, type StaffMember } from '@/hooks/data/staff';
 import { describeError } from '@/lib/http-error';
 import { StepChoice, useStepChoice, type StepOption } from './StepChoice';
+import { StepLoadState } from './StepLoadState';
 import type { SetupStepProps } from './step-props';
 
 type StaffChoice = 'invite' | 'none';
@@ -21,7 +22,6 @@ const OPTIONS: readonly StepOption<StaffChoice>[] = [
 
 function PendingInvitations({ invitations }: { invitations: StaffMember[] }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const revoke = useRemoveStaffMember();
   const confirmation = useConfirmation();
 
@@ -69,10 +69,15 @@ function PendingInvitations({ invitations }: { invitations: StaffMember[] }) {
 export function StaffStep({ done }: SetupStepProps) {
   const [inviteLinks, setInviteLinks] = useState<InviteLink[]>([]);
   const staff = useStaff();
-  const invitations = (staff.data ?? []).filter(isPendingInvitation);
+  const members = staff.data?.staff ?? [];
+  const invitations = members.filter(isPendingInvitation);
   const { user } = useAuth();
-  const others = (staff.data ?? []).filter((member) => member.email !== user?.email);
+  const others = members.filter((member) => member.email !== user?.email);
   const choice = useStepChoice<StaffChoice>({ step: 'staff', options: OPTIONS, saved: others.length > 0 ? 'invite' : null, done, none: 'none' });
+
+  if (staff.data === undefined) {
+    return <StepLoadState isError={staff.isLoadingError} onRetry={() => { void staff.refetch(); }} />;
+  }
 
   return (
     <div className="max-w-md space-y-6">

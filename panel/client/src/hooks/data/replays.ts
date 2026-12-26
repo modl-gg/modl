@@ -1,18 +1,12 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PanelReplayResponseSchema, type PanelReplayResponse } from '@proto/modl/v1/replay_panel_pb.ts';
-import { apiErrorCode } from '@/lib/http-error';
+import { awaitsUpload, PROCESSING_POLL_MS } from '@/lib/pending-media';
 import { protoFetchOrNull } from '@/lib/proto-fetch';
 import { toNum, zeroAsNull } from '@/lib/proto-ui';
-import { submitReplayLabels, type ReplayLabelInput } from '@/lib/replay-api';
+import { replayLabelsOf, submitReplayLabels, type ReplayLabelInput } from '@/lib/replay-api';
 
 export const REPLAY_COMPLETE_STATUS = 'COMPLETE';
-export const REPLAY_PENDING_STATUS = 'PENDING';
-const REPLAY_ALREADY_LABELED_CODE = 'REPLAY_ALREADY_LABELED';
-const PROCESSING_POLL_MS = 5_000;
-
-export function isReplayAlreadyLabeledError(error: unknown): boolean {
-  return apiErrorCode(error) === REPLAY_ALREADY_LABELED_CODE;
-}
+const REPLAY_PENDING_STATUS = 'PENDING';
 
 export interface ReplayMetadata {
   readonly replayId: string;
@@ -20,7 +14,7 @@ export interface ReplayMetadata {
   readonly status: string;
   readonly createdAt: number;
   readonly targetName: string;
-  readonly labeled: boolean;
+  readonly labels: readonly ReplayLabelInput[];
   readonly replayUrl: string;
   readonly formatVersion: number | null;
 }
@@ -32,7 +26,7 @@ function mapReplayMetadata(replay: PanelReplayResponse): ReplayMetadata {
     status: replay.status,
     createdAt: toNum(replay.createdAt),
     targetName: replay.targetName,
-    labeled: replay.labeled,
+    labels: replayLabelsOf(replay.labels),
     replayUrl: replay.replayUrl,
     formatVersion: zeroAsNull(replay.formatVersion),
   };
@@ -40,6 +34,11 @@ function mapReplayMetadata(replay: PanelReplayResponse): ReplayMetadata {
 
 export function replayMetadataQueryKey(replayId: string) {
   return ['/v1/panel/replays', replayId] as const;
+}
+
+function isUploading(replay: ReplayMetadata | null | undefined): boolean {
+  return replay?.status === REPLAY_PENDING_STATUS
+    && awaitsUpload({ status: 'pending', capturedAt: replay.createdAt }, Date.now());
 }
 
 export function useReplayMetadata(replayId: string) {
@@ -54,23 +53,16 @@ export function useReplayMetadata(replayId: string) {
     retry: false,
     refetchOnWindowFocus: false,
     staleTime: 0,
-    refetchInterval: (query) => {
-      const replay = query.state.data;
-      return replay?.status === REPLAY_PENDING_STATUS ? PROCESSING_POLL_MS : false;
-    },
+    refetchInterval: (query) => (isUploading(query.state.data) ? PROCESSING_POLL_MS : false),
   });
 }
 
 export function useSubmitReplayLabels(replayId: string) {
   const queryClient = useQueryClient();
-  const markLabeled = () => {
-    queryClient.setQueryData<ReplayMetadata | null>(replayMetadataQueryKey(replayId), (current) => (current ? { ...current, labeled: true } : current));
-  };
   return useMutation({
     mutationFn: async (labels: readonly ReplayLabelInput[]) => submitReplayLabels(replayId, labels),
-    onSuccess: markLabeled,
-    onError: (error) => {
-      if (isReplayAlreadyLabeledError(error)) markLabeled();
+    onSuccess: (_result, labels) => {
+      queryClient.setQueryData<ReplayMetadata | null>(replayMetadataQueryKey(replayId), (current) => (current ? { ...current, labels } : current));
     },
   });
 }

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { LoadFailure } from '@/components/ui/load-failure';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { modificationRecordLabel } from '@/lib/punishment-modification-labels';
@@ -11,9 +12,11 @@ import { PunishmentStatusBadge } from '@/components/ui/punishment-status-badge';
 import { OffenseStatusBadge, PunishmentOptionBadges, SeverityBadge } from '@/components/ui/punishment-level-badges';
 import { keyByContent } from '@/components/ui/stable-keys';
 import { usePunishmentById } from '@/hooks/data/punishments';
+import { useNow } from '@/hooks/use-now';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import type { mapPunishment } from '@/lib/punishment-mapping';
-import { acceptsPlayerFacingReason } from '@/lib/manual-punishments';
+import { formatPunishmentDuration } from '@/lib/compact-duration';
+import { punishmentReason } from '@/lib/punishment-reason';
 import { formatDate, formatDateWithRelative } from '@/utils/date-utils';
 import { derivePunishmentStatus } from '@/utils/punishment-status';
 import { PunishmentEvidenceForm } from '@/components/player/history/PunishmentEvidenceForm';
@@ -25,36 +28,13 @@ type AppealPunishmentNote = AppealPunishment['notes'][number];
 type AppealPunishmentModification = AppealPunishment['modifications'][number];
 
 const PLACEHOLDER_BADGE_VALUES: ReadonlySet<string> = new Set(['0', 'null', 'undefined', 'false']);
-const MILLIS_PER_SECOND = 1000;
-const MILLIS_PER_MINUTE = 60 * MILLIS_PER_SECOND;
-const MILLIS_PER_HOUR = 60 * MILLIS_PER_MINUTE;
-const MILLIS_PER_DAY = 24 * MILLIS_PER_HOUR;
+const STATUS_REFRESH_MS = 30_000;
 
 type OpenForm = 'none' | 'evidence' | 'note';
 
 function badgeValueOf(value: string | undefined): string | undefined {
   const trimmed = value?.trim() ?? '';
   return trimmed === '' || PLACEHOLDER_BADGE_VALUES.has(trimmed) ? undefined : value;
-}
-
-function formatCompactDuration(durationMs: number, t: TFunction): string {
-  if (durationMs <= 0) return t('punishment.permanent');
-  const days = Math.floor(durationMs / MILLIS_PER_DAY);
-  const hours = Math.floor((durationMs % MILLIS_PER_DAY) / MILLIS_PER_HOUR);
-  const minutes = Math.floor((durationMs % MILLIS_PER_HOUR) / MILLIS_PER_MINUTE);
-  const seconds = Math.floor((durationMs % MILLIS_PER_MINUTE) / MILLIS_PER_SECOND);
-  if (days > 0) {
-    return hours > 0
-      ? t('ticket.duration.daysHours', { days, hours })
-      : t('ticket.duration.days', { days });
-  }
-  if (hours > 0) {
-    return minutes > 0
-      ? t('ticket.duration.hoursMinutes', { hours, minutes })
-      : t('ticket.duration.hours', { hours });
-  }
-  if (minutes > 0) return t('ticket.duration.minutes', { minutes });
-  return t('ticket.duration.seconds', { seconds });
 }
 
 function evidenceEntryOf(evidence: AppealPunishment['evidence'][number]): EvidenceEntry {
@@ -117,7 +97,7 @@ function PunishmentModificationItem({ modification }: { modification: AppealPuni
           {modification.reason && <div className="mb-1 break-all">{modification.reason}</div>}
           {modification.effectiveDuration !== undefined && (
             <div className="text-muted-foreground text-xs mb-1">
-              {t('ticket.appeal.durationLabel', { duration: formatCompactDuration(modification.effectiveDuration, t) })}
+              {t('ticket.appeal.durationLabel', { duration: formatPunishmentDuration(modification.effectiveDuration, t) })}
             </div>
           )}
           <p className="text-muted-foreground text-xs mt-1">{issuedByLine(modification.issuerName, modification.date, t)}</p>
@@ -151,6 +131,8 @@ function expiryText(punishment: AppealPunishment, t: TFunction): string {
 
 function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPunishment; punishmentId: string }) {
   const { t } = useTranslation();
+  const now = useNow(STATUS_REFRESH_MS);
+  const reason = punishmentReason(punishment);
   const [openForm, setOpenForm] = useState<OpenForm>('none');
   const { hasPermission } = usePermissions();
   const canAddEvidence = hasPermission(PERMISSIONS.PUNISHMENT_MODIFY_EVIDENCE);
@@ -176,7 +158,7 @@ function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPun
         <DetailRow label={t('ticket.appeal.type')}>{punishment.type}</DetailRow>
         <DetailRow label={t('ticket.appeal.issued')}>{formatDateWithRelative(punishment.issued ?? '')}</DetailRow>
         <DetailRow label={t('punishment.status')}>
-          <PunishmentStatusBadge status={derivePunishmentStatus(punishment)} />
+          <PunishmentStatusBadge status={derivePunishmentStatus(punishment, now)} />
         </DetailRow>
         {punishment.started && (
           <DetailRow label={t('ticket.appeal.started')}>{formatDateWithRelative(punishment.started)}</DetailRow>
@@ -187,10 +169,10 @@ function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPun
 
       <PunishmentBadges punishment={punishment} />
 
-      {punishment.reason && acceptsPlayerFacingReason(punishment.type) && (
+      {reason !== null && (
         <div className="mt-3">
           <div className="text-muted-foreground font-medium text-sm mb-1">{t('ticket.appeal.reason')}:</div>
-          <div className="text-sm">{punishment.reason}</div>
+          <div className="text-sm">{reason}</div>
         </div>
       )}
 
@@ -281,7 +263,7 @@ function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPun
 
 export function AppealPunishmentCard({ punishmentId }: { punishmentId: string }) {
   const { t } = useTranslation();
-  const { data: punishment, isLoading, isError } = usePunishmentById(punishmentId);
+  const { data: punishment, isLoading, isLoadingError, isFetching, refetch } = usePunishmentById(punishmentId);
 
   if (isLoading) {
     return (
@@ -292,11 +274,11 @@ export function AppealPunishmentCard({ punishmentId }: { punishmentId: string })
     );
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <CardFrame>
         <h3 className="text-base font-semibold mb-2">{t('ticket.appeal.title')}</h3>
-        <div className="text-sm text-destructive-text">{t('ticket.appeal.loadFailed')}</div>
+        <LoadFailure message={t('ticket.appeal.loadFailed')} retrying={isFetching} onRetry={() => { void refetch(); }} />
       </CardFrame>
     );
   }

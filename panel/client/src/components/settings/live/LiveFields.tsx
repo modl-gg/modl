@@ -1,35 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import type { WholeNumberRange } from '@/lib/whole-number';
 import { FIELD_WIDTH } from '../layout/SettingsSections';
-import { inRange, linesOf, wholeNumberOf, type LiveRange } from './live-draft';
-
-interface LiveSwitchProps {
-  id: string;
-  label: string;
-  checked: boolean;
-  disabled: boolean;
-  onChange: (checked: boolean) => void;
-}
-
-export function LiveSwitch({ id, label, checked, disabled, onChange }: LiveSwitchProps) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <Label htmlFor={id}>{label}</Label>
-      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
-    </div>
-  );
-}
+import { inRange, linesOf, wholeNumberOf } from './live-draft';
 
 interface LiveNumberProps {
   label: string;
   unit?: string | undefined;
   value: number;
-  range: LiveRange;
+  range: WholeNumberRange;
   disabled: boolean;
   onChange: (value: number) => void;
 }

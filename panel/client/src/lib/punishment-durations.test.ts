@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { repositoryFile } from '../../../test-support/repository-files.ts';
 import { create } from '@bufbuild/protobuf';
 
 import { OffenseLevelDurationsSchema, PunishmentDurationsSchema } from '@proto/modl/v1/settings_pb.ts';
@@ -80,9 +80,7 @@ await test('the durations the dialog asks for follow the chosen scale', () => {
   assert.deepEqual(requiredDurations({ ...CUSTOM_TYPE, permanentUntilUsernameChange: true }), []);
 });
 
-const PRODUCES_MUTES_GOLDEN = fileURLToPath(
-  new URL('../../../../backend/src/test/resources/golden/produces-mutes.txt', import.meta.url),
-);
+const PRODUCES_MUTES_GOLDEN = repositoryFile('backend/src/test/resources/golden/produces-mutes.txt');
 
 await test('a custom draft offers a voice scope in every case the backend golden calls a mute', () => {
   const rows = readFileSync(PRODUCES_MUTES_GOLDEN, 'utf8').split('\n').filter((row) => row.startsWith('true\t'));

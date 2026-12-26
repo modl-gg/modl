@@ -71,6 +71,11 @@ const toValidTime = (value: string | Date | null | undefined): number | null => 
   return Number.isNaN(time) ? null : time;
 };
 
+const hasExpired = (expires: string | Date | null | undefined, now: number): boolean => {
+  const expiry = toValidTime(expires);
+  return expiry !== null && expiry <= now;
+};
+
 const hasStarted = (started: string | Date | null | undefined): boolean =>
   started instanceof Date || (typeof started === 'string' && started.length > 0);
 
@@ -79,13 +84,14 @@ const modificationTime = (modification: PunishmentModificationLike): number =>
 
 export function getEffectivePunishmentState<M extends PunishmentModificationLike>(
   punishment: EffectivePunishmentInput<M>,
+  now: number,
 ): EffectivePunishmentState<M> {
   const modifications = punishment.modifications ?? [];
   const serverActive = punishment.active ?? (punishment.data?.active !== false);
   const durationChange = latestDurationChange(modifications);
 
   return {
-    effectiveActive: serverActive && !modifications.some(endsEnforcement),
+    effectiveActive: serverActive && !modifications.some(endsEnforcement) && !hasExpired(punishment.expires, now),
     effectiveExpiry: punishment.expires,
     effectiveDuration: durationChange === undefined ? punishment.duration : durationChange.effectiveDuration,
     hasModifications: modifications.length > 0,
@@ -108,6 +114,7 @@ export function derivePunishmentStatusFromState<M extends PunishmentModification
 
 export function derivePunishmentStatus<M extends PunishmentModificationLike>(
   punishment: PunishmentStatusInput<M>,
+  now: number,
 ): PunishmentStatusKind {
-  return derivePunishmentStatusFromState(punishment, getEffectivePunishmentState(punishment));
+  return derivePunishmentStatusFromState(punishment, getEffectivePunishmentState(punishment, now));
 }

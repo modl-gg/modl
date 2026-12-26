@@ -23,6 +23,8 @@ export function rateLimitAwareRetryDelay(failureCount: number, error: unknown): 
   return Math.min(BASE_BACKOFF_MS * 2 ** failureCount, MAX_BACKOFF_MS);
 }
 
+export const GATES_ITS_OBSERVERS = { retryOnMount: false } as const;
+
 export const RATE_LIMIT_AWARE_RETRY = {
   retry: retriesAfterRateLimit,
   retryDelay: rateLimitAwareRetryDelay,

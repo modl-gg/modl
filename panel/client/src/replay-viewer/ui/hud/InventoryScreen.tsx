@@ -93,7 +93,7 @@ function Portrait({ player, skin, renderPortrait, playing }: PortraitProps) {
 export function InventoryScreen({ player, renderPortrait, playing, tooltipBounds }: InventoryScreenProps) {
   const { t } = useTranslation();
   const { assets, scale } = useGuiEnvironment();
-  const skin = useSkin(assets, player.skinHash, player.slim);
+  const skin = useSkin(assets, player.skin, player.slim);
   const features = useMemo(() => guiFeatures(assets.version), [assets.version]);
   const contents = useDrawnValue(inventoryContents(player, features.offhand), sameInventoryContents);
   const [pointer, setPointer] = useState<Pointer | null>(null);

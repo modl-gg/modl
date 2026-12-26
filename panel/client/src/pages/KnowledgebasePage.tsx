@@ -26,7 +26,7 @@ const KnowledgebasePage: React.FC = () => {
   const searchQuery = usePublicKnowledgebaseSearch(isSearchActive ? debouncedSearchTerm : '');
   const isSearching = isSearchActive && (searchTerm !== debouncedSearchTerm || searchQuery.isFetching);
   const searchResults = isSearchActive ? searchQuery.data ?? [] : [];
-  const searchFailed = isSearchActive && searchQuery.isError && searchQuery.data === undefined;
+  const searchFailed = isSearchActive && searchQuery.isLoadingError;
 
   if (categoriesQuery.isPending) {
     return (
@@ -38,9 +38,17 @@ const KnowledgebasePage: React.FC = () => {
     );
   }
 
-  if (categoriesQuery.isError) {
+  if (categoriesQuery.isLoadingError) {
     const error = describeError(categoriesQuery.error, t('pages.knowledgebase.loadFailed'));
-    return <PageContainer><p className="py-16 text-center text-sm text-destructive-text">{t('pages.knowledgebase.loadError', { error })}</p></PageContainer>;
+    return (
+      <PageContainer>
+        <LoadFailure
+          className="py-16"
+          message={t('pages.knowledgebase.loadError', { error })}
+          onRetry={() => { void categoriesQuery.refetch(); }}
+        />
+      </PageContainer>
+    );
   }
 
   const categories = categoriesQuery.data.filter((category) => category.articles.length > 0);

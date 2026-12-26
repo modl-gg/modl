@@ -1,10 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  DEFAULT_STATUS_THRESHOLDS,
-  usePatchStatusThresholds,
-  useStatusThresholdSettings,
-} from '@/hooks/data/settings';
+import { DEFAULT_STATUS_THRESHOLDS, usePatchStatusThresholds, useStatusThresholdSettings } from '@/hooks/data/ticket-settings';
 import {
   useCreatePunishmentType,
   useDeletePunishmentType,
@@ -12,40 +8,15 @@ import {
   useUpdatePunishmentType,
   type CustomPunishmentCategory,
   type PunishmentTypeConfig,
-  type SeverityPoints,
+  type PunishmentTypeUpdate,
 } from '@/hooks/data/punishment-types';
 import { usePermissions } from '@/hooks/use-permissions';
-import { useToast } from '@/hooks/use-toast';
-import { describeError } from '@/lib/http-error';
+import { toast } from '@/hooks/use-toast';
 import { isCustomPunishmentOrdinal } from '@/lib/manual-punishments';
-import type { DurationSetting, OffenseDurations, SeverityDurations } from '@/lib/punishment-durations';
+import { refusalText } from '@/lib/refusal-messages';
+import { sameValue } from '@/lib/settings-save-model';
+import { newPunishmentDurations, newPunishmentPoints } from './new-punishment-type';
 import { useVersionedSettingsDraft } from './save/use-settings-draft';
-
-function minutesOfMute(value: number): DurationSetting {
-  return { value, unit: 'minutes', type: 'mute' };
-}
-
-function offenseMinutes(first: number, medium: number, habitual: number): OffenseDurations {
-  return { first: minutesOfMute(first), medium: minutesOfMute(medium), habitual: minutesOfMute(habitual) };
-}
-
-const DEFAULT_DURATIONS: Record<CustomPunishmentCategory, SeverityDurations> = {
-  Gameplay: {
-    low: offenseMinutes(24, 72, 168),
-    regular: offenseMinutes(72, 168, 336),
-    severe: offenseMinutes(168, 336, 720),
-  },
-  Social: {
-    low: offenseMinutes(24, 48, 96),
-    regular: offenseMinutes(48, 96, 168),
-    severe: offenseMinutes(72, 168, 336),
-  },
-};
-
-const DEFAULT_POINTS: Record<CustomPunishmentCategory, SeverityPoints> = {
-  Gameplay: { low: 2, regular: 4, severe: 6 },
-  Social: { low: 1, regular: 3, severe: 5 },
-};
 
 const NO_PUNISHMENT_TYPES: PunishmentTypeConfig[] = [];
 
@@ -63,7 +34,6 @@ export function useStatusThresholdsDraft() {
 
 export function usePunishmentTypesState() {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { canLoadSettingsData } = usePermissions();
   const typesQuery = usePunishmentTypeConfigs({ enabled: canLoadSettingsData('punishmentTypes') });
   const punishmentTypes = typesQuery.data ?? NO_PUNISHMENT_TYPES;
@@ -74,7 +44,7 @@ export function usePunishmentTypesState() {
   const [editingType, setEditingType] = useState<PunishmentTypeConfig | null>(null);
 
   const showError = (error: unknown, fallbackKey: string) => {
-    toast({ title: t('toast.error'), description: describeError(error, t(fallbackKey)), variant: 'destructive' });
+    toast({ title: t('toast.error'), description: refusalText(error, t, t(fallbackKey)), variant: 'destructive' });
   };
 
   const addPunishmentType = (name: string, category: CustomPunishmentCategory) => {
@@ -82,8 +52,8 @@ export function usePunishmentTypesState() {
       {
         name,
         category,
-        durations: DEFAULT_DURATIONS[category],
-        points: DEFAULT_POINTS[category],
+        durations: newPunishmentDurations(category),
+        points: newPunishmentPoints(category),
       },
       {
         onSuccess: () => {
@@ -110,8 +80,12 @@ export function usePunishmentTypesState() {
     setEditingType(punishmentTypes.find((candidate) => candidate.id === id) ?? null);
   };
 
-  const saveEditedType = (config: PunishmentTypeConfig) => {
-    updateType.mutate(config, {
+  const saveEditedType = (update: PunishmentTypeUpdate) => {
+    if (sameValue(update.opened, update.edited)) {
+      setEditingType(null);
+      return;
+    }
+    updateType.mutate(update, {
       onSuccess: () => {
         setEditingType(null);
       },

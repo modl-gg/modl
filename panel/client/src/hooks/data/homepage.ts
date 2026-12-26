@@ -24,7 +24,6 @@ export interface PublicHomepageCard {
   title: string;
   description: string;
   icon: string;
-  iconColor: string;
   actionType: HomepageCardActionType;
   actionUrl: string;
   ordinal: number;
@@ -37,7 +36,6 @@ function mapPublicHomepageCard(card: HomepageCardResponse): PublicHomepageCard {
     title: card.title,
     description: card.description,
     icon: card.icon,
-    iconColor: card.iconColor,
     actionType: homepageCardActionType(card.actionType),
     actionUrl: card.actionUrl,
     ordinal: card.ordinal,

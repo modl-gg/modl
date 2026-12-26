@@ -19,7 +19,8 @@ import {
 } from '@proto/modl/v1/knowledgebase_pb.ts';
 import { protoFetch, protoFetchOrNull, protoSend } from '@/lib/proto-fetch';
 import { useInvalidatingMutation } from '@/hooks/data/invalidating-mutation';
-import { tsToIso } from '@/lib/proto-ui';
+import { changedFields } from '@/lib/changed-fields';
+import { isoToMillis, tsToIso } from '@/lib/proto-ui';
 import type { KnowledgebaseArticle, KnowledgebaseArticleStub, KnowledgebaseCategory } from '@/types/knowledgebase';
 import {
   KNOWLEDGEBASE_CATEGORIES_QUERY_KEY,
@@ -47,7 +48,7 @@ export interface PublicKnowledgebaseCategory {
   articles: PublicKnowledgebaseArticleStub[];
 }
 
-const mapArticleStub = (article: KnowledgebaseArticleResponse): KnowledgebaseArticleStub => ({
+const mapArticleStub = (article: Omit<KnowledgebaseArticleStubResponse, '$typeName' | '$unknown'>): KnowledgebaseArticleStub => ({
   id: article.id,
   title: article.title,
   slug: article.slug,
@@ -69,8 +70,10 @@ const mapCategory = (category: PanelKnowledgebaseCategoryWithArticlesResponse): 
   slug: category.slug,
   description: category.description,
   ordinal: category.ordinal,
-  articles: category.articles.map(mapArticleStub),
+  articles: category.articleStubs.map(mapArticleStub),
 });
+
+const ARTICLE_CHANGED_CODE = 'KNOWLEDGEBASE_ARTICLE_CHANGED';
 
 const knowledgebaseCategoriesPath = '/v1/panel/knowledgebase/categories';
 
@@ -101,7 +104,7 @@ export function useKnowledgebaseCategories() {
 }
 
 function useKnowledgebaseMutation<TInput>(send: (input: TInput) => Promise<unknown>) {
-  return useInvalidatingMutation(KNOWLEDGEBASE_CONTENT_QUERY_KEYS, send);
+  return useInvalidatingMutation(KNOWLEDGEBASE_CONTENT_QUERY_KEYS, send, { staleRecordCode: ARTICLE_CHANGED_CODE });
 }
 
 export interface KnowledgebaseCategoryInput {
@@ -109,21 +112,29 @@ export interface KnowledgebaseCategoryInput {
   description?: string;
 }
 
-export interface KnowledgebaseCategoryUpdate {
-  id: string;
+export interface KnowledgebaseCategoryFields {
   name: string;
   description: string;
 }
 
-export interface KnowledgebaseArticleInput {
-  categoryId: string;
+export interface KnowledgebaseCategoryUpdate {
+  opened: KnowledgebaseCategory;
+  edited: KnowledgebaseCategoryFields;
+}
+
+export interface KnowledgebaseArticleFields {
   title: string;
   content: string;
   isVisible: boolean;
 }
 
-export interface KnowledgebaseArticleUpdate extends KnowledgebaseArticleInput {
-  articleId: string;
+export interface KnowledgebaseArticleInput extends KnowledgebaseArticleFields {
+  categoryId: string;
+}
+
+export interface KnowledgebaseArticleUpdate {
+  opened: KnowledgebaseArticle;
+  edited: KnowledgebaseArticleFields;
 }
 
 export interface KnowledgebaseArticleRef {
@@ -147,11 +158,11 @@ export function useCreateKnowledgebaseCategory() {
 }
 
 export function useUpdateKnowledgebaseCategory() {
-  return useKnowledgebaseMutation(async ({ id, name, description }: KnowledgebaseCategoryUpdate) => protoSend(
+  return useKnowledgebaseMutation(async ({ opened, edited }: KnowledgebaseCategoryUpdate) => protoSend(
     'PUT',
-    knowledgebaseCategoryPath(id),
+    knowledgebaseCategoryPath(opened.id),
     UpdateCategoryRequestSchema,
-    create(UpdateCategoryRequestSchema, { name, description }),
+    create(UpdateCategoryRequestSchema, changedFields({ name: opened.name, description: opened.description ?? '' }, edited)),
     KnowledgebaseCategoryResponseSchema,
   ));
 }
@@ -182,11 +193,14 @@ export function useCreateKnowledgebaseArticle() {
 }
 
 export function useUpdateKnowledgebaseArticle() {
-  return useKnowledgebaseMutation(async ({ categoryId, articleId, title, content, isVisible }: KnowledgebaseArticleUpdate) => protoSend(
+  return useKnowledgebaseMutation(async ({ opened, edited }: KnowledgebaseArticleUpdate) => protoSend(
     'PUT',
-    knowledgebaseArticlePath(categoryId, articleId),
+    knowledgebaseArticlePath(opened.categoryId, opened.id),
     UpdateArticleRequestSchema,
-    create(UpdateArticleRequestSchema, { title, content, isVisible }),
+    create(UpdateArticleRequestSchema, {
+      ...changedFields({ title: opened.title, content: opened.content, isVisible: opened.isVisible }, edited),
+      expectedUpdatedAt: isoToMillis(opened.updatedAt),
+    }),
     KnowledgebaseArticleResponseSchema,
   ));
 }
@@ -245,7 +259,7 @@ async function searchPublicKnowledgebase(query: string): Promise<PublicKnowledge
     KnowledgebaseSearchResponseSchema,
     `${PUBLIC_SEARCH_PATH}?q=${encodeURIComponent(query)}`,
   );
-  return response.articles.map(mapPublicArticleStub);
+  return response.results.map(mapPublicArticleStub);
 }
 
 export function usePublicKnowledgebaseSearch(query: string) {

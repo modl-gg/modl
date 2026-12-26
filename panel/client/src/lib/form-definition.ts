@@ -10,12 +10,6 @@ export const appealFormSectionSchema = z.object({
   hideByDefault: z.boolean().optional().catch(undefined),
 });
 
-export const formSectionSchema = appealFormSectionSchema.extend({
-  showIfFieldId: optionalText,
-  showIfValue: optionalText,
-  showIfValues: z.array(z.string()).optional().catch(undefined),
-});
-
 export function appealFormFieldSchema<const Types extends readonly string[]>(types: Types) {
   return z.object({
     id: z.string(),
@@ -28,10 +22,6 @@ export function appealFormFieldSchema<const Types extends readonly string[]>(typ
     sectionId: optionalText,
     optionSectionMapping: z.record(z.string(), z.string()).optional().catch(undefined),
   });
-}
-
-export function formFieldSchema<const Types extends readonly string[]>(types: Types) {
-  return appealFormFieldSchema(types).extend({ goToSection: optionalText });
 }
 
 export function validEntries<T>(schema: z.ZodType<T>, value: unknown): T[] {

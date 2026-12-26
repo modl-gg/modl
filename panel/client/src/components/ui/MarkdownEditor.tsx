@@ -12,6 +12,7 @@ interface MarkdownEditorProps {
   placeholder?: string;
   rows?: number;
   className?: string;
+  maxLength?: number;
 }
 
 const MarkdownEditor = ({
@@ -21,6 +22,7 @@ const MarkdownEditor = ({
   placeholder,
   rows = 10,
   className = "w-full p-2 border rounded",
+  maxLength,
 }: MarkdownEditorProps) => {
   const { t } = useTranslation();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -47,6 +49,7 @@ const MarkdownEditor = ({
         onSelect={() => { caretPlacedRef.current = true; }}
         placeholder={placeholder ?? t('markdown.enterContent')}
         rows={rows}
+        maxLength={maxLength}
         className={`${className} focus:ring-0 focus:outline-hidden resize-y min-h-[150px]`}
         aria-label={t('markdown.editorLabel')}
       />

@@ -23,8 +23,12 @@ export function storageMove(settings: StorageMoveState, s3Unsaved: boolean): Sto
   return { target, movingBack, allowed: s3Ready && roomForOldCopy && !settings.removingOldCopies };
 }
 
-export function oldCopyPlaces(oldCopies: readonly StorageBackendId[]): StorageBackendId[] {
-  return Array.from(new Set(oldCopies));
+export type OldCopyPlaces = StorageBackendId | 'both';
+
+export function oldCopyPlaces(oldCopies: readonly StorageBackendId[]): OldCopyPlaces | null {
+  const [first] = oldCopies;
+  if (first === undefined) return null;
+  return oldCopies.every((backend) => backend === first) ? first : 'both';
 }
 
 function otherBackend(backend: StorageBackendId): StorageBackendId {

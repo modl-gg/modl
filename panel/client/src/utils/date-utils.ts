@@ -1,6 +1,6 @@
 import i18n from '@/lib/i18n';
 import { calendarDayDate } from '@/lib/calendar-day';
-import { relativeTimeTier } from './relative-time';
+import { signedRelativeTimeTier } from './relative-time';
 
 export const PRETTY_DATE_FORMAT = 'MMM D, YYYY';
 export const DEFAULT_DATE_FORMAT = PRETTY_DATE_FORMAT;
@@ -76,8 +76,12 @@ const getRelativeFormatter = (locale: string): Intl.RelativeTimeFormat => {
   return formatter;
 };
 
-const formatRelative = (value: number, unit: Intl.RelativeTimeFormatUnit): string =>
-  getRelativeFormatter(currentChoice.locale).format(value, unit);
+const relativeText = (deltaMs: number): string => {
+  const tier = signedRelativeTimeTier(deltaMs);
+  return tier.kind === 'justNow'
+    ? i18n.t('common.justNow')
+    : getRelativeFormatter(currentChoice.locale).format(tier.value, tier.unit);
+};
 
 const unknownDateText = (): string => i18n.t('common.unknown');
 
@@ -192,8 +196,7 @@ export const formatTimeAgo = (dateString: string | Date): string => {
       return unknownDateText();
     }
 
-    const tier = relativeTimeTier(Date.now() - date.getTime());
-    return tier.kind === 'justNow' ? i18n.t('common.justNow') : formatRelative(-tier.value, tier.unit);
+    return relativeText(Math.min(0, date.getTime() - Date.now()));
   } catch {
     return unknownDateText();
   }
@@ -209,29 +212,7 @@ export const formatDateWithRelative = (dateString: string): string => {
       return invalidDateText();
     }
 
-    const now = new Date();
-    const timeDiff = date.getTime() - now.getTime();
-
-    const formattedDate = formatDateParts(date, true);
-
-    const absDiff = Math.abs(timeDiff);
-    const minutes = Math.floor(absDiff / (1000 * 60));
-    const hours = Math.floor(minutes / 60);
-    const days = Math.floor(hours / 24);
-
-    const direction = timeDiff > 0 ? 1 : -1;
-    let relativeText: string;
-    if (days > 0) {
-      relativeText = formatRelative(direction * days, 'day');
-    } else if (hours > 0) {
-      relativeText = formatRelative(direction * hours, 'hour');
-    } else if (minutes > 0) {
-      relativeText = formatRelative(direction * minutes, 'minute');
-    } else {
-      relativeText = i18n.t('common.justNow');
-    }
-
-    return `${formattedDate} (${relativeText})`;
+    return `${formatDateParts(date, true)} (${relativeText(date.getTime() - Date.now())})`;
   } catch {
     return invalidDateText();
   }

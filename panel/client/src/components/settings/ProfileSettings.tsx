@@ -10,7 +10,7 @@ import { useConfirmEmailChange, useSendEmailChangeCode } from '@/hooks/data/acco
 import { useAuth } from '@/hooks/use-auth';
 import { useCredentialProof } from '@/hooks/use-credential-proof';
 import { useEmailDelivery } from '@/hooks/use-public-settings';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { codeDeliveryHintKey } from '@/lib/code-delivery';
 import type { ProofFactors } from '@/lib/reauthentication';
 import { navigationAllowed } from '@/lib/guarded-location';
@@ -32,7 +32,6 @@ const EMAIL_CHANGE_RELOAD_DELAY_MS = 1000;
 
 function EmailField() {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { user } = useAuth();
   const [emailOverride, setEmailOverride] = useState<string | null>(null);
   const [codeSent, setCodeSent] = useState(false);

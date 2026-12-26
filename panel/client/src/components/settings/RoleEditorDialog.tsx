@@ -2,16 +2,18 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCreateRole, useUpdateRole, type StaffPermission, type StaffPermissionCategory, type StaffRole } from '@/hooks/data/staff';
-import { useToast } from '@/hooks/use-toast';
-import { describeError } from '@/lib/http-error';
+import { toast } from '@/hooks/use-toast';
+import { ROLE_LIMITS } from '@/lib/limits';
 import { permissionText } from '@/lib/permission-labels';
+import { refusalText } from '@/lib/refusal-messages';
 import type { RoleCatalog } from '@/lib/role-catalog';
 import type { RoleGrants } from '@/lib/role-grants';
 import { categoryGrant, permissionRuns, toggledCategory, toggledPermission } from '@/lib/role-permissions';
+import { sameValue } from '@/lib/settings-save-model';
 import { cn } from '@/lib/utils';
 
 interface PermissionCheckboxProps {
@@ -112,7 +114,6 @@ interface RoleEditorDialogProps {
 
 export function RoleEditorDialog({ role, catalog, canGrant, onClose }: RoleEditorDialogProps) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const fieldId = useId();
   const createRole = useCreateRole();
   const updateRole = useUpdateRole();
@@ -127,16 +128,23 @@ export function RoleEditorDialog({ role, catalog, canGrant, onClose }: RoleEdito
     const callbacks = {
       onSuccess: onClose,
       onError: (error: Error) => {
-        toast({ title: t('toast.error'), description: describeError(error, t('settings.roles.saveRoleFailed')), variant: 'destructive' });
+        toast({ title: t('toast.error'), description: refusalText(error, t, t('settings.roles.saveRoleFailed')), variant: 'destructive' });
       },
     };
-    if (role === null) createRole.mutate(input, callbacks);
-    else updateRole.mutate({ id: role.id, ...input }, callbacks);
+    if (role === null) {
+      createRole.mutate(input, callbacks);
+      return;
+    }
+    if (sameValue({ name: role.name, description: role.description, permissions: role.permissions }, input)) {
+      onClose();
+      return;
+    }
+    updateRole.mutate({ id: role.id, expectedUpdatedAt: role.updatedAt, ...input }, callbacks);
   };
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-h-[80vh] max-w-4xl overflow-y-auto" aria-describedby={undefined}>
+      <EditorDialogContent className="max-h-[80vh] max-w-4xl overflow-y-auto" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{role === null ? t('settings.roles.createNewRole') : t('settings.roles.editRole')}</DialogTitle>
         </DialogHeader>
@@ -148,6 +156,7 @@ export function RoleEditorDialog({ role, catalog, canGrant, onClose }: RoleEdito
               <Input
                 id={`${fieldId}-name`}
                 value={name}
+                maxLength={ROLE_LIMITS.nameLength}
                 placeholder={t('settings.roles.roleNamePlaceholder')}
                 required
                 onChange={(event) => { setName(event.target.value); }}
@@ -158,6 +167,7 @@ export function RoleEditorDialog({ role, catalog, canGrant, onClose }: RoleEdito
               <Input
                 id={`${fieldId}-description`}
                 value={description}
+                maxLength={ROLE_LIMITS.descriptionLength}
                 placeholder={t('settings.roles.roleDescriptionPlaceholder')}
                 onChange={(event) => { setDescription(event.target.value); }}
               />
@@ -188,7 +198,7 @@ export function RoleEditorDialog({ role, catalog, canGrant, onClose }: RoleEdito
             {saving ? t('common.saving') : role === null ? t('settings.roles.createRole') : t('common.save')}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 }

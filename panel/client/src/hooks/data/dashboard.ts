@@ -1,6 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import {
-  DashboardMetricsResponseSchema,
   DashboardRecentTicketsResponseSchema,
   DashboardRecentPunishmentsResponseSchema,
 } from '@proto/modl/v1/dashboard_panel_pb.ts';
@@ -8,48 +7,11 @@ import { protoFetch } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
 import type { QueryGate } from './query-gate';
 import {
-  DASHBOARD_METRICS_PATH,
   DASHBOARD_RECENT_PUNISHMENTS_PATH,
   DASHBOARD_RECENT_TICKETS_PATH,
-  dashboardMetricsQueryKey,
   recentPunishmentsQueryKey,
   recentTicketsQueryKey,
 } from './dashboard-query-keys';
-
-export interface DashboardMetrics {
-  totalTickets: number;
-  openTickets: number;
-  totalPlayers: number;
-  totalPunishments: number;
-  activePunishments: number;
-  totalStaff: number;
-  ticketsTrend: number;
-  playersTrend: number;
-}
-
-export function useDashboardMetrics(period = '7d') {
-  return useQuery({
-    queryKey: dashboardMetricsQueryKey(period),
-    queryFn: async (): Promise<DashboardMetrics> => {
-      const res = await protoFetch(
-        DashboardMetricsResponseSchema,
-        `${DASHBOARD_METRICS_PATH}?period=${period}`,
-      );
-      return {
-        totalTickets: toNum(res.totalTickets),
-        openTickets: toNum(res.openTickets),
-        totalPlayers: toNum(res.totalPlayers),
-        totalPunishments: toNum(res.totalPunishments),
-        activePunishments: toNum(res.activePunishments),
-        totalStaff: toNum(res.totalStaff),
-        ticketsTrend: res.ticketsTrend,
-        playersTrend: res.playersTrend,
-      };
-    },
-    staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: true,
-  });
-}
 
 export interface RecentTicket {
   id: string;

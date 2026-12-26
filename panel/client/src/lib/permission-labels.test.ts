@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import i18next from 'i18next';
+import { repositoryFile } from '../../../test-support/repository-files.ts';
 import { permissionLabelKeys, permissionText } from './permission-labels.ts';
 import { punishmentApplyPermission } from './permissions.ts';
 import { z } from './zod.ts';
 
-const PERMISSION_SERVICE = new URL('../../../../backend/src/main/java/gg/modl/backend/role/service/PermissionService.java', import.meta.url);
+const PERMISSION_SERVICE = repositoryFile('backend/src/main/java/gg/modl/backend/role/service/PermissionService.java');
 
 function locale(code: string): Record<string, unknown> {
   return z.record(z.string(), z.unknown()).parse(JSON.parse(readFileSync(new URL(`../locales/${code}.json`, import.meta.url), 'utf8')));

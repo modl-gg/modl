@@ -2,6 +2,7 @@ import * as React from "react"
 import * as ToastPrimitives from "@radix-ui/react-toast"
 import { cva, type VariantProps } from "class-variance-authority"
 import { X } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { cn } from "@/lib/utils"
 
@@ -48,10 +49,12 @@ function Toast({ className, variant, ...props }: ToastProps) {
 }
 
 function ToastClose({ className, ...props }: React.ComponentProps<typeof ToastPrimitives.Close>) {
+  const { t } = useTranslation()
   return (
     <ToastPrimitives.Close
+      aria-label={t("common.close")}
       className={cn(
-        "absolute right-2 top-2 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus:opacity-100 focus:outline-hidden focus:ring-2 group-hover:opacity-100 group-[.destructive]:text-red-300 hover:group-[.destructive]:text-red-50 focus:group-[.destructive]:ring-red-400 focus:group-[.destructive]:ring-offset-red-600",
+        "absolute right-2 top-2 rounded-md p-1 text-foreground opacity-70 transition-opacity hover:opacity-100 focus:opacity-100 focus:outline-hidden focus:ring-2 group-[.destructive]:text-destructive-foreground focus:group-[.destructive]:ring-red-400 focus:group-[.destructive]:ring-offset-red-600",
         className
       )}
       toast-close=""

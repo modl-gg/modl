@@ -29,6 +29,7 @@ import {
   type DatabaseWarning,
 } from '@/hooks/data/database';
 import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { PORT_RANGE, portOf } from './network-port';
 
 const KIND_IDS: readonly DatabaseKindId[] = ['sqlite', 'mysql', 'mariadb', 'postgresql'];
 
@@ -87,18 +88,12 @@ function isKindId(value: string): value is DatabaseKindId {
   return KIND_IDS.some((kind) => kind === value);
 }
 
-function parsePort(value: string): number | null {
-  if (!/^\d{1,5}$/.test(value.trim())) return null;
-  const port = Number(value);
-  return port >= 1 && port <= 65535 ? port : null;
-}
-
 function toConnectionDraft(draft: Draft): DatabaseConnectionDraft | null {
   if (draft.kind === '') return null;
   if (draft.kind === 'sqlite') {
     return { kind: 'sqlite', host: '', port: 0, database: '', username: '', password: '', tls: false };
   }
-  const port = parsePort(draft.port);
+  const port = portOf(draft.port);
   if (port === null || draft.host.trim() === '' || draft.database.trim() === '' || draft.username.trim() === '') return null;
   return {
     kind: draft.kind,
@@ -279,12 +274,12 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
                 {...control}
                 type="number"
                 inputMode="numeric"
-                min={1}
-                max={65535}
+                min={PORT_RANGE.min}
+                max={PORT_RANGE.max}
                 step={1}
                 value={draft.port}
                 disabled={locked}
-                aria-invalid={parsePort(draft.port) === null}
+                aria-invalid={portOf(draft.port) === null}
                 className={FIELD_WIDTH.number}
                 onChange={(event) => { update({ port: event.target.value }); }}
               />

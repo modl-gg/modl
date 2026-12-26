@@ -3,17 +3,19 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import {
   VOICE_VERDICTS,
   useLabelVoiceClip,
   type VoiceClip,
-  type VoiceTrackLabel,
   type VoiceVerdictId,
 } from '@/hooks/data/voice-clips';
 import { describeError } from '@/lib/http-error';
+import { maxLengthOf } from '@/lib/proto-bounds';
+import { VoiceClipLabelSchema } from '@proto/modl/v1/voice_panel_pb.ts';
+import { NO_LABEL_EDITS, changedLabels, shownLabel, withLabelEdit, withoutSubmitted, type LabelDraft } from './voice-label-edits';
 
-const NOTES_MAX_LENGTH = 2000;
+const NOTES_MAX_LENGTH = maxLengthOf(VoiceClipLabelSchema.field.notes);
 
 const VERDICT_KEYS: Readonly<Record<VoiceVerdictId, string>> = {
   abusive: 'voiceClip.labels.verdicts.abusive',
@@ -21,49 +23,21 @@ const VERDICT_KEYS: Readonly<Record<VoiceVerdictId, string>> = {
   unsure: 'voiceClip.labels.verdicts.unsure',
 };
 
-interface LabelDraft {
-  readonly verdict: VoiceVerdictId | undefined;
-  readonly notes: string;
-}
-
-function draftsOf(clip: VoiceClip): ReadonlyMap<number, LabelDraft> {
-  const saved = new Map(clip.labels.map((label) => [label.trackIndex, label]));
-  return new Map(clip.tracks.map((track) => {
-    const label = saved.get(track.index);
-    return [track.index, { verdict: label?.verdict, notes: label?.notes ?? '' }];
-  }));
-}
-
-function changedLabels(clip: VoiceClip, drafts: ReadonlyMap<number, LabelDraft>): VoiceTrackLabel[] {
-  const saved = new Map(clip.labels.map((label) => [label.trackIndex, label]));
-  return [...drafts].flatMap(([trackIndex, draft]) => {
-    if (draft.verdict === undefined) return [];
-    const notes = draft.notes.trim();
-    const before = saved.get(trackIndex);
-    if (before?.verdict === draft.verdict && before.notes === notes) return [];
-    return [{ trackIndex, verdict: draft.verdict, notes }];
-  });
-}
-
 export function VoiceClipLabels({ clip }: { readonly clip: VoiceClip }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const submit = useLabelVoiceClip(clip.id);
-  const [drafts, setDrafts] = useState(() => draftsOf(clip));
-  const changes = changedLabels(clip, drafts);
+  const [edits, setEdits] = useState(NO_LABEL_EDITS);
+  const changes = changedLabels(clip, edits);
   const options = VOICE_VERDICTS.map((verdict) => ({ value: verdict, label: t(VERDICT_KEYS[verdict]) }));
 
-  const edit = (trackIndex: number, change: (draft: LabelDraft) => LabelDraft) => {
-    setDrafts((current) => {
-      const next = new Map(current);
-      next.set(trackIndex, change(current.get(trackIndex) ?? { verdict: undefined, notes: '' }));
-      return next;
-    });
+  const edit = (trackIndex: number, change: Partial<LabelDraft>) => {
+    setEdits((current) => withLabelEdit(current, trackIndex, change));
   };
 
   const save = () => {
     submit.mutate(changes, {
       onSuccess: () => {
+        setEdits((current) => withoutSubmitted(current, edits));
         toast({ title: t('toast.success'), description: t('voiceClip.labels.saved') });
       },
       onError: (error) => {
@@ -77,25 +51,23 @@ export function VoiceClipLabels({ clip }: { readonly clip: VoiceClip }) {
       <h3 className="text-sm font-medium">{t('voiceClip.labels.title')}</h3>
       <ul className="space-y-3">
         {clip.tracks.map((track) => {
-          const draft = drafts.get(track.index);
+          const { verdict, notes } = shownLabel(clip, edits, track.index);
           return (
             <li key={track.index} className="space-y-1.5" data-voice-label-track={track.index}>
               <p className="text-sm">{track.speakerName}</p>
               <SegmentedControl
                 label={t('voiceClip.labels.verdict', { name: track.speakerName })}
-                value={draft?.verdict}
+                value={verdict}
                 options={options}
-                onValueChange={(verdict) => { edit(track.index, (current) => ({ ...current, verdict })); }}
+                onValueChange={(chosen) => { edit(track.index, { verdict: chosen }); }}
               />
               <Input
-                value={draft?.notes ?? ''}
+                value={notes}
                 maxLength={NOTES_MAX_LENGTH}
+                disabled={verdict === undefined}
                 placeholder={t('voiceClip.labels.notes')}
                 aria-label={t('voiceClip.labels.notesFor', { name: track.speakerName })}
-                onChange={(event) => {
-                  const notes = event.target.value;
-                  edit(track.index, (current) => ({ ...current, notes }));
-                }}
+                onChange={(event) => { edit(track.index, { notes: event.target.value }); }}
               />
             </li>
           );

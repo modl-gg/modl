@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { formatCompactDuration } from '@/lib/compact-duration';
 import { formatDateWithTime } from '@/utils/date-utils';
-import { formatCompactDuration, type PunishmentTimeline } from '../punishment-timeline';
+import type { PunishmentTimeline } from '../punishment-timeline';
 
 function useTimelineText(timeline: PunishmentTimeline): string {
   const { t } = useTranslation();

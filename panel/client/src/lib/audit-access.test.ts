@@ -19,20 +19,21 @@ await test('audit access follows the analytics and logs permissions the backend 
   assert.deepEqual(auditAccess([PERMISSIONS.ADMIN_AUDIT_VIEW, PERMISSIONS.ADMIN_AUDIT_VIEW_DASHBOARD]), { analytics: false, logs: false });
 });
 
-await test('analytics alone shows every analytics tab but not the staff tab', () => {
+await test('analytics alone shows every analytics tab but neither the staff tab nor the log', () => {
   assert.deepEqual(auditTabs(auditAccess([analytics])), ['overview', 'tickets', 'punishments', 'players']);
 });
 
-await test('logs alone shows the punishment list and the staff tab', () => {
-  assert.deepEqual(auditTabs(auditAccess([logs])), ['punishments', 'staff']);
+await test('logs alone shows the punishment list, the staff tab, and the log', () => {
+  assert.deepEqual(auditTabs(auditAccess([logs])), ['punishments', 'staff', 'log']);
 });
 
 await test('both permissions show every tab', () => {
-  assert.deepEqual(auditTabs(auditAccess([analytics, logs])), ['overview', 'tickets', 'punishments', 'staff', 'players']);
+  assert.deepEqual(auditTabs(auditAccess([analytics, logs])), ['overview', 'tickets', 'punishments', 'staff', 'players', 'log']);
 });
 
 await test('a tab the viewer cannot open falls back to the first allowed tab', () => {
   assert.equal(shownAuditTab('overview', auditAccess([logs])), 'punishments');
   assert.equal(shownAuditTab('staff', auditAccess([analytics])), 'overview');
+  assert.equal(shownAuditTab('log', auditAccess([analytics])), 'overview');
   assert.equal(shownAuditTab('staff', auditAccess([analytics, logs])), 'staff');
 });

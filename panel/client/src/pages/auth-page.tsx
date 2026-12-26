@@ -6,15 +6,19 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
+import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
 import { usePasskeysAvailable, usePublicSettings } from '@/hooks/use-public-settings';
 import { useSetupStatus } from '@/hooks/data/setup';
 import { PANEL_HOME_PATH, readReturnPath } from '@/lib/return-path';
 import { setupPath } from '@/lib/setup-steps';
 import { Notice } from '@/components/ui/notice';
 import { SignInBrand } from '@/components/brand/BrandLogo';
+import { EmailCodeInput } from '@/components/auth/EmailCodeInput';
 import { PasswordLoginForm } from '@/components/auth/PasswordLoginForm';
 import { SecondFactorChallenge } from '@/components/auth/SecondFactorChallenge';
+import { authFailureOf } from '@/lib/auth-errors';
 import { signInEmail } from '@/lib/form-schemas';
+import { apiErrorCode } from '@/lib/http-error';
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,8 +39,10 @@ import { codeDeliveryHintKey } from '@/lib/code-delivery';
 
 interface LoginFormValues {
   email: string;
-  code?: string | undefined;
+  code: string;
 }
+
+type LoginStep = 'email' | 'verification';
 
 const AuthPage = () => {
   const [, setLocation] = useLocation();
@@ -48,11 +54,11 @@ const AuthPage = () => {
   const landingPath = readReturnPath(search) ?? PANEL_HOME_PATH;
   const passkeysAvailable = usePasskeysAvailable();
   const emailDelivery = publicSettings?.emailDelivery === true;
-  const [loginStep, setLoginStep] = useState<'email' | 'verification'>('email');
+  const [loginStep, setLoginStep] = useState<LoginStep>('email');
 
   const loginSchema = useMemo(() => z.object({
     email: signInEmail(t('auth.invalidEmail')),
-    code: z.string().optional(),
+    code: z.string(),
   }), [t]);
   const loginForm = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -64,6 +70,8 @@ const AuthPage = () => {
   const isSubmitting = loginForm.formState.isSubmitting;
 
   const { login, user, challenge, requestEmailVerification, loginWithPasskey } = useAuth();
+  const sendFailureMessage = useAuthFailureMessage('toast.sendCodeFailed');
+  const signInFailureMessage = useAuthFailureMessage('toast.loginErrorDesc');
   const [discoverableLoading, setDiscoverableLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
 
@@ -85,39 +93,57 @@ const AuthPage = () => {
     }
   };
 
-  const onLoginSubmit = async (values: LoginFormValues) => {
-    if (loginStep === 'email') {
-      if (await requestEmailVerification(values.email)) {
-        setLoginStep('verification');
-      }
-    } else {
-      if (!values.code) {
-        loginForm.setError('code', { message: t('auth.codeRequired') });
+  const focusField = (field: keyof LoginFormValues) => {
+    requestAnimationFrame(() => { loginForm.setFocus(field); });
+  };
+
+  const showStep = (step: LoginStep) => {
+    setLoginStep(step);
+    focusField(step === 'verification' ? 'code' : 'email');
+  };
+
+  const sendFirstCode = async (email: string) => {
+    try {
+      await requestEmailVerification(email);
+    } catch (error) {
+      loginForm.setError('email', { message: sendFailureMessage(error) });
+      return;
+    }
+    showStep('verification');
+  };
+
+  const verifyCode = async ({ email, code }: LoginFormValues) => {
+    if (code === '') {
+      loginForm.setError('code', { message: t('auth.codeRequired') });
+      return;
+    }
+
+    try {
+      const outcome = await login(email, code);
+      loginForm.setValue('code', '');
+      if (outcome === 'signed-in') setLocation(landingPath);
+    } catch (error) {
+      if (authFailureOf(apiErrorCode(error)) !== 'code-invalid') {
+        loginForm.setError('code', { message: signInFailureMessage(error) });
         return;
       }
-
-      const outcome = await login(values.email, values.code);
-
-      if (outcome === 'signed-in') {
-        setLocation(landingPath);
-      } else if (outcome === 'failed') {
-        loginForm.setValue('code', '');
-        loginForm.setError('code', { message: t('auth.invalidCode') });
-        requestAnimationFrame(() => loginForm.setFocus('code'));
-      } else {
-        loginForm.setValue('code', '');
-      }
+      loginForm.setValue('code', '');
+      loginForm.setError('code', { message: t('auth.invalidCode') });
+      focusField('code');
     }
   };
+
+  const onLoginSubmit = async (values: LoginFormValues) =>
+    (loginStep === 'email' ? sendFirstCode(values.email) : verifyCode(values));
 
   const handleResendCode = async () => {
     setResendLoading(true);
     try {
-      const sent = await requestEmailVerification(loginForm.getValues().email);
-      if (sent) {
-        loginForm.clearErrors('code');
-        loginForm.setValue('code', '');
-      }
+      await requestEmailVerification(loginForm.getValues().email);
+      loginForm.clearErrors('code');
+      loginForm.setValue('code', '');
+    } catch (error) {
+      loginForm.setError('code', { message: sendFailureMessage(error) });
     } finally {
       setResendLoading(false);
     }
@@ -200,8 +226,8 @@ const AuthPage = () => {
                 size="sm"
                 type="button"
                 onClick={() => {
-                  setLoginStep('email');
-                  loginForm.setValue('code', '');
+                  loginForm.resetField('code');
+                  showStep('email');
                 }}
                 className="h-auto p-0"
                 disabled={isSubmitting || discoverableLoading}
@@ -217,13 +243,10 @@ const AuthPage = () => {
                 <FormItem>
                   <FormLabel>{t('auth.verificationCode')}</FormLabel>
                   <FormControl>
-                    <Input
+                    <EmailCodeInput
                       {...field}
+                      codeLength={null}
                       placeholder={t('auth.verificationCodePlaceholder')}
-                      className="font-mono tracking-widest"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      pattern="[0-9]*"
                       disabled={isSubmitting}
                     />
                   </FormControl>

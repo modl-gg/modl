@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { AiModerationConfig, VersionedAiModeration } from '@/hooks/data/settings';
+import type { AiModerationConfig, VersionedAiModeration } from '@/hooks/data/ai-moderation-settings';
 import { aiModerationSave, type AiModerationPatches } from './ai-moderation-save.ts';
 
 const CONFIG: AiModerationConfig = {
@@ -95,4 +95,14 @@ await test('a policy change follows a data flow change on the version it returne
 
   assert.deepEqual(sent, ['dataFlow@5', 'policy@6']);
   assert.deepEqual(saved.value, value);
+});
+
+await test('a new acknowledgement alone sends the data flow route', async () => {
+  const { patches, sent } = server(snapshot(5));
+  const base = snapshot(5);
+  const unacknowledged = { ...base, readiness: { ...base.readiness, reportTranscriptionAcknowledged: false } };
+
+  await aiModerationSave(patches)(unacknowledged, { ...CONFIG, acknowledgeReportTranscription: true });
+
+  assert.deepEqual(sent, ['dataFlow@5']);
 });

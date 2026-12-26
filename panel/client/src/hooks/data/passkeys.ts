@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { create } from '@bufbuild/protobuf';
 import { z } from '@/lib/zod';
 import { startRegistration } from '@simplewebauthn/browser';
@@ -10,8 +10,8 @@ import {
 } from '@proto/modl/v1/webauthn_pb.ts';
 import { CredentialProofSchema } from '@proto/modl/v1/sign_in_pb.ts';
 import { apiFetch } from '@/lib/api';
-import { ApiHttpError } from '@/lib/http-error';
-import { protoFetch, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
+import { ApiHttpError, httpErrorOf } from '@/lib/http-error';
+import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { tsToIso } from '@/lib/proto-ui';
 import { isWebAuthnCancellation, publicKeyCreationOptionsSchema } from '@/utils/webauthn';
 import { useInvalidatingMutation } from '@/hooks/data/invalidating-mutation';
@@ -28,13 +28,9 @@ export interface PasskeyCredential {
   lastUsedAt: string | null;
 }
 
-export interface PendingPasskeyRegistration {
-  challengeId: string;
-  response: string;
-}
-
-export interface PasskeyRegistration extends PendingPasskeyRegistration {
+export interface PasskeyRegistration {
   name: string;
+  proof: CredentialProofInput;
 }
 
 export interface PasskeyRename {
@@ -66,7 +62,7 @@ function mapCredential(credential: WebAuthnCredentialMetadata): PasskeyCredentia
 async function postJson(path: string, body?: unknown): Promise<unknown> {
   const response = await apiFetch(path, { method: 'POST', body });
   if (!response.ok) {
-    throw await protoHttpErrorOf(response);
+    throw await httpErrorOf(response);
   }
   const parsed: unknown = await response.json();
   return parsed;
@@ -91,19 +87,12 @@ export function classifyPasskeyRegistrationError(error: unknown): PasskeyRegistr
   return 'failed';
 }
 
-export function useStartPasskeyRegistration() {
-  return useMutation({
-    mutationFn: async (proof: CredentialProofInput): Promise<PendingPasskeyRegistration> => {
-      const { challengeId, options } = registrationOptionsSchema.parse(await postJson(`${WEBAUTHN_PATH}/register/options`, proof));
-      const attestation = await startRegistration({ optionsJSON: options });
-      return { challengeId, response: JSON.stringify(attestation) };
-    },
+export function useRegisterPasskey() {
+  return useInvalidatingMutation([PASSKEY_CREDENTIALS_QUERY_KEY], async ({ name, proof }: PasskeyRegistration) => {
+    const { challengeId, options } = registrationOptionsSchema.parse(await postJson(`${WEBAUTHN_PATH}/register/options`, proof));
+    const attestation = await startRegistration({ optionsJSON: options });
+    await postJson(`${WEBAUTHN_PATH}/register/verify`, { challengeId, response: JSON.stringify(attestation), name });
   });
-}
-
-export function useFinishPasskeyRegistration() {
-  return useInvalidatingMutation([PASSKEY_CREDENTIALS_QUERY_KEY], async (registration: PasskeyRegistration) =>
-    postJson(`${WEBAUTHN_PATH}/register/verify`, registration));
 }
 
 export function useRenamePasskey() {

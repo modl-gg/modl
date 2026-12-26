@@ -1,8 +1,6 @@
-import type { TicketFormField, TicketFormFieldType } from '../types/forms.ts';
+import type { FormFieldShape, TicketFormFieldType } from '../types/forms.ts';
 
 export type FormFieldType = TicketFormFieldType;
-
-export type EditableFormField<Type extends FormFieldType> = Omit<TicketFormField, 'type'> & { type: Type };
 
 export interface NavigableField {
   type: FormFieldType;
@@ -97,7 +95,7 @@ export function isFieldDraftComplete(draft: FormFieldDraft<FormFieldType>): bool
   return !hasChoices(draft.type) || optionsAcceptable(draft.type, normalizedOptions(draft.options));
 }
 
-export function submittedFormField<Type extends FormFieldType>(draft: FormFieldDraft<Type>): EditableFormField<Type> {
+export function submittedFormField<Type extends FormFieldType>(draft: FormFieldDraft<Type>): FormFieldShape<Type> {
   const options = normalizedOptions(draft.options);
   return {
     id: draft.id,

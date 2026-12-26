@@ -1,6 +1,7 @@
 import { AssetLoadError } from './AssetLibrary.ts';
 import { decodeBitmap } from './decodeImage.ts';
-import { readStream } from '../format/readStream.ts';
+import type { SkinSource } from '../format/ReplayModel.ts';
+import { readStream } from '../../lib/read-stream.ts';
 
 const SKIN_HOST = 'https://textures.minecraft.net/texture/';
 const SKIN_HASH = /^[0-9a-f]{16,64}$/;
@@ -47,7 +48,7 @@ export function normalizeSkin(bitmap: ImageBitmap): ImageBitmap | OffscreenCanva
   return canvas;
 }
 
-export async function fetchSkin(hash: string, signal: AbortSignal): Promise<ImageBitmap> {
+async function fetchSkin(hash: string, signal: AbortSignal): Promise<ImageBitmap> {
   const url = skinUrl(hash);
   if (url === null) throw new AssetLoadError('corrupt', 'invalid skin hash');
   let response: Response;
@@ -58,6 +59,19 @@ export async function fetchSkin(hash: string, signal: AbortSignal): Promise<Imag
   }
   if (!response.ok || response.body === null) throw new AssetLoadError('network', `skin download answered HTTP ${String(response.status)}`);
   const bytes = await readStream(response.body, MAX_SKIN_BYTES, () => new AssetLoadError('corrupt', 'skin too large'));
+  return requireSkin(bytes);
+}
+
+export async function loadSkin(source: SkinSource, signal: AbortSignal): Promise<ImageBitmap> {
+  switch (source.kind) {
+    case 'hash':
+      return fetchSkin(source.hash, signal);
+    case 'image':
+      return requireSkin(source.png);
+  }
+}
+
+async function requireSkin(bytes: Uint8Array<ArrayBuffer>): Promise<ImageBitmap> {
   const bitmap = await decodeSkin(bytes);
   if (bitmap === null) throw new AssetLoadError('corrupt', 'skin is not a 64x64 or 64x32 PNG');
   return bitmap;
@@ -72,7 +86,7 @@ function declaredSkinSize(bytes: Uint8Array): boolean {
   return width === 64 && (height === 64 || height === 32);
 }
 
-export async function decodeSkin(bytes: Uint8Array<ArrayBuffer>): Promise<ImageBitmap | null> {
+async function decodeSkin(bytes: Uint8Array<ArrayBuffer>): Promise<ImageBitmap | null> {
   if (bytes.byteLength > MAX_SKIN_BYTES || !declaredSkinSize(bytes)) return null;
   const bitmap = await decodeBitmap(bytes);
   if (bitmap === null) return null;

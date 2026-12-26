@@ -1,11 +1,14 @@
+import { DurationDetailSchema } from '@proto/modl/v1/settings_pb.ts';
+import { PUNISHMENT_TYPE_LIMITS } from './limits.ts';
+import { inclusiveRangeOf } from './proto-bounds.ts';
 import type { DurationSetting, OffenseDurations } from './punishment-durations.ts';
 import { wholeNumberInRange, type WholeNumberRange } from './whole-number.ts';
 
-export const DURATION_VALUE_RANGE: WholeNumberRange = { min: 0, max: 100_000_000 };
+export const DURATION_VALUE_RANGE: WholeNumberRange = inclusiveRangeOf(DurationDetailSchema.field.value);
 
 export const PUNISHMENT_POINTS_RANGE: WholeNumberRange = { min: 0, max: 1000 };
 
-export const PUNISHMENT_TYPE_NAME_MAX_LENGTH = 64;
+export const PUNISHMENT_TYPE_NAME_MAX_LENGTH = PUNISHMENT_TYPE_LIMITS.nameLength;
 
 export function wholeNumberInputValue(text: string, range: WholeNumberRange): number | null {
   if (text.trim() === '') return 0;
@@ -30,5 +33,5 @@ export function allHaveEnforceableLength(sets: readonly OffenseDurations[]): boo
 
 export function isValidPunishmentTypeName(name: string): boolean {
   const trimmed = name.trim();
-  return trimmed !== '' && trimmed.length <= PUNISHMENT_TYPE_NAME_MAX_LENGTH;
+  return trimmed !== '' && Array.from(trimmed).length <= PUNISHMENT_TYPE_NAME_MAX_LENGTH;
 }

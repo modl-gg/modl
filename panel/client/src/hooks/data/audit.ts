@@ -4,9 +4,11 @@ import {
   AuditPunishmentPhase as ProtoAuditPunishmentPhase,
   AuditPunishmentsResponseSchema,
   AuditBulkOperationResponseSchema,
+  AuditPunishmentStaffResponseSchema,
   AuditPunishmentTypesResponseSchema,
   AuditRollbackResponseSchema,
   BulkPunishmentActionRequestSchema,
+  PanelLogsResponseSchema,
   RollbackRequestSchema,
   StaffDetailsResponseSchema,
   StaffPerformanceListResponseSchema,
@@ -21,11 +23,14 @@ import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { queryClient } from '@/lib/queryClient';
 import { toNum, tsToDate } from '@/lib/proto-ui';
 import { fillDailySeries } from '@/lib/daily-series';
-import { AUDIT_PUNISHMENT_TYPES_KEY, PUNISHMENT_CHANGE_QUERY_ROOTS } from './audit-query-keys';
-import { invalidateQueryKeys } from './invalidating-mutation';
+import { invalidateTargets, punishmentInvalidationTargets } from '@/lib/realtime-invalidation-targets';
+import { AUDIT_LOG_QUERY_KEY, AUDIT_PUNISHMENT_STAFF_KEY, AUDIT_PUNISHMENT_TYPES_KEY } from './audit-query-keys';
 import type { QueryGate } from './query-gate';
 
 const AUDIT_STALE_TIME_MS = 5 * 60 * 1000;
+const AUDIT_CHART_STALE_TIME_MS = 60_000;
+const AUDIT_LIST_PAGE_SIZE = 50;
+const AUDIT_LOG_PAGE_SIZE = 50;
 
 interface DailyCount {
   date: string;
@@ -33,10 +38,6 @@ interface DailyCount {
 }
 
 const emptyDailyCount = (date: string): DailyCount => ({ date, count: 0 });
-const AUDIT_LIST_PAGE_SIZE = 50;
-function invalidatePunishmentChange(): void {
-  void invalidateQueryKeys(queryClient, PUNISHMENT_CHANGE_QUERY_ROOTS);
-}
 
 export interface StaffPerformance {
   id: string;
@@ -45,8 +46,6 @@ export interface StaffPerformance {
   totalActions: number;
   ticketResponses: number;
   punishmentsIssued: number;
-  avgResponseTime: number;
-  lastActive: Date | null;
 }
 
 export function useStaffPerformance(period: string, { enabled = true }: QueryGate = {}) {
@@ -65,11 +64,9 @@ export function useStaffPerformance(period: string, { enabled = true }: QueryGat
         totalActions: member.totalActions,
         ticketResponses: member.ticketResponses,
         punishmentsIssued: member.punishmentsIssued,
-        avgResponseTime: member.avgResponseTime,
-        lastActive: tsToDate(member.lastActive),
       }));
     },
-    staleTime: AUDIT_STALE_TIME_MS,
+    staleTime: AUDIT_CHART_STALE_TIME_MS,
   });
 }
 
@@ -98,7 +95,7 @@ export function useTicketAnalytics(period: string, { enabled = true }: QueryGate
         dailyTickets: fillDailySeries(res.dailyTickets.map(({ date, count }) => ({ date, count })), period, new Date(), emptyDailyCount),
       };
     },
-    staleTime: AUDIT_STALE_TIME_MS,
+    staleTime: AUDIT_CHART_STALE_TIME_MS,
   });
 }
 
@@ -145,7 +142,7 @@ export function usePunishmentAnalytics(period: string, { enabled = true }: Query
         byStaff: res.byStaff.map(({ kind, username, count }) => ({ kind: issuerKindOf(kind), username, count })),
       };
     },
-    staleTime: AUDIT_STALE_TIME_MS,
+    staleTime: AUDIT_CHART_STALE_TIME_MS,
   });
 }
 
@@ -176,7 +173,7 @@ export function usePlayerActivity(period: string, { enabled = true }: QueryGate 
         hostingCount: res.suspiciousActivity?.hostingCount ?? 0,
       };
     },
-    staleTime: AUDIT_STALE_TIME_MS,
+    staleTime: AUDIT_CHART_STALE_TIME_MS,
   });
 }
 
@@ -190,6 +187,7 @@ export interface StaffDetailPunishment {
   issued: Date | null;
   phase: AuditPunishmentPhase;
   rolledBack: boolean;
+  enforced: boolean;
 }
 
 export interface StaffDetailTicket {
@@ -220,9 +218,8 @@ function isBanCategory(effectiveCategory: string | undefined): boolean {
   return effectiveCategory === BAN_CATEGORY;
 }
 
-function parseDurationMs(duration: string): number | null {
-  const millis = Number(duration);
-  return Number.isFinite(millis) && millis > 0 ? millis : null;
+function positiveMillisOf(millis: bigint | undefined): number | null {
+  return millis !== undefined && millis > 0n ? toNum(millis) : null;
 }
 
 export function useStaffDetails(username: string, period: string, { enabled = true }: QueryGate = {}) {
@@ -240,10 +237,11 @@ export function useStaffDetails(username: string, period: string, { enabled = tr
           playerName: punishment.playerName,
           type: punishment.type,
           banLike: isBanCategory(punishment.effectiveCategory),
-          durationMs: parseDurationMs(punishment.duration),
+          durationMs: positiveMillisOf(punishment.durationMs),
           issued: tsToDate(punishment.issued),
           phase: phaseOf(punishment.phase),
           rolledBack: punishment.rolledBack,
+          enforced: punishment.effectiveCategory !== undefined,
         })),
         tickets: res.tickets.map((ticket) => ({
           id: ticket.id,
@@ -344,10 +342,6 @@ function phaseOf(phase: ProtoAuditPunishmentPhase): AuditPunishmentPhase {
   }
 }
 
-function positiveOrNull(millis: number): number | null {
-  return millis > 0 ? millis : null;
-}
-
 function flattenAuditPunishmentPages(data: InfiniteData<AuditPunishmentPage>): AuditPunishment[] {
   return data.pages.flatMap((page) => page.punishments);
 }
@@ -373,7 +367,7 @@ export function useAuditPunishments(query: AuditPunishmentQuery) {
           issued: tsToDate(punishment.issued),
           started,
           expires,
-          durationMs: punishment.duration === undefined ? null : positiveOrNull(toNum(punishment.duration)),
+          durationMs: positiveMillisOf(punishment.duration),
           phase: phaseOf(punishment.phase),
           hasEvidence: punishment.hasEvidence,
           evidence: punishment.evidence.map(({ text, url, type, fileName }, index) => ({
@@ -413,6 +407,50 @@ export function useAuditPunishmentTypes({ enabled = true }: QueryGate = {}) {
   });
 }
 
+export function useAuditPunishmentStaff({ enabled = true }: QueryGate = {}) {
+  return useQuery({
+    queryKey: AUDIT_PUNISHMENT_STAFF_KEY,
+    enabled,
+    queryFn: async (): Promise<string[]> => {
+      const res = await protoFetch(AuditPunishmentStaffResponseSchema, '/v1/panel/audit/punishments/staff');
+      return res.names;
+    },
+    staleTime: AUDIT_STALE_TIME_MS,
+  });
+}
+
+export interface AuditLogEntry {
+  readonly id: string;
+  readonly description: string;
+  readonly source: string;
+  readonly created: Date | null;
+}
+
+function auditLogPath(before: string): string {
+  const params = new URLSearchParams({ limit: String(AUDIT_LOG_PAGE_SIZE) });
+  if (before !== '') params.set('before', before);
+  return `/v1/panel/logs?${params.toString()}`;
+}
+
+function flattenAuditLogPages(data: InfiniteData<AuditLogEntry[]>): AuditLogEntry[] {
+  return data.pages.flat();
+}
+
+export function useAuditLog({ enabled = true }: QueryGate = {}) {
+  return useInfiniteQuery({
+    queryKey: AUDIT_LOG_QUERY_KEY,
+    enabled,
+    initialPageParam: '',
+    queryFn: async ({ pageParam }): Promise<AuditLogEntry[]> => {
+      const res = await protoFetch(PanelLogsResponseSchema, auditLogPath(pageParam));
+      return res.logs.map(({ id, description, source, created }) => ({ id, description, source, created: tsToDate(created) }));
+    },
+    getNextPageParam: (lastPage) => (lastPage.length < AUDIT_LOG_PAGE_SIZE ? undefined : lastPage.at(-1)?.id),
+    select: flattenAuditLogPages,
+    staleTime: AUDIT_STALE_TIME_MS,
+  });
+}
+
 export type BulkPunishmentAction =
   | { kind: 'pardon'; typeOrdinals: readonly number[]; reason: string }
   | { kind: 'set-expiration'; typeOrdinals: readonly number[]; reason: string; newDurationMs: number };
@@ -446,7 +484,9 @@ export function useBulkPunishmentAction() {
       );
       return res.count;
     },
-    onSuccess: invalidatePunishmentChange,
+    onSuccess: () => {
+      void invalidateTargets(queryClient, punishmentInvalidationTargets());
+    },
   });
 }
 
@@ -460,6 +500,8 @@ export function useRollbackAuditPunishment() {
         create(RollbackRequestSchema, { reason }),
         AuditRollbackResponseSchema,
       ),
-    onSuccess: invalidatePunishmentChange,
+    onSuccess: (_data, { punishmentId }) => {
+      void invalidateTargets(queryClient, punishmentInvalidationTargets(punishmentId));
+    },
   });
 }

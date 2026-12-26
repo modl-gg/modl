@@ -12,16 +12,17 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { useCreatePublicTicket } from '@/hooks/data/tickets';
-import { useMediaUpload } from '@/hooks/use-media-upload';
 import { resolveTicketEmailPolicy } from '@/utils/ticket-email-policy';
 import { useEmailDelivery, usePublicSettings } from '@/hooks/use-public-settings';
 import { useHomePath } from '@/hooks/use-home-path';
 import { Notice } from '@/components/ui/notice';
+import { RequiredMarker } from '@/components/public/RequiredMarker';
 import { TicketFormBody, TicketSubjectInput } from '@/components/tickets/TicketFormBody';
-import { describeError } from '@/lib/http-error';
+import { useTicketFormUploads } from '@/components/tickets/use-ticket-form-uploads';
 import { toastFailure } from '@/lib/failure-toast';
+import { refusalText } from '@/lib/refusal-messages';
 import {
   fieldsWithEmail,
   prepareTicketSubmission,
@@ -50,7 +51,6 @@ function submittedTicketPath(publicUrl: string | undefined, ticketId: string | u
 const SubmitTicketPage = () => {
   const [, setLocation] = useLocation();
   const { type: urlType } = useParams<{ type?: string }>();
-  const { toast } = useToast();
   const { t } = useTranslation();
 
   const ticketTypes = [
@@ -65,7 +65,7 @@ const SubmitTicketPage = () => {
   const { formData, pendingFiles, setField, selectFile } = useTicketFormDraft();
   const { reportValidationProblem, reportHiddenFiles } = useTicketFormNotices();
   const [displayName, setDisplayName] = useState('');
-  const { uploadMedia } = useMediaUpload();
+  const formUploads = useTicketFormUploads();
   const emailDelivery = useEmailDelivery();
   const createTicketMutation = useCreatePublicTicket();
   const homePath = useHomePath();
@@ -89,8 +89,8 @@ const SubmitTicketPage = () => {
     email: string | null,
     emailAuthSelected: boolean,
   ) => {
-    const prepared = await prepareTicketSubmission(form, formData, visibleSections, pendingFiles, async (file, field) =>
-      uploadMedia(file, 'ticket', { ticketId: 'new', ticketType, fieldId: field.id }));
+    const upload = formUploads.uploaderFor({ ticketId: 'new', ticketType });
+    const prepared = await prepareTicketSubmission(form, formData, visibleSections, pendingFiles, upload);
     reportHiddenFiles(prepared.hiddenExcludedFiles);
 
     const created = await createTicketMutation.mutateAsync({
@@ -103,6 +103,7 @@ const SubmitTicketPage = () => {
       attachments: prepared.attachments,
       emailAuthEnabled: emailAuthSelected,
     });
+    formUploads.forget(pendingFiles);
 
     toast({
       title: t('submitTicket.ticketSubmitted'),
@@ -163,7 +164,7 @@ const SubmitTicketPage = () => {
     } catch (error) {
       toastFailure(error, {
         title: t('toast.error'),
-        description: describeError(error, t('submitTicket.createFailed')),
+        description: refusalText(error, t, t('submitTicket.createFailed')),
       });
     } finally {
       setIsSubmitting(false);
@@ -224,7 +225,7 @@ const SubmitTicketPage = () => {
             <div data-modl="form-field">
               <Label htmlFor="displayName" className="mb-2 block font-medium">
                 {t('submitTicket.yourName')}
-                <span className="text-destructive-text ml-1">*</span>
+                <RequiredMarker required />
               </Label>
               <Input
                 id="displayName"

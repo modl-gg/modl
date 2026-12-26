@@ -5,7 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { CheckStatus, type CheckState } from '@/components/ui/check-status';
 import { PanelUrlField } from '@/components/settings/PanelUrlField';
 import { usePublicUrlCheck, type PublicUrlReachability, type SetupHostId } from '@/hooks/data/setup';
-import { useGeneralSettings, type GeneralSettingsSnapshot, type PanelUrlSaveOutcome } from '@/hooks/data/settings';
+import { useGeneralSettings, type GeneralSettingsSnapshot, type PanelUrlSaveOutcome } from '@/hooks/data/general-settings';
 import { panelUrlWarning, type PanelUrlWarning } from '@/lib/http-origin';
 import { usePanelUrlSave } from './use-panel-url-save';
 import { StepLoadState } from './StepLoadState';

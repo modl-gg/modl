@@ -6,8 +6,10 @@ import type {
   ScreeningLimitsValue,
   ScreeningSettingsState,
 } from '@/hooks/data/screening-settings';
+import { ScreeningLimitsSchema } from '@proto/modl/v1/screening_pb.ts';
 import { canSave, hasUsableKey, normalizedBaseUrl, type AiDraft, type AiDraftEdits } from './ai-connection.ts';
 import { isPrivateHost } from './host-scope.ts';
+import { inclusiveRangeOf } from './proto-bounds.ts';
 import type { WholeNumberRange } from './whole-number.ts';
 
 export type ScreeningProviderKind = Exclude<ScreeningKindId, 'none'>;
@@ -15,9 +17,9 @@ export type ScreeningProviderKind = Exclude<ScreeningKindId, 'none'>;
 export const SCREENING_PROVIDER_KINDS: readonly ScreeningProviderKind[] = ['moderationApi', 'guardModel'];
 
 export const SCREENING_LIMIT_BOUNDS: Readonly<Record<keyof ScreeningLimitsValue, WholeNumberRange>> = {
-  linesPerDay: { min: 1, max: 100_000_000 },
-  tokensPerDay: { min: 1, max: 1_000_000_000 },
-  concurrentCalls: { min: 1, max: 16 },
+  linesPerDay: inclusiveRangeOf(ScreeningLimitsSchema.field.linesPerDay),
+  tokensPerDay: inclusiveRangeOf(ScreeningLimitsSchema.field.tokensPerDay),
+  concurrentCalls: inclusiveRangeOf(ScreeningLimitsSchema.field.concurrentCalls),
 };
 
 export const SCREENING_PROVIDER_IDS: Readonly<Record<ScreeningProviderKind, string>> = {

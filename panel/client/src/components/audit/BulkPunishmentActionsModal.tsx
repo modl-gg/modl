@@ -13,7 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAuditPunishmentTypes, useBulkPunishmentAction, type AuditPunishmentType, type BulkPunishmentAction } from '@/hooks/data/audit';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { describeError } from '@/lib/http-error';
 import { DAY_MS, HOUR_MS, MAX_REASON_LENGTH, MINUTE_MS, pickOption } from './audit-format';
 
@@ -38,7 +38,6 @@ function affectedCount(type: AuditPunishmentType): number {
 
 export function BulkPunishmentActionsModal() {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const typesId = useId();
   const reasonId = useId();
   const bulkAction = useBulkPunishmentAction();

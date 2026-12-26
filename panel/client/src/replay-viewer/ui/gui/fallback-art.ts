@@ -11,7 +11,6 @@ const HEART_COLORS: ReadonlyMap<string, number> = new Map([
   ['absorbing', 0xd4af37],
   ['poisoned', 0x7c9a2f],
   ['withered', 0x2b2b2b],
-  ['frozen', 0x8fd3ff],
 ]);
 
 function bevel(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, face: string, light: string, dark: string): void {

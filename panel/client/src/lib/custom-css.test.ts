@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { repositoryFile } from '../../../test-support/repository-files.ts';
 import { PUBLIC_CUSTOM_CSS_MAX_BYTES, customCssFits } from './custom-css.ts';
 
-const CUSTOM_CSS_POLICY = new URL('../../../../backend/src/main/java/gg/modl/backend/theme/service/CustomCssPolicy.java', import.meta.url);
+const CUSTOM_CSS_POLICY = repositoryFile('backend/src/main/java/gg/modl/backend/theme/service/CustomCssPolicy.java');
 const POLICY_LIMIT = /public static final int MAX_BYTES = ([\d\s*]+);/;
 
 function bytesOf(expression: string | undefined): number {

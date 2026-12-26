@@ -1,6 +1,6 @@
 import { Redirect, useParams } from 'wouter';
 import { useAuth } from '@/hooks/use-auth';
-import { SUPER_ADMIN_ROLE } from '@/hooks/use-permissions';
+import { SUPER_ADMIN_ROLE } from '@/lib/permissions';
 import { PANEL_HOME_PATH } from '@/lib/return-path';
 import { SetupAccess, SetupAccessLoading } from '@/components/setup/SetupAccess';
 import { SetupWizard } from '@/components/setup/SetupWizard';

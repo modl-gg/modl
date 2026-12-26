@@ -3,7 +3,7 @@ import { Link } from 'wouter';
 import { useIsSettingsPage } from '@/hooks/use-is-settings-page';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { usePermissions } from '@/hooks/use-permissions';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { settingsPagePath } from '@/lib/settings-access';
 import { useDismissForwardingNotice, usePlayerAddressSettings, type ForwardingNotice } from '@/hooks/data/player-addresses';
 
@@ -28,7 +28,6 @@ function NoticeText({ notice }: { notice: ForwardingNotice }) {
 
 export function ForwardingNoticeBanner({ notice, settingsLink = false }: ForwardingNoticeBannerProps) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const dismiss = useDismissForwardingNotice();
   if (!notice.showing) return null;
 

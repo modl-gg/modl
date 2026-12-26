@@ -2,10 +2,10 @@ import { useIsMutating } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  EditorDialogContent,
 } from '@/components/ui/dialog';
 import { INVITE_STAFF_MUTATION_KEY, type InviteLink } from '@/hooks/data/staff';
 import { InviteStaffForm, useInviteCopy } from './InviteStaffForm';
@@ -33,13 +33,13 @@ const InviteStaffModal = ({ isOpen, onClose, onInviteLinks }: InviteStaffModalPr
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) close(); }}>
-      <DialogContent>
+      <EditorDialogContent>
         <DialogHeader>
           <DialogTitle>{t('settings.staff.inviteNewStaffMember')}</DialogTitle>
           <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
         <InviteStaffForm onInvited={invited} onCancel={close} />
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 };

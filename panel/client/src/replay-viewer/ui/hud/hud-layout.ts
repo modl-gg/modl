@@ -4,7 +4,7 @@ export interface SpritePlacement {
   readonly y: number;
 }
 
-export type HeartKind = 'normal' | 'poisoned' | 'withered' | 'frozen';
+export type HeartKind = 'normal' | 'poisoned' | 'withered';
 
 export interface HeartInput {
   readonly health: number;
@@ -97,7 +97,6 @@ export const HOTBAR_WIDTH = 182;
 export const HOTBAR_HEIGHT = 22;
 
 export interface HudAnchors {
-  readonly centerX: number;
   readonly bottom: number;
   readonly hotbarLeft: number;
   readonly hotbarTop: number;
@@ -110,7 +109,6 @@ export interface HudAnchors {
 export function hudAnchors(width: number, bottom: number): HudAnchors {
   const centerX = Math.floor(width / 2);
   return {
-    centerX,
     bottom,
     hotbarLeft: centerX - 91,
     hotbarTop: bottom - HOTBAR_HEIGHT,

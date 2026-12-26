@@ -11,18 +11,18 @@ import { Notice } from '@/components/ui/notice';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useNow } from '@/hooks/use-now';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import {
   DEFAULT_SHARE_EXPIRY,
   useCreateMediaShare,
   useMediaShares,
   useRevokeMediaShare,
   type CreatedMediaShare,
-  type MediaKindId,
   type MediaShare,
   type ShareExpiryChoice,
 } from '@/hooks/data/media-shares';
 import { apiErrorCode } from '@/lib/http-error';
+import type { MediaKindId } from '@/lib/media-kind';
 import { isShareActive, isShareRevoked } from '@/lib/media-share-state';
 import { formatDateWithTime } from '@/utils/date-utils';
 
@@ -110,7 +110,6 @@ function ShareRow({ share, now, revoking, onRevoke }: { share: MediaShare; now: 
 
 function ShareList({ kind, mediaId }: { kind: MediaKindId; mediaId: string }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const shares = useMediaShares(kind, mediaId);
   const revoke = useRevokeMediaShare(kind, mediaId);
   const confirmation = useConfirmation();
@@ -132,7 +131,7 @@ function ShareList({ kind, mediaId }: { kind: MediaKindId; mediaId: string }) {
   };
 
   if (shares.isPending) return <div className="flex justify-center py-4"><LoadingSpinner className="h-5 w-5 text-muted-foreground" /></div>;
-  if (shares.isError) {
+  if (shares.isLoadingError) {
     return (
       <div className="flex items-center justify-between gap-3">
         <Notice variant="error" announce className="flex-1">{t('media.share.loadFailed')}</Notice>
@@ -156,7 +155,6 @@ function ShareList({ kind, mediaId }: { kind: MediaKindId; mediaId: string }) {
 
 function ShareCreator({ kind, mediaId }: { kind: MediaKindId; mediaId: string }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const [expiry, setExpiry] = useState<ShareExpiryChoice>(DEFAULT_SHARE_EXPIRY);
   const [created, setCreated] = useState<CreatedMediaShare | null>(null);
   const createShare = useCreateMediaShare(kind, mediaId);

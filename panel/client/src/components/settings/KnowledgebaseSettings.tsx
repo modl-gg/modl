@@ -2,7 +2,7 @@ import { useCallback, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/dialog';
 import { GroupCard, GroupRows } from '@/components/ui/group-list';
 import { IconAction } from '@/components/ui/icon-action';
 import { Input } from '@/components/ui/input';
@@ -24,10 +24,12 @@ import {
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useFlipList } from '@/hooks/use-flip';
 import { useSortable } from '@/hooks/use-sortable';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { optionalField } from '@/lib/defined-fields';
-import { describeError } from '@/lib/http-error';
-import type { KnowledgebaseArticleStub, KnowledgebaseCategory } from '@/types/knowledgebase';
+import { KNOWLEDGEBASE_LIMITS } from '@/lib/limits';
+import { refusalText } from '@/lib/refusal-messages';
+import { sameValue } from '@/lib/settings-save-model';
+import type { KnowledgebaseArticle, KnowledgebaseArticleStub, KnowledgebaseCategory } from '@/types/knowledgebase';
 import ArticleListItem from './ArticleListItem';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { SettingsLoadPlaceholder } from './layout/SettingsSections';
@@ -40,25 +42,32 @@ const NO_CATEGORIES: readonly KnowledgebaseCategory[] = [];
 
 interface ArticleDraft {
   categoryId: string;
-  articleId: string | null;
+  opened: KnowledgebaseArticle | null;
   title: string;
   content: string;
   isVisible: boolean;
 }
 
 interface CategoryDraft {
-  id: string | null;
+  opened: KnowledgebaseCategory | null;
   name: string;
   description: string;
 }
 
+function isArticleContentAccepted(content: string): boolean {
+  return content.trim() !== '' && Array.from(content).length <= KNOWLEDGEBASE_LIMITS.articleContentLength;
+}
+
+function isArticleDraftValid(draft: ArticleDraft): boolean {
+  return draft.title.trim() !== '' && isArticleContentAccepted(draft.content);
+}
+
 function useKnowledgebaseFailureToast() {
-  const { toast } = useToast();
   const { t } = useTranslation();
 
   return useCallback((error: unknown, fallbackKey: string) => {
-    toast({ title: t('toast.error'), description: describeError(error, t(fallbackKey)), variant: 'destructive' });
-  }, [t, toast]);
+    toast({ title: t('toast.error'), description: refusalText(error, t, t(fallbackKey)), variant: 'destructive' });
+  }, [t]);
 }
 
 interface CategoryItemProps {
@@ -160,9 +169,9 @@ function CategoryDialog({ draft, isSaving, onChange, onSubmit, onClose }: Catego
     <Dialog open onOpenChange={(open) => {
       if (!open) onClose();
     }}>
-      <DialogContent className="max-w-md" aria-describedby={undefined}>
+      <EditorDialogContent className="max-w-md" aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>{draft.id === null ? t('settings.knowledgebase.addCategory') : t('settings.knowledgebase.editCategory')}</DialogTitle>
+          <DialogTitle>{draft.opened === null ? t('settings.knowledgebase.addCategory') : t('settings.knowledgebase.editCategory')}</DialogTitle>
         </DialogHeader>
         <form
           id={formId}
@@ -174,18 +183,18 @@ function CategoryDialog({ draft, isSaving, onChange, onSubmit, onClose }: Catego
         >
           <div className="space-y-2">
             <Label htmlFor={`${formId}-name`}>{t('settings.knowledgebase.categoryName')}</Label>
-            <Input id={`${formId}-name`} value={draft.name} onChange={(event) => onChange({ ...draft, name: event.target.value })} />
+            <Input id={`${formId}-name`} value={draft.name} maxLength={KNOWLEDGEBASE_LIMITS.categoryNameLength} onChange={(event) => onChange({ ...draft, name: event.target.value })} />
           </div>
           <div className="space-y-2">
             <Label htmlFor={`${formId}-description`}>{t('settings.knowledgebase.categoryDescriptionOptional')}</Label>
-            <Input id={`${formId}-description`} value={draft.description} onChange={(event) => onChange({ ...draft, description: event.target.value })} />
+            <Input id={`${formId}-description`} value={draft.description} maxLength={KNOWLEDGEBASE_LIMITS.categoryDescriptionLength} onChange={(event) => onChange({ ...draft, description: event.target.value })} />
           </div>
         </form>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" form={formId} disabled={isSaving || draft.name.trim() === ''}>{t('common.save')}</Button>
         </DialogFooter>
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 }
@@ -201,20 +210,19 @@ interface ArticleDialogProps {
 function ArticleDialog({ draft, isSaving, onChange, onSubmit, onClose }: ArticleDialogProps) {
   const { t } = useTranslation();
   const fieldId = useId();
-  const valid = draft.title.trim() !== '' && draft.content.trim() !== '';
 
   return (
     <Dialog open onOpenChange={(open) => {
       if (!open) onClose();
     }}>
-      <DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto" aria-describedby={undefined} onInteractOutside={(event) => { event.preventDefault(); }}>
+      <EditorDialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto" aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>{draft.articleId === null ? t('settings.knowledgebase.addArticle') : t('settings.knowledgebase.editArticle')}</DialogTitle>
+          <DialogTitle>{draft.opened === null ? t('settings.knowledgebase.addArticle') : t('settings.knowledgebase.editArticle')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor={`${fieldId}-title`}>{t('settings.knowledgebase.articleTitle')}</Label>
-            <Input id={`${fieldId}-title`} value={draft.title} onChange={(event) => {
+            <Input id={`${fieldId}-title`} value={draft.title} maxLength={KNOWLEDGEBASE_LIMITS.articleTitleLength} onChange={(event) => {
               const title = event.target.value;
               onChange((current) => ({ ...current, title }));
             }} />
@@ -223,6 +231,7 @@ function ArticleDialog({ draft, isSaving, onChange, onSubmit, onClose }: Article
             <span className="text-sm font-medium">{t('settings.knowledgebase.articleContent')}</span>
             <MarkdownEditor
               value={draft.content}
+              maxLength={KNOWLEDGEBASE_LIMITS.articleContentLength}
               uploadType="article"
               onChange={(content) => { onChange((current) => ({ ...current, content })); }}
             />
@@ -234,9 +243,9 @@ function ArticleDialog({ draft, isSaving, onChange, onSubmit, onClose }: Article
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button type="button" onClick={onSubmit} disabled={isSaving || !valid}>{t('common.save')}</Button>
+          <Button type="button" onClick={onSubmit} disabled={isSaving || !isArticleDraftValid(draft)}>{t('common.save')}</Button>
         </DialogFooter>
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 }
@@ -270,14 +279,20 @@ export default function KnowledgebaseSettings() {
       onSuccess: () => { setCategoryDraft(null); },
       onError: (error: unknown) => { toastFailure(error, failureKey); },
     });
-    if (draft.id === null) {
+    if (draft.opened === null) {
       createCategoryMutation.mutate(
         { name, ...optionalField('description', description || undefined) },
         callbacks('settings.knowledgebase.categoryCreateFailed'),
       );
-    } else {
-      updateCategoryMutation.mutate({ id: draft.id, name, description }, callbacks('settings.knowledgebase.categoryUpdateFailed'));
+      return;
     }
+    const { opened } = draft;
+    const edited = { name, description };
+    if (sameValue({ name: opened.name, description: opened.description ?? '' }, edited)) {
+      setCategoryDraft(null);
+      return;
+    }
+    updateCategoryMutation.mutate({ opened, edited }, callbacks('settings.knowledgebase.categoryUpdateFailed'));
   };
 
   const deleteCategory = async (category: KnowledgebaseCategory) => {
@@ -294,7 +309,7 @@ export default function KnowledgebaseSettings() {
   };
 
   const openCreateArticle = (categoryId: string) => {
-    setArticleDraft({ categoryId, articleId: null, title: '', content: '', isVisible: true });
+    setArticleDraft({ categoryId, opened: null, title: '', content: '', isVisible: true });
   };
 
   const editArticle = (stub: KnowledgebaseArticleStub) => {
@@ -302,7 +317,7 @@ export default function KnowledgebaseSettings() {
     setLoadingArticleId(stub.id);
     fetchPanelKnowledgebaseArticle(stub.categoryId, stub.id)
       .then((article) => {
-        setArticleDraft({ categoryId: article.categoryId, articleId: article.id, title: article.title, content: article.content, isVisible: article.isVisible });
+        setArticleDraft({ categoryId: article.categoryId, opened: article, title: article.title, content: article.content, isVisible: article.isVisible });
       })
       .catch((error: unknown) => {
         toastFailure(error, 'settings.knowledgebase.articleLoadFailed');
@@ -313,17 +328,22 @@ export default function KnowledgebaseSettings() {
   };
 
   const saveArticle = (draft: ArticleDraft) => {
-    if (draft.title.trim() === '' || draft.content.trim() === '') return;
-    const fields = { categoryId: draft.categoryId, title: draft.title, content: draft.content, isVisible: draft.isVisible };
+    if (!isArticleDraftValid(draft)) return;
+    const { opened } = draft;
+    const edited = { title: draft.title, content: draft.content, isVisible: draft.isVisible };
     const callbacks = (failureKey: string) => ({
       onSuccess: () => { setArticleDraft(null); },
       onError: (error: unknown) => { toastFailure(error, failureKey); },
     });
-    if (draft.articleId === null) {
-      createArticleMutation.mutate(fields, callbacks('settings.knowledgebase.articleCreateFailed'));
-    } else {
-      updateArticleMutation.mutate({ ...fields, articleId: draft.articleId }, callbacks('settings.knowledgebase.articleUpdateFailed'));
+    if (opened === null) {
+      createArticleMutation.mutate({ categoryId: draft.categoryId, ...edited }, callbacks('settings.knowledgebase.articleCreateFailed'));
+      return;
     }
+    if (sameValue({ title: opened.title, content: opened.content, isVisible: opened.isVisible }, edited)) {
+      setArticleDraft(null);
+      return;
+    }
+    updateArticleMutation.mutate({ opened, edited }, callbacks('settings.knowledgebase.articleUpdateFailed'));
   };
 
   const deleteArticle = async (article: KnowledgebaseArticleStub) => {
@@ -349,7 +369,7 @@ export default function KnowledgebaseSettings() {
         <SettingsPageActionButton
           icon={Plus}
           label={t('settings.knowledgebase.addCategory')}
-          onClick={() => { setCategoryDraft({ id: null, name: '', description: '' }); }}
+          onClick={() => { setCategoryDraft({ opened: null, name: '', description: '' }); }}
         />
       </SettingsPageAction>
 
@@ -366,7 +386,7 @@ export default function KnowledgebaseSettings() {
               category={category}
               isSettling={categoryList.isSettling}
               onMove={categoryOrder.move}
-              onEdit={(edited) => { setCategoryDraft({ id: edited.id, name: edited.name, description: edited.description ?? '' }); }}
+              onEdit={(edited) => { setCategoryDraft({ opened: edited, name: edited.name, description: edited.description ?? '' }); }}
               onDelete={(deleted) => { void deleteCategory(deleted); }}
               onAddArticle={openCreateArticle}
               onEditArticle={editArticle}

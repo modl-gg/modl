@@ -6,8 +6,6 @@ import { CheckButton } from '@/components/ui/check-button';
 import { Field } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useCheckOutcome } from '@/hooks/use-check-outcome';
-import { useConfirmation } from '@/hooks/use-confirmation';
 import {
   SCREENING_MODELS_PATH,
   useRemoveScreeningConnection,
@@ -39,6 +37,7 @@ import { AiEndpointField } from '../ai-connection/AiEndpointField';
 import { AiKeyField } from '../ai-connection/AiKeyField';
 import { AiModelPicker } from '../ai-connection/AiModelPicker';
 import { useAiProviderDraft } from '../ai-connection/use-ai-provider-draft';
+import { useConnectionForm } from '../ai-connection/use-connection-form';
 import { SettingsLoadPlaceholder } from '../layout/SettingsSections';
 import { useSettingsSaveSource } from '../save/settings-save-scope';
 import { ScreeningLimitsFields } from './ScreeningLimitsFields';
@@ -58,8 +57,6 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
   const updateSettings = useUpdateScreeningSettings();
   const removeConnection = useRemoveScreeningConnection();
   const testConnection = useTestScreeningConnection();
-  const confirmation = useConfirmation();
-  const [errorKey, setErrorKey] = useState<string | null>(null);
   const [acceptedHost, setAcceptedHost] = useState<string | null>(null);
 
   const providers = SCREENING_PROVIDER_KINDS.map((kind) => screeningProvider(kind, t(KIND_LABELS[kind])));
@@ -77,67 +74,34 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
   const locked = busy || misconfigured;
   const ready = screeningDraftComplete(kind, draft);
   const input = screeningInput(kind, draft, edits);
-  const check = useCheckOutcome<ScreeningTestResult>(JSON.stringify([input, draft?.storedKeyApplies]));
-  const testResult = check.outcome?.kind === 'result' ? check.outcome.result : null;
+  const form = useConnectionForm<ScreeningTestResult>({
+    tested: [input, draft?.storedKeyApplies],
+    reset,
+    clearExtras: () => { setAcceptedHost(null); },
+    errorMessageKey: screeningErrorMessageKey,
+  });
+  const testResult = form.outcome?.kind === 'result' ? form.outcome.result : null;
   const address = { kind, baseUrl: draft?.baseUrl ?? '', testedScope: testResult?.resolvedScope ?? null };
   const hostToAcknowledge = guardHostToAcknowledge(state, address);
   const needsAcknowledgement = hostToAcknowledge !== null;
   const accepted = needsAcknowledgement && acceptedHost === hostToAcknowledge;
   const write = connectionWrite({ connectionChanged: changed, needsAcknowledgement, accepted, connectionExists: activeKind === 'guardModel' });
 
-  const resetAll = () => {
-    reset();
-    setAcceptedHost(null);
-    setErrorKey(null);
-  };
-
-  const save = async (): Promise<boolean> => {
-    setErrorKey(null);
-    try {
-      const acknowledge = hostToAcknowledge === null
-        ? []
-        : [acknowledgementRequest(state.acknowledgementRequirements, 'publicScreening', hostToAcknowledge)];
-      if (write === 'acknowledgement') {
-        await updateSettings.mutateAsync({ acknowledge });
-      } else {
-        await saveConnection.mutateAsync({ input, acknowledge });
-      }
-      resetAll();
-      return true;
-    } catch (error) {
-      setErrorKey(screeningErrorMessageKey(error, 'settings.screening.saveFailed'));
-      return false;
-    }
+  const save = async () => {
+    const acknowledge = hostToAcknowledge === null
+      ? []
+      : [acknowledgementRequest(state.acknowledgementRequirements, 'publicScreening', hostToAcknowledge)];
+    return form.runSave(async () => (write === 'acknowledgement'
+      ? updateSettings.mutateAsync({ acknowledge })
+      : saveConnection.mutateAsync({ input, acknowledge })), 'settings.screening.saveFailed');
   };
 
   useSettingsSaveSource({
     isDirty: write !== 'none' && !misconfigured,
     isValid: write === 'acknowledgement' || (ready && (!needsAcknowledgement || accepted)),
     save,
-    reset: resetAll,
+    reset: form.resetAll,
   });
-
-  const runTest = async () => {
-    setErrorKey(null);
-    await check.run(async () => testConnection.mutateAsync(input));
-  };
-
-  const remove = async () => {
-    const confirmed = await confirmation.confirm({
-      title: t('settings.screening.removeTitle'),
-      description: t('settings.screening.removeConfirm'),
-      action: t('settings.ai.remove'),
-      destructive: true,
-    });
-    if (!confirmed) return;
-    setErrorKey(null);
-    try {
-      await removeConnection.mutateAsync(undefined);
-      reset();
-    } catch (error) {
-      setErrorKey(screeningErrorMessageKey(error, 'settings.screening.removeFailed'));
-    }
-  };
 
   return (
     <PageForm className="max-w-md space-y-4">
@@ -150,7 +114,7 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
             onValueChange={(chosen) => {
               const next = KIND_ORDER.find((candidate) => candidate === chosen);
               if (next === undefined) return;
-              setErrorKey(null);
+              form.clearError();
               choose(next === 'none' ? '' : SCREENING_PROVIDER_IDS[next]);
             }}
           >
@@ -206,11 +170,11 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
               }}
             />
           )}
-          <AiConnectionTestFailure outcome={check.outcome} errorMessageKey={screeningErrorMessageKey} />
+          <AiConnectionTestFailure outcome={form.outcome} errorMessageKey={screeningErrorMessageKey} />
         </>
       )}
 
-      {errorKey !== null && <Notice variant="error" announce>{t(errorKey)}</Notice>}
+      {form.errorKey !== null && <Notice variant="error" announce>{t(form.errorKey)}</Notice>}
 
       {draft && (
         <div className="flex flex-wrap items-center gap-2">
@@ -218,19 +182,26 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
             label={t('settings.ai.test')}
             pending={testConnection.isPending}
             disabled={locked || !ready}
-            passed={aiConnectionTestPassed(check.outcome, !changed && state.connection.verifiedAt !== null)}
+            passed={aiConnectionTestPassed(form.outcome, !changed && state.connection.verifiedAt !== null)}
             onClick={() => {
-              void runTest();
+              void form.runTest(async () => testConnection.mutateAsync(input));
             }}
           />
           {activeKind !== 'none' && !configured && (
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => { void remove(); }}>
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => {
+              void form.runRemove({
+                title: t('settings.screening.removeTitle'),
+                description: t('settings.screening.removeConfirm'),
+                action: t('settings.ai.remove'),
+                destructive: true,
+              }, async () => removeConnection.mutateAsync(undefined), 'settings.screening.removeFailed');
+            }}>
               {t('settings.ai.remove')}
             </Button>
           )}
         </div>
       )}
-      {confirmation.dialog}
+      {form.dialog}
     </PageForm>
   );
 }

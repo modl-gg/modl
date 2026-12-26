@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useUpdateProfile, type ProfileChanges } from '@/hooks/data/account';
 import { useAuth } from '@/hooks/use-auth';
-import { resolveLanguage } from '@/hooks/use-language-preference';
+import { resolveLanguage } from '@/lib/languages';
 import { profileRejectionKey } from '@/lib/auth-errors';
 import { isValidDisplayName } from '@/lib/display-name';
 import { apiErrorCode } from '@/lib/http-error';

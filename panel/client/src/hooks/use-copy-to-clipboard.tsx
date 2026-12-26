@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { copyText } from '@/lib/copy-text';
 
 const COPIED_FEEDBACK_MS = 2000;
@@ -12,7 +12,6 @@ export interface CopyToClipboard {
 
 export function useCopyToClipboard(failureMessage: string): CopyToClipboard {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const [copiedValue, setCopiedValue] = useState<string | null>(null);
   const resetTimerRef = useRef<number | undefined>(undefined);
 
@@ -27,7 +26,7 @@ export function useCopyToClipboard(failureMessage: string): CopyToClipboard {
     window.clearTimeout(resetTimerRef.current);
     resetTimerRef.current = window.setTimeout(() => { setCopiedValue(null); }, COPIED_FEEDBACK_MS);
     return true;
-  }, [failureMessage, t, toast]);
+  }, [failureMessage, t]);
 
   return { copy, copiedValue };
 }

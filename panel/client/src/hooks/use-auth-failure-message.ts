@@ -7,10 +7,10 @@ function retryAfterSecondsOf(error: unknown): number | null {
   return error instanceof ApiHttpError ? error.retryAfterSeconds : null;
 }
 
-export function useAuthFailureMessage(): (error: unknown) => string {
+export function useAuthFailureMessage(fallbackKey = 'toast.error'): (error: unknown) => string {
   const { t } = useTranslation();
   return useCallback(
-    (error: unknown) => t(authFailureKey(apiErrorCode(error), 'toast.error'), { minutes: minutesUntilRetry(retryAfterSecondsOf(error)) }),
-    [t],
+    (error: unknown) => t(authFailureKey(apiErrorCode(error), fallbackKey), { minutes: minutesUntilRetry(retryAfterSecondsOf(error)) }),
+    [fallbackKey, t],
   );
 }

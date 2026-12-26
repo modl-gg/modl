@@ -31,10 +31,10 @@ import {
   type AiTokenPricesSchema,
 } from '@proto/modl/v1/ai_pb.ts';
 import { apiErrorCode, isConflictError } from '@/lib/http-error';
+import { invalidateTargets, SETTINGS_TARGETS } from '@/lib/realtime-invalidation-targets';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { tsToIso, tsToUtcDay, toNum } from '@/lib/proto-ui';
 import { optionalField } from '@/lib/defined-fields';
-import { LIVE_MODERATION_PATH } from './live-moderation';
 
 export const AI_SETTINGS_PATH = '/v1/panel/settings/ai';
 export const AI_STATUS_PATH = `${AI_SETTINGS_PATH}/status`;
@@ -464,8 +464,7 @@ function useAiSettingsMutation<Input>(send: (input: Input) => Promise<AiSettings
     mutationFn: async (input: Input) => toSettings(await send(input)),
     onSuccess: (state) => {
       queryClient.setQueryData(AI_SETTINGS_QUERY_KEY, state);
-      void queryClient.invalidateQueries({ queryKey: AI_STATUS_QUERY_KEY });
-      void queryClient.invalidateQueries({ queryKey: [LIVE_MODERATION_PATH] });
+      void invalidateTargets(queryClient, SETTINGS_TARGETS);
     },
     onError: (error) => {
       if (classifyAiSaveFailure(error) === 'managedByConfig' || isConflictError(error)) {

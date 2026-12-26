@@ -71,6 +71,7 @@ export function OffenseDurationsEditor({
     <div className="space-y-3">
       {OFFENSE_LEVELS.map((level) => {
         const setting = durations[level];
+        const levelLabel = t(OFFENSE_LABEL_KEYS[level]);
         const locked = lockPermanentDurations && isPermanentDuration(setting);
         const lockedClass = locked ? 'opacity-50' : '';
         const missingLength = !hasLength(setting);
@@ -79,7 +80,7 @@ export function OffenseDurationsEditor({
         return (
           <div key={level} className="min-w-0">
             <Label htmlFor={inputId} className="text-xs text-muted-foreground">
-              {t(OFFENSE_LABEL_KEYS[level])}
+              {levelLabel}
             </Label>
             <div className="mt-1 flex gap-1">
               <Input
@@ -104,7 +105,7 @@ export function OffenseDurationsEditor({
                 }}
                 disabled={locked}
               >
-                <SelectTrigger className={`h-9 w-20 shrink-0 ${lockedClass}`}>
+                <SelectTrigger aria-label={t('settings.punishmentTypeDialog.durationUnitLabel', { level: levelLabel })} className={`h-9 w-20 shrink-0 ${lockedClass}`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -119,7 +120,11 @@ export function OffenseDurationsEditor({
                   if (isDurationKind(type)) onChange(level, { ...setting, type });
                 }}
               >
-                <SelectTrigger aria-invalid={missingKind} className={`h-9 min-w-0 flex-1 ${missingKind ? 'border-destructive-text' : ''}`}>
+                <SelectTrigger
+                  aria-label={t('settings.punishmentTypeDialog.durationKindLabel', { level: levelLabel })}
+                  aria-invalid={missingKind}
+                  className={`h-9 min-w-0 flex-1 ${missingKind ? 'border-destructive-text' : ''}`}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

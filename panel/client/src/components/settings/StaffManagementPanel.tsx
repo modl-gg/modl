@@ -1,24 +1,24 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Gamepad2, Link, Mail, Trash2, UserCog, UserPlus, X, type LucideIcon } from 'lucide-react';
-import { PERMISSIONS, SUPER_ADMIN_ROLE, usePermissions } from '@/hooks/use-permissions';
 import { Badge } from '@/components/ui/badge';
 import { GroupRow, GroupRows } from '@/components/ui/group-list';
 import { IconAction } from '@/components/ui/icon-action';
+import { LoadFailure } from '@/components/ui/load-failure';
 import { Skeleton } from '@/components/ui/skeleton';
 import ChangeRoleModal from './ChangeRoleModal';
 import InviteStaffModal from './InviteStaffModal';
 import { InviteLinksDialog } from './InviteLinksDialog';
-import { isPendingInvitation, useRemoveStaffMember, useResendInvitation, useStaff, type InviteLink, type StaffMember } from '@/hooks/data/staff';
+import { isPendingInvitation, useRemoveStaffMember, useResendInvitation, useStaff, type InviteLink, type StaffAction, type StaffMember } from '@/hooks/data/staff';
 import { describeError } from '@/lib/http-error';
 import { useEmailDelivery } from '@/hooks/use-public-settings';
 import AssignMinecraftPlayerModal from './AssignMinecraftPlayerModal';
 import { SettingsPageAction, SettingsPageActionButton } from './layout/SettingsPageFrame';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { useConfirmation } from '@/hooks/use-confirmation';
 
 interface MemberAction {
-  id: string;
+  id: StaffAction;
   icon: LucideIcon;
   label: string;
   destructive?: boolean;
@@ -28,14 +28,12 @@ interface MemberAction {
 
 const StaffManagementPanel = () => {
   const { t } = useTranslation();
-  const { data: staff, isLoading, isError } = useStaff();
-  const { hasPermission, isSuperAdmin, canModifyUserRole, canRemoveStaffUser, canAssignStaffMinecraftPlayer } = usePermissions();
+  const staff = useStaff();
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [isChangeRoleModalOpen, setIsChangeRoleModalOpen] = useState(false);
   const [isAssignPlayerModalOpen, setIsAssignPlayerModalOpen] = useState(false);
   const [selectedStaffMember, setSelectedStaffMember] = useState<StaffMember | null>(null);
   const [inviteLinks, setInviteLinks] = useState<InviteLink[]>([]);
-  const { toast } = useToast();
   const resendInvitation = useResendInvitation();
   const removeStaffMember = useRemoveStaffMember();
   const emailDelivery = useEmailDelivery();
@@ -96,55 +94,46 @@ const StaffManagementPanel = () => {
     });
   };
 
-  const memberActions = (member: StaffMember): MemberAction[] => {
-    if (!isSuperAdmin && !hasPermission(PERMISSIONS.ADMIN_STAFF_MANAGE_MEMBERS)) return [];
-    if (isPendingInvitation(member)) {
-      return [
-        {
-          id: 'resend',
-          icon: emailDelivery ? Mail : Link,
-          label: emailDelivery ? t('settings.staff.resendInvitation') : t('settings.staff.createInvitationLink'),
-          disabled: resendInvitation.isPending,
-          run: () => { handleResendInvitation(member.id); },
-        },
-        { id: 'cancel', icon: X, label: t('settings.staff.cancelInvitation'), destructive: true, run: () => { void confirmRemove(member); } },
-      ];
-    }
-    const actions: MemberAction[] = [];
-    if (canAssignStaffMinecraftPlayer(member.role)) {
-      actions.push({
-        id: 'minecraft',
-        icon: Gamepad2,
-        label: member.assignedMinecraftUsername ? t('settings.staff.changeMinecraftPlayer') : t('settings.staff.assignMinecraftPlayer'),
-        run: () => { openAssignPlayerModal(member); },
-      });
-    }
-    if (canModifyUserRole(member.role) && member.role !== SUPER_ADMIN_ROLE) {
-      actions.push({ id: 'role', icon: UserCog, label: t('settings.staff.changeRole'), run: () => { openChangeRoleModal(member); } });
-    }
-    if (canRemoveStaffUser(member.role)) {
-      actions.push({ id: 'remove', icon: Trash2, label: t('settings.staff.removeStaffMember'), destructive: true, run: () => { void confirmRemove(member); } });
-    }
-    return actions;
-  };
+  const actionsOf = (member: StaffMember): MemberAction[] => [
+    {
+      id: 'resend-invitation',
+      icon: emailDelivery ? Mail : Link,
+      label: emailDelivery ? t('settings.staff.resendInvitation') : t('settings.staff.createInvitationLink'),
+      disabled: resendInvitation.isPending,
+      run: () => { handleResendInvitation(member.id); },
+    },
+    { id: 'cancel-invitation', icon: X, label: t('settings.staff.cancelInvitation'), destructive: true, run: () => { void confirmRemove(member); } },
+    {
+      id: 'assign-minecraft-player',
+      icon: Gamepad2,
+      label: member.assignedMinecraftUsername ? t('settings.staff.changeMinecraftPlayer') : t('settings.staff.assignMinecraftPlayer'),
+      run: () => { openAssignPlayerModal(member); },
+    },
+    { id: 'change-role', icon: UserCog, label: t('settings.staff.changeRole'), run: () => { openChangeRoleModal(member); } },
+    { id: 'remove', icon: Trash2, label: t('settings.staff.removeStaffMember'), destructive: true, run: () => { void confirmRemove(member); } },
+  ];
+
+  const memberActions = (member: StaffMember) => actionsOf(member).filter((action) => member.allowedActions.has(action.id));
 
   return (
     <>
       <div className="space-y-4">
-        <SettingsPageAction>
-          <SettingsPageActionButton icon={UserPlus} label={t('settings.staff.invite')} onClick={() => setIsInviteModalOpen(true)} />
-        </SettingsPageAction>
-        {isLoading ? (
+        {staff.data !== undefined && staff.data.grantableRoles.length > 0 && (
+          <SettingsPageAction>
+            <SettingsPageActionButton icon={UserPlus} label={t('settings.staff.invite')} onClick={() => setIsInviteModalOpen(true)} />
+          </SettingsPageAction>
+        )}
+        {staff.isLoadingError ? (
+          <LoadFailure message={t('settings.staff.loadFailed')} retrying={staff.isFetching} onRetry={() => { void staff.refetch(); }} />
+        ) : staff.data === undefined ? (
           <div className="space-y-4">
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
           </div>
-        ) : isError ? (
-          <p className="py-8 text-center text-sm text-destructive-text">{t('settings.staff.loadFailed')}</p>
-        ) : staff && staff.length > 0 ? (
+        ) : staff.data.staff.length > 0 ? (
           <GroupRows>
-            {staff.map((member) => (
+            {staff.data.staff.map((member) => (
               <GroupRow
                 key={member.id}
                 title={member.email}

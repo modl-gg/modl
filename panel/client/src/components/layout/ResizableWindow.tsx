@@ -4,19 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp, RefreshCcw, User, X } from 'lucide-react';
 import { IconAction } from '@/components/ui/icon-action';
 import { useWindowFocus } from '@/hooks/use-focus-return';
+import { isTextEntry } from '@/lib/text-entry';
 import { cn } from '@/lib/utils';
-
-interface Size {
-  width: number;
-  height: number;
-}
-
-interface Point {
-  x: number;
-  y: number;
-}
-
-type Edge = -1 | 0 | 1;
+import { clampToViewport, fittedToViewport, resizedAlong, staggeredGeometry, type Edge, type Geometry, type Point, type Size } from './window-geometry';
 
 interface ResizeDirection {
   x: Edge;
@@ -24,9 +14,7 @@ interface ResizeDirection {
   className: string;
 }
 
-const DEFAULT_SIZE: Size = { width: 780, height: 550 };
-const DEFAULT_POSITION: Point = { x: 100, y: 100 };
-const STAGGER_OFFSET_PX = 20;
+const DEFAULT_GEOMETRY: Geometry = { size: { width: 780, height: 550 }, position: { x: 100, y: 100 } };
 const MINIMIZED_WIDTH_PX = 250;
 
 const RESIZE_DIRECTIONS: readonly ResizeDirection[] = [
@@ -40,7 +28,7 @@ const RESIZE_DIRECTIONS: readonly ResizeDirection[] = [
   { x: 1, y: 1, className: 'bottom-0 right-0 h-8 w-8 cursor-se-resize z-30' },
 ];
 
-const lastGeometry: { size: Size; position: Point } = { size: DEFAULT_SIZE, position: DEFAULT_POSITION };
+const preferred: { geometry: Geometry } = { geometry: DEFAULT_GEOMETRY };
 
 export const WindowDockContext = createContext<HTMLElement | null>(null);
 
@@ -68,17 +56,8 @@ export function WindowDock({ onElement }: { onElement: (element: HTMLDivElement 
   return <div ref={attach} className="fixed bottom-4 right-4 flex flex-col-reverse items-end gap-2" />;
 }
 
-function clampToViewport(position: Point, size: Size): Point {
-  return {
-    x: Math.max(0, Math.min(position.x, window.innerWidth - size.width)),
-    y: Math.max(0, Math.min(position.y, window.innerHeight - size.height)),
-  };
-}
-
-function initialGeometry(stagger: number): { size: Size; position: Point } {
-  const { size, position } = lastGeometry;
-  const offset = stagger * STAGGER_OFFSET_PX;
-  return { size, position: clampToViewport({ x: position.x + offset, y: position.y + offset }, size) };
+function viewportSize(): Size {
+  return { width: window.innerWidth, height: window.innerHeight };
 }
 
 function trackPointer(start: ReactPointerEvent, onMove: (delta: Point) => void, onEnd: () => void): AbortController {
@@ -95,21 +74,6 @@ function trackPointer(start: ReactPointerEvent, onMove: (delta: Point) => void, 
   document.addEventListener('pointercancel', end, options);
   window.addEventListener('blur', end, options);
   return tracking;
-}
-
-function fittedToViewport(geometry: { size: Size; position: Point }, minSize: Size): { size: Size; position: Point } {
-  const size = {
-    width: Math.max(minSize.width, Math.min(geometry.size.width, window.innerWidth)),
-    height: Math.max(minSize.height, Math.min(geometry.size.height, window.innerHeight)),
-  };
-  return { size, position: clampToViewport(geometry.position, size) };
-}
-
-function resizedAlong(edge: Edge, start: number, length: number, delta: number, minLength: number, viewportLength: number): { start: number; length: number } {
-  if (edge === 0) return { start, length };
-  const maxLength = edge === -1 ? start + length : viewportLength - start;
-  const resized = Math.min(Math.max(minLength, length + edge * delta), Math.max(minLength, maxLength));
-  return { start: edge === -1 ? start + length - resized : start, length: resized };
 }
 
 function isControl(target: EventTarget): boolean {
@@ -166,7 +130,7 @@ interface ResizableWindowProps {
 }
 
 export function ResizableWindow({ title, layer, stagger, minSize, onActivate, onClose, onRefresh, isRefreshing = false, children }: ResizableWindowProps) {
-  const [geometry, setGeometry] = useState(() => initialGeometry(stagger));
+  const [geometry, setGeometry] = useState(() => staggeredGeometry(preferred.geometry, stagger, minSize, viewportSize()));
   const [minimized, setMinimized] = useState(false);
   const dock = use(WindowDockContext);
   const windowRef = useRef<HTMLDivElement>(null);
@@ -179,7 +143,7 @@ export function ResizableWindow({ title, layer, stagger, minSize, onActivate, on
   const { size, position } = geometry;
 
   const closeOnEscape = (event: ReactKeyboardEvent) => {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (event.key !== 'Escape' || event.defaultPrevented || isTextEntry(event.target)) return;
     event.preventDefault();
     onClose();
   };
@@ -195,14 +159,14 @@ export function ResizableWindow({ title, layer, stagger, minSize, onActivate, on
     setMinimized((current) => !current);
   };
 
-  const update = (next: { size: Size; position: Point }) => {
+  const update = (next: Geometry) => {
     geometryRef.current = next;
     setGeometry(next);
   };
 
   useEffect(() => {
     const refit = () => {
-      const fitted = fittedToViewport(geometryRef.current, minSize);
+      const fitted = fittedToViewport(geometryRef.current, minSize, viewportSize());
       geometryRef.current = fitted;
       setGeometry(fitted);
     };
@@ -211,8 +175,7 @@ export function ResizableWindow({ title, layer, stagger, minSize, onActivate, on
   }, [minSize]);
 
   const remember = () => {
-    lastGeometry.size = geometryRef.current.size;
-    lastGeometry.position = geometryRef.current.position;
+    preferred.geometry = geometryRef.current;
   };
 
   const track = (event: ReactPointerEvent, onMove: (delta: Point) => void) => {
@@ -224,7 +187,7 @@ export function ResizableWindow({ title, layer, stagger, minSize, onActivate, on
     if (minimized || event.button !== 0 || isControl(event.target)) return;
     const start = geometryRef.current;
     track(event, (delta) => {
-      update({ size: start.size, position: clampToViewport({ x: start.position.x + delta.x, y: start.position.y + delta.y }, start.size) });
+      update({ size: start.size, position: clampToViewport({ x: start.position.x + delta.x, y: start.position.y + delta.y }, start.size, viewportSize()) });
     });
   };
 
@@ -233,8 +196,8 @@ export function ResizableWindow({ title, layer, stagger, minSize, onActivate, on
     event.stopPropagation();
     const start = geometryRef.current;
     track(event, (delta) => {
-      const horizontal = resizedAlong(direction.x, start.position.x, start.size.width, delta.x, minSize.width, window.innerWidth);
-      const vertical = resizedAlong(direction.y, start.position.y, start.size.height, delta.y, minSize.height, window.innerHeight);
+      const horizontal = resizedAlong(direction.x, { start: start.position.x, length: start.size.width }, delta.x, minSize.width, window.innerWidth);
+      const vertical = resizedAlong(direction.y, { start: start.position.y, length: start.size.height }, delta.y, minSize.height, window.innerHeight);
       update({ size: { width: horizontal.length, height: vertical.length }, position: { x: horizontal.start, y: vertical.start } });
     });
   };
@@ -262,48 +225,55 @@ export function ResizableWindow({ title, layer, stagger, minSize, onActivate, on
     </div>
   );
 
-  if (minimized) {
-    const docked = (
-      <div ref={windowRef} role="dialog" aria-label={title} style={{ width: MINIMIZED_WIDTH_PX }} onPointerDownCapture={onActivate} onFocusCapture={onActivate} onKeyDown={closeOnEscape}>
-        {header}
-      </div>
-    );
-    return dock === null ? null : createPortal(docked, dock);
-  }
-
   return (
-    <div
-      ref={windowRef}
-      role="dialog"
-      aria-label={title}
-      tabIndex={-1}
-      className="fixed rounded-card border border-border bg-background shadow-card-elevated outline-hidden"
-      style={{
-        top: position.y,
-        left: position.x,
-        width: size.width,
-        height: size.height,
-        zIndex: layer,
-      }}
-      onPointerDownCapture={onActivate}
-      onFocusCapture={onActivate}
-      onKeyDown={closeOnEscape}
-    >
-      {header}
-      <div className="scrollbar h-[calc(100%-28px)] w-full overflow-y-auto p-4">{children}</div>
-      {RESIZE_DIRECTIONS.map((direction) => (
-        <div
-          key={direction.className}
-          aria-hidden="true"
-          className={cn('absolute touch-none', direction.className)}
-          onPointerDown={(event) => { startResize(event, direction); }}
-        />
-      ))}
-      <div className="pointer-events-none absolute bottom-0.5 right-0.5 z-30 flex h-3 w-3 flex-col items-end justify-end">
-        <div className="mb-px h-[2px] w-[2px] bg-border" />
-        <div className="mb-px h-[2px] w-[5px] bg-border" />
-        <div className="h-[2px] w-[8px] bg-border" />
+    <>
+      <div
+        ref={windowRef}
+        role="dialog"
+        aria-label={title}
+        tabIndex={-1}
+        hidden={minimized}
+        className="fixed rounded-card border border-border bg-background shadow-card-elevated outline-hidden"
+        style={{
+          top: position.y,
+          left: position.x,
+          width: size.width,
+          height: size.height,
+          zIndex: layer,
+        }}
+        onPointerDownCapture={onActivate}
+        onFocusCapture={onActivate}
+        onKeyDown={closeOnEscape}
+      >
+        {!minimized && header}
+        <div className="h-[calc(100%-28px)] w-full overflow-y-auto p-4">{children}</div>
+        {RESIZE_DIRECTIONS.map((direction) => (
+          <div
+            key={direction.className}
+            aria-hidden="true"
+            className={cn('absolute touch-none', direction.className)}
+            onPointerDown={(event) => { startResize(event, direction); }}
+          />
+        ))}
+        <div className="pointer-events-none absolute bottom-0.5 right-0.5 z-30 flex h-3 w-3 flex-col items-end justify-end">
+          <div className="mb-px h-[2px] w-[2px] bg-border" />
+          <div className="mb-px h-[2px] w-[5px] bg-border" />
+          <div className="h-[2px] w-[8px] bg-border" />
+        </div>
       </div>
-    </div>
+      {minimized && dock !== null && createPortal(
+        <div
+          role="dialog"
+          aria-label={title}
+          style={{ width: MINIMIZED_WIDTH_PX }}
+          onPointerDownCapture={onActivate}
+          onFocusCapture={onActivate}
+          onKeyDown={closeOnEscape}
+        >
+          {header}
+        </div>,
+        dock,
+      )}
+    </>
   );
 }

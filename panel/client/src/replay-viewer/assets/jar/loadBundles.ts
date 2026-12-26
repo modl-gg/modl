@@ -31,11 +31,7 @@ export async function loadBundles(versionId: string, fetcher: Fetcher, progress:
   const loaded: LoadedBundle[] = [];
   const pending: PendingSource[] = [];
   let received = 0;
-  let total = 0;
-  const count = (bytes: number): void => {
-    received += bytes;
-    progress(received, Math.max(total, received));
-  };
+  let planned = 0;
   for (const source of sources) {
     const key = cacheKey(source.version, source.role);
     const cached = await readBundle(key);
@@ -46,16 +42,19 @@ export async function loadBundles(versionId: string, fetcher: Fetcher, progress:
     }
     const jar = await resolveClientJar(source.version, fetcher);
     const reader = new JarReader(jar, fetcher);
-    const directory = await reader.directory(count);
+    const directory = await reader.directory((bytes) => { received += bytes; });
     const plan = reader.plan(directory, source.accepts);
     if (plan.entries.length === 0) throw new AssetLoadError('unsupported_version', `no assets found in the ${source.version} client`);
-    total += plan.downloadBytes;
+    planned += plan.downloadBytes;
     pending.push({ role: source.role, version: source.version, key, reader, plan });
   }
-  total += received;
+  const total = received + planned;
   progress(received, total);
   for (const source of pending) {
-    const files = await source.reader.extract(source.plan, count);
+    const files = await source.reader.extract(source.plan, (bytes) => {
+      received += bytes;
+      progress(received, total);
+    });
     const renamed = new Map<string, Uint8Array<ArrayBuffer>>();
     for (const [name, data] of files) {
       const path = assetPath(name);
@@ -65,6 +64,5 @@ export async function loadBundles(versionId: string, fetcher: Fetcher, progress:
     await writeBundle(source.key, bytes);
     loaded.push({ role: source.role, version: source.version, bytes });
   }
-  progress(total, total);
   return loaded;
 }

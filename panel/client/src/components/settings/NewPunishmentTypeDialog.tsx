@@ -5,7 +5,7 @@ import { PUNISHMENT_TYPE_NAME_MAX_LENGTH, isValidPunishmentTypeName } from '@/li
 import { Loader2 } from 'lucide-react';
 import type { CustomPunishmentCategory } from '@/hooks/data/punishment-types';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -39,7 +39,7 @@ export default function NewPunishmentTypeDialog({ isSaving, onSubmit, onClose }:
     <Dialog open onOpenChange={(open) => {
       if (!open) onClose();
     }}>
-      <DialogContent className="max-w-md" aria-describedby={undefined}>
+      <EditorDialogContent className="max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{t('settings.punishment.addNewType')}</DialogTitle>
         </DialogHeader>
@@ -89,7 +89,7 @@ export default function NewPunishmentTypeDialog({ isSaving, onSubmit, onClose }:
             {t('settings.punishment.addType')}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 }

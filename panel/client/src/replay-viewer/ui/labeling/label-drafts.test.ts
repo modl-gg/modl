@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { repositoryFile } from '../../../../../test-support/repository-files.ts';
 import {
   CHEAT_TYPES,
   createLabelDraftStore,
   EMPTY_DRAFTS,
-  hasUnsubmittedLabels,
+  labelDraftsOf,
   labelReducer,
   labelsToSubmit,
   VERDICTS,
@@ -13,7 +14,7 @@ import {
   type LabelDrafts,
 } from './label-drafts.ts';
 
-const REPLAY_PROTO = readFileSync(new URL('../../../../../../proto/proto/modl/v1/replay_panel.proto', import.meta.url), 'utf8');
+const REPLAY_PROTO = readFileSync(repositoryFile('proto/proto/modl/v1/replay_panel.proto'), 'utf8');
 
 function allowedValues(field: string): string[] {
   const rule = new RegExp(`string ${field} = \\d+ \\[\\(buf\\.validate\\.field\\)\\.string = \\{[^}]*?in: \\[([^\\]]*)\\]`).exec(REPLAY_PROTO);
@@ -56,12 +57,25 @@ await test('choosing the same verdict again clears it', () => {
   assert.equal(drafts.players['a']?.verdict, null);
 });
 
-await test('only a chosen verdict counts as unsubmitted work, and reset clears it', () => {
-  assert.equal(hasUnsubmittedLabels(EMPTY_DRAFTS), false);
-  assert.equal(hasUnsubmittedLabels(apply([{ kind: 'verdict', uuid: 'a', verdict: 'unsure' }, { kind: 'verdict', uuid: 'a', verdict: 'unsure' }])), false);
-  const chosen = apply([{ kind: 'verdict', uuid: 'a', verdict: 'legit' }]);
-  assert.equal(hasUnsubmittedLabels(chosen), true);
-  assert.equal(hasUnsubmittedLabels(labelReducer(chosen, { kind: 'reset' })), false);
+await test('saved labels become drafts that submit the same labels again', () => {
+  const saved = [
+    { uuid: 'a', playerName: 'Alex', verdict: 'cheating', confidence: 90, notes: 'late', cheats: [{ type: 'aim', timeRanges: [{ startMs: 0, endMs: 5 }, { startMs: 10, endMs: 20 }] }, { type: 'movement', timeRanges: [{ startMs: 1, endMs: 2 }] }] },
+    { uuid: 'b', playerName: 'Bob', verdict: 'legit', confidence: 60, notes: '', cheats: [] },
+  ];
+  const drafts = labelDraftsOf(saved);
+  assert.deepEqual(labelsToSubmit(drafts, subjects), saved);
+  const ids = Object.values(drafts.players).flatMap((draft) => draft.cheats.flatMap((cheat) => cheat.ranges.map((range) => range.id)));
+  assert.equal(new Set(ids).size, 3);
+  assert.ok(!ids.includes(drafts.nextRangeId));
+});
+
+await test('verdicts and cheats the panel does not know are left out of the drafts', () => {
+  const drafts = labelDraftsOf([
+    { uuid: 'a', playerName: 'Alex', verdict: 'suspicious', confidence: 50, notes: '', cheats: [] },
+    { uuid: 'b', playerName: 'Bob', verdict: 'cheating', confidence: 50, notes: '', cheats: [{ type: 'teleport', timeRanges: [] }, { type: 'aim', timeRanges: [{ startMs: 1, endMs: 2 }] }] },
+  ]);
+  assert.deepEqual(Object.keys(drafts.players), ['b']);
+  assert.deepEqual(drafts.players['b']?.cheats.map((cheat) => cheat.type), ['aim']);
 });
 
 await test('the draft store applies actions and tells its subscribers', () => {
@@ -69,9 +83,30 @@ await test('the draft store applies actions and tells its subscribers', () => {
   let changes = 0;
   const unsubscribe = store.subscribe(() => { changes += 1; });
   store.dispatch({ kind: 'verdict', uuid: 'a', verdict: 'legit' });
-  assert.equal(hasUnsubmittedLabels(store.snapshot()), true);
+  assert.equal(store.snapshot().players['a']?.verdict, 'legit');
   unsubscribe();
-  store.dispatch({ kind: 'reset' });
+  store.dispatch({ kind: 'verdict', uuid: 'b', verdict: 'legit' });
   assert.equal(changes, 1);
-  assert.equal(store.snapshot(), EMPTY_DRAFTS);
+});
+
+await test('drafts count as edited until they are saved', () => {
+  const store = createLabelDraftStore();
+  assert.equal(store.edited(), false);
+  store.load(labelDraftsOf([{ uuid: 'a', playerName: 'Alex', verdict: 'legit', confidence: 75, notes: '', cheats: [] }]));
+  assert.equal(store.edited(), false);
+  store.dispatch({ kind: 'notes', uuid: 'a', value: 'checked' });
+  assert.equal(store.edited(), true);
+  store.markSaved(store.snapshot());
+  assert.equal(store.edited(), false);
+  assert.equal(store.snapshot().players['a']?.notes, 'checked');
+});
+
+await test('an edit made while the labels are being saved is kept and still counts as edited', () => {
+  const store = createLabelDraftStore();
+  store.dispatch({ kind: 'verdict', uuid: 'a', verdict: 'legit' });
+  const submitted = store.snapshot();
+  store.dispatch({ kind: 'notes', uuid: 'a', value: 'later' });
+  store.markSaved(submitted);
+  assert.equal(store.edited(), true);
+  assert.equal(store.snapshot().players['a']?.notes, 'later');
 });

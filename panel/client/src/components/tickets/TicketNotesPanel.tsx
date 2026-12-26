@@ -7,7 +7,7 @@ import MarkdownRenderer from '@/components/ui/markdown-renderer';
 import { keyByContent } from '@/components/ui/stable-keys';
 import MediaUpload from '@/components/MediaUpload';
 import { useAuth } from '@/hooks/use-auth';
-import { useToast } from '@/hooks/use-toast';
+import { toastFailure } from '@/lib/failure-toast';
 import { useUpdateTicket, type PanelTicketNote } from '@/hooks/data/tickets';
 import { formatDate } from '@/utils/date-utils';
 import { TicketFileIcon } from './TicketFileIcon';
@@ -53,13 +53,13 @@ interface NoteComposerProps {
 
 function NoteComposer({ ticketId, onClose }: NoteComposerProps) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { user } = useAuth();
   const updateTicket = useUpdateTicket();
   const [text, setText] = useState('');
   const [attachments, setAttachments] = useState<NoteAttachment[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
   const body = noteTextOf(text, attachments);
-  const canAdd = body !== '' && body.length <= NOTE_TEXT_MAX_LENGTH && !updateTicket.isPending;
+  const canAdd = body !== '' && body.length <= NOTE_TEXT_MAX_LENGTH && !isUploading && !updateTicket.isPending;
 
   const addNote = () => {
     if (!canAdd) return;
@@ -76,8 +76,8 @@ function NoteComposer({ ticketId, onClose }: NoteComposerProps) {
       },
       {
         onSuccess: onClose,
-        onError: () => {
-          toast({ title: t('toast.error'), description: t('ticket.notes.addFailed'), variant: 'destructive' });
+        onError: (error) => {
+          toastFailure(error, { title: t('toast.error'), description: t('ticket.notes.addFailed') });
         },
       },
     );
@@ -126,6 +126,7 @@ function NoteComposer({ ticketId, onClose }: NoteComposerProps) {
         <MediaUpload
           uploadType="ticket"
           attachedCount={attachments.length}
+          onUploadingChange={setIsUploading}
           onUploadComplete={(result, file) => {
             setAttachments((previous) => [...previous, {
               key: result.key || result.url,

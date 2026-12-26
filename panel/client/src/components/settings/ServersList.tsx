@@ -12,7 +12,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { Switch } from '@/components/ui/switch';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { usePermissions } from '@/hooks/use-permissions';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import {
   useConnectedServers,
   type ConnectedServer,
@@ -83,7 +83,6 @@ function ConnectionDetails({ connection }: { connection: ConnectedServer }) {
 
 function RevokeKeyButton({ serverKey }: { serverKey: ServerKey }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const revokeKey = useRevokeServerKey();
   const confirmation = useConfirmation();
 
@@ -112,7 +111,6 @@ function RevokeKeyButton({ serverKey }: { serverKey: ServerKey }) {
 
 function ProxyCommandsSwitch({ serverKey }: { serverKey: ServerKey }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const setAllowed = useSetProxyCommandsAllowed();
   const inputId = `server-key-proxy-commands-${serverKey.id}`;
 
@@ -191,7 +189,6 @@ function ServerRowItem({ row, keyCreation }: { row: ServerRow; keyCreation: KeyC
 
 export default function ServersList() {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { isSuperAdmin } = usePermissions();
   const keys = useServerKeys({ enabled: isSuperAdmin });
   const connections = useConnectedServers({ enabled: isSuperAdmin });

@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { create } from '@bufbuild/protobuf';
 import {
   ConfirmUploadRequestSchema,
@@ -11,30 +11,27 @@ import {
   type PresignUploadResponse,
   type UploadResponse,
 } from '@proto/modl/v1/storage_pb.ts';
-import { protoFetch, protoSend, ProtoHttpError } from '@/lib/proto-fetch';
-import { describeError } from '@/lib/http-error';
+import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
 import { uploadObject, type UploadProgress } from '@/lib/object-upload';
 import { createMediaTrustPolicy, isTrustedMediaUrl, type MediaTrustPolicy } from '@/utils/evidence-utils';
 import { isPublicPage } from '@/utils/routes';
 import { readPublicRecordToken } from '@/lib/public-record-access';
-import i18n from '@/lib/i18n';
+import { PANEL_MEDIA_CONFIG_PATH, PUBLIC_MEDIA_CONFIG_PATH } from '@/lib/settings-queries';
 
 export interface MediaUploadConfig {
-  storageConfigured: boolean;
   publicBaseUrl: string;
   supportedTypes: Record<string, string[]>;
   fileSizeLimits: Record<string, number>;
 }
 
-export type MediaUploadType = 'evidence' | 'ticket' | 'appeal' | 'article' | 'server-icon';
+export type MediaUploadType = 'evidence' | 'ticket' | 'appeal' | 'article';
 
 const MEDIA_CONFIG_KEYS: Readonly<Record<MediaUploadType, string>> = {
   evidence: 'evidence',
   ticket: 'tickets',
   appeal: 'appeals',
   article: 'articles',
-  'server-icon': 'server-icons',
 };
 
 export interface MediaUploadRules {
@@ -57,13 +54,8 @@ type UploadMetadata = Readonly<Record<string, unknown>>;
 const ENTITY_ID_KEYS = ['entityId', 'ticketId', 'appealId'] as const;
 const ACCESS_TOKEN_KEYS = ['accessToken', 'ticketToken'] as const;
 
-const MEDIA_CONFIG_QUERY_KEY = ['/v1/media/config'];
-const PANEL_MEDIA_CONFIG_PATH = '/v1/panel/media/config';
-const PUBLIC_MEDIA_CONFIG_PATH = '/v1/public/media/config';
-
 function toMediaUploadConfig(response: MediaConfigResponse): MediaUploadConfig {
   return {
-    storageConfigured: response.storageConfigured,
     publicBaseUrl: response.publicBaseUrl,
     supportedTypes: Object.fromEntries(
       Object.entries(response.supportedTypes).map(([category, supported]) => [category, supported.types]),
@@ -74,15 +66,11 @@ function toMediaUploadConfig(response: MediaConfigResponse): MediaUploadConfig {
   };
 }
 
-async function fetchMediaConfig(): Promise<MediaUploadConfig> {
-  const path = isPublicPage() ? PUBLIC_MEDIA_CONFIG_PATH : PANEL_MEDIA_CONFIG_PATH;
-  return toMediaUploadConfig(await protoFetch(MediaConfigResponseSchema, path));
-}
-
 export function useMediaUploadConfig() {
+  const path = isPublicPage() ? PUBLIC_MEDIA_CONFIG_PATH : PANEL_MEDIA_CONFIG_PATH;
   return useQuery<MediaUploadConfig>({
-    queryKey: MEDIA_CONFIG_QUERY_KEY,
-    queryFn: fetchMediaConfig,
+    queryKey: [path],
+    queryFn: async () => toMediaUploadConfig(await protoFetch(MediaConfigResponseSchema, path)),
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
@@ -125,17 +113,6 @@ function resolveUploadContext(metadata: UploadMetadata): { entityId: string | un
   return { entityId, accessToken };
 }
 
-async function withMediaErrorMessage<T>(request: Promise<T>, fallbackKey: string): Promise<T> {
-  try {
-    return await request;
-  } catch (error) {
-    if (error instanceof ProtoHttpError) {
-      throw new Error(describeError(error, i18n.t(fallbackKey)), { cause: error });
-    }
-    throw error;
-  }
-}
-
 async function getPresignedUrl(file: File, uploadType: MediaUploadType, metadata: UploadMetadata): Promise<PresignUploadResponse> {
   const context = resolveUploadContext(metadata);
   const request = create(PresignUploadRequestSchema, {
@@ -146,53 +123,30 @@ async function getPresignedUrl(file: File, uploadType: MediaUploadType, metadata
     entityId: context.entityId,
     accessToken: context.accessToken,
   });
-  return withMediaErrorMessage(
-    protoSend('POST', `${getEndpointPrefix()}/presign`, PresignUploadRequestSchema, request, PresignUploadResponseSchema),
-    'upload.uploadFailed',
-  );
+  return protoSend('POST', `${getEndpointPrefix()}/presign`, PresignUploadRequestSchema, request, PresignUploadResponseSchema);
 }
 
 async function confirmUpload(key: string, metadata: UploadMetadata): Promise<UploadResponse> {
   const { accessToken } = resolveUploadContext(metadata);
   const request = create(ConfirmUploadRequestSchema, { key, accessToken });
-  return withMediaErrorMessage(
-    protoSend('POST', `${getEndpointPrefix()}/confirm`, ConfirmUploadRequestSchema, request, UploadResponseSchema),
-    'upload.uploadFailed',
-  );
+  return protoSend('POST', `${getEndpointPrefix()}/confirm`, ConfirmUploadRequestSchema, request, UploadResponseSchema);
 }
 
-export function useMediaUpload() {
-  const queryClient = useQueryClient();
+export async function uploadMedia(
+  file: File,
+  uploadType: MediaUploadType,
+  metadata: UploadMetadata = {},
+  onProgress?: (progress: UploadProgress) => void,
+): Promise<{ url: string; key: string }> {
+  const presign = await getPresignedUrl(file, uploadType, metadata);
 
-  const uploadMedia = async (
-    file: File,
-    uploadType: MediaUploadType,
-    metadata: UploadMetadata = {},
-    onProgress?: (progress: UploadProgress) => void
-  ): Promise<{ url: string; key: string }> => {
-    let currentConfig = queryClient.getQueryData<MediaUploadConfig>(MEDIA_CONFIG_QUERY_KEY);
+  await uploadObject(
+    { url: presign.presignedUrl, method: presign.method, headers: presign.requiredHeaders },
+    file,
+    onProgress,
+  );
 
-    if (!currentConfig?.storageConfigured) {
-      currentConfig = await fetchMediaConfig();
-      queryClient.setQueryData(MEDIA_CONFIG_QUERY_KEY, currentConfig);
-    }
+  const confirmed = await confirmUpload(presign.key, metadata);
 
-    if (!currentConfig.storageConfigured) {
-      throw new Error(i18n.t('upload.storageUnavailable'));
-    }
-
-    const presign = await getPresignedUrl(file, uploadType, metadata);
-
-    await uploadObject(
-      { url: presign.presignedUrl, method: presign.method, headers: presign.requiredHeaders },
-      file,
-      onProgress,
-    );
-
-    const confirmed = await confirmUpload(presign.key, metadata);
-
-    return { url: confirmed.url, key: confirmed.key };
-  };
-
-  return { uploadMedia };
+  return { url: confirmed.url, key: confirmed.key };
 }

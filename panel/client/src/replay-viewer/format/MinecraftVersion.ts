@@ -3,6 +3,8 @@ export interface MinecraftVersion {
   readonly parts: readonly [number, number, number];
 }
 
+export const FLATTENING = '1.13';
+
 const VERSION_ID = /^\d+\.\d+(\.\d+)?/;
 
 export function parseVersion(id: string): MinecraftVersion {
@@ -28,4 +30,8 @@ export function compareVersions(left: MinecraftVersion, right: MinecraftVersion)
 
 export function atLeast(version: MinecraftVersion, id: string): boolean {
   return compareVersions(version, parseVersion(id)) >= 0;
+}
+
+export function isPreFlattening(version: MinecraftVersion): boolean {
+  return !atLeast(version, FLATTENING);
 }

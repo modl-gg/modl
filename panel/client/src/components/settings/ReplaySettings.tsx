@@ -1,11 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Check, Minus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Notice } from '@/components/ui/notice';
-import { Switch } from '@/components/ui/switch';
 import {
   useReplayServerStatuses,
   useReplaySettings,
@@ -20,7 +16,9 @@ import { ANTICHEAT_NAME_MAX_LENGTH, REPLAY_SETTING_RANGES, type ReplayNumberSett
 import { wholeNumberInRange } from '@/lib/whole-number';
 import { ReplayRetentionSection, useReplayRetentionDraft } from './ReplayRetentionSection';
 import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
-import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { NumberField, SwitchRow } from './layout/SettingFields';
+import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { isSettingsLoadReady } from './layout/settings-load';
 import { useSettingsDraft } from './save/use-settings-draft';
 
 type NumberDrafts = Record<ReplayNumberSetting, string>;
@@ -106,57 +104,6 @@ function settingsOf(draft: ReplaySettingsDraft, base: ReplaySettingsValue): Repl
   };
 }
 
-interface SwitchRowProps {
-  id: string;
-  label: string;
-  checked: boolean;
-  disabled: boolean;
-  onChange: (checked: boolean) => void;
-}
-
-function SwitchRow({ id, label, checked, disabled, onChange }: SwitchRowProps) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <Label htmlFor={id}>{label}</Label>
-      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
-    </div>
-  );
-}
-
-interface NumberFieldProps {
-  definition: NumberFieldDefinition;
-  value: string;
-  disabled: boolean;
-  onChange: (value: string) => void;
-}
-
-function NumberField({ definition, value, disabled, onChange }: NumberFieldProps) {
-  const { t } = useTranslation();
-  const range = REPLAY_SETTING_RANGES[definition.setting];
-  const invalid = wholeNumberInRange(value, range) === null;
-  return (
-    <Field label={t(definition.labelKey)} error={invalid ? t('settings.replays.outOfRange', { min: range.min, max: range.max }) : null}>
-      {(control) => (
-        <div className="flex items-center gap-2">
-          <Input
-            {...control}
-            type="number"
-            inputMode="numeric"
-            min={range.min}
-            max={range.max}
-            step={1}
-            value={value}
-            disabled={disabled}
-            className={FIELD_WIDTH.number}
-            onChange={(event) => { onChange(event.target.value); }}
-          />
-          <span className="text-sm text-muted-foreground">{t(definition.unitKey)}</span>
-        </div>
-      )}
-    </Field>
-  );
-}
-
 function StateMark({ active, label }: { active: boolean; label: string }) {
   const { t } = useTranslation();
   const Icon = active ? Check : Minus;
@@ -201,12 +148,10 @@ function ReplayRetention() {
   const { t } = useTranslation();
   const retention = useReplayRetentionDraft();
   const { query } = retention;
-  if (query.isPending) return <SettingsLoading />;
-  if ((query.data ?? null) === null) {
+  if (!isSettingsLoadReady([query])) {
     return (
       <SettingsSection title={t('settings.replays.retention')}>
-        <Notice variant="error" announce>{t('settings.dataRetention.loadFailed')}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => { void query.refetch(); }}>{t('common.retry')}</Button>
+        <SettingsLoadPlaceholder loads={[query]} failureMessage={t('settings.dataRetention.loadFailed')} />
       </SettingsSection>
     );
   }
@@ -232,7 +177,7 @@ const ReplaySettings = () => {
   const settings = useReplaySettings();
   const save = useSaveReplaySettings();
   const draft = useSettingsDraft({
-    snapshot: settings.data ?? undefined,
+    snapshot: settings.data,
     fallback: FALLBACK_DRAFT,
     valueOf: draftOf,
     isValid: isValidDraft,
@@ -243,14 +188,8 @@ const ReplaySettings = () => {
     },
   });
 
-  if (settings.isPending) return <SettingsLoading />;
-  if (settings.isError || settings.data === null) {
-    return (
-      <div className="space-y-3">
-        <Notice variant="error" announce>{describeError(settings.error, t('settings.replays.loadFailed'))}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => { void settings.refetch(); }}>{t('common.retry')}</Button>
-      </div>
-    );
+  if (settings.data === undefined) {
+    return <SettingsLoadPlaceholder loads={[settings]} failureMessage={describeError(settings.error, t('settings.replays.loadFailed'))} />;
   }
 
   const value = draft.value;
@@ -282,13 +221,15 @@ const ReplaySettings = () => {
             onChange={(recordEveryPlayer) => { change({ recordEveryPlayer }); }}
           />
         )}
-        {value.enabled && NUMBER_FIELDS.map((definition) => (
+        {value.enabled && NUMBER_FIELDS.map(({ setting, labelKey, unitKey }) => (
           <NumberField
-            key={definition.setting}
-            definition={definition}
-            value={value.numbers[definition.setting]}
+            key={setting}
+            label={t(labelKey)}
+            unit={t(unitKey)}
+            range={REPLAY_SETTING_RANGES[setting]}
+            value={value.numbers[setting]}
             disabled={disabled}
-            onChange={(text) => { changeNumber(definition.setting, text); }}
+            onChange={(text) => { changeNumber(setting, text); }}
           />
         ))}
       </SettingsSection>

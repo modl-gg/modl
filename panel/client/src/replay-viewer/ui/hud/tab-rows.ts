@@ -1,5 +1,41 @@
 import type { ReplayPlayerInfo } from '../../engine/ReplayPlayer';
+import { type SkinSource, skinKey } from '../../format/ReplayModel.ts';
 import { sameList } from '../gui/same-list.ts';
+
+export const ROW_HEIGHT = 9;
+export const PADDING = 1;
+export const COLUMN_GAP = 5;
+const MAX_ROWS = 20;
+
+export interface TabGrid {
+  readonly columns: number;
+  readonly perColumn: number;
+  readonly width: number;
+  readonly contentHeight: number;
+  readonly visibleHeight: number;
+}
+
+export interface TabGridInput {
+  readonly count: number;
+  readonly entryWidth: number;
+  readonly maxWidth: number;
+  readonly maxHeight: number;
+}
+
+export function tabGrid({ count, entryWidth, maxWidth, maxHeight }: TabGridInput): TabGrid {
+  const rowsThatFit = Math.max(1, Math.floor((maxHeight - PADDING * 2 + 1) / ROW_HEIGHT));
+  const columnsThatFit = Math.max(1, Math.floor((maxWidth - PADDING * 2 + COLUMN_GAP) / (entryWidth + COLUMN_GAP)));
+  const columns = Math.max(1, Math.min(columnsThatFit, Math.ceil(count / Math.min(MAX_ROWS, rowsThatFit))));
+  const perColumn = Math.ceil(count / columns);
+  const contentHeight = perColumn * ROW_HEIGHT - 1 + PADDING * 2;
+  return {
+    columns,
+    perColumn,
+    width: columns * entryWidth + (columns - 1) * COLUMN_GAP + PADDING * 2,
+    contentHeight,
+    visibleHeight: Math.min(contentHeight, maxHeight),
+  };
+}
 
 export interface TabRow {
   readonly uuid: string;
@@ -7,7 +43,7 @@ export interface TabRow {
   readonly entityId: number | null;
   readonly present: boolean;
   readonly score: string;
-  readonly skinHash: string | null;
+  readonly skin: SkinSource | null;
   readonly slim: boolean;
 }
 
@@ -28,7 +64,7 @@ export function tabRows(players: readonly ReplayPlayerInfo[]): TabRow[] {
     entityId: player.entityId >= 0 ? player.entityId : null,
     present: player.present,
     score: scoreOf(player),
-    skinHash: player.skinHash,
+    skin: player.skin,
     slim: player.slim,
   }));
 }
@@ -39,7 +75,7 @@ function sameRow(left: TabRow, right: TabRow): boolean {
     && left.entityId === right.entityId
     && left.present === right.present
     && left.score === right.score
-    && left.skinHash === right.skinHash
+    && skinKey(left.skin) === skinKey(right.skin)
     && left.slim === right.slim;
 }
 

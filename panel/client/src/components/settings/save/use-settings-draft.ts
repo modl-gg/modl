@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type SetStateAction } from 'react';
-import type { SettingsSaveResult, SettingsWrite, VersionedSettings } from '@/hooks/data/settings';
+import type { SettingsSaveResult, SettingsWrite, VersionedSettings } from '@/hooks/data/versioned-settings';
 import { editDraft, sameValue, settleDraft, type Draft, type Loaded } from '@/lib/settings-save-model';
 import { useSaveFailureReporter, type SaveRejectionDescriber } from './save-failure';
 import { useSettingsSaveSource } from './settings-save-scope';

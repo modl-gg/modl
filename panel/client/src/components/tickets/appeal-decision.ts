@@ -1,12 +1,13 @@
 import type { PanelTicket } from '@/hooks/data/tickets';
-import type { AppealDecision } from './quick-actions';
+import type { AppealDecision } from '@/lib/punishment-actions';
+import { durationToMilliseconds } from '@/lib/punishment-request';
 import type { ReduceDuration } from './ReduceDurationFields';
 
 export interface AppealModification {
   playerUuid: string;
   punishmentId: string;
   modificationType: string;
-  newDuration?: { value: number; unit: string };
+  newDurationMs?: number;
   successTitleKey: string;
   successDescriptionKey: string;
 }
@@ -32,8 +33,9 @@ function modificationFor(decision: AppealDecision, reduceDuration: ReduceDuratio
           successDescriptionKey: 'ticket.punishmentPardonedDesc',
         },
       };
-    case 'reduce':
-      if (reduceDuration.value <= 0) {
+    case 'reduce': {
+      const newDurationMs = durationToMilliseconds(reduceDuration);
+      if (newDurationMs === null || newDurationMs <= 0) {
         return { ok: false, issueKey: 'ticket.reduce.invalidDuration' };
       }
       return {
@@ -41,11 +43,12 @@ function modificationFor(decision: AppealDecision, reduceDuration: ReduceDuratio
         modification: {
           ...target,
           modificationType: 'APPEAL_DURATION_CHANGE',
-          newDuration: { value: reduceDuration.value, unit: reduceDuration.unit },
+          newDurationMs,
           successTitleKey: 'ticket.punishmentReduced',
           successDescriptionKey: 'ticket.punishmentReducedDesc',
         },
       };
+    }
     case 'reject':
       return {
         ok: true,

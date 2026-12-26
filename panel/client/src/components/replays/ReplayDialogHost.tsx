@@ -1,6 +1,7 @@
 import { Suspense, lazy, useRef, useState, useSyncExternalStore, type MouseEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share2, Tag } from 'lucide-react';
+import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { MediaCopyLinkAction } from '@/components/media/MediaCopyLinkAction';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -8,10 +9,13 @@ import { IconAction } from '@/components/ui/icon-action';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { REPLAY_COMPLETE_STATUS, useReplayMetadata } from '@/hooks/data/replays';
+import { toast } from '@/hooks/use-toast';
 import { useNavigationBlocker } from '@/lib/guarded-location';
 import { ApiHttpError } from '@/lib/http-error';
+import type { ReplayLabelInput } from '@/lib/replay-api';
+import { REPLAY_SEARCH_PARAM } from '@/lib/replay-reference';
 import type { ReplayLabeling } from '@/replay-viewer/ui/ReplayViewer';
-import { createLabelDraftStore, hasUnsubmittedLabels } from '@/replay-viewer/ui/labeling/label-drafts';
+import { createLabelDraftStore, labelDraftsOf } from '@/replay-viewer/ui/labeling/label-drafts';
 import { focusReplayWorld } from '@/replay-viewer/ui/stage/world-focus';
 import { formatDateWithTime } from '@/utils/date-utils';
 import { DarkSpinner, DarkSurface, ReplayViewerSurface } from './ReplayViewerSurface';
@@ -20,6 +24,7 @@ import { useReplayDialogParam } from './use-replay-dialog';
 const MediaShareDialog = lazy(async () => import('@/components/media/MediaShareDialog').then((module) => ({ default: module.MediaShareDialog })));
 
 const HTTP_FORBIDDEN = 403;
+const REPLAY_DIALOG_PARAMS: readonly string[] = [REPLAY_SEARCH_PARAM];
 
 type LabelView = 'unmounted' | 'open' | 'hidden';
 
@@ -27,10 +32,10 @@ function keepFocus(event: MouseEvent): void {
   event.preventDefault();
 }
 
-function useCanLabel(replayId: string): boolean {
+function useEditableLabels(replayId: string): readonly ReplayLabelInput[] | null {
   const { hasPermission } = usePermissions();
   const { data } = useReplayMetadata(replayId);
-  return hasPermission(PERMISSIONS.PUNISHMENT_MODIFY) && data?.status === REPLAY_COMPLETE_STATUS && !data.labeled;
+  return hasPermission(PERMISSIONS.PUNISHMENT_MODIFY) && data?.status === REPLAY_COMPLETE_STATUS ? data.labels : null;
 }
 
 function MetadataFailure({ error, onRetry }: { readonly error: unknown; readonly onRetry: () => void }) {
@@ -108,18 +113,26 @@ function ShareReplayAction({ replayId, shortcutScope }: { readonly replayId: str
     <>
       <IconAction icon={Share2} label={t('media.share.title.replay')} onMouseDown={keepFocus} onClick={() => { setOpen(true); }} />
       {open && (
-        <Suspense fallback={null}>
-          <MediaShareDialog
-            kind="replay"
-            mediaId={replayId}
-            open
-            onOpenChange={setOpen}
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              focusReplayWorld(shortcutScope.current);
-            }}
-          />
-        </Suspense>
+        <ErrorBoundary
+          resetKey={replayId}
+          onFailed={() => {
+            setOpen(false);
+            toast({ title: t('pages.routeLoadFailed'), variant: 'destructive' });
+          }}
+        >
+          <Suspense fallback={null}>
+            <MediaShareDialog
+              kind="replay"
+              mediaId={replayId}
+              open
+              onOpenChange={setOpen}
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                focusReplayWorld(shortcutScope.current);
+              }}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
     </>
   );
@@ -152,11 +165,12 @@ interface ReplayDialogProps {
 function ReplayDialog({ replayId, panelLink, onClose }: ReplayDialogProps) {
   const { t } = useTranslation();
   const contentRef = useRef<HTMLDivElement>(null);
-  const canLabel = useCanLabel(replayId);
+  const savedLabels = useEditableLabels(replayId);
+  const canLabel = savedLabels !== null;
   const [labelView, setLabelView] = useState<LabelView>('unmounted');
   const [draftStore] = useState(createLabelDraftStore);
-  const unsubmitted = useSyncExternalStore(draftStore.subscribe, () => hasUnsubmittedLabels(draftStore.snapshot()));
-  const guarded = canLabel && unsubmitted;
+  const edited = useSyncExternalStore(draftStore.subscribe, draftStore.edited);
+  const guarded = canLabel && edited;
   const confirmation = useConfirmation();
 
   const hideLabels = () => {
@@ -164,30 +178,33 @@ function ReplayDialog({ replayId, panelLink, onClose }: ReplayDialogProps) {
     focusReplayWorld(contentRef.current);
   };
   const toggleLabels = () => {
-    if (labelView === 'open') hideLabels();
-    else setLabelView('open');
+    if (labelView === 'open') {
+      hideLabels();
+      return;
+    }
+    if (labelView === 'unmounted' && savedLabels !== null) draftStore.load(labelDraftsOf(savedLabels));
+    setLabelView('open');
   };
   const labeling: ReplayLabeling | null = canLabel && labelView !== 'unmounted'
     ? { replayId, open: labelView === 'open', store: draftStore, onClose: hideLabels }
     : null;
 
-  const requestClose = async () => {
-    if (guarded) {
-      const confirmed = await confirmation.confirm({
-        title: t('replayViewer.labels.discardTitle'),
-        description: t('replayViewer.labels.discardDescription'),
-        action: t('replayViewer.labels.discard'),
-        destructive: true,
-      });
-      if (!confirmed) return;
-    }
+  const closeOnceConfirmed = async (release: () => void) => {
+    const confirmed = !guarded || await confirmation.confirm({
+      title: t('replayViewer.labels.discardTitle'),
+      description: t('replayViewer.labels.discardDescription'),
+      action: t('replayViewer.labels.discard'),
+      destructive: true,
+    });
+    if (!confirmed) return;
+    release();
     onClose();
   };
 
-  useNavigationBlocker(guarded, () => { void requestClose(); });
+  const releaseNavigation = useNavigationBlocker(guarded, (release) => { void closeOnceConfirmed(release); }, REPLAY_DIALOG_PARAMS);
 
   return (
-    <Dialog open onOpenChange={(next) => { if (!next) void requestClose(); }}>
+    <Dialog open onOpenChange={(next) => { if (!next) void closeOnceConfirmed(releaseNavigation); }}>
       <DialogContent
         ref={contentRef}
         aria-describedby={undefined}

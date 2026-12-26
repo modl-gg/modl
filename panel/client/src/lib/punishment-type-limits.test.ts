@@ -61,4 +61,6 @@ await test('a punishment type name is required and limited in length', () => {
   assert.equal(isValidPunishmentTypeName('x'.repeat(PUNISHMENT_TYPE_NAME_MAX_LENGTH + 1)), false);
   assert.equal(isValidPunishmentTypeName('x'.repeat(PUNISHMENT_TYPE_NAME_MAX_LENGTH)), true);
   assert.equal(isValidPunishmentTypeName(' Cheating '), true);
+  assert.equal(isValidPunishmentTypeName('\u{1F600}'.repeat(PUNISHMENT_TYPE_NAME_MAX_LENGTH)), true);
+  assert.equal(isValidPunishmentTypeName('\u{1F600}'.repeat(PUNISHMENT_TYPE_NAME_MAX_LENGTH + 1)), false);
 });

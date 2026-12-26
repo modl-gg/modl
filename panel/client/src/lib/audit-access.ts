@@ -1,6 +1,6 @@
 import { PERMISSIONS } from './permissions.ts';
 
-export type AuditTab = 'overview' | 'tickets' | 'punishments' | 'staff' | 'players';
+export type AuditTab = 'overview' | 'tickets' | 'punishments' | 'staff' | 'players' | 'log';
 
 export interface AuditAccess {
   readonly analytics: boolean;
@@ -12,7 +12,7 @@ export const AUDIT_PAGE_PERMISSIONS: readonly string[] = [
   PERMISSIONS.ADMIN_AUDIT_VIEW_LOGS,
 ];
 
-const AUDIT_TAB_ORDER = ['overview', 'tickets', 'punishments', 'staff', 'players'] as const satisfies readonly AuditTab[];
+const AUDIT_TAB_ORDER = ['overview', 'tickets', 'punishments', 'staff', 'players', 'log'] as const satisfies readonly AuditTab[];
 
 export function auditAccess(granted: readonly string[]): AuditAccess {
   return {
@@ -30,6 +30,7 @@ export function auditTabAllowed(tab: AuditTab, access: AuditAccess): boolean {
     case 'punishments':
       return access.analytics || access.logs;
     case 'staff':
+    case 'log':
       return access.logs;
   }
 }

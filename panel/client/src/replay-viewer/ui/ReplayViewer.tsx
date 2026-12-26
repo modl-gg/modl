@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Progress } from '@/components/ui/progress';
 import { formatFileSize } from '@/utils/file-utils';
 import type { LoadedAssets } from '../assets/loadAssets';
+import { createReplayPlayer } from '../engine/createReplayPlayer';
 import type { ReplayPlayer } from '../engine/ReplayPlayer';
 import type { PreparedReplay } from '../engine/PreparedReplay';
 import { isRetryable, LOAD_FAILURE_LABELS, loadFailureOf, loadSession, type LoadFailure, type LoadProgress, sessionSourceKey, type SessionSource } from './load/load-session';
@@ -12,7 +13,6 @@ import type { LabelDraftStore } from './labeling/label-drafts';
 import { ReplayStage } from './stage/ReplayStage';
 import { useViewport } from './stage/use-viewport';
 import { REPLAY_WORLD_MARKER } from './stage/world-focus';
-import { createReplayPlayer } from './viewer-core';
 
 type Phase =
   | { readonly kind: 'loading'; readonly progress: LoadProgress | null }

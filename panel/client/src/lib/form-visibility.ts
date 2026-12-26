@@ -41,23 +41,33 @@ function isConditionalSectionShown(section: ConditionalSection, answerText: Form
   return matchesValue || (section.showIfValues?.includes(triggerValue) ?? false);
 }
 
+function isUnconditionalSection(section: ConditionalSection): boolean {
+  return !section.showIfFieldId && section.hideByDefault !== true;
+}
+
+function sectionsOpenedBy<Field extends SectionedField>(form: SectionedForm<Field>, answerText: FormAnswerText): string[] {
+  return [
+    ...form.sections.filter((section) => isConditionalSectionShown(section, answerText)).map((section) => section.id),
+    ...form.fields.flatMap((field) => mappedSections(field, selectedValues(field, answerText(field.id) ?? ''))),
+  ];
+}
+
 export function visibleFormSections<Field extends SectionedField>(
   form: SectionedForm<Field>,
   answerText: FormAnswerText,
 ): ReadonlySet<string> {
-  const visible = new Set<string>();
-  for (const section of form.sections) {
-    const unconditional = !section.showIfFieldId && section.hideByDefault !== true;
-    if (unconditional || isConditionalSectionShown(section, answerText)) {
-      visible.add(section.id);
-    }
-  }
-  for (const field of form.fields) {
-    for (const sectionId of mappedSections(field, selectedValues(field, answerText(field.id) ?? ''))) {
-      visible.add(sectionId);
-    }
-  }
-  return visible;
+  const fieldsById = new Map(form.fields.map((field) => [field.id, field]));
+  const open = new Set(form.sections.filter(isUnconditionalSection).map((section) => section.id));
+  const visibleAnswerText: FormAnswerText = (fieldId) => {
+    const field = fieldsById.get(fieldId);
+    return field === undefined || isFieldVisible(field, open) ? answerText(fieldId) : undefined;
+  };
+  let openBefore: number;
+  do {
+    openBefore = open.size;
+    for (const sectionId of sectionsOpenedBy(form, visibleAnswerText)) open.add(sectionId);
+  } while (open.size > openBefore);
+  return new Set(form.sections.map((section) => section.id).filter((sectionId) => open.has(sectionId)));
 }
 
 export function isFieldVisible(field: SectionedField, visibleSections: ReadonlySet<string>): boolean {

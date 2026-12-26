@@ -1,4 +1,4 @@
-import type { GeneralSettingsChanges, GeneralSettingsSnapshot } from '@/hooks/data/settings';
+import type { GeneralSettingsChanges, GeneralSettingsSnapshot } from '@/hooks/data/general-settings';
 import { DEFAULT_LANGUAGE_CODE } from './languages.ts';
 import { normalizeHttpOrigin } from './http-origin.ts';
 

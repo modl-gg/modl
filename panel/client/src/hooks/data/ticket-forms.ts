@@ -30,7 +30,6 @@ function toTicketFormField(field: FormField): TicketFormField {
     options: [...field.options],
     order: field.order,
     sectionId: field.sectionId,
-    goToSection: field.goToSection,
     optionSectionMapping: { ...field.optionSectionMapping },
   };
 }

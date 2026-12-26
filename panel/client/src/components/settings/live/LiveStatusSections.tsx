@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { LoadFailure } from '@/components/ui/load-failure';
 import {
   useLiveModerationHealth,
   useLiveModerationProjection,
@@ -10,6 +11,9 @@ import {
   type LiveLadderStateId,
   type LiveVoiceModeId,
 } from '@/hooks/data/live-moderation';
+import { toastFailure } from '@/lib/failure-toast';
+import { describeError } from '@/lib/http-error';
+import { formatDateWithTime, formatTime } from '@/utils/date-utils';
 import { SettingsSection } from '../layout/SettingsSections';
 
 const LADDER_LABELS: Record<LiveLadderStateId, string | null> = {
@@ -19,12 +23,12 @@ const LADDER_LABELS: Record<LiveLadderStateId, string | null> = {
   paused: 'settings.live.health.paused',
 };
 
-function VoiceHealthLines({ health, percent, times }: { health: LiveHealthValue; percent: Intl.NumberFormat; times: Intl.DateTimeFormat }) {
+function VoiceHealthLines({ health, percent }: { health: LiveHealthValue; percent: Intl.NumberFormat }) {
   const { t } = useTranslation();
   return (
     <>
       {health.transcriptionPausedUntil !== null && (
-        <li className="text-warning">{t('settings.live.health.transcriptionPaused', { time: times.format(new Date(health.transcriptionPausedUntil)) })}</li>
+        <li className="text-warning">{t('settings.live.health.transcriptionPaused', { time: formatTime(new Date(health.transcriptionPausedUntil)) })}</li>
       )}
       {health.voiceWatchedOnly && <li className="text-warning">{t('settings.live.health.voiceWatchedOnly')}</li>}
       <li>{t('settings.live.health.transcribed', { share: percent.format(health.transcribedShare) })}</li>
@@ -49,7 +53,6 @@ export function LiveHealthLines({ chatMode, voiceMode }: { chatMode: LiveChatMod
   const percent = new Intl.NumberFormat(i18n.language, { style: 'percent', maximumFractionDigits: 0 });
   const counts = new Intl.NumberFormat(i18n.language);
   const money = new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const times = new Intl.DateTimeFormat(i18n.language, { timeStyle: 'short' });
   const ladder = LADDER_LABELS[health.data.ladder];
   const projected = projection.data;
   return (
@@ -57,13 +60,13 @@ export function LiveHealthLines({ chatMode, voiceMode }: { chatMode: LiveChatMod
       <ul className="space-y-1.5 text-sm">
         {ladder !== null && <li className="text-warning">{t(ladder)}</li>}
         {health.data.escalationPausedUntil !== null && (
-          <li className="text-warning">{t('settings.live.health.escalationPaused', { time: times.format(new Date(health.data.escalationPausedUntil)) })}</li>
+          <li className="text-warning">{t('settings.live.health.escalationPaused', { time: formatTime(new Date(health.data.escalationPausedUntil)) })}</li>
         )}
         {chatActive && <li>{t('settings.live.health.screened', { share: percent.format(health.data.screenedShare) })}</li>}
         {chatActive && health.data.droppedLinesLastHour > 0 && (
           <li className="text-warning">{t('settings.live.health.dropped', { count: health.data.droppedLinesLastHour })}</li>
         )}
-        {voiceActive && <VoiceHealthLines health={health.data} percent={percent} times={times} />}
+        {voiceActive && <VoiceHealthLines health={health.data} percent={percent} />}
         <li>{t('settings.live.health.tickets', { count: health.data.automodTicketsToday })}</li>
         {projected !== undefined && projected.measuredDays > 0 && (
           <>
@@ -86,12 +89,29 @@ export function LiveHealthLines({ chatMode, voiceMode }: { chatMode: LiveChatMod
 }
 
 export function LiveWatchSection() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const watches = useLiveWatchList();
   const stop = useStopWatchingPlayer();
+  if (watches.isLoadingError) {
+    return (
+      <SettingsSection title={t('settings.live.watch.title')}>
+        <LoadFailure
+          message={describeError(watches.error, t('common.unknownError'))}
+          retrying={watches.isFetching}
+          onRetry={() => { void watches.refetch(); }}
+        />
+      </SettingsSection>
+    );
+  }
   const entries = watches.data ?? [];
   if (entries.length === 0) return null;
-  const dates = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
+  const stopWatching = (minecraftUuid: string) => {
+    stop.mutate(minecraftUuid, {
+      onError: (error) => {
+        toastFailure(error, { title: t('settings.live.watch.stopFailed'), description: describeError(error, t('common.unknownError')) });
+      },
+    });
+  };
   return (
     <SettingsSection title={t('settings.live.watch.title')}>
       <ul className="divide-y">
@@ -100,9 +120,11 @@ export function LiveWatchSection() {
             <span className="min-w-0 flex-1 basis-32 break-all font-medium">{entry.username || entry.minecraftUuid}</span>
             <span className="min-w-0 basis-48 text-muted-foreground">{entry.reason}</span>
             {entry.expiresAt !== null && (
-              <span className="text-xs tabular-nums text-muted-foreground">{t('settings.live.watch.until', { time: dates.format(new Date(entry.expiresAt)) })}</span>
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {t('settings.live.watch.until', { time: formatDateWithTime(entry.expiresAt) })}
+              </span>
             )}
-            <Button type="button" variant="ghost" size="sm" disabled={stop.isPending} onClick={() => { stop.mutate(entry.minecraftUuid); }}>
+            <Button type="button" variant="ghost" size="sm" disabled={stop.isPending} onClick={() => { stopWatching(entry.minecraftUuid); }}>
               {t('settings.live.watch.stop')}
             </Button>
           </li>

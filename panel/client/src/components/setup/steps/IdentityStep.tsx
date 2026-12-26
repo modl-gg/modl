@@ -9,12 +9,7 @@ import {
   ServerIconsField,
   ServerNameField,
 } from '@/components/settings/ServerIdentityFields';
-import {
-  useGeneralSettings,
-  usePatchGeneralSettings,
-  type GeneralSettingsSnapshot,
-  type ServerIconKind,
-} from '@/hooks/data/settings';
+import { useGeneralSettings, usePatchGeneralSettings, type GeneralSettingsSnapshot, type ServerIconKind } from '@/hooks/data/general-settings';
 import { useServerIconUpload } from '@/hooks/use-server-icon-upload';
 import { isConflictError } from '@/lib/http-error';
 import { serverIdentityChanges, serverIdentityOf } from '@/lib/settings-identity';

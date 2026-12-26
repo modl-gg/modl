@@ -11,7 +11,6 @@ const CHAT_SECTION_END = /\n[ \t]*\n|\n\*\*[^*]+\*\*:|$/;
 const BACKEND_CHAT_LINE = /^`\[([^\]\n]*)\]` \*\*([.*+]?[A-Za-z0-9_]{1,16})\*\*: (.*)$/;
 const EPOCH_MILLIS = /^\d+$/;
 const MARKDOWN_SPECIAL_CHARACTER = /[\\`*_{}[\]()#+\-.!|<>~]/g;
-const MARKDOWN_ESCAPED_CHARACTER = /\\([\\`*_{}[\]()#+\-.!|<>~])/g;
 
 const chatMessageSchema = z.object({
   username: z.string().regex(PLAYER_NAME_PATTERN),
@@ -47,10 +46,6 @@ function parseChatMessageLine(trimmedLine: string): ChatMessage | null {
 
 function escapeMarkdownText(text: string): string {
   return text.replace(/[\r\n]+/g, ' ').replace(MARKDOWN_SPECIAL_CHARACTER, '\\$&');
-}
-
-export function unescapeMarkdownText(text: string): string {
-  return text.replace(MARKDOWN_ESCAPED_CHARACTER, '$1');
 }
 
 function chatTimestampDate(timestamp: string | number): Date {

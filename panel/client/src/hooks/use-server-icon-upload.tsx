@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useToast } from '@/hooks/use-toast';
-import { useUploadServerIcon, type ServerIconKind } from '@/hooks/data/settings';
+import { toast } from '@/hooks/use-toast';
+import { useUploadServerIcon, type ServerIconKind } from '@/hooks/data/general-settings';
 import { describeError } from '@/lib/http-error';
 
 export interface ServerIconUpload {
@@ -12,7 +12,6 @@ export interface ServerIconUpload {
 
 export function useServerIconUpload(onUploaded: (kind: ServerIconKind, url: string) => void): ServerIconUpload {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const uploadIcon = useUploadServerIcon();
   const [uploading, setUploading] = useState<ReadonlySet<ServerIconKind>>(() => new Set());
 

@@ -7,7 +7,7 @@ import { PlayerAvatar } from './PlayerAvatar';
 import type { OffenderLevel, PlayerProfile } from './player-profile';
 
 const OFFENDER_LEVEL_LABEL_KEYS = {
-  low: 'punishment.offenseFirst',
+  low: 'punishment.offenseLow',
   medium: 'punishment.offenseMedium',
   habitual: 'punishment.offenseHabitual',
 } as const satisfies Record<OffenderLevel, string>;
@@ -92,7 +92,7 @@ export function PlayerProfileHeader({ playerId, profile }: { playerId: string; p
           </>
         )}
         <InfoField label={t('player.firstJoin')} value={profile.firstJoined === null ? t('common.unknown') : formatDateWithTime(profile.firstJoined)} />
-        {!profile.isOnline && <InfoField label={t('player.lastJoin')} value={lastSeenLabel(profile, t)} />}
+        {!profile.isOnline && <InfoField label={t('player.lastSeen')} value={lastSeenLabel(profile, t)} />}
         {profile.playtimeSeconds > 0 && <InfoField label={t('player.playtime')} value={playtimeLabel(profile.playtimeSeconds, t)} />}
         <InfoField
           label={profile.isOnline ? t('player.currentServer') : t('player.lastServer')}

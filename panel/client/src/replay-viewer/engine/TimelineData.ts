@@ -1,4 +1,4 @@
-import { isRecord } from '../format/guards.ts';
+import { isFiniteNumber, isRecord } from '../format/guards.ts';
 import {
   type ChatKind,
   CHAT_KINDS,
@@ -12,6 +12,7 @@ import {
   type ItemStackData,
   type PlayerInfoData,
   POSES,
+  type SkinSource,
 } from '../format/ReplayModel.ts';
 import { MARKER_KINDS, type MarkerKind, type ReplayMarker } from './ReplayPlayer.ts';
 import type { TimelineSeries } from './Timeline.ts';
@@ -54,6 +55,7 @@ export interface TrackData {
   readonly id: number;
   readonly type: string;
   readonly uuid: string | null;
+  readonly sampleWindowMs: number;
   readonly presence: Float64Array<ArrayBuffer>;
   readonly positionTimes: Float64Array<ArrayBuffer>;
   readonly positions: Float64Array<ArrayBuffer>;
@@ -72,10 +74,18 @@ export interface BlockChangeData {
   readonly cells: Int32Array<ArrayBuffer>;
 }
 
-export interface TimelineData {
-  readonly durationMs: number;
+export interface TargetIdentity {
   readonly targetEntityId: number | null;
   readonly targetUuid: string | null;
+  readonly targetName: string | null;
+}
+
+export function isTargetEntity(target: TargetIdentity, entityId: number, uuid: string | null): boolean {
+  return entityId === target.targetEntityId || (uuid !== null && uuid === target.targetUuid);
+}
+
+export interface TimelineData extends TargetIdentity {
+  readonly durationMs: number;
   readonly tracks: readonly TrackData[];
   readonly players: ReadonlyMap<string, TimelineSeries<PlayerInfoData | null>>;
   readonly target: TimelineSeries<TargetSnapshot>;
@@ -88,7 +98,7 @@ export interface TimelineData {
 
 type Guard<T> = (value: unknown) => value is T;
 
-function isNumber(value: unknown): value is number {
+function isAnyNumber(value: unknown): value is number {
   return typeof value === 'number';
 }
 
@@ -117,8 +127,16 @@ function optional(record: Readonly<Record<string, unknown>>, key: string, guard:
   return value === undefined || guard(value);
 }
 
+function isPositive(value: unknown): boolean {
+  return isFiniteNumber(value) && value > 0;
+}
+
 function isFloats(value: unknown): value is Float64Array<ArrayBuffer> {
   return value instanceof Float64Array && value.buffer instanceof ArrayBuffer;
+}
+
+function isIntervals(value: unknown): value is Float64Array<ArrayBuffer> {
+  return isFloats(value) && value.length % 2 === 0;
 }
 
 function series<T>(guard: Guard<T>): Guard<TimelineSeries<T>> {
@@ -129,9 +147,9 @@ function series<T>(guard: Guard<T>): Guard<TimelineSeries<T>> {
 const isGameMode = oneOf(GAME_MODES);
 const isSlot = oneOf(EQUIPMENT_SLOTS);
 
-const isItem: Guard<ItemStackData> = (value): value is ItemStackData => isRecord(value) && isString(value['item']) && isNumber(value['count'])
-  && isBoolean(value['enchanted']) && nullable(isNumber)(value['dyeColor']) && nullable(isString)(value['customName'])
-  && isNumber(value['damage']) && isNumber(value['maxDamage']);
+const isItem: Guard<ItemStackData> = (value): value is ItemStackData => isRecord(value) && isString(value['item']) && isAnyNumber(value['count'])
+  && isBoolean(value['enchanted']) && nullable(isAnyNumber)(value['dyeColor'])
+  && isAnyNumber(value['damage']) && isAnyNumber(value['maxDamage']);
 
 const isFlags: Guard<EntityFlags> = (value): value is EntityFlags => isRecord(value)
   && ['onFire', 'sneaking', 'sprinting', 'swimming', 'invisible', 'glowing', 'gliding'].every((key) => isBoolean(value[key]));
@@ -139,25 +157,36 @@ const isFlags: Guard<EntityFlags> = (value): value is EntityFlags => isRecord(va
 const isMetadata: Guard<EntityMetadataData> = (value): value is EntityMetadataData => isRecord(value)
   && optional(value, 'flags', isFlags) && optional(value, 'pose', oneOf(POSES)) && optional(value, 'item', nullable(isItem))
   && optional(value, 'customName', isString) && optional(value, 'customNameVisible', isBoolean) && optional(value, 'baby', isBoolean)
-  && optional(value, 'health', isNumber) && optional(value, 'blockState', isNumber) && optional(value, 'skinParts', isNumber)
-  && optional(value, 'leftHanded', isBoolean) && optional(value, 'variant', isNumber);
+  && optional(value, 'health', isAnyNumber) && optional(value, 'blockState', isAnyNumber)
+  && optional(value, 'variant', isAnyNumber);
 
 const isEquipment: Guard<EquipmentState> = (value): value is EquipmentState => isRecord(value)
   && Object.entries(value).every(([slot, stack]) => isSlot(slot) && nullable(isItem)(stack));
 
 const isEffect: Guard<EffectData> = (value): value is EffectData => isRecord(value) && isString(value['effect'])
-  && isNumber(value['amplifier']) && isNumber(value['durationTicks']);
+  && isAnyNumber(value['amplifier']) && isAnyNumber(value['durationTicks']);
+
+const isSkin: Guard<SkinSource> = (value): value is SkinSource => {
+  if (!isRecord(value)) return false;
+  switch (value['kind']) {
+    case 'hash':
+      return isString(value['hash']);
+    case 'image':
+      return isString(value['id']) && value['png'] instanceof Uint8Array && value['png'].buffer instanceof ArrayBuffer;
+    default:
+      return false;
+  }
+};
 
 const isPlayer: Guard<PlayerInfoData> = (value): value is PlayerInfoData => isRecord(value) && isString(value['uuid']) && isString(value['name'])
-  && nullable(isString)(value['skinHash']) && isBoolean(value['slim']) && nullable(isGameMode)(value['gameMode'])
-  && (value['skinPng'] === null || (value['skinPng'] instanceof Uint8Array && value['skinPng'].buffer instanceof ArrayBuffer));
+  && nullable(isSkin)(value['skin']) && isBoolean(value['slim']) && nullable(isGameMode)(value['gameMode']);
 
 function inventoryGuard(): Guard<ReadonlyMap<number, ItemStackData>> {
   const checked = new WeakSet<object>();
   return (value): value is ReadonlyMap<number, ItemStackData> => {
     if (!(value instanceof Map)) return false;
     if (checked.has(value)) return true;
-    const valid = [...value.entries()].every(([slot, stack]) => isNumber(slot) && isItem(stack));
+    const valid = [...value.entries()].every(([slot, stack]) => isAnyNumber(slot) && isItem(stack));
     if (valid) checked.add(value);
     return valid;
   };
@@ -166,25 +195,25 @@ function inventoryGuard(): Guard<ReadonlyMap<number, ItemStackData>> {
 function targetGuard(): Guard<TargetSnapshot> {
   const isInventory = inventoryGuard();
   return (value): value is TargetSnapshot => isRecord(value)
-    && ['health', 'maxHealth', 'absorption', 'food', 'saturation', 'armor', 'xpLevel', 'xpProgress', 'selectedSlot'].every((key) => nullable(isNumber)(value[key]))
+    && ['health', 'maxHealth', 'absorption', 'food', 'saturation', 'armor', 'xpLevel', 'xpProgress', 'selectedSlot'].every((key) => nullable(isAnyNumber)(value[key]))
     && nullable(isGameMode)(value['gameMode']) && isInventory(value['inventory']);
 }
 
-const isChat: Guard<ChatEntry> = (value): value is ChatEntry => isRecord(value) && isNumber(value['timeMs'])
+const isChat: Guard<ChatEntry> = (value): value is ChatEntry => isRecord(value) && isAnyNumber(value['timeMs'])
   && oneOf(CHAT_KINDS)(value['kind']) && isString(value['json']) && nullable(isString)(value['senderUuid']);
 
-const isDay: Guard<DayCycle> = (value): value is DayCycle => isRecord(value) && isNumber(value['timeOfDay'])
-  && isNumber(value['rain']) && isNumber(value['thunder']);
+const isDay: Guard<DayCycle> = (value): value is DayCycle => isRecord(value) && isAnyNumber(value['timeOfDay'])
+  && isAnyNumber(value['rain']) && isAnyNumber(value['thunder']);
 
-const isMarker: Guard<ReplayMarker> = (value): value is ReplayMarker => isRecord(value) && isNumber(value['timeMs'])
+const isMarker: Guard<ReplayMarker> = (value): value is ReplayMarker => isRecord(value) && isAnyNumber(value['timeMs'])
   && oneOf<MarkerKind>(MARKER_KINDS)(value['kind']);
 
-const isTrack: Guard<TrackData> = (value): value is TrackData => isRecord(value) && isNumber(value['id']) && isString(value['type'])
-  && nullable(isString)(value['uuid']) && isFloats(value['presence']) && isFloats(value['positionTimes']) && isFloats(value['positions'])
+const isTrack: Guard<TrackData> = (value): value is TrackData => isRecord(value) && isAnyNumber(value['id']) && isString(value['type'])
+  && nullable(isString)(value['uuid']) && isPositive(value['sampleWindowMs']) && isIntervals(value['presence']) && isFloats(value['positionTimes']) && isFloats(value['positions'])
   && value['positions'].length === value['positionTimes'].length * POSITION_STRIDE
   && series(isMetadata)(value['metadata']) && series(isEquipment)(value['equipment']) && series(arrayOf(isEffect))(value['effects'])
-  && series(nullable(isNumber))(value['vehicle'])
-  && isFloats(value['swings']) && isFloats(value['offhandSwings']) && isFloats(value['hurts']) && isFloats(value['deaths']);
+  && series(nullable(isAnyNumber))(value['vehicle'])
+  && isFloats(value['swings']) && isFloats(value['offhandSwings']) && isFloats(value['hurts']) && isIntervals(value['deaths']);
 
 const isBlocks: Guard<BlockChangeData> = (value): value is BlockChangeData => isRecord(value) && isFloats(value['times'])
   && value['cells'] instanceof Int32Array && value['cells'].buffer instanceof ArrayBuffer && value['cells'].length === value['times'].length * BLOCK_STRIDE;
@@ -194,11 +223,11 @@ const isPlayers: Guard<ReadonlyMap<string, TimelineSeries<PlayerInfoData | null>
 
 export function parseTimelineData(value: unknown): TimelineData | null {
   if (!isRecord(value)) return null;
-  const { durationMs, targetEntityId, targetUuid, tracks, players, target, chat, blocks, worlds, day, markers } = value;
-  if (!isNumber(durationMs) || !nullable(isNumber)(targetEntityId) || !nullable(isString)(targetUuid)) return null;
+  const { durationMs, targetEntityId, targetUuid, targetName, tracks, players, target, chat, blocks, worlds, day, markers } = value;
+  if (!isAnyNumber(durationMs) || !nullable(isAnyNumber)(targetEntityId) || !nullable(isString)(targetUuid) || !nullable(isString)(targetName)) return null;
   if (!arrayOf(isTrack)(tracks) || !isPlayers(players) || !series(targetGuard())(target) || !arrayOf(isChat)(chat)) return null;
-  if (!isBlocks(blocks) || !series(isNumber)(worlds) || !series(isDay)(day) || !arrayOf(isMarker)(markers)) return null;
-  return { durationMs, targetEntityId, targetUuid, tracks, players, target, chat, blocks, worlds, day, markers };
+  if (!isBlocks(blocks) || !series(isAnyNumber)(worlds) || !series(isDay)(day) || !arrayOf(isMarker)(markers)) return null;
+  return { durationMs, targetEntityId, targetUuid, targetName, tracks, players, target, chat, blocks, worlds, day, markers };
 }
 
 export function timelineTransfers(data: TimelineData): ArrayBuffer[] {

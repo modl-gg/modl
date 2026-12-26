@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { Switch } from '@/components/ui/switch';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import {
   isInstalling,
   useCheckForUpdates,
@@ -127,7 +127,6 @@ function LastFailure({ status }: { status: UpdateStatus }) {
 
 export default function UpdatesSettings() {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const status = useUpdateStatus();
   const check = useCheckForUpdates();
   const [dialogOpen, setDialogOpen] = useState(false);

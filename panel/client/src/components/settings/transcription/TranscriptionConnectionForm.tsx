@@ -6,8 +6,6 @@ import { CheckButton } from '@/components/ui/check-button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
-import { useCheckOutcome } from '@/hooks/use-check-outcome';
-import { useConfirmation } from '@/hooks/use-confirmation';
 import { acknowledgementRequest, holdsAcknowledgement } from '@/hooks/data/acknowledgements';
 import {
   TRANSCRIPTION_MODELS_PATH,
@@ -28,6 +26,7 @@ import { AiKeyField } from '../ai-connection/AiKeyField';
 import { AiModelPicker } from '../ai-connection/AiModelPicker';
 import { AiProviderSelect } from '../ai-connection/AiProviderSelect';
 import { useAiProviderDraft } from '../ai-connection/use-ai-provider-draft';
+import { useConnectionForm } from '../ai-connection/use-connection-form';
 import { useSettingsSaveSource } from '../save/settings-save-scope';
 import { transcriptionErrorMessageKey } from './transcription-messages';
 
@@ -45,8 +44,6 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
   const updateSettings = useUpdateTranscriptionSettings();
   const removeConnection = useRemoveTranscriptionConnection();
   const testConnection = useTestTranscriptionConnection();
-  const confirmation = useConfirmation();
-  const [errorKey, setErrorKey] = useState<string | null>(null);
   const [languagesEdit, setLanguagesEdit] = useState<LanguagesEdit | null>(null);
   const [trainingAccepted, setTrainingAccepted] = useState(false);
 
@@ -74,60 +71,32 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
   const complete = write === 'acknowledgement'
     || (draft !== null && canSave(draft) && languages !== null && (!needsTraining || trainingAccepted));
   const request = draft && languages ? { ...draftRequest(draft), languages } : null;
-  const check = useCheckOutcome<TranscriptionTestResult>(JSON.stringify([request, draft?.storedKeyApplies]));
-  const testResult = check.outcome?.kind === 'result' ? check.outcome.result : null;
+  const form = useConnectionForm<TranscriptionTestResult>({
+    tested: [request, draft?.storedKeyApplies],
+    reset,
+    clearExtras: () => {
+      setLanguagesEdit(null);
+      setTrainingAccepted(false);
+    },
+    errorMessageKey: transcriptionErrorMessageKey,
+  });
+  const testResult = form.outcome?.kind === 'result' ? form.outcome.result : null;
   const resolvedScope = testResult?.resolvedScope ?? (dirty ? null : saved?.resolvedScope ?? null);
 
-  const resetAll = () => {
-    reset();
-    setLanguagesEdit(null);
-    setTrainingAccepted(false);
+  const save = async () => {
+    if (draft === null || languages === null) return false;
+    const acknowledge = needsTraining
+      ? [acknowledgementRequest(state.acknowledgementRequirements, 'providerTraining', draft.provider.id)]
+      : [];
+    return form.runSave(async () => (write === 'acknowledgement'
+      ? updateSettings.mutateAsync({ acknowledge })
+      : saveConnection.mutateAsync({ ...saveRequest(draft, edits, true), languages, acknowledge })), 'settings.transcription.saveFailed');
   };
 
-  const save = async (): Promise<boolean> => {
-    if (!draft || languages === null) return false;
-    setErrorKey(null);
-    try {
-      const acknowledge = needsTraining
-        ? [acknowledgementRequest(state.acknowledgementRequirements, 'providerTraining', draft.provider.id)]
-        : [];
-      if (write === 'acknowledgement') {
-        await updateSettings.mutateAsync({ acknowledge });
-      } else {
-        await saveConnection.mutateAsync({ ...saveRequest(draft, edits, true), languages, acknowledge });
-      }
-      resetAll();
-      return true;
-    } catch (error) {
-      setErrorKey(transcriptionErrorMessageKey(error, 'settings.transcription.saveFailed'));
-      return false;
-    }
-  };
-
-  useSettingsSaveSource({ isDirty: write !== 'none' && !misconfigured, isValid: complete, save, reset: resetAll });
+  useSettingsSaveSource({ isDirty: write !== 'none' && !misconfigured, isValid: complete, save, reset: form.resetAll });
 
   const runTest = async () => {
-    if (!request) return;
-    setErrorKey(null);
-    await check.run(async () => testConnection.mutateAsync(request));
-  };
-
-  const remove = async () => {
-    if (!draft) return;
-    const confirmed = await confirmation.confirm({
-      title: t('settings.transcription.removeTitle'),
-      description: t('settings.transcription.removeConfirm', { provider: draft.provider.displayName }),
-      action: t('settings.ai.remove'),
-      destructive: true,
-    });
-    if (!confirmed) return;
-    setErrorKey(null);
-    try {
-      await removeConnection.mutateAsync(providerId);
-      resetAll();
-    } catch (error) {
-      setErrorKey(transcriptionErrorMessageKey(error, 'settings.transcription.removeFailed'));
-    }
+    if (request !== null) await form.runTest(async () => testConnection.mutateAsync(request));
   };
 
   return (
@@ -137,7 +106,7 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
         value={providerId}
         disabled={busy || configured}
         onChange={(chosen) => {
-          setErrorKey(null);
+          form.clearError();
           setTrainingAccepted(false);
           choose(chosen);
         }}
@@ -206,14 +175,14 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
             <Notice variant="warning">{t('settings.transcription.publicWarning', { provider: draft.provider.displayName })}</Notice>
           )}
 
-          <AiConnectionTestFailure outcome={check.outcome} errorMessageKey={transcriptionErrorMessageKey} />
+          <AiConnectionTestFailure outcome={form.outcome} errorMessageKey={transcriptionErrorMessageKey} />
           {testResult?.success === true && (
             <p className="text-sm">{t('settings.transcription.heard', { text: testResult.text })}</p>
           )}
         </>
       )}
 
-      {errorKey !== null && <Notice variant="error" announce>{t(errorKey)}</Notice>}
+      {form.errorKey !== null && <Notice variant="error" announce>{t(form.errorKey)}</Notice>}
 
       {draft && (
         <div className="flex flex-wrap items-center gap-2">
@@ -221,19 +190,26 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
             label={t('settings.ai.test')}
             pending={testConnection.isPending}
             disabled={locked || request === null || !canSave(draft)}
-            passed={aiConnectionTestPassed(check.outcome, !dirty && (saved?.verifiedAt ?? null) !== null)}
+            passed={aiConnectionTestPassed(form.outcome, !dirty && (saved?.verifiedAt ?? null) !== null)}
             onClick={() => {
               void runTest();
             }}
           />
           {saved && !configured && (
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => { void remove(); }}>
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => {
+              void form.runRemove({
+                title: t('settings.transcription.removeTitle'),
+                description: t('settings.transcription.removeConfirm', { provider: draft.provider.displayName }),
+                action: t('settings.ai.remove'),
+                destructive: true,
+              }, async () => removeConnection.mutateAsync(providerId), 'settings.transcription.removeFailed');
+            }}>
               {t('settings.ai.remove')}
             </Button>
           )}
         </div>
       )}
-      {confirmation.dialog}
+      {form.dialog}
     </PageForm>
   );
 }

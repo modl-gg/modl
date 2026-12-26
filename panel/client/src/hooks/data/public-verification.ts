@@ -4,14 +4,10 @@ import {
   PublicTicketVerificationResponseSchema,
   TicketVerificationRequiredResponseSchema,
   VerifyTicketCodeRequestSchema,
-  type TicketVerificationRequiredResponse,
 } from '@proto/modl/v1/ticket_panel_pb.ts';
-import { decodeProtoResponse, ProtoHttpError, protoHttpErrorOf, READ_OPTS } from '@/lib/proto-fetch';
-import {
-  publicRecordFetch,
-  rememberPublicRecordGrant,
-  type PublicRecordKind,
-} from '@/lib/public-record-access';
+import { apiErrorBodyCode, httpErrorOf } from '@/lib/http-error';
+import { decodeProtoResponse, READ_OPTS } from '@/lib/proto-fetch';
+import { publicRecordFetch, RECORD_VERIFICATION_REQUIRED, rememberPublicRecordGrant } from '@/lib/public-record-access';
 
 export interface PublicRecordVerificationRequired {
   requiresVerification: true;
@@ -19,50 +15,35 @@ export interface PublicRecordVerificationRequired {
   recordId: string;
 }
 
-function readVerificationRequirement(bodyText: string): TicketVerificationRequiredResponse | null {
-  try {
-    return fromJsonString(TicketVerificationRequiredResponseSchema, bodyText, READ_OPTS);
-  } catch {
-    return null;
-  }
-}
-
-async function verificationRequirementOf(
-  res: Response,
-  recordId: string,
-): Promise<PublicRecordVerificationRequired | null> {
+async function verificationRequirementOf(res: Response, recordId: string): Promise<PublicRecordVerificationRequired> {
   const bodyText = await res.text().catch(() => '');
-  const requirement = readVerificationRequirement(bodyText);
-  if (requirement !== null && !requirement.requiresVerification) {
-    throw new ProtoHttpError(res.status, res.statusText, bodyText);
-  }
-  return { requiresVerification: true, emailHint: requirement?.emailHint ?? '', recordId };
+  if (apiErrorBodyCode(bodyText) !== RECORD_VERIFICATION_REQUIRED) throw await httpErrorOf(res, bodyText);
+  const { emailHint } = fromJsonString(TicketVerificationRequiredResponseSchema, bodyText, READ_OPTS);
+  return { requiresVerification: true, emailHint, recordId };
 }
 
 export async function fetchPublicRecord<Desc extends DescMessage>(
-  kind: PublicRecordKind,
   recordId: string,
   schema: Desc,
 ): Promise<MessageShape<Desc> | PublicRecordVerificationRequired | null> {
-  const res = await publicRecordFetch(kind, recordId);
+  const res = await publicRecordFetch(recordId);
   if (res.status === 404) return null;
   if (res.status === 403) return verificationRequirementOf(res, recordId);
   if (!res.ok) {
-    throw await protoHttpErrorOf(res);
+    throw await httpErrorOf(res);
   }
   return decodeProtoResponse(schema, res);
 }
 
 export async function postPublicRecord<Desc extends DescMessage>(
-  kind: PublicRecordKind,
   recordId: string,
   subPath: string,
   body: JsonValue,
   schema: Desc,
 ): Promise<MessageShape<Desc>> {
-  const res = await publicRecordFetch(kind, recordId, subPath, { method: 'POST', body });
+  const res = await publicRecordFetch(recordId, subPath, { method: 'POST', body });
   if (!res.ok) {
-    throw await protoHttpErrorOf(res);
+    throw await httpErrorOf(res);
   }
   return decodeProtoResponse(schema, res);
 }
@@ -72,22 +53,22 @@ export interface SentVerificationCode {
   codeLength: number | null;
 }
 
-export async function requestPublicVerification(kind: PublicRecordKind, recordId: string): Promise<SentVerificationCode> {
-  const res = await publicRecordFetch(kind, recordId, '/request-verification', { method: 'POST' });
+export async function requestPublicVerification(recordId: string): Promise<SentVerificationCode> {
+  const res = await publicRecordFetch(recordId, '/request-verification', { method: 'POST' });
   if (!res.ok) {
-    throw await protoHttpErrorOf(res);
+    throw await httpErrorOf(res);
   }
   const sent = await decodeProtoResponse(PublicTicketVerificationRequestResponseSchema, res);
   return { emailHint: sent.emailHint, codeLength: sent.codeLength ?? null };
 }
 
-export async function verifyPublicCode(kind: PublicRecordKind, recordId: string, code: string) {
-  const res = await publicRecordFetch(kind, recordId, '/verify', {
+export async function verifyPublicCode(recordId: string, code: string) {
+  const res = await publicRecordFetch(recordId, '/verify', {
     method: 'POST',
     body: toJson(VerifyTicketCodeRequestSchema, create(VerifyTicketCodeRequestSchema, { code })),
   });
   if (!res.ok) {
-    throw await protoHttpErrorOf(res);
+    throw await httpErrorOf(res);
   }
   const verification = await decodeProtoResponse(PublicTicketVerificationResponseSchema, res);
   if (verification.token) {

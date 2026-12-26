@@ -63,20 +63,27 @@ export function firstMissingRequiredField(
     && (formData[field.id] ?? '').trim() === '');
 }
 
+function drawnFields(form: TicketFormSettings, visibleSections: ReadonlySet<string>): TicketFormField[] {
+  return [
+    ...byOrder(form.fields.filter((field) => !field.sectionId)),
+    ...byOrder(form.sections)
+      .filter((section) => visibleSections.has(section.id))
+      .flatMap((section) => byOrder(form.fields.filter((field) => field.sectionId === section.id))),
+  ];
+}
+
 export function ticketFormSubmission(
-  fields: readonly TicketFormField[],
+  form: TicketFormSettings,
   formData: TicketFormData,
   visibleSections: ReadonlySet<string>,
 ) {
-  const fieldsById = new Map(fields.map((field) => [field.id, field]));
   const values: Record<string, string> = {};
   const fieldLabels: Record<string, string> = {};
-  for (const [fieldId, value] of Object.entries(formData)) {
-    const field = fieldsById.get(fieldId);
-    if (field?.type === 'file_upload') continue;
-    if (field !== undefined && !isFieldVisible(field, visibleSections)) continue;
-    values[fieldId] = value;
-    if (field?.label) fieldLabels[fieldId] = field.label;
+  for (const field of drawnFields(form, visibleSections)) {
+    const value = formData[field.id] ?? '';
+    if (field.type === 'description' || field.type === 'file_upload' || value.trim() === '') continue;
+    values[field.id] = value;
+    if (field.label) fieldLabels[field.id] = field.label;
   }
   return { formData: values, fieldLabels };
 }
@@ -88,11 +95,14 @@ export function visibleFileUploadFields(
   return fields.filter((field) => field.type === 'file_upload' && isFieldVisible(field, visibleSections));
 }
 
-export function hiddenPendingFileCount(pendingFiles: TicketPendingFiles, uploadFields: readonly TicketFormField[]): number {
-  const visibleIds = new Set(uploadFields.map((field) => field.id));
-  return Object.entries(pendingFiles)
-    .filter(([fieldId]) => !visibleIds.has(fieldId))
-    .reduce((count, [, files]) => count + files.length, 0);
+export function hiddenPendingFileCount(
+  fields: readonly TicketFormField[],
+  pendingFiles: TicketPendingFiles,
+  visibleSections: ReadonlySet<string>,
+): number {
+  return fields
+    .filter((field) => field.type === 'file_upload' && !isFieldVisible(field, visibleSections))
+    .reduce((count, field) => count + (pendingFiles[field.id]?.length ?? 0), 0);
 }
 
 export async function uploadTicketFormFiles(
@@ -201,12 +211,12 @@ export async function prepareTicketSubmission(
   pendingFiles: TicketPendingFiles,
   upload: TicketFormUploader,
 ): Promise<PreparedTicketSubmission> {
-  const submission = ticketFormSubmission(form.fields, formData, visibleSections);
+  const submission = ticketFormSubmission(form, formData, visibleSections);
   const uploadFields = visibleFileUploadFields(form.fields, visibleSections);
   const attachments = await uploadTicketFormFiles(uploadFields, pendingFiles, upload);
   return {
     ...submission,
     attachments: attachments.map(ticketFormFileAttachmentJson),
-    hiddenExcludedFiles: hiddenPendingFileCount(pendingFiles, uploadFields),
+    hiddenExcludedFiles: hiddenPendingFileCount(form.fields, pendingFiles, visibleSections),
   };
 }

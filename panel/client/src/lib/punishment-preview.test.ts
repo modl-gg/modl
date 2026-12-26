@@ -36,11 +36,13 @@ const cheating: PunishmentTypeConfig = {
   singleSeverityDurations: { habitual: { value: 1, unit: 'months', type: 'ban' } },
 };
 
-function previewed(punishmentType: string, durationFormatted: string, permanent = false): PunishmentPreviewResponse_SeverityPreview {
+const DAY_MS = 86_400_000;
+
+function previewed(punishmentType: string, durationMs: number, permanent = false): PunishmentPreviewResponse_SeverityPreview {
   return {
     $typeName: 'modl.v1.PunishmentPreviewResponse.SeverityPreview',
     severity: 'regular',
-    durationFormatted,
+    durationFormatted: 'server text',
     punishmentType,
     permanent,
     newSocialStatus: '',
@@ -48,7 +50,7 @@ function previewed(punishmentType: string, durationFormatted: string, permanent 
     points: 0,
     newSocialPoints: 0,
     newGameplayPoints: 0,
-    durationMs: 0n,
+    durationMs: BigInt(durationMs),
   };
 }
 
@@ -66,22 +68,29 @@ await test('a security ban never shows a duration left over from another punishm
 });
 
 await test('a configured punishment shows the outcome the server previews for the selected severity', () => {
-  const regular = describePunishment(chatAbuse, { selectedSeverity: 'Regular' }, previewed('mute', '8d'), t);
-  const aggravated = describePunishment(chatAbuse, { selectedSeverity: 'Aggravated' }, previewed('ban', 'Permanent', true), t);
+  const regular = describePunishment(chatAbuse, { selectedSeverity: 'Regular' }, previewed('mute', 691_200_000), t);
+  const aggravated = describePunishment(chatAbuse, { selectedSeverity: 'Aggravated' }, previewed('ban', 0, true), t);
   assert.equal(regular, 'Chat Abuse (Regular) - 8d mute');
   assert.equal(aggravated, 'Chat Abuse (Aggravated) - Permanent ban');
 });
 
+await test('a previewed kick has no duration', () => {
+  assert.equal(
+    describePunishment(chatAbuse, { selectedSeverity: 'Lenient' }, previewed('kick', 0), t),
+    'Chat Abuse (Lenient) - kick',
+  );
+});
+
 await test('no first-offense duration is promised while the preview of a repeat offender is still loading', () => {
   assert.equal(describe(chatAbuse, { selectedSeverity: 'Regular' }), 'Chat Abuse (Regular)');
-  assert.equal(describe(cheating, { selectedOffenseLevel: 'habitual' }), 'Cheating (Habitual offense)');
+  assert.equal(describe(cheating, { selectedOffenseLevel: 'habitual' }), 'Cheating (Habitual)');
 });
 
 await test('a single-severity punishment shows the label and the duration of the level that will be applied', () => {
   const picked = offenseLevelToApply(cheating, 'medium', 'habitual');
   assert.equal(
-    describePunishment(cheating, { selectedOffenseLevel: picked }, previewed('ban', '14d'), t),
-    'Cheating (Medium offense) - 14d ban',
+    describePunishment(cheating, { selectedOffenseLevel: picked }, previewed('ban', 14 * DAY_MS), t),
+    'Cheating (Medium) - 14d ban',
   );
 });
 
@@ -103,7 +112,7 @@ await test('changing to a type without levels applies no level from the previous
   assert.equal(offenseLevelToApply(chatAbuse, 'habitual', 'habitual'), undefined);
   assert.equal(offenseLevelToApply(manualMute, 'habitual', 'habitual'), undefined);
   assert.equal(offenseLevelToApply(badName, 'habitual', 'habitual'), undefined);
-  assert.equal(describePunishment(badName, {}, previewed('ban', '14d'), t), 'Bad Name - ban until the username changes');
+  assert.equal(describePunishment(badName, {}, previewed('ban', 14 * DAY_MS), t), 'Bad Name - ban until the username changes');
 });
 
 await test('an identity restriction says what lifts it, also before the preview loads', () => {

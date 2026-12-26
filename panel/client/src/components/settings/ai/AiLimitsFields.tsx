@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { useUpdateAiSettings, type AiSettingsState } from '@/hooks/data/ai';
 import { isConflictError } from '@/lib/http-error';
-import { AI_LIMIT_BOUNDS, AI_LIMIT_FIELDS, limitsFrom, parsedLimit, type AiLimitField } from '@/lib/ai-connection';
+import { AI_LIMIT_BOUNDS, AI_LIMIT_FIELDS, limitsFrom, type AiLimitField } from '@/lib/ai-connection';
 import { aiErrorMessageKey } from '../ai-connection/ai-messages';
-import { FIELD_WIDTH, SettingsSection } from '../layout/SettingsSections';
+import { NumberField } from '../layout/SettingFields';
+import { SettingsSection } from '../layout/SettingsSections';
 import { useSettingsDraft } from '../save/use-settings-draft';
 
 const FIELD_LABELS: Record<AiLimitField, string> = {
@@ -48,26 +47,15 @@ export function AiLimitsFields({ settings }: { settings: VersionedLimits }) {
   return (
     <SettingsSection title={t('settings.ai.limits.title')} className="border-t pt-6">
       <div className="grid max-w-xl grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
-        {AI_LIMIT_FIELDS.map((field) => {
-          const valid = parsedLimit(field, values[field]) !== null;
-          return (
-            <Field key={field} label={t(FIELD_LABELS[field])} error={valid ? null : t('settings.ai.limits.range', AI_LIMIT_BOUNDS[field])}>
-              {(control) => (
-                <Input
-                  {...control}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  maxLength={6}
-                  value={values[field]}
-                  className={FIELD_WIDTH.number}
-                  onChange={(event) => {
-                    draft.update((current) => ({ ...current, [field]: event.target.value }));
-                  }}
-                />
-              )}
-            </Field>
-          );
-        })}
+        {AI_LIMIT_FIELDS.map((field) => (
+          <NumberField
+            key={field}
+            label={t(FIELD_LABELS[field])}
+            range={AI_LIMIT_BOUNDS[field]}
+            value={values[field]}
+            onChange={(value) => { draft.update((current) => ({ ...current, [field]: value })); }}
+          />
+        ))}
       </div>
     </SettingsSection>
   );

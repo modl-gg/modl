@@ -1,6 +1,6 @@
 import { AssetLoadError } from '../AssetLibrary.ts';
 import { type JsonRecord, isRecord, parseJsonBytes } from '../json.ts';
-import { readStream } from '../../format/readStream.ts';
+import { readStream } from '../../../lib/read-stream.ts';
 import { sha1Hex } from './sha1.ts';
 
 export const MANIFEST_URL = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';

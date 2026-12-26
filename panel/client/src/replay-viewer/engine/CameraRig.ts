@@ -19,6 +19,22 @@ const COLLISION_STEP = 0.1;
 const COLLISION_MARGIN = 0.3;
 const MAX_PITCH = 89.9;
 const MAX_STEP_SECONDS = 0.1;
+const DISTANCE_PER_NOTCH = 1.1;
+const SPEED_PER_NOTCH = 1.15;
+const WHEEL_LINES = 1;
+const WHEEL_PAGES = 2;
+const PIXELS_PER_NOTCH = 100;
+const LINES_PER_NOTCH = 3;
+
+function unitsPerNotch(deltaMode: number): number {
+  if (deltaMode === WHEEL_LINES) return LINES_PER_NOTCH;
+  return deltaMode === WHEEL_PAGES ? 1 : PIXELS_PER_NOTCH;
+}
+
+export function wheelNotches(deltaY: number, deltaMode: number): number {
+  if (!Number.isFinite(deltaY)) return 0;
+  return Math.max(-1, Math.min(1, deltaY / unitsPerNotch(deltaMode)));
+}
 
 export function lookDirection(yaw: number, pitch: number, out: Direction = [0, 0, 0]): Direction {
   const cosPitch = Math.cos(pitch * DEG);
@@ -78,9 +94,9 @@ export class CameraRig {
     }
   }
 
-  zoom(closer: boolean): void {
-    if (this.currentMode === 'free') this.flySpeed = Math.min(60, Math.max(2, this.flySpeed * (closer ? 1.15 : 0.85)));
-    else this.distance = Math.min(24, Math.max(1.5, this.distance * (closer ? 0.9 : 1.1)));
+  zoom(notches: number): void {
+    if (this.currentMode === 'free') this.flySpeed = Math.min(60, Math.max(2, this.flySpeed * SPEED_PER_NOTCH ** -notches));
+    else this.distance = Math.min(24, Math.max(1.5, this.distance * DISTANCE_PER_NOTCH ** notches));
   }
 
   setFree(x: number, y: number, z: number, yaw: number, pitch: number): void {

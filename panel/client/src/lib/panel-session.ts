@@ -23,6 +23,7 @@ const SESSION_EFFECTS: Readonly<Record<string, SessionEffect>> = {
 
 const listeners = new Set<SessionKeyListener>();
 let memorySessionKey: string | null = null;
+let storageIsCurrent = true;
 
 function sessionStore(): Storage | null {
   try {
@@ -34,7 +35,7 @@ function sessionStore(): Storage | null {
 
 export function readSessionKey(): string | null {
   const store = sessionStore();
-  if (!store) return memorySessionKey;
+  if (!store || !storageIsCurrent) return memorySessionKey;
   try {
     return store.getItem(SESSION_KEY_STORAGE_KEY) || null;
   } catch {
@@ -42,17 +43,21 @@ export function readSessionKey(): string | null {
   }
 }
 
-function writeSessionKey(sessionKey: string | null): void {
-  memorySessionKey = sessionKey;
+function succeeds(action: () => void): boolean {
   try {
-    if (sessionKey) {
-      sessionStore()?.setItem(SESSION_KEY_STORAGE_KEY, sessionKey);
-    } else {
-      sessionStore()?.removeItem(SESSION_KEY_STORAGE_KEY);
-    }
+    action();
+    return true;
   } catch {
-    return;
+    return false;
   }
+}
+
+function writeSessionKey(sessionKey: string | null): void {
+  const store = sessionStore();
+  const forget = () => { store?.removeItem(SESSION_KEY_STORAGE_KEY); };
+  memorySessionKey = sessionKey;
+  storageIsCurrent = succeeds(sessionKey ? () => { store?.setItem(SESSION_KEY_STORAGE_KEY, sessionKey); } : forget);
+  if (!storageIsCurrent) succeeds(forget);
 }
 
 function notify(sessionKey: string | null): void {
@@ -75,6 +80,7 @@ export function subscribeToSessionKeyChanges(listener: SessionKeyListener): () =
   const onStorage = (event: StorageEvent) => {
     if (event.key !== SESSION_KEY_STORAGE_KEY && event.key !== null) return;
     memorySessionKey = event.newValue;
+    storageIsCurrent = true;
     listener(readSessionKey());
   };
   window.addEventListener('storage', onStorage);

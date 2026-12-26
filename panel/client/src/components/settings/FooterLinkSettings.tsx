@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/dialog';
 import { FooterLinkIcon } from '@/components/ui/footer-link-icon';
 import { GroupRow, GroupRows } from '@/components/ui/group-list';
 import { IconAction } from '@/components/ui/icon-action';
@@ -11,25 +11,18 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   FOOTER_LINK_KINDS,
-  MAX_FOOTER_LINK_LABEL_LENGTH,
-  MAX_FOOTER_LINK_URL_LENGTH,
-  MAX_FOOTER_LINKS,
   type FooterLink,
   type FooterLinkKind,
 } from '@/hooks/data/homepage-settings';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useFlipList } from '@/hooks/use-flip';
 import { useSortable } from '@/hooks/use-sortable';
+import { HOMEPAGE_TEXT_LIMITS } from '@/lib/limits';
 import { movedItem } from '@/lib/move-item';
-import { absoluteWebHref } from '@/lib/utils';
+import { isFooterLinkValid, type EditableFooterLink } from './homepage-draft';
 import { SettingsSection } from './layout/SettingsSections';
 
-export interface EditableFooterLink extends FooterLink {
-  id: string;
-}
-
 const ITEM_TYPE_FOOTER_LINK = 'footer-link';
-const SAVED_LINK_PREFIX = 'saved-';
 const EMPTY_LINK: FooterLink = { label: '', url: '', kind: 'discord' };
 const NEW_LINK_PREFIX = 'new-';
 
@@ -40,19 +33,6 @@ const KIND_LABEL_KEYS: Readonly<Record<FooterLinkKind, string>> = {
   vote: 'settings.homepage.linkKinds.vote',
   other: 'settings.homepage.linkKinds.other',
 };
-
-export function editableFooterLinks(links: readonly FooterLink[]): EditableFooterLink[] {
-  return links.map((link, index) => ({ id: `${SAVED_LINK_PREFIX}${String(index)}`, ...link }));
-}
-
-export function savedFooterLinks(links: readonly EditableFooterLink[]): FooterLink[] {
-  return links.map(({ label, url, kind }) => ({ label, url, kind }));
-}
-
-export function isFooterLinkValid(link: FooterLink): boolean {
-  const label = link.label.trim();
-  return label !== '' && label.length <= MAX_FOOTER_LINK_LABEL_LENGTH && link.url.trim().length <= MAX_FOOTER_LINK_URL_LENGTH && absoluteWebHref(link.url) !== undefined;
-}
 
 function isFooterLinkKind(value: string): value is FooterLinkKind {
   return FOOTER_LINK_KINDS.some((kind) => kind === value);
@@ -113,7 +93,7 @@ function FooterLinkDialog({ editing, onClose, onSubmit }: FooterLinkDialogProps)
 
   return (
     <Dialog open onOpenChange={(next) => { if (!next) onClose(); }}>
-      <DialogContent className="max-w-lg" aria-describedby={undefined} onInteractOutside={(event) => { event.preventDefault(); }}>
+      <EditorDialogContent className="max-w-lg" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{editing === null ? t('settings.homepage.addLink') : t('settings.homepage.editLink')}</DialogTitle>
         </DialogHeader>
@@ -148,7 +128,7 @@ function FooterLinkDialog({ editing, onClose, onSubmit }: FooterLinkDialogProps)
             <Input
               id={`${fieldId}-label`}
               value={form.label}
-              maxLength={MAX_FOOTER_LINK_LABEL_LENGTH}
+              maxLength={HOMEPAGE_TEXT_LIMITS.footerLinkLabelLength}
               onChange={(event) => { setForm({ ...form, label: event.target.value }); }}
             />
           </div>
@@ -161,7 +141,7 @@ function FooterLinkDialog({ editing, onClose, onSubmit }: FooterLinkDialogProps)
               spellCheck={false}
               placeholder={t('settings.homepage.linkUrlPlaceholder')}
               value={form.url}
-              maxLength={MAX_FOOTER_LINK_URL_LENGTH}
+              maxLength={HOMEPAGE_TEXT_LIMITS.footerLinkUrlLength}
               onChange={(event) => { setForm({ ...form, url: event.target.value }); }}
             />
           </div>
@@ -172,7 +152,7 @@ function FooterLinkDialog({ editing, onClose, onSubmit }: FooterLinkDialogProps)
             {editing === null ? t('common.add') : t('common.update')}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 }
@@ -201,7 +181,7 @@ export function FooterLinkSettings({ links, canModify, onChange }: FooterLinkSet
     } else {
       nextLinkIdRef.current += 1;
       const id = `${NEW_LINK_PREFIX}${String(nextLinkIdRef.current)}`;
-      onChange((current) => (current.length >= MAX_FOOTER_LINKS ? current : [...current, { id, ...link }]));
+      onChange((current) => (current.length >= HOMEPAGE_TEXT_LIMITS.footerLinks ? current : [...current, { id, ...link }]));
     }
     closeEditor();
   };
@@ -227,7 +207,7 @@ export function FooterLinkSettings({ links, canModify, onChange }: FooterLinkSet
         <IconAction
           icon={Plus}
           label={t('settings.homepage.addLink')}
-          disabled={links.length >= MAX_FOOTER_LINKS}
+          disabled={links.length >= HOMEPAGE_TEXT_LIMITS.footerLinks}
           onClick={() => { setEditor({ mode: 'create' }); }}
         />
       )}

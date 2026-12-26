@@ -5,6 +5,8 @@ import { isCompleteVerificationCode, verificationCodeInput } from './verificatio
 await test('a verification code keeps only digits up to the length the server sent', () => {
   assert.equal(verificationCodeInput('12a3-4567', 6), '123456');
   assert.equal(verificationCodeInput('12a3-4567', null), '1234567');
+  assert.equal(verificationCodeInput(' 123456', 6), '123456');
+  assert.equal(verificationCodeInput('123 456', 6), '123456');
 });
 
 await test('a verification code is complete only at the length the server sent', () => {

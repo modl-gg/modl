@@ -1,6 +1,11 @@
 import { create } from '@bufbuild/protobuf';
-import { ReplayLabelResponseSchema, SubmitReplayLabelsRequestSchema } from '@proto/modl/v1/replay_panel_pb.ts';
+import {
+  ReplayLabelResponseSchema,
+  SubmitReplayLabelsRequestSchema,
+  type SubmitReplayLabelsRequest_ReplayLabel,
+} from '@proto/modl/v1/replay_panel_pb.ts';
 import { protoSend } from './proto-fetch';
+import { toNum } from './proto-ui';
 
 export interface ReplayLabelInput {
   readonly uuid: string;
@@ -12,6 +17,20 @@ export interface ReplayLabelInput {
     readonly type: string;
     readonly timeRanges: readonly { readonly startMs: number; readonly endMs: number }[];
   }[];
+}
+
+export function replayLabelsOf(labels: readonly SubmitReplayLabelsRequest_ReplayLabel[]): ReplayLabelInput[] {
+  return labels.map((label) => ({
+    uuid: label.uuid,
+    playerName: label.playerName,
+    verdict: label.verdict,
+    confidence: label.confidence,
+    notes: label.notes,
+    cheats: label.cheats.map((cheat) => ({
+      type: cheat.type,
+      timeRanges: cheat.timeRanges.map((range) => ({ startMs: toNum(range.startMs), endMs: toNum(range.endMs) })),
+    })),
+  }));
 }
 
 export async function submitReplayLabels(replayId: string, labels: readonly ReplayLabelInput[]): Promise<void> {

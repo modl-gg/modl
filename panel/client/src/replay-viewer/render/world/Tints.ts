@@ -20,23 +20,50 @@ export interface TintRule {
 }
 
 const WHITE = 0xffffff;
-export const LEATHER_COLOR = 0xa06540;
 export const DEFAULT_GRASS = 0x91bd59;
 export const DEFAULT_FOLIAGE = 0x77ab2f;
 
 const GRASS_TINTED = new Set([
-  'grass_block', 'short_grass', 'grass', 'tall_grass', 'fern', 'large_fern', 'potted_fern', 'sugar_cane', 'bush',
+  'grass_block', 'short_grass', 'grass', 'tall_grass', 'fern', 'large_fern', 'potted_fern', 'sugar_cane', 'bush', 'pink_petals', 'wildflowers',
 ]);
-const FOLIAGE_TINTED = new Set(['oak_leaves', 'jungle_leaves', 'acacia_leaves', 'dark_oak_leaves', 'vine']);
+const FOLIAGE_TINTED = new Set(['oak_leaves', 'jungle_leaves', 'acacia_leaves', 'dark_oak_leaves', 'mangrove_leaves', 'vine']);
 const DRY_FOLIAGE_TINTED = new Set(['leaf_litter']);
 const CONSTANT_TINTS: Readonly<Record<string, number>> = {
   spruce_leaves: 0x619961,
   birch_leaves: 0x80a755,
-  mangrove_leaves: 0x92c648,
   lily_pad: 0x208030,
   attached_melon_stem: 0xe0c71c,
   attached_pumpkin_stem: 0xe0c71c,
 };
+
+export const LEATHER_COLOR = 0xa06540;
+const GRASS_ITEM = 0x7cbd6b;
+const FOLIAGE_ITEM = 0x48b518;
+const ITEM_TINTS: Readonly<Record<string, number>> = {
+  grass_block: GRASS_ITEM,
+  short_grass: GRASS_ITEM,
+  grass: GRASS_ITEM,
+  tall_grass: GRASS_ITEM,
+  fern: GRASS_ITEM,
+  large_fern: GRASS_ITEM,
+  bush: GRASS_ITEM,
+  vine: FOLIAGE_ITEM,
+  oak_leaves: FOLIAGE_ITEM,
+  jungle_leaves: FOLIAGE_ITEM,
+  acacia_leaves: FOLIAGE_ITEM,
+  dark_oak_leaves: FOLIAGE_ITEM,
+  spruce_leaves: 0x619961,
+  birch_leaves: 0x80a755,
+  mangrove_leaves: 0x92c648,
+  lily_pad: 0x71c35c,
+};
+
+export function itemTint(name: string, tintIndex: number): number {
+  if (tintIndex < 0) return WHITE;
+  if (name.startsWith('leather_')) return tintIndex === 0 ? LEATHER_COLOR : WHITE;
+  return ITEM_TINTS[name] ?? WHITE;
+}
+
 const WATER_TINTED = new Set(['water', 'water_cauldron', 'bubble_column']);
 
 export function tintRule(state: BlockState): TintRule {

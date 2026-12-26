@@ -84,7 +84,7 @@ const listeners = new Set<() => void>();
 let snapshot: RecentPlayerSearch[] | null = null;
 
 function publish(next: RecentPlayerSearch[]): void {
-  snapshot = next;
+  snapshot = listeners.size === 0 ? null : next;
   for (const listener of listeners) listener();
 }
 
@@ -104,9 +104,9 @@ export function subscribeRecentPlayerSearches(listener: () => void): () => void 
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
-    if (listeners.size === 0 && typeof window !== 'undefined') {
-      window.removeEventListener('storage', reloadFromStorage);
-    }
+    if (listeners.size > 0) return;
+    snapshot = null;
+    if (typeof window !== 'undefined') window.removeEventListener('storage', reloadFromStorage);
   };
 }
 

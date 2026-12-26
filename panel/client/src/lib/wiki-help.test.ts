@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { repositoryFile } from '../../../test-support/repository-files.ts';
 import { SETTINGS_PAGE_HELP, SETUP_STEP_HELP } from './wiki-help.ts';
-import { API_PAGE, MIGRATING_PAGE, PANEL_PORT_PAGE, wikiUrl, type WikiLink } from './wiki-links.ts';
+import { API_PAGE, MIGRATING_PAGE, wikiUrl, type WikiLink } from './wiki-links.ts';
 
-const WIKI_ROOT = fileURLToPath(new URL('../../../../wiki/', import.meta.url));
 const HEADING = /^#{1,6}\s+(.+)$/;
 const FENCE = /^\s*(`{3,}|~{3,})/;
 
@@ -39,21 +38,24 @@ function anchorsIn(markdown: string): string[] {
   });
 }
 
+function wikiPage(page: string): URL {
+  return repositoryFile(`wiki/${page}.md`);
+}
+
 function anchorsOf(page: string): Set<string> {
-  return new Set(anchorsIn(readFileSync(`${WIKI_ROOT}${page}.md`, 'utf8')));
+  return new Set(anchorsIn(readFileSync(wikiPage(page), 'utf8')));
 }
 
 const LINKS: readonly (readonly [string, WikiLink])[] = [
   ...Object.entries(SETTINGS_PAGE_HELP).map(([page, link]) => [`settings page ${page}`, link] as const),
   ...Object.entries(SETUP_STEP_HELP).map(([step, link]) => [`setup step ${step}`, link] as const),
   ['the API link', API_PAGE],
-  ['the panel port link', PANEL_PORT_PAGE],
   ['the migration link', MIGRATING_PAGE],
 ];
 
 await test('every help link points at a wiki page and section that exist', () => {
   for (const [owner, link] of LINKS) {
-    assert.ok(existsSync(`${WIKI_ROOT}${link.page}.md`), `${owner} links to the missing wiki page ${link.page}`);
+    assert.ok(existsSync(wikiPage(link.page)), `${owner} links to the missing wiki page ${link.page}`);
     if (link.section !== undefined) {
       assert.ok(anchorsOf(link.page).has(link.section), `${owner} links to the missing section ${link.page}#${link.section}`);
     }

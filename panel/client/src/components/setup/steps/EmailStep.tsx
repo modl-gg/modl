@@ -1,5 +1,5 @@
 import MailSettingsCard from '@/components/settings/MailSettingsCard';
-import { useMailSettings } from '@/hooks/data/settings';
+import { useMailSettings } from '@/hooks/data/mail-settings';
 import { StepChoice, useStepChoice, type StepOption } from './StepChoice';
 import type { SetupStepProps } from './step-props';
 

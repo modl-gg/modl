@@ -1,7 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { turnsReportTranscriptionOn, useAiModerationSettings, useSaveAiModerationSettings, type AiModerationConfig } from '@/hooks/data/settings';
+import {
+  useAiModerationSettings,
+  useSaveAiModerationSettings,
+  type AiModerationConfig,
+} from '@/hooks/data/ai-moderation-settings';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { isAiPunishmentTypeIneligible } from '@/lib/ai-moderation';
+import { needsReportTranscriptionAcknowledgement } from '@/lib/transcription-settings';
 import { useSettingsDraft } from './save/use-settings-draft';
 
 const DEFAULT_AI_MODERATION_SETTINGS: AiModerationConfig = {
@@ -14,20 +19,21 @@ const DEFAULT_AI_MODERATION_SETTINGS: AiModerationConfig = {
 
 export function useAiModerationDraft() {
   const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, isSuperAdmin } = usePermissions();
   const query = useAiModerationSettings({ enabled: hasPermission(PERMISSIONS.ADMIN_SETTINGS_VIEW) });
   const saveSettings = useSaveAiModerationSettings();
   const acknowledged = query.data?.readiness.reportTranscriptionAcknowledged ?? false;
-  const persistedMode = query.data?.value.voice.reportTranscription ?? 'off';
+
+  const acknowledgementNeeded = (value: AiModerationConfig) => needsReportTranscriptionAcknowledgement(
+    value.voice.reportTranscription, acknowledged, isSuperAdmin);
 
   const draft = useSettingsDraft({
     snapshot: query.data,
     fallback: DEFAULT_AI_MODERATION_SETTINGS,
     valueOf: (settings) => settings.value,
     save: async (value, base) => saveSettings.mutateAsync({ base, value }),
-    isValid: (value) => !turnsReportTranscriptionOn(persistedMode, value.voice.reportTranscription) || acknowledged
-      || value.acknowledgeReportTranscription,
+    isValid: (value) => !acknowledgementNeeded(value) || value.acknowledgeReportTranscription,
     describeRejection: (error) => (isAiPunishmentTypeIneligible(error) ? t('settings.tickets.aiPunishmentTypeIneligible') : null),
   });
-  return { draft, load: query, readiness: query.data?.readiness ?? null, persistedMode };
+  return { draft, load: query, readiness: query.data?.readiness ?? null, acknowledgementNeeded: acknowledgementNeeded(draft.value) };
 }

@@ -8,7 +8,8 @@ import {
   VoiceExemptResponseSchema,
 } from '@proto/modl/v1/voice_panel_pb.ts';
 import { apiFetch } from '@/lib/api';
-import { protoFetch, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
+import { httpErrorOf } from '@/lib/http-error';
+import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import type { QueryGate } from './query-gate';
 
 export interface VoiceDataPurge {
@@ -53,7 +54,7 @@ export function useSetVoiceExempt(playerUuid: string) {
 
 async function downloadArchive(archiveUrl: string): Promise<Blob> {
   const response = await apiFetch(archiveUrl);
-  if (!response.ok) throw await protoHttpErrorOf(response);
+  if (!response.ok) throw await httpErrorOf(response);
   return response.blob();
 }
 

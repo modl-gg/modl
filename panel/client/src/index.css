@@ -31,15 +31,11 @@
   --warning: 30 95% 31%;
   --warning-foreground: 210 40% 98%;
   --info: 200 98% 31%;
-  --info-foreground: 210 40% 98%;
   --ring: 207 90% 37%;
   --radius: 0.75rem;
-  --surface-1: 0 0% 100%;
   --surface-2: 220 6% 95%;
   --surface-3: 220 6% 91%;
-  --shadow-card-inner: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06);
   --shadow-card: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-card-hover: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --shadow-card-elevated: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
 
   --chart-1: 207 90% 54%;
@@ -52,10 +48,7 @@
   --sidebar-foreground: 222.2 84% 4.9%;
   --sidebar-primary: 207 90% 37%;
   --sidebar-primary-foreground: 210 40% 98%;
-  --sidebar-accent: 273 68% 59%;
-  --sidebar-accent-foreground: 210 40% 98%;
   --sidebar-border: 214.3 31.8% 91.4%;
-  --sidebar-ring: 207 90% 37%;
 }
 
 .dark {
@@ -68,13 +61,10 @@
   --card: 240 10% 11%;
   --card-foreground: 0 0% 98%;
   --border: 240 3.7% 18%;
-  --surface-1: 240 10% 11%;
   --surface-2: 240 8% 16%;
   --surface-3: 240 6% 21%;
 
-  --shadow-card-inner: 0 1px 3px 0 rgb(0 0 0 / 0.2), 0 1px 2px -1px rgb(0 0 0 / 0.15);
   --shadow-card: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.25);
-  --shadow-card-hover: 0 10px 15px -3px rgb(0 0 0 / 0.35), 0 4px 6px -4px rgb(0 0 0 / 0.3);
   --shadow-card-elevated: 0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.35);
   --input: 240 3.7% 18%;
   --primary: 207 90% 56%;
@@ -91,17 +81,13 @@
   --warning: 38 92% 50%;
   --warning-foreground: 222.2 84% 4.9%;
   --info: 199 89% 48%;
-  --info-foreground: 222.2 84% 4.9%;
   --ring: 207 90% 56%;
 
   --sidebar-background: 240 11% 8%;
   --sidebar-foreground: 0 0% 98%;
   --sidebar-primary: 207 90% 56%;
   --sidebar-primary-foreground: 222.2 84% 4.9%;
-  --sidebar-accent: 273 68% 59%;
-  --sidebar-accent-foreground: 0 0% 98%;
   --sidebar-border: 240 5% 18%;
-  --sidebar-ring: 207 90% 56%;
 }
 
 @theme inline {
@@ -109,7 +95,6 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-card: 1rem;
-  --radius-card-lg: 1.25rem;
 
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -133,8 +118,6 @@
   --color-warning: hsl(var(--warning));
   --color-warning-foreground: hsl(var(--warning-foreground));
   --color-info: hsl(var(--info));
-  --color-info-foreground: hsl(var(--info-foreground));
-  --color-surface-1: hsl(var(--surface-1));
   --color-surface-2: hsl(var(--surface-2));
   --color-surface-3: hsl(var(--surface-3));
   --color-border: hsl(var(--border));
@@ -149,10 +132,7 @@
   --color-sidebar-foreground: hsl(var(--sidebar-foreground));
   --color-sidebar-primary: hsl(var(--sidebar-primary));
   --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
-  --color-sidebar-accent: hsl(var(--sidebar-accent));
-  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
   --color-sidebar-border: hsl(var(--sidebar-border));
-  --color-sidebar-ring: hsl(var(--sidebar-ring));
 }
 
 @theme {
@@ -183,16 +163,8 @@
   }
 }
 
-@utility shadow-card-inner {
-  box-shadow: var(--shadow-card-inner);
-}
-
 @utility shadow-card {
   box-shadow: var(--shadow-card);
-}
-
-@utility shadow-card-hover {
-  box-shadow: var(--shadow-card-hover);
 }
 
 @utility shadow-card-elevated {
@@ -285,24 +257,6 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
-  }
-}
-
-@layer components {
-  [role="progressbar"] {
-    @apply h-2! rounded-full!;
-  }
-
-  [role="progressbar"] > div {
-    @apply rounded-full!;
-  }
-
-  .resizable-window {
-    @apply fixed rounded-card shadow-card-elevated overflow-hidden z-50 resize;
-    min-width: 600px;
-    min-height: 400px;
-    max-width: 90vw;
-    max-height: 80vh;
   }
 }
 

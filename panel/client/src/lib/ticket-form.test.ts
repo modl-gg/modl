@@ -5,6 +5,7 @@ import type { PublishedTicketForms } from '../hooks/data/ticket-forms.ts';
 import {
   EMAIL_FIELD_ORDER,
   firstMissingRequiredField,
+  hiddenPendingFileCount,
   insertFieldAtOrder,
   ticketEmailField,
   ticketFormFor,
@@ -61,24 +62,91 @@ await test('answers typed into a section that was hidden again are not submitted
     emailAuthEnabled: 'true',
   };
 
-  const submission = ticketFormSubmission(form.fields, formData, visibleTicketSections(form, formData));
+  const submission = ticketFormSubmission(form, formData, visibleTicketSections(form, formData));
 
-  assert.deepEqual(submission.formData, {
-    kind: 'Idea',
-    idea: 'Add pets',
-    areas: 'Chat',
-    email: 'player@example.com',
-    emailAuthEnabled: 'true',
-  });
+  assert.deepEqual(submission.formData, { kind: 'Idea', idea: 'Add pets', areas: 'Chat' });
   assert.deepEqual(submission.fieldLabels, { kind: 'kind', idea: 'idea', areas: 'areas' });
 });
 
 await test('answers in a shown section are submitted and uploads never are', () => {
   const formData = { kind: 'Bug', steps: 'Jump twice', video: 'leftover' };
 
-  const submission = ticketFormSubmission(form.fields, formData, visibleTicketSections(form, formData));
+  const submission = ticketFormSubmission(form, formData, visibleTicketSections(form, formData));
 
   assert.deepEqual(submission.formData, { kind: 'Bug', steps: 'Jump twice' });
+});
+
+await test('only answers of this form are submitted, in the order the form draws them', () => {
+  const ordered: TicketFormSettings = {
+    fields: [
+      field('details', 'textarea', { order: 1, sectionId: 'second' }),
+      field('summary', 'text', { order: 0, sectionId: 'second' }),
+      field('world', 'text', { order: 0, sectionId: 'first' }),
+      field('version', 'text', { order: 2 }),
+      field('server', 'text', { order: 1 }),
+      field('blank', 'text', { order: 3 }),
+      field('intro', 'description', { order: 0 }),
+    ],
+    sections: [
+      { id: 'second', title: 'Second', order: 1 },
+      { id: 'first', title: 'First', order: 0 },
+    ],
+  };
+  const formData = {
+    details: 'd', summary: 's', world: 'w', version: 'v', server: 'r', blank: '  ', intro: 'typed',
+    introduction: 'answer of the application form', email: 'player@example.com', emailAuthEnabled: 'true',
+  };
+
+  const submission = ticketFormSubmission(ordered, formData, visibleTicketSections(ordered, formData));
+
+  assert.deepEqual(Object.entries(submission.formData), [['server', 'r'], ['version', 'v'], ['world', 'w'], ['summary', 's'], ['details', 'd']]);
+  assert.deepEqual(Object.keys(submission.fieldLabels), ['server', 'version', 'world', 'summary', 'details']);
+});
+
+const stepped: TicketFormSettings = {
+  fields: [
+    field('kind', 'dropdown', { options: ['Bug', 'Idea'], optionSectionMapping: { Bug: 'where' } }),
+    field('place', 'dropdown', { options: ['World'], sectionId: 'where', optionSectionMapping: { World: 'which' } }),
+    field('world', 'text', { sectionId: 'which' }),
+    field('seed', 'text', { sectionId: 'seed' }),
+  ],
+  sections: [
+    { id: 'seed', title: 'Seed', order: 3, showIfFieldId: 'world', showIfValue: 'nether' },
+    { id: 'which', title: 'Which', order: 2, hideByDefault: true },
+    { id: 'where', title: 'Where', order: 1, hideByDefault: true },
+  ],
+};
+
+await test('a chain of sections closes completely when its first answer changes', () => {
+  const answers = { place: 'World', world: 'nether', seed: '42' };
+  assert.deepEqual([...visibleTicketSections(stepped, { ...answers, kind: 'Bug' })], ['seed', 'which', 'where']);
+  assert.deepEqual([...visibleTicketSections(stepped, { ...answers, kind: 'Idea' })], []);
+});
+
+await test('sections that only open each other stay closed', () => {
+  const cycle: TicketFormSettings = {
+    fields: [
+      field('first', 'dropdown', { options: ['Next'], sectionId: 'one', optionSectionMapping: { Next: 'two' } }),
+      field('second', 'dropdown', { options: ['Back'], sectionId: 'two', optionSectionMapping: { Back: 'one' } }),
+      field('start', 'checkbox', { optionSectionMapping: { checked: 'one' } }),
+    ],
+    sections: [
+      { id: 'one', title: 'One', order: 0, hideByDefault: true },
+      { id: 'two', title: 'Two', order: 1, hideByDefault: true },
+    ],
+  };
+  const answers = { first: 'Next', second: 'Back' };
+  assert.deepEqual([...visibleTicketSections(cycle, answers)], []);
+  assert.deepEqual([...visibleTicketSections(cycle, { ...answers, start: 'true' })], ['one', 'two']);
+});
+
+await test('only files of this form in a hidden section are reported as left out', () => {
+  const pendingFiles = {
+    video: [new File(['v'], 'video.mp4')],
+    resume: [new File(['r'], 'resume.pdf')],
+  };
+  assert.equal(hiddenPendingFileCount(form.fields, pendingFiles, visibleTicketSections(form, { kind: 'Idea' })), 1);
+  assert.equal(hiddenPendingFileCount(form.fields, pendingFiles, visibleTicketSections(form, { kind: 'Bug' })), 0);
 });
 
 await test('required fields and uploads in hidden sections are skipped', () => {

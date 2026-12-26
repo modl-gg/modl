@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Notice } from '@/components/ui/notice';
 import {
   issueCodeName,
@@ -11,9 +10,10 @@ import {
   useResumeImport,
   type ImportState,
 } from '@/hooks/data/hosted-import';
+import { StepLoadState } from '../StepLoadState';
 import { ImportCounts, ImportIssues } from './ImportIssues';
 import { ImportProgress } from './ImportTransfer';
-import { UNKNOWN_ERROR_KEY, importFailureKey } from './import-failure';
+import { importFailureKey } from './import-failure';
 import { reasonKey } from './import-labels';
 import { saveBlob } from '@/lib/save-blob';
 
@@ -28,7 +28,6 @@ const FOLLOW_UP_KEYS = [
   'pages.setup.import.followUp.minecraft',
   'pages.setup.import.followUp.oldLinks',
 ] as const;
-
 
 type PausedExit = 'abandon' | 'finish';
 
@@ -77,11 +76,12 @@ export function ImportPaused({ state }: { state: ImportState }) {
   );
 }
 
-export function ImportReport() {
+export function ImportReport({ state }: { state: ImportState }) {
   const { t } = useTranslation();
-  const report = useHostedImportReport(true);
-  if (report.isError) return <Notice variant="error">{t(UNKNOWN_ERROR_KEY)}</Notice>;
-  if (!report.data) return <LoadingSpinner className="h-5 w-5" />;
+  const report = useHostedImportReport(state.importId, true);
+  if (report.data === undefined) {
+    return <StepLoadState isError={report.isLoadingError} onRetry={() => { void report.refetch(); }} />;
+  }
   const view = report.data;
 
   const download = () => {

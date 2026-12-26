@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -100,7 +100,7 @@ export function QuickResponseActionDialog({ action, category, onSubmit, onClose 
     <Dialog open onOpenChange={(open) => {
       if (!open) onClose();
     }}>
-      <DialogContent className="max-w-2xl" aria-describedby={undefined}>
+      <EditorDialogContent className="max-w-2xl" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{action ? t('settings.tickets.editQuickResponse') : t('settings.tickets.addQuickResponse')}</DialogTitle>
         </DialogHeader>
@@ -190,7 +190,7 @@ export function QuickResponseActionDialog({ action, category, onSubmit, onClose 
             </Button>
           </DialogFooter>
         </div>
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 }
@@ -221,7 +221,7 @@ export function QuickResponseCategoryDialog({ category, onSubmit, onClose }: Qui
     <Dialog open onOpenChange={(open) => {
       if (!open) onClose();
     }}>
-      <DialogContent aria-describedby={undefined}>
+      <EditorDialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{category ? t('settings.tickets.editCategory') : t('settings.tickets.addCategory')}</DialogTitle>
         </DialogHeader>
@@ -269,7 +269,7 @@ export function QuickResponseCategoryDialog({ category, onSubmit, onClose }: Qui
             </Button>
           </DialogFooter>
         </div>
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 }

@@ -1,7 +1,8 @@
-import type { AppealDecision } from '../components/tickets/quick-actions.ts';
 import { findEnforcementEnd, latestDurationChange, type PunishmentModificationLike } from '../utils/punishment-status.ts';
 import { PERMISSIONS } from './permissions.ts';
 import { isPermanentUntilIdentityChange, type PunishmentTypeConfig } from './punishment-preview.ts';
+
+export type AppealDecision = 'pardon' | 'reduce' | 'reject';
 
 export type ModificationType =
   | 'MANUAL_DURATION_CHANGE'
@@ -16,6 +17,7 @@ export type ModificationType =
 export const APPROVAL_NEEDS_PARDON_CODE = 'APPEAL_APPROVAL_NEEDS_PARDON';
 export const SHORTENING_NEEDS_PARDON_CODE = 'PUNISHMENT_SHORTENING_NEEDS_PARDON';
 export const APPEAL_REDUCTION_NOT_SHORTER_CODE = 'APPEAL_REDUCTION_NOT_SHORTER';
+export const PUNISHMENT_ENDED_CODE = 'PUNISHMENT_ENDED';
 
 const KICK_ORDINAL = 0;
 const LATEST_END = Date.parse('9999-12-31T23:59:59.999Z');
@@ -91,9 +93,7 @@ function clockStart(started: number, durationChange: PunishmentModificationLike 
 
 export function endsEarlierWith(punishment: ShortenablePunishment, newDurationMs: number, now: number): boolean {
   const newDuration = timed(newDurationMs);
-  if (punishment.typeOrdinal === KICK_ORDINAL || findEnforcementEnd(punishment.modifications) !== undefined || newDuration === null) {
-    return false;
-  }
+  if (isKickOrLifted(punishment) || newDuration === null) return false;
   const durationChange = latestDurationChange(punishment.modifications);
   const duration = currentDuration(punishment, durationChange);
   if (duration === null) return true;
@@ -102,6 +102,19 @@ export function endsEarlierWith(punishment: ShortenablePunishment, newDurationMs
   const currentEnd = saturatedPlus(clockStart(started, durationChange), duration);
   const newEnd = saturatedPlus(started > now ? started : now, newDuration);
   return newEnd < currentEnd;
+}
+
+function isKickOrLifted(punishment: ShortenablePunishment): boolean {
+  return punishment.typeOrdinal === KICK_ORDINAL || findEnforcementEnd(punishment.modifications) !== undefined;
+}
+
+export function hasEnded(punishment: ShortenablePunishment, now: number): boolean {
+  if (isKickOrLifted(punishment)) return true;
+  const started = timeOf(punishment.started);
+  if (started === null || punishment.unstarted === true) return false;
+  const durationChange = latestDurationChange(punishment.modifications);
+  const duration = currentDuration(punishment, durationChange);
+  return duration !== null && saturatedPlus(clockStart(started, durationChange), duration) <= now;
 }
 
 function onlyShortensFurther(punishment: ShortenablePunishment, now: number): boolean {
@@ -114,9 +127,9 @@ export function allowedModifications(
   punishmentType: PunishmentTypeConfig | null | undefined,
   now: number,
 ): ModificationType[] {
-  const offered: ModificationType[] = canShorten(has) || !onlyShortensFurther(punishment, now)
-    ? ['MANUAL_DURATION_CHANGE', 'MANUAL_PARDON']
-    : ['MANUAL_PARDON'];
+  const offered: ModificationType[] = [];
+  if (!hasEnded(punishment, now) && (canShorten(has) || !onlyShortensFurther(punishment, now))) offered.push('MANUAL_DURATION_CHANGE');
+  if (!isKickOrLifted(punishment)) offered.push('MANUAL_PARDON');
   if (punishmentType && !isPermanentUntilIdentityChange(punishmentType)) {
     if (punishmentType.canBeAltBlocking === true) {
       offered.push(punishment.altBlocking === true ? 'SET_ALT_BLOCKING_FALSE' : 'SET_ALT_BLOCKING_TRUE');

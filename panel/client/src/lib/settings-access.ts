@@ -181,96 +181,18 @@ export type SettingsPageResolution =
 
 export interface SettingsRoute {
   page: string | undefined;
-  search: string;
   menuAtRoot: boolean;
 }
 
-function accessiblePageOrDefault(pageId: SettingsPageId, access: SettingsAccess): SettingsPageId {
-  return canAccessSettingsPage(pageId, access) ? pageId : DEFAULT_SETTINGS_PAGE;
-}
-
-function resolveSettingsRoot(route: SettingsRoute, access: SettingsAccess): SettingsPageResolution {
-  const legacyPage = legacySettingsPage(route.search);
-  if (legacyPage !== null) return { kind: 'redirect', pageId: accessiblePageOrDefault(legacyPage, access) };
+function resolveSettingsRoot(route: SettingsRoute): SettingsPageResolution {
   return route.menuAtRoot ? { kind: 'menu' } : { kind: 'redirect', pageId: DEFAULT_SETTINGS_PAGE };
 }
 
 export function resolveSettingsPage(route: SettingsRoute, access: SettingsAccess): SettingsPageResolution {
   const requested = route.page;
-  if (requested === undefined) return resolveSettingsRoot(route, access);
+  if (requested === undefined) return resolveSettingsRoot(route);
   if (isSettingsPageId(requested) && canAccessSettingsPage(requested, access)) return { kind: 'page', pageId: requested };
   return { kind: 'redirect', pageId: DEFAULT_SETTINGS_PAGE };
-}
-
-const LEGACY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
-  tags: 'tickets',
-  homepage: 'knowledgebase',
-};
-
-const LEGACY_SECTION_PAGES: Readonly<Record<string, Readonly<Record<string, SettingsPageId>>>> = {
-  account: {},
-  general: {
-    'server-config': 'panel',
-    'api-key': 'minecraft-servers',
-    'sign-in': 'sign-in',
-    email: 'email',
-    webhooks: 'webhooks',
-    'data-retention': 'data-retention',
-    storage: 'storage',
-    'player-addresses': 'player-addresses',
-    updates: 'updates',
-    status: 'status',
-  },
-  punishment: {
-    thresholds: 'escalation',
-    types: 'punishment-types',
-  },
-  tickets: {
-    'quick-responses': 'quick-replies',
-    'label-management': 'labels',
-    'ticket-forms': 'forms',
-    'ai-moderation': 'ai-moderation',
-  },
-  staff: {
-    'staff-management': 'members',
-    'roles-permissions': 'roles',
-  },
-  knowledgebase: {
-    'knowledgebase-articles': 'knowledgebase',
-    'homepage-cards': 'homepage',
-  },
-};
-
-const LEGACY_CATEGORY_PAGES: Readonly<Record<string, SettingsPageId>> = {
-  account: 'profile',
-  general: 'panel',
-  punishment: 'punishment-types',
-  tickets: 'forms',
-  staff: 'members',
-  knowledgebase: 'knowledgebase',
-};
-
-function ownEntry<Value>(record: Readonly<Record<string, Value>>, key: string): Value | undefined {
-  return Object.hasOwn(record, key) ? record[key] : undefined;
-}
-
-function legacyParameter(search: URLSearchParams, names: readonly string[]): string | null {
-  for (const name of names) {
-    const value = search.get(name);
-    if (value !== null && value !== '') return value.split(',')[0] ?? value;
-  }
-  return null;
-}
-
-export function legacySettingsPage(search: string): SettingsPageId | null {
-  const params = new URLSearchParams(search);
-  const requestedCategory = legacyParameter(params, ['category', 'tab']);
-  if (requestedCategory === null) return null;
-  const category = ownEntry(LEGACY_CATEGORY_ALIASES, requestedCategory) ?? requestedCategory;
-  const section = legacyParameter(params, ['sub', 'section']);
-  const sections = ownEntry(LEGACY_SECTION_PAGES, category);
-  const sectionPage = section === null || sections === undefined ? undefined : ownEntry(sections, section);
-  return sectionPage ?? ownEntry(LEGACY_CATEGORY_PAGES, category) ?? DEFAULT_SETTINGS_PAGE;
 }
 
 export const SETTINGS_DATA_CONSUMERS = {

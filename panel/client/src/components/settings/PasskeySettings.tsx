@@ -5,13 +5,14 @@ import { Button } from '@/components/ui/button';
 import { ActionForm } from '@/components/ui/action-form';
 import { IconAction } from '@/components/ui/icon-action';
 import { Input } from '@/components/ui/input';
-import { useToast } from '@/hooks/use-toast';
+import { LoadFailure } from '@/components/ui/load-failure';
+import { toast } from '@/hooks/use-toast';
 import {
   Dialog,
-  DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  EditorDialogContent,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -27,17 +28,16 @@ import { usePasskeysAvailable } from '@/hooks/use-public-settings';
 import { CredentialProofDialog } from '@/components/auth/CredentialProofDialog';
 import { useCredentialProof } from '@/hooks/use-credential-proof';
 import { proofKindFor, type ProofFactors } from '@/lib/reauthentication';
-import { AUTH_FAILURE_KEYS, authFailureKey, authFailureOf } from '@/lib/auth-errors';
+import { authFailureKey } from '@/lib/auth-errors';
 import { apiErrorCode, describeError } from '@/lib/http-error';
+import { PASSKEY_NAME_MAX_LENGTH } from '@/lib/limits';
 import {
   classifyPasskeyRegistrationError,
   useDeletePasskey,
-  useFinishPasskeyRegistration,
   usePasskeyCredentials,
+  useRegisterPasskey,
   useRenamePasskey,
-  useStartPasskeyRegistration,
   type PasskeyCredential,
-  type PendingPasskeyRegistration,
 } from '@/hooks/data/passkeys';
 import { formatDateOnly } from '@/utils/date-utils';
 
@@ -45,23 +45,15 @@ interface PasskeySettingsProps {
   readonly security: ProofFactors;
 }
 
-const PasskeyManager = ({ security }: PasskeySettingsProps) => {
+interface AddPasskeyDialogProps extends PasskeySettingsProps {
+  readonly onClose: () => void;
+}
+
+function AddPasskeyDialog({ security, onClose }: AddPasskeyDialogProps) {
   const { t } = useTranslation();
-  const { toast } = useToast();
-  const { data: credentials = [], isLoading: loading } = usePasskeyCredentials();
-  const startRegistration = useStartPasskeyRegistration();
-  const finishRegistration = useFinishPasskeyRegistration();
-  const renamePasskey = useRenamePasskey();
-  const deletePasskey = useDeletePasskey();
-  const registering = startRegistration.isPending;
-  const [nameDialogOpen, setNameDialogOpen] = useState(false);
-  const [pendingRegistration, setPendingRegistration] = useState<PendingPasskeyRegistration | null>(null);
-  const [credentialName, setCredentialName] = useState('');
-  const [renameDialogOpen, setRenameDialogOpen] = useState(false);
-  const [renameTarget, setRenameTarget] = useState<PasskeyCredential | null>(null);
-  const [renameName, setRenameName] = useState('');
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<PasskeyCredential | null>(null);
+  const registerPasskey = useRegisterPasskey();
+  const [name, setName] = useState('');
+  const [adding, setAdding] = useState(false);
 
   const { run, request: proofRequest } = useCredentialProof((error) => {
     switch (classifyPasskeyRegistrationError(error)) {
@@ -79,50 +71,107 @@ const PasskeyManager = ({ security }: PasskeySettingsProps) => {
     }
   });
 
+  const add = async () => {
+    setAdding(true);
+    const added = await run(proofKindFor('add-credential', security), async (proof) => {
+      await registerPasskey.mutateAsync({ name: name.trim() || t('settings.passkey.defaultPasskeyName'), proof });
+    });
+    setAdding(false);
+    if (added) onClose();
+  };
+
+  return (
+    <>
+      <Dialog open onOpenChange={(open) => { if (!open && !adding) onClose(); }}>
+        <EditorDialogContent aria-describedby={undefined}>
+          <ActionForm className="space-y-4" action={{ submit: () => { void add(); }, canSubmit: !adding }}>
+            <DialogHeader>
+              <DialogTitle>{t('settings.passkey.nameYourPasskey')}</DialogTitle>
+            </DialogHeader>
+            <Input
+              value={name}
+              maxLength={PASSKEY_NAME_MAX_LENGTH}
+              onChange={(event) => { setName(event.target.value); }}
+              placeholder={t('settings.passkey.passkeyNamePlaceholder')}
+              aria-label={t('settings.passkey.nameYourPasskey')}
+            />
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={adding} onClick={onClose}>{t('common.cancel')}</Button>
+              <Button type="submit" disabled={adding}>
+                {adding && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {t('common.save')}
+              </Button>
+            </DialogFooter>
+          </ActionForm>
+        </EditorDialogContent>
+      </Dialog>
+      <CredentialProofDialog request={proofRequest} />
+    </>
+  );
+}
+
+interface RenamePasskeyDialogProps {
+  readonly credential: PasskeyCredential;
+  readonly onClose: () => void;
+}
+
+function RenamePasskeyDialog({ credential, onClose }: RenamePasskeyDialogProps) {
+  const { t } = useTranslation();
+  const renamePasskey = useRenamePasskey();
+  const [typedName, setTypedName] = useState(credential.name);
+  const name = typedName.trim();
+
+  const rename = () => {
+    renamePasskey.mutate({ credentialId: credential.id, name }, {
+      onSuccess: onClose,
+      onError: (error) => {
+        toast({
+          title: t('toast.error'),
+          description: t(authFailureKey(apiErrorCode(error), 'settings.passkey.renameFailed')),
+          variant: 'destructive',
+        });
+      },
+    });
+  };
+
+  const canSubmit = name !== '' && !renamePasskey.isPending;
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open && !renamePasskey.isPending) onClose(); }}>
+      <EditorDialogContent aria-describedby={undefined}>
+        <ActionForm className="space-y-4" action={{ submit: rename, canSubmit }}>
+          <DialogHeader>
+            <DialogTitle>{t('settings.passkey.renamePasskey')}</DialogTitle>
+          </DialogHeader>
+          <Input
+            value={typedName}
+            maxLength={PASSKEY_NAME_MAX_LENGTH}
+            aria-label={t('settings.passkey.renamePasskey')}
+            onChange={(event) => { setTypedName(event.target.value); }}
+          />
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={renamePasskey.isPending} onClick={onClose}>{t('common.cancel')}</Button>
+            <Button type="submit" disabled={!canSubmit}>{t('settings.passkey.rename')}</Button>
+          </DialogFooter>
+        </ActionForm>
+      </EditorDialogContent>
+    </Dialog>
+  );
+}
+
+const PasskeyManager = ({ security }: PasskeySettingsProps) => {
+  const { t } = useTranslation();
+  const credentials = usePasskeyCredentials();
+  const deletePasskey = useDeletePasskey();
+  const [adding, setAdding] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<PasskeyCredential | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<PasskeyCredential | null>(null);
+
   const { run: runRemoval, request: removalProofRequest } = useCredentialProof((error) => {
     const key = authFailureKey(apiErrorCode(error), 'settings.passkey.removeFailed');
     toast({ title: t('toast.error'), description: t(key), variant: 'destructive' });
   });
-
-  const addPasskey = (factors: ProofFactors) => {
-    void run(proofKindFor('add-credential', factors), async (proof) => {
-      const registration = await startRegistration.mutateAsync(proof);
-      setPendingRegistration(registration);
-      setCredentialName('');
-      setNameDialogOpen(true);
-    });
-  };
-
-  const handleFinishRegistration = () => {
-    if (!pendingRegistration) return;
-
-    finishRegistration.mutate({
-      ...pendingRegistration,
-      name: credentialName || t('settings.passkey.defaultPasskeyName'),
-    }, {
-      onError: (error) => {
-        const failure = authFailureOf(apiErrorCode(error));
-        const description = failure === null
-          ? describeError(error, t('settings.passkey.registerFailed'))
-          : t(AUTH_FAILURE_KEYS[failure]);
-        toast({ title: t('toast.error'), description, variant: 'destructive' });
-      },
-    });
-    setNameDialogOpen(false);
-    setPendingRegistration(null);
-  };
-
-  const handleRename = () => {
-    if (!renameTarget || !renameName.trim()) return;
-
-    renamePasskey.mutate({ credentialId: renameTarget.id, name: renameName.trim() }, {
-      onError: () => {
-        toast({ title: t('toast.error'), description: t('settings.passkey.renameFailed'), variant: 'destructive' });
-      },
-    });
-    setRenameDialogOpen(false);
-    setRenameTarget(null);
-  };
 
   const handleDelete = () => {
     if (!deleteTarget) return;
@@ -140,110 +189,57 @@ const PasskeyManager = ({ security }: PasskeySettingsProps) => {
     return formatDateOnly(dateStr);
   };
 
+  const renderCredentials = () => {
+    if (credentials.isLoadingError) {
+      return (
+        <LoadFailure
+          message={describeError(credentials.error, t('common.unknownError'))}
+          retrying={credentials.isFetching}
+          onRetry={() => { void credentials.refetch(); }}
+        />
+      );
+    }
+    if (credentials.data === undefined) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />;
+    if (credentials.data.length === 0) return <p className="text-sm text-muted-foreground">{t('settings.passkey.noPasskeys')}</p>;
+    return (
+      <div className="space-y-2">
+        {credentials.data.map((cred) => (
+          <div key={cred.id} className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
+            <div className="min-w-0">
+              <p className="text-sm font-medium truncate">{cred.name}</p>
+              <p className="text-xs text-muted-foreground">
+                {t('settings.passkey.addedDate', { date: formatDate(cred.createdAt) })} · {t('settings.passkey.lastUsed', { date: formatDate(cred.lastUsedAt) })}
+              </p>
+            </div>
+            <div className="flex items-center gap-1">
+              <IconAction icon={Pencil} label={t('settings.passkey.renamePasskey')} onClick={() => { setRenameTarget(cred); }} />
+              <IconAction
+                icon={Trash2}
+                label={t('settings.passkey.removePasskey')}
+                destructive
+                onClick={() => {
+                  setDeleteTarget(cred);
+                  setDeleteDialogOpen(true);
+                }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-4">
         <h3 className="text-sm font-semibold">{t('settings.passkey.passkeys')}</h3>
-        <IconAction
-          icon={registering ? Loader2 : Plus}
-          iconClassName={registering ? 'animate-spin' : undefined}
-          label={t('settings.passkey.addPasskey')}
-          disabled={registering}
-          onClick={() => { addPasskey(security); }}
-        />
+        <IconAction icon={Plus} label={t('settings.passkey.addPasskey')} onClick={() => { setAdding(true); }} />
       </div>
 
-      {loading ? (
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
-      ) : credentials.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t('settings.passkey.noPasskeys')}
-        </p>
-      ) : (
-        <div className="space-y-2">
-          {credentials.map((cred) => (
-            <div
-              key={cred.id}
-              className="flex items-center justify-between gap-3 rounded-md border px-3 py-2"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-medium truncate">{cred.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {t('settings.passkey.addedDate', { date: formatDate(cred.createdAt) })} · {t('settings.passkey.lastUsed', { date: formatDate(cred.lastUsedAt) })}
-                </p>
-              </div>
-              <div className="flex items-center gap-1">
-                <IconAction
-                  icon={Pencil}
-                  label={t('settings.passkey.renamePasskey')}
-                  onClick={() => {
-                    setRenameTarget(cred);
-                    setRenameName(cred.name);
-                    setRenameDialogOpen(true);
-                  }}
-                />
-                <IconAction
-                  icon={Trash2}
-                  label={t('settings.passkey.removePasskey')}
-                  destructive
-                  onClick={() => {
-                    setDeleteTarget(cred);
-                    setDeleteDialogOpen(true);
-                  }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {renderCredentials()}
 
-      <Dialog open={nameDialogOpen} onOpenChange={(open) => {
-        if (!open) {
-          setPendingRegistration(null);
-          setCredentialName('');
-        }
-        setNameDialogOpen(open);
-      }}>
-        <DialogContent aria-describedby={undefined}>
-          <ActionForm
-            className="space-y-4"
-            action={{ submit: handleFinishRegistration, canSubmit: pendingRegistration !== null && !finishRegistration.isPending }}
-          >
-            <DialogHeader>
-              <DialogTitle>{t('settings.passkey.nameYourPasskey')}</DialogTitle>
-            </DialogHeader>
-            <Input
-              value={credentialName}
-              onChange={(e) => setCredentialName(e.target.value)}
-              placeholder={t('settings.passkey.passkeyNamePlaceholder')}
-              aria-label={t('settings.passkey.nameYourPasskey')}
-            />
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setNameDialogOpen(false)}>{t('common.cancel')}</Button>
-              <Button type="submit" disabled={pendingRegistration === null || finishRegistration.isPending}>{t('common.save')}</Button>
-            </DialogFooter>
-          </ActionForm>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={renameDialogOpen} onOpenChange={setRenameDialogOpen}>
-        <DialogContent aria-describedby={undefined}>
-          <ActionForm className="space-y-4" action={{ submit: handleRename, canSubmit: renameTarget !== null && renameName.trim() !== '' }}>
-            <DialogHeader>
-              <DialogTitle>{t('settings.passkey.renamePasskey')}</DialogTitle>
-            </DialogHeader>
-            <Input
-              value={renameName}
-              aria-label={t('settings.passkey.renamePasskey')}
-              onChange={(e) => setRenameName(e.target.value)}
-            />
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setRenameDialogOpen(false)}>{t('common.cancel')}</Button>
-              <Button type="submit" disabled={renameTarget === null || renameName.trim() === ''}>{t('settings.passkey.rename')}</Button>
-            </DialogFooter>
-          </ActionForm>
-        </DialogContent>
-      </Dialog>
+      {adding && <AddPasskeyDialog security={security} onClose={() => { setAdding(false); }} />}
+      {renameTarget !== null && <RenamePasskeyDialog credential={renameTarget} onClose={() => { setRenameTarget(null); }} />}
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
@@ -259,7 +255,6 @@ const PasskeyManager = ({ security }: PasskeySettingsProps) => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <CredentialProofDialog request={proofRequest} />
       <CredentialProofDialog request={removalProofRequest} />
     </section>
   );

@@ -1,9 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { useUpdateTranscriptionSettings, type TranscriptionSettingsState } from '@/hooks/data/transcription-settings';
 import { isConflictError } from '@/lib/http-error';
-import { wholeNumberInRange } from '@/lib/whole-number';
 import {
   LIVE_TRANSCRIPTION_LIMIT_BOUNDS,
   LIVE_TRANSCRIPTION_LIMIT_FIELDS,
@@ -17,7 +14,8 @@ import {
   type TranscriptionLimitField,
   type TranscriptionLimitsText,
 } from '@/lib/transcription-settings';
-import { FIELD_WIDTH, SettingsSection } from '../layout/SettingsSections';
+import { NumberField } from '../layout/SettingFields';
+import { SettingsSection } from '../layout/SettingsSections';
 import { PriceField } from '../PriceField';
 import { useSettingsDraft } from '../save/use-settings-draft';
 import { transcriptionErrorMessageKey } from './transcription-messages';
@@ -41,33 +39,6 @@ type VersionedLimits = Pick<TranscriptionSettingsState, 'limits' | 'liveLimits' 
 
 function textOf(settings: VersionedLimits): TranscriptionLimitsText {
   return limitsText(settings.limits, settings.liveLimits, settings.pricePerAudioMinute);
-}
-
-interface NumberFieldProps {
-  label: string;
-  value: string;
-  error: string | null;
-  onChange: (value: string) => void;
-}
-
-function NumberField({ label, value, error, onChange }: NumberFieldProps) {
-  return (
-    <Field label={label} error={error}>
-      {(control) => (
-        <Input
-          {...control}
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={9}
-          value={value}
-          className={FIELD_WIDTH.number}
-          onChange={(event) => {
-            onChange(event.target.value);
-          }}
-        />
-      )}
-    </Field>
-  );
 }
 
 export function TranscriptionLimitsSection({ settings }: { settings: VersionedLimits }) {
@@ -98,9 +69,7 @@ export function TranscriptionLimitsSection({ settings }: { settings: VersionedLi
               key={field}
               label={t(REPORT_LABELS[field])}
               value={values.report[field]}
-              error={wholeNumberInRange(values.report[field], TRANSCRIPTION_LIMIT_BOUNDS[field]) === null
-                ? t('settings.ai.limits.range', { ...TRANSCRIPTION_LIMIT_BOUNDS[field] })
-                : null}
+              range={TRANSCRIPTION_LIMIT_BOUNDS[field]}
               onChange={(value) => {
                 draft.update((current) => ({ ...current, report: { ...current.report, [field]: value } }));
               }}
@@ -115,9 +84,7 @@ export function TranscriptionLimitsSection({ settings }: { settings: VersionedLi
               key={field}
               label={t(LIVE_LABELS[field])}
               value={values.live[field]}
-              error={wholeNumberInRange(values.live[field], LIVE_TRANSCRIPTION_LIMIT_BOUNDS[field]) === null
-                ? t('settings.ai.limits.range', { ...LIVE_TRANSCRIPTION_LIMIT_BOUNDS[field] })
-                : null}
+              range={LIVE_TRANSCRIPTION_LIMIT_BOUNDS[field]}
               onChange={(value) => {
                 draft.update((current) => ({ ...current, live: { ...current.live, [field]: value } }));
               }}

@@ -12,11 +12,12 @@ import { decodeBitmap } from './decodeImage.ts';
 import { legacySprite, modernSpritePath, nineSliceOf } from './GuiSprites.ts';
 import { ItemIcons } from './ItemIcons.ts';
 import type { MinecraftVersion } from '../format/MinecraftVersion.ts';
+import { type SkinSource, skinKey } from '../format/ReplayModel.ts';
 import { unpackFiles } from './jar/FileBundle.ts';
 import { type LoaderMessage, parseLoaderMessage } from './jar/workerProtocol.ts';
 import { isRecord } from './json.ts';
 import { type Files, ResourcePack } from './ResourcePack.ts';
-import { fetchSkin } from './Skins.ts';
+import { loadSkin } from './Skins.ts';
 import { SPECIAL_ITEM_TEXTURES } from './SpecialItemModels.ts';
 import { type WorkerFailure, type WorkerReply, requestFromWorker } from '../workers/workerRequest.ts';
 
@@ -170,11 +171,11 @@ class AssetLibraryImpl implements LoadedAssets {
     return this.translations.get(key);
   }
 
-  async skin(textureHash: string): Promise<ImageBitmap> {
-    const key = textureHash.toLowerCase();
+  async skin(source: SkinSource): Promise<ImageBitmap> {
+    const key = skinKey(source);
     const cached = this.skins.get(key);
     if (cached !== undefined) return cached;
-    const promise = fetchSkin(key, this.controller.signal);
+    const promise = loadSkin(source, this.controller.signal);
     promise.catch(() => {
       this.skins.delete(key);
     });

@@ -1,13 +1,14 @@
 import { Suspense, lazy, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Captions, Download, Lock, LockOpen, Share2, Trash2 } from 'lucide-react';
+import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { MediaCopyLinkAction } from '@/components/media/MediaCopyLinkAction';
 import { useMediaDialogParam } from '@/components/media/use-media-dialog';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { IconAction } from '@/components/ui/icon-action';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import {
   fetchVoiceClipFile,
   useDeleteVoiceClip,
@@ -24,10 +25,10 @@ import {
 import { apiErrorCode } from '@/lib/http-error';
 import { saveBlob } from '@/lib/save-blob';
 import { storedZip } from '@/lib/stored-zip';
+import { readVoiceArchive } from '@/lib/voice-archive';
 import { formatDateWithTime } from '@/utils/date-utils';
 import { VoiceReasonDialog } from './VoiceReasonDialog';
 import { VOICE_SEARCH_PARAM } from './use-voice-dialog';
-import { readVoiceArchive } from './voice-archive';
 import { canMixVoice, mixVoiceTracks } from './voice-mix';
 
 const VoiceClipSurface = lazy(async () => import('./VoiceClipSurface').then((module) => ({ default: module.VoiceClipSurface })));
@@ -61,7 +62,6 @@ function provenanceRecord(clip: VoiceClip) {
 
 function DownloadActions({ clip }: { readonly clip: VoiceClip }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const [busy, setBusy] = useState(false);
 
   const run = async (task: () => Promise<void>) => {
@@ -129,13 +129,12 @@ const TRANSCRIBE_FAILURE_KEYS: Readonly<Record<string, string>> = {
 
 function TranscribeAction({ clip }: { readonly clip: VoiceClip }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const transcript = useVoiceTranscript(clip.id);
   const transcribe = useTranscribeVoiceClip(clip.id);
   const states = transcript.data?.tracks ?? [];
-  const target = clip.tracks.find((track) => track.role === 'target');
+  const targets = new Set(clip.tracks.filter((track) => track.role === 'target').map((track) => track.index));
   const transcribable = (status: TranscriptStatusId) => status === 'notRequested' || status === 'failed' || status === 'skipped';
-  const targetOpen = target === undefined || states.some((track) => track.trackIndex === target.index && transcribable(track.status));
+  const targetOpen = targets.size === 0 || states.some((track) => targets.has(track.trackIndex) && transcribable(track.status));
   const openInFull = (track: VoiceTranscriptTrackInfo) => transcribable(track.status) || (track.status === 'done' && !track.fullTrack);
   const allTracksOpen = states.some(openInFull);
   const available = transcript.data?.transcriptionAvailable ?? false;
@@ -167,7 +166,6 @@ function TranscribeAction({ clip }: { readonly clip: VoiceClip }) {
 
 function ClipActions({ clip, panelLink, onDeleted }: { readonly clip: VoiceClip; readonly panelLink: string; readonly onDeleted: () => void }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { hasPermission, isSuperAdmin } = usePermissions();
   const [sharing, setSharing] = useState(false);
   const [reasonAction, setReasonAction] = useState<ReasonAction | null>(null);
@@ -225,9 +223,17 @@ function ClipActions({ clip, panelLink, onDeleted }: { readonly clip: VoiceClip;
         />
       )}
       {sharing && (
-        <Suspense fallback={null}>
-          <MediaShareDialog kind="voice" mediaId={clip.id} open onOpenChange={setSharing} onCloseAutoFocus={() => undefined} />
-        </Suspense>
+        <ErrorBoundary
+          resetKey={clip.id}
+          onFailed={() => {
+            setSharing(false);
+            toast({ title: t('pages.routeLoadFailed'), variant: 'destructive' });
+          }}
+        >
+          <Suspense fallback={null}>
+            <MediaShareDialog kind="voice" mediaId={clip.id} open onOpenChange={setSharing} onCloseAutoFocus={() => undefined} />
+          </Suspense>
+        </ErrorBoundary>
       )}
       {reasonAction !== null && (
         <VoiceReasonDialog
@@ -275,9 +281,11 @@ function VoiceDialog({ clipId, startMs, panelLink, onClose }: VoiceDialogProps) 
           </div>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          <Suspense fallback={null}>
-            <VoiceClipSurface clipId={clipId} startMs={startMs} />
-          </Suspense>
+          <ErrorBoundary resetKey={clipId}>
+            <Suspense fallback={null}>
+              <VoiceClipSurface clipId={clipId} startMs={startMs} />
+            </Suspense>
+          </ErrorBoundary>
         </div>
       </DialogContent>
     </Dialog>

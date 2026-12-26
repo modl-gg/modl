@@ -52,9 +52,26 @@ export function isForbiddenError(error: unknown): boolean {
   return statusOf(error) === 403;
 }
 
+export function isUnauthenticatedError(error: unknown): boolean {
+  return statusOf(error) === 401;
+}
+
+export function isStaleOrForbiddenWrite(error: unknown): boolean {
+  return isConflictError(error) || isForbiddenError(error);
+}
+
 export function parseRetryAfterSeconds(header: string | null): number | null {
   const value = header?.trim() ?? '';
   return DELTA_SECONDS.test(value) ? Number(value) : null;
+}
+
+export async function httpErrorOf(response: Response, bodyText?: string): Promise<ApiHttpError> {
+  return new ApiHttpError(
+    response.status,
+    response.statusText,
+    bodyText ?? await response.text().catch(() => ''),
+    parseRetryAfterSeconds(response.headers.get('Retry-After')),
+  );
 }
 
 const errorBodyText = z.string().min(1).optional().catch(undefined);

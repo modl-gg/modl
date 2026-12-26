@@ -1,7 +1,9 @@
+import { TicketAssigneesSchema } from '@proto/modl/v1/ticket_panel_pb.ts';
 import { PERMISSIONS } from './permissions.ts';
+import { maxItemsOf } from './proto-bounds.ts';
 import type { PermissionCheck } from './punishment-actions.ts';
 
-export const MAX_TICKET_ASSIGNEES = 20;
+export const MAX_TICKET_ASSIGNEES = maxItemsOf(TicketAssigneesSchema.field.names);
 
 export interface BulkTicketActions {
   readonly changeStatus: boolean;

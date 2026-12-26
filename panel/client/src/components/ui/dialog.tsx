@@ -27,16 +27,15 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
 function DialogContent({
   className,
   children,
-  overlayClassName,
   onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & { overlayClassName?: string }) {
+}: React.ComponentProps<typeof DialogPrimitive.Content>) {
   const { t } = useTranslation()
   const focusReturn = useDialogFocusReturn(onOpenAutoFocus, onCloseAutoFocus)
   return (
     <DialogPortal>
-      <DialogOverlay className={overlayClassName} />
+      <DialogOverlay />
       <DialogPrimitive.Content
         className={cn(
           "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-bottom-[2%] data-[state=open]:slide-in-from-bottom-[2%] sm:rounded-lg",
@@ -53,6 +52,10 @@ function DialogContent({
       </DialogPrimitive.Content>
     </DialogPortal>
   )
+}
+
+function EditorDialogContent(props: Omit<React.ComponentProps<typeof DialogContent>, "onInteractOutside">) {
+  return <DialogContent {...props} onInteractOutside={(event) => { event.preventDefault() }} />
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
@@ -105,6 +108,7 @@ export {
   DialogPortal,
   DialogTrigger,
   DialogContent,
+  EditorDialogContent,
   DialogHeader,
   DialogFooter,
   DialogTitle,

@@ -12,7 +12,6 @@ import {
   screeningScope,
   SCREENING_LIMIT_BOUNDS,
 } from './screening-connection.ts';
-import { protoBounds } from '../../../test-support/proto-bounds.ts';
 
 function state(connection: Partial<ScreeningSettingsState['connection']>): ScreeningSettingsState {
   return {
@@ -110,7 +109,11 @@ await test('a saved guard whose scope is unknown needs its host acknowledged eve
 });
 
 await test('the limit bounds are the bounds of the save request', () => {
-  assert.deepEqual(SCREENING_LIMIT_BOUNDS, protoBounds('screening.proto', 'ScreeningLimits'));
+  assert.deepEqual(SCREENING_LIMIT_BOUNDS, {
+    linesPerDay: { min: 1, max: 100_000_000 },
+    tokensPerDay: { min: 1, max: 1_000_000_000 },
+    concurrentCalls: { min: 1, max: 16 },
+  });
 });
 
 await test('provider ids map back to their kind', () => {

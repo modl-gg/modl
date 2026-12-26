@@ -1,15 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import path from 'node:path';
+import { repositoryFile } from '../../../../test-support/repository-files.ts';
 import { readReplay } from './readReplay.ts';
 import type { ParsedReplay } from './ReplayModel.ts';
 import { ReplayFormatError } from './ReplayModel.ts';
 
-const FIXTURES = path.resolve(import.meta.dirname, '../../../../../libs/replay-format/src/test/resources/fixtures');
-
 function fixture(name: string): ArrayBuffer {
-  const bytes = readFileSync(path.join(FIXTURES, name));
+  const bytes = readFileSync(repositoryFile(`libs/replay-format/src/test/resources/fixtures/${name}`));
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 }
 

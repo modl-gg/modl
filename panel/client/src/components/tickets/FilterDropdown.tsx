@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from 'react-i18next';
@@ -12,8 +12,8 @@ interface FilterOption {
 
 interface FilterDropdownProps {
   label: string;
-  options: FilterOption[];
-  selected: string[];
+  options: readonly FilterOption[];
+  selected: readonly string[];
   onChange: (selected: string[]) => void;
   multiSelect?: boolean;
   placeholder?: string;
@@ -35,10 +35,23 @@ export function FilterDropdown({
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   const closeDropdown = () => {
     setIsOpen(false);
     setQuery('');
+  };
+
+  const closeToToggle = () => {
+    closeDropdown();
+    toggleRef.current?.focus();
+  };
+
+  const closeOnEscape = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!isOpen || event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeToToggle();
   };
 
   useEffect(() => {
@@ -75,17 +88,17 @@ export function FilterDropdown({
       }
     } else {
       onChange(selected.includes(value) ? [] : [value]);
-      closeDropdown();
+      closeToToggle();
     }
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative" ref={dropdownRef} onKeyDown={closeOnEscape}>
       <Button
+        ref={toggleRef}
         variant="outline"
         size="sm"
         onClick={() => (isOpen ? closeDropdown() : setIsOpen(true))}
-        aria-haspopup="menu"
         aria-expanded={isOpen}
         className="h-8 px-3 justify-between w-[140px]"
       >
@@ -99,7 +112,7 @@ export function FilterDropdown({
       </Button>
 
       {isOpen && (
-        <div role="menu" className="absolute top-full left-0 mt-1 w-56 bg-popover border border-border rounded-md shadow-lg z-50">
+        <div role="group" aria-label={label} className="absolute top-full left-0 mt-1 w-56 bg-popover border border-border rounded-md shadow-lg z-50">
           {searchable && (
             <div className="p-1 border-b border-border">
               <input
@@ -124,7 +137,7 @@ export function FilterDropdown({
                   <button
                     key={option.value}
                     type="button"
-                    role={multiSelect ? 'menuitemcheckbox' : 'menuitemradio'}
+                    role={multiSelect ? 'checkbox' : 'radio'}
                     aria-checked={isSelected}
                     disabled={limitReached && !isSelected}
                     className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"

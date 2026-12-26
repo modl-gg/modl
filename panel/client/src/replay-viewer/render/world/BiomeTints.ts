@@ -41,7 +41,7 @@ export function biomeColor(kind: BlendedKind, biome: Biome, maps: Colormaps, x: 
     case 'foliage':
       return biome.foliageColor ?? sampleColormap(maps.foliage, biome.temperature, biome.downfall, DEFAULT_FOLIAGE);
     case 'dry_foliage':
-      return sampleColormap(maps.dryFoliage, biome.temperature, biome.downfall, biome.foliageColor ?? DEFAULT_FOLIAGE);
+      return biome.dryFoliageColor ?? sampleColormap(maps.dryFoliage, biome.temperature, biome.downfall, biome.foliageColor ?? DEFAULT_FOLIAGE);
     case 'water':
       return biome.waterColor;
   }

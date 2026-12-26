@@ -85,7 +85,7 @@ export const MANUAL_PUNISHMENTS = {
     reasonPlaceholderKey: null,
     requiresOnlinePlayer: false,
     configurableInSettings: false,
-    options: { kind: 'none' },
+    options: CONFIGURED_OPTIONS,
   },
 } as const satisfies ManualPunishmentTable;
 
@@ -135,7 +135,7 @@ export function reasonPlaceholderKey(punishmentTypeName: string | undefined): st
   return manualPunishmentOf(punishmentTypeName)?.reasonPlaceholderKey ?? null;
 }
 
-export function acceptsPlayerFacingReason(punishmentTypeName: string | undefined): boolean {
+function acceptsPlayerFacingReason(punishmentTypeName: string | undefined): boolean {
   return reasonPlaceholderKey(punishmentTypeName) !== null;
 }
 

@@ -16,7 +16,7 @@ type Tokens = ReadonlyMap<string, string>;
 
 const SURFACES = ['background', 'card', 'popover', 'muted', 'secondary', 'sidebar-background'] as const;
 const TEXT_TOKENS = ['foreground', 'muted-foreground', 'primary', 'destructive-text', 'success', 'warning', 'info'] as const;
-const FILLS = ['primary', 'secondary', 'destructive', 'success', 'warning', 'info', 'card', 'popover', 'sidebar-primary'] as const;
+const FILLS = ['primary', 'secondary', 'destructive', 'success', 'warning', 'card', 'popover', 'sidebar-primary'] as const;
 
 function block(selector: string): string {
   const start = STYLESHEET.indexOf(selector);

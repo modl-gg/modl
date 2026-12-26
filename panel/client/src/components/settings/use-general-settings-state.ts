@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useGeneralSettings, usePatchGeneralSettings, type ServerIconKind } from '@/hooks/data/settings';
+import { useGeneralSettings, usePatchGeneralSettings, type ServerIconKind } from '@/hooks/data/general-settings';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { useServerIconUpload } from '@/hooks/use-server-icon-upload';
 import { EMPTY_PANEL_IDENTITY, isPublicUrlValid, isServerNameValid, panelIdentityChanges, panelIdentityOf } from '@/lib/settings-identity';

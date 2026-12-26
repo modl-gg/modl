@@ -1,7 +1,9 @@
 import type { AiConnectionInfo, AiConnectionSave } from '@/hooks/data/ai';
+import { AiTokenPricesSchema } from '@proto/modl/v1/ai_pb.ts';
 import { parsedPriceOf, type PriceFormat } from './price.ts';
+import { maxNumberOf } from './proto-bounds.ts';
 
-export const MAX_TOKEN_PRICE = 1_000_000;
+export const MAX_TOKEN_PRICE = maxNumberOf(AiTokenPricesSchema.field.inputPerMillionTokens);
 
 const TOKEN_PRICE: PriceFormat = { pattern: /^\d{1,7}(?:\.\d{1,6})?$/u, max: MAX_TOKEN_PRICE };
 

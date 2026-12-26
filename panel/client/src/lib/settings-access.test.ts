@@ -9,7 +9,6 @@ import {
   canAccessSettingsPage,
   canModifySettingsPage,
   isSettingsPageId,
-  legacySettingsPage,
   resolveSettingsPage,
   settingsPagePath,
   shouldLoadSettingsData,
@@ -102,76 +101,22 @@ await test('each page is changed with its own modify permission', () => {
   assert.ok(SETTINGS_PAGE_IDS.every((pageId) => canModifySettingsPage(pageId, SUPER_ADMIN)));
 });
 
-const route = (page: string | undefined, search = '', menuAtRoot = false) => ({ page, search, menuAtRoot });
+const route = (page: string | undefined, menuAtRoot = false) => ({ page, menuAtRoot });
 
 await test('pages resolve from the URL and fall back to the profile', () => {
   assert.deepEqual(resolveSettingsPage(route(undefined), NO_SETTINGS), { kind: 'redirect', pageId: 'profile' });
-  assert.deepEqual(resolveSettingsPage(route(undefined, '', true), NO_SETTINGS), { kind: 'menu' });
+  assert.deepEqual(resolveSettingsPage(route(undefined, true), NO_SETTINGS), { kind: 'menu' });
   assert.deepEqual(resolveSettingsPage(route('profile'), NO_SETTINGS), { kind: 'page', pageId: 'profile' });
   assert.deepEqual(resolveSettingsPage(route('webhooks'), SETTINGS_ADMIN), { kind: 'page', pageId: 'webhooks' });
   assert.deepEqual(resolveSettingsPage(route('email'), SETTINGS_ADMIN), { kind: 'redirect', pageId: 'profile' });
   assert.deepEqual(resolveSettingsPage(route('not-a-page'), SUPER_ADMIN), { kind: 'redirect', pageId: 'profile' });
   assert.deepEqual(resolveSettingsPage(route('toString'), SUPER_ADMIN), { kind: 'redirect', pageId: 'profile' });
-  assert.deepEqual(resolveSettingsPage(route('profile', '?category=general&sub=email'), SUPER_ADMIN), { kind: 'page', pageId: 'profile' });
   assert.equal(isSettingsPageId('constructor'), false);
-});
-
-await test('old links redirect once, straight to a page the viewer can open', () => {
-  const cases: [string, SettingsAccess, boolean, string][] = [
-    ['?category=general&section=api-key', SUPER_ADMIN, false, 'minecraft-servers'],
-    ['?category=general&section=api-key', NO_SETTINGS, false, 'profile'],
-    ['?category=general&section=api-key', NO_SETTINGS, true, 'profile'],
-    ['?category=general&sub=database', SETTINGS_ADMIN, false, 'profile'],
-    ['?category=general&sub=webhooks', SETTINGS_ADMIN, false, 'webhooks'],
-    ['?category=general&sub=webhooks', SETTINGS_ADMIN, true, 'webhooks'],
-    ['?category=staff', SETTINGS_ADMIN, false, 'profile'],
-  ];
-  for (const [search, access, menuAtRoot, expected] of cases) {
-    assert.deepEqual(resolveSettingsPage(route(undefined, search, menuAtRoot), access), { kind: 'redirect', pageId: expected }, search);
-    assert.deepEqual(resolveSettingsPage(route(expected, '', menuAtRoot), access), { kind: 'page', pageId: expected }, search);
-  }
 });
 
 await test('every page has its own address', () => {
   assert.equal(settingsPagePath('minecraft-servers'), '/panel/settings/minecraft-servers');
   assert.equal(new Set(SETTINGS_PAGE_IDS.map(settingsPagePath)).size, SETTINGS_PAGE_IDS.length);
-});
-
-await test('old category and section links map to the new pages', () => {
-  const cases: [string, string | null][] = [
-    ['', null],
-    ['?category=general&sub=server-config', 'panel'],
-    ['?category=general&sub=api-key', 'minecraft-servers'],
-    ['?category=general&sub=sign-in', 'sign-in'],
-    ['?category=general&sub=email', 'email'],
-    ['?category=general&sub=webhooks', 'webhooks'],
-    ['?category=general&sub=data-retention', 'data-retention'],
-    ['?category=general&sub=storage', 'storage'],
-    ['?category=general&sub=player-addresses', 'player-addresses'],
-    ['?category=general&sub=updates', 'updates'],
-    ['?category=general&sub=status', 'status'],
-    ['?category=punishment&sub=thresholds', 'escalation'],
-    ['?category=punishment&sub=types', 'punishment-types'],
-    ['?category=tickets&sub=quick-responses', 'quick-replies'],
-    ['?category=tickets&sub=label-management', 'labels'],
-    ['?category=tickets&sub=ticket-forms', 'forms'],
-    ['?category=tickets&sub=ai-moderation', 'ai-moderation'],
-    ['?category=tags&sub=ticket-forms', 'forms'],
-    ['?category=staff&sub=staff-management', 'members'],
-    ['?category=staff&sub=roles-permissions', 'roles'],
-    ['?category=knowledgebase&sub=knowledgebase-articles', 'knowledgebase'],
-    ['?category=homepage&sub=homepage-cards', 'homepage'],
-    ['?tab=general&section=webhooks,email', 'webhooks'],
-    ['?category=staff', 'members'],
-    ['?category=account', 'profile'],
-    ['?category=unknown&sub=x', 'profile'],
-    ['?category=general&sub=unknown', 'panel'],
-    ['?category=constructor&sub=toString', 'profile'],
-    ['?category=general&sub=hasOwnProperty', 'panel'],
-  ];
-  for (const [search, expected] of cases) {
-    assert.equal(legacySettingsPage(search), expected, search);
-  }
 });
 
 const HELPER = grants(false, 'punishment.view', 'player.note', 'player.warn', 'ticket.view.all', 'ticket.view.all.notes', 'ticket.reply.all', 'ticket.reply.all.notes', 'appeal.modify');

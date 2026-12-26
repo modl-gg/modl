@@ -4,7 +4,7 @@ import { PUNISHMENT_CATEGORY_LABEL_KEYS } from '@/lib/punishment-category-labels
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { GroupRow, GroupRows } from '@/components/ui/group-list';
 import { IconAction } from '@/components/ui/icon-action';
-import type { CategoryStatusThresholds, StatusThresholds } from '@/hooks/data/settings';
+import type { CategoryStatusThresholds, StatusThresholds } from '@/hooks/data/ticket-settings';
 import type { PunishmentTypeConfig } from '@/hooks/data/punishment-types';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { Button } from '@/components/ui/button';

@@ -5,12 +5,12 @@ import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Notice } from '@/components/ui/notice';
 import { useVoiceClip, useVoiceClipArchive, useVoiceTranscript } from '@/hooks/data/voice-clips';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
+import { readVoiceArchive, type VoiceArchive } from '@/lib/voice-archive';
 import { VoiceAccessList } from './VoiceAccessList';
 import { VoiceClipLabels } from './VoiceClipLabels';
 import { VoiceClipPlayer, type VoiceClipControls } from './VoiceClipPlayer';
 import { VoiceProvenance } from './VoiceProvenance';
 import { VoiceTranscriptList } from './VoiceTranscriptList';
-import { readVoiceArchive, type VoiceArchive } from './voice-archive';
 
 type ParsedArchive = { readonly archive: VoiceArchive } | { readonly failed: true };
 
@@ -38,10 +38,10 @@ export function VoiceClipSurface({ clipId, startMs }: { readonly clipId: string;
   const controlsRef = useRef<VoiceClipControls>(null);
   const tracks = clip.data?.tracks;
   const speakerNames = useMemo(() => new Map((tracks ?? []).map((track) => [track.index, track.speakerName])), [tracks]);
-  const targetTrack = tracks?.find((track) => track.role === 'target')?.index ?? null;
+  const targetTracks = useMemo(() => new Set((tracks ?? []).filter((track) => track.role === 'target').map((track) => track.index)), [tracks]);
 
   if (clip.isPending) return <ArchiveSpinner />;
-  if (clip.isError) {
+  if (clip.isLoadingError) {
     return (
       <div className="flex items-center justify-between gap-3">
         <Notice variant="error" announce className="flex-1">{t('voiceClip.failure.load')}</Notice>
@@ -57,7 +57,7 @@ export function VoiceClipSurface({ clipId, startMs }: { readonly clipId: string;
       {details.status === 'pending' && <Notice variant="info">{t('voiceClip.failure.processing')}</Notice>}
       {details.status === 'failed' && <Notice variant="error">{t('voiceClip.failure.failed')}</Notice>}
       {complete && file.isPending && <ArchiveSpinner />}
-      {complete && file.isError && (
+      {complete && file.isLoadingError && (
         <div className="flex items-center justify-between gap-3">
           <Notice variant="error" announce className="flex-1">{t('voiceClip.failure.load')}</Notice>
           <Button type="button" variant="outline" size="sm" onClick={() => { void file.refetch(); }}>{t('common.retry')}</Button>
@@ -77,7 +77,7 @@ export function VoiceClipSurface({ clipId, startMs }: { readonly clipId: string;
       <VoiceTranscriptList
         lines={transcript.data?.lines ?? []}
         speakerNames={speakerNames}
-        targetTrack={targetTrack}
+        targetTracks={targetTracks}
         onSeek={(timeMs) => { controlsRef.current?.seek(timeMs); }}
       />
       {complete && hasPermission(PERMISSIONS.PUNISHMENT_MODIFY) && <VoiceClipLabels key={details.id} clip={details} />}

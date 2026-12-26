@@ -24,3 +24,10 @@ export const DEFAULT_LANGUAGE_CODE: SupportedLanguageCode = 'en';
 export function isSupportedLanguage(code: string | null | undefined): code is SupportedLanguageCode {
   return SUPPORTED_LANGUAGES.some((language) => language.code === code);
 }
+
+export function resolveLanguage(
+  userLanguage: string | null | undefined,
+  serverDefaultLanguage: string | null | undefined,
+): SupportedLanguageCode {
+  return [userLanguage, serverDefaultLanguage].find(isSupportedLanguage) ?? DEFAULT_LANGUAGE_CODE;
+}

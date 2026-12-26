@@ -1,33 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'wouter';
-import PageContainer from '@/components/layout/PageContainer';
-import { Button } from '@/components/ui/button';
-import { Notice } from '@/components/ui/notice';
-import { NewPasswordFields } from '@/components/auth/NewPasswordFields';
-import { useAuth } from '@/hooks/use-auth';
-import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
-import { useNewPassword } from '@/hooks/use-new-password';
-import { useToast } from '@/hooks/use-toast';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'wouter';
 import type { TFunction } from 'i18next';
-import {
-  classifyAcceptInvitationFailure,
-  useAcceptInvitation,
-  type AcceptInvitationFailure,
-} from '@/hooks/data/staff';
-import { toSignInChallenge, useInvitationInspection } from '@/hooks/data/sign-in';
-import { authFailureOf } from '@/lib/auth-errors';
+import { InvitationForm } from '@/components/auth/InvitationForm';
+import { invitationFormRefusalOf } from '@/components/auth/invitation-refusal';
+import PageContainer from '@/components/layout/PageContainer';
+import { LoadFailure } from '@/components/ui/load-failure';
+import { classifyAcceptInvitationFailure, useAcceptInvitation, type AcceptInvitationFailure } from '@/hooks/data/staff';
+import { useInvitationInspection } from '@/hooks/data/sign-in';
+import { useAuth } from '@/hooks/use-auth';
+import { useCapturedFragmentToken } from '@/hooks/use-search-param';
+import { toast } from '@/hooks/use-toast';
 import { apiErrorCode } from '@/lib/http-error';
-import { PANEL_SIGN_IN_PATH } from '@/lib/return-path';
+import { PANEL_HOME_PATH } from '@/lib/return-path';
 
-type InvitationStatus = 'verifying' | 'accepted' | AcceptInvitationFailure;
-
-function statusMessage(status: InvitationStatus, t: TFunction): string {
-  switch (status) {
-    case 'verifying':
-      return t('pages.acceptInvitation.verifying');
-    case 'accepted':
-      return t('pages.acceptInvitation.accepted');
+function failureText(failure: AcceptInvitationFailure, t: TFunction): string {
+  switch (failure) {
     case 'already-staff':
       return t('pages.acceptInvitation.alreadyStaff');
     case 'invalid-link':
@@ -37,98 +25,64 @@ function statusMessage(status: InvitationStatus, t: TFunction): string {
   }
 }
 
-function invitationToken(): string {
-  return new URLSearchParams(window.location.search).get('token') ?? '';
+function acceptanceFailure(error: Error | null): AcceptInvitationFailure | null {
+  if (error === null || invitationFormRefusalOf(apiErrorCode(error)) !== null) return null;
+  return classifyAcceptInvitationFailure(error);
 }
 
-const AcceptInvitationPage = () => {
+function Invitation({ token }: { token: string }) {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
-  const { user, isLoading, receiveSignInResponse } = useAuth();
-  const { toast } = useToast();
-  const failureMessage = useAuthFailureMessage();
-  const [token] = useState(invitationToken);
-  const newPassword = useNewPassword();
+  const { user, isLoading } = useAuth();
   const acceptance = useAcceptInvitation();
-  const { mutate: accept } = acceptance;
   const inspection = useInvitationInspection(token, !isLoading && !user && !acceptance.isSuccess);
-  const { refetch: inspectAgain } = inspection;
-  const redirectedRef = useRef(false);
-  const submittedRef = useRef(false);
-  const invitation = inspection.data;
+  const isJoining = acceptance.isPending || acceptance.isSuccess;
 
   useEffect(() => {
-    if (isLoading || !user || submittedRef.current || redirectedRef.current) return;
-    redirectedRef.current = true;
+    if (!user || isJoining) return;
     toast({
       title: t('pages.acceptInvitation.alreadyLoggedInTitle'),
       description: t('pages.acceptInvitation.alreadyLoggedInDesc'),
       variant: 'destructive',
     });
-    navigate('/panel');
-  }, [user, isLoading, navigate, toast, t]);
+    navigate(PANEL_HOME_PATH);
+  }, [user, isJoining, navigate, t]);
 
-  useEffect(() => {
-    if (user || invitation?.method !== 'email-code' || submittedRef.current) return;
-    submittedRef.current = true;
-    accept({ token }, {
-      onSuccess: () => {
-        window.location.href = '/panel';
-      },
-      onError: (error) => {
-        if (authFailureOf(apiErrorCode(error)) !== null || apiErrorCode(error) === 'PASSWORD_REQUIRED') void inspectAgain();
-      },
-    });
-  }, [user, invitation, token, accept, inspectAgain]);
+  if (acceptance.isSuccess) return <p>{t('pages.acceptInvitation.accepted')}</p>;
 
-  const join = () => {
-    submittedRef.current = true;
-    accept({ token, password: newPassword.password }, {
-      onSuccess: (response) => {
-        if (toSignInChallenge(response) === null) {
-          window.location.href = '/panel';
-          return;
-        }
-        void receiveSignInResponse(response).then(() => navigate(PANEL_SIGN_IN_PATH), () => navigate(PANEL_SIGN_IN_PATH));
-      },
-    });
-  };
+  const refused = acceptanceFailure(acceptance.error);
+  if (refused === 'already-staff' || refused === 'invalid-link') return <p>{failureText(refused, t)}</p>;
 
-  const passwordRejected = acceptance.isError
-    && (authFailureOf(apiErrorCode(acceptance.error)) !== null || apiErrorCode(acceptance.error) === 'PASSWORD_REQUIRED');
-  const asksForPassword = invitation?.method === 'password' && !acceptance.isSuccess && (!acceptance.isError || passwordRejected);
+  if (inspection.isLoadingError) {
+    const failure = classifyAcceptInvitationFailure(inspection.error);
+    return failure === 'unknown'
+      ? <LoadFailure message={failureText(failure, t)} onRetry={() => { void inspection.refetch(); }} />
+      : <p>{failureText(failure, t)}</p>;
+  }
 
-  const status = ((): InvitationStatus => {
-    if (token === '') return 'invalid-link';
-    if (acceptance.isSuccess) return 'accepted';
-    if (acceptance.isError) return classifyAcceptInvitationFailure(acceptance.error);
-    if (inspection.isError) return classifyAcceptInvitationFailure(inspection.error);
-    return 'verifying';
-  })();
+  if (!inspection.data) return <p>{t('pages.acceptInvitation.verifying')}</p>;
+
+  return (
+    <InvitationForm
+      token={token}
+      email={inspection.data.email}
+      method={inspection.data.method}
+      acceptance={acceptance}
+      onSignInRulesChanged={() => { void inspection.refetch(); }}
+    />
+  );
+}
+
+const AcceptInvitationPage = () => {
+  const { t } = useTranslation();
+  const token = useCapturedFragmentToken();
 
   return (
     <PageContainer>
       <div className="flex items-center justify-center h-screen">
         <div className="w-full max-w-sm text-center">
           <h1 className="text-2xl font-bold mb-4">{t('pages.acceptInvitation.title')}</h1>
-          {asksForPassword ? (
-            <form
-              className="space-y-4 text-left"
-              onSubmit={(event) => {
-                event.preventDefault();
-                join();
-              }}
-            >
-              <p className="break-all">{t('pages.acceptInvitation.choosePassword', { email: invitation.email })}</p>
-              <NewPasswordFields control={newPassword.fields} account={invitation.email} />
-              {passwordRejected && <Notice variant="error" announce>{failureMessage(acceptance.error)}</Notice>}
-              <Button type="submit" className="w-full" disabled={acceptance.isPending || !newPassword.ready}>
-                {t('pages.acceptInvitation.submit')}
-              </Button>
-            </form>
-          ) : (
-            <p>{statusMessage(status, t)}</p>
-          )}
+          {token === '' ? <p>{t('pages.acceptInvitation.invalidLink')}</p> : <Invitation key={token} token={token} />}
         </div>
       </div>
     </PageContainer>

@@ -1,4 +1,4 @@
-import type { AiModerationConfig, VersionedAiModeration } from '@/hooks/data/settings';
+import type { AiModerationConfig, VersionedAiModeration } from '@/hooks/data/ai-moderation-settings';
 import { sameValue } from './settings-save-model.ts';
 import { steppedSave, type SteppedSave } from './stepped-save.ts';
 

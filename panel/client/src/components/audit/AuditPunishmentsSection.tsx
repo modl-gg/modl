@@ -19,16 +19,15 @@ function issuerLabel(issuer: StaffPunishmentCount, t: TFunction): string {
   }
 }
 
-export function AuditPunishmentsSection({ analytics, showCharts, showList, staffNames }: {
+export function AuditPunishmentsSection({ analytics, showCharts, showList }: {
   analytics: PunishmentAnalytics | undefined;
   showCharts: boolean;
   showList: boolean;
-  staffNames: readonly string[];
 }) {
   return (
     <div className="space-y-10">
       {showCharts && <PunishmentAnalyticsCharts analytics={analytics} />}
-      {showList && <AuditPunishmentsList staffNames={staffNames} />}
+      {showList && <AuditPunishmentsList />}
     </div>
   );
 }

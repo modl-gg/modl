@@ -4,12 +4,11 @@ import { Loader2, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Notice } from '@/components/ui/notice';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useConfirmation } from '@/hooks/use-confirmation';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { usePublicThemeSettings, useSavePublicTheme, useUploadThemeBackground } from '@/hooks/data/public-theme';
-import { apiErrorCode, describeError } from '@/lib/http-error';
+import { describeError } from '@/lib/http-error';
 import {
   DEFAULT_PUBLIC_THEME,
   DEFAULT_THEME_COLORS,
@@ -26,8 +25,9 @@ import {
 import { sameValue } from '@/lib/settings-save-model';
 import { OpenPublicSiteButton } from './OpenPublicPageButton';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
-import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { PublicThemePreview } from './PublicThemePreview';
+import { rejectionTextOf } from './save/rejection-text';
 import { useVersionedSettingsDraft } from './save/use-settings-draft';
 
 type ThemeColorKey = 'primaryColor' | 'accentColor' | 'backgroundColor';
@@ -136,7 +136,6 @@ interface BackgroundImageFieldProps {
 
 function BackgroundImageField({ url, disabled, onChange }: BackgroundImageFieldProps) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const upload = useUploadThemeBackground();
   const confirmation = useConfirmation();
@@ -242,22 +241,10 @@ const PublicThemeSettings = () => {
     fallback: DEFAULT_PUBLIC_THEME,
     save: async (write) => ({ saved: await saveTheme.mutateAsync(write) }),
     isValid: isSavableTheme,
-    describeRejection: (error) => {
-      const code = apiErrorCode(error);
-      const key = code === null ? undefined : REJECTION_KEYS[code];
-      return key === undefined ? null : t(key);
-    },
+    describeRejection: rejectionTextOf(REJECTION_KEYS, t),
   });
 
-  if (settings.isPending) return <SettingsLoading />;
-  if (settings.isError) {
-    return (
-      <div className="space-y-3">
-        <Notice variant="error" announce>{describeError(settings.error, t('common.unknownError'))}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => { void settings.refetch(); }}>{t('common.retry')}</Button>
-      </div>
-    );
-  }
+  if (settings.data === undefined) return <SettingsLoadPlaceholder loads={[settings]} />;
 
   const theme = draft.value;
   const disabled = !canModify;

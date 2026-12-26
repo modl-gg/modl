@@ -1,9 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
+import { LoadFailure } from '@/components/ui/load-failure';
 import { EvidenceList } from '@/components/ui/evidence-list';
 import { keyByContent } from '@/components/ui/stable-keys';
 import { formatDateWithTime } from '@/utils/date-utils';
+import { formatPunishmentDuration } from '@/lib/compact-duration';
+import { refusalText } from '@/lib/refusal-messages';
 import { modificationRecordLabel } from '@/lib/punishment-modification-labels';
 import { ticketRoutePath } from '@/components/tickets/ticket-view';
 import { useOpenVoiceClip } from '@/components/voice/use-voice-dialog';
@@ -11,7 +14,6 @@ import { formatClipTime } from '@/components/voice/voice-lanes';
 import { useTicketsMedia } from '@/hooks/data/tickets';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { isRecordedPunishment, toEvidenceEntry, type PunishmentHistoryEntry, type PunishmentModificationRecord } from '../player-profile';
-import { formatPunishmentDuration } from '../punishment-timeline';
 import { LinkedBansList } from '../LinkedBansList';
 
 function StaffNotes({ entry }: { readonly entry: PunishmentHistoryEntry }) {
@@ -65,10 +67,18 @@ function AttachedVoiceClips({ ticketIds }: { readonly ticketIds: readonly string
   const clips = [...new Map((media.data ?? [])
     .filter((entry) => entry.kind === 'voice' && entry.status === 'complete')
     .map((entry) => [entry.id, entry] as const)).values()];
-  if (!allowed || clips.length === 0) return null;
+  if (!allowed || (clips.length === 0 && !media.isLoadingError)) return null;
   return (
     <div data-punishment-voice>
       <p className="text-xs font-medium text-muted-foreground mb-1">{t('player.voiceClips')}</p>
+      {media.isLoadingError && (
+        <LoadFailure
+          className="py-2"
+          message={refusalText(media.error, t, t('common.unknownError'))}
+          retrying={media.isFetching}
+          onRetry={() => { void media.refetch(); }}
+        />
+      )}
       <ul className="space-y-1">
         {clips.map((clip) => (
           <li key={clip.id} className="flex items-center gap-3 text-sm">

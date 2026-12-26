@@ -1,5 +1,6 @@
 import { z } from '@/lib/zod';
 import i18n from '@/lib/i18n';
+import { waitTimeText } from '@/lib/wait-time';
 
 const rateLimitResponseSchema = z.object({
   retryAfterSeconds: z.number().int().positive().optional().catch(undefined),
@@ -10,12 +11,8 @@ type RateLimitResponse = z.infer<typeof rateLimitResponseSchema>;
 const NOTICE_INTERVAL_MS = 5000;
 let lastNoticeAt = 0;
 
-function formatSeconds(seconds: number): string {
-  return new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'second', unitDisplay: 'long' }).format(seconds);
-}
-
 function waitTime(body: RateLimitResponse): string | null {
-  return body.retryAfterSeconds === undefined ? null : formatSeconds(body.retryAfterSeconds);
+  return body.retryAfterSeconds === undefined ? null : waitTimeText(body.retryAfterSeconds, i18n.language);
 }
 
 export async function handleRateLimitResponse(response: Response): Promise<void> {

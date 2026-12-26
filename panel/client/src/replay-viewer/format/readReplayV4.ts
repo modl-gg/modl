@@ -1,5 +1,6 @@
+import { crc32 } from '../../lib/crc32.ts';
 import { AIR_NAME, type BlockState, isAirName } from './BlockState.ts';
-import { atLeast, parseVersion } from './MinecraftVersion.ts';
+import { atLeast, isPreFlattening, parseVersion } from './MinecraftVersion.ts';
 import { StatePalette } from './StatePalette.ts';
 import { UNKNOWN_BLOCK, legacyBlockState } from './legacyBlockIds.ts';
 import {
@@ -162,7 +163,7 @@ function namespaced(name: string): string {
 
 function itemStack(name: string, count: number, enchanted: boolean): ItemStackData | null {
   if (name === '' || isAirName(name.toLowerCase())) return null;
-  return { item: namespaced(name), count, enchanted, dyeColor: null, customName: null, damage: 0, maxDamage: 0 };
+  return { item: namespaced(name), count, enchanted, dyeColor: null, damage: 0, maxDamage: 0 };
 }
 
 function inventoryMenuSlot(index: number): number | null {
@@ -204,7 +205,7 @@ export function readReplayV4(bytes: Uint8Array): ParsedReplay {
   reader.i32();
   const radiusBlocks = reader.i32();
   const parsedVersion = parseVersion(minecraftVersion);
-  const legacyIds = !atLeast(parsedVersion, '1.13');
+  const legacyIds = isPreFlattening(parsedVersion);
   const tall = atLeast(parsedVersion, '1.18');
   const minY = tall ? -64 : 0;
   const height = tall ? 384 : 256;
@@ -281,7 +282,7 @@ export function readReplayV4(bytes: Uint8Array): ParsedReplay {
         const z = reader.f32();
         const yaw = readAngle();
         const pitch = readAngle();
-        events.push({ kind: 'teleport', timeMs, entityId, x, y, z, yaw, pitch, onGround: true });
+        events.push({ kind: 'teleport', timeMs, entityId, x, y, z, yaw, pitch, headYaw: yaw, onGround: true });
         break;
       }
       case 0x04:
@@ -296,7 +297,7 @@ export function readReplayV4(bytes: Uint8Array): ParsedReplay {
         const yaw = readAngle();
         const pitch = readAngle();
         reader.bytesOf(reader.u16());
-        const info: PlayerInfoData = { uuid, name, skinHash: null, slim: false, gameMode: null, skinPng: infos.get(uuid)?.skinPng ?? null };
+        const info: PlayerInfoData = { uuid, name, skin: infos.get(uuid)?.skin ?? null, slim: false, gameMode: null };
         infos.set(uuid, info);
         events.push({ kind: 'player_info', timeMs, player: info });
         events.push({
@@ -313,7 +314,7 @@ export function readReplayV4(bytes: Uint8Array): ParsedReplay {
         const z = reader.f32();
         const yaw = readAngle();
         const pitch = readAngle();
-        events.push({ kind: 'teleport', timeMs, entityId: playerId(uuid), x, y, z, yaw, pitch, onGround: true });
+        events.push({ kind: 'teleport', timeMs, entityId: playerId(uuid), x, y, z, yaw, pitch, headYaw: yaw, onGround: true });
         break;
       }
       case 0x07:
@@ -393,7 +394,7 @@ export function readReplayV4(bytes: Uint8Array): ParsedReplay {
         const uuid = reader.uuid();
         const png = reader.bytesOf(reader.i32());
         const previous = infos.get(uuid);
-        const info: PlayerInfoData = { uuid, name: previous?.name ?? '', skinHash: null, slim: false, gameMode: null, skinPng: png };
+        const info: PlayerInfoData = { uuid, name: previous?.name ?? '', skin: { kind: 'image', id: `${uuid}:${String(png.byteLength)}:${String(crc32(png))}`, png }, slim: false, gameMode: null };
         infos.set(uuid, info);
         events.push({ kind: 'player_info', timeMs, player: info });
         break;
@@ -435,7 +436,6 @@ export function readReplayV4(bytes: Uint8Array): ParsedReplay {
       hardcore: false,
       lightRecorded: false,
       radiusBlocks,
-      truncated: false,
     },
     palette: palette.states,
     biomeKeys: [],

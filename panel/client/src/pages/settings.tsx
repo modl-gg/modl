@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Redirect, useParams, useSearch } from 'wouter';
+import { Link, Redirect, useParams } from 'wouter';
 import { ChevronLeft } from 'lucide-react';
 import PageContainer from '@/components/layout/PageContainer';
 import { SETTINGS_PAGE_VIEWS } from '@/components/settings/settings-pages';
@@ -137,14 +137,13 @@ function BackToSettings() {
 const Settings = () => {
   const { t } = useTranslation();
   const { page } = useParams<{ page?: string }>();
-  const search = useSearch();
   const stacked = useViewportNarrowerThan(SIDE_MENU_MIN_VIEWPORT_WIDTH);
   const { settingsAccess, isPermissionsLoading, isPermissionsError, retryPermissions } = usePermissions();
 
   if (isPermissionsError) return <PageContainer><LoadFailure message={t('common.unknownError')} onRetry={retryPermissions} /></PageContainer>;
   if (isPermissionsLoading) return <SettingsLoading />;
 
-  const resolution = resolveSettingsPage({ page, search, menuAtRoot: stacked }, settingsAccess);
+  const resolution = resolveSettingsPage({ page, menuAtRoot: stacked }, settingsAccess);
   if (resolution.kind === 'redirect') return <Redirect to={settingsPagePath(resolution.pageId)} replace />;
 
   const groups = accessibleSettingsGroups(settingsAccess);

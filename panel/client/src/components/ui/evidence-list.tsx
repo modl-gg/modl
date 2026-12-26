@@ -133,16 +133,6 @@ function EvidenceListItem({ item, mediaTrustPolicy }: { item: EvidenceValue; med
                   style={{ maxWidth: '300px' }}
                 />
               )}
-              {mediaType === 'link' && (
-                <a
-                  href={fileHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline break-all"
-                >
-                  {t('upload.downloadFile')}
-                </a>
-              )}
             </div>
           ) : mediaType === 'image' ? (
             <img

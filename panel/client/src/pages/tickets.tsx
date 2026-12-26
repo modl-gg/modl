@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, memo } from 'react';
+import { useState, useMemo, useCallback, memo } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,25 +15,46 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { isMediaKindId, type MediaKindId } from '@/hooks/data/media-shares';
-import { DEFAULT_TICKET_LIST_FILTERS, useTickets, useTicketStatusCounts, useBulkUpdateTickets, useTicketLabels, useStaff, useAddTicketTag, useRemoveTicketTag, type TicketLabel, type TicketListItem } from '@/hooks/use-data';
+import { useStaff } from '@/hooks/data/staff';
+import { useTicketLabels, type TicketLabel } from '@/hooks/data/ticket-settings';
+import {
+  useAddTicketTag,
+  useBulkUpdateTickets,
+  useRemoveTicketTag,
+  useTickets,
+  type TicketListItem,
+} from '@/hooks/data/tickets';
 import { useIsMobile } from '@/hooks/use-mobile';
 import PageContainer from '@/components/layout/PageContainer';
 import { FilterDropdown } from '@/components/tickets/FilterDropdown';
+import { OPENED_FROM_TICKET_LIST } from '@/components/tickets/ticket-list-return';
 import { ticketRoutePath } from '@/components/tickets/ticket-view';
+import { useTicketListFilters } from '@/components/tickets/use-ticket-list-filters';
+import { useTicketSearchText } from '@/components/tickets/use-ticket-search-text';
 import { BulkActionBar } from '@/components/tickets/BulkActionBar';
 import { bulkTicketActions } from '@/lib/ticket-bulk-actions';
+import { isMediaKindId } from '@/lib/media-kind';
+import { TICKET_CATEGORIES, ticketCategoryLabelKey } from '@/lib/ticket-categories';
+import { TICKET_SORTS } from '@/lib/ticket-list-filters';
+import { toastFailure } from '@/lib/failure-toast';
 import { allSelected } from '@/lib/ticket-selection';
 import { pageWindow } from '@/lib/page-window';
 import { LoadFailure } from '@/components/ui/load-failure';
 import { LabelChip, LabelPicker } from '@/components/ui/label-chip';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 
 type LabelHandler = (ticketId: string, labelName: string) => void;
 
 const SKELETON_ROW_IDS = [1, 2, 3, 4, 5] as const;
 const AUTOMOD_SOURCE = 'automod';
+
+const SORT_LABEL_KEYS = {
+  newest: 'tickets.newest',
+  oldest: 'tickets.oldest',
+  'recently-updated': 'tickets.recentlyUpdated',
+  'least-recently-updated': 'tickets.leastRecentlyUpdated',
+} as const satisfies Record<(typeof TICKET_SORTS)[number], string>;
 
 interface TicketLabelControlsProps {
   ticket: TicketListItem;
@@ -73,6 +94,7 @@ function TicketSubjectLink({ ticket }: { ticket: TicketListItem }) {
   return (
     <Link
       href={ticketRoutePath(ticket.id)}
+      state={OPENED_FROM_TICKET_LIST}
       className="font-medium text-sm rounded-sm hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       onClick={(e) => e.stopPropagation()}
     >
@@ -248,97 +270,24 @@ const TableLoadingSkeleton = () => (
 const Tickets = () => {
   const [, setLocation] = useLocation();
   const isMobile = useIsMobile();
-  const { toast } = useToast();
   const { t } = useTranslation();
   const { canListStaff, canTagTickets, hasPermission } = usePermissions();
 
-  const [statusFilter, setStatusFilter] = useState<'open' | 'closed'>(DEFAULT_TICKET_LIST_FILTERS.status);
-  const [searchQuery, setSearchQuery] = useState<string>(DEFAULT_TICKET_LIST_FILTERS.search);
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState<string>(DEFAULT_TICKET_LIST_FILTERS.search);
-  const [labelFilters, setLabelFilters] = useState<string[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.labels]);
-  const [assigneeFilter, setAssigneeFilter] = useState<string[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.assignees]);
-  const [typeFilter, setTypeFilter] = useState<string[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.types]);
-  const [mediaFilter, setMediaFilter] = useState<MediaKindId[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.media]);
-  const [automodOnly, setAutomodOnly] = useState<boolean>(DEFAULT_TICKET_LIST_FILTERS.automod);
-  const [sortOption, setSortOption] = useState<string>(DEFAULT_TICKET_LIST_FILTERS.sort);
-  const [currentPage, setCurrentPage] = useState<number>(DEFAULT_TICKET_LIST_FILTERS.page);
+  const { filters, change } = useTicketListFilters();
+  const [selectedTickets, setSelectedTickets] = useState<ReadonlySet<string>>(() => new Set());
 
-  const [selectedTickets, setSelectedTickets] = useState<Set<string>>(() => new Set());
-
-  const resetPageAndSelection = useCallback(() => {
-    setCurrentPage(1);
-    setSelectedTickets(new Set());
-  }, []);
-
-  const changePage = (page: number) => {
-    setCurrentPage(page);
+  const clearSelection = () => {
     setSelectedTickets(new Set());
   };
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
-      resetPageAndSelection();
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery, resetPageAndSelection]);
+  const changeFilters = (patch: Parameters<typeof change>[0]) => {
+    change(patch);
+    clearSelection();
+  };
 
-  const handleStatusFilter = useCallback((status: 'open' | 'closed') => {
-    setStatusFilter(status);
-    resetPageAndSelection();
-  }, [resetPageAndSelection]);
+  const search = useTicketSearchText(filters.search, (text) => { changeFilters({ search: text }); });
 
-  const handleLabelFiltersChange = useCallback((value: string[]) => {
-    setLabelFilters(value);
-    resetPageAndSelection();
-  }, [resetPageAndSelection]);
-
-  const handleAssigneeFilterChange = useCallback((value: string[]) => {
-    setAssigneeFilter(value);
-    resetPageAndSelection();
-  }, [resetPageAndSelection]);
-
-  const handleTypeFilterChange = useCallback((value: string[]) => {
-    setTypeFilter(value);
-    resetPageAndSelection();
-  }, [resetPageAndSelection]);
-
-  const handleMediaFilterChange = useCallback((value: string[]) => {
-    setMediaFilter(value.filter(isMediaKindId));
-    resetPageAndSelection();
-  }, [resetPageAndSelection]);
-
-  const handleSourceFilterChange = useCallback((value: string[]) => {
-    setAutomodOnly(value.includes(AUTOMOD_SOURCE));
-    resetPageAndSelection();
-  }, [resetPageAndSelection]);
-
-  const handleSortChange = useCallback((value: string) => {
-    setSortOption(value);
-    resetPageAndSelection();
-  }, [resetPageAndSelection]);
-
-  const { data: ticketsResponse, isLoading, isError, isFetching, refetch: refetchTickets } = useTickets({
-    page: currentPage,
-    limit: DEFAULT_TICKET_LIST_FILTERS.limit,
-    search: debouncedSearchQuery,
-    status: statusFilter,
-    types: typeFilter,
-    labels: labelFilters,
-    assignees: assigneeFilter,
-    media: mediaFilter,
-    automod: automodOnly,
-    sort: sortOption,
-  });
-
-  const { data: statusCounts } = useTicketStatusCounts({
-    search: debouncedSearchQuery,
-    types: typeFilter,
-    labels: labelFilters,
-    assignees: assigneeFilter,
-    media: mediaFilter,
-    automod: automodOnly,
-  });
+  const { data: ticketsResponse, isLoading, isLoadingError, isFetching, refetch: refetchTickets } = useTickets(filters);
 
   const { data: labelsData } = useTicketLabels();
   const { data: staffData } = useStaff({ enabled: canListStaff });
@@ -372,7 +321,7 @@ const Tickets = () => {
   );
 
   const staffMembers = useMemo(
-    () => (staffData ?? []).map((s) => {
+    () => (staffData?.staff ?? []).map((s) => {
       const name = s.username || (s.email.split('@')[0] ?? '');
       return { value: name, label: name || t('common.unknown') };
     }),
@@ -385,24 +334,16 @@ const Tickets = () => {
   );
 
   const hasActiveFilters =
-    debouncedSearchQuery.length > 0 ||
-    labelFilters.length > 0 ||
-    assigneeFilter.length > 0 ||
-    typeFilter.length > 0 ||
-    mediaFilter.length > 0 ||
-    automodOnly;
+    filters.search.length > 0 ||
+    filters.labels.length > 0 ||
+    filters.assignees.length > 0 ||
+    filters.types.length > 0 ||
+    filters.media.length > 0 ||
+    filters.automod;
 
-  const clearAllFilters = useCallback(() => {
-    setSearchQuery('');
-    setDebouncedSearchQuery('');
-    setLabelFilters([]);
-    setAssigneeFilter([]);
-    setTypeFilter([]);
-    setMediaFilter([]);
-    setAutomodOnly(false);
-    setCurrentPage(1);
-    setSelectedTickets(new Set());
-  }, []);
+  const clearAllFilters = () => {
+    changeFilters({ search: '', labels: [], assignees: [], types: [], media: [], automod: false });
+  };
 
   const handleSelectAll = () => {
     if (allVisibleSelected) {
@@ -436,8 +377,8 @@ const Tickets = () => {
           toast({ title: t('toast.success'), description: successDescription });
           setSelectedTickets(new Set());
         },
-        onError: () => {
-          toast({ title: t('toast.error'), description: failureDescription, variant: 'destructive' });
+        onError: (error) => {
+          toastFailure(error, { title: t('toast.error'), description: failureDescription });
         },
       },
     );
@@ -462,7 +403,7 @@ const Tickets = () => {
 
   const handleBulkAssign = (assignees: string[]) => {
     runBulkUpdate(
-      { assignTo: assignees.join(',') },
+      { assignees },
       t('tickets.bulkAssigned', { count: selectedTickets.size }),
       t('tickets.bulkAssignFailed'),
     );
@@ -470,46 +411,32 @@ const Tickets = () => {
 
   const handleNavigateToTicket = useCallback((ticketId: string) => {
     if (ticketId === '') return;
-    setLocation(ticketRoutePath(ticketId));
+    setLocation(ticketRoutePath(ticketId), { state: OPENED_FROM_TICKET_LIST });
   }, [setLocation]);
 
   const handleAddLabel = useCallback((ticketId: string, labelName: string) => {
     addTicketTag({ id: ticketId, tag: labelName }, {
-      onError: () => {
-        toast({ title: t('toast.error'), description: t('tickets.addLabelFailed'), variant: 'destructive' });
+      onError: (error) => {
+        toastFailure(error, { title: t('toast.error'), description: t('tickets.addLabelFailed') });
       },
     });
-  }, [addTicketTag, toast, t]);
+  }, [addTicketTag, t]);
 
   const handleRemoveLabel = useCallback((ticketId: string, labelName: string) => {
     removeTicketTag({ id: ticketId, tag: labelName }, {
-      onError: () => {
-        toast({ title: t('toast.error'), description: t('tickets.removeLabelFailed'), variant: 'destructive' });
+      onError: (error) => {
+        toastFailure(error, { title: t('toast.error'), description: t('tickets.removeLabelFailed') });
       },
     });
-  }, [removeTicketTag, toast, t]);
+  }, [removeTicketTag, t]);
 
-  const typeOptions = [
-    { value: 'support', label: t('tickets.support') },
-    { value: 'bug', label: t('tickets.bugReport') },
-    { value: 'player', label: t('tickets.playerReport') },
-    { value: 'chat', label: t('tickets.chatReport') },
-    { value: 'appeal', label: t('tickets.banAppeal') },
-    { value: 'staff', label: t('tickets.staffApplication') },
-  ];
+  const typeOptions = TICKET_CATEGORIES.map((category) => ({ value: category, label: t(ticketCategoryLabelKey(category)) }));
 
   const mediaOptions = [
     { value: 'replay', label: t('tickets.media.replay') },
     { value: 'voice', label: t('tickets.media.voice') },
   ];
   const sourceOptions = [{ value: AUTOMOD_SOURCE, label: t('tickets.automod') }];
-
-  const sortOptions = [
-    { value: 'newest', label: t('tickets.newest') },
-    { value: 'oldest', label: t('tickets.oldest') },
-    { value: 'recently-updated', label: t('tickets.recentlyUpdated') },
-    { value: 'least-recently-updated', label: t('tickets.leastRecentlyUpdated') },
-  ];
 
   return (
     <PageContainer>
@@ -520,8 +447,9 @@ const Tickets = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder={t('tickets.searchTickets')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label={t('tickets.searchTickets')}
+              value={search.text}
+              onChange={(e) => { search.type(e.target.value); }}
               className="pl-10"
             />
           </div>
@@ -530,22 +458,22 @@ const Tickets = () => {
         <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
           <div className="flex items-center gap-1 mr-2">
             <Button
-              variant={statusFilter === 'open' ? 'secondary' : 'ghost'}
+              variant={filters.status === 'open' ? 'secondary' : 'ghost'}
               size="sm"
-              onClick={() => handleStatusFilter('open')}
-              aria-pressed={statusFilter === 'open'}
+              onClick={() => { changeFilters({ status: 'open' }); }}
+              aria-pressed={filters.status === 'open'}
               className="h-8"
             >
-              {statusCounts?.open ?? 0} {t('status.open')}
+              {ticketsResponse?.counts.open ?? 0} {t('status.open')}
             </Button>
             <Button
-              variant={statusFilter === 'closed' ? 'secondary' : 'ghost'}
+              variant={filters.status === 'closed' ? 'secondary' : 'ghost'}
               size="sm"
-              onClick={() => handleStatusFilter('closed')}
-              aria-pressed={statusFilter === 'closed'}
+              onClick={() => { changeFilters({ status: 'closed' }); }}
+              aria-pressed={filters.status === 'closed'}
               className="h-8"
             >
-              {statusCounts?.closed ?? 0} {t('status.closed')}
+              {ticketsResponse?.counts.closed ?? 0} {t('status.closed')}
             </Button>
           </div>
 
@@ -554,52 +482,50 @@ const Tickets = () => {
           <FilterDropdown
             label={t('tickets.label')}
             options={labelFilterOptions}
-            selected={labelFilters}
-            onChange={handleLabelFiltersChange}
+            selected={filters.labels}
+            onChange={(labelNames) => { changeFilters({ labels: labelNames }); }}
             multiSelect
           />
 
           <FilterDropdown
             label={t('tickets.assignee')}
             options={assigneeFilterOptions}
-            selected={assigneeFilter}
-            onChange={handleAssigneeFilterChange}
+            selected={filters.assignees}
+            onChange={(assignees) => { changeFilters({ assignees }); }}
             multiSelect
           />
 
           <FilterDropdown
             label={t('table.type')}
             options={typeOptions}
-            selected={typeFilter}
-            onChange={handleTypeFilterChange}
+            selected={filters.types}
+            onChange={(types) => { changeFilters({ types }); }}
             multiSelect
           />
 
           <FilterDropdown
             label={t('tickets.media.label')}
             options={mediaOptions}
-            selected={mediaFilter}
-            onChange={handleMediaFilterChange}
+            selected={filters.media}
+            onChange={(media) => { changeFilters({ media: media.filter(isMediaKindId) }); }}
             multiSelect
           />
 
           <FilterDropdown
             label={t('tickets.source')}
             options={sourceOptions}
-            selected={automodOnly ? [AUTOMOD_SOURCE] : []}
-            onChange={handleSourceFilterChange}
+            selected={filters.automod ? [AUTOMOD_SOURCE] : []}
+            onChange={(sources) => { changeFilters({ automod: sources.includes(AUTOMOD_SOURCE) }); }}
             multiSelect
           />
 
-          <Select value={sortOption} onValueChange={handleSortChange}>
+          <Select value={filters.sort} onValueChange={(sort) => { changeFilters({ sort }); }}>
             <SelectTrigger className="w-44 h-8 md:ml-auto" aria-label={t('tickets.sort')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {sortOptions.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
+              {TICKET_SORTS.map((sort) => (
+                <SelectItem key={sort} value={sort}>{t(SORT_LABEL_KEYS[sort])}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -608,7 +534,7 @@ const Tickets = () => {
         {selectedTickets.size > 0 && (
           <BulkActionBar
             selectedCount={selectedTickets.size}
-            onClearSelection={() => setSelectedTickets(new Set())}
+            onClearSelection={clearSelection}
             onMarkAs={handleBulkMarkAs}
             onAddLabels={handleBulkAddLabels}
             onAssign={handleBulkAssign}
@@ -623,7 +549,7 @@ const Tickets = () => {
           <CardContent className="p-0">
             {isLoading ? (
               <TableLoadingSkeleton />
-            ) : isError && ticketsResponse === undefined ? (
+            ) : isLoadingError ? (
               <LoadFailure
                 message={t('tickets.listLoadFailed')}
                 onRetry={() => { void refetchTickets(); }}
@@ -708,14 +634,14 @@ const Tickets = () => {
         {pagination.total > 1 && (
           <div className="flex flex-col space-y-2 md:flex-row md:space-y-0 md:justify-between md:items-center">
             <div className="text-sm text-muted-foreground text-center md:text-left">
-              {t('tickets.showingTickets', { from: ((pagination.current - 1) * DEFAULT_TICKET_LIST_FILTERS.limit) + 1, to: Math.min(pagination.current * DEFAULT_TICKET_LIST_FILTERS.limit, pagination.totalTickets), total: pagination.totalTickets })}
+              {t('tickets.showingTickets', { from: ((pagination.current - 1) * filters.limit) + 1, to: Math.min(pagination.current * filters.limit, pagination.totalTickets), count: pagination.totalTickets })}
             </div>
             <div className="flex justify-center space-x-1">
               <Button
                 variant="outline"
                 size="sm"
                 disabled={!pagination.hasPrev}
-                onClick={() => changePage(pagination.current - 1)}
+                onClick={() => { changeFilters({ page: pagination.current - 1 }); }}
                 aria-label={t('tickets.previousPage')}
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -725,7 +651,7 @@ const Tickets = () => {
                   key={page}
                   variant={page === pagination.current ? 'default' : 'outline'}
                   size="sm"
-                  onClick={() => changePage(page)}
+                  onClick={() => { changeFilters({ page }); }}
                   aria-current={page === pagination.current ? 'page' : undefined}
                 >
                   {page}
@@ -735,7 +661,7 @@ const Tickets = () => {
                 variant="outline"
                 size="sm"
                 disabled={!pagination.hasNext}
-                onClick={() => changePage(pagination.current + 1)}
+                onClick={() => { changeFilters({ page: pagination.current + 1 }); }}
                 aria-label={t('tickets.nextPage')}
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />

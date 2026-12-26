@@ -3,13 +3,15 @@ import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { Switch } from '@/components/ui/switch';
 import { usePermissions } from '@/hooks/use-permissions';
-import { useReplayRetentionSettings, useUpdateReplayRetentionSettings } from '@/hooks/data/settings';
-import { wholeNumberInRange, type WholeNumberRange } from '@/lib/whole-number';
+import { useReplayRetentionSettings, useUpdateReplayRetentionSettings } from '@/hooks/data/retention-settings';
+import { inclusiveRangeOf } from '@/lib/proto-bounds';
+import { wholeNumberInRange } from '@/lib/whole-number';
+import { PatchReplayRetentionSettingsRequestSchema } from '@proto/modl/v1/settings_pb.ts';
 import { DaysField } from './DaysField';
 import { SettingsSection } from './layout/SettingsSections';
 import { useSettingsDraft } from './save/use-settings-draft';
 
-const REPLAY_DAYS: WholeNumberRange = { min: 1, max: 365 };
+const REPLAY_DAYS = inclusiveRangeOf(PatchReplayRetentionSettingsRequestSchema.field.days);
 
 type ReplayRetentionEnvelope = NonNullable<ReturnType<typeof useReplayRetentionSettings>['data']>;
 

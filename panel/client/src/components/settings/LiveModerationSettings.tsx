@@ -1,10 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Notice } from '@/components/ui/notice';
-import { useAiModerationSettings } from '@/hooks/data/settings';
+import { useAiModerationSettings } from '@/hooks/data/ai-moderation-settings';
 import {
   EMPTY_LIVE_MODERATION,
-  NO_HEURISTIC_LIMITS,
   liveSaveFailure,
   useLiveModerationHealth,
   useLiveModerationSettings,
@@ -17,12 +14,13 @@ import {
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { describeError } from '@/lib/http-error';
 import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
-import { SettingsLoading, SettingsSections } from './layout/SettingsSections';
+import { isSettingsLoadReady, type SettingsLoad } from './layout/settings-load';
+import { SettingsLoadPlaceholder, SettingsSections } from './layout/SettingsSections';
 import { LiveModeSection, LiveVoiceSection } from './live/LiveModeSection';
 import { LiveEscalationSection, LiveOutcomeTable, LiveRaidSection, LiveScreenSection } from './live/LivePolicySections';
 import { LiveRulesEditor, type LiveOutcomeTarget } from './live/LiveRulesEditor';
 import { LiveHealthLines, LiveWatchSection } from './live/LiveStatusSections';
-import { isValidLiveDraft, needsVoiceAcknowledgement, normalizedLiveValue } from './live/live-draft';
+import { isValidLiveDraft, needsVoiceAcknowledgement, normalizedLiveValue, visibleLiveValue } from './live/live-draft';
 import { liveRuleProblemText } from './live/live-rule-problem';
 import { useSettingsDraft } from './save/use-settings-draft';
 
@@ -35,12 +33,13 @@ const SAVE_FAILURE_KEYS = {
   acknowledgementRequired: 'settings.transcription.error.acknowledgementRequired',
 } as const;
 
-function useOutcomeTargets(): LiveOutcomeTarget[] {
-  const aiModeration = useAiModerationSettings();
-  const configs = aiModeration.data?.value.aiPunishmentConfigs ?? {};
-  return Object.entries(configs)
+function useOutcomeTargets(): { load: SettingsLoad; targets: LiveOutcomeTarget[] } {
+  const load = useAiModerationSettings();
+  const configs = load.data?.value.aiPunishmentConfigs ?? {};
+  const targets = Object.entries(configs)
     .map(([id, config]) => ({ id, name: config.name }))
     .sort((left, right) => left.name.localeCompare(right.name));
+  return { load, targets };
 }
 
 const LiveModerationSettings = () => {
@@ -50,34 +49,32 @@ const LiveModerationSettings = () => {
   const settings = useLiveModerationSettings();
   const stats = useLiveModerationStats();
   const health = useLiveModerationHealth();
-  const targets = useOutcomeTargets();
+  const outcomeTargets = useOutcomeTargets();
   const save = useSaveLiveModeration();
-  const voice = settings.data?.voice;
   const acknowledgementNeeded = (value: LiveModerationValue) => needsVoiceAcknowledgement(
-    settings.data?.value.dataFlow.voiceMode ?? 'off', value.dataFlow.voiceMode, voice?.acknowledged ?? false);
+    value.dataFlow.voiceMode, settings.data?.voice.acknowledged ?? false, isSuperAdmin);
   const draft = useSettingsDraft<VersionedLiveModeration, LiveModerationValue>({
     snapshot: settings.data,
     fallback: EMPTY_LIVE_MODERATION,
     valueOf: (snapshot) => snapshot.value,
-    isValid: (value) => isValidLiveDraft(value, settings.data?.heuristicLimits ?? NO_HEURISTIC_LIMITS)
+    isValid: (value) => settings.data !== undefined
+      && isValidLiveDraft(visibleLiveValue(value, settings.data.value, settings.data.screeningKind), settings.data.heuristicLimits)
       && (!acknowledgementNeeded(value) || value.acknowledgeLiveTranscription),
     describeRejection: (error) => {
       const failure = liveSaveFailure(error);
       return liveRuleProblemText(error, t) ?? (failure === null ? null : t(SAVE_FAILURE_KEYS[failure]));
     },
-    save: async (value, base) => save.mutateAsync({ expectedVersion: base.version, value: { base, value: normalizedLiveValue(value) } }),
+    save: async (value, base) => save.mutateAsync({
+      base,
+      value: normalizedLiveValue(visibleLiveValue(value, base.value, base.screeningKind)),
+    }),
   });
 
-  if (settings.isPending) return <SettingsLoading />;
-  if (settings.isError) {
-    return (
-      <div className="space-y-3">
-        <Notice variant="error" announce>{describeError(settings.error, t('settings.live.loadFailed'))}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => { void settings.refetch(); }}>{t('common.retry')}</Button>
-      </div>
-    );
+  if (!isSettingsLoadReady([settings, outcomeTargets.load]) || settings.data === undefined) {
+    return <SettingsLoadPlaceholder loads={[settings, outcomeTargets.load]} failureMessage={describeError(settings.error, t('settings.live.loadFailed'))} />;
   }
 
+  const { targets } = outcomeTargets;
   const value = draft.value;
   const disabled = !canModify;
   const dataFlowDisabled = disabled || !isSuperAdmin;

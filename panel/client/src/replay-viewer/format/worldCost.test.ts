@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import path from 'node:path';
+import { repositoryFile } from '../../../../test-support/repository-files.ts';
 import { sectionBytes } from './WorldLayout.ts';
 
-const REPOSITORY = path.resolve(import.meta.dirname, '../../../../..');
-const FIXTURE = path.join(REPOSITORY, 'libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/world-cost.txt');
+const FIXTURE = repositoryFile('libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/world-cost.txt');
 const COLUMNS = ['largest-state', 'sky-light-bytes', 'block-light-bytes', 'biome-cells', 'bytes'];
 
 function values(row: string): number[] {

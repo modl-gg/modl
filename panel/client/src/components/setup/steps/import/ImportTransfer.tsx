@@ -1,8 +1,8 @@
-import { type ChangeEvent } from 'react';
+import { useId, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
 import { FileInput } from '@/components/ui/file-input';
-import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { Progress } from '@/components/ui/progress';
 import type { ImportState } from '@/hooks/data/hosted-import';
@@ -17,14 +17,15 @@ function percent(done: number, total: number): number {
 
 export function ImportProgress({ state }: { state: ImportState }) {
   const { t } = useTranslation();
+  const statusId = useId();
   const transferring = state.status === 'receiving' || state.status === 'downloading';
   const done = transferring ? state.receivedBytes : state.phaseDone;
   const total = transferring ? state.totalBytes : state.phaseTotal;
   return (
     <div className="space-y-2" aria-live="polite">
-      <p className="text-sm font-medium">{t(STATUS_KEYS[state.status])}</p>
+      <p id={statusId} className="text-sm font-medium">{t(STATUS_KEYS[state.status])}</p>
       {state.status === 'applying' && <p className="text-sm text-muted-foreground">{t(PHASE_KEYS[state.phase])}</p>}
-      <Progress value={percent(done, total)} />
+      <Progress aria-labelledby={statusId} value={percent(done, total)} />
       <p className="text-xs text-muted-foreground">
         {transferring || state.status === 'verifying'
           ? t('pages.setup.import.progress.bytes', { done: formatFileSize(done), total: formatFileSize(total) })
@@ -37,12 +38,19 @@ export function ImportProgress({ state }: { state: ImportState }) {
 export function ImportTransfer({ state, uploader }: { state: ImportState; uploader: ArchiveUploader }) {
   const { t } = useTranslation();
   const discard = useImportDiscard(state.importId);
+  const [rejected, setRejected] = useState<string | null>(null);
   const resumable = state.status === 'receiving' && !uploader.uploading;
   const sameFile = uploader.file?.size === state.totalBytes ? uploader.file : null;
 
   const chooseAgain = (event: ChangeEvent<HTMLInputElement>) => {
-    const chosen = event.target.files?.item(0);
-    if (chosen?.size === state.totalBytes) uploader.start(chosen, state);
+    const chosen = event.target.files?.item(0) ?? null;
+    if (chosen === null) return;
+    if (chosen.size !== state.totalBytes) {
+      setRejected(chosen.name);
+      return;
+    }
+    setRejected(null);
+    uploader.start(chosen, state);
   };
 
   return (
@@ -52,10 +60,14 @@ export function ImportTransfer({ state, uploader }: { state: ImportState; upload
         <Button type="button" variant="outline" onClick={() => uploader.start(sameFile, state)}>{t('pages.setup.import.source.resumeUpload')}</Button>
       )}
       {resumable && sameFile === null && (
-        <div className="space-y-1">
-          <Label htmlFor="import-archive-again">{t('pages.setup.import.source.differentFile')}</Label>
-          <FileInput id="import-archive-again" accept=".zip,application/zip" fileName={null} onChange={chooseAgain} />
-        </div>
+        <Field
+          label={t('pages.setup.import.source.differentFile')}
+          error={rejected === null
+            ? null
+            : t('pages.setup.import.source.otherFile', { name: state.fileName, size: formatFileSize(state.totalBytes) })}
+        >
+          {(control) => <FileInput {...control} accept=".zip,application/zip" fileName={rejected} onChange={chooseAgain} />}
+        </Field>
       )}
       {uploader.failedKey !== null && <Notice variant="error" announce>{t(uploader.failedKey)}</Notice>}
       {state.canDiscard && (

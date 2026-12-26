@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { PunishmentType } from '@proto/modl/v1/settings_pb.ts';
+import { LoadFailure } from '@/components/ui/load-failure';
 import PlayerPunishment, { type PlayerPunishmentData } from '@/components/ui/player-punishment';
 import { usePlayer } from '@/hooks/data/players';
+import { usePunishmentTypes } from '@/hooks/data/punishments';
 import { usePunishmentTypeCatalog } from '@/hooks/use-punishment-type-catalog';
+import { describeError } from '@/lib/http-error';
 import { hasPunishmentTypes } from '@/lib/punishment-categories';
 import { usePunishmentSubmission } from '@/hooks/use-punishment-submission';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
-import type { TicketReply } from './use-ticket-reply';
+import type { PunishmentWithReply } from './use-ticket-reply';
 
 const INITIAL_PUNISHMENT_FORM: PlayerPunishmentData = {
-  selectedPunishmentCategory: undefined,
+  selectedTypeOrdinal: undefined,
   selectedSeverity: undefined,
   selectedOffenseLevel: undefined,
   duration: { value: 1, unit: 'days' },
@@ -29,21 +31,20 @@ interface TicketPunishmentPanelProps {
   ticketId: string;
   playerUuid: string;
   playerName: string;
-  punishmentTypes: readonly PunishmentType[];
-  sendWithPunishment: TicketReply['sendWithPunishment'];
+  sendWithPunishment: (apply: PunishmentWithReply) => Promise<void>;
 }
 
 export function TicketPunishmentPanel({
   ticketId,
   playerUuid,
   playerName,
-  punishmentTypes,
   sendWithPunishment,
 }: TicketPunishmentPanelProps) {
   const { t } = useTranslation();
-  const { canAttachTicketsToNewPunishment, hasPermission } = usePermissions();
+  const { canAttachTicketsToNewPunishment, canReadPunishmentTypes, hasPermission } = usePermissions();
+  const punishmentTypes = usePunishmentTypes({ enabled: canReadPunishmentTypes });
   const [form, setForm] = useState<PlayerPunishmentData>(INITIAL_PUNISHMENT_FORM);
-  const catalog = usePunishmentTypeCatalog(punishmentTypes);
+  const catalog = usePunishmentTypeCatalog(punishmentTypes.data);
   const { data: player } = usePlayer(playerUuid);
   const preparePunishment = usePunishmentSubmission({
     playerUuid,
@@ -66,6 +67,16 @@ export function TicketPunishmentPanel({
     });
   };
 
+  if (punishmentTypes.isLoadingError) {
+    return (
+      <LoadFailure
+        message={describeError(punishmentTypes.error, t('common.unknownError'))}
+        retrying={punishmentTypes.isFetching}
+        onRetry={() => { void punishmentTypes.refetch(); }}
+      />
+    );
+  }
+
   if (!hasPunishmentTypes(catalog.permittedTypesByCategory)) return null;
 
   return (
@@ -79,14 +90,12 @@ export function TicketPunishmentPanel({
 
       <PlayerPunishment
         playerId={playerUuid}
-        playerName={playerName}
         isOnline={player?.presence.isOnline === true}
         data={form}
         onChange={setForm}
         onApply={apply}
         punishmentTypesByCategory={catalog.permittedTypesByCategory}
         isLoading={false}
-        compact={false}
       />
     </div>
   );

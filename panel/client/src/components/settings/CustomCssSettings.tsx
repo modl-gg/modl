@@ -1,13 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { usePublicCustomCss, useSavePublicCustomCss } from '@/hooks/data/public-theme';
 import { customCssFits } from '@/lib/custom-css';
-import { apiErrorCode, describeError } from '@/lib/http-error';
 import { OpenPublicSiteButton } from './OpenPublicPageButton';
 import { SettingsPageAction, useSettingsPageCanModify } from './layout/SettingsPageFrame';
-import { SettingsLoading } from './layout/SettingsSections';
+import { SettingsLoadPlaceholder } from './layout/SettingsSections';
+import { rejectionTextOf } from './save/rejection-text';
 import { useVersionedSettingsDraft } from './save/use-settings-draft';
 
 const REJECTION_KEYS: Readonly<Record<string, string>> = {
@@ -28,22 +26,10 @@ const CustomCssSettings = () => {
     fallback: '',
     save: async (write) => ({ saved: await saveStylesheet.mutateAsync(write) }),
     isValid: customCssFits,
-    describeRejection: (error) => {
-      const code = apiErrorCode(error);
-      const key = code === null ? undefined : REJECTION_KEYS[code];
-      return key === undefined ? null : t(key);
-    },
+    describeRejection: rejectionTextOf(REJECTION_KEYS, t),
   });
 
-  if (stylesheet.isPending) return <SettingsLoading />;
-  if (stylesheet.isError) {
-    return (
-      <div className="space-y-3">
-        <Notice variant="error" announce>{describeError(stylesheet.error, t('common.unknownError'))}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => { void stylesheet.refetch(); }}>{t('common.retry')}</Button>
-      </div>
-    );
-  }
+  if (stylesheet.data === undefined) return <SettingsLoadPlaceholder loads={[stylesheet]} />;
 
   const tooLarge = !customCssFits(draft.value);
 

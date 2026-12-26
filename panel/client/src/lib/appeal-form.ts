@@ -72,8 +72,12 @@ export interface AppealValidationMessages {
   readonly explanationTooShort: (count: number) => string;
 }
 
+function requiredText(minLength: number, error: string): AppealFieldSchema {
+  return z.string().refine((value) => value.trim().length >= minLength, { error });
+}
+
 function textSchema(field: AppealFormField, minLength: number, error: string): AppealFieldSchema {
-  return field.required ? z.string().min(minLength, { error }) : z.string().optional();
+  return field.required ? requiredText(minLength, error) : z.string().optional();
 }
 
 function appealFieldSchema(field: AppealFormField, messages: AppealValidationMessages): AppealFieldSchema {
@@ -143,7 +147,7 @@ export function appealFieldSchemas(
 ): Record<string, AppealFieldSchema> {
   if (form.fields.length === 0) {
     return {
-      [FALLBACK_REASON_FIELD_ID]: z.string().min(FALLBACK_REASON_MIN_LENGTH, { error: messages.explanationTooShort(FALLBACK_REASON_MIN_LENGTH) }),
+      [FALLBACK_REASON_FIELD_ID]: requiredText(FALLBACK_REASON_MIN_LENGTH, messages.explanationTooShort(FALLBACK_REASON_MIN_LENGTH)),
     };
   }
   const visibleIds = new Set(visibleAppealFields(form, values).map((field) => field.id));

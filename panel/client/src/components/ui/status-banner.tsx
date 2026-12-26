@@ -23,7 +23,7 @@ const statusBannerVariants = cva(
   }
 )
 
-const iconVariants = cva("mt-0.5 shrink-0", {
+const iconVariants = cva("mt-0.5 h-4 w-4 shrink-0", {
   variants: {
     variant: {
       error: "text-destructive-text",
@@ -31,15 +31,9 @@ const iconVariants = cva("mt-0.5 shrink-0", {
       success: "text-success",
       info: "text-info",
     },
-    size: {
-      default: "h-4 w-4",
-      sm: "h-4 w-4",
-      lg: "h-5 w-5",
-    },
   },
   defaultVariants: {
     variant: "info",
-    size: "default",
   },
 })
 
@@ -55,7 +49,6 @@ interface StatusBannerProps
     VariantProps<typeof statusBannerVariants> {
   title?: string
   icon?: React.ReactNode
-  iconSize?: "sm" | "default" | "lg"
   dismissible?: boolean
   onDismiss?: () => void
   action?: React.ReactNode
@@ -67,7 +60,6 @@ function StatusBanner({
   variant = "info",
   title,
   icon,
-  iconSize = "default",
   dismissible,
   onDismiss,
   action,
@@ -79,7 +71,7 @@ function StatusBanner({
   const resolvedVariant = variant ?? "info"
   const DefaultIcon = defaultIcons[resolvedVariant]
   const IconComponent = icon ?? (
-    <DefaultIcon className={cn(iconVariants({ variant, size: iconSize }))} />
+    <DefaultIcon className={iconVariants({ variant })} />
   )
 
   return (

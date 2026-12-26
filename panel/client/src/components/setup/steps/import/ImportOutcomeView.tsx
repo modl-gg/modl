@@ -13,7 +13,7 @@ export function ImportOutcomeView({ state }: { state: ImportState }) {
       return <ImportPaused state={state} />;
     case 'completed':
     case 'abandoned':
-      return <ImportReport />;
+      return <ImportReport state={state} />;
     case 'none':
     case 'failed':
     case 'receiving':

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { GeneralSettingsSnapshot } from '@/hooks/data/settings';
+import type { GeneralSettingsSnapshot } from '@/hooks/data/general-settings';
 import { isPublicUrlValid, panelIdentityChanges, panelIdentityOf, serverIdentityChanges, serverIdentityOf } from './settings-identity.ts';
 
 const SNAPSHOT: GeneralSettingsSnapshot = {

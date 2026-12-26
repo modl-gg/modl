@@ -8,10 +8,10 @@ import {
   offersVoiceScope,
   requiredDurations,
   type DurationSetting,
-  type OffenseDurations,
   type OffenseLevel,
   type Severity,
 } from '@/lib/punishment-durations';
+import { PUNISHMENT_TYPE_LIMITS } from '@/lib/limits';
 import { PUNISHMENT_TYPE_NAME_MAX_LENGTH, allHaveEnforceableLength, isValidPunishmentTypeName } from '@/lib/punishment-type-limits';
 import {
   DEFAULT_VOICE_SCOPE,
@@ -22,25 +22,18 @@ import {
 } from '@/lib/voice-scope';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import type { CustomPunishmentCategory, PunishmentTypeConfig, SeverityPoints } from '@/hooks/data/punishment-types';
+import type { CustomPunishmentCategory, PunishmentTypeConfig, PunishmentTypeUpdate, SeverityPoints } from '@/hooks/data/punishment-types';
 import AppealFormEditor, { EMPTY_APPEAL_FORM } from './AppealFormEditor';
+import { DEFAULT_SINGLE_SEVERITY_DURATIONS, DEFAULT_SINGLE_SEVERITY_POINTS } from './new-punishment-type';
 import { OffenseDurationsEditor, PointsInput } from './PunishmentDurationsEditor';
 
 type PermanentTrigger = 'username' | 'skin';
-
-const DEFAULT_SINGLE_SEVERITY_POINTS = 3;
-
-const DEFAULT_SINGLE_SEVERITY_DURATIONS: OffenseDurations = {
-  first: { value: 24, unit: 'hours', type: 'mute' },
-  medium: { value: 3, unit: 'days', type: 'mute' },
-  habitual: { value: 7, unit: 'days', type: 'mute' },
-};
 
 const UNSET_POINTS: SeverityPoints = { low: 0, regular: 0, severe: 0 };
 
@@ -54,6 +47,10 @@ const SEVERITY_VALUE_PLACEHOLDERS: Record<Severity, string> = { low: '24', regul
 
 function voiceScopeInEffect(type: PunishmentTypeConfig): VoiceScopeChoice | null {
   return offersVoiceScope(type) ? type.voiceScope ?? DEFAULT_VOICE_SCOPE : null;
+}
+
+function withVoiceScopeInEffect(type: PunishmentTypeConfig): PunishmentTypeConfig {
+  return { ...type, voiceScope: voiceScopeInEffect(type) };
 }
 
 interface VoiceScopeSelectProps {
@@ -139,7 +136,7 @@ function OptionCheckbox({ id, label, checked, disabled = false, onChange }: Opti
 interface PunishmentTypeDialogProps {
   punishment: PunishmentTypeConfig;
   onClose: () => void;
-  onSave: (punishment: PunishmentTypeConfig) => void;
+  onSave: (update: PunishmentTypeUpdate) => void;
   isSaving: boolean;
 }
 
@@ -179,7 +176,7 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
     <Dialog open onOpenChange={(open) => {
       if (!open) onClose();
     }}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden" aria-describedby={undefined}>
+      <EditorDialogContent className="max-w-4xl max-h-[90vh] overflow-hidden" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{punishment.name}</DialogTitle>
         </DialogHeader>
@@ -230,6 +227,7 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
                 id="staff-description"
                 placeholder={t('settings.page.staffDescriptionPlaceholder')}
                 value={draft.staffDescription}
+                maxLength={PUNISHMENT_TYPE_LIMITS.staffDescriptionLength}
                 onChange={(event) => {
                   change({ staffDescription: event.target.value });
                 }}
@@ -241,6 +239,7 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
                 id="player-description"
                 placeholder={t('settings.page.playerDescriptionPlaceholder')}
                 value={draft.playerDescription}
+                maxLength={PUNISHMENT_TYPE_LIMITS.playerDescriptionLength}
                 onChange={(event) => {
                   change({ playerDescription: event.target.value });
                 }}
@@ -379,13 +378,13 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
           <Button
             disabled={isSaving || !nameAccepted || !durationsAccepted}
             onClick={() => {
-              onSave({ ...draft, voiceScope });
+              onSave({ opened: withVoiceScopeInEffect(punishment), edited: withVoiceScopeInEffect(draft) });
             }}
           >
             {t('common.save')}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </EditorDialogContent>
     </Dialog>
   );
 }

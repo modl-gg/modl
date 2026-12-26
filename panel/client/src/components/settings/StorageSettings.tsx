@@ -7,12 +7,12 @@ import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { checkPassed, useCheckOutcome, type CheckOutcome } from '@/hooks/use-check-outcome';
 import { useConfirmation } from '@/hooks/use-confirmation';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { storageErrorText } from './storage-errors';
-import { formatList } from '@/lib/list-format';
 import { isS3Complete } from '@/lib/s3-connection';
 import { oldCopyPlaces, storageMove, unfinishedTransfer } from '@/lib/storage-move';
+import { wholeNumberInRange } from '@/lib/whole-number';
 import { formatFileSize } from '@/utils/file-utils';
 import { StorageUsageBar } from './StorageUsageBar';
 import {
@@ -32,7 +32,8 @@ import {
   type StorageTransfer,
 } from '@/hooks/data/operations';
 import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
-import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { changedLimitValues, limitDraftsOf, type LimitDrafts } from './operator-limit-drafts';
 import { useSettingsDraft } from './save/use-settings-draft';
 
 const LIMIT_GROUPS: readonly (readonly OperatorLimitId[])[] = [
@@ -51,27 +52,8 @@ const S3_FAILURE_CODES: ReadonlySet<string> = new Set([
   'S3_FAILED',
 ]);
 
-function parseLimit(value: string, limit: OperatorLimitSetting): number | null {
-  if (!/^\d+$/.test(value.trim())) return null;
-  const parsed = Number(value);
-  return parsed >= limit.min && parsed <= limit.max ? parsed : null;
-}
-
-type LimitDrafts = Partial<Record<OperatorLimitId, string>>;
-
-function limitDraftsOf(settings: StorageSettingsData): LimitDrafts {
-  return Object.fromEntries(settings.limits.filter((limit) => !limit.managed).map((limit) => [limit.id, String(limit.value)]));
-}
-
-function changedLimitValues(drafts: LimitDrafts, settings: StorageSettingsData): Partial<Record<OperatorLimitId, number>> | null {
-  const values: Partial<Record<OperatorLimitId, number>> = {};
-  for (const limit of settings.limits) {
-    if (limit.managed) continue;
-    const parsed = parseLimit(drafts[limit.id] ?? String(limit.value), limit);
-    if (parsed === null) return null;
-    if (parsed !== limit.value) values[limit.id] = parsed;
-  }
-  return values;
+function editableLimitsOf(settings: StorageSettingsData): LimitDrafts {
+  return limitDraftsOf(settings.limits);
 }
 
 function LimitsForm({ settings, canModify }: { settings: StorageSettingsData; canModify: boolean }) {
@@ -79,11 +61,11 @@ function LimitsForm({ settings, canModify }: { settings: StorageSettingsData; ca
   const limits = new Map(settings.limits.map((limit) => [limit.id, limit]));
   const draft = useSettingsDraft({
     snapshot: canModify ? settings : undefined,
-    fallback: limitDraftsOf(settings),
-    valueOf: limitDraftsOf,
-    isValid: (drafts) => changedLimitValues(drafts, settings) !== null,
+    fallback: editableLimitsOf(settings),
+    valueOf: editableLimitsOf,
+    isValid: (drafts) => changedLimitValues(drafts, settings.limits) !== null,
     save: async (drafts, base) => {
-      const values = changedLimitValues(drafts, base);
+      const values = changedLimitValues(drafts, base.limits);
       if (values === null) return null;
       return patch.mutateAsync({ expectedVersion: base.limitsVersion, values });
     },
@@ -120,7 +102,7 @@ interface LimitFieldProps {
 
 function LimitField({ limit, value, disabled, onChange }: LimitFieldProps) {
   const { t } = useTranslation();
-  const invalid = !limit.managed && parseLimit(value, limit) === null;
+  const invalid = !limit.managed && wholeNumberInRange(value, limit) === null;
   return (
     <Field
       label={t(`settings.storage.limits.${limit.id}.label`)}
@@ -236,26 +218,23 @@ function S3Form({ settings, canModify, canSwitch }: S3FormProps) {
 
 function TransferStatus({ transfer, canModify }: { transfer: StorageTransfer; canModify: boolean }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const retry = useRetryStorageTransfer();
   const progress = {
     copied: transfer.copiedObjects,
     size: formatFileSize(transfer.copiedBytes),
     skipped: transfer.skippedObjects,
-    failed: transfer.failedObjects,
-    target: t(`settings.storage.backend.${transfer.target}`),
   };
 
   switch (transfer.state) {
     case 'running':
-      return <Notice variant="info">{t('settings.storage.transferRunning', progress)}</Notice>;
+      return <Notice variant="info">{t(`settings.storage.transferRunning.${transfer.target}`, { ...progress, failed: transfer.failedObjects })}</Notice>;
     case 'done':
-      return <Notice variant="success">{t('settings.storage.transferDone', progress)}</Notice>;
+      return <Notice variant="success">{t(`settings.storage.transferDone.${transfer.target}`, progress)}</Notice>;
     case 'failed':
       return (
         <div className="space-y-2">
           <Notice variant="error" announce>
-            {t('settings.storage.transferFailed', { ...progress, error: transfer.lastError })}
+            {t(`settings.storage.transferFailed.${transfer.target}`, { count: transfer.failedObjects, error: transfer.lastError })}
           </Notice>
           {canModify && (
             <Button
@@ -280,18 +259,17 @@ function TransferStatus({ transfer, canModify }: { transfer: StorageTransfer; ca
 }
 
 function OldCopies({ settings, canRemove }: { settings: StorageSettingsData; canRemove: boolean }) {
-  const { t, i18n } = useTranslation();
-  const { toast } = useToast();
+  const { t } = useTranslation();
   const remove = useRemoveOldCopies();
   const confirmation = useConfirmation();
-  if (settings.oldCopies.length === 0) return null;
-  const places = formatList(oldCopyPlaces(settings.oldCopies).map((backend) => t(`settings.storage.backend.${backend}`)), i18n.language);
+  const places = oldCopyPlaces(settings.oldCopies);
+  if (places === null) return null;
   const moving = unfinishedTransfer(settings.transfer) !== null;
 
   const confirmRemove = async () => {
     const confirmed = await confirmation.confirm({
       title: t('settings.storage.removeOldCopies'),
-      description: t('settings.storage.removeOldCopiesConfirm', { places }),
+      description: t(`settings.storage.removeOldCopiesConfirm.${places}`),
       action: t('settings.storage.removeOldCopies'),
       destructive: true,
     });
@@ -305,7 +283,7 @@ function OldCopies({ settings, canRemove }: { settings: StorageSettingsData; can
 
   return (
     <div className="space-y-2">
-      <p className="text-sm text-muted-foreground">{t('settings.storage.oldCopies', { places })}</p>
+      <p className="text-sm text-muted-foreground">{t(`settings.storage.oldCopies.${places}`)}</p>
       {settings.removingOldCopies && <Notice variant="info" announce>{t('settings.storage.removingOldCopies')}</Notice>}
       {canRemove && !settings.removingOldCopies && !moving && (
         <Button type="button" variant="outline" disabled={remove.isPending} onClick={() => { void confirmRemove(); }}>
@@ -319,7 +297,6 @@ function OldCopies({ settings, canRemove }: { settings: StorageSettingsData; can
 
 function SwitchBackend({ settings, s3Unsaved }: { settings: StorageSettingsData; s3Unsaved: boolean }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const switchBackend = useSwitchStorageBackend();
   const { target, movingBack, allowed } = storageMove(settings, s3Unsaved);
   const labelKey = movingBack ? 'settings.storage.moveBack' : `settings.storage.moveTo.${target}`;
@@ -328,7 +305,7 @@ function SwitchBackend({ settings, s3Unsaved }: { settings: StorageSettingsData;
   const confirmSwitch = async () => {
     const confirmed = await confirmation.confirm({
       title: t(labelKey),
-      description: t('settings.storage.moveConfirm', { target: t(`settings.storage.backend.${target}`) }),
+      description: t(`settings.storage.moveConfirm.${target}`),
       action: t(labelKey),
     });
     if (!confirmed) return;
@@ -353,19 +330,11 @@ const StorageSettings = () => {
   const { t } = useTranslation();
   const canModify = useSettingsPageCanModify();
   const { isSuperAdmin } = usePermissions();
-  const { data, isLoading, isError, refetch } = useStorageSettings();
+  const settings = useStorageSettings();
+  const { data } = settings;
 
-  if (isLoading) return <SettingsLoading />;
-
-  if (isError || !data) {
-    return (
-      <div className="space-y-3">
-        <Notice variant="error" announce>{t('settings.storage.loadFailed')}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => { void refetch(); }}>
-          {t('common.retry')}
-        </Button>
-      </div>
-    );
+  if (data === undefined) {
+    return <SettingsLoadPlaceholder loads={[settings]} failureMessage={t('settings.storage.loadFailed')} />;
   }
 
   return (

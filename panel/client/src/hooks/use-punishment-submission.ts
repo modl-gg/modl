@@ -1,4 +1,4 @@
-import { useApplyPunishment, type ReportReplyInput } from '@/hooks/data/punishments';
+import { useApplyPunishment } from '@/hooks/data/punishments';
 import { usePermissions } from '@/hooks/use-permissions';
 import {
   buildPunishmentRequest,
@@ -6,6 +6,7 @@ import {
   type PunishmentRequestForm,
   type PunishmentRequestType,
 } from '@/lib/punishment-request';
+import type { ReportReplyInput } from '@/lib/punishment-wire';
 
 interface PunishmentSubmissionTarget {
   readonly playerUuid: string;

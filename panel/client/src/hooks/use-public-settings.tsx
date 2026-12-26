@@ -6,7 +6,7 @@ import { toSignInMethod, type SignInMethodId } from '@/hooks/data/sign-in';
 import { PUBLIC_SETTINGS_PATH, PUBLIC_SETTINGS_QUERY_KEY } from '@/lib/public-queries';
 import type { PublicTheme } from '@/lib/public-theme';
 import { toPublicTheme } from '@/hooks/data/public-theme';
-import { RATE_LIMIT_AWARE_RETRY } from '@/lib/query-retry';
+import { GATES_ITS_OBSERVERS, RATE_LIMIT_AWARE_RETRY } from '@/lib/query-retry';
 import { canUsePasskeysAt, currentPageAddress } from '@/lib/passkeys';
 
 export interface PublicSettingsData {
@@ -46,6 +46,7 @@ export function usePublicSettings() {
     gcTime: 1000 * 60 * 10,
     refetchOnWindowFocus: true,
     ...RATE_LIMIT_AWARE_RETRY,
+    ...GATES_ITS_OBSERVERS,
   });
 }
 

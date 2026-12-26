@@ -1,17 +1,18 @@
 import type React from 'react';
-import { useId, useState } from 'react';
+import { useId, useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ArrowLeft } from 'lucide-react';
+import { EvidenceField } from '@/components/ui/evidence-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LoadFailure } from '@/components/ui/load-failure';
 import { Textarea } from '@/components/ui/textarea';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
-import MediaUpload from '@/components/MediaUpload';
+import type { ProfileLoad } from '@/components/player/use-player-profile';
+import { toast } from '@/hooks/use-toast';
 import { useActivePunishmentSearch, usePunishmentPreview, type ActivePunishmentSearchResult } from '@/hooks/data/punishments';
 import {
   hasStaffChosenDuration,
@@ -22,7 +23,13 @@ import {
   type PunishmentOptionsLayout,
 } from '@/lib/manual-punishments';
 import type { AttachableTicket } from '@/lib/attachable-tickets';
-import { describeError } from '@/lib/http-error';
+import { refusalText } from '@/lib/refusal-messages';
+import {
+  withEvidence,
+  withNewEvidenceRow,
+  withoutEvidenceRow,
+  type PunishmentEvidenceRow,
+} from '@/lib/punishment-evidence-rows';
 import {
   PUNISHMENT_FORM_ISSUE_KEYS,
   PunishmentFormError,
@@ -30,11 +37,10 @@ import {
   parseDurationInput,
   punishmentFormIssue,
   voiceToggleState,
-  type PunishmentEvidenceEntry,
 } from '@/lib/punishment-request';
 import {
-  DURATION_UNITS,
-  OFFENSE_LEVELS,
+  DURATION_UNIT_OPTIONS,
+  OFFENSE_LEVEL_OPTIONS,
   SEVERITY_OPTIONS,
   describePunishment,
   findDurationUnit,
@@ -49,12 +55,11 @@ import {
   type PunishmentCategorySection,
   type PunishmentTypesByCategory,
 } from '@/lib/punishment-categories';
-import { useStableRowKeys } from './stable-keys';
 
 export interface PlayerPunishmentData extends PunishmentSelection {
-  selectedPunishmentCategory?: string | undefined;
+  selectedTypeOrdinal?: number | undefined;
   reason?: string | undefined;
-  evidence?: PunishmentEvidenceEntry[] | undefined;
+  evidence?: PunishmentEvidenceRow[] | undefined;
   staffNotes?: string | undefined;
   altBlocking?: boolean | undefined;
   statWiping?: boolean | undefined;
@@ -66,16 +71,17 @@ export interface PlayerPunishmentData extends PunishmentSelection {
 
 interface PlayerPunishmentProps {
   playerId?: string;
-  playerName?: string;
   isOnline: boolean;
   data: PlayerPunishmentData;
-  onChange: (data: PlayerPunishmentData) => void;
+  onChange: Dispatch<SetStateAction<PlayerPunishmentData>>;
   onApply: (data: PlayerPunishmentData) => Promise<void>;
   punishmentTypesByCategory: PunishmentTypesByCategory;
   isLoading?: boolean;
-  compact?: boolean;
   availableTickets?: readonly AttachableTicket[];
+  ticketsLoad?: ProfileLoad | undefined;
 }
+
+type ManualDuration = NonNullable<PlayerPunishmentData['duration']>;
 
 type TypeSpecificOptions = Required<Pick<
   PlayerPunishmentData,
@@ -102,25 +108,17 @@ const NO_TYPE_SPECIFIC_OPTIONS: TypeSpecificOptions = {
   banToLink: '',
 };
 
+const UNSET_DURATION: ManualDuration = { value: 1, unit: 'hours' };
+const NO_UPLOADING_ROWS: ReadonlySet<string> = new Set();
+
 const EMPTY_PUNISHMENT_FORM: PlayerPunishmentData = {
   ...NO_TYPE_SPECIFIC_OPTIONS,
-  selectedPunishmentCategory: undefined,
+  selectedTypeOrdinal: undefined,
   reason: '',
   evidence: [],
   staffNotes: '',
   attachReports: [],
 };
-
-const EMPTY_TEXT_EVIDENCE: PunishmentEvidenceEntry = { kind: 'text', text: '' };
-
-function evidenceDisplayValue(evidence: PunishmentEvidenceEntry): string {
-  switch (evidence.kind) {
-    case 'file':
-      return evidence.fileName;
-    case 'text':
-      return evidence.text;
-  }
-}
 
 const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
   playerId,
@@ -130,29 +128,48 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
   onApply,
   punishmentTypesByCategory,
   isLoading = false,
-  compact = false,
-  availableTickets = []
+  availableTickets = [],
+  ticketsLoad
 }) => {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const formId = useId();
   const [isApplying, setIsApplying] = useState(false);
   const [linkedBanSearch, setLinkedBanSearch] = useState('');
   const [linkedBanQuery, setLinkedBanQuery] = useState('');
   const linkedBanLookup = useActivePunishmentSearch(linkedBanQuery);
-
-  const evidence = data.evidence ?? [];
-  const evidenceRows = useStableRowKeys(evidence.length);
+  const [uploadingRows, setUploadingRows] = useState(NO_UPLOADING_ROWS);
 
   const allPunishmentTypes = flattenPunishmentTypes(punishmentTypesByCategory);
 
   const updateData = (updates: Partial<PlayerPunishmentData>) => {
-    onChange({ ...data, ...updates });
+    onChange((current) => ({ ...current, ...updates }));
   };
 
-  const currentPunishmentType = data.selectedPunishmentCategory
-    ? allPunishmentTypes.find(type => type.name === data.selectedPunishmentCategory)
-    : undefined;
+  const updateDuration = (change: Partial<ManualDuration>) => {
+    onChange((current) => ({ ...current, duration: { ...(current.duration ?? UNSET_DURATION), ...change } }));
+  };
+
+  const updateEvidence = (changed: (rows: readonly PunishmentEvidenceRow[]) => PunishmentEvidenceRow[]) => {
+    onChange((current) => ({ ...current, evidence: changed(current.evidence ?? []) }));
+  };
+
+  const linkReport = (ticketId: string, linked: boolean) => {
+    onChange((current) => {
+      const others = (current.attachReports ?? []).filter((id) => id !== ticketId);
+      return { ...current, attachReports: linked ? [...others, ticketId] : others };
+    });
+  };
+
+  const markRowUploading = (rowKey: string, uploading: boolean) => {
+    setUploadingRows((current) => {
+      const others = [...current].filter((key) => key !== rowKey);
+      return new Set(uploading ? [...others, rowKey] : others);
+    });
+  };
+
+  const currentPunishmentType = data.selectedTypeOrdinal === undefined
+    ? undefined
+    : allPunishmentTypes.find((type) => type.ordinal === data.selectedTypeOrdinal);
   const levelToApply = (offenderStatus: string | undefined) => currentPunishmentType === undefined
     ? undefined
     : offenseLevelToApply(currentPunishmentType, data.selectedOffenseLevel, offenderStatus);
@@ -200,7 +217,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
       const issueKeys = error instanceof PunishmentFormError ? PUNISHMENT_FORM_ISSUE_KEYS[error.issue] : null;
       toast({
         title: issueKeys === null ? t('punishment.applyFailed') : t(issueKeys.title),
-        description: issueKeys === null ? describeError(error, t('common.unknownError')) : t(issueKeys.description),
+        description: issueKeys === null ? refusalText(error, t, t('common.unknownError')) : t(issueKeys.description),
         variant: "destructive",
       });
     } finally {
@@ -214,7 +231,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
 
   const handleCategorySelect = (type: PunishmentTypeConfig) => {
     clearLinkedBanSearch();
-    updateData({ ...NO_TYPE_SPECIFIC_OPTIONS, selectedPunishmentCategory: type.name });
+    updateData({ ...NO_TYPE_SPECIFIC_OPTIONS, selectedTypeOrdinal: type.ordinal });
   };
 
   const selectLinkedBan = (punishment: ActivePunishmentSearchResult) => {
@@ -229,17 +246,6 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
     return match?.name ?? String(ordinal);
   };
 
-  const updateEvidenceAt = (index: number, value: PunishmentEvidenceEntry) => {
-    const newEvidence = [...evidence];
-    newEvidence[index] = value;
-    updateData({ evidence: newEvidence });
-  };
-
-  const removeEvidenceAt = (index: number) => {
-    evidenceRows.removeKeyAt(index);
-    updateData({ evidence: evidence.filter((_, i) => i !== index) });
-  };
-
   const renderCategoryGrid = (section: PunishmentCategorySection) => (
     <div key={section.labelKey} className="space-y-1.5">
       <p className="text-xs font-medium text-muted-foreground">{t(section.labelKey)}</p>
@@ -250,7 +256,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
             variant="outline"
             size="sm"
             className="text-xs"
-            disabled={requiresOnlinePlayer(type.name) && !isOnline}
+            disabled={type.ordinal === undefined || (requiresOnlinePlayer(type.name) && !isOnline)}
             onClick={() => handleCategorySelect(type)}
           >
             {type.name}
@@ -292,7 +298,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
     return renderSegmented(
       t('punishment.status'),
       appliedSelection.selectedOffenseLevel,
-      OFFENSE_LEVELS.map((level) => ({ value: level.id, labelKey: level.labelKey })),
+      OFFENSE_LEVEL_OPTIONS.map((level) => ({ value: level.id, labelKey: level.labelKey })),
       (selectedOffenseLevel) => updateData({ selectedOffenseLevel }),
     );
   };
@@ -302,7 +308,6 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
 
     const permanentCheckboxId = `${formId}-permanent`;
     const durationInputId = `${formId}-duration`;
-    const durationUnit = data.duration?.unit ?? 'hours';
 
     return (
       <div className="space-y-2">
@@ -335,32 +340,21 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
               type="number"
               className="flex-1"
               value={durationInputValue(data.duration?.value)}
-              onChange={(e) => updateData({
-                duration: {
-                  value: parseDurationInput(e.target.value),
-                  unit: durationUnit
-                }
-              })}
+              onChange={(e) => updateDuration({ value: parseDurationInput(e.target.value) })}
               min={1}
             />
             <Select
-              value={durationUnit}
+              value={data.duration?.unit ?? UNSET_DURATION.unit}
               onValueChange={(value) => {
                 const unit = findDurationUnit(value);
-                if (!unit) return;
-                updateData({
-                  duration: {
-                    value: data.duration?.value ?? 1,
-                    unit: unit.value
-                  }
-                });
+                if (unit) updateDuration({ unit: unit.value });
               }}
             >
               <SelectTrigger className="w-32" aria-label={t('punishment.duration')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {DURATION_UNITS.map(unit => (
+                {DURATION_UNIT_OPTIONS.map(unit => (
                   <SelectItem key={unit.value} value={unit.value}>{t(unit.labelKey)}</SelectItem>
                 ))}
               </SelectContent>
@@ -472,6 +466,19 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
   };
 
   const renderTicketSelection = () => {
+    if (ticketsLoad !== undefined && ticketsLoad.error !== null) {
+      return (
+        <fieldset>
+          <legend className="mb-1 text-sm font-medium">{t('punishment.linkTickets')}</legend>
+          <LoadFailure
+            className="py-2"
+            message={refusalText(ticketsLoad.error, t, t('common.unknownError'))}
+            retrying={ticketsLoad.retrying}
+            onRetry={ticketsLoad.retry}
+          />
+        </fieldset>
+      );
+    }
     if (availableTickets.length === 0) return null;
     const attachedReports = data.attachReports ?? [];
 
@@ -485,13 +492,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
               <Checkbox
                 id={`${formId}-ticket-${ticket.id}`}
                 checked={attachedReports.includes(ticket.id)}
-                onCheckedChange={(checked) => {
-                  updateData({
-                    attachReports: checked === true
-                      ? [...attachedReports, ticket.id]
-                      : attachedReports.filter(id => id !== ticket.id)
-                  });
-                }}
+                onCheckedChange={(checked) => linkReport(ticket.id, checked === true)}
               />
               <label htmlFor={`${formId}-ticket-${ticket.id}`} className="text-sm cursor-pointer flex-1">
                 <span className="font-medium">{ticket.id}</span>
@@ -527,58 +528,30 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
       <Label>{t('punishment.evidence')}</Label>
 
       <div className="space-y-2">
-        {evidence.map((evidenceItem, index) => {
-          const uploaded = evidenceItem.kind === 'file';
-          return (
-            <div key={evidenceRows.keys[index]} className="flex items-center gap-2">
-              <Input
-                type="text"
-                className={uploaded ? 'h-9 flex-1 bg-muted text-muted-foreground' : 'h-9 flex-1'}
-                aria-label={t('punishment.evidence')}
-                placeholder={t('punishment.evidencePlaceholder')}
-                value={evidenceDisplayValue(evidenceItem)}
-                onChange={(e) => {
-                  if (uploaded) return;
-                  updateEvidenceAt(index, { kind: 'text', text: e.target.value });
-                }}
-                readOnly={uploaded}
-              />
-
-              <MediaUpload
-                uploadType="evidence"
-                attachedCount={uploaded ? 1 : 0}
-                onUploadComplete={(result, file) => {
-                  updateEvidenceAt(index, {
-                    kind: 'file',
-                    url: result.url,
-                    fileName: file?.name || t('evidence.unknownFile'),
-                    fileType: file?.type || 'application/octet-stream',
-                    fileSize: file?.size ?? 0,
-                  });
-                }}
-                metadata={{
-                  playerId: playerId,
-                  category: 'punishment'
-                }}
-                variant="button-only"
-                maxFiles={1}
-              />
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => removeEvidenceAt(index)}
-              >
-                {t('common.remove')}
-              </Button>
-            </div>
-          );
-        })}
+        {(data.evidence ?? []).map((row) => (
+          <EvidenceField
+            key={row.key}
+            entry={row}
+            label={t('punishment.evidence')}
+            playerId={playerId}
+            onTextChange={(text) => updateEvidence((rows) => withEvidence(rows, row.key, { text }))}
+            onFileChange={(file) => updateEvidence((rows) => withEvidence(rows, row.key, { file }))}
+            onUploadingChange={(uploading) => markRowUploading(row.key, uploading)}
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => updateEvidence((rows) => withoutEvidenceRow(rows, row.key))}
+            >
+              {t('common.remove')}
+            </Button>
+          </EvidenceField>
+        ))}
 
         <Button
           variant="outline"
           size="sm"
-          onClick={() => updateData({ evidence: [...evidence, EMPTY_TEXT_EVIDENCE] })}
+          onClick={() => updateEvidence(withNewEvidenceRow)}
         >
           {t('player.addEvidence')}
         </Button>
@@ -602,19 +575,15 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
     </>
   );
 
-  if (!data.selectedPunishmentCategory) {
+  if (!currentPunishmentType) {
     return (
-      <div className={compact ? "space-y-3" : "space-y-4"}>
-        <div className="space-y-4">
-          {isLoading
-            ? <p className="text-xs text-muted-foreground">{t('common.loading')}</p>
-            : punishmentCategorySections(punishmentTypesByCategory).map((section) => renderCategoryGrid(section))}
-        </div>
+      <div className="space-y-4">
+        {isLoading
+          ? <p className="text-xs text-muted-foreground">{t('common.loading')}</p>
+          : punishmentCategorySections(punishmentTypesByCategory).map((section) => renderCategoryGrid(section))}
       </div>
     );
   }
-
-  if (!currentPunishmentType) return null;
 
   const punishmentDescription = describePunishment(currentPunishmentType, appliedSelection, getSelectedSeverityPreview(), t);
 
@@ -625,7 +594,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
           variant="ghost"
           size="icon"
           className="h-8 w-8"
-          onClick={() => updateData({ selectedPunishmentCategory: undefined })}
+          onClick={() => updateData({ selectedTypeOrdinal: undefined })}
           aria-label={t('common.back')}
         >
           <ArrowLeft className="h-4 w-4" />
@@ -644,7 +613,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
 
       <Button
         onClick={handleApplyPunishment}
-        disabled={isApplying || punishmentFormIssue(data, currentPunishmentType) !== null}
+        disabled={isApplying || uploadingRows.size > 0 || punishmentFormIssue(data, currentPunishmentType) !== null}
         className="w-full"
       >
         {isApplying

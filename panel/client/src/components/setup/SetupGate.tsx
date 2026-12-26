@@ -2,8 +2,8 @@ import { type ReactNode } from 'react';
 import { Redirect } from 'wouter';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useAuth } from '@/hooks/use-auth';
-import { SUPER_ADMIN_ROLE } from '@/hooks/use-permissions';
 import { useSetupWizard } from '@/hooks/data/setup';
+import { SUPER_ADMIN_ROLE } from '@/lib/permissions';
 import { setupPath } from '@/lib/setup-steps';
 
 export function SetupGate({ children }: { children: ReactNode }) {

@@ -1,13 +1,12 @@
 import { apiFetch } from '@/lib/api';
+import { readStream } from '@/lib/read-stream';
 import { AssetLoadError } from '../../assets/AssetLibrary';
-import type { LoadedAssets } from '../../assets/loadAssets';
+import { loadAssets, type LoadedAssets } from '../../assets/loadAssets';
 import { loadPreparedReplay } from '../../engine/loadPreparedReplay';
 import type { PreparedReplay } from '../../engine/PreparedReplay';
 import { type MinecraftVersion, minecraftVersion } from '../../format/MinecraftVersion';
-import { readStream } from '../../format/readStream';
 import { MAX_COMPRESSED_BYTES } from '../../format/ReplayLimits';
 import { ReplayFormatError } from '../../format/ReplayModel';
-import { loadAssets } from '../viewer-core';
 
 export type LoadFailure = 'replay_missing' | 'replay_unreadable' | 'assets_unreachable' | 'unsupported_version' | 'assets_corrupt' | 'failed';
 
@@ -104,13 +103,21 @@ export function sessionSourceKey(source: SessionSource): string {
   return JSON.stringify([source.replayUrl, source.access, source.minecraftVersion, source.formatVersion]);
 }
 
+interface ByteCount {
+  readonly loaded: number;
+  readonly total: number;
+}
+
 export async function loadSession(source: SessionSource, outerSignal: AbortSignal, onProgress: (progress: LoadProgress) => void): Promise<LoadedSession> {
   const local = new AbortController();
   const signal = AbortSignal.any([outerSignal, local.signal]);
-  let replayBytes = { loaded: 0, total: 0 };
-  let assetBytes = { loaded: 0, total: 0 };
+  let replayBytes: ByteCount | null = null;
+  let assetBytes: ByteCount | null = null;
   const report = () => {
-    onProgress({ loadedBytes: replayBytes.loaded + assetBytes.loaded, totalBytes: replayBytes.total + assetBytes.total });
+    onProgress({
+      loadedBytes: (replayBytes?.loaded ?? 0) + (assetBytes?.loaded ?? 0),
+      totalBytes: replayBytes === null || assetBytes === null ? 0 : replayBytes.total + assetBytes.total,
+    });
   };
   const assetsFor = async (version: MinecraftVersion) => loadAssets(version, (loaded, total) => {
     assetBytes = { loaded, total };

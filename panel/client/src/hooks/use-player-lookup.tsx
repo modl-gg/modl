@@ -1,8 +1,8 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { PlayerSearchResultsResponseSchema } from '@proto/modl/v1/player_panel_pb.ts';
-import { PunishmentResponseSchema } from '@proto/modl/v1/punishment_pb.ts';
+import { PunishmentResponseSchema, type PunishmentResponse } from '@proto/modl/v1/punishment_pb.ts';
 import { exactPlayerMatch, isPlayerUuid, isSearchablePlayerName, type LookedUpPlayer } from '@/lib/player-lookup';
-import { protoFetch } from '@/lib/proto-fetch';
+import { protoFetch, protoFetchOrNull } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
 import { useDebouncedValue } from './use-debounced-value';
 import { PANEL_PLAYERS_PATH } from './data/player-query-keys';
@@ -29,7 +29,7 @@ export function playerLookupQueryOptions(identifier: string) {
   });
 }
 
-interface PunishmentLookupResult {
+export interface PunishmentLookupResult {
   playerUuid: string;
   playerUsername: string;
   punishment: {
@@ -44,34 +44,38 @@ interface PunishmentLookupResult {
   };
 }
 
+function toPunishmentLookupResult(punishment: PunishmentResponse): PunishmentLookupResult {
+  return {
+    playerUuid: punishment.playerUuid ?? '',
+    playerUsername: punishment.playerUsername ?? '',
+    punishment: {
+      id: punishment.id,
+      type: punishment.type,
+      reason: punishment.reason,
+      severity: punishment.severity,
+      status: punishment.status,
+      issued: toNum(punishment.issued),
+      expiry: punishment.expires === undefined ? undefined : toNum(punishment.expires),
+      active: punishment.active,
+    },
+  };
+}
+
+export interface PunishmentLookup {
+  lookedUpId: string;
+  found: PunishmentLookupResult | null;
+}
+
 export function usePunishmentLookup(punishmentId: string, debounceMs = 300) {
   const debouncedId = useDebouncedValue(punishmentId, debounceMs);
 
   return useQuery({
     queryKey: punishmentLookupQueryKey(debouncedId),
-    queryFn: async (): Promise<PunishmentLookupResult> => {
-      if (!debouncedId) throw new Error('No punishment ID provided');
-
-      const punishment = await protoFetch(
-        PunishmentResponseSchema,
-        `${PANEL_PUNISHMENTS_PATH}/${encodeURIComponent(debouncedId)}`,
-      );
-      return {
-        playerUuid: punishment.playerUuid ?? '',
-        playerUsername: punishment.playerUsername ?? '',
-        punishment: {
-          id: punishment.id,
-          type: punishment.type,
-          reason: punishment.reason,
-          severity: punishment.severity,
-          status: punishment.status,
-          issued: toNum(punishment.issued),
-          expiry: punishment.expires === undefined ? undefined : toNum(punishment.expires),
-          active: punishment.active,
-        },
-      };
+    queryFn: async (): Promise<PunishmentLookup> => {
+      const punishment = await protoFetchOrNull(PunishmentResponseSchema, `${PANEL_PUNISHMENTS_PATH}/${encodeURIComponent(debouncedId)}`);
+      return { lookedUpId: debouncedId, found: punishment && toPunishmentLookupResult(punishment) };
     },
-    enabled: debouncedId.length > 0,
+    enabled: debouncedId.trim() !== '',
     staleTime: 1000 * 60 * 5,
     retry: false
   });

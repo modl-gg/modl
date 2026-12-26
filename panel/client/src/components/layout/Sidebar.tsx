@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { noop } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -131,36 +131,35 @@ function PunishmentLookupResults({ punishmentId, onOpen }: { punishmentId: strin
       </div>
     );
   }
-  if (lookup.isLoading) return <LookupSpinner />;
-  if (lookup.data !== undefined) {
-    const result = lookup.data;
-    return (
-      <div className="mb-3">
-        <SectionLabel>{t("search.punishmentFound")}</SectionLabel>
-        <Button
-          variant="ghost"
-          className="mb-1 h-auto w-full justify-start border border-primary/20 bg-primary/10 px-3 py-3 text-xs hover:bg-primary/20"
-          onClick={() => { onOpen(result.playerUuid, result.punishment.id); }}
-        >
-          <div className="flex w-full flex-col items-start">
-            <span className="font-medium text-primary">{result.playerUsername || result.playerUuid || t("player.unknownPlayer")}</span>
-            <span className="text-[10px] font-medium text-primary">{t("pages.lookup.punishmentIdLabel", { id: result.punishment.id })}</span>
-          </div>
-        </Button>
-      </div>
-    );
-  }
-  if (lookup.isError) {
+  if (lookup.isLoadingError) return <PlayerSearchFailure onRetry={() => { void lookup.refetch(); }} className="text-xs" />;
+  if (lookup.data === undefined) return <LookupSpinner />;
+
+  const { found, lookedUpId } = lookup.data;
+  if (found === null) {
     return (
       <div className="mb-3">
         <SectionLabel>{t("search.punishmentLookup")}</SectionLabel>
         <div className="rounded border border-destructive/20 bg-destructive/10 px-3 py-3 text-center text-xs text-destructive-text">
-          {t("search.punishmentNotFound", { id: punishmentId })}
+          {t("search.punishmentNotFound", { id: lookedUpId })}
         </div>
       </div>
     );
   }
-  return null;
+  return (
+    <div className="mb-3">
+      <SectionLabel>{t("search.punishmentFound")}</SectionLabel>
+      <Button
+        variant="ghost"
+        className="mb-1 h-auto w-full justify-start border border-primary/20 bg-primary/10 px-3 py-3 text-xs hover:bg-primary/20"
+        onClick={() => { onOpen(found.playerUuid, found.punishment.id); }}
+      >
+        <div className="flex w-full flex-col items-start">
+          <span className="font-medium text-primary">{found.playerUsername || found.playerUuid || t("player.unknownPlayer")}</span>
+          <span className="text-[10px] font-medium text-primary">{t("pages.lookup.punishmentIdLabel", { id: found.punishment.id })}</span>
+        </div>
+      </Button>
+    </div>
+  );
 }
 
 type LookupPanelPhase = "closed" | "open" | "closing";
@@ -273,10 +272,18 @@ function useLookupPanel() {
   };
 }
 
+function navItemStyle(isActive: boolean) {
+  return {
+    variant: isActive ? "secondary" : "ghost",
+    size: "icon",
+    className: cn("h-10 w-full", isActive && "bg-sidebar-primary/10 text-sidebar-primary hover:bg-sidebar-primary/20"),
+  } as const;
+}
+
 const Sidebar = ({ showSourceLink }: { showSourceLink: boolean }) => {
   const { t } = useTranslation();
   const { openPlayerWindow, openPlayerPunishment } = usePlayerWindow();
-  const [location, navigate] = useLocation();
+  const [location] = useLocation();
   const { userPermissions, canLoadSettingsData } = usePermissions();
   const [recentSearches, rememberPlayer] = useRecentPlayerSearches();
   const lookup = useLookupPanel();
@@ -301,11 +308,6 @@ const Sidebar = ({ showSourceLink }: { showSourceLink: boolean }) => {
   const visibleNavItems = usePanelNavItems();
   const sidebarHeight = Math.max(MIN_SIDEBAR_HEIGHT_PX, visibleNavItems.length * NAV_ITEM_HEIGHT_PX + NAV_PADDING_PX);
 
-  const navigateTo = (path: string) => {
-    lookup.close();
-    navigate(path);
-  };
-
   return (
     <>
       <div className={cn("fixed left-4 top-1/4 ml-4", lookup.isOpen ? "z-50" : "z-40")}>
@@ -324,29 +326,40 @@ const Sidebar = ({ showSourceLink }: { showSourceLink: boolean }) => {
             <nav className="w-16 p-2 py-4">
               <ul className="space-y-4">
                 {visibleNavItems.map((item) => {
-                  const isLookup = item.id === "lookup";
-                  const isActive = isNavPathActive(item.path, location) || (isLookup && lookup.isOpen);
+                  const isActive = isNavPathActive(item.path, location);
                   return (
                     <li key={item.id}>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button
-                            ref={isLookup ? lookup.triggerRef : undefined}
-                            variant={isActive ? "secondary" : "ghost"}
-                            size="icon"
-                            aria-label={item.label}
-                            aria-expanded={isLookup ? lookup.isOpen : undefined}
-                            aria-controls={isLookup && lookup.isOpen ? lookup.panelId : undefined}
-                            className={cn("h-10 w-full", isActive && "bg-sidebar-primary/10 text-sidebar-primary hover:bg-sidebar-primary/20")}
-                            onClick={isLookup ? lookup.toggle : () => { navigateTo(item.path); }}
-                            onKeyDown={isLookup ? lookup.closeOnEscape : undefined}
-                            onMouseEnter={isLookup ? lookup.preview : () => {
-                              prefetchRouteData(item.id, dashboardFeedAccess(userPermissions), canLoadSettingsData("punishmentTypes"));
-                            }}
-                            onMouseLeave={isLookup ? lookup.leave : undefined}
-                          >
-                            {item.icon}
-                          </Button>
+                          {item.id === "lookup" ? (
+                            <Button
+                              ref={lookup.triggerRef}
+                              {...navItemStyle(isActive || lookup.isOpen)}
+                              aria-label={item.label}
+                              aria-expanded={lookup.isOpen}
+                              aria-controls={lookup.isOpen ? lookup.panelId : undefined}
+                              onClick={lookup.toggle}
+                              onKeyDown={lookup.closeOnEscape}
+                              onMouseEnter={lookup.preview}
+                              onMouseLeave={lookup.leave}
+                            >
+                              {item.icon}
+                            </Button>
+                          ) : (
+                            <Button asChild {...navItemStyle(isActive)}>
+                              <Link
+                                href={item.path}
+                                aria-label={item.label}
+                                aria-current={isActive ? "page" : undefined}
+                                onClick={lookup.close}
+                                onMouseEnter={() => {
+                                  prefetchRouteData(item.id, dashboardFeedAccess(userPermissions), canLoadSettingsData("punishmentTypes"));
+                                }}
+                              >
+                                {item.icon}
+                              </Link>
+                            </Button>
+                          )}
                         </TooltipTrigger>
                         <TooltipContent side="right">{item.label}</TooltipContent>
                       </Tooltip>

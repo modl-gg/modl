@@ -1,4 +1,5 @@
 import type { ResourcePack } from '../../assets/ResourcePack.ts';
+import { itemGeometry, itemSprites } from '../entities/itemGeometry.ts';
 import type { AtlasLayout, AtlasSprite } from './Atlas.ts';
 import { BiomeTable, type Biome, parseBiome } from './Biomes.ts';
 import { type BlockLibrary, MISSING_SPRITE, UNKNOWN_SPRITE } from './BlockLibrary.ts';
@@ -9,9 +10,8 @@ import { StatePalette } from '../../format/StatePalette.ts';
 import { SECTION_VOLUME, blockOrigin, sectionKey, sectionOf, unpackSectionKey } from '../../format/WorldLayout.ts';
 import { BlockWorld, type SectionData } from './BlockWorld.ts';
 import { FLUID_SPRITES } from './FluidMesher.ts';
-import { itemModelId } from './ItemModels.ts';
+import { MESH_CONTEXTS } from './ItemModels.ts';
 import { deriveLegacyState, needsLegacyDerivation } from './LegacyConnections.ts';
-import { resolveTexture } from './ModelResolver.ts';
 import { type SectionMesh, SectionMesher } from './SectionMesher.ts';
 import type { Colormaps } from './Tints.ts';
 
@@ -21,7 +21,6 @@ export interface WorldSection {
   readonly z: number;
   readonly data: SectionData;
 }
-
 
 export interface BlockChange {
   readonly x: number;
@@ -67,20 +66,9 @@ export function collectSprites(setup: AssetSetup, library: BlockLibrary): Set<st
     }
   }
   for (const item of setup.itemKeys) {
-    const modelId = itemModelId(setup.pack, item);
-    const model = modelId === null ? null : library.resolveModel(modelId);
-    if (model === null) continue;
-    if (model.generatedItem) {
-      for (let layer = 0; layer < 8; layer++) {
-        const sprite = resolveTexture(model, `#layer${String(layer)}`);
-        if (sprite !== null) sprites.add(sprite);
-      }
-    }
-    for (const element of model.elements) {
-      for (const face of Object.values(element.faces)) {
-        const sprite = resolveTexture(model, face.texture);
-        if (sprite !== null) sprites.add(sprite);
-      }
+    for (const context of MESH_CONTEXTS) {
+      const geometry = itemGeometry(setup.pack, library, item, context);
+      if (geometry !== null) for (const sprite of itemSprites(geometry.shape)) sprites.add(sprite);
     }
   }
   return sprites;

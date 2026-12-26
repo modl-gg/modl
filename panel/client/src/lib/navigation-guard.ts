@@ -2,6 +2,7 @@ export interface NavigationBlock {
   path: string;
   state?: unknown;
   onBlocked: () => void;
+  searchParams?: readonly string[];
 }
 
 export interface RestoredLocation {
@@ -19,6 +20,13 @@ export function pathOf(target: string, currentHref: string): string {
   return new URL(target, currentHref).pathname;
 }
 
+function leaves(block: NavigationBlock, from: string, to: string, base: string): boolean {
+  if (pathOf(from, base) !== pathOf(to, base)) return true;
+  const before = new URL(from, base).searchParams;
+  const after = new URL(to, base).searchParams;
+  return (block.searchParams ?? []).some((param) => before.get(param) !== after.get(param));
+}
+
 export function createNavigationGuard(): NavigationGuard {
   const blocks: NavigationBlock[] = [];
   const current = (): NavigationBlock | undefined => blocks.at(-1);
@@ -33,13 +41,13 @@ export function createNavigationGuard(): NavigationGuard {
     },
     intercept: (target, currentHref) => {
       const block = current();
-      if (block === undefined || pathOf(target, currentHref) === pathOf(currentHref, currentHref)) return false;
+      if (block === undefined || !leaves(block, currentHref, target, currentHref)) return false;
       block.onBlocked();
       return true;
     },
     restoreTarget: (currentHref) => {
       const block = current();
-      if (block === undefined || pathOf(block.path, currentHref) === pathOf(currentHref, currentHref)) return null;
+      if (block === undefined || !leaves(block, block.path, currentHref, currentHref)) return null;
       block.onBlocked();
       return { path: block.path, state: block.state ?? null };
     },
