@@ -376,7 +376,7 @@ class PlayerLoginServiceContractTest {
             List<PlayerNotificationView> delivered = logins.join("Steve", HOME).pendingNotifications();
             List<PlayerNotificationView> redelivered = logins.join("Steve", HOME).pendingNotifications();
             logins.players().acknowledgeNotifications(server, uuid("Steve").toString(),
-                List.of(String.valueOf(delivered.getFirst().id())), null);
+                List.of(String.valueOf(delivered.getFirst().id())));
 
             assertThat(delivered).singleElement().satisfies(notice -> {
                 assertThat(notice.type()).isEqualTo(PlayerWarnings.NOTIFICATION_TYPE);

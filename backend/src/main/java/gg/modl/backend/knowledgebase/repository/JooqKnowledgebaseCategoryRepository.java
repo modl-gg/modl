@@ -52,11 +52,6 @@ public class JooqKnowledgebaseCategoryRepository implements KnowledgebaseCategor
     }
 
     @Override
-    public boolean hasAny() {
-        return dsl.fetchExists(KNOWLEDGEBASE_CATEGORIES);
-    }
-
-    @Override
     public List<KnowledgebaseCategory> findAllOrdered() {
         return dsl.selectFrom(KNOWLEDGEBASE_CATEGORIES)
             .orderBy(DISPLAY_ORDER)

@@ -1283,7 +1283,8 @@ class StaffAccessUnitsContractTest {
             PunishmentTypeCatalog catalog = new PunishmentTypeCatalog(
                 new JooqSettingsRepository(database.dsl(), database.insertIfAbsent(), database.upserts(), database.clock()),
                 database.unitOfWork(), database.jsonColumns(), database.clock());
-            when(punishmentTypes.getPunishmentTypes(any())).thenAnswer(call -> catalog.snapshot().types());
+            PunishmentTypeService storedTypes = new PunishmentTypeService(catalog);
+            when(punishmentTypes.getPunishmentTypes(any())).thenAnswer(call -> storedTypes.getPunishmentTypes(call.getArgument(0)));
             PunishmentTypeEditor editor = new PunishmentTypeEditor(catalog, timestamps, database.unitOfWork(),
                 mock(AIModerationSettingsService.class), mock(MuteRuleChangePublisher.class), permissionService, auditor);
             editor.seedDefaultTypes(TestServers.server("Test", OWNER_EMAIL));

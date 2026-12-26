@@ -2,7 +2,6 @@ package gg.modl.minecraft.fabric;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
-import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 

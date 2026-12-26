@@ -43,8 +43,8 @@ class MinecraftV3MediaTypesTest {
 
     private static boolean allowsAnotherMediaType(Method handler) {
         RequestMapping mapping = AnnotatedElementUtils.findMergedAnnotation(handler, RequestMapping.class);
-        return takesBody(handler) && !isOnlyProtobuf(mapping.consumes())
-            || answersBody(handler) && !isOnlyProtobuf(mapping.produces());
+        return (takesBody(handler) && !isOnlyProtobuf(mapping.consumes()))
+            || (answersBody(handler) && !isOnlyProtobuf(mapping.produces()));
     }
 
     private static boolean takesBody(Method handler) {

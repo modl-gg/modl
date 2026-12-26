@@ -66,8 +66,8 @@ class LiveModerationRepositoriesContractTest {
             TicketSearchFilter everything = new TicketSearchFilter(null, null, List.of(), null, List.of(), List.of(), List.of(), false);
             assertThat(tickets.search(automodOnly, TicketSortOption.NEWEST, 1, 10).tickets()).extracting(TicketSummary::getId)
                 .containsExactly("t1");
-            assertThat(tickets.count(automodOnly).open()).isEqualTo(1);
-            assertThat(tickets.count(everything).open()).isEqualTo(2);
+            assertThat(tickets.search(automodOnly, TicketSortOption.NEWEST, 1, 10).counts().open()).isEqualTo(1);
+            assertThat(tickets.search(everything, TicketSortOption.NEWEST, 1, 10).counts().open()).isEqualTo(2);
         }
     }
 

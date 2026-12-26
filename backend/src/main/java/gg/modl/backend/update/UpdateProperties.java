@@ -55,7 +55,7 @@ public record UpdateProperties(
     }
 
     public ReleaseLayout releases() {
-        return new ReleaseLayout(baseUrl);
+        return new ReleaseLayout(baseUri().toString());
     }
 
     private static String withoutTrailingSlash(String url) {

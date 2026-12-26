@@ -137,22 +137,22 @@ general:
   not_available: "該当なし"
   never: "なし"
   permanent: "永久"
-  loading: "読み込み中..."
   console: "コンソール"
   player_not_found: "&cプレイヤーが見つかりません。"
   punishment_error: "&c処罰の作成中にエラーが発生しました: {error}"
-  punishment_types_not_loaded: "&c処罰タイプが読み込まれていません。&f/modl reload&cを実行するか、管理者にご連絡ください。"
+  punishment_types_not_loaded: "&c処罰タイプが読み込まれていません。&f/{command_modl} reload&cを実行するか、管理者にご連絡ください。"
   invalid_punishment_type: "&c無効な処罰タイプです。利用可能なタイプ: {types}"
 
   punishment_issued: "&a{type}を&f{target}&aに実行しました。"
+  punishment_issued_duration: "&a{type}を&f{target}&aに実行しました。期間: &f{duration}&a。"
 
   reloading: "&e再読み込みしています..."
   reload_success: "&a再読み込みが完了しました。"
   reload_error: "&c再読み込み中にエラーが発生しました: {error}"
 
 command_sources:
-  command_blocks_off: "&cコマンドブロックは modl のコマンドを実行できません。許可するには config.yml で &fcommand_sources.command_blocks: true&c に設定し、&f/modl reload&c を実行してください。"
-  execute_as_off: "&cmodl のコマンドは /execute as で他のプレイヤーやエンティティとして実行されません。許可するには config.yml で &fcommand_sources.execute_as: true&c に設定し、&f/modl reload&c を実行してください。"
+  command_blocks_off: "&cコマンドブロックは modl のコマンドを実行できません。許可するには config.yml で &fcommand_sources.command_blocks: true&c に設定し、&f/{command_modl} reload&c を実行してください。"
+  execute_as_off: "&cmodl のコマンドは /execute as で他のプレイヤーやエンティティとして実行されません。許可するには config.yml で &fcommand_sources.execute_as: true&c に設定し、&f/{command_modl} reload&c を実行してください。"
   execute_as_not_player: "&c/execute as では、modl のコマンドはプレイヤーとしてのみ実行されます。"
   unrecognized: "&cここから modl のコマンドは実行できません。"
   own_account_only: "&cこのコマンドはプレイヤー本人だけが実行できます。/execute as やコマンドブロックからは実行できません。"
@@ -400,6 +400,8 @@ punishment_types:
 notification:
   ticket_reply: "&6[チケット] &f{message}"
   ticket_prefix: "[チケット] "
+  ticket_replied: "{author} があなたのチケット #{ticketId} に返信しました"
+  ticket_closed: "あなたのチケット #{ticketId} はクローズされました"
   notice: "&f{message}"
 
 iammuted:
@@ -449,7 +451,9 @@ print:
     linked_account_entry: "&6{ordinal}. &e{username} ({status}&e)"
     linked_account_more: "&e... 他{count}件"
     no_linked_accounts: "&7関連アカウントはありません"
+    unavailable: "&c読み込めませんでした"
     total_tickets: "&eチケットの合計: &f{count}"
+    total_tickets_capped: "&eチケットの合計: &f{count}以上"
     profile_fallback: "&eプロフィール: &b{url}"
     web_profile_link: "Webプロフィールを表示"
     web_profile_hover: "クリックして{player}のプロフィールを表示"
@@ -518,6 +522,7 @@ print:
     status_open: "未対応"
     status_closed: "対応済み"
     total: "&eページ {page}/{total_pages}（全{count}件）"
+    total_truncated: "&eページ {page}/{total_pages}（最新{count}件）"
     empty: "&7通報が見つかりません。"
     footer: ""
 
@@ -533,6 +538,7 @@ punishment_commands:
 
 api_errors:
   panel_unavailable: "&c現在パネルに接続できません。しばらくしてから再試行してください。"
+  mojang_unavailable: "&cMojangから応答がなかったため、このプレイヤーを検索できませんでした。しばらくしてからもう一度お試しください。"
   connection_failed: "&cパネルへの接続に失敗しました。しばらくしてから再度お試しください。"
   startup_failed: "&cこのサーバーのモデレーションシステムは現在動作していません。しばらくしてから再度お試しください。"
   version_mismatch: "&cこのサーバーのモデレーションシステムは更新中です。しばらくしてから再度お試しください。"
@@ -541,7 +547,8 @@ api_errors:
   ban_check_failed: "&cBAN状態を確認できませんでした。安全のため、ログインを一時的に制限しています。"
   invalid_name: "&cあなたのプレイヤー名はこのサーバーでは使用できません。名前に使えるのは英字、数字、アンダースコアのみです (16文字まで)。"
   login_check_skipped: "&cこのサーバーのBAN情報とログインを照合できませんでした。サーバースタッフにお問い合わせください。"
-  shortening_needs_pardon: "&c処罰を早く終わらせるには、期間を変更する権限と赦免する権限の両方が必要です。"
+  shortening_needs_pardon: "&c処罰を早く終わらせるには、期間を変更する権限と処罰を解除する権限の両方が必要です。"
+  punishment_ended: "&cこの処罰はすでに終了しています。代わりに新しい処罰を実行してください。"
 
 pardon:
   success_id: "&a処罰 &e#{id}&a を解除しました。"
@@ -549,8 +556,8 @@ pardon:
   already_pardoned_id: "&7処罰 &e#{id}&7 はすでに無効、または解除済みです。"
   no_active_punishment: "&7{player}には解除できる有効な{type}がありません。"
   error: "&c解除に失敗しました: {error}"
-  error_wrong_type_ban: "&c処罰 &e#{id}&c はBANではありません。任意の処罰タイプを解除するには &e/pardon {id}&c を使用してください。"
-  error_wrong_type_mute: "&c処罰 &e#{id}&c はミュートではありません。任意の処罰タイプを解除するには &e/pardon {id}&c を使用してください。"
+  error_wrong_type_ban: "&c処罰 &e#{id}&c はBANではありません。任意の処罰タイプを解除するには &e/{command_pardon} {id}&c を使用してください。"
+  error_wrong_type_mute: "&c処罰 &e#{id}&c はミュートではありません。任意の処罰タイプを解除するには &e/{command_pardon} {id}&c を使用してください。"
 
 warn:
   player_message: "&c&l{issuer}から警告を受けました。\n&f理由: &7{reason}"
@@ -595,7 +602,6 @@ menus:
     no_permission: "&c権限がありません"
     no_permission_modify: "&c変更する権限がありません"
     load_profile_failed: "&cプレイヤープロフィールの読み込みに失敗しました"
-    load_profile_error: "&cプレイヤープロフィールの読み込みに失敗しました: {error}"
     no_reported_player: "&c調査できません: この通報にはプレイヤーのUUIDがありません。"
     dismissing_report: "&e通報を却下しています..."
     report_dismissed: "&a通報を却下しました。"
@@ -604,6 +610,7 @@ menus:
     open_in_browser: "クリックしてブラウザで開く"
     presence: "{time}"
     presence_on_server: "{time} / {server}"
+    content_cut: "&7... 続きはパネルで確認"
 
   titles:
     inspect: "調査: {player}"
@@ -679,7 +686,6 @@ menus:
       name: "&c処罰"
       lore: []
       compact_lore: []
-
   player_head:
     title: "&6{player_name}の情報"
     lore:
@@ -724,6 +730,7 @@ menus:
     lore:
       - "&7プレイヤー: &f{player}"
       - "&7{status_line}"
+      - "{channels}"
       - "&f "
       - "{notes}"
       - "&f "
@@ -747,8 +754,6 @@ menus:
       - "&f "
       - "&f{content}"
       - "&f "
-      - "&e左クリックでプレイヤーを調査"
-      - "&e右クリックで通報を却下"
 
   alt_item:
     title: "{color}{player_name}"
@@ -804,7 +809,6 @@ menus:
       - "&f{content}"
       - "&f "
       - "&e左クリックでプレイヤーを調査"
-      - "&e右クリックで通報を却下"
   linked_ticket_item:
     no_subject: "件名なし"
     click_to_view: "&eクリックしてパネルで表示"
@@ -901,8 +905,9 @@ menus:
       invalid: "&c期間の形式が正しくありません。例: 30d, 2h, 30m, 1d2h30m"
       changed: "&a期間を変更しました。"
       failed: "&c期間の変更に失敗しました: {error}"
-      lengthen_only: "&7この処罰は延長のみできます。短縮するには赦免の権限が必要です。"
-      needs_pardon: "&cこの処罰を短縮するには赦免の権限が必要です。"
+      lengthen_only: "&7この処罰は延長のみできます。短縮するには解除の権限が必要です。"
+      needs_pardon: "&cこの処罰を短縮するには解除の権限が必要です。"
+      ended: "&cこの処罰はすでに終了しています。"
       cancelled: "&7期間の変更をキャンセルしました。"
     linked_tickets:
       name: "&6紐付けられたチケット"
@@ -1019,7 +1024,7 @@ menus:
         title: "&c重度"
     issue_punishment: "&e処罰を実行"
     preview_duration: "&7処罰: &f{duration}"
-    preview_duration_permanent: "&7処罰: &f{duration} &c(永久)"
+    preview_duration_permanent: "&7処罰: &c永久"
     preview_type: "&7タイプ: &f{type}"
     preview_points: "&7ポイント: &e+{points}"
     offender_level: "&7違反レベル: {current}&7 → {next}"
@@ -1053,8 +1058,6 @@ menus:
     voice_mute_off: "&7ボイスチャットは使用できます"
     reason_prompt: "{player}への処罰の理由を入力してください:"
     reports_resolved: "&a紐付けられた通報を{count}件解決しました。"
-    reports_not_resolved: "&c紐付けられた通報{count}件を解決できませんでした: {reports}"
-    reports_resolve_error: "&c理由: {error}"
     issue_failed: "&c処罰の実行に失敗しました: {error}"
     cancelled: "&7処罰をキャンセルしました。"
 
@@ -1114,9 +1117,9 @@ menus:
       - "&7現在絞り込まれているすべての通報を切り替え"
 
   report_actions:
-    resolution_accepted: "報告を承認し、処罰を実行しました"
     dismissal_reason: "証拠不十分"
     hack_report_subject: "チート: {player}"
+    dismiss_hint: "&e右クリックで通報を却下"
 
   punishment_kind:
     kick: "キック"
@@ -1154,6 +1157,9 @@ help:
     chatreport:
       usage: "{command} <プレイヤー>"
       description: "プレイヤーのチャットを通報する"
+    hackreport:
+      usage: "{command} <プレイヤー> [詳細]"
+      description: "チート行為をしたプレイヤーを通報する"
     claimticket:
       usage: "{command} <id> <キー>"
       description: "チケットを自分のアカウントに紐付ける"
@@ -1176,6 +1182,12 @@ help:
     staffmenu:
       usage: "{command}"
       description: "スタッフメニューを開く"
+    stafflist:
+      usage: "{command} [-p [ページ]]"
+      description: "オンラインのスタッフを一覧表示する（-pでテキスト表示）"
+    verify:
+      usage: "{command}"
+      description: "スタッフのログインを認証するリンクを取得する"
     inspect:
       usage: "{command} <プレイヤー> [-p]"
       description: "プレイヤーの調査メニューを開く（-pでテキスト表示）"
@@ -1206,15 +1218,48 @@ help:
     blacklist:
       usage: "{command} <プレイヤー> [理由]"
       description: "プレイヤーをブラックリストに登録する"
+    warn:
+      usage: "{command} <プレイヤー> <理由> [-s]"
+      description: "プレイヤーに警告する"
     pardon:
-      usage: "{command} <プレイヤー>"
-      description: "有効な処罰と待機中の処罰をすべて解除する"
+      usage: "{command} <プレイヤー|ID> [理由]"
+      description: "IDで指定した処罰1件、またはプレイヤーの有効な処罰と待機中の処罰をすべて解除する"
     unban:
-      usage: "{command} <プレイヤー>"
-      description: "有効なBANと待機中のBANをすべて解除する"
+      usage: "{command} <プレイヤー|ID> [理由]"
+      description: "IDで指定した処罰1件、またはプレイヤーの有効なBANと待機中のBANをすべて解除する"
     unmute:
+      usage: "{command} <プレイヤー|ID> [理由]"
+      description: "IDで指定した処罰1件、またはプレイヤーの有効なミュートと待機中のミュートをすべて解除する"
+    staffchat:
+      usage: "{command} [メッセージ]"
+      description: "スタッフチャットを切り替えるか、メッセージを1件送信する"
+    localchat:
+      usage: "{command} [メッセージ]"
+      description: "公開チャットに戻るか、公開メッセージを1件送信する"
+    chat:
+      usage: "{command} <staff|toggle|clear|slow>"
+      description: "公開チャットを管理する"
+    chatlogs:
+      usage: "{command} <プレイヤー> [ページ]"
+      description: "プレイヤーのチャットログを表示する"
+    commandlogs:
+      usage: "{command} <プレイヤー> [ページ]"
+      description: "プレイヤーのコマンドログを表示する"
+    interceptnetworkchat:
+      usage: "{command}"
+      description: "ネットワークの全サーバーのチャット表示を切り替える"
+    staffmode:
+      usage: "{command}"
+      description: "スタッフモードを切り替える"
+    vanish:
+      usage: "{command}"
+      description: "バニッシュ状態を切り替える"
+    target:
+      usage: "{command} [プレイヤー]"
+      description: "プレイヤーをターゲットに設定するか、ターゲットを解除する"
+    freeze:
       usage: "{command} <プレイヤー>"
-      description: "有効なミュートと待機中のミュートをすべて解除する"
+      description: "プレイヤーをフリーズ、またはフリーズを解除する"
     replay:
       usage: "{command} <status|record|stop|capture> [プレイヤー]"
       description: "リプレイ録画を管理する"
@@ -1280,13 +1325,13 @@ chat_management:
   slow_mode_disabled: "&7&o[{staff}: スローモードを無効化]"
   slow_mode_wait: "&c再度発言するには{seconds}秒お待ちください。"
   invalid_seconds: "&c有効な秒数を入力してください。"
-  usage_slow: "&f使い方: &a/chat &fslow <秒数|off>"
+  usage_slow: "&f使い方: &a/{command_chat} &fslow <秒数|off>"
   help:
     header: "&eチャットコマンド:"
-    staff: "&f/chat staff &7- スタッフチャットモードを切り替える"
-    toggle: "&f/chat toggle &7- 公開チャットの有効/無効を切り替える"
-    clear: "&f/chat clear [件数] &7- チャットをクリアする"
-    slow: "&f/chat slow <秒数|off> &7- スローモードを設定/解除する"
+    staff: "&f/{command_chat} staff &7- スタッフチャットモードを切り替える"
+    toggle: "&f/{command_chat} toggle &7- 公開チャットの有効/無効を切り替える"
+    clear: "&f/{command_chat} clear [件数] &7- チャットをクリアする"
+    slow: "&f/{command_chat} slow <秒数|off> &7- スローモードを設定/解除する"
 
 staff_notifications:
   join: "&7&o[{staff}: 参加]"
@@ -1298,7 +1343,7 @@ staff_notifications:
 staff_notices:
   fallback: "&7&o[{message}]"
   ticket_created: "&7&o[{creator}: {ticket}を作成]"
-  report_created: "&7&o[{creator}: {player}を報告 ({kind})]"
+  report_created: "&7&o[{creator}: {player}を通報 ({kind})]"
   creator_on_server: "{server}の{creator}"
   report_kind_chat: "チャット"
   report_kind_gameplay: "ゲームプレイ"
@@ -1313,12 +1358,11 @@ staff_notices:
   live_raid: "&c[ライブ: {server} でチャットレイドの可能性、{players} 人]"
 
 staff_2fa:
-  not_verified: "&cスタッフコマンドを使用する前に本人確認が必要です。&f/verify&cを使用してください"
+  not_verified: "&cスタッフコマンドを使用する前に本人確認が必要です。&f/{command_verify}&cを使用してください"
   verify_success: "&a本人確認が完了しました。"
   auto_verified: "&a信頼済みIPにより自動で認証されました。"
 
 verify:
-  only_players: "&cこのコマンドはプレイヤーのみ使用できます。"
   disabled: "&cこのサーバーではスタッフ2段階認証が有効になっていません。"
   already_verified: "&aすでに認証済みです。"
   header: ""
@@ -1331,11 +1375,11 @@ verify:
 
 panel_account:
   link_success: "&aMinecraftアカウントがパネルアカウントに紐付けられました。"
-  link_invalid_code: "&cこのコードは無効か、有効期限が切れています。パネルのアカウント設定で新しいコードを作成してください。"
-  link_already_linked: "&cこのMinecraftアカウントは既に別のパネルアカウントにリンクされています。先にそちらでリンクを解除してから、もう一度お試しください。"
+  link_invalid_code: "&cこのコードは無効か、有効期限が切れています。Panel > 設定 > アカウント > プロフィール で新しいコードを作成してください。"
+  link_already_linked: "&cこのMinecraftアカウントはすでに別のパネルアカウントに紐付けられています。先にそちらで紐付けを解除してから、もう一度お試しください。"
   link_error: "&c現在アカウントを紐付けできません。しばらくしてから再度お試しください。"
   login_offline_mode: "&cこのサーバーはプレイヤーアカウントを認証していないため、ゲーム内からのパネルログインは無効になっています。"
-  login_not_linked: "&cMinecraftアカウントがパネルアカウントに紐付けられていません。パネルのアカウント設定でコードを作成してから、&e/modl link <コード>&cを実行してください。"
+  login_not_linked: "&cMinecraftアカウントがパネルアカウントに紐付けられていません。Panel > 設定 > アカウント > プロフィール でコードを作成してから、&e/{command_modl} link <コード>&cを実行してください。"
   login_not_online: "&cパネル上でまだオンラインとして認識されていません。しばらくしてから再度お試しください。"
   login_error: "&c現在パネルログインリンクを作成できません。しばらくしてから再度お試しください。"
   login_link: "パネルを開く"
@@ -1345,10 +1389,8 @@ panel_account:
 freeze:
   staff_notification_freeze: "&7&o[{staff}: {player}をフリーズ]"
   staff_notification_unfreeze: "&7&o[{staff}: {player}のフリーズを解除]"
-  unfrozen: "&aフリーズが解除されました。"
   logout_notification: "&c&l{player}がフリーズ中に切断しました。"
-  frozen_chat: "&b[FROZEN] &e{player}&f: {message}"
-  command_blocked: "&cフリーズ中はコマンドを使用できません。"
+  frozen_chat: "&b[フリーズ中] &e{player}&f: {message}"
   target_offline: "&c{player}はこのサーバーにオンラインではないため、フリーズできません。"
   not_enforced: "&e{player}はフリーズされていますが、そのサーバーはまだmodlに接続されていないため、接続されるまで移動は制限されません。"
   limit_reached: "&c現在フリーズ中のプレイヤーが多すぎます。"
@@ -1364,6 +1406,7 @@ chat_logs:
   entry: "&7[{timestamp}] &8[{server}] &f{message}"
   empty: "&7このプレイヤーのチャットログは見つかりませんでした。"
   footer: "&eページ {page}/{total_pages}（全{total}件）"
+  footer_truncated: "&eページ {page}/{total_pages}（最新{total}件）"
   error: "&cチャットログの取得に失敗しました。"
   usage: "&f使い方: &a/chatlogs&f <プレイヤー>"
 
@@ -1372,6 +1415,7 @@ command_logs:
   entry: "&7[{timestamp}] &e{player}&7: &f/{command}"
   empty: "&7このプレイヤーのコマンドログは見つかりませんでした。"
   footer: "&eページ {page}/{total_pages}（全{total}件）"
+  footer_truncated: "&eページ {page}/{total_pages}（最新{total}件）"
   error: "&cコマンドログの取得に失敗しました。"
   usage: "&f使い方: &a/commandlogs&f <プレイヤー>"
 
@@ -1391,7 +1435,7 @@ vanish:
 target:
   targeting: "&f{player}&eをターゲットに設定しました"
   cleared: "&aターゲットを解除しました。"
-  usage: "&f使い方: &a/target&f <プレイヤー>"
+  usage: "&f使い方: &a/{command_target}&f <プレイヤー>"
   connecting: "&f{player}&eをターゲットにするため&f{server}&eに接続しています..."
   cannot_target_self: "&c自分自身をターゲットにすることはできません。"
   not_online: "&cプレイヤーはオンラインではありません。"
@@ -1402,10 +1446,10 @@ network:
 
 replay:
   usage:
-    - "&f/replay status [プレイヤー] &7- 録画状態を確認する"
-    - "&f/replay record <プレイヤー> &7- プレイヤーの録画を開始する"
-    - "&f/replay stop <プレイヤー> &7- /replay recordで開始した録画を停止する"
-    - "&f/replay capture [プレイヤー] &7- リプレイを保存してアップロードする"
+    - "&f/{command_replay} status [プレイヤー] &7- 録画状態を確認する"
+    - "&f/{command_replay} record <プレイヤー> &7- プレイヤーの録画を開始する"
+    - "&f/{command_replay} stop <プレイヤー> &7- /{command_replay} recordで開始した録画を停止する"
+    - "&f/{command_replay} capture [プレイヤー] &7- リプレイを保存してアップロードする"
   not_available: "&cこのサーバーではリプレイ録画を利用できません。"
   status_recording: "&a{player}は{duration}前から録画中です（{origin}）"
   status_not_recording: "&c{player}は録画されていません"
@@ -1429,12 +1473,12 @@ replay:
   origins:
     auto_record: "自動録画"
     anticheat_flag: "アンチチートの検知"
-    staff: "/replay record"
+    staff: "/{command_replay} record"
 
 live:
   blocked: "&cチャットルールに違反しているため、メッセージは送信されませんでした。"
-  warned: "&eこのメッセージはチャットルールに違反しています。続けるとスタッフに通知されます。"
-  screening_notice: "&7このサーバーのチャットは、スタッフが安全を保つために自動サービスで確認されています。"
+  warned: "&eこのメッセージはチャットルールに違反しています。"
+  screening_notice: "&7このサーバーのチャットは、ルールに違反するメッセージを見つけるため、モデレーションサービスに送信されます。詳細: {url}"
 
 voiceclip:
   usage:
@@ -1442,7 +1486,6 @@ voiceclip:
     - "&f/{command} capture <プレイヤー> <理由> &7- 直近のボイスを新しいチケットに記録"
     - "&f/{command} attach <チケット> <プレイヤー> <理由> &7- 直近のボイスをチケットに記録"
   capturing: "&a{player} の直近のボイスを記録しています..."
-  nothing_captured: "&c{player} のボイスは記録されませんでした。"
   ticket_created: "&a{player} のボイスをチケット {ticket} に保存しました。"
   attached: "&a{player} のボイスをチケット {ticket} に添付しました。"
   console_needs_ticket: "&cコンソールでは /{command} attach <チケット> <プレイヤー> <理由> を使用してください。"
@@ -1453,6 +1496,20 @@ voiceclip:
     exempt: "&e{player} はボイス証拠の対象外です。"
     not_buffered: "&e{player} のボイスはバッファされていません。"
     buffered: "&a{player} のボイスはバッファされています。"
+    unknown: "&e{player} のボイスがバッファされているか確認できませんでした。"
+  refused:
+    not_buffered: "&c{player} のボイスは記録されませんでした。ボイスがバッファされていませんでした。"
+    not_heard: "&c{player} のボイスは記録されませんでした。近くに声が聞こえるプレイヤーがいませんでした。"
+    exempt: "&c{player} のボイスは記録されませんでした。このプレイヤーはボイス証拠の対象外です。"
+    no_voice_plugin: "&c{player} のボイスは記録されませんでした。接続先のサーバーに対応しているボイスチャットプラグインがありません。"
+    memory_budget: "&c{player} のボイスは記録されませんでした。証拠用のメモリを使い切っています。"
+    writer_busy: "&c{player} のボイスは記録されませんでした。現在保存中のクリップが多すぎます。しばらくしてからもう一度お試しください。"
+    too_large: "&c{player} のボイスは記録されませんでした。クリップが大きすぎます。"
+    upload_failed: "&c{player} のボイスは記録されませんでした。クリップをアップロードできませんでした。"
+    no_server_connected: "&c{player} のボイスは記録されませんでした。接続先のサーバーがmodlに接続されていません。"
+    disabled: "&c{player} のボイスは記録されませんでした。接続先のサーバーではボイス証拠がオフです。"
+    timed_out: "&c{player} のボイスは記録されませんでした。接続先のサーバーが時間内に応答しませんでした。"
+    failed: "&c{player} のボイスは記録されませんでした。記録に失敗しました。"
 
 watch:
   usage: "&f使い方: &a/{command}&f <プレイヤー> <{min}〜{max} 時間> <理由>"
@@ -1518,7 +1575,7 @@ punishment_action:
     upload_evidence_hover: "クリックしてファイルを証拠としてアップロード"
 
 import:
-  usage: "使い方: /modl import <source> の後に /modl import <source> confirm <widen|skip> <keep|standard>。ほかに: /modl import status、/modl import cancel。"
+  usage: "使い方: /{command_modl} import <ソース> の後に /{command_modl} import <ソース> confirm <widen|skip> <keep|standard>。ほかに: /{command_modl} import status、/{command_modl} import cancel。"
   detected: "ここで見つかったもの: {detected}。対応: {supported}。"
   nothing_detected: "対応しているプラグインのデータがここで見つかりませんでした。対応: {supported}。"
   unknown_source: "{source}は対応しているインポート元ではありません。対応: {supported}。"
@@ -1526,19 +1583,19 @@ import:
   source_missing: "このサーバーに{source}のデータが見つかりませんでした。データがあるサーバー（ネットワークの場合はmodlを実行しているプロキシ）で実行してください。"
   source_locked: "{source}が動作中で、データベースファイルを開いたままにしています。jarを削除し（フォルダーは残してください）、再起動してからもう一度実行してください。"
   database_failed: "{source}のデータを読み込めませんでした: {error}"
-  source_reconnect_failed: "プレビューから保持していた{source}への接続が切れ、再接続できませんでした: {error}。/modl import {source_id} をもう一度実行してください。"
+  source_reconnect_failed: "プレビューから保持していた{source}への接続が切れ、再接続できませんでした: {error}。/{command_modl} import {source_id} をもう一度実行してください。"
   no_space: "{source}のデータベースをコピーするための空きディスク容量が足りません: {error}"
   nothing_to_import: "{source}にインポートするプレイヤーや処罰がありません。"
   nothing_left: "この選択ではインポートするものがありません。"
   setup_required: "先にパネルでmodlのセットアップを完了してください。"
-  busy: "ここではすでに確認またはインポートが実行中です。/modl import status を確認してください。"
-  already_running: "{server}（{address}）で開始されたインポートが実行中です。/modl import status で確認するか、/modl import cancel で停止してください。"
+  busy: "ここではすでに確認またはインポートが実行中です。/{command_modl} import status を確認してください。"
+  already_running: "{server}（{address}）で開始されたインポートが実行中です。/{command_modl} import status で確認するか、/{command_modl} import cancel で停止してください。"
   ip_history_release_running: "以前のインポートで保持した IP 履歴をまだ解放しています。しばらくしてから再試行してください。"
   storage_moving: "アップロードされたファイルを別のストレージへ移動中です。移動が終わってから再試行してください。"
   database_moving: "modl は別のデータベースへ移行中です。移行が終わってから再試行してください。"
   update_installing: "modl はアップデートをインストール中です。アップデートが終わってから再試行してください。"
-  confirm_first: "先に /modl import {source_id} を実行し、60秒以内に確定してください。"
-  choices_required: "両方の選択が必要です: /modl import {source_id} confirm <widen|skip> <keep|standard>"
+  confirm_first: "先に /{command_modl} import {source_id} を実行し、60秒以内に確定してください。"
+  choices_required: "両方の選択が必要です: /{command_modl} import {source_id} confirm <widen|skip> <keep|standard>"
   preview:
     counts: "{source}には{players}人のプレイヤーのBANが{bans}件、ミュートが{mutes}件、警告が{warnings}件、キックが{kicks}件、メモが{notes}件あります。"
     not_imported: "インポートされないもの: プレイヤーアカウントのない処罰{without_account}件。"
@@ -1546,7 +1603,7 @@ import:
     ip_history: "IP履歴{old_entries}件（約{old_megabytes} MB）が{days}日より前のものです。keep: インポートしたIP履歴を残します。standard: {days}日より前のIP履歴を削除します。"
     ip_history_kept: "以前のインポートが古いIP履歴を保持しています。standard はそれを終了して削除します。"
     backup: "先にmodlをバックアップしてください。中止してもインポート済みのデータは残り、再実行では追加のみ行われます。"
-    confirm: "開始するには60秒以内に実行してください: /modl import {source_id} confirm <widen|skip> <keep|standard>"
+    confirm: "開始するには60秒以内に実行してください: /{command_modl} import {source_id} confirm <widen|skip> <keep|standard>"
   started: "{source}のインポートを開始しました（{scoped_choice}、{history_choice}）。"
   exporting: "{source}を読み込み中: {total}人中{processed}人。"
   uploading: "エクスポートをmodlに送信中です。"
@@ -1628,8 +1685,8 @@ server_features:
       sent: "&aプロキシに送信しました: {command}"
       refused: "&cプロキシは {command} を拒否しました。/proxycmd は modl のコマンドのみ実行し、プロキシ自身のコンソールが必要なコマンドは実行しません。"
       forwarded: "&e{command} をプロキシに送信しました。結果はこのサーバーのコンソールに表示されます。"
-      disabled: "&cこのサーバーのキーでは /proxycmd が無効です。管理者は Panel > 設定 > 一般 > Minecraft サーバー で許可できます。それまではプロキシのコンソールでコマンドを実行してください。"
-      no_answer: "&cプロキシが時間内に応答しませんでした。"
+      disabled: "&cこのサーバーのキーでは /proxycmd が無効です。オーナーは Panel > 設定 > 一般 > Minecraft サーバー で許可できます。それまではプロキシのコンソールでコマンドを実行してください。"
+      no_answer: "&c{command} を実行したプロキシはありません。時間内に応答がなかったか、複数のプロキシがこのパネルを共有しています。プロキシのコンソールで実行してください。"
       rate_limited: "&c現在プロキシコマンドが多すぎます。少し待ってからもう一度お試しください。"
       invalid: "&cプロキシで {command} を実行できませんでした。"
   network:

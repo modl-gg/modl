@@ -41,6 +41,6 @@ enum TicketSearchStatus {
     }
 
     boolean includes(TicketSearchStatus row) {
-        return this == row || this == SUBMITTED && row != UNFINISHED;
+        return this == row || (this == SUBMITTED && row != UNFINISHED);
     }
 }

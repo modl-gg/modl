@@ -135,7 +135,7 @@ public final class LinkDownloader {
     }
 
     private static boolean isTemporary(int status) {
-        return status == REQUEST_TIMEOUT || status == TOO_MANY_REQUESTS || status >= SERVER_ERROR && status < AFTER_SERVER_ERRORS;
+        return status == REQUEST_TIMEOUT || status == TOO_MANY_REQUESTS || (status >= SERVER_ERROR && status < AFTER_SERVER_ERRORS);
     }
 
     private Attempt copy(String importId, InputStream body, long received, long total, ScheduledExecutorService watchdog,

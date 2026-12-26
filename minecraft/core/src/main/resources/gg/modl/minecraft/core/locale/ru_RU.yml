@@ -83,7 +83,7 @@ messages:
       name: "Нарушения в чате"
       description: "&7Флуд, спам или неприемлемые выражения"
     anti_social:
-      name: "Асоциальное поведение"
+      name: "Антисоциальное поведение"
       description: "&7Оскорбления, угрозы или травля"
     username_or_skin:
       name: "Неприемлемый ник или скин"
@@ -137,22 +137,22 @@ general:
   not_available: "Н/Д"
   never: "Никогда"
   permanent: "Навсегда"
-  loading: "Загрузка..."
   console: "Консоль"
   player_not_found: "&cИгрок не найден."
   punishment_error: "&cОшибка при создании наказания: {error}"
-  punishment_types_not_loaded: "&cТипы наказаний не загружены. Попробуйте &f/modl reload&c или обратитесь к администратору."
+  punishment_types_not_loaded: "&cТипы наказаний не загружены. Попробуйте &f/{command_modl} reload&c или обратитесь к администратору."
   invalid_punishment_type: "&cНеверный тип наказания. Доступные типы: {types}"
 
   punishment_issued: "&aНаказание {type} выдано игроку &f{target}&a."
+  punishment_issued_duration: "&aНаказание {type} выдано игроку &f{target}&a. Длительность: &f{duration}&a."
 
   reloading: "&eПерезагрузка..."
   reload_success: "&aПерезагрузка завершена."
   reload_error: "&cОшибка при перезагрузке: {error}"
 
 command_sources:
-  command_blocks_off: "&cКомандные блоки не могут выполнять команды modl. Укажите &fcommand_sources.command_blocks: true&c в config.yml и выполните &f/modl reload&c, чтобы разрешить их."
-  execute_as_off: "&cКоманды modl не выполняются через /execute as от имени другого игрока или сущности. Укажите &fcommand_sources.execute_as: true&c в config.yml и выполните &f/modl reload&c, чтобы разрешить это."
+  command_blocks_off: "&cКомандные блоки не могут выполнять команды modl. Укажите &fcommand_sources.command_blocks: true&c в config.yml и выполните &f/{command_modl} reload&c, чтобы разрешить их."
+  execute_as_off: "&cКоманды modl не выполняются через /execute as от имени другого игрока или сущности. Укажите &fcommand_sources.execute_as: true&c в config.yml и выполните &f/{command_modl} reload&c, чтобы разрешить это."
   execute_as_not_player: "&cЧерез /execute as команды modl выполняются только от имени игрока."
   unrecognized: "&cКоманды modl нельзя выполнить отсюда."
   own_account_only: "&cЭту команду может выполнить только сам игрок, а не через /execute as или командный блок."
@@ -400,6 +400,8 @@ punishment_types:
 notification:
   ticket_reply: "&6[Тикет] &f{message}"
   ticket_prefix: "[Тикет] "
+  ticket_replied: "{author} ответил на ваш тикет #{ticketId}"
+  ticket_closed: "Ваш тикет #{ticketId} закрыт"
   notice: "&f{message}"
 
 iammuted:
@@ -449,7 +451,9 @@ print:
     linked_account_entry: "&6{ordinal}. &e{username} ({status}&e)"
     linked_account_more: "&e... и ещё {count}"
     no_linked_accounts: "&7Связанных аккаунтов нет"
+    unavailable: "&cНе удалось загрузить"
     total_tickets: "&eВсего тикетов: &f{count}"
+    total_tickets_capped: "&eВсего тикетов: &f{count} или больше"
     profile_fallback: "&eПрофиль: &b{url}"
     web_profile_link: "Открыть веб-профиль"
     web_profile_hover: "Нажмите, чтобы посмотреть профиль игрока {player}"
@@ -466,7 +470,7 @@ print:
     status: "&eСтатус: {status}"
     duration: "&eДлительность: &f{duration}"
     reason: "&eПричина: &f{reason}"
-    evidence: "&eДоказательства: &f{count} файл(ов)"
+    evidence: "&eФайлы доказательств: &f{count}"
     notes: "&eЗаметки: &f{count}"
     modifications: "&eИзменения: &f{count}"
     status_active: "Активно"
@@ -518,6 +522,7 @@ print:
     status_open: "Открыта"
     status_closed: "Закрыта"
     total: "&eСтраница {page}/{total_pages} (всего {count})"
+    total_truncated: "&eСтраница {page}/{total_pages} (последние {count})"
     empty: "&7Жалоб не найдено."
     footer: ""
 
@@ -533,6 +538,7 @@ punishment_commands:
 
 api_errors:
   panel_unavailable: "&cСейчас панель недоступна; попробуйте чуть позже."
+  mojang_unavailable: "&cMojang не ответил, поэтому найти этого игрока не удалось. Попробуйте чуть позже."
   connection_failed: "&cНе удалось подключиться к панели. Повторите попытку через мгновение."
   startup_failed: "&cСистема модерации этого сервера сейчас не работает. Пожалуйста, попробуйте позже."
   version_mismatch: "&cСистема модерации этого сервера обновляется. Пожалуйста, попробуйте позже."
@@ -542,15 +548,16 @@ api_errors:
   invalid_name: "&cВаш ник недопустим на этом сервере. Ник может содержать только буквы, цифры и подчёркивания (до 16 символов)."
   login_check_skipped: "&cНе удалось проверить ваш вход по банам этого сервера. Обратитесь к администрации сервера."
   shortening_needs_pardon: "&cЧтобы наказание закончилось раньше, нужны права менять его срок и снимать наказания."
+  punishment_ended: "&cЭто наказание уже закончилось. Выдайте новое."
 
 pardon:
   success_id: "&aНаказание &e#{id}&a снято."
   success_player: "&aСнято наказаний у игрока {player}: {count} ({type})."
   already_pardoned_id: "&7Наказание &e#{id}&7 уже неактивно или было снято."
-  no_active_punishment: "&7У игрока {player} нет активного наказания типа {type} для снятия."
+  no_active_punishment: "&7У игрока {player} нет активного наказания для снятия ({type})."
   error: "&cНе удалось снять наказание: {error}"
-  error_wrong_type_ban: "&cНаказание &e#{id}&c не является баном. Используйте &e/pardon {id}&c, чтобы снять наказание любого типа."
-  error_wrong_type_mute: "&cНаказание &e#{id}&c не является мутом. Используйте &e/pardon {id}&c, чтобы снять наказание любого типа."
+  error_wrong_type_ban: "&cНаказание &e#{id}&c не является баном. Используйте &e/{command_pardon} {id}&c, чтобы снять наказание любого типа."
+  error_wrong_type_mute: "&cНаказание &e#{id}&c не является мутом. Используйте &e/{command_pardon} {id}&c, чтобы снять наказание любого типа."
 
 warn:
   player_message: "&c&lВы получили предупреждение от {issuer}.\n&fПричина: &7{reason}"
@@ -595,7 +602,6 @@ menus:
     no_permission: "&cНет прав"
     no_permission_modify: "&cНет прав на изменение"
     load_profile_failed: "&cНе удалось загрузить профиль игрока"
-    load_profile_error: "&cНе удалось загрузить профиль игрока: {error}"
     no_reported_player: "&cНевозможно проверить: у этой жалобы нет UUID игрока."
     dismissing_report: "&eОтклонение жалобы..."
     report_dismissed: "&aЖалоба отклонена."
@@ -604,6 +610,7 @@ menus:
     open_in_browser: "Нажмите, чтобы открыть в браузере"
     presence: "{time}"
     presence_on_server: "{time} на {server}"
+    content_cut: "&7... остальное в панели"
 
   titles:
     inspect: "Проверка: {player}"
@@ -723,6 +730,7 @@ menus:
     lore:
       - "&7Игрок: &f{player}"
       - "&7{status_line}"
+      - "{channels}"
       - "&f "
       - "{notes}"
       - "&f "
@@ -746,8 +754,6 @@ menus:
       - "&f "
       - "&f{content}"
       - "&f "
-      - "&eЛКМ, чтобы проверить игрока"
-      - "&eПКМ, чтобы отклонить жалобу"
 
   alt_item:
     title: "{color}{player_name}"
@@ -803,7 +809,6 @@ menus:
       - "&f{content}"
       - "&f "
       - "&eЛКМ, чтобы проверить игрока"
-      - "&eПКМ, чтобы отклонить жалобу"
   linked_ticket_item:
     no_subject: "Без темы"
     click_to_view: "&eНажмите, чтобы посмотреть в панели"
@@ -902,6 +907,7 @@ menus:
       failed: "&cНе удалось изменить длительность: {error}"
       lengthen_only: "&7Это наказание можно только продлить: чтобы сократить его, нужно право снимать наказания."
       needs_pardon: "&cЧтобы сократить это наказание, нужно право снимать наказания."
+      ended: "&cЭто наказание уже закончилось."
       cancelled: "&7Изменение длительности отменено."
     linked_tickets:
       name: "&6Связанные тикеты"
@@ -1018,7 +1024,7 @@ menus:
         title: "&cСтрогое"
     issue_punishment: "&eВыдать наказание"
     preview_duration: "&7Наказание: &f{duration}"
-    preview_duration_permanent: "&7Наказание: &f{duration} &c(Навсегда)"
+    preview_duration_permanent: "&7Наказание: &cНавсегда"
     preview_type: "&7Тип: &f{type}"
     preview_points: "&7Очки: &e+{points}"
     offender_level: "&7Уровень нарушителя: {current}&7 → {next}"
@@ -1052,8 +1058,6 @@ menus:
     voice_mute_off: "&7Голосовой чат останется доступен"
     reason_prompt: "Введите причину наказания для игрока {player}:"
     reports_resolved: "&aРассмотрено привязанных жалоб: {count}."
-    reports_not_resolved: "&cНе удалось рассмотреть привязанные жалобы ({count}): {reports}"
-    reports_resolve_error: "&cПричина: {error}"
     issue_failed: "&cНе удалось выдать наказание: {error}"
     cancelled: "&7Выдача наказания отменена."
 
@@ -1113,9 +1117,9 @@ menus:
       - "&7Переключить все отфильтрованные жалобы"
 
   report_actions:
-    resolution_accepted: "Жалоба принята, наказание выдано"
     dismissal_reason: "Недостаточно доказательств"
     hack_report_subject: "Читерство: {player}"
+    dismiss_hint: "&eПКМ, чтобы отклонить жалобу"
 
   punishment_kind:
     kick: "Кик"
@@ -1153,6 +1157,9 @@ help:
     chatreport:
       usage: "{command} <игрок>"
       description: "Пожаловаться на чат игрока"
+    hackreport:
+      usage: "{command} <игрок> [подробности]"
+      description: "Пожаловаться на читерство игрока"
     claimticket:
       usage: "{command} <id> <ключ>"
       description: "Привязать тикет к своему аккаунту"
@@ -1175,6 +1182,12 @@ help:
     staffmenu:
       usage: "{command}"
       description: "Открыть меню персонала"
+    stafflist:
+      usage: "{command} [-p [страница]]"
+      description: "Показать персонал в сети (-p для текста)"
+    verify:
+      usage: "{command}"
+      description: "Получить ссылку для подтверждения входа персонала"
     inspect:
       usage: "{command} <игрок> [-p]"
       description: "Открыть меню проверки игрока (-p для текста)"
@@ -1205,15 +1218,48 @@ help:
     blacklist:
       usage: "{command} <игрок> [причина]"
       description: "Внести игрока в чёрный список"
+    warn:
+      usage: "{command} <игрок> <причина> [-s]"
+      description: "Предупредить игрока"
     pardon:
-      usage: "{command} <игрок>"
-      description: "Снять все активные и ожидающие наказания"
+      usage: "{command} <игрок|id> [причина]"
+      description: "Снять одно наказание по id или все активные и ожидающие наказания игрока"
     unban:
-      usage: "{command} <игрок>"
-      description: "Снять все активные и ожидающие баны"
+      usage: "{command} <игрок|id> [причина]"
+      description: "Снять одно наказание по id или все активные и ожидающие баны игрока"
     unmute:
+      usage: "{command} <игрок|id> [причина]"
+      description: "Снять одно наказание по id или все активные и ожидающие муты игрока"
+    staffchat:
+      usage: "{command} [сообщение]"
+      description: "Переключить чат персонала или отправить в него одно сообщение"
+    localchat:
+      usage: "{command} [сообщение]"
+      description: "Вернуться в публичный чат или отправить в него одно сообщение"
+    chat:
+      usage: "{command} <staff|toggle|clear|slow>"
+      description: "Управление публичным чатом"
+    chatlogs:
+      usage: "{command} <игрок> [страница]"
+      description: "Показать журнал чата игрока"
+    commandlogs:
+      usage: "{command} <игрок> [страница]"
+      description: "Показать журнал команд игрока"
+    interceptnetworkchat:
+      usage: "{command}"
+      description: "Включить/выключить чат со всех серверов сети"
+    staffmode:
+      usage: "{command}"
+      description: "Включить/выключить режим персонала"
+    vanish:
+      usage: "{command}"
+      description: "Включить/выключить невидимость"
+    target:
+      usage: "{command} [игрок]"
+      description: "Выбрать игрока целью или сбросить цель"
+    freeze:
       usage: "{command} <игрок>"
-      description: "Снять все активные и ожидающие муты"
+      description: "Заморозить или разморозить игрока"
     replay:
       usage: "{command} <status|record|stop|capture> [игрок]"
       description: "Управление записями реплеев"
@@ -1279,13 +1325,13 @@ chat_management:
   slow_mode_disabled: "&7&o[{staff}: выключил медленный режим]"
   slow_mode_wait: "&cПодождите {seconds} сек., прежде чем снова писать в чат."
   invalid_seconds: "&cВведите корректное количество секунд."
-  usage_slow: "&fИспользование: &a/chat &fslow <секунды|off>"
+  usage_slow: "&fИспользование: &a/{command_chat} &fslow <секунды|off>"
   help:
     header: "&eКоманды чата:"
-    staff: "&f/chat staff &7- Переключить режим чата персонала"
-    toggle: "&f/chat toggle &7- Включить/выключить публичный чат"
-    clear: "&f/chat clear [количество] &7- Очистить чат"
-    slow: "&f/chat slow <секунды|off> &7- Включить/выключить медленный режим"
+    staff: "&f/{command_chat} staff &7- Переключить режим чата персонала"
+    toggle: "&f/{command_chat} toggle &7- Включить/выключить публичный чат"
+    clear: "&f/{command_chat} clear [количество] &7- Очистить чат"
+    slow: "&f/{command_chat} slow <секунды|off> &7- Включить/выключить медленный режим"
 
 staff_notifications:
   join: "&7&o[{staff}: зашёл]"
@@ -1312,12 +1358,11 @@ staff_notices:
   live_raid: "&c[Автомодерация: возможный чат-рейд на {server}, игроков: {players}]"
 
 staff_2fa:
-  not_verified: "&cВы должны подтвердить свою личность перед использованием команд персонала. Используйте &f/verify"
+  not_verified: "&cВы должны подтвердить свою личность перед использованием команд персонала. Используйте &f/{command_verify}"
   verify_success: "&aЛичность подтверждена."
   auto_verified: "&aАвтоматически подтверждено по доверенному IP."
 
 verify:
-  only_players: "&cЭту команду могут использовать только игроки."
   disabled: "&c2FA для персонала не включена на этом сервере."
   already_verified: "&aВы уже подтвердили свою личность."
   header: ""
@@ -1330,11 +1375,11 @@ verify:
 
 panel_account:
   link_success: "&aВаш аккаунт Minecraft теперь привязан к вашему аккаунту панели."
-  link_invalid_code: "&cЭтот код недействителен или срок его действия истёк. Создайте новый в панели в разделе «Настройки аккаунта»."
-  link_already_linked: "&cЭтот аккаунт Minecraft уже привязан к другой учётной записи панели. Сначала отвяжите его там, затем попробуйте снова."
+  link_invalid_code: "&cЭтот код недействителен или срок его действия истёк. Создайте новый в Panel > Настройки > Аккаунт > Профиль."
+  link_already_linked: "&cЭтот аккаунт Minecraft уже привязан к другому аккаунту панели. Сначала отвяжите его там, затем попробуйте снова."
   link_error: "&cСейчас не удалось привязать аккаунт. Повторите попытку через мгновение."
   login_offline_mode: "&cВход в панель из игры отключён, так как этот сервер не проверяет аккаунты игроков."
-  login_not_linked: "&cВаш аккаунт Minecraft не привязан к аккаунту панели. Создайте код в панели в разделе «Настройки аккаунта», затем выполните &e/modl link <код>&c."
+  login_not_linked: "&cВаш аккаунт Minecraft не привязан к аккаунту панели. Создайте код в Panel > Настройки > Аккаунт > Профиль, затем выполните &e/{command_modl} link <код>&c."
   login_not_online: "&cПанель пока не видит вас в сети. Повторите попытку через мгновение."
   login_error: "&cСейчас не удалось создать ссылку для входа в панель. Повторите попытку через мгновение."
   login_link: "Открыть панель"
@@ -1344,10 +1389,8 @@ panel_account:
 freeze:
   staff_notification_freeze: "&7&o[{staff}: заморозил {player}]"
   staff_notification_unfreeze: "&7&o[{staff}: разморозил {player}]"
-  unfrozen: "&aВы разморожены."
   logout_notification: "&c&l{player} вышел во время заморозки."
   frozen_chat: "&b[ЗАМОРОЖЕН] &e{player}&f: {message}"
-  command_blocked: "&cВы не можете использовать команды во время заморозки."
   target_offline: "&c{player} не в сети на этом сервере, поэтому его нельзя заморозить."
   not_enforced: "&e{player} заморожен, но его сервер ещё не подключён к modl, поэтому движение не будет заблокировано, пока сервер не подключится."
   limit_reached: "&cСейчас заморожено слишком много игроков."
@@ -1363,6 +1406,7 @@ chat_logs:
   entry: "&7[{timestamp}] &8[{server}] &f{message}"
   empty: "&7Логи чата для этого игрока не найдены."
   footer: "&eСтраница {page}/{total_pages} (всего {total})"
+  footer_truncated: "&eСтраница {page}/{total_pages} (последние {total})"
   error: "&cНе удалось загрузить логи чата."
   usage: "&fИспользование: &a/chatlogs&f <игрок>"
 
@@ -1371,6 +1415,7 @@ command_logs:
   entry: "&7[{timestamp}] &e{player}&7: &f/{command}"
   empty: "&7Логи команд для этого игрока не найдены."
   footer: "&eСтраница {page}/{total_pages} (всего {total})"
+  footer_truncated: "&eСтраница {page}/{total_pages} (последние {total})"
   error: "&cНе удалось загрузить логи команд."
   usage: "&fИспользование: &a/commandlogs&f <игрок>"
 
@@ -1390,7 +1435,7 @@ vanish:
 target:
   targeting: "&eТекущая цель: &f{player}"
   cleared: "&aЦель сброшена."
-  usage: "&fИспользование: &a/target&f <игрок>"
+  usage: "&fИспользование: &a/{command_target}&f <игрок>"
   connecting: "&eПодключение к &f{server}&e, чтобы выбрать целью &f{player}&e..."
   cannot_target_self: "&cВы не можете выбрать целью самого себя."
   not_online: "&cИгрок не в сети."
@@ -1401,10 +1446,10 @@ network:
 
 replay:
   usage:
-    - "&f/replay status [игрок] &7- Проверить статус записи"
-    - "&f/replay record <игрок> &7- Начать запись игрока"
-    - "&f/replay stop <игрок> &7- Остановить запись, начатую через /replay record"
-    - "&f/replay capture [игрок] &7- Сохранить и загрузить реплей"
+    - "&f/{command_replay} status [игрок] &7- Проверить статус записи"
+    - "&f/{command_replay} record <игрок> &7- Начать запись игрока"
+    - "&f/{command_replay} stop <игрок> &7- Остановить запись, начатую через /{command_replay} record"
+    - "&f/{command_replay} capture [игрок] &7- Сохранить и загрузить реплей"
   not_available: "&cЗапись реплеев недоступна на этом сервере."
   status_recording: "&aИгрок {player} записывается ({origin}) уже {duration}"
   status_not_recording: "&cИгрок {player} не записывается"
@@ -1428,12 +1473,12 @@ replay:
   origins:
     auto_record: "автозапись"
     anticheat_flag: "срабатывание античита"
-    staff: "/replay record"
+    staff: "/{command_replay} record"
 
 live:
   blocked: "&cВаше сообщение не отправлено, так как нарушает правила чата."
-  warned: "&eВаше сообщение нарушает правила чата. Если так продолжится, персонал будет уведомлён."
-  screening_notice: "&7Чат на этом сервере проверяется автоматической службой, чтобы помочь персоналу поддерживать безопасность."
+  warned: "&eВаше сообщение нарушает правила чата."
+  screening_notice: "&7Чат на этом сервере отправляется в службу модерации, чтобы находить сообщения, которые нарушают правила. Подробнее: {url}"
 
 voiceclip:
   usage:
@@ -1441,7 +1486,6 @@ voiceclip:
     - "&f/{command} capture <игрок> <причина> &7- Сохраняет недавний голос в новый тикет"
     - "&f/{command} attach <тикет> <игрок> <причина> &7- Сохраняет недавний голос в тикет"
   capturing: "&aЗаписываем недавний голос {player}..."
-  nothing_captured: "&cГолос {player} не записан."
   ticket_created: "&aГолос {player} сохранён в тикете {ticket}."
   attached: "&aГолос {player} приложен к тикету {ticket}."
   console_needs_ticket: "&cВ консоли используйте /{command} attach <тикет> <игрок> <причина>."
@@ -1452,6 +1496,20 @@ voiceclip:
     exempt: "&e{player} освобождён от голосовых доказательств."
     not_buffered: "&eГолос {player} не буферизуется."
     buffered: "&aГолос {player} буферизуется."
+    unknown: "&eНе удалось узнать, буферизуется ли голос {player}."
+  refused:
+    not_buffered: "&cГолос {player} не записан. Он не буферизовался."
+    not_heard: "&cГолос {player} не записан. Рядом не было никого, кто мог его услышать."
+    exempt: "&cГолос {player} не записан. Игрок освобождён от голосовых доказательств."
+    no_voice_plugin: "&cГолос {player} не записан. На сервере игрока нет поддерживаемого плагина голосового чата."
+    memory_budget: "&cГолос {player} не записан. Память для доказательств исчерпана."
+    writer_busy: "&cГолос {player} не записан. Сейчас сохраняется слишком много клипов; попробуйте чуть позже."
+    too_large: "&cГолос {player} не записан. Клип слишком большой."
+    upload_failed: "&cГолос {player} не записан. Не удалось загрузить клип."
+    no_server_connected: "&cГолос {player} не записан. Сервер игрока не подключён к modl."
+    disabled: "&cГолос {player} не записан. На сервере игрока голосовые доказательства выключены."
+    timed_out: "&cГолос {player} не записан. Сервер игрока не ответил вовремя."
+    failed: "&cГолос {player} не записан. Запись не удалась."
 
 watch:
   usage: "&fИспользование: &a/{command}&f <игрок> <часы от {min} до {max}> <причина>"
@@ -1517,7 +1575,7 @@ punishment_action:
     upload_evidence_hover: "Нажмите, чтобы загрузить файлы как доказательства"
 
 import:
-  usage: "Использование: /modl import <source>, затем /modl import <source> confirm <widen|skip> <keep|standard>. Также: /modl import status, /modl import cancel."
+  usage: "Использование: /{command_modl} import <source>, затем /{command_modl} import <source> confirm <widen|skip> <keep|standard>. Также: /{command_modl} import status, /{command_modl} import cancel."
   detected: "Найдено здесь: {detected}. Поддерживаются: {supported}."
   nothing_detected: "Здесь не найдено данных ни одного поддерживаемого плагина. Поддерживаются: {supported}."
   unknown_source: "{source} не является поддерживаемым источником. Поддерживаются: {supported}."
@@ -1525,19 +1583,19 @@ import:
   source_missing: "На этом сервере не найдено данных {source}. Выполните команду на сервере, где они есть (в сети это прокси, на котором работает modl)."
   source_locked: "{source} запущен и держит файл своей базы данных открытым. Удалите его jar (папку оставьте), перезапустите сервер и повторите команду."
   database_failed: "Не удалось прочитать данные {source}: {error}"
-  source_reconnect_failed: "Соединение с {source}, сохранённое после предпросмотра, потеряно и не открылось снова: {error}. Выполните /modl import {source_id} ещё раз."
+  source_reconnect_failed: "Соединение с {source}, сохранённое после предпросмотра, потеряно и не открылось снова: {error}. Выполните /{command_modl} import {source_id} ещё раз."
   no_space: "Недостаточно свободного места на диске, чтобы скопировать базу данных {source}: {error}"
   nothing_to_import: "В {source} нет игроков или наказаний для импорта."
   nothing_left: "С этим выбором импортировать нечего."
   setup_required: "Сначала завершите настройку modl в панели."
-  busy: "Здесь уже идёт проверка или импорт. См. /modl import status."
-  already_running: "Идёт импорт, запущенный на {server} ({address}). См. /modl import status или остановите его командой /modl import cancel."
+  busy: "Здесь уже идёт проверка или импорт. См. /{command_modl} import status."
+  already_running: "Идёт импорт, запущенный на {server} ({address}). См. /{command_modl} import status или остановите его командой /{command_modl} import cancel."
   ip_history_release_running: "История IP, сохранённая предыдущим импортом, ещё освобождается. Повторите попытку позже."
   storage_moving: "Загруженные файлы переносятся в другое хранилище. Повторите попытку после завершения переноса."
   database_moving: "modl переходит на другую базу данных. Повторите попытку после завершения переноса."
   update_installing: "modl устанавливает обновление. Повторите попытку после его завершения."
-  confirm_first: "Сначала выполните /modl import {source_id}, затем подтвердите в течение 60 секунд."
-  choices_required: "Нужны оба параметра: /modl import {source_id} confirm <widen|skip> <keep|standard>"
+  confirm_first: "Сначала выполните /{command_modl} import {source_id}, затем подтвердите в течение 60 секунд."
+  choices_required: "Нужны оба параметра: /{command_modl} import {source_id} confirm <widen|skip> <keep|standard>"
   preview:
     counts: "В {source} банов: {bans}, мутов: {mutes}, предупреждений: {warnings}, киков: {kicks}, заметок: {notes}, игроков: {players}."
     not_imported: "Не импортируются: наказания без аккаунта игрока ({without_account})."
@@ -1545,7 +1603,7 @@ import:
     ip_history: "Записей истории IP старше {days} дн.: {old_entries} (около {old_megabytes} МБ). keep: сохраняется импортированная история IP. standard: история IP старше {days} дн. удаляется."
     ip_history_kept: "Предыдущий импорт сохраняет старую историю IP. standard отменяет это и удаляет её."
     backup: "Сначала сделайте резервную копию modl. При отмене импортированное остаётся, а повторный импорт только добавляет."
-    confirm: "Для запуска выполните в течение 60 секунд: /modl import {source_id} confirm <widen|skip> <keep|standard>"
+    confirm: "Для запуска выполните в течение 60 секунд: /{command_modl} import {source_id} confirm <widen|skip> <keep|standard>"
   started: "Импорт из {source} запущен ({scoped_choice}, {history_choice})."
   exporting: "Чтение {source}: игроков {processed} из {total}."
   uploading: "Отправка экспорта в modl."
@@ -1628,7 +1686,7 @@ server_features:
       refused: "&cПрокси отклонил {command}. /proxycmd выполняет только команды modl, кроме тех, что требуют собственной консоли прокси."
       forwarded: "&e{command} отправлена на прокси; ответ появится в консоли этого сервера."
       disabled: "&c/proxycmd отключена для ключа этого сервера. Владелец может разрешить её в Panel > Настройки > Общие > Серверы Minecraft; до тех пор выполняйте команду в консоли прокси."
-      no_answer: "&cПрокси не ответил вовремя."
+      no_answer: "&cНи один прокси не выполнил {command}: никто не ответил вовремя, или эту панель используют несколько прокси. Выполните команду в консоли прокси."
       rate_limited: "&cСейчас слишком много команд прокси; повторите через мгновение."
       invalid: "&cПрокси не удалось выполнить {command}."
   network:

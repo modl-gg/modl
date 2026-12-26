@@ -30,9 +30,9 @@ function reduce(toasts: readonly ShownToast[], action: Action): readonly ShownTo
     case 'ADD':
       return [action.toast, ...toasts].slice(0, TOAST_LIMIT);
     case 'DISMISS':
-      return toasts.map((toast) => (toast.id === action.id ? { ...toast, open: false } : toast));
+      return toasts.map((shown) => (shown.id === action.id ? { ...shown, open: false } : shown));
     case 'REMOVE':
-      return toasts.filter((toast) => toast.id !== action.id);
+      return toasts.filter((shown) => shown.id !== action.id);
   }
 }
 

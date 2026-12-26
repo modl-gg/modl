@@ -131,12 +131,12 @@ class FeatureSettingsChannelTest {
     void aNewerReplaySettingWaitsUntilTheFeaturesHaveAppliedTheOlderOne() throws Exception {
         FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
         Gate olderSetting = new Gate();
-        List<Boolean> applied = new CopyOnWriteArrayList<>();
+        List<Boolean> appliedReplays = new CopyOnWriteArrayList<>();
         channel.bind(new RecordingTarget() {
             @Override
             public void applyFeatureSettings(FeatureSettings settings) {
                 if (settings.isReplaysEnabled()) olderSetting.pass();
-                applied.add(settings.isReplaysEnabled());
+                appliedReplays.add(settings.isReplaysEnabled());
             }
         });
 
@@ -149,7 +149,7 @@ class FeatureSettingsChannelTest {
         olderSetting.open();
 
         CompletableFuture.allOf(older, newer).get(5, TimeUnit.SECONDS);
-        assertEquals(Arrays.asList(true, false), applied);
+        assertEquals(Arrays.asList(true, false), appliedReplays);
     }
 
     @Test

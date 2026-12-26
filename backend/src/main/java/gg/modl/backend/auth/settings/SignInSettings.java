@@ -26,8 +26,4 @@ public record SignInSettings(SignInMethod method, boolean secondFactorRequired) 
         data.put(SECOND_FACTOR_REQUIRED, secondFactorRequired);
         return data;
     }
-
-    public SignInSettings withMethod(SignInMethod newMethod) {
-        return new SignInSettings(newMethod, secondFactorRequired);
-    }
 }

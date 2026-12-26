@@ -107,7 +107,7 @@ class StaffServiceRoleDisplayTest {
     }
 
     private List<StaffResponse> listed() {
-        return service().getAllStaff(server);
+        return directoryFor(RoleAuthorization.PerformerAuthority.owner(ADMIN_EMAIL)).staff();
     }
 
     private StaffDirectory directoryFor(RoleAuthorization.PerformerAuthority performer) {

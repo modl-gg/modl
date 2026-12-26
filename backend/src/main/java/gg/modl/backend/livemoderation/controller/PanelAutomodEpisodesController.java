@@ -20,7 +20,6 @@ import gg.modl.proto.modl.v1.AutomodEpisodesResponse;
 import gg.modl.proto.modl.v1.AutomodEvidence;
 import gg.modl.proto.modl.v1.VoiceEvidenceQuote;
 import jakarta.servlet.http.HttpServletRequest;
-import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -100,10 +99,6 @@ public class PanelAutomodEpisodesController {
         String decidedBy = episode.decidedBy();
         if (decidedBy != null) {
             proto.setDecidedBy(decidedBy);
-        }
-        Instant decidedAt = episode.decidedAt();
-        if (decidedAt != null) {
-            proto.setDecidedAt(toTimestamp(decidedAt));
         }
         String punishmentId = episode.punishmentId();
         if (punishmentId != null) {

@@ -182,7 +182,7 @@ class TicketServiceTest {
             Ticket stored = harness.stored("SUPPORT-3");
             assertEquals(Map.of("creatorIdentifier", "creator-1"), stored.getData());
             assertEquals("victim-ban", stored.getFormData().get("punishmentId"));
-            assertTrue(stored.appealSubject().isEmpty());
+            assertTrue(stored.appealedPunishmentId().isEmpty());
             assertEquals(List.of(), harness.tickets().findAppealSummariesByPunishmentId("victim-ban"));
         }
     }

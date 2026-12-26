@@ -46,11 +46,6 @@ public class JooqHomepageCardRepository implements HomepageCardRepository {
     }
 
     @Override
-    public boolean hasAny() {
-        return dsl.fetchExists(HOMEPAGE_CARDS);
-    }
-
-    @Override
     public List<HomepageCard> findAllOrdered() {
         return dsl.selectFrom(HOMEPAGE_CARDS)
             .orderBy(DISPLAY_ORDER)

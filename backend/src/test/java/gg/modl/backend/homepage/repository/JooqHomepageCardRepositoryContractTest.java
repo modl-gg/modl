@@ -50,7 +50,6 @@ class JooqHomepageCardRepositoryContractTest {
             database.unitOfWork().write(() -> repository.insert(card));
 
             assertThat(repository.findById("card")).contains(card);
-            assertThat(repository.hasAny()).isTrue();
             assertThat(repository.findById("missing")).isEmpty();
         }
     }
@@ -59,7 +58,6 @@ class JooqHomepageCardRepositoryContractTest {
     void cardsWithEqualOrdinalsComeBackByCreationThenId(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqHomepageCardRepository repository = new JooqHomepageCardRepository(database.dsl());
-            assertThat(repository.hasAny()).isFalse();
             database.unitOfWork().write(() -> {
                 repository.insert(card("late", 1, LATER, true, null));
                 repository.insert(card("b", 1, NOW, false, null));

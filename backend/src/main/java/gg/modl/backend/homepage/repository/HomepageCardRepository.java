@@ -7,8 +7,6 @@ import java.util.Optional;
 public interface HomepageCardRepository {
     void insert(HomepageCard card);
 
-    boolean hasAny();
-
     List<HomepageCard> findAllOrdered();
 
     List<HomepageCard> findVisibleOrdered();

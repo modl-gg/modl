@@ -8,59 +8,40 @@
   },
   "common": {
     "help": "Ajuda",
+    "checkPassed": "Aprovado",
+    "checkFailed": "Falhou",
     "save": "Salvar",
     "saving": "Salvando...",
     "cancel": "Cancelar",
     "delete": "Excluir",
-    "create": "Criar",
     "close": "Fechar",
-    "search": "Buscar",
     "loading": "Carregando...",
     "signOut": "Sair",
     "update": "Atualizar",
     "confirm": "Confirmar",
     "reason": "Motivo",
     "back": "Voltar",
-    "next": "Avançar",
-    "previous": "Anterior",
-    "submit": "Enviar",
     "reset": "Redefinir",
     "copied": "Copiado",
-    "yes": "Sim",
-    "no": "Não",
     "none": "Nenhum",
-    "all": "Todos",
-    "filter": "Filtrar",
-    "export": "Exportar",
-    "import": "Importar",
     "refresh": "Atualizar",
-    "viewAll": "Ver todos",
     "showMore": "Mostrar mais",
     "showLess": "Mostrar menos",
     "selectAll": "Selecionar todos",
-    "showing": "Mostrando",
-    "of": "de",
     "replies": "Respostas",
     "replyCount_one": "{{count}} resposta",
     "replyCount_other": "{{count}} respostas",
     "noResults": "Nenhum resultado encontrado.",
-    "noPermission": "Você não tem permissão para visualizar este conteúdo.",
     "remove": "Remover",
     "add": "Adicionar",
     "hide": "Ocultar",
     "show": "Mostrar",
     "configure": "Configurar",
     "enabled": "Ativado",
-    "preview": "Visualizar",
     "unknown": "Desconhecido",
     "notAvailable": "N/A",
-    "settings": "Configurações",
-    "other": "Outro",
-    "important": "Importante",
     "areYouSure": "Você tem certeza?",
-    "actions": "Ações",
     "retry": "Tentar novamente",
-    "searching": "Pesquisando...",
     "tryAgain": "Tentar novamente",
     "unknownError": "Ocorreu um erro desconhecido.",
     "invalidDate": "Data inválida",
@@ -68,8 +49,6 @@
     "upload": "Enviar",
     "chooseFile": "Escolher arquivo",
     "noFileChosen": "Nenhum arquivo escolhido",
-    "checkPassed": "Aprovado",
-    "checkFailed": "Falhou",
     "minimize": "Minimizar",
     "restore": "Restaurar",
     "reorderItem": "Mover {{item}}",
@@ -78,19 +57,10 @@
     "reorderItemInGroup": "Mover {{item}} em {{group}}"
   },
   "table": {
-    "player": "Jogador",
     "type": "Tipo",
-    "reason": "Motivo",
-    "issuedBy": "Emitido por",
-    "date": "Data",
-    "status": "Status",
-    "duration": "Duração",
-    "server": "Servidor",
-    "actions": "Ações",
     "ticket": "Ticket",
     "assignee": "Responsável",
-    "lastReply": "Última resposta",
-    "name": "Nome"
+    "lastReply": "Última resposta"
   },
   "status": {
     "active": "Ativo",
@@ -101,9 +71,7 @@
     "open": "Aberto",
     "closed": "Fechado",
     "pending": "Pendente",
-    "resolved": "Resolvido",
     "error": "Erro",
-    "disabled": "Desativado",
     "unfinished": "Inacabado"
   },
   "auth": {
@@ -123,7 +91,7 @@
     "signInPasskey": "Entrar com Chave de Acesso",
     "codeRequired": "Digite o código de 6 dígitos.",
     "or": "ou",
-    "verificationCodeConsoleDesc": "Este servidor não consegue enviar e-mails, então o código de 6 dígitos foi exibido no console do servidor. Se você não conseguir vê-lo, fale com o dono do servidor.",
+    "verificationCodeConsoleDesc": "Este servidor não consegue enviar e-mails, então o código de 6 dígitos foi exibido no console do servidor. Se você não conseguir vê-lo, fale com o proprietário do servidor.",
     "notSetUpTitle": "Este painel ainda não foi configurado",
     "notSetUpDesc": "Abra a página de configuração e insira o código de configuração do console do servidor para reivindicar este painel.",
     "ownerSignInTitle": "Primeiro login como proprietário?",
@@ -146,11 +114,13 @@
     "passwordMismatch": "As senhas não coincidem.",
     "passkeyNotRecognized": "Esta chave de acesso não está registrada neste painel.",
     "passkeyAccountNotAuthorized": "A conta desta chave de acesso não tem acesso ao painel.",
+    "passkeyExpired": "A solicitação da chave de acesso expirou. Tente novamente.",
+    "passkeyOtherAccount": "Esta chave de acesso pertence a outra conta. Use uma chave de acesso da conta com a qual você entrou.",
     "insecureTitle": "Esta conexão não é criptografada",
     "insecureDesc": "Senhas enviadas por HTTP sem criptografia podem ser lidas e reutilizadas. Use HTTPS."
   },
   "settings": {
-    "panelDisplayName": "Nome de Exibição do Painel",
+    "panelDisplayName": "Nome de exibição",
     "profileRejected": {
       "displayNameInvalid": "Um nome de exibição não pode conter caracteres de controle ou invisíveis.",
       "displayNameTaken": "Outro membro da equipe já usa este nome de exibição.",
@@ -190,6 +160,8 @@
       "defaultLanguage": "Idioma padrão",
       "homepageIcon": "Ícone da Página Inicial",
       "panelIcon": "Ícone do Painel",
+      "removeIconTitle": "Remover {{icon}}?",
+      "removeIconDescription": "O ícone padrão será exibido no lugar.",
       "generateApiKey": "Gerar Chave API",
       "regenerate": "Regenerar",
       "panelUrl": "URL do painel",
@@ -215,15 +187,14 @@
       "serverNameRequired": "Digite um nome de servidor.",
       "serverNameManagedDesc": "Definido por MODL_SERVER_NAME.",
       "apiDocsLink": "Documentação da API",
-      "removeIconTitle": "Remover {{icon}}?",
-      "removeIconDescription": "O ícone padrão será exibido no lugar.",
       "uploadIcon": "Enviar {{icon}}",
       "removeIcon": "Remover {{icon}}"
     },
     "homepage": {
       "addNewCard": "Adicionar cartão",
+      "openHomepage": "Abrir a página inicial",
       "cardTitle": "Título",
-      "cardTitlePlaceholder": "ex: Reportar um Jogador",
+      "cardTitlePlaceholder": "ex: Denunciar um Jogador",
       "icon": "Ícone",
       "cardDescription": "Descrição",
       "cardDescriptionPlaceholder": "Descreva o que este cartão faz...",
@@ -240,7 +211,6 @@
       "cardCategorySummary": "Categoria: {{name}}",
       "hidden": "Oculto",
       "editCard": "Editar cartão",
-      "openHomepage": "Abrir a página inicial",
       "cards": "Cartões",
       "enabled": "Mostrar a página inicial",
       "header": "Cabeçalho",
@@ -282,7 +252,8 @@
       "articleContent": "Conteúdo",
       "visibleToUsers": "Visível para usuários",
       "deleteCategoryTitle": "Excluir Categoria",
-      "deleteCategoryConfirm": "Tem certeza de que deseja excluir '{{name}}'? Isso também excluirá {{count}} artigo(s). Esta ação não pode ser desfeita.",
+      "deleteCategoryConfirm_one": "Tem certeza de que deseja excluir '{{name}}'? Isso também excluirá {{count}} artigo. Esta ação não pode ser desfeita.",
+      "deleteCategoryConfirm_other": "Tem certeza de que deseja excluir '{{name}}'? Isso também excluirá {{count}} artigos. Esta ação não pode ser desfeita.",
       "deleteArticleTitle": "Excluir Artigo",
       "deleteArticleConfirm": "Tem certeza de que deseja excluir '{{title}}'? Esta ação não pode ser desfeita.",
       "categoryCreateFailed": "Não foi possível criar a categoria.",
@@ -297,9 +268,9 @@
       "loadFailed": "Não foi possível carregar as categorias da base de conhecimento."
     },
     "passkey": {
-      "passkeys": "Chaves de Acesso (Passkeys)",
+      "passkeys": "Chaves de Acesso",
       "addPasskey": "Adicionar Chave de Acesso",
-      "noPasskeys": "Nenhuma passkey.",
+      "noPasskeys": "Nenhuma chave de acesso.",
       "startRegistrationFailed": "Não foi possível iniciar o registro da chave de acesso.",
       "registrationCancelledOrFailed": "O registro da chave de acesso foi cancelado ou falhou.",
       "defaultPasskeyName": "Minha Chave de Acesso",
@@ -321,14 +292,14 @@
       "mediumOffender": "Infrator Médio",
       "habitualOffender": "Infrator Habitual",
       "pointExpiry": "Expiração de Pontos",
-      "coreAdminPunishments": "Punições Administrativas (Principais)",
+      "coreAdminPunishments": "Tipos básicos",
       "addNewType": "Adicionar Novo Tipo de Punição",
       "punishmentName": "Nome",
       "punishmentNamePlaceholder": "ex: Trapaça",
       "category": "Categoria",
       "addType": "Adicionar Tipo",
       "deletePunishmentType": "Excluir Tipo de Punição",
-      "deletePunishmentTypeConfirm": "Tem certeza de que deseja excluir '{{name}}'? Esta ação não pode ser desfeita.",
+      "deletePunishmentTypeConfirm": "Excluir '{{name}}'? Esta ação não pode ser desfeita.",
       "pointsAtLeast": "{{value}}+ pontos"
     },
     "roles": {
@@ -418,16 +389,16 @@
         "punishmentModifyDuration": "Alterar a duração das punições",
         "punishmentModifyNote": "Adicionar notas da equipe às punições",
         "punishmentModifyEvidence": "Adicionar e ver provas nas punições",
-        "punishmentModifyOptions": "Alternar as opções de bloqueio de contas alternativas, de redefinição de estatísticas e de voz",
+        "punishmentModifyOptions": "Alternar as opções de bloqueio de contas alternativas, de limpeza de estatísticas e de voz",
         "punishmentModifyTickets": "Vincular e desvincular tickets das punições",
         "playerNote": "Adicionar notas da equipe aos perfis de jogadores",
         "playerWarn": "Advertir jogadores com /warn",
         "replayShare": "Criar e revogar links públicos para replays",
-        "appealModify": "Responder a apelações e atualizá-las",
+        "appealModify": "Decidir apelações, com a permissão de punição correspondente",
         "staffChatToggle": "Ativar ou desativar o chat do servidor",
         "staffChatClear": "Limpar o chat do servidor",
         "staffChatSlow": "Definir o modo lento no chat do servidor",
-        "staffModactions": "Modo equipe, invisibilidade, congelar e seguir jogadores",
+        "staffModactions": "Modo staff, invisibilidade, congelar jogadores e defini-los como alvo",
         "staffIntercept": "Interceptar e ver todo o chat da rede",
         "staffChatlogs": "Ver o histórico de chat dos jogadores",
         "staffCommandlogs": "Ver o histórico de comandos dos jogadores",
@@ -440,7 +411,7 @@
         "ticketViewAllNotes": "Ver as notas internas da equipe nos tickets (concedida separadamente)",
         "ticketReplyAll": "Responder a todos os tipos de ticket, sem adicionar notas internas da equipe",
         "ticketReplyAllNotes": "Adicionar notas internas da equipe aos tickets (concedida separadamente)",
-        "ticketCloseAll": "Fechar e reabrir todos os tipos de ticket (inclui todas as subpermissões)",
+        "ticketCloseAll": "Fechar, reabrir e bloquear tickets, e aplicar sugestões da IA",
         "ticketManage": "Gerenciamento avançado de tickets (inclui todas as subpermissões)",
         "ticketManageTags": "Adicionar e remover etiquetas dos tickets",
         "ticketManageHide": "Ocultar tickets da visualização pública"
@@ -479,7 +450,6 @@
       "sendInvitation": "Enviar Convite",
       "sendInvitationFailed": "Não foi possível enviar o convite.",
       "invitationSent": "Convite enviado.",
-      "superAdminRoleCannotBeChanged": "O cargo de Super Admin não pode ser alterado.",
       "changeRoleFailed": "Não foi possível alterar o cargo.",
       "changeRoleFor": "Alterar Cargo de {{email}}",
       "selectNewRole": "Selecione um novo cargo para este membro da equipe.",
@@ -527,9 +497,9 @@
       "descriptionOptional": "Descrição (opcional)",
       "name": "Nome",
       "labelNamePlaceholder": "ex: Bug",
-      "addLabel": "Adicionar Marcador",
-      "deleteLabelTitle": "Excluir Marcador",
-      "deleteLabelConfirm": "Tem certeza de que deseja excluir o marcador \"{{name}}\"?",
+      "addLabel": "Adicionar Etiqueta",
+      "deleteLabelTitle": "Excluir Etiqueta",
+      "deleteLabelConfirm": "Tem certeza de que deseja excluir a etiqueta \"{{name}}\"?",
       "noCategoriesYet": "Nenhuma categoria ainda.",
       "addCategory": "Adicionar Categoria",
       "enableAIPunishmentType": "Habilitar Tipo de Punição por IA",
@@ -557,7 +527,7 @@
       "fieldTypeText": "Texto",
       "fieldTypeTextarea": "Área de Texto",
       "fieldTypeDropdown": "Menu Suspenso",
-      "fieldTypeMultipleChoice": "Múltipla Escolha",
+      "fieldTypeMultipleChoice": "Escolha única",
       "fieldTypeCheckbox": "Caixa de Seleção",
       "fieldTypeCheckboxes": "Caixas de Seleção",
       "fieldTypeFileUpload": "Envio de Arquivo",
@@ -650,6 +620,7 @@
       "webhookUrlReplaced": "A nova URL de webhook substitui a salva.",
       "removeWebhookUrl": "Remover URL",
       "adminRoleId": "ID do Cargo Admin",
+      "adminRoleIdInvalid": "Um ID de cargo tem apenas dígitos, no máximo 20.",
       "botName": "Nome do Bot",
       "avatarUrl": "URL do Avatar",
       "notificationTypes": "Eventos",
@@ -664,12 +635,15 @@
       "embedTitle": "Título do Embed",
       "embedDescription": "Descrição",
       "embedColor": "Cor do Embed",
+      "embedColorInvalid": "Digite uma cor com seis dígitos hexadecimais, como #3498db.",
       "addField": "Adicionar Campo",
       "noFieldsConfigured": "Nenhum campo.",
       "fieldN": "Campo {{n}}",
       "inline": "Alinhado",
       "fieldName": "Nome do Campo",
       "fieldValue": "Valor do Campo",
+      "fieldNameRequired": "Digite um nome.",
+      "fieldValueRequired": "Digite um valor.",
       "embedTitlePlaceholder": "🎫 Novo ticket criado",
       "embedDescriptionPlaceholder": "Um novo ticket de **{{variable}}** foi enviado.",
       "fieldNamePlaceholder": "ID do ticket",
@@ -677,7 +651,8 @@
       "failureEvents": {
         "newTickets": "novo ticket",
         "newPunishments": "nova punição",
-        "auditLogs": "log de auditoria",
+        "auditLogs": "registro de auditoria",
+        "automod": "alerta de automoderação",
         "test": "mensagem de teste"
       },
       "failureReasons": {
@@ -707,7 +682,7 @@
       "days": "dias",
       "invalidDays": "Digite um número inteiro de {{min}} a {{max}}.",
       "chatLogs": "Logs de chat e comandos",
-      "auditLog": "Log de auditoria",
+      "auditLog": "Registro de auditoria",
       "limits": {
         "ipHistoryDays": {
           "label": "Histórico de IP"
@@ -718,7 +693,7 @@
       },
       "replays": "Replays",
       "replaysEnabled": "Excluir replays antigos automaticamente",
-      "replaysExemption": "Replays anexados a tickets abertos, ou ao ticket de uma punição em vigor ou que ainda não começou, são mantidos.",
+      "replaysExemption": "Replays com um link de compartilhamento ativo, ou anexados a um ticket aberto ou ao ticket de uma punição em vigor ou que ainda não começou, são mantidos.",
       "replaysDisabledWarning": "Os replays são mantidos até que você os exclua, então podem encher o disco.",
       "loadFailed": "Não foi possível carregar as configurações de retenção de dados.",
       "replaysKeep": "Excluir após",
@@ -732,17 +707,17 @@
       "punishmentName": "Nome da Punição",
       "category": "Categoria",
       "staffDescription": "Descrição para a Equipe",
-      "staffDescriptionPlaceholder": "Descrição mostrada à equipe ao aplicar esta punição (opcional)",
+      "staffDescriptionPlaceholder": "Mostrada à equipe ao aplicar esta punição",
       "playerDescription": "Descrição para o Jogador",
-      "playerDescriptionPlaceholder": "Descrição mostrada aos jogadores em apelações, notificações, etc. (opcional)",
+      "playerDescriptionPlaceholder": "Mostrada aos jogadores em apelações e notificações",
       "punishmentOptions": "Opções de Punição",
-      "canBeAltBlocking": "Pode bloquear contas alternativas (alts)",
-      "canBeStatWiping": "Pode limpar estatísticas (stat-wipe)",
+      "canBeAltBlocking": "Pode bloquear contas alternativas",
+      "canBeStatWiping": "Pode limpar estatísticas",
       "singleSeverityPunishment": "Punição de gravidade única",
       "permanentUntilUsernameChange": "Permanente até a alteração do nome de usuário",
       "permanentUntilSkinChange": "Permanente até a alteração da skin",
       "durations": "Durações",
-      "isAppealable": "É contestável?",
+      "isAppealable": "Permite apelação?",
       "addSection": "Adicionar Seção",
       "appealsDisabled": "As apelações estão desativadas para este tipo de punição",
       "defaultAppealFormNote": "Os jogadores usarão o formulário de apelação padrão",
@@ -772,7 +747,7 @@
       "createCodeFailed": "Não foi possível criar um código de vinculação. Tente novamente.",
       "unlink": "Desvincular",
       "unlinkTitle": "Desvincular conta Minecraft?",
-      "unlinkDesc": "Você não poderá mais entrar com /modl panel até vincular uma conta novamente.",
+      "unlinkDesc": "Você perderá suas permissões de equipe do modl no jogo e não poderá mais entrar com /modl panel até vincular uma conta novamente.",
       "unlinkFailed": "Não foi possível desvincular a conta Minecraft."
     },
     "ai": {
@@ -788,6 +763,7 @@
       "apiKey": "Chave de API",
       "apiKeyOptional": "Chave de API (opcional)",
       "apiKeyPlaceholder": "Cole a chave de API",
+      "apiKeySavedPlaceholder": "••••••••••••••••••••••••",
       "apiKeyReenter": "O endpoint mudou, então a chave salva não será usada. Digite a chave novamente.",
       "apiKeyHint": "A chave fica armazenada neste servidor e nunca mais é exibida.",
       "apiKeyClear": "Remover a chave salva",
@@ -806,7 +782,6 @@
       "removeTitle": "Remover esta conexão de IA?",
       "removeConfirm": "A chave e o modelo salvos de {{provider}} serão excluídos.",
       "removeFailed": "Não foi possível remover a conexão de IA.",
-      "wizardIncomplete": "Conclua a conexão de IA ou pule esta etapa.",
       "readiness": {
         "notConfigured": "Nenhum provedor de IA conectado.",
         "keyMissing": "O provedor de IA precisa de uma chave de API.",
@@ -846,8 +821,7 @@
         "perReporter": "Análises por denunciante por hora",
         "concurrent": "Solicitações simultâneas",
         "maxOutputTokens": "Limite de tokens de saída",
-        "saveFailed": "Não foi possível salvar os limites de IA.",
-        "range": "Digite um número inteiro de {{min}} a {{max}}."
+        "saveFailed": "Não foi possível salvar os limites de IA."
       },
       "failure": {
         "auth": "O provedor recusou a chave de API. As chaves podem ser específicas de uma região.",
@@ -883,7 +857,6 @@
         "providerUnknown": "Este provedor não é compatível.",
         "managedByConfig": "Esta configuração é gerenciada pela configuração do servidor."
       },
-      "apiKeySavedPlaceholder": "••••••••••••••••••••••••",
       "apiKeyClearTitle": "Remover a chave salva?",
       "apiKeyClearDesc": "A chave salva do {{provider}} será excluída ao salvar.",
       "acknowledge": "Entendi"
@@ -949,7 +922,7 @@
       "createFailed": "Não foi possível criar a chave do servidor.",
       "secretShownOnce": "Copie ou baixe agora. A chave não será mostrada novamente.",
       "downloadConnectionYml": "Baixar connection.yml",
-      "installHint": "Salve como plugins/modl/connection.yml nesse servidor e depois reinicie-o.",
+      "installHint": "Salve como plugins/modl/connection.yml (config/modl/connection.yml no Fabric, NeoForge e Forge) nesse servidor e depois reinicie-o.",
       "sameMachineHint": "Se o servidor estiver na mesma máquina do painel, você pode usar {{url}} como remote.url.",
       "loopbackWarning": "Este endereço só funciona na máquina que executa o painel. Defina uma URL pública para conectar outras máquinas.",
       "plainHttpWarning": "Este endereço usa HTTP sem criptografia, então a chave pode ser lida em trânsito. Use HTTPS.",
@@ -987,11 +960,13 @@
       "unitDays": "d",
       "unitWeeks": "sem",
       "unitMonths": "mês",
-      "kindMute": "Mute",
+      "kindMute": "Silenciamento",
       "kindBan": "Banimento",
-      "kindPermanentMute": "Mute permanente",
+      "kindPermanentMute": "Silenciamento permanente",
       "kindPermanentBan": "Banimento permanente",
-      "pointsPlaceholder": "Pontos"
+      "pointsPlaceholder": "Pontos",
+      "durationUnitLabel": "{{level}}: unidade",
+      "durationKindLabel": "{{level}}: tipo"
     },
     "appealFormEditor": {
       "hiddenByDefault": "Oculta por padrão",
@@ -1071,7 +1046,7 @@
       "lastChecked": "Última verificação",
       "never": "Nunca",
       "automatic": "Procurar atualizações automaticamente",
-      "automaticHint": "Envia uma solicitação ao GitHub duas vezes por dia. Nenhuma informação sobre este servidor é enviada.",
+      "automaticHint": "Consulta o GitHub duas vezes por dia em busca de novas versões. Apenas a versão do modl é enviada.",
       "prereleases": "Incluir versões prévias",
       "managedByConfig": "Definido pela configuração do servidor.",
       "copyCommand": "Copiar comando",
@@ -1218,9 +1193,20 @@
     },
     "storage": {
       "whereTitle": "Onde os envios ficam guardados",
-      "backend": {
-        "local": "a pasta de dados",
+      "usedOf": "{{used}} de {{total}} usados",
+      "usedOnly": "{{used}} usados",
+      "backendName": {
+        "local": "Disco local",
         "s3": "S3"
+      },
+      "group": {
+        "replays": "Replays",
+        "voice": "Clipes de voz",
+        "evidence": "Provas",
+        "tickets": "Tickets e apelações",
+        "articles": "Artigos",
+        "icons": "Ícones",
+        "other": "Outros"
       },
       "backendManaged": "O armazenamento é definido por MODL_STORAGE e pelas variáveis MODL_S3_*, então não pode ser alterado aqui.",
       "moveTo": {
@@ -1228,14 +1214,36 @@
         "local": "Mover envios para a pasta de dados"
       },
       "moveBack": "Devolver os envios",
-      "moveConfirm": "O modl copia em segundo plano cada arquivo enviado para {{target}} e confere cada cópia. Os arquivos continuam disponíveis no lugar antigo até a cópia terminar, e as cópias antigas são mantidas.",
-      "transferRunning": "Copiando para {{target}}: {{copied}} copiados ({{size}}), {{skipped}} já existiam, {{failed}} com falha.",
-      "transferDone": "Os envios foram movidos para {{target}}: {{copied}} copiados ({{size}}), {{skipped}} já existiam.",
-      "transferFailed": "A cópia para {{target}} parou: {{failed}} arquivo(s) não puderam ser copiados ({{error}}). Os arquivos continuam sendo servidos dos dois lugares.",
+      "moveConfirm": {
+        "local": "O modl copia cada arquivo enviado para a pasta de dados em segundo plano e confere cada cópia. Os arquivos continuam disponíveis pelo S3 até a cópia terminar, e as cópias antigas são mantidas.",
+        "s3": "O modl copia cada arquivo enviado para o S3 em segundo plano e confere cada cópia. Os arquivos continuam disponíveis pela pasta de dados até a cópia terminar, e as cópias antigas são mantidas."
+      },
+      "transferRunning": {
+        "local": "Copiando para a pasta de dados: {{copied}} copiados ({{size}}), {{skipped}} já existiam, {{failed}} com falha.",
+        "s3": "Copiando para o S3: {{copied}} copiados ({{size}}), {{skipped}} já existiam, {{failed}} com falha."
+      },
+      "transferDone": {
+        "local": "Os arquivos enviados foram movidos para a pasta de dados: {{copied}} copiados ({{size}}), {{skipped}} já existiam.",
+        "s3": "Os arquivos enviados foram movidos para o S3: {{copied}} copiados ({{size}}), {{skipped}} já existiam."
+      },
+      "transferFailed": {
+        "local_one": "A cópia para a pasta de dados parou: {{count}} arquivo não pôde ser copiado ({{error}}). Os arquivos continuam sendo servidos dos dois lugares.",
+        "local_other": "A cópia para a pasta de dados parou: {{count}} arquivos não puderam ser copiados ({{error}}). Os arquivos continuam sendo servidos dos dois lugares.",
+        "s3_one": "A cópia para o S3 parou: {{count}} arquivo não pôde ser copiado ({{error}}). Os arquivos continuam sendo servidos dos dois lugares.",
+        "s3_other": "A cópia para o S3 parou: {{count}} arquivos não puderam ser copiados ({{error}}). Os arquivos continuam sendo servidos dos dois lugares."
+      },
       "retryTransfer": "Tentar a cópia de novo",
-      "oldCopies": "As cópias antigas continuam em {{places}}.",
+      "oldCopies": {
+        "local": "As cópias antigas continuam na pasta de dados.",
+        "s3": "As cópias antigas continuam no S3.",
+        "both": "As cópias antigas continuam na pasta de dados e no S3."
+      },
       "removeOldCopies": "Remover cópias antigas",
-      "removeOldCopiesConfirm": "As cópias em {{places}} serão apagadas definitivamente. Os arquivos do armazenamento atual permanecem.",
+      "removeOldCopiesConfirm": {
+        "local": "As cópias na pasta de dados serão apagadas definitivamente. Os arquivos do armazenamento atual permanecem.",
+        "s3": "As cópias no S3 serão apagadas definitivamente. Os arquivos do armazenamento atual permanecem.",
+        "both": "As cópias na pasta de dados e no S3 serão apagadas definitivamente. Os arquivos do armazenamento atual permanecem."
+      },
       "removingOldCopies": "Removendo as cópias antigas.",
       "s3Title": "Conexão S3",
       "s3": {
@@ -1283,21 +1291,6 @@
       "invalidNumber": "Digite um número inteiro de {{min}} a {{max}}.",
       "saveFailed": "Não foi possível salvar a alteração.",
       "loadFailed": "Não foi possível carregar as configurações de armazenamento.",
-      "usedOf": "{{used}} de {{total}} usados",
-      "usedOnly": "{{used}} usados",
-      "backendName": {
-        "local": "Disco local",
-        "s3": "S3"
-      },
-      "group": {
-        "replays": "Replays",
-        "voice": "Clipes de voz",
-        "evidence": "Evidências",
-        "tickets": "Tickets e apelações",
-        "articles": "Artigos",
-        "icons": "Ícones",
-        "other": "Outros"
-      },
       "blocked": {
         "updateInstalling": "O modl está instalando uma atualização. Altere o armazenamento quando ele reiniciar.",
         "databaseMoving": "O modl está mudando para outro banco de dados. Altere o armazenamento quando a mudança terminar.",
@@ -1360,7 +1353,7 @@
         "DATABASE_STORAGE_MOVING": "Aguarde os arquivos enviados serem movidos e mova novamente.",
         "DATABASE_UPDATE_INSTALLING": "Aguarde a atualização ser instalada e mova novamente.",
         "DATABASE_MOVE_RUNNING": "O banco de dados já está sendo movido.",
-        "DATABASE_RESTART_NOT_ACKNOWLEDGED": "Confirme que você vai reiniciar o modl para concluir a mudança.",
+        "DATABASE_RESTART_NOT_ACKNOWLEDGED": "Confirme que você mesmo vai reiniciar o modl para concluir a mudança.",
         "DATABASE_COPY_MISSING_AT_START": "O novo banco de dados não tinha mais a cópia quando o modl reiniciou, então o modl continuou no anterior ({{detail}})."
       },
       "moveConfirmExit": "As alterações ficam pausadas enquanto o modl copia tudo para {{target}}; depois o modl encerra e a política de reinício do contêiner o inicia no novo banco de dados. O banco de dados atual é mantido sem alterações.",
@@ -1418,10 +1411,10 @@
     },
     "saveBar": {
       "unsaved": "Alterações não salvas",
+      "saved": "Salvo",
       "reset": "Redefinir",
       "save": "Salvar",
-      "conflict": "Estas configurações foram alteradas em outro lugar. Redefina para carregar a versão mais recente.",
-      "saved": "Salvo"
+      "conflict": "Estas configurações foram alteradas em outro lugar. Redefina para carregar a versão mais recente."
     },
     "theme": {
       "primaryColor": "Cor da marca",
@@ -1646,6 +1639,8 @@
         "thresholdAccountAge": "Idade da conta inferior a",
         "window": "Janela",
         "linkAllowlist": "Hosts de links permitidos, um por linha",
+        "tooManyEntries": "No máximo {{max}} entradas.",
+        "entryTooLong": "\"{{entry}}\" tem mais de {{max}} caracteres.",
         "testTitle": "Testar uma linha",
         "testLine": "Linha",
         "test": "Testar",
@@ -1692,8 +1687,8 @@
         "act": "Agir",
         "muteMinutes": "Duração do silenciamento",
         "agreement": "{{agreed}} de {{decided}} confirmados",
-        "notTicketed_one": "{{count}} sinalização sem ticket",
-        "notTicketed_other": "{{count}} sinalizações sem ticket",
+        "notTicketed_one": "{{count}} sinalização sem ticket nas últimas 24 horas",
+        "notTicketed_other": "{{count}} sinalizações sem ticket nas últimas 24 horas",
         "alertSelfHarm": "Alertar sobre automutilação",
         "alertThreats": "Alertar sobre ameaças",
         "ticketsPerDay": "Tickets de automoderação por dia",
@@ -1726,7 +1721,8 @@
       "watch": {
         "title": "Jogadores observados",
         "until": "Até {{time}}",
-        "stop": "Parar"
+        "stop": "Parar",
+        "stopFailed": "Não foi possível parar de observar o jogador."
       }
     }
   },
@@ -1744,7 +1740,7 @@
     },
     "assignedTickets": {
       "title": "Atualizações de Tickets Atribuídos",
-      "empty": "Nenhuma atualização recente em seus tickets atribuídos",
+      "empty": "Nenhuma resposta nova",
       "andMore": "e mais {{count}}",
       "loadMore": "Carregar mais {{count}}",
       "dismissAll": "Dispensar todas as atualizações deste ticket",
@@ -1768,10 +1764,9 @@
     "support": "Suporte",
     "bugReport": "Relatório de Bug",
     "playerReport": "Denúncia de Jogador",
-    "chatReport": "Relatório de Chat",
-    "banAppeal": "Apelação de Banimento",
-    "staffApplication": "Candidatura à Equipe",
-    "showingTickets": "Exibindo {{from}}-{{to}} de {{total}} tickets",
+    "chatReport": "Denúncia de Chat",
+    "showingTickets_one": "Exibindo {{from}}-{{to}} de {{count}} ticket",
+    "showingTickets_other": "Exibindo {{from}}-{{to}} de {{count}} tickets",
     "ticketMeta": "#{{id}} · {{timeAgo}} por {{by}}",
     "bulk": {
       "selected": "{{count}} selecionados",
@@ -1816,7 +1811,7 @@
   "ticket": {
     "backToTickets": "Voltar para os Tickets",
     "shareLink": "Compartilhar Link",
-    "shareLinkDesc": "Compartilhe este link com o jogador. Qualquer pessoa com o link pode ver e responder ao ticket, então envie-o apenas ao jogador a quem ele pertence.",
+    "shareLinkDesc": "Qualquer pessoa com este link pode ler e responder. Envie-o apenas ao jogador que abriu o ticket.",
     "publicLinkLabel": "Link do jogador",
     "copyLink": "Copiar link",
     "copyLinkFailed": "Não foi possível copiar o link.",
@@ -1889,7 +1884,6 @@
       "label": "Atribuído a",
       "unassigned": "Atribuição removida",
       "unassignMe": "Remover minha atribuição",
-      "notChanged": "Não foi possível alterar a atribuição. O servidor manteve as atribuições anteriores.",
       "failed": "Não foi possível atualizar a atribuição."
     },
     "avatarAlt": "Avatar de {{name}}",
@@ -1902,14 +1896,6 @@
     },
     "closeMessage": "Este ticket foi fechado. Crie um novo ticket se precisar de mais ajuda.",
     "defaultFileName": "arquivo",
-    "duration": {
-      "days": "{{days}} d",
-      "daysHours": "{{days}} d {{hours}} h",
-      "hours": "{{hours}} h",
-      "hoursMinutes": "{{hours}} h {{minutes}} min",
-      "minutes": "{{minutes}} min",
-      "seconds": "{{seconds}} s"
-    },
     "filePreview": "Pré-visualização",
     "filePreviewFull": "Pré-visualização completa",
     "filePreviewOpen": "Pré-visualizar {{name}}",
@@ -2003,6 +1989,12 @@
     }
   },
   "audit": {
+    "tabOverview": "Visão geral",
+    "tabTickets": "Tickets",
+    "tabPunishments": "Punições",
+    "tabStaff": "Equipe",
+    "tabPlayers": "Jogadores",
+    "tabLog": "Registro",
     "title": "Análises e Auditoria",
     "period7d": "7d",
     "period30d": "30d",
@@ -2068,9 +2060,7 @@
     "none": "Nenhum",
     "permanent": "Permanente",
     "expiring": "Expirando",
-    "daysHoursLeft": "{{days}}d {{hours}}h restantes",
-    "hoursLeft": "{{hours}}h restantes",
-    "minutesLeft": "{{minutes}}m restantes",
+    "timeLeft": "{{duration}} restantes",
     "activityOverview": "Visão Geral de Atividade",
     "legendNewTickets": "Novos Tickets",
     "legendPunishments": "Punições",
@@ -2078,7 +2068,7 @@
     "punishmentsByType": "Punições por Tipo",
     "dailyPunishmentTrend": "Tendência Diária de Punições",
     "noPunishmentTrendData": "Nenhum dado de tendência de punição disponível",
-    "topPunishers": "Principais Moderadores",
+    "topPunishers": "Quem mais puniu",
     "noStaffPunishmentData": "Nenhum dado de punição da equipe disponível",
     "noStaffPerformanceData": "Nenhum dado de desempenho da equipe disponível",
     "ticketResponsesTitle": "Respostas de Tickets",
@@ -2090,7 +2080,7 @@
     "noLoginData": "Nenhum dado de login disponível",
     "securityAlerts": "Alertas de Segurança",
     "hostingIps": "IPs de Hospedagem",
-    "noPermission": "Você não tem permissão para visualizar os logs de auditoria.",
+    "noPermission": "Você não tem permissão para visualizar os registros de auditoria.",
     "refresh": "Atualizar",
     "minutesValue": "{{value}} min",
     "hoursValue": "{{value}} h",
@@ -2133,12 +2123,7 @@
     },
     "issuerConsole": "Console",
     "vpnAddresses": "Endereços de VPN ou proxy",
-    "vpnBreakdown": "{{clean}} não são VPN, {{unknown}} desconhecidos",
-    "tabOverview": "Visão geral",
-    "tabTickets": "Tickets",
-    "tabPunishments": "Punições",
-    "tabStaff": "Equipe",
-    "tabPlayers": "Jogadores"
+    "vpnBreakdown": "{{clean}} não são VPN, {{unknown}} desconhecidos"
   },
   "toast": {
     "logoutSuccess": "Desconectado",
@@ -2147,8 +2132,6 @@
     "loginErrorDesc": "Não foi possível concluir o login.",
     "logoutError": "Erro de Logout",
     "logoutErrorDesc": "Ocorreu um erro inesperado durante o logout. Sessão do cliente limpa.",
-    "networkError": "Erro de Rede",
-    "networkErrorDesc": "Não foi possível conectar ao servidor para enviar o código de verificação.",
     "rateLimitExceeded": "Muitas solicitações",
     "error": "Erro",
     "saveFailed": "Falha ao Salvar",
@@ -2159,6 +2142,24 @@
     "passkeyStartFailed": "Não foi possível iniciar a autenticação com chave de acesso.",
     "rateLimitExceededDesc": "Aguarde um momento e tente novamente.",
     "rateLimitWait": "Tente novamente em {{time}}."
+  },
+  "refusals": {
+    "changedElsewhere": "Isto foi alterado em outro lugar. Feche e abra de novo para carregar a versão mais recente.",
+    "verificationCooldown": "Você ainda não pode solicitar outro código. Tente novamente em {{time}}.",
+    "verificationLocked": "Muitos códigos incorretos. Tente novamente em {{time}}.",
+    "uploadNotAllowed": "Este arquivo não pode ser enviado aqui.",
+    "recordNotFound": "O ticket ou a apelação não foi encontrado.",
+    "uploadMissing": "O arquivo não chegou ou o link de envio expirou. Envie-o novamente.",
+    "temporaryUploadLimit": "Muitos arquivos foram enviados recentemente. Tente novamente em algumas horas.",
+    "recordUploadLimit": "Este ticket ou esta apelação não aceita mais arquivos.",
+    "storageFull": "O servidor não tem mais espaço para envios.",
+    "evidenceLimit": "Este link de envio atingiu o limite. Peça um novo link.",
+    "alreadySubmitted": "Este ticket já foi enviado.",
+    "databaseMoving": "O modl está mudando para outro banco de dados. As alterações ficam pausadas até ele reiniciar.",
+    "inviteOwner": "Este endereço pertence ao proprietário.",
+    "inviteAlreadyStaff": "Este endereço já pertence a um membro da equipe.",
+    "invitePending": "Já há um convite pendente para este endereço.",
+    "inviteNoneSent": "Nenhum convite foi enviado."
   },
   "search": {
     "searchPlayers": "Buscar jogadores...",
@@ -2188,7 +2189,7 @@
       "failed": "Falha na verificação. Tente novamente.",
       "signedInAs": "Você está conectado como {{email}}.",
       "checking": "Carregando a solicitação de verificação...",
-      "confirmPrompt": "Aprove esta conexão do Minecraft somente se você executou /verify deste endereço IP.",
+      "confirmPrompt": "Aprove esta conexão do Minecraft somente se você mesmo executou /verify deste endereço IP.",
       "ipAddress": "Endereço IP",
       "requestedAt": "Solicitado",
       "confirm": "Aprovar conexão"
@@ -2202,7 +2203,7 @@
       "alreadyStaff": "Este e-mail já pertence a um membro da equipe. Faça login com ele.",
       "accepted": "Convite aceito. Redirecionando...",
       "error": "Ocorreu um erro ao tentar aceitar o convite.",
-      "choosePassword": "Escolha uma senha para {{email}}",
+      "invited": "Convite para {{email}}",
       "submit": "Participar"
     },
     "lookup": {
@@ -2222,7 +2223,7 @@
       "loadError": "Erro ao carregar base de conhecimento: {{error}}",
       "searchResults": "Resultados da Busca",
       "noArticlesFound": "Nenhum artigo encontrado para \"{{searchTerm}}\".",
-      "noCategories": "Nenhuma categoria disponível no momento.",
+      "noCategories": "Ainda não há artigos.",
       "loadFailed": "Não foi possível carregar as categorias."
     },
     "unreachable": {
@@ -2282,13 +2283,14 @@
       },
       "identity": {
         "title": "Identidade do servidor",
+        "intro": "O nome do servidor e o idioma exibidos no painel e nas páginas públicas para seus jogadores.",
         "nameTooLong": "O nome do servidor pode ter no máximo {{max}} caracteres.",
         "conflict": "As configurações foram alteradas em outro lugar nesse meio-tempo. Confira seus valores e clique em Continuar novamente para salvá-los.",
-        "saveFailed": "Não foi possível salvar a identidade do servidor. Tente novamente.",
-        "intro": "O nome do servidor e o idioma exibidos no painel e nas páginas públicas para seus jogadores."
+        "saveFailed": "Não foi possível salvar a identidade do servidor. Tente novamente."
       },
       "address": {
         "title": "Endereço do painel",
+        "intro": "O endereço onde jogadores e equipe abrem este painel. O modl o usa em todos os links que envia, como links do painel no jogo, links de tickets e e-mails.",
         "checkAgain": "Verificar novamente",
         "checking": "Verificando o endereço...",
         "unreachable": "O modl não conseguiu acessar a si mesmo neste endereço. Verifique o endereço, a porta e o seu firewall.",
@@ -2297,15 +2299,14 @@
         "checkFailed": "Não foi possível executar a verificação. Tente novamente.",
         "localOnly": "Este endereço só funciona na máquina que executa o modl. Use o endereço público ou o domínio para que jogadores e equipe possam abrir os links.",
         "insecure": "Este endereço não usa HTTPS, então os códigos de acesso e as sessões trafegam sem criptografia. Se o painel estiver acessível pela internet, coloque-o atrás de um proxy reverso com HTTPS.",
-        "reverseProxyPlugin": "As requisições chegam por um proxy reverso, mas o modl não confia nos cabeçalhos dele. Defina embedded.trust-proxy-headers como true em plugins/modl/connection.yml e reinicie o servidor para que o modl veja o endereço real do cliente.",
-        "reverseProxyStandalone": "As requisições chegam por um proxy reverso, mas o modl não confia nos cabeçalhos dele. Defina MODL_TRUST_PROXY_HEADERS=true e reinicie o modl para que ele veja o endereço real do cliente.",
-        "intro": "O endereço onde jogadores e equipe abrem este painel. O modl o usa em todos os links que envia, como links do painel no jogo, links de tickets e e-mails."
+        "reverseProxyPlugin": "As requisições chegam por um proxy reverso, mas o modl não confia nos cabeçalhos dele. Defina embedded.trust-proxy-headers como true em plugins/modl/connection.yml (config/modl/connection.yml no Fabric, NeoForge e Forge) e reinicie o servidor para que o modl veja o endereço real do cliente.",
+        "reverseProxyStandalone": "As requisições chegam por um proxy reverso, mas o modl não confia nos cabeçalhos dele. Defina MODL_TRUST_PROXY_HEADERS=true e reinicie o modl para que ele veja o endereço real do cliente."
       },
       "email": {
         "title": "E-mail",
+        "intro": "O modl pode enviar códigos de login, respostas de tickets e convites da equipe por e-mail pelo seu próprio servidor de e-mail (SMTP). Sem e-mail, os códigos de login são exibidos no console do servidor e os convites são compartilhados como links.",
         "optionSmtp": "Configurar e-mail (SMTP)",
-        "optionNone": "Sem envio de e-mails",
-        "intro": "O modl pode enviar códigos de login, respostas de tickets e convites da equipe por e-mail pelo seu próprio servidor de e-mail (SMTP). Sem e-mail, os códigos de login são exibidos no console do servidor e os convites são compartilhados como links."
+        "optionNone": "Sem envio de e-mails"
       },
       "servers": {
         "title": "Servidores Minecraft",
@@ -2313,33 +2314,33 @@
       },
       "minecraftAccount": {
         "title": "Conta do Minecraft",
+        "intro": "Vincule sua conta do Minecraft para abrir o painel dentro do jogo com /modl panel.",
         "optionLink": "Vincular minha conta do Minecraft",
-        "optionNone": "Não vincular uma conta",
-        "intro": "Vincule sua conta do Minecraft para abrir o painel dentro do jogo com /modl panel."
+        "optionNone": "Não vincular uma conta"
       },
       "staff": {
         "title": "Equipe",
-        "optionInvite": "Convidar a equipe",
-        "optionNone": "Sem equipe por enquanto",
         "revoke": "Revogar",
         "revokeTitle": "Revogar convite?",
         "revokeDescription": "O link de convite enviado para {{email}} deixa de funcionar.",
-        "revokeFailed": "Não foi possível revogar o convite.",
-        "intro": "Convide as pessoas que ajudam a moderar seu servidor. Cada uma recebe um cargo que define o que pode ver e fazer."
+        "intro": "Convide as pessoas que ajudam a moderar seu servidor. Cada uma recebe um cargo que define o que pode ver e fazer.",
+        "optionInvite": "Convidar a equipe",
+        "optionNone": "Sem equipe por enquanto",
+        "revokeFailed": "Não foi possível revogar o convite."
       },
       "ai": {
         "title": "Moderação por IA",
+        "intro": "A moderação por IA analisa denúncias de chat com o provedor de IA que você escolher e pode punir automaticamente quem quebra as regras. Ela precisa de uma chave de API desse provedor.",
         "optionOn": "Ativar a moderação por IA",
-        "optionNone": "Sem moderação por IA",
-        "intro": "A moderação por IA analisa denúncias de chat com o provedor de IA que você escolher e pode punir automaticamente quem quebra as regras. Ela precisa de uma chave de API desse provedor."
+        "optionNone": "Sem moderação por IA"
       },
       "content": {
-        "title": "Conteúdo padrão",
+        "title": "Concluir",
+        "intro": "Seu painel está pronto. O modl adicionou o conteúdo padrão abaixo para que você comece a moderar agora mesmo. Altere-o, e todo o resto, em Configurações.",
         "punishmentTypes": "Tipos de punição",
         "ticketForms": "Formulários de ticket",
         "knowledgebaseCategories": "Categorias da base de conhecimento",
-        "homepageCards": "Cartões da página inicial",
-        "intro": "Seu painel está pronto. O modl adicionou o conteúdo padrão abaixo para que você comece a moderar agora mesmo. Altere-o, e todo o resto, em Configurações."
+        "homepageCards": "Cartões da página inicial"
       },
       "finish": {
         "docsLink": "Documentação",
@@ -2353,6 +2354,7 @@
       },
       "import": {
         "title": "Importar do modl.gg",
+        "intro": "O modl era um serviço hospedado em modl.gg. Se o seu servidor o usava, você pode trazer jogadores, punições, tickets e equipe de uma exportação do modl.gg. Se você é novo no modl, escolha Começar do zero.",
         "startFresh": "Começar do zero",
         "trustWarning": "Importe apenas um arquivo da sua própria exportação do modl.gg. Os banimentos, silenciamentos, endereços IP e vínculos valem aqui.",
         "failed": "A importação falhou: {{reason}}",
@@ -2362,10 +2364,12 @@
           "file": "Arquivo de exportação",
           "link": "Link de download",
           "checksum": "Soma SHA-256 (opcional)",
+          "checksumInvalid": "Uma soma SHA-256 tem 64 caracteres: de 0 a 9 e de a a f.",
           "upload": "Enviar",
           "download": "Baixar",
           "resumeUpload": "Continuar o envio",
-          "differentFile": "Escolher o arquivo novamente"
+          "differentFile": "Escolher o arquivo novamente",
+          "otherFile": "Escolha {{name}} ({{size}}), o arquivo com que esta importação começou."
         },
         "status": {
           "none": "Não iniciada",
@@ -2426,7 +2430,7 @@
           "discardDesc": "Nada é importado. Para importá-la depois, envie a exportação novamente."
         },
         "owner": {
-          "different": "O arquivo pertence a {{archived}}. Você continua dono como {{local}}.",
+          "different": "O arquivo pertence a {{archived}}. Você continua sendo o proprietário como {{local}}.",
           "merge": "{{email}} era minha conta no modl.gg",
           "mergeDesc": "O histórico e as preferências passam a ser seus. Esse endereço não recebe conta.",
           "minecraftHint": "Sua conta do Minecraft no modl.gg era {{name}}. Vincule-a de novo na etapa da conta do Minecraft."
@@ -2451,7 +2455,8 @@
           "keep": "Manter o histórico antigo",
           "standard": "Retenção padrão",
           "days": "Registros de chat e comandos: {{chat}} dias. Auditoria: {{audit}} dias.",
-          "replayDays": "Replays: {{days}} dias",
+          "replayDays_one": "Replays: {{count}} dia",
+          "replayDays_other": "Replays: {{count}} dias",
           "untilDeleted": "Replays: mantidos até serem excluídos",
           "space": "Espaço em disco necessário: {{size}}",
           "ipKept": "O histórico de IP importado é mantido.",
@@ -2489,7 +2494,7 @@
           "notAvailable": "Não é possível importar nesta instalação.",
           "inProgress": "Já há uma importação em andamento.",
           "linkNotAllowed": "Cole o link de download do e-mail de exportação do modl.gg.",
-          "staffSelection": "Um membro escolhido não pode ser restaurado.",
+          "staffSelection": "Um membro da equipe escolhido não pode ser restaurado.",
           "storageNotOwned": "O armazenamento de arquivos pertence a outra instalação do modl.",
           "wrongState": "A importação mudou. Recarregue a página.",
           "uploadOffset": "O envio saiu de sincronia. Continue-o.",
@@ -2616,12 +2621,12 @@
           "countLineSkipped_one": "{{imported}} de {{total}}, {{count}} ignorado",
           "countLineSkipped_other": "{{imported}} de {{total}}, {{count}} ignorados",
           "actions": "Próximos passos",
-          "cannotPreserve": "Chaves de API, sessões, passkeys, convites, credenciais e o domínio próprio não podem ser transferidos. Links públicos antigos de tickets deixam de funcionar.",
+          "cannotPreserve": "Chaves de API, sessões, chaves de acesso, convites, credenciais e o domínio próprio não podem ser transferidos. Links públicos antigos de tickets deixam de funcionar.",
           "download": "Baixar o relatório"
         },
         "followUp": {
           "apiKey": "Configure seus servidores Minecraft com a chave de API desta instalação.",
-          "passkeys": "A equipe cadastra as passkeys novamente.",
+          "passkeys": "A equipe cadastra as chaves de acesso novamente.",
           "invitations": "Reenvie os convites pendentes.",
           "address": "Defina o endereço do painel nas próximas etapas.",
           "mail": "Configure o envio de e-mails.",
@@ -2631,7 +2636,6 @@
           "oldLinks": "Os jogadores usam novos links de tickets ou a verificação por e-mail."
         },
         "optionImport": "Importar uma exportação do modl.gg",
-        "intro": "O modl era um serviço hospedado em modl.gg. Se o seu servidor o usava, você pode trazer jogadores, punições, tickets e equipe de uma exportação do modl.gg. Se você é novo no modl, escolha Começar do zero.",
         "discardFailed": "Não foi possível descartar a importação.",
         "otherPlugins": "Está migrando de outro plugin? Após a configuração, execute {{command}} no console do servidor.",
         "otherPluginsLink": "Migrar de outros plugins"
@@ -2665,7 +2669,7 @@
       "unavailableDesc": "Não foi possível acessar o painel ou ocorreu um problema. Verifique sua conexão e tente novamente.",
       "sessionLostTitle": "O login não foi mantido",
       "sessionLostDesc": "O link foi aceito, mas este navegador não manteve a sessão. Permita cookies e dados do site para este painel e execute /modl panel no jogo novamente.",
-      "confirmDesc": "Continue somente se você executou /modl panel no Minecraft. Um link de outra pessoa conecta você à conta dela.",
+      "confirmDesc": "Continue somente se você mesmo executou /modl panel no Minecraft. Um link de outra pessoa conecta você à conta dela.",
       "confirm": "Entrar"
     },
     "secondFactor": {
@@ -2703,17 +2707,17 @@
     "online": "Online",
     "offline": "Offline",
     "currentlyBanned": "Banido",
-    "currentlyMuted": "Mutado",
+    "currentlyMuted": "Silenciado",
     "latestIpLastLogin": "Último login",
     "latestIpLogins": "Logins deste IP",
     "firstJoin": "Primeira Entrada",
-    "lastJoin": "Última Entrada",
+    "lastSeen": "Visto pela última vez",
     "playtime": "Tempo de Jogo",
     "currentServer": "Servidor Atual",
     "lastServer": "Último Servidor",
     "tabs": {
       "history": "Histórico",
-      "connected": "Vinculadas",
+      "linked": "Vinculadas",
       "notes": "Notas",
       "tickets": "Tickets",
       "replays": "Replays",
@@ -2744,8 +2748,8 @@
     "pardon": "Perdoar",
     "enableAltBlocking": "Ativar Bloqueio de Alts",
     "disableAltBlocking": "Desativar Bloqueio de Alts",
-    "enableWiping": "Ativar Limpeza de Dados",
-    "disableWiping": "Desativar Limpeza de Dados",
+    "enableWiping": "Ativar Limpeza de Estatísticas",
+    "disableWiping": "Desativar Limpeza de Estatísticas",
     "newDuration": "Nova Duração",
     "unit": "Unidade",
     "punishmentModified": "Punição Modificada",
@@ -2754,7 +2758,7 @@
     "modifyLinkedTickets": "Modificar Tickets Vinculados",
     "noTicketsAttached": "Nenhum ticket anexado",
     "addTickets": "Adicionar Tickets",
-    "noOpenReports": "Nenhum relatório aberto disponível para este jogador",
+    "noOpenReports": "Nenhuma denúncia aberta para este jogador",
     "modifyAssociatedTickets": "Modificar tickets associados (fechar adicionados / reabrir removidos)",
     "ticketsUpdated": "Tickets Atualizados",
     "modifyTicketsFailed": "Não foi possível modificar os tickets",
@@ -2772,8 +2776,8 @@
     "noPreviousNames": "Nenhum nome anterior encontrado",
     "activeBans_one": "{{count}} banimento ativo",
     "activeBans_other": "{{count}} banimentos ativos",
-    "activeMutes_one": "{{count}} mute ativo",
-    "activeMutes_other": "{{count}} mutes ativos",
+    "activeMutes_one": "{{count}} silenciamento ativo",
+    "activeMutes_other": "{{count}} silenciamentos ativos",
     "avatarAlt": "Avatar de {{player}}",
     "byIssuer": "Por: {{issuer}}",
     "compactDuration": {
@@ -2812,6 +2816,7 @@
     "viewAppeal": "Ver apelação",
     "noteWarningBadge": "Aviso",
     "shorteningNeedsPardon": "Para que esta punição termine antes, é necessária a permissão para perdoar punições. Você só pode aumentá-la.",
+    "punishmentEnded": "Esta punição já terminou. Aplique uma nova em vez disso.",
     "addresses": {
       "none": "Nenhum endereço registrado.",
       "locationUnknown": "Local desconhecido",
@@ -2850,7 +2855,7 @@
     "applyFailed": "Não foi possível aplicar a punição",
     "severity": "Gravidade",
     "status": "Status",
-    "offenseFirst": "Baixo",
+    "offenseLow": "Baixo",
     "offenseMedium": "Médio",
     "offenseHabitual": "Habitual",
     "duration": "Duração",
@@ -2862,19 +2867,19 @@
     "weeks": "Semanas",
     "months": "Meses",
     "searchToLink": "Buscar punição para vincular",
-    "altBlocking": "Bloqueio de contas secundárias",
+    "altBlocking": "Bloqueio de contas alternativas",
     "altBlockingDesc": "Impede a conexão de contas alternativas",
     "statWiping": "Limpeza de estatísticas",
     "statWipingDesc": "Redefine as estatísticas e o progresso do jogador",
     "silent": "Punição silenciosa",
+    "silentDesc": "Não anuncia a punição no chat",
     "options": "Opções",
-    "linkTickets": "Vincular tickets",
+    "linkTickets": "Fechar tickets",
     "linkTicketsDesc": "Selecione os tickets a fechar quando esta punição for aplicada",
     "reason": "Motivo (mostrado ao jogador)",
     "evidence": "Provas",
     "staffNotes": "Notas da equipe (interno)",
     "applying": "Aplicando...",
-    "apply": "Aplicar",
     "selectOptions": "Selecione as opções de punição",
     "missingInfo": "Informações ausentes",
     "selectCategory": "Selecione uma categoria de punição.",
@@ -2888,22 +2893,17 @@
     "severityRegular": "Normal",
     "severityAggravated": "Agravada",
     "reasonPlaceholderKick": "Insira o motivo da expulsão",
-    "reasonPlaceholderMute": "Insira o motivo do mute",
+    "reasonPlaceholderMute": "Insira o motivo do silenciamento",
     "reasonPlaceholderBan": "Insira o motivo do banimento",
-    "reasonPlaceholder": "Insira o motivo da punição...",
     "linkedBanSearchPlaceholder": "Insira o ID da punição ou o nome do jogador...",
     "selectedLinkedBan": "Selecionado: {{id}}",
     "evidencePlaceholder": "URL ou descrição da prova...",
-    "staffNotesPlaceholder": "Notas internas para a equipe...",
     "applyWithPreview": "Aplicar: {{preview}}",
-    "offlineTimerNotice": "O cronômetro de expiração das punições aplicadas a jogadores offline só começa quando o jogador tenta entrar com sucesso (sem ser impedido por um banimento anterior). Para iniciar uma punição imediatamente, altere a duração dela e o cronômetro da nova duração começará na hora.",
+    "offlineTimerNotice": "O jogador está offline, então o cronômetro começa no próximo login dele.",
     "preview": {
       "banUntilNameChange": "{{base}} - banimento até a alteração do nome de usuário",
       "banUntilSkinChange": "{{base}} - banimento até a alteração da skin",
       "banUntilNameOrSkinChange": "{{base}} - banimento até a alteração do nome de usuário ou da skin",
-      "offenseFirst": "Primeira infração",
-      "offenseMedium": "Infração média",
-      "offenseHabitual": "Infração habitual",
       "seconds_one": "{{count}} segundo",
       "seconds_other": "{{count}} segundos",
       "minutes_one": "{{count}} minuto",
@@ -2918,7 +2918,7 @@
       "months_other": "{{count}} meses",
       "durationWithUnit": "{{value}} {{unit}}",
       "actionKick": "expulsão",
-      "actionMute": "mute",
+      "actionMute": "silenciamento",
       "actionBan": "banimento",
       "actionBlacklist": "lista negra",
       "qualified": "{{name}} ({{qualifier}})",
@@ -2926,16 +2926,15 @@
       "timed": "{{base}} - {{action}} de {{duration}}",
       "untimed": "{{base}} - {{action}}",
       "permanentKick": "{{base}} - Expulsão permanente",
-      "permanentMute": "{{base}} - Mute permanente",
+      "permanentMute": "{{base}} - Silenciamento permanente",
       "permanentBan": "{{base}} - Banimento permanente",
       "permanentBlacklist": "{{base}} - Lista negra permanente"
     },
-    "silentDesc": "Não anuncia a punição no chat",
     "modificationRecord": {
       "manualPardon": "Perdoado",
-      "appealAccept": "Recurso aceito",
-      "appealReject": "Recurso rejeitado",
-      "appealDurationChange": "Duração reduzida por recurso",
+      "appealAccept": "Apelação aceita",
+      "appealReject": "Apelação rejeitada",
+      "appealDurationChange": "Duração reduzida por apelação",
       "systemPardon": "Perdoado pelo sistema",
       "manualDurationChange": "Duração alterada",
       "rollback": "Revertido",
@@ -2954,7 +2953,8 @@
   "evidence": {
     "uploadUnavailable": "Upload indisponível",
     "evidenceUploaded": "Provas enviadas",
-    "evidenceUploadedDesc": "{{count}} arquivo(s) foram enviados para a punição #{{id}}",
+    "evidenceUploadedDesc_one": "{{count}} arquivo foi enviado para a punição #{{id}}",
+    "evidenceUploadedDesc_other": "{{count}} arquivos foram enviados para a punição #{{id}}",
     "uploadEvidence": "Enviar provas",
     "punishment": "Punição",
     "player": "Jogador",
@@ -2963,7 +2963,8 @@
     "maxFileSize": "Até {{limit}} por arquivo",
     "uploaded": "Enviado",
     "savingEvidence": "Salvando provas...",
-    "saveEvidence": "Salvar {{count}} arquivo(s) de prova",
+    "saveEvidence_one": "Salvar {{count}} arquivo de prova",
+    "saveEvidence_other": "Salvar {{count}} arquivos de prova",
     "filesWithErrorsExcluded": "Arquivos com erros não serão incluídos no envio.",
     "issuedBy": "Por: {{issuer}} em {{date}}",
     "system": "Sistema",
@@ -2974,10 +2975,9 @@
     "confirmFailed": "Não foi possível confirmar o upload",
     "submitFailed": "Não foi possível enviar as provas",
     "uploadFailed": "Falha no upload",
-    "filesTooLarge": "Arquivo(s) acima do limite de {{limit}}: {{names}}"
+    "filesTooLarge": "Acima do limite de {{limit}}: {{names}}"
   },
   "upload": {
-    "downloadFile": "Baixar arquivo",
     "invalidFile": "Arquivo inválido",
     "uploadFailed": "Falha ao enviar",
     "uploading": "Enviando...",
@@ -2986,7 +2986,6 @@
     "attachmentRemoved": "Anexo removido",
     "attachmentRemovedDesc": "{{name}} foi removido desta sessão.",
     "attachments": "Anexos",
-    "storageUnavailable": "O armazenamento de mídia não está disponível. Verifique as configurações de armazenamento na configuração do servidor.",
     "removeAttachment": "Remover anexo",
     "maxFilesReached": "Limite de arquivos atingido",
     "maxFilesReachedDesc_one": "Você pode enviar no máximo {{count}} arquivo. Alguns arquivos não foram adicionados.",
@@ -2998,9 +2997,6 @@
     "transferFailedStatus": "Falha no upload (HTTP {{status}}).",
     "networkError": "Falha no upload devido a um erro de rede.",
     "aborted": "O upload foi cancelado."
-  },
-  "permissions": {
-    "noPermission": "Você não tem permissão para visualizar este conteúdo."
   },
   "article": {
     "loading": "Carregando artigo...",
@@ -3035,8 +3031,8 @@
     "submissionFailedDesc": "Não foi possível enviar seu ticket.",
     "staffApplication": "Candidatura para a Equipe",
     "completeBugReport": "Preencher relatório de bug",
-    "completePlayerReport": "Preencher relatório de jogador",
-    "completeChatReport": "Preencher relatório de chat",
+    "completePlayerReport": "Preencher denúncia de jogador",
+    "completeChatReport": "Preencher denúncia de chat",
     "completeSupportRequest": "Preencher solicitação de suporte",
     "completeTicket": "Preencher seu ticket de {{type}}",
     "reportedBy": "Denunciado por {{name}}",
@@ -3075,15 +3071,12 @@
     "appealSubmittedDesc": "Sua apelação para a punição {{id}} foi enviada e será revisada por nossa equipe.",
     "error": "Erro",
     "submitFailed": "Não foi possível enviar a apelação.",
-    "replySent": "Resposta enviada",
-    "replySentDesc": "Sua resposta foi adicionada à apelação.",
-    "replyFailed": "Não foi possível enviar a resposta.",
     "uploadedFiles": "Arquivos enviados:",
     "remove": "Remover",
     "title": "Apelação de punição",
     "punishmentId": "ID da punição",
     "punishmentIdPlaceholder": "ABCD1234",
-    "punishmentIdDesc": "Insira o ID da punição recebido com seu banimento/mutado",
+    "punishmentIdDesc": "Aparece na sua mensagem de banimento ou silenciamento.",
     "searching": "Buscando...",
     "checkStatus": "Verificar status",
     "punishmentInformation": "Informações da punição",
@@ -3097,9 +3090,7 @@
     "submittedLabel": "Enviado",
     "appealApproved": "Apelação aprovada",
     "appealApprovedDesc": "Sua punição foi removida ou reduzida.",
-    "repliesLocked": "Respostas bloqueadas",
-    "repliesLockedDesc": "Esta apelação foi bloqueada pela equipe e não aceita mais novas respostas.",
-    "appealConversation": "Conversa da apelação",
+    "openAppeal": "Abrir apelação",
     "submitAppeal": "Enviar apelação",
     "emailPlaceholder": "Seu e-mail para notificações",
     "emailDesc": "Nós o notificaremos quando sua apelação for processada",
@@ -3107,13 +3098,10 @@
     "appealReasonPlaceholder": "Explique por que você acredita que esta punição deve ser revisada...",
     "appealReasonDesc": "Seja honesto e forneça o máximo de detalhes possível",
     "selectAnOption": "Selecione uma opção",
-    "verificationRequiredDesc": "Esta apelação requer verificação de e-mail para visualizar a conversa.",
-    "avatarAlt": "Avatar de {{name}}",
     "defaultReasonDesc": "Explique por que você acredita que esta punição deve ser removida ou reduzida.",
     "defaultSectionTitle": "Informações da apelação",
     "replyNeeded": "Resposta necessária",
     "replyNeededDesc": "A equipe precisa de mais informações antes de concluir a revisão desta apelação.",
-    "removeFile": "Remover {{name}}",
     "state": {
       "open": "Aguardando análise",
       "underReview": "Em análise",
@@ -3138,7 +3126,8 @@
     "invalidEmail": "Formato de e-mail inválido",
     "invalidEmailDesc": "Insira um endereço de e-mail válido.",
     "hiddenAttachmentsExcluded": "Anexos ocultos excluídos",
-    "hiddenAttachmentsExcludedDesc": "{{count}} anexo(s) oculto(s) não foram enviados.",
+    "hiddenAttachmentsExcludedDesc_one": "{{count}} anexo oculto não foi enviado.",
+    "hiddenAttachmentsExcludedDesc_other": "{{count}} anexos ocultos não foram enviados.",
     "ticketSubmitted": "Ticket enviado",
     "ticketSubmittedDesc": "Seu ticket já está aberto para revisão da equipe.",
     "loadingForm": "Carregando configuração do formulário...",
@@ -3152,7 +3141,7 @@
     "emailAuthRequiresEmailDesc": "Você deve fornecer um endereço de e-mail para ativar a autenticação de e-mail.",
     "submitting": "Enviando...",
     "submitTicket": "Enviar ticket",
-    "securityNoticeDesc": "Não compartilhe informações confidenciais, dados pessoais ou senhas nos tickets. Qualquer pessoa com o link deste ticket pode visualizá-lo e responder como se fosse você, então mantenha o link privado.",
+    "securityNoticeDesc": "Mantenha este link privado. Qualquer pessoa com ele pode ler e responder como você. Não compartilhe senhas nem dados pessoais nos tickets.",
     "submitATicket": "Enviar um ticket",
     "emailAddress": "Endereço de e-mail",
     "emailAddressDesc": "Seu endereço de e-mail para notificações de resposta",
@@ -3366,7 +3355,6 @@
       "notes": "Notas",
       "submit": "Enviar rótulos",
       "submitFailed": "Não foi possível enviar os rótulos.",
-      "alreadyLabeled": "Outra pessoa já rotulou este replay",
       "range": "{{start}} a {{end}}",
       "discardTitle": "Descartar seus rótulos?",
       "discardDescription": "Os rótulos que você não enviou serão perdidos.",
@@ -3402,7 +3390,7 @@
     "evidence": {
       "title": "Provas de voz",
       "enabled": "Salvar clipes de voz com as denúncias",
-      "warning": "O modl mantém os últimos minutos do chat de voz na memória do servidor e salva um clipe neste servidor quando um jogador é denunciado. Avise seus jogadores, por exemplo nas regras ou na política de privacidade, antes de ativar.",
+      "warning": "O modl mantém os últimos minutos do chat de voz na memória do servidor e salva um clipe neste servidor quando um jogador é denunciado ou um membro da equipe captura um. Avise seus jogadores, por exemplo nas regras ou na política de privacidade, antes de ativar.",
       "acknowledge": "Meus jogadores sabem que o chat de voz é gravado",
       "bufferEveryone": "Manter todos os jogadores em memória",
       "window": "Janela de memória",
@@ -3525,7 +3513,8 @@
       "exempt": "Isentar da gravação de voz",
       "unexempt": "Encerrar isenção",
       "purged": "Excluídos: {{deleted}}. Reescritos: {{rewritten}}. Mantidos: {{preserved}}.",
-      "purgedPartly": "Excluídos: {{deleted}}. Reescritos: {{rewritten}}. Mantidos: {{preserved}}. Com falha: {{failed}}."
+      "purgedPartly": "Excluídos: {{deleted}}. Reescritos: {{rewritten}}. Mantidos: {{preserved}}. Com falha: {{failed}}.",
+      "dialogTitle": "{{action}}: {{player}}"
     },
     "transcript": {
       "title": "Transcrição"

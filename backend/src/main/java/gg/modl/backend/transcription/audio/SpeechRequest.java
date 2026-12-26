@@ -15,10 +15,6 @@ public final class SpeechRequest {
         return oggOpus.clone();
     }
 
-    public int sizeBytes() {
-        return oggOpus.length;
-    }
-
     public OffsetTable offsets() {
         return offsets;
     }

@@ -5,8 +5,8 @@ messages:
   player_not_online: "&cवह खिलाड़ी ऑनलाइन नहीं है।"
   submitting: "&e{type} भेजा जा रहा है..."
   creating: "&e{type} बनाया जा रहा है..."
-  success: "&a{type} भेजा गया।"
-  created: "&a{type} बनाया गया।"
+  success: "&aसबमिट हो गया: {type}।"
+  created: "&aबन गया: {type}।"
   ticket_id: "&7टिकट ID: &f{ticketId}"
   failed_submit: "&c{type} भेजने में विफल: {error}"
   failed_create: "&c{type} बनाने में विफल: {error}"
@@ -14,7 +14,7 @@ messages:
   unknown_error: "अज्ञात त्रुटि"
   no_chat_logs_available: "&c{player} के पास रिपोर्ट करने के लिए कोई हाल का चैट संदेश नहीं है।"
   view_ticket_label: "अपना टिकट देखें"
-  complete_form_label: "अपना {type} पूरा करें"
+  complete_form_label: "फ़ॉर्म पूरा करें ({type})"
   click_to_view: "[देखने के लिए क्लिक करें]"
   click_to_view_hover: "टिकट {ticketId} देखने के लिए क्लिक करें"
   console_ticket_url: "&6{message}: &b{url}"
@@ -137,22 +137,22 @@ general:
   not_available: "उपलब्ध नहीं"
   never: "कभी नहीं"
   permanent: "स्थायी"
-  loading: "लोड हो रहा है..."
   console: "कंसोल"
   player_not_found: "&cखिलाड़ी नहीं मिला।"
   punishment_error: "&cसज़ा बनाने में त्रुटि: {error}"
-  punishment_types_not_loaded: "&cसज़ा के प्रकार लोड नहीं हुए। &f/modl reload&c आज़माएँ या किसी एडमिन से संपर्क करें।"
+  punishment_types_not_loaded: "&cसज़ा के प्रकार लोड नहीं हुए। &f/{command_modl} reload&c आज़माएँ या किसी एडमिन से संपर्क करें।"
   invalid_punishment_type: "&cअमान्य सज़ा प्रकार। उपलब्ध प्रकार: {types}"
 
   punishment_issued: "&a&f{target}&a पर {type} जारी किया गया।"
+  punishment_issued_duration: "&a&f{target}&a पर {type} जारी किया गया। अवधि: &f{duration}&a।"
 
   reloading: "&eरीलोड हो रहा है..."
   reload_success: "&aरीलोड पूरा हुआ।"
   reload_error: "&cरीलोड करने में त्रुटि: {error}"
 
 command_sources:
-  command_blocks_off: "&cकमांड ब्लॉक modl कमांड नहीं चला सकते। इन्हें अनुमति देने के लिए config.yml में &fcommand_sources.command_blocks: true&c सेट करें और &f/modl reload&c चलाएँ।"
-  execute_as_off: "&cmodl कमांड /execute as के ज़रिए किसी दूसरे खिलाड़ी या एंटिटी के रूप में नहीं चलते। इसकी अनुमति देने के लिए config.yml में &fcommand_sources.execute_as: true&c सेट करें और &f/modl reload&c चलाएँ।"
+  command_blocks_off: "&cकमांड ब्लॉक modl कमांड नहीं चला सकते। इन्हें अनुमति देने के लिए config.yml में &fcommand_sources.command_blocks: true&c सेट करें और &f/{command_modl} reload&c चलाएँ।"
+  execute_as_off: "&cmodl कमांड /execute as के ज़रिए किसी दूसरे खिलाड़ी या एंटिटी के रूप में नहीं चलते। इसकी अनुमति देने के लिए config.yml में &fcommand_sources.execute_as: true&c सेट करें और &f/{command_modl} reload&c चलाएँ।"
   execute_as_not_player: "&c/execute as के ज़रिए modl कमांड केवल किसी खिलाड़ी के रूप में चलते हैं।"
   unrecognized: "&cmodl कमांड यहाँ से नहीं चलाए जा सकते।"
   own_account_only: "&cयह कमांड केवल खिलाड़ी स्वयं चला सकता है, /execute as या कमांड ब्लॉक के ज़रिए नहीं।"
@@ -400,6 +400,8 @@ punishment_types:
 notification:
   ticket_reply: "&6[टिकट] &f{message}"
   ticket_prefix: "[टिकट] "
+  ticket_replied: "{author} ने आपके टिकट #{ticketId} का जवाब दिया"
+  ticket_closed: "आपका टिकट #{ticketId} बंद कर दिया गया है"
   notice: "&f{message}"
 
 iammuted:
@@ -449,7 +451,9 @@ print:
     linked_account_entry: "&6{ordinal}. &e{username} ({status}&e)"
     linked_account_more: "&e... और {count} अन्य"
     no_linked_accounts: "&7कोई लिंक्ड अकाउंट नहीं"
+    unavailable: "&cलोड नहीं हो सका"
     total_tickets: "&eकुल टिकट: &f{count}"
+    total_tickets_capped: "&eकुल टिकट: &f{count} या अधिक"
     profile_fallback: "&eप्रोफ़ाइल: &b{url}"
     web_profile_link: "वेब प्रोफ़ाइल देखें"
     web_profile_hover: "{player} की प्रोफ़ाइल देखने के लिए क्लिक करें"
@@ -466,7 +470,7 @@ print:
     status: "&eस्थिति: {status}"
     duration: "&eअवधि: &f{duration}"
     reason: "&eकारण: &f{reason}"
-    evidence: "&eसबूत: &f{count} फ़ाइल"
+    evidence: "&eसबूत फ़ाइलें: &f{count}"
     notes: "&eनोट्स: &f{count}"
     modifications: "&eबदलाव: &f{count}"
     status_active: "सक्रिय"
@@ -518,6 +522,7 @@ print:
     status_open: "खुली"
     status_closed: "बंद"
     total: "&eपेज {page}/{total_pages} (कुल {count})"
+    total_truncated: "&eपेज {page}/{total_pages} (सबसे हाल के {count})"
     empty: "&7कोई रिपोर्ट नहीं मिली।"
     footer: ""
 
@@ -533,6 +538,7 @@ punishment_commands:
 
 api_errors:
   panel_unavailable: "&cअभी पैनल तक नहीं पहुँचा जा सकता; थोड़ी देर में फिर कोशिश करें।"
+  mojang_unavailable: "&cMojang ने जवाब नहीं दिया, इसलिए यह खिलाड़ी खोजा नहीं जा सका। थोड़ी देर में फिर कोशिश करें।"
   connection_failed: "&cपैनल से कनेक्शन विफल। कृपया कुछ देर बाद फिर कोशिश करें।"
   startup_failed: "&cइस सर्वर का मॉडरेशन सिस्टम अभी नहीं चल रहा है। कृपया बाद में फिर से प्रयास करें।"
   version_mismatch: "&cइस सर्वर का मॉडरेशन सिस्टम अपडेट हो रहा है। कृपया बाद में फिर से प्रयास करें।"
@@ -541,16 +547,17 @@ api_errors:
   ban_check_failed: "&cबैन स्थिति की पुष्टि नहीं हो सकी। सुरक्षा के लिए लॉगिन अस्थायी रूप से रोका गया है।"
   invalid_name: "&cआपका खिलाड़ी नाम इस सर्वर पर मान्य नहीं है। नाम में केवल अक्षर, अंक और अंडरस्कोर हो सकते हैं (अधिकतम 16 अक्षर)।"
   login_check_skipped: "&cआपके लॉगिन को इस सर्वर के बैन से जाँचा नहीं जा सका। कृपया सर्वर स्टाफ से संपर्क करें।"
-  shortening_needs_pardon: "&cकिसी दंड को जल्दी समाप्त करने के लिए उसकी अवधि बदलने और उसे माफ़ करने, दोनों की अनुमति चाहिए।"
+  shortening_needs_pardon: "&cकिसी सज़ा को जल्दी समाप्त करने के लिए उसकी अवधि बदलने और उसे माफ़ करने, दोनों की अनुमति चाहिए।"
+  punishment_ended: "&cयह सज़ा पहले ही समाप्त हो चुकी है। इसके बजाय नई सज़ा जारी करें।"
 
 pardon:
   success_id: "&aसज़ा &e#{id}&a माफ़ कर दी गई।"
-  success_player: "&a{player} के {count} {type} माफ़ कर दिए गए।"
+  success_player: "&a{player} की माफ़ की गई सज़ाएँ: {count} ({type})।"
   already_pardoned_id: "&7सज़ा &e#{id}&7 पहले से निष्क्रिय है या माफ़ की जा चुकी है।"
-  no_active_punishment: "&7{player} के पास माफ़ करने के लिए कोई सक्रिय {type} नहीं है।"
+  no_active_punishment: "&7{player} की कोई सक्रिय सज़ा नहीं है जिसे माफ़ किया जा सके ({type})।"
   error: "&cमाफ़ करने में विफल: {error}"
-  error_wrong_type_ban: "&cसज़ा &e#{id}&c एक बैन नहीं है। किसी भी प्रकार की सज़ा माफ़ करने के लिए &e/pardon {id}&c इस्तेमाल करें।"
-  error_wrong_type_mute: "&cसज़ा &e#{id}&c एक म्यूट नहीं है। किसी भी प्रकार की सज़ा माफ़ करने के लिए &e/pardon {id}&c इस्तेमाल करें।"
+  error_wrong_type_ban: "&cसज़ा &e#{id}&c एक बैन नहीं है। किसी भी प्रकार की सज़ा माफ़ करने के लिए &e/{command_pardon} {id}&c इस्तेमाल करें।"
+  error_wrong_type_mute: "&cसज़ा &e#{id}&c एक म्यूट नहीं है। किसी भी प्रकार की सज़ा माफ़ करने के लिए &e/{command_pardon} {id}&c इस्तेमाल करें।"
 
 warn:
   player_message: "&c&lआपको {issuer} से चेतावनी मिली है।\n&fकारण: &7{reason}"
@@ -595,7 +602,6 @@ menus:
     no_permission: "&cअनुमति नहीं"
     no_permission_modify: "&cबदलने की अनुमति नहीं"
     load_profile_failed: "&cखिलाड़ी प्रोफ़ाइल लोड करने में विफल"
-    load_profile_error: "&cखिलाड़ी प्रोफ़ाइल लोड करने में विफल: {error}"
     no_reported_player: "&cजांच नहीं हो सकती: इस रिपोर्ट में कोई खिलाड़ी UUID नहीं है।"
     dismissing_report: "&eरिपोर्ट खारिज की जा रही है..."
     report_dismissed: "&aरिपोर्ट खारिज कर दी गई।"
@@ -604,6 +610,7 @@ menus:
     open_in_browser: "ब्राउज़र में खोलने के लिए क्लिक करें"
     presence: "{time}"
     presence_on_server: "{server} पर {time}"
+    content_cut: "&7... बाकी पैनल में"
 
   titles:
     inspect: "जांच: {player}"
@@ -723,6 +730,7 @@ menus:
     lore:
       - "&7खिलाड़ी: &f{player}"
       - "&7{status_line}"
+      - "{channels}"
       - "&f "
       - "{notes}"
       - "&f "
@@ -746,8 +754,6 @@ menus:
       - "&f "
       - "&f{content}"
       - "&f "
-      - "&eखिलाड़ी की जांच के लिए लेफ्ट-क्लिक करें"
-      - "&eरिपोर्ट खारिज करने के लिए राइट-क्लिक करें"
 
   alt_item:
     title: "{color}{player_name}"
@@ -803,7 +809,6 @@ menus:
       - "&f{content}"
       - "&f "
       - "&eखिलाड़ी की जांच के लिए लेफ्ट-क्लिक करें"
-      - "&eरिपोर्ट खारिज करने के लिए राइट-क्लिक करें"
   linked_ticket_item:
     no_subject: "कोई विषय नहीं"
     click_to_view: "&eपैनल में देखने के लिए क्लिक करें"
@@ -900,8 +905,9 @@ menus:
       invalid: "&cअमान्य अवधि फ़ॉर्मेट। उदाहरण: 30d, 2h, 30m, 1d2h30m"
       changed: "&aअवधि बदल दी गई।"
       failed: "&cअवधि बदलने में विफल: {error}"
-      lengthen_only: "&7आप इस दंड को केवल बढ़ा सकते हैं: इसे घटाने के लिए माफ़ करने की अनुमति चाहिए।"
-      needs_pardon: "&cइस दंड को घटाने के लिए माफ़ करने की अनुमति चाहिए।"
+      lengthen_only: "&7आप इस सज़ा को केवल बढ़ा सकते हैं: इसे घटाने के लिए माफ़ करने की अनुमति चाहिए।"
+      needs_pardon: "&cइस सज़ा को घटाने के लिए माफ़ करने की अनुमति चाहिए।"
+      ended: "&cयह सज़ा पहले ही समाप्त हो चुकी है।"
       cancelled: "&7अवधि बदलना रद्द किया गया।"
     linked_tickets:
       name: "&6लिंक्ड टिकट"
@@ -1018,7 +1024,7 @@ menus:
         title: "&cगंभीर"
     issue_punishment: "&eसज़ा जारी करें"
     preview_duration: "&7सज़ा: &f{duration}"
-    preview_duration_permanent: "&7सज़ा: &f{duration} &c(स्थायी)"
+    preview_duration_permanent: "&7सज़ा: &cस्थायी"
     preview_type: "&7प्रकार: &f{type}"
     preview_points: "&7पॉइंट्स: &e+{points}"
     offender_level: "&7अपराधी स्तर: {current}&7 → {next}"
@@ -1052,8 +1058,6 @@ menus:
     voice_mute_off: "&7वॉइस चैट खुली रहेगी"
     reason_prompt: "{player} के लिए सज़ा का कारण दर्ज करें:"
     reports_resolved: "&aहल की गई लिंक्ड रिपोर्ट: {count}"
-    reports_not_resolved: "&cहल नहीं हो सकीं लिंक्ड रिपोर्ट ({count}): {reports}"
-    reports_resolve_error: "&cकारण: {error}"
     issue_failed: "&cसज़ा जारी करने में विफल: {error}"
     cancelled: "&7सज़ा रद्द की गई।"
 
@@ -1113,9 +1117,9 @@ menus:
       - "&7अभी फ़िल्टर की गई सभी रिपोर्ट टॉगल करें"
 
   report_actions:
-    resolution_accepted: "रिपोर्ट स्वीकार की गई, सज़ा दी गई"
     dismissal_reason: "अपर्याप्त सबूत"
     hack_report_subject: "चीटिंग: {player}"
+    dismiss_hint: "&eरिपोर्ट खारिज करने के लिए राइट-क्लिक करें"
 
   punishment_kind:
     kick: "किक"
@@ -1153,6 +1157,9 @@ help:
     chatreport:
       usage: "{command} <खिलाड़ी>"
       description: "किसी खिलाड़ी की चैट की रिपोर्ट करें"
+    hackreport:
+      usage: "{command} <खिलाड़ी> [विवरण]"
+      description: "चीटिंग के लिए किसी खिलाड़ी की रिपोर्ट करें"
     claimticket:
       usage: "{command} <id> <कुंजी>"
       description: "टिकट को अपने अकाउंट से लिंक करें"
@@ -1175,6 +1182,12 @@ help:
     staffmenu:
       usage: "{command}"
       description: "स्टाफ मेन्यू खोलें"
+    stafflist:
+      usage: "{command} [-p [पेज]]"
+      description: "ऑनलाइन स्टाफ की सूची दिखाएँ (-p टेक्स्ट के लिए)"
+    verify:
+      usage: "{command}"
+      description: "अपना स्टाफ लॉगिन सत्यापित करने का लिंक पाएँ"
     inspect:
       usage: "{command} <खिलाड़ी> [-p]"
       description: "खिलाड़ी जांच मेन्यू खोलें (-p टेक्स्ट के लिए)"
@@ -1205,15 +1218,48 @@ help:
     blacklist:
       usage: "{command} <खिलाड़ी> [कारण]"
       description: "खिलाड़ी को ब्लैकलिस्ट करें"
+    warn:
+      usage: "{command} <खिलाड़ी> <कारण> [-s]"
+      description: "खिलाड़ी को चेतावनी दें"
     pardon:
-      usage: "{command} <खिलाड़ी>"
-      description: "सभी सक्रिय और प्रतीक्षारत सज़ाएँ माफ़ करें"
+      usage: "{command} <खिलाड़ी|id> [कारण]"
+      description: "id से एक सज़ा, या किसी खिलाड़ी की सभी सक्रिय और प्रतीक्षारत सज़ाएँ माफ़ करें"
     unban:
-      usage: "{command} <खिलाड़ी>"
-      description: "सभी सक्रिय और प्रतीक्षारत बैन माफ़ करें"
+      usage: "{command} <खिलाड़ी|id> [कारण]"
+      description: "id से एक सज़ा, या किसी खिलाड़ी के सभी सक्रिय और प्रतीक्षारत बैन माफ़ करें"
     unmute:
+      usage: "{command} <खिलाड़ी|id> [कारण]"
+      description: "id से एक सज़ा, या किसी खिलाड़ी के सभी सक्रिय और प्रतीक्षारत म्यूट माफ़ करें"
+    staffchat:
+      usage: "{command} [संदेश]"
+      description: "स्टाफ चैट टॉगल करें या एक संदेश भेजें"
+    localchat:
+      usage: "{command} [संदेश]"
+      description: "पब्लिक चैट पर लौटें या एक पब्लिक संदेश भेजें"
+    chat:
+      usage: "{command} <staff|toggle|clear|slow>"
+      description: "पब्लिक चैट मैनेज करें"
+    chatlogs:
+      usage: "{command} <खिलाड़ी> [पेज]"
+      description: "खिलाड़ी का चैट लॉग दिखाएँ"
+    commandlogs:
+      usage: "{command} <खिलाड़ी> [पेज]"
+      description: "खिलाड़ी का कमांड लॉग दिखाएँ"
+    interceptnetworkchat:
+      usage: "{command}"
+      description: "नेटवर्क के हर सर्वर की चैट टॉगल करें"
+    staffmode:
+      usage: "{command}"
+      description: "स्टाफ मोड टॉगल करें"
+    vanish:
+      usage: "{command}"
+      description: "वैनिश टॉगल करें"
+    target:
+      usage: "{command} [खिलाड़ी]"
+      description: "किसी खिलाड़ी को टारगेट करें, या टारगेट हटाएँ"
+    freeze:
       usage: "{command} <खिलाड़ी>"
-      description: "सभी सक्रिय और प्रतीक्षारत म्यूट माफ़ करें"
+      description: "खिलाड़ी को फ़्रीज़ या अनफ़्रीज़ करें"
     replay:
       usage: "{command} <status|record|stop|capture> [खिलाड़ी]"
       description: "रीप्ले रिकॉर्डिंग मैनेज करें"
@@ -1255,7 +1301,7 @@ punishment_modifications:
     set_alt_blocking_false: "ऑल्ट-ब्लॉकिंग बंद की गई"
     set_wiping_true: "स्टैट-वाइपिंग चालू की गई"
     set_wiping_false: "स्टैट-वाइपिंग बंद की गई"
-    automated_confirmed: "स्वचालित दंड की पुष्टि हुई"
+    automated_confirmed: "स्वचालित सज़ा की पुष्टि हुई"
     set_voice_mute_true: "वॉइस म्यूट चालू किया गया"
     set_voice_mute_false: "वॉइस म्यूट बंद किया गया"
 
@@ -1279,13 +1325,13 @@ chat_management:
   slow_mode_disabled: "&7&o[{staff}: स्लो मोड बंद किया]"
   slow_mode_wait: "&cदोबारा चैट करने से पहले कृपया {seconds} सेकंड इंतज़ार करें।"
   invalid_seconds: "&cकृपया सेकंड की मान्य संख्या दर्ज करें।"
-  usage_slow: "&fउपयोग: &a/chat &fslow <सेकंड|off>"
+  usage_slow: "&fउपयोग: &a/{command_chat} &fslow <सेकंड|off>"
   help:
     header: "&eचैट कमांड:"
-    staff: "&f/chat staff &7- स्टाफ चैट मोड टॉगल करें"
-    toggle: "&f/chat toggle &7- पब्लिक चैट चालू/बंद करें"
-    clear: "&f/chat clear [संख्या] &7- चैट साफ़ करें"
-    slow: "&f/chat slow <सेकंड|off> &7- स्लो मोड सेट/बंद करें"
+    staff: "&f/{command_chat} staff &7- स्टाफ चैट मोड टॉगल करें"
+    toggle: "&f/{command_chat} toggle &7- पब्लिक चैट चालू/बंद करें"
+    clear: "&f/{command_chat} clear [संख्या] &7- चैट साफ़ करें"
+    slow: "&f/{command_chat} slow <सेकंड|off> &7- स्लो मोड सेट/बंद करें"
 
 staff_notifications:
   join: "&7&o[{staff}: जुड़े]"
@@ -1312,12 +1358,11 @@ staff_notices:
   live_raid: "&c[लाइव: {server} पर संभावित चैट रेड, {players} खिलाड़ी]"
 
 staff_2fa:
-  not_verified: "&cस्टाफ कमांड इस्तेमाल करने से पहले आपको अपनी पहचान सत्यापित करनी होगी। &f/verify &cइस्तेमाल करें"
+  not_verified: "&cस्टाफ कमांड इस्तेमाल करने से पहले आपको अपनी पहचान सत्यापित करनी होगी। &f/{command_verify} &cइस्तेमाल करें"
   verify_success: "&aपहचान सत्यापित हो गई।"
   auto_verified: "&aविश्वसनीय IP से अपने आप सत्यापित।"
 
 verify:
-  only_players: "&cयह कमांड केवल खिलाड़ी ही इस्तेमाल कर सकते हैं।"
   disabled: "&cइस सर्वर पर स्टाफ 2FA चालू नहीं है।"
   already_verified: "&aआप पहले से सत्यापित हैं।"
   header: ""
@@ -1330,11 +1375,11 @@ verify:
 
 panel_account:
   link_success: "&aआपका Minecraft अकाउंट अब आपके पैनल अकाउंट से लिंक हो गया है।"
-  link_invalid_code: "&cयह कोड अमान्य है या इसकी समय-सीमा समाप्त हो गई है। पैनल में अकाउंट सेटिंग्स में जाकर नया कोड बनाएँ।"
+  link_invalid_code: "&cयह कोड अमान्य है या इसकी समय-सीमा समाप्त हो गई है। Panel > सेटिंग्स > खाता > प्रोफ़ाइल में नया कोड बनाएँ।"
   link_already_linked: "&cयह Minecraft अकाउंट पहले से किसी दूसरे पैनल अकाउंट से जुड़ा है। पहले वहाँ से इसे अलग करें, फिर दोबारा प्रयास करें।"
   link_error: "&cअभी आपका अकाउंट लिंक नहीं हो सका। कृपया कुछ देर बाद फिर कोशिश करें।"
   login_offline_mode: "&cइन-गेम पैनल लॉगिन बंद है क्योंकि यह सर्वर खिलाड़ियों के अकाउंट सत्यापित नहीं करता।"
-  login_not_linked: "&cआपका Minecraft अकाउंट किसी पैनल अकाउंट से लिंक नहीं है। पैनल में अकाउंट सेटिंग्स में जाकर एक कोड बनाएँ, फिर &e/modl link <कोड>&c चलाएँ।"
+  login_not_linked: "&cआपका Minecraft अकाउंट किसी पैनल अकाउंट से लिंक नहीं है। Panel > सेटिंग्स > खाता > प्रोफ़ाइल में एक कोड बनाएँ, फिर &e/{command_modl} link <कोड>&c चलाएँ।"
   login_not_online: "&cपैनल को आप अभी तक ऑनलाइन नहीं दिख रहे हैं। कृपया कुछ देर बाद फिर कोशिश करें।"
   login_error: "&cअभी पैनल लॉगिन लिंक नहीं बनाया जा सका। कृपया कुछ देर बाद फिर कोशिश करें।"
   login_link: "पैनल खोलें"
@@ -1344,10 +1389,8 @@ panel_account:
 freeze:
   staff_notification_freeze: "&7&o[{staff}: {player} को फ़्रीज़ किया]"
   staff_notification_unfreeze: "&7&o[{staff}: {player} को अनफ़्रीज़ किया]"
-  unfrozen: "&aआपको अनफ़्रीज़ कर दिया गया है।"
   logout_notification: "&c&l{player} फ़्रीज़ रहते हुए लॉग आउट हो गया।"
   frozen_chat: "&b[फ़्रीज़] &e{player}&f: {message}"
-  command_blocked: "&cफ़्रीज़ रहते हुए आप कमांड इस्तेमाल नहीं कर सकते।"
   target_offline: "&c{player} इस सर्वर पर ऑनलाइन नहीं है, इसलिए उन्हें फ़्रीज़ नहीं किया जा सकता।"
   not_enforced: "&e{player} फ़्रीज़ है, लेकिन उनका सर्वर अभी modl से जुड़ा नहीं है, इसलिए जुड़ने तक उनकी हलचल नहीं रुकेगी।"
   limit_reached: "&cअभी बहुत सारे खिलाड़ी फ़्रीज़ हैं।"
@@ -1363,6 +1406,7 @@ chat_logs:
   entry: "&7[{timestamp}] &8[{server}] &f{message}"
   empty: "&7इस खिलाड़ी के लिए कोई चैट लॉग नहीं मिला।"
   footer: "&eपेज {page}/{total_pages} (कुल {total})"
+  footer_truncated: "&eपेज {page}/{total_pages} (सबसे हाल के {total})"
   error: "&cचैट लॉग लाने में विफल।"
   usage: "&fउपयोग: &a/chatlogs&f <खिलाड़ी>"
 
@@ -1371,6 +1415,7 @@ command_logs:
   entry: "&7[{timestamp}] &e{player}&7: &f/{command}"
   empty: "&7इस खिलाड़ी के लिए कोई कमांड लॉग नहीं मिला।"
   footer: "&eपेज {page}/{total_pages} (कुल {total})"
+  footer_truncated: "&eपेज {page}/{total_pages} (सबसे हाल के {total})"
   error: "&cकमांड लॉग लाने में विफल।"
   usage: "&fउपयोग: &a/commandlogs&f <खिलाड़ी>"
 
@@ -1390,7 +1435,7 @@ vanish:
 target:
   targeting: "&eअब &f{player} &eको टारगेट किया जा रहा है"
   cleared: "&aटारगेट हटा दिया गया।"
-  usage: "&fउपयोग: &a/target&f <खिलाड़ी>"
+  usage: "&fउपयोग: &a/{command_target}&f <खिलाड़ी>"
   connecting: "&f{player}&e को टारगेट करने के लिए &f{server} &eसे जोड़ा जा रहा है..."
   cannot_target_self: "&cआप खुद को टारगेट नहीं कर सकते।"
   not_online: "&cखिलाड़ी ऑनलाइन नहीं है।"
@@ -1401,10 +1446,10 @@ network:
 
 replay:
   usage:
-    - "&f/replay status [खिलाड़ी] &7- रिकॉर्डिंग स्थिति देखें"
-    - "&f/replay record <खिलाड़ी> &7- किसी खिलाड़ी की रिकॉर्डिंग शुरू करें"
-    - "&f/replay stop <खिलाड़ी> &7- /replay record से शुरू की गई रिकॉर्डिंग रोकें"
-    - "&f/replay capture [खिलाड़ी] &7- रीप्ले कैप्चर और अपलोड करें"
+    - "&f/{command_replay} status [खिलाड़ी] &7- रिकॉर्डिंग स्थिति देखें"
+    - "&f/{command_replay} record <खिलाड़ी> &7- किसी खिलाड़ी की रिकॉर्डिंग शुरू करें"
+    - "&f/{command_replay} stop <खिलाड़ी> &7- /{command_replay} record से शुरू की गई रिकॉर्डिंग रोकें"
+    - "&f/{command_replay} capture [खिलाड़ी] &7- रीप्ले कैप्चर और अपलोड करें"
   not_available: "&cइस सर्वर पर रीप्ले रिकॉर्डिंग उपलब्ध नहीं है।"
   status_recording: "&a{player} की रिकॉर्डिंग {duration} से चल रही है ({origin})"
   status_not_recording: "&c{player} की रिकॉर्डिंग नहीं हो रही है"
@@ -1428,12 +1473,12 @@ replay:
   origins:
     auto_record: "स्वचालित रिकॉर्डिंग"
     anticheat_flag: "एंटीचीट चेतावनी"
-    staff: "/replay record"
+    staff: "/{command_replay} record"
 
 live:
   blocked: "&cआपका संदेश नहीं भेजा गया क्योंकि यह चैट नियमों का उल्लंघन करता है।"
-  warned: "&eआपका संदेश चैट नियमों का उल्लंघन करता है। ऐसा जारी रहा तो स्टाफ को सूचित किया जाएगा।"
-  screening_notice: "&7इस सर्वर की चैट को स्टाफ की मदद के लिए एक स्वचालित सेवा जाँचती है।"
+  warned: "&eआपका संदेश चैट नियमों का उल्लंघन करता है।"
+  screening_notice: "&7नियम तोड़ने वाले संदेश ढूँढने के लिए इस सर्वर की चैट एक मॉडरेशन सेवा को भेजी जाती है। विवरण: {url}"
 
 voiceclip:
   usage:
@@ -1441,7 +1486,6 @@ voiceclip:
     - "&f/{command} capture <खिलाड़ी> <कारण> &7- हाल की आवाज़ को नए टिकट में कैप्चर करें"
     - "&f/{command} attach <टिकट> <खिलाड़ी> <कारण> &7- हाल की आवाज़ को किसी टिकट में कैप्चर करें"
   capturing: "&a{player} की हाल की आवाज़ कैप्चर हो रही है..."
-  nothing_captured: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई।"
   ticket_created: "&a{player} की आवाज़ टिकट {ticket} में सहेजी गई।"
   attached: "&a{player} की आवाज़ टिकट {ticket} से जोड़ी गई।"
   console_needs_ticket: "&cकंसोल से /{command} attach <टिकट> <खिलाड़ी> <कारण> का उपयोग करें।"
@@ -1452,6 +1496,20 @@ voiceclip:
     exempt: "&e{player} वॉइस सबूत से मुक्त है।"
     not_buffered: "&e{player} की आवाज़ बफ़र नहीं हो रही है।"
     buffered: "&a{player} की आवाज़ बफ़र हो रही है।"
+    unknown: "&eपता नहीं चल सका कि {player} की आवाज़ बफ़र हो रही है या नहीं।"
+  refused:
+    not_buffered: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई। उनकी आवाज़ बफ़र नहीं हो रही थी।"
+    not_heard: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई। आसपास कोई भी उन्हें सुन नहीं सकता था।"
+    exempt: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई। वे वॉइस सबूत से मुक्त हैं।"
+    no_voice_plugin: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई। उनके सर्वर पर कोई समर्थित वॉइस चैट प्लगइन नहीं है।"
+    memory_budget: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई। सबूत के लिए तय मेमोरी भर चुकी है।"
+    writer_busy: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई। अभी बहुत अधिक क्लिप सहेजी जा रही हैं; थोड़ी देर में फिर कोशिश करें।"
+    too_large: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई। क्लिप बहुत बड़ी है।"
+    upload_failed: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई। क्लिप अपलोड नहीं हो सकी।"
+    no_server_connected: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई। उनका सर्वर modl से जुड़ा नहीं है।"
+    disabled: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई। उनके सर्वर पर वॉइस सबूत बंद हैं।"
+    timed_out: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई। उनके सर्वर ने समय पर जवाब नहीं दिया।"
+    failed: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई। कैप्चर विफल रहा।"
 
 watch:
   usage: "&fउपयोग: &a/{command}&f <खिलाड़ी> <घंटे {min} से {max}> <कारण>"
@@ -1517,7 +1575,7 @@ punishment_action:
     upload_evidence_hover: "सबूत के रूप में फ़ाइलें अपलोड करने के लिए क्लिक करें"
 
 import:
-  usage: "उपयोग: /modl import <source>, फिर /modl import <source> confirm <widen|skip> <keep|standard>। साथ ही: /modl import status, /modl import cancel।"
+  usage: "उपयोग: /{command_modl} import <source>, फिर /{command_modl} import <source> confirm <widen|skip> <keep|standard>। साथ ही: /{command_modl} import status, /{command_modl} import cancel।"
   detected: "यहाँ मिला: {detected}। समर्थित: {supported}।"
   nothing_detected: "यहाँ किसी समर्थित प्लगइन का डेटा नहीं मिला। समर्थित: {supported}।"
   unknown_source: "{source} समर्थित स्रोत नहीं है। समर्थित: {supported}।"
@@ -1525,19 +1583,19 @@ import:
   source_missing: "इस सर्वर पर {source} का कोई डेटा नहीं मिला। इसे उस सर्वर पर चलाएँ जिस पर यह डेटा है (नेटवर्क में, वह प्रॉक्सी जिस पर modl चलता है)।"
   source_locked: "{source} चल रहा है और अपनी डेटाबेस फ़ाइल खुली रखता है। उसकी jar हटाएँ (उसका फ़ोल्डर रखें), रीस्टार्ट करें और यह फिर चलाएँ।"
   database_failed: "{source} का डेटा पढ़ा नहीं जा सका: {error}"
-  source_reconnect_failed: "पूर्वावलोकन से रखा गया {source} का कनेक्शन टूट गया और फिर से नहीं खोला जा सका: {error}। /modl import {source_id} फिर से चलाएँ।"
+  source_reconnect_failed: "पूर्वावलोकन से रखा गया {source} का कनेक्शन टूट गया और फिर से नहीं खोला जा सका: {error}। /{command_modl} import {source_id} फिर से चलाएँ।"
   no_space: "{source} डेटाबेस की प्रति बनाने के लिए डिस्क में पर्याप्त खाली जगह नहीं है: {error}"
   nothing_to_import: "{source} में आयात के लिए कोई खिलाड़ी या सज़ा नहीं है।"
   nothing_left: "इन विकल्पों के साथ आयात के लिए कुछ नहीं बचा।"
   setup_required: "पहले पैनल में modl का सेटअप पूरा करें।"
-  busy: "यहाँ जाँच या आयात पहले से चल रहा है। /modl import status देखें।"
-  already_running: "{server} ({address}) से शुरू किया गया आयात चल रहा है। /modl import status देखें या /modl import cancel से रोकें।"
+  busy: "यहाँ जाँच या आयात पहले से चल रहा है। /{command_modl} import status देखें।"
+  already_running: "{server} ({address}) से शुरू किया गया आयात चल रहा है। /{command_modl} import status देखें या /{command_modl} import cancel से रोकें।"
   ip_history_release_running: "पिछले आयात द्वारा रखा गया IP इतिहास अभी छोड़ा जा रहा है। बाद में फिर से प्रयास करें।"
   storage_moving: "अपलोड की गई फ़ाइलें दूसरे स्टोरेज में ले जाई जा रही हैं। यह पूरा होने पर फिर से प्रयास करें।"
   database_moving: "modl दूसरे डेटाबेस पर जा रहा है। यह पूरा होने पर फिर से प्रयास करें।"
   update_installing: "modl एक अपडेट इंस्टॉल कर रहा है। अपडेट पूरा होने पर फिर से प्रयास करें।"
-  confirm_first: "पहले /modl import {source_id} चलाएँ, फिर 60 सेकंड के भीतर पुष्टि करें।"
-  choices_required: "दोनों विकल्प ज़रूरी हैं: /modl import {source_id} confirm <widen|skip> <keep|standard>"
+  confirm_first: "पहले /{command_modl} import {source_id} चलाएँ, फिर 60 सेकंड के भीतर पुष्टि करें।"
+  choices_required: "दोनों विकल्प ज़रूरी हैं: /{command_modl} import {source_id} confirm <widen|skip> <keep|standard>"
   preview:
     counts: "{source} के रिकॉर्ड: बैन {bans}, म्यूट {mutes}, चेतावनी {warnings}, किक {kicks}, नोट {notes}, खिलाड़ी {players}।"
     not_imported: "आयात नहीं होंगी: बिना खिलाड़ी खाते वाली सज़ाएँ ({without_account})।"
@@ -1545,7 +1603,7 @@ import:
     ip_history: "IP इतिहास की अवधि (दिन): {days}। इससे पुरानी प्रविष्टियाँ: {old_entries} (लगभग {old_megabytes} MB)। keep: आयातित IP इतिहास रहेगा। standard: इससे पुराना IP इतिहास मिटाया जाएगा।"
     ip_history_kept: "पिछला आयात पुराना IP इतिहास सुरक्षित रखता है। standard इसे समाप्त करके वह इतिहास मिटा देता है।"
     backup: "पहले modl का बैकअप लें। रद्द करने पर भी आयात किया गया डेटा रहता है, और दोबारा चलाने पर केवल नया जुड़ता है।"
-    confirm: "शुरू करने के लिए 60 सेकंड के भीतर चलाएँ: /modl import {source_id} confirm <widen|skip> <keep|standard>"
+    confirm: "शुरू करने के लिए 60 सेकंड के भीतर चलाएँ: /{command_modl} import {source_id} confirm <widen|skip> <keep|standard>"
   started: "{source} आयात शुरू हुआ ({scoped_choice}, {history_choice})।"
   exporting: "{source} पढ़ा जा रहा है: खिलाड़ी {total} में से {processed}।"
   uploading: "निर्यात modl को भेजा जा रहा है।"
@@ -1628,7 +1686,7 @@ server_features:
       refused: "&cप्रॉक्सी ने {command} अस्वीकार कर दिया। /proxycmd केवल modl कमांड चलाता है, उनको छोड़कर जिन्हें प्रॉक्सी के अपने कंसोल की ज़रूरत होती है।"
       forwarded: "&e{command} प्रॉक्सी को भेजा गया; जवाब इस सर्वर के कंसोल में दिखेगा।"
       disabled: "&cइस सर्वर की कुंजी के लिए /proxycmd बंद है। मालिक इसे Panel > सेटिंग्स > सामान्य > Minecraft सर्वर में अनुमति दे सकता है; तब तक कमांड प्रॉक्सी कंसोल में चलाएँ।"
-      no_answer: "&cप्रॉक्सी ने समय पर जवाब नहीं दिया।"
+      no_answer: "&cकिसी प्रॉक्सी ने {command} नहीं चलाया: किसी ने समय पर जवाब नहीं दिया, या कई प्रॉक्सी इस पैनल को साझा करते हैं। इसे प्रॉक्सी के कंसोल में चलाएँ।"
       rate_limited: "&cअभी बहुत अधिक प्रॉक्सी कमांड हैं; थोड़ी देर में फिर से कोशिश करें।"
       invalid: "&cप्रॉक्सी {command} नहीं चला सका।"
   network:

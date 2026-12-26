@@ -69,9 +69,9 @@ class JooqImportTargetRepositoryContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             insertCategory(database);
             insertStarters(database, StarterArticles.ALL);
-            String first = StarterArticles.ALL.getFirst().slug();
+            KnowledgebaseArticle first = article(StarterArticles.ALL.getFirst());
 
-            database.unitOfWork().write(() -> articles(database).update(CATEGORY, first,
+            database.unitOfWork().write(() -> articles(database).update(first,
                 KnowledgebaseArticlePatch.builder().content("Edited").updatedAt(NOW.plusSeconds(1)).build()));
 
             assertThat(targets(database).hasArticlesBesidesStarters()).isTrue();
@@ -83,9 +83,9 @@ class JooqImportTargetRepositoryContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             insertCategory(database);
             insertStarters(database, StarterArticles.ALL);
-            String first = StarterArticles.ALL.getFirst().slug();
+            KnowledgebaseArticle first = article(StarterArticles.ALL.getFirst());
 
-            database.unitOfWork().write(() -> articles(database).update(CATEGORY, first,
+            database.unitOfWork().write(() -> articles(database).update(first,
                 KnowledgebaseArticlePatch.builder().visible(false).updatedAt(NOW.plusSeconds(1)).build()));
 
             assertThat(targets(database).hasArticlesBesidesStarters()).isFalse();

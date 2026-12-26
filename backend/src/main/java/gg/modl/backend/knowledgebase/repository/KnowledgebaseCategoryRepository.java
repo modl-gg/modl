@@ -9,8 +9,6 @@ import java.util.Optional;
 public interface KnowledgebaseCategoryRepository {
     void insert(KnowledgebaseCategory category);
 
-    boolean hasAny();
-
     List<KnowledgebaseCategory> findAllOrdered();
 
     List<KnowledgebaseCategory> findVisibleOrdered();

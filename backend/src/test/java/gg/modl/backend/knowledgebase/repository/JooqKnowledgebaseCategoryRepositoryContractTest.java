@@ -29,7 +29,6 @@ class JooqKnowledgebaseCategoryRepositoryContractTest {
     void categoriesRoundTripInAStableOrder(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqKnowledgebaseCategoryRepository repository = repository(database);
-            assertThat(repository.hasAny()).isFalse();
             assertThat(repository.findMaxOrdinal()).isEqualTo(-1);
             KnowledgebaseCategory described = category("b", 1, NOW, true);
             described.setDescription("Guides 📘");
@@ -40,7 +39,6 @@ class JooqKnowledgebaseCategoryRepositoryContractTest {
                 repository.insert(category("a", 1, NOW, true));
             });
 
-            assertThat(repository.hasAny()).isTrue();
             assertThat(repository.findMaxOrdinal()).isEqualTo(1);
             assertThat(repository.findById("b")).contains(described);
             assertThat(repository.findAllOrdered()).extracting(KnowledgebaseCategory::getId)

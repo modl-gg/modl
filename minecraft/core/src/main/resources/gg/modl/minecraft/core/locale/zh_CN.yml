@@ -75,8 +75,8 @@ messages:
   report_click_hint: "&e点击举报"
   report_info_title: "&e快速举报"
   report_info_lore:
-    - "&7/chatreport <player>"
-    - "&7/hackreport <player> [details]"
+    - "&7/chatreport <玩家>"
+    - "&7/hackreport <玩家> [详情]"
   # Report menu categories, named by "category" in report_gui.yml; "name" is also the report reason
   report_categories:
     chat_abuse:
@@ -137,22 +137,22 @@ general:
   not_available: "暂无"
   never: "从未"
   permanent: "永久"
-  loading: "加载中..."
   console: "控制台"
   player_not_found: "&c未找到该玩家。"
   punishment_error: "&c创建处罚时出错: {error}"
-  punishment_types_not_loaded: "&c处罚类型尚未加载。请尝试 &f/modl reload&c 或联系管理员。"
+  punishment_types_not_loaded: "&c处罚类型尚未加载。请尝试 &f/{command_modl} reload&c 或联系管理员。"
   invalid_punishment_type: "&c无效的处罚类型。可用类型: {types}"
 
   punishment_issued: "&a已对 &f{target}&a 执行{type}。"
+  punishment_issued_duration: "&a已对 &f{target}&a 执行{type}。时长: &f{duration}&a。"
 
   reloading: "&e正在重载..."
   reload_success: "&a重载完成。"
   reload_error: "&c重载时出错: {error}"
 
 command_sources:
-  command_blocks_off: "&c命令方块不能运行 modl 命令。如需允许，请在 config.yml 中设置 &fcommand_sources.command_blocks: true&c 并运行 &f/modl reload&c。"
-  execute_as_off: "&cmodl 命令不能通过 /execute as 以其他玩家或实体的身份运行。如需允许，请在 config.yml 中设置 &fcommand_sources.execute_as: true&c 并运行 &f/modl reload&c。"
+  command_blocks_off: "&c命令方块不能运行 modl 命令。如需允许，请在 config.yml 中设置 &fcommand_sources.command_blocks: true&c 并运行 &f/{command_modl} reload&c。"
+  execute_as_off: "&cmodl 命令不能通过 /execute as 以其他玩家或实体的身份运行。如需允许，请在 config.yml 中设置 &fcommand_sources.execute_as: true&c 并运行 &f/{command_modl} reload&c。"
   execute_as_not_player: "&c通过 /execute as 运行时，modl 命令只能以玩家身份运行。"
   unrecognized: "&c无法从这里运行 modl 命令。"
   own_account_only: "&c此命令只能由玩家本人运行，不能通过 /execute as 或命令方块运行。"
@@ -400,6 +400,8 @@ punishment_types:
 notification:
   ticket_reply: "&6[工单] &f{message}"
   ticket_prefix: "[工单] "
+  ticket_replied: "{author} 回复了你的工单 #{ticketId}"
+  ticket_closed: "你的工单 #{ticketId} 已关闭"
   notice: "&f{message}"
 
 iammuted:
@@ -449,7 +451,9 @@ print:
     linked_account_entry: "&6{ordinal}. &e{username} ({status}&e)"
     linked_account_more: "&e... 还有 {count} 个"
     no_linked_accounts: "&7无关联账号"
+    unavailable: "&c无法加载"
     total_tickets: "&e工单总数: &f{count}"
+    total_tickets_capped: "&e工单总数: &f{count} 或更多"
     profile_fallback: "&e档案: &b{url}"
     web_profile_link: "查看网页档案"
     web_profile_hover: "点击查看 {player} 的档案"
@@ -518,6 +522,7 @@ print:
     status_open: "待处理"
     status_closed: "已关闭"
     total: "&e第 {page}/{total_pages} 页（共 {count} 条）"
+    total_truncated: "&e第 {page}/{total_pages} 页（最近 {count} 条）"
     empty: "&7未找到举报。"
     footer: ""
 
@@ -533,6 +538,7 @@ punishment_commands:
 
 api_errors:
   panel_unavailable: "&c目前无法连接到面板，请稍后再试。"
+  mojang_unavailable: "&cMojang 没有响应，因此无法查询此玩家。请稍后重试。"
   connection_failed: "&c连接面板失败。请稍后重试。"
   startup_failed: "&c此服务器的管理系统当前未运行。请稍后再试。"
   version_mismatch: "&c此服务器的管理系统正在更新。请稍后再试。"
@@ -540,8 +546,9 @@ api_errors:
   packetevents_required: "&c在安装 PacketEvents {version} 或更高版本之前，此服务器无法接受玩家。"
   ban_check_failed: "&c无法验证封禁状态。出于安全考虑，登录暂时受限。"
   invalid_name: "&c你的玩家名在此服务器上无效。名称只能包含字母、数字和下划线 (最多 16 个字符)。"
-  login_check_skipped: "&c无法根据本服务器的封禁记录检查你的登录。请联系服务器工作人员。"
-  shortening_needs_pardon: "&c让处罚提前结束需要同时拥有修改时长和赦免处罚的权限。"
+  login_check_skipped: "&c无法根据本服务器的封禁记录检查你的登录。请联系服务器管理员。"
+  shortening_needs_pardon: "&c让处罚提前结束需要同时拥有修改时长和撤销处罚的权限。"
+  punishment_ended: "&c此处罚已结束。请改为执行新的处罚。"
 
 pardon:
   success_id: "&a已撤销处罚 &e#{id}&a。"
@@ -549,8 +556,8 @@ pardon:
   already_pardoned_id: "&7处罚 &e#{id}&7 已失效或已被撤销。"
   no_active_punishment: "&7{player} 没有可撤销的生效中{type}。"
   error: "&c撤销失败: {error}"
-  error_wrong_type_ban: "&c处罚 &e#{id}&c 不是封禁。使用 &e/pardon {id}&c 可撤销任意类型的处罚。"
-  error_wrong_type_mute: "&c处罚 &e#{id}&c 不是禁言。使用 &e/pardon {id}&c 可撤销任意类型的处罚。"
+  error_wrong_type_ban: "&c处罚 &e#{id}&c 不是封禁。使用 &e/{command_pardon} {id}&c 可撤销任意类型的处罚。"
+  error_wrong_type_mute: "&c处罚 &e#{id}&c 不是禁言。使用 &e/{command_pardon} {id}&c 可撤销任意类型的处罚。"
 
 warn:
   player_message: "&c&l你收到了来自 {issuer} 的警告。\n&f原因: &7{reason}"
@@ -595,7 +602,6 @@ menus:
     no_permission: "&c无权限"
     no_permission_modify: "&c无修改权限"
     load_profile_failed: "&c加载玩家档案失败"
-    load_profile_error: "&c加载玩家档案失败: {error}"
     no_reported_player: "&c无法检查: 此举报没有玩家 UUID。"
     dismissing_report: "&e正在驳回举报..."
     report_dismissed: "&a举报已驳回。"
@@ -604,6 +610,7 @@ menus:
     open_in_browser: "点击以在浏览器中打开"
     presence: "{time}"
     presence_on_server: "{time} 于 {server}"
+    content_cut: "&7... 更多内容请在面板中查看"
 
   titles:
     inspect: "检查: {player}"
@@ -723,6 +730,7 @@ menus:
     lore:
       - "&7玩家: &f{player}"
       - "&7{status_line}"
+      - "{channels}"
       - "&f "
       - "{notes}"
       - "&f "
@@ -746,8 +754,6 @@ menus:
       - "&f "
       - "&f{content}"
       - "&f "
-      - "&e左键点击以检查玩家"
-      - "&e右键点击以驳回举报"
 
   alt_item:
     title: "{color}{player_name}"
@@ -803,7 +809,6 @@ menus:
       - "&f{content}"
       - "&f "
       - "&e左键点击以检查玩家"
-      - "&e右键点击以驳回举报"
   linked_ticket_item:
     no_subject: "无主题"
     click_to_view: "&e点击以在面板中查看"
@@ -900,8 +905,9 @@ menus:
       invalid: "&c时长格式无效。示例: 30d, 2h, 30m, 1d2h30m"
       changed: "&a时长已修改。"
       failed: "&c修改时长失败: {error}"
-      lengthen_only: "&7你只能延长此处罚：缩短它需要赦免权限。"
-      needs_pardon: "&c缩短此处罚需要赦免权限。"
+      lengthen_only: "&7你只能延长此处罚：缩短它需要撤销权限。"
+      needs_pardon: "&c缩短此处罚需要撤销权限。"
+      ended: "&c此处罚已结束。"
       cancelled: "&7已取消修改时长。"
     linked_tickets:
       name: "&6关联工单"
@@ -1018,7 +1024,7 @@ menus:
         title: "&c加重"
     issue_punishment: "&e执行处罚"
     preview_duration: "&7处罚: &f{duration}"
-    preview_duration_permanent: "&7处罚: &f{duration} &c(永久)"
+    preview_duration_permanent: "&7处罚: &c永久"
     preview_type: "&7类型: &f{type}"
     preview_points: "&7积分: &e+{points}"
     offender_level: "&7违规等级: {current}&7 → {next}"
@@ -1052,8 +1058,6 @@ menus:
     voice_mute_off: "&7语音聊天保持开放"
     reason_prompt: "请输入对 {player} 的处罚原因:"
     reports_resolved: "&a已处理 {count} 个关联举报。"
-    reports_not_resolved: "&c无法处理 {count} 个关联举报: {reports}"
-    reports_resolve_error: "&c原因: {error}"
     issue_failed: "&c执行处罚失败: {error}"
     cancelled: "&7已取消处罚。"
 
@@ -1113,9 +1117,9 @@ menus:
       - "&7切换当前筛选出的所有举报"
 
   report_actions:
-    resolution_accepted: "举报已受理，已执行处罚"
     dismissal_reason: "证据不足"
     hack_report_subject: "作弊：{player}"
+    dismiss_hint: "&e右键点击以驳回举报"
 
   punishment_kind:
     kick: "踢出"
@@ -1142,17 +1146,20 @@ help:
   version_footer: "&7GNU AGPLv3 自由软件。使用 /{command} help 查看命令信息。"
   player_commands:
     iammuted:
-      usage: "{command} <player>"
+      usage: "{command} <玩家>"
       description: "告知他人你已被禁言"
     standing:
       usage: "{command}"
       description: "查看你的处罚状态"
     report:
-      usage: "{command} <player>"
+      usage: "{command} <玩家>"
       description: "举报玩家"
     chatreport:
-      usage: "{command} <player>"
+      usage: "{command} <玩家>"
       description: "举报玩家的聊天内容"
+    hackreport:
+      usage: "{command} <玩家> [详情]"
+      description: "举报作弊的玩家"
     claimticket:
       usage: "{command} <id> <密钥>"
       description: "将工单关联到你的账号"
@@ -1166,7 +1173,7 @@ help:
       usage: "{command}"
       description: "创建支持工单"
     link:
-      usage: "{command} link <code>"
+      usage: "{command} link <关联码>"
       description: "将你的 Minecraft 账号关联到面板"
     panel:
       usage: "{command} panel"
@@ -1175,47 +1182,86 @@ help:
     staffmenu:
       usage: "{command}"
       description: "打开管理菜单"
+    stafflist:
+      usage: "{command} [-p [页码]]"
+      description: "列出在线管理员（-p 为文本输出）"
+    verify:
+      usage: "{command}"
+      description: "获取用于验证管理员登录的链接"
     inspect:
-      usage: "{command} <player> [-p]"
+      usage: "{command} <玩家> [-p]"
       description: "打开玩家检查菜单（-p 为文本输出）"
     history:
-      usage: "{command} <player> [-p [page]]"
+      usage: "{command} <玩家> [-p [页码]]"
       description: "查看玩家处罚记录（-p 为文本输出）"
     notes:
-      usage: "{command} <player> [-p [page]]"
+      usage: "{command} <玩家> [-p [页码]]"
       description: "查看玩家备注（-p 为文本输出）"
     alts:
-      usage: "{command} <player> [-p [page]]"
+      usage: "{command} <玩家> [-p [页码]]"
       description: "查看玩家小号（-p 为文本输出）"
     reports:
-      usage: "{command} [player] [-p [page]]"
+      usage: "{command} [玩家] [-p [页码]]"
       description: "打开举报菜单（-p 为文本输出）"
     punish:
-      usage: "{command} <player> [type] [reason]"
+      usage: "{command} <玩家> [类型] [原因]"
       description: "执行一项处罚"
     ban:
-      usage: "{command} <player> [duration] [reason]"
+      usage: "{command} <玩家> [时长] [原因]"
       description: "封禁玩家"
     mute:
-      usage: "{command} <player> [duration] [reason]"
+      usage: "{command} <玩家> [时长] [原因]"
       description: "禁言玩家"
     kick:
-      usage: "{command} <player> [reason]"
+      usage: "{command} <玩家> [原因]"
       description: "踢出玩家"
     blacklist:
-      usage: "{command} <player> [reason]"
+      usage: "{command} <玩家> [原因]"
       description: "将玩家列入黑名单"
+    warn:
+      usage: "{command} <玩家> <原因> [-s]"
+      description: "警告玩家"
     pardon:
-      usage: "{command} <player>"
-      description: "撤销全部生效中和排队中的处罚"
+      usage: "{command} <玩家|id> [原因]"
+      description: "按 ID 撤销一项处罚，或撤销玩家全部生效中和排队中的处罚"
     unban:
-      usage: "{command} <player>"
-      description: "撤销全部生效中和排队中的封禁"
+      usage: "{command} <玩家|id> [原因]"
+      description: "按 ID 撤销一项处罚，或撤销玩家全部生效中和排队中的封禁"
     unmute:
-      usage: "{command} <player>"
-      description: "撤销全部生效中和排队中的禁言"
+      usage: "{command} <玩家|id> [原因]"
+      description: "按 ID 撤销一项处罚，或撤销玩家全部生效中和排队中的禁言"
+    staffchat:
+      usage: "{command} [消息]"
+      description: "切换管理员聊天，或发送一条消息"
+    localchat:
+      usage: "{command} [消息]"
+      description: "返回公共聊天，或发送一条公共消息"
+    chat:
+      usage: "{command} <staff|toggle|clear|slow>"
+      description: "管理公共聊天"
+    chatlogs:
+      usage: "{command} <玩家> [页码]"
+      description: "查看玩家的聊天记录"
+    commandlogs:
+      usage: "{command} <玩家> [页码]"
+      description: "查看玩家的命令记录"
+    interceptnetworkchat:
+      usage: "{command}"
+      description: "切换是否显示网络中所有服务器的聊天"
+    staffmode:
+      usage: "{command}"
+      description: "切换管理员模式"
+    vanish:
+      usage: "{command}"
+      description: "切换隐身状态"
+    target:
+      usage: "{command} [玩家]"
+      description: "选定玩家，或清除选定目标"
+    freeze:
+      usage: "{command} <玩家>"
+      description: "冻结玩家或解除冻结"
     replay:
-      usage: "{command} <status|record|stop|capture> [player]"
+      usage: "{command} <status|record|stop|capture> [玩家]"
       description: "管理回放录制"
     voiceclip_status:
       usage: "{command} status <玩家>"
@@ -1233,7 +1279,7 @@ help:
       usage: "{command} reload"
       description: "重载配置"
     modl_import:
-      usage: "{command} import [source]"
+      usage: "{command} import [来源]"
       description: "从其他插件导入处罚（仅限控制台）"
     modl_status:
       usage: "{command} status"
@@ -1279,13 +1325,13 @@ chat_management:
   slow_mode_disabled: "&7&o[{staff}: 关闭了慢速模式]"
   slow_mode_wait: "&c请等待 {seconds} 秒后再发言。"
   invalid_seconds: "&c请输入有效的秒数。"
-  usage_slow: "&f用法: &a/chat &fslow <seconds|off>"
+  usage_slow: "&f用法: &a/{command_chat} &fslow <秒数|off>"
   help:
     header: "&e聊天命令:"
-    staff: "&f/chat staff &7- 切换管理员聊天模式"
-    toggle: "&f/chat toggle &7- 开启/关闭公共聊天"
-    clear: "&f/chat clear [count] &7- 清空聊天"
-    slow: "&f/chat slow <seconds|off> &7- 设置/关闭慢速模式"
+    staff: "&f/{command_chat} staff &7- 切换管理员聊天模式"
+    toggle: "&f/{command_chat} toggle &7- 开启/关闭公共聊天"
+    clear: "&f/{command_chat} clear [数量] &7- 清空聊天"
+    slow: "&f/{command_chat} slow <秒数|off> &7- 设置/关闭慢速模式"
 
 staff_notifications:
   join: "&7&o[{staff}: 已上线]"
@@ -1312,12 +1358,11 @@ staff_notices:
   live_raid: "&c[实时: {server} 可能遭到聊天突袭，{players} 名玩家]"
 
 staff_2fa:
-  not_verified: "&c使用管理命令前必须先验证身份。请使用 &f/verify"
+  not_verified: "&c使用管理命令前必须先验证身份。请使用 &f/{command_verify}"
   verify_success: "&a身份验证成功。"
   auto_verified: "&a已通过受信任 IP 自动验证。"
 
 verify:
-  only_players: "&c此命令只能由玩家使用。"
   disabled: "&c本服务器未启用管理员双重验证。"
   already_verified: "&a你已完成验证。"
   header: ""
@@ -1330,11 +1375,11 @@ verify:
 
 panel_account:
   link_success: "&a你的 Minecraft 账号已成功关联到你的面板账号。"
-  link_invalid_code: "&c该关联码无效或已过期。请在面板的账号设置中创建新的关联码。"
-  link_already_linked: "&c此 Minecraft 账户已关联到另一个面板账户。请先在那里取消关联，然后再试一次。"
+  link_invalid_code: "&c该关联码无效或已过期。请在 Panel > 设置 > 账户 > 个人资料 中创建新的关联码。"
+  link_already_linked: "&c此 Minecraft 账号已关联到另一个面板账号。请先在那里取消关联，然后再试一次。"
   link_error: "&c暂时无法关联你的账号。请稍后重试。"
   login_offline_mode: "&c由于本服务器不验证玩家账号，游戏内面板登录已被禁用。"
-  login_not_linked: "&c你的 Minecraft 账号尚未关联面板账号。请在面板的账号设置中创建关联码，然后执行 &e/modl link <code>&c。"
+  login_not_linked: "&c你的 Minecraft 账号尚未关联面板账号。请在 Panel > 设置 > 账户 > 个人资料 中创建关联码，然后执行 &e/{command_modl} link <关联码>&c。"
   login_not_online: "&c面板尚未检测到你在线。请稍后重试。"
   login_error: "&c暂时无法创建面板登录链接。请稍后重试。"
   login_link: "打开面板"
@@ -1344,10 +1389,8 @@ panel_account:
 freeze:
   staff_notification_freeze: "&7&o[{staff}: 冻结了 {player}]"
   staff_notification_unfreeze: "&7&o[{staff}: 解除了 {player} 的冻结]"
-  unfrozen: "&a你的冻结已被解除。"
   logout_notification: "&c&l{player} 在被冻结期间退出了游戏。"
-  frozen_chat: "&b[FROZEN] &e{player}&f: {message}"
-  command_blocked: "&c你在被冻结期间无法使用命令。"
+  frozen_chat: "&b[已冻结] &e{player}&f: {message}"
   target_offline: "&c{player} 不在此服务器上，因此无法冻结。"
   not_enforced: "&e{player} 已被冻结，但其所在服务器尚未连接到 modl，因此在连接之前不会限制其移动。"
   limit_reached: "&c当前被冻结的玩家过多。"
@@ -1363,16 +1406,18 @@ chat_logs:
   entry: "&7[{timestamp}] &8[{server}] &f{message}"
   empty: "&7未找到该玩家的聊天记录。"
   footer: "&e第 {page}/{total_pages} 页（共 {total} 条）"
+  footer_truncated: "&e第 {page}/{total_pages} 页（最近 {total} 条）"
   error: "&c获取聊天记录失败。"
-  usage: "&f用法: &a/chatlogs&f <player>"
+  usage: "&f用法: &a/chatlogs&f <玩家>"
 
 command_logs:
   header: ""
   entry: "&7[{timestamp}] &e{player}&7: &f/{command}"
   empty: "&7未找到该玩家的命令记录。"
   footer: "&e第 {page}/{total_pages} 页（共 {total} 条）"
+  footer_truncated: "&e第 {page}/{total_pages} 页（最近 {total} 条）"
   error: "&c获取命令记录失败。"
-  usage: "&f用法: &a/commandlogs&f <player>"
+  usage: "&f用法: &a/commandlogs&f <玩家>"
 
 staff_mode:
   enabled: "&a已开启管理员模式"
@@ -1390,7 +1435,7 @@ vanish:
 target:
   targeting: "&e已选定 &f{player}"
   cleared: "&a已清除选定目标。"
-  usage: "&f用法: &a/target&f <player>"
+  usage: "&f用法: &a/{command_target}&f <玩家>"
   connecting: "&e正在连接到 &f{server} &e以选定 &f{player}&e..."
   cannot_target_self: "&c你不能选定自己。"
   not_online: "&c玩家不在线。"
@@ -1401,10 +1446,10 @@ network:
 
 replay:
   usage:
-    - "&f/replay status [player] &7- 查看录制状态"
-    - "&f/replay record <player> &7- 开始录制玩家"
-    - "&f/replay stop <player> &7- 停止由 /replay record 开始的录制"
-    - "&f/replay capture [player] &7- 抓取并上传回放"
+    - "&f/{command_replay} status [玩家] &7- 查看录制状态"
+    - "&f/{command_replay} record <玩家> &7- 开始录制玩家"
+    - "&f/{command_replay} stop <玩家> &7- 停止由 /{command_replay} record 开始的录制"
+    - "&f/{command_replay} capture [玩家] &7- 抓取并上传回放"
   not_available: "&c本服务器不支持回放录制。"
   status_recording: "&a{player} 正在被录制（{origin}），已录制 {duration}"
   status_not_recording: "&c{player} 未在录制中"
@@ -1428,12 +1473,12 @@ replay:
   origins:
     auto_record: "自动录制"
     anticheat_flag: "反作弊标记"
-    staff: "/replay record"
+    staff: "/{command_replay} record"
 
 live:
   blocked: "&c你的消息违反了聊天规则，未被发送。"
-  warned: "&e你的消息违反了聊天规则。继续这样会通知管理人员。"
-  screening_notice: "&7本服务器的聊天由自动化服务检查，以帮助管理人员维护安全。"
+  warned: "&e你的消息违反了聊天规则。"
+  screening_notice: "&7本服务器的聊天会发送到审核服务，以查找违反规则的消息。详情：{url}"
 
 voiceclip:
   usage:
@@ -1441,7 +1486,6 @@ voiceclip:
     - "&f/{command} capture <玩家> <原因> &7- 将最近的语音保存到新工单"
     - "&f/{command} attach <工单> <玩家> <原因> &7- 将最近的语音保存到工单"
   capturing: "&a正在录制 {player} 最近的语音..."
-  nothing_captured: "&c未录制到 {player} 的语音。"
   ticket_created: "&a{player} 的语音已保存到工单 {ticket}。"
   attached: "&a{player} 的语音已附加到工单 {ticket}。"
   console_needs_ticket: "&c在控制台中请使用 /{command} attach <工单> <玩家> <原因>。"
@@ -1452,6 +1496,20 @@ voiceclip:
     exempt: "&e{player} 不受语音证据影响。"
     not_buffered: "&e{player} 的语音未在缓冲。"
     buffered: "&a{player} 的语音正在缓冲。"
+    unknown: "&e无法确认 {player} 的语音是否正在缓冲。"
+  refused:
+    not_buffered: "&c未录制到 {player} 的语音。其语音未被缓冲。"
+    not_heard: "&c未录制到 {player} 的语音。附近没有人能听到该玩家。"
+    exempt: "&c未录制到 {player} 的语音。该玩家不受语音证据影响。"
+    no_voice_plugin: "&c未录制到 {player} 的语音。其所在服务器没有受支持的语音聊天插件。"
+    memory_budget: "&c未录制到 {player} 的语音。用于证据的内存已用完。"
+    writer_busy: "&c未录制到 {player} 的语音。当前正在保存的片段过多，请稍后重试。"
+    too_large: "&c未录制到 {player} 的语音。片段过大。"
+    upload_failed: "&c未录制到 {player} 的语音。无法上传片段。"
+    no_server_connected: "&c未录制到 {player} 的语音。其所在服务器未连接到 modl。"
+    disabled: "&c未录制到 {player} 的语音。其所在服务器已关闭语音证据。"
+    timed_out: "&c未录制到 {player} 的语音。其所在服务器未及时响应。"
+    failed: "&c未录制到 {player} 的语音。录制失败。"
 
 watch:
   usage: "&f用法: &a/{command}&f <玩家> <{min} 到 {max} 小时> <原因>"
@@ -1517,7 +1575,7 @@ punishment_action:
     upload_evidence_hover: "点击以上传文件作为证据"
 
 import:
-  usage: "用法：先运行 /modl import <source>，再运行 /modl import <source> confirm <widen|skip> <keep|standard>。另有：/modl import status、/modl import cancel。"
+  usage: "用法：先运行 /{command_modl} import <来源>，再运行 /{command_modl} import <来源> confirm <widen|skip> <keep|standard>。另有：/{command_modl} import status、/{command_modl} import cancel。"
   detected: "在此处找到：{detected}。支持的来源：{supported}。"
   nothing_detected: "此处未找到任何受支持插件的数据。支持的来源：{supported}。"
   unknown_source: "{source} 不是受支持的来源。支持的来源：{supported}。"
@@ -1525,19 +1583,19 @@ import:
   source_missing: "本服务器上未找到 {source} 的数据。请在拥有这些数据的服务器上运行（群组服则在运行 modl 的代理端）。"
   source_locked: "{source} 正在运行并占用着其数据库文件。请移除它的 jar（保留其文件夹），重启后再次运行。"
   database_failed: "无法读取 {source} 的数据：{error}"
-  source_reconnect_failed: "预览时保留的 {source} 连接已断开，且无法重新打开：{error}。请重新运行 /modl import {source_id}。"
+  source_reconnect_failed: "预览时保留的 {source} 连接已断开，且无法重新打开：{error}。请重新运行 /{command_modl} import {source_id}。"
   no_space: "磁盘可用空间不足，无法复制 {source} 的数据库：{error}"
   nothing_to_import: "{source} 中没有可导入的玩家或处罚。"
   nothing_left: "按这些选项已没有可导入的内容。"
   setup_required: "请先在面板中完成 modl 的设置。"
-  busy: "此处已有检查或导入正在进行。请查看 /modl import status。"
-  already_running: "在 {server}（{address}）发起的导入正在进行。请查看 /modl import status，或用 /modl import cancel 停止。"
+  busy: "此处已有检查或导入正在进行。请查看 /{command_modl} import status。"
+  already_running: "在 {server}（{address}）发起的导入正在进行。请查看 /{command_modl} import status，或用 /{command_modl} import cancel 停止。"
   ip_history_release_running: "之前导入保留的 IP 历史仍在释放中，请稍后再试。"
   storage_moving: "上传的文件正在迁移到其他存储，请在迁移完成后再试。"
   database_moving: "modl 正在迁移到另一个数据库，请在迁移完成后再试。"
   update_installing: "modl 正在安装更新，请在更新完成后再试。"
-  confirm_first: "请先运行 /modl import {source_id}，然后在 60 秒内确认。"
-  choices_required: "必须提供两个选项：/modl import {source_id} confirm <widen|skip> <keep|standard>"
+  confirm_first: "请先运行 /{command_modl} import {source_id}，然后在 60 秒内确认。"
+  choices_required: "必须提供两个选项：/{command_modl} import {source_id} confirm <widen|skip> <keep|standard>"
   preview:
     counts: "{source} 中有 {players} 名玩家的 {bans} 条封禁、{mutes} 条禁言、{warnings} 条警告、{kicks} 条踢出和 {notes} 条备注。"
     not_imported: "不会导入：{without_account} 条没有玩家账号的处罚。"
@@ -1545,7 +1603,7 @@ import:
     ip_history: "有 {old_entries} 条 IP 历史（约 {old_megabytes} MB）早于 {days} 天。keep：保留导入的 IP 历史。standard：删除早于 {days} 天的 IP 历史。"
     ip_history_kept: "之前的导入保留了旧 IP 历史。standard 会终止保留并将其删除。"
     backup: "请先备份 modl。取消导入时已导入的数据会保留，再次运行只会追加。"
-    confirm: "要开始，请在 60 秒内运行：/modl import {source_id} confirm <widen|skip> <keep|standard>"
+    confirm: "要开始，请在 60 秒内运行：/{command_modl} import {source_id} confirm <widen|skip> <keep|standard>"
   started: "{source} 导入已开始（{scoped_choice}、{history_choice}）。"
   exporting: "正在读取 {source}：{processed} / {total} 名玩家。"
   uploading: "正在将导出发送到 modl。"
@@ -1628,7 +1686,7 @@ server_features:
       refused: "&c代理拒绝了 {command}。/proxycmd 只执行 modl 命令，需要代理自身控制台的命令除外。"
       forwarded: "&e已将 {command} 发送到代理；结果会显示在本服务器的控制台中。"
       disabled: "&c此服务器的密钥已禁用 /proxycmd。服主可以在 Panel > 设置 > 常规 > Minecraft 服务器 中允许；在此之前请在代理控制台中执行该命令。"
-      no_answer: "&c代理未及时响应。"
+      no_answer: "&c没有代理运行 {command}：没有代理及时响应，或有多个代理共用此面板。请在代理的控制台中运行。"
       rate_limited: "&c当前代理命令过多；请稍后再试。"
       invalid: "&c代理无法执行 {command}。"
   network:

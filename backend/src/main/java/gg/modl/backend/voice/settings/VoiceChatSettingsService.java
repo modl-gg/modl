@@ -51,7 +51,7 @@ public class VoiceChatSettingsService implements FeatureSettingsContributor, Voi
                 auditActors.account(server, actorEmail).displayName(), now)
             : null;
         VersionedSettings<VoiceChatSettings> saved = store.updateExpecting(expectedVersion,
-            current -> requireConsistent(change.appliedTo(current, acknowledgement, now)),
+            current -> requireConsistent(group, change.appliedTo(current, acknowledgement, now)),
             write -> recordChange(server, actorEmail, write));
         events.publishEvent(new FeatureSettingsChanged(featureSettings(saved)));
         return saved;
@@ -120,11 +120,11 @@ public class VoiceChatSettingsService implements FeatureSettingsContributor, Voi
         }
     }
 
-    private static VoiceChatSettings requireConsistent(VoiceChatSettings requested) {
+    private static VoiceChatSettings requireConsistent(SettingsFieldGroup group, VoiceChatSettings requested) {
         if (requested.clipSeconds() > requested.windowSeconds()) {
             throw new ValidationException("The clip length must not be longer than the buffer window");
         }
-        if (requested.evidenceEnabled() && !requested.evidenceAcknowledged()) {
+        if (group == SettingsFieldGroup.DATA_FLOW && requested.evidenceEnabled() && !requested.evidenceAcknowledged()) {
             throw SettingsFailures.acknowledgementRequired(EVIDENCE_ACKNOWLEDGEMENT);
         }
         return requested;

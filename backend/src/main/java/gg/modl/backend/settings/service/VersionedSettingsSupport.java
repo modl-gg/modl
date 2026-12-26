@@ -44,10 +44,6 @@ public final class VersionedSettingsSupport<T> {
         return envelope(documentService.getRawState(type));
     }
 
-    public VersionedSettings<T> save(Server server, long expectedVersion, Map<String, Object> data) {
-        return update(server, expectedVersion, current -> data);
-    }
-
     public VersionedSettings<T> update(Server server, long expectedVersion, UnaryOperator<Map<String, Object>> change) {
         return envelope(documentService.updateExpecting(type, expectedVersion, overReadable(change)));
     }

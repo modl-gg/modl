@@ -48,7 +48,7 @@ messages:
   report_capture_replay: "&aCattura replay"
   report_capture_replay_lore: []
   report_replay_attached: "&aIl replay verrà catturato"
-  report_replay_not_attached: "&cIl replay NON verrà catturato"
+  report_replay_not_attached: "&cIl replay non verrà catturato"
   report_skip_replay: "&cSalta"
   report_skip_replay_lore: []
   report_continue: "&aContinua"
@@ -137,22 +137,22 @@ general:
   not_available: "N/D"
   never: "Mai"
   permanent: "Permanente"
-  loading: "Caricamento..."
   console: "Console"
   player_not_found: "&cGiocatore non trovato."
   punishment_error: "&cErrore durante la creazione della punizione: {error}"
-  punishment_types_not_loaded: "&cTipi di punizione non caricati. Prova &f/modl reload&c o contatta un amministratore."
+  punishment_types_not_loaded: "&cTipi di punizione non caricati. Prova &f/{command_modl} reload&c o contatta un amministratore."
   invalid_punishment_type: "&cTipo di punizione non valido. Tipi disponibili: {types}"
 
   punishment_issued: "&a{type} applicato a &f{target}&a."
+  punishment_issued_duration: "&a{type} applicato a &f{target}&a. Durata: &f{duration}&a."
 
   reloading: "&eRicaricamento in corso..."
   reload_success: "&aRicaricamento completato."
   reload_error: "&cErrore durante il ricaricamento: {error}"
 
 command_sources:
-  command_blocks_off: "&cI blocchi comandi non possono eseguire i comandi di modl. Imposta &fcommand_sources.command_blocks: true&c in config.yml ed esegui &f/modl reload&c per consentirli."
-  execute_as_off: "&cI comandi di modl non vengono eseguiti tramite /execute as come un altro giocatore o entità. Imposta &fcommand_sources.execute_as: true&c in config.yml ed esegui &f/modl reload&c per consentirlo."
+  command_blocks_off: "&cI blocchi comandi non possono eseguire i comandi di modl. Imposta &fcommand_sources.command_blocks: true&c in config.yml ed esegui &f/{command_modl} reload&c per consentirli."
+  execute_as_off: "&cI comandi di modl non vengono eseguiti tramite /execute as come un altro giocatore o entità. Imposta &fcommand_sources.execute_as: true&c in config.yml ed esegui &f/{command_modl} reload&c per consentirlo."
   execute_as_not_player: "&cTramite /execute as, i comandi di modl vengono eseguiti solo come un giocatore."
   unrecognized: "&cI comandi di modl non possono essere eseguiti da qui."
   own_account_only: "&cSolo il giocatore stesso può eseguire questo comando, non tramite /execute as o un blocco comandi."
@@ -400,12 +400,14 @@ punishment_types:
 notification:
   ticket_reply: "&6[Ticket] &f{message}"
   ticket_prefix: "[Ticket] "
+  ticket_replied: "{author} ha risposto al tuo ticket #{ticketId}"
+  ticket_closed: "Il tuo ticket #{ticketId} è stato chiuso"
   notice: "&f{message}"
 
 iammuted:
   not_muted: "&cPuoi usare questo comando solo mentre sei mutato."
   cannot_message_self: "&cNon puoi inviare questo messaggio a te stesso."
-  cooldown_message: "&cDevi aspettare {minutes} minuti e {seconds} secondi prima di usare di nuovo questo comando."
+  cooldown_message: "&cDevi aspettare {minutes}m {seconds}s prima di usare di nuovo questo comando."
   notification_to_target: "&6[Giocatore mutato] &f{sender} &7è attualmente mutato e non può rispondere in chat."
   success_message: "&aIl tuo stato di mute è stato comunicato a &f{target}&a."
   voice_line: "&6[Giocatore mutato] &f{sender} &7è attualmente mutato nella chat vocale e non può parlare."
@@ -449,7 +451,9 @@ print:
     linked_account_entry: "&6{ordinal}. &e{username} ({status}&e)"
     linked_account_more: "&e... e altri {count}"
     no_linked_accounts: "&7Nessun account collegato"
+    unavailable: "&cImpossibile caricare"
     total_tickets: "&eTicket totali: &f{count}"
+    total_tickets_capped: "&eTicket totali: &f{count} o più"
     profile_fallback: "&eProfilo: &b{url}"
     web_profile_link: "Visualizza profilo web"
     web_profile_hover: "Clicca per visualizzare il profilo di {player}"
@@ -518,6 +522,7 @@ print:
     status_open: "Aperta"
     status_closed: "Chiusa"
     total: "&ePagina {page}/{total_pages} ({count} totali)"
+    total_truncated: "&ePagina {page}/{total_pages} (i {count} più recenti)"
     empty: "&7Nessuna segnalazione trovata."
     footer: ""
 
@@ -533,6 +538,7 @@ punishment_commands:
 
 api_errors:
   panel_unavailable: "&cAl momento il pannello non è raggiungibile; riprova tra poco."
+  mojang_unavailable: "&cMojang non ha risposto, quindi non è stato possibile cercare questo giocatore. Riprova tra un momento."
   connection_failed: "&cConnessione al pannello fallita. Riprova tra un momento."
   startup_failed: "&cIl sistema di moderazione di questo server non è attivo. Riprova più tardi."
   version_mismatch: "&cIl sistema di moderazione di questo server è in fase di aggiornamento. Riprova più tardi."
@@ -541,7 +547,8 @@ api_errors:
   ban_check_failed: "&cImpossibile verificare lo stato del ban. Accesso temporaneamente limitato per sicurezza."
   invalid_name: "&cIl tuo nome giocatore non è valido su questo server. I nomi possono contenere solo lettere, numeri e trattini bassi (fino a 16 caratteri)."
   login_check_skipped: "&cNon è stato possibile verificare il tuo accesso con i ban di questo server. Contatta lo staff del server."
-  shortening_needs_pardon: "&cPer far terminare prima una punizione servono i permessi per cambiarne la durata e per graziarla."
+  shortening_needs_pardon: "&cPer far terminare prima una punizione servono i permessi per cambiarne la durata e per revocarla."
+  punishment_ended: "&cQuesta punizione è già terminata. Applicane una nuova."
 
 pardon:
   success_id: "&aPunizione &e#{id}&a revocata."
@@ -549,8 +556,8 @@ pardon:
   already_pardoned_id: "&7La punizione &e#{id}&7 è già inattiva o è stata revocata."
   no_active_punishment: "&7{player} non ha un {type} attivo da revocare."
   error: "&cRevoca fallita: {error}"
-  error_wrong_type_ban: "&cLa punizione &e#{id}&c non è un ban. Usa &e/pardon {id}&c per revocare qualsiasi tipo di punizione."
-  error_wrong_type_mute: "&cLa punizione &e#{id}&c non è un mute. Usa &e/pardon {id}&c per revocare qualsiasi tipo di punizione."
+  error_wrong_type_ban: "&cLa punizione &e#{id}&c non è un ban. Usa &e/{command_pardon} {id}&c per revocare qualsiasi tipo di punizione."
+  error_wrong_type_mute: "&cLa punizione &e#{id}&c non è un mute. Usa &e/{command_pardon} {id}&c per revocare qualsiasi tipo di punizione."
 
 warn:
   player_message: "&c&lHai ricevuto un avvertimento da {issuer}.\n&fMotivo: &7{reason}"
@@ -595,7 +602,6 @@ menus:
     no_permission: "&cNessun permesso"
     no_permission_modify: "&cNessun permesso di modifica"
     load_profile_failed: "&cImpossibile caricare il profilo del giocatore"
-    load_profile_error: "&cImpossibile caricare il profilo del giocatore: {error}"
     no_reported_player: "&cImpossibile ispezionare: nessun UUID del giocatore per questa segnalazione."
     dismissing_report: "&eArchiviazione della segnalazione in corso..."
     report_dismissed: "&aSegnalazione archiviata."
@@ -604,6 +610,7 @@ menus:
     open_in_browser: "Clicca per aprire nel browser"
     presence: "{time}"
     presence_on_server: "{time} su {server}"
+    content_cut: "&7... continua nel pannello"
 
   titles:
     inspect: "Ispeziona: {player}"
@@ -679,7 +686,6 @@ menus:
       name: "&cPunisci"
       lore: []
       compact_lore: []
-
   player_head:
     title: "&6Informazioni di {player_name}"
     lore:
@@ -724,6 +730,7 @@ menus:
     lore:
       - "&7Giocatore: &f{player}"
       - "&7{status_line}"
+      - "{channels}"
       - "&f "
       - "{notes}"
       - "&f "
@@ -747,8 +754,6 @@ menus:
       - "&f "
       - "&f{content}"
       - "&f "
-      - "&eClic sinistro per ispezionare il giocatore"
-      - "&eClic destro per archiviare la segnalazione"
 
   alt_item:
     title: "{color}{player_name}"
@@ -804,7 +809,6 @@ menus:
       - "&f{content}"
       - "&f "
       - "&eClic sinistro per ispezionare il giocatore"
-      - "&eClic destro per archiviare la segnalazione"
   linked_ticket_item:
     no_subject: "Nessun oggetto"
     click_to_view: "&eClicca per visualizzarlo nel pannello"
@@ -901,8 +905,9 @@ menus:
       invalid: "&cFormato della durata non valido. Esempi: 30d, 2h, 30m, 1d2h30m"
       changed: "&aDurata modificata."
       failed: "&cImpossibile modificare la durata: {error}"
-      lengthen_only: "&7Puoi solo prolungare questa punizione: per accorciarla serve il permesso di graziare."
-      needs_pardon: "&cPer accorciare questa punizione serve il permesso di graziare."
+      lengthen_only: "&7Puoi solo prolungare questa punizione: per accorciarla serve il permesso di revocarla."
+      needs_pardon: "&cPer accorciare questa punizione serve il permesso di revocarla."
+      ended: "&cQuesta punizione è già terminata."
       cancelled: "&7Modifica della durata annullata."
     linked_tickets:
       name: "&6Ticket collegati"
@@ -1019,7 +1024,7 @@ menus:
         title: "&cAggravata"
     issue_punishment: "&eApplica punizione"
     preview_duration: "&7Punizione: &f{duration}"
-    preview_duration_permanent: "&7Punizione: &f{duration} &c(Permanente)"
+    preview_duration_permanent: "&7Punizione: &cPermanente"
     preview_type: "&7Tipo: &f{type}"
     preview_points: "&7Punti: &e+{points}"
     offender_level: "&7Livello del trasgressore: {current}&7 → {next}"
@@ -1053,8 +1058,6 @@ menus:
     voice_mute_off: "&7La chat vocale resta aperta"
     reason_prompt: "Inserisci il motivo della punizione per {player}:"
     reports_resolved: "&aSegnalazioni collegate risolte: {count}."
-    reports_not_resolved: "&cSegnalazioni collegate non risolte ({count}): {reports}"
-    reports_resolve_error: "&cMotivo: {error}"
     issue_failed: "&cImpossibile applicare la punizione: {error}"
     cancelled: "&7Punizione annullata."
 
@@ -1114,9 +1117,9 @@ menus:
       - "&7Seleziona/deseleziona tutte le segnalazioni filtrate"
 
   report_actions:
-    resolution_accepted: "Segnalazione accettata, punizione applicata"
     dismissal_reason: "Prove insufficienti"
     hack_report_subject: "Cheating: {player}"
+    dismiss_hint: "&eClic destro per archiviare la segnalazione"
 
   punishment_kind:
     kick: "Kick"
@@ -1154,6 +1157,9 @@ help:
     chatreport:
       usage: "{command} <giocatore>"
       description: "Segnala la chat di un giocatore"
+    hackreport:
+      usage: "{command} <giocatore> [dettagli]"
+      description: "Segnala un giocatore per cheating"
     claimticket:
       usage: "{command} <id> <chiave>"
       description: "Collega un ticket al tuo account"
@@ -1176,6 +1182,12 @@ help:
     staffmenu:
       usage: "{command}"
       description: "Apri il menu dello staff"
+    stafflist:
+      usage: "{command} [-p [pagina]]"
+      description: "Elenca lo staff online (-p per il testo)"
+    verify:
+      usage: "{command}"
+      description: "Ottieni un link per verificare il tuo accesso staff"
     inspect:
       usage: "{command} <giocatore> [-p]"
       description: "Apri il menu di ispezione del giocatore (-p per il testo)"
@@ -1206,15 +1218,48 @@ help:
     blacklist:
       usage: "{command} <giocatore> [motivo]"
       description: "Inserisci un giocatore nella blacklist"
+    warn:
+      usage: "{command} <giocatore> <motivo> [-s]"
+      description: "Avverti un giocatore"
     pardon:
-      usage: "{command} <giocatore>"
-      description: "Revoca tutte le punizioni attive e in attesa"
+      usage: "{command} <giocatore|id> [motivo]"
+      description: "Revoca una punizione tramite ID, oppure tutte le punizioni attive e in attesa di un giocatore"
     unban:
-      usage: "{command} <giocatore>"
-      description: "Revoca tutti i ban attivi e in attesa"
+      usage: "{command} <giocatore|id> [motivo]"
+      description: "Revoca una punizione tramite ID, oppure tutti i ban attivi e in attesa di un giocatore"
     unmute:
+      usage: "{command} <giocatore|id> [motivo]"
+      description: "Revoca una punizione tramite ID, oppure tutti i mute attivi e in attesa di un giocatore"
+    staffchat:
+      usage: "{command} [messaggio]"
+      description: "Attiva/disattiva la chat dello staff o invia un solo messaggio"
+    localchat:
+      usage: "{command} [messaggio]"
+      description: "Torna alla chat pubblica o invia un solo messaggio pubblico"
+    chat:
+      usage: "{command} <staff|toggle|clear|slow>"
+      description: "Gestisci la chat pubblica"
+    chatlogs:
+      usage: "{command} <giocatore> [pagina]"
+      description: "Mostra i log della chat di un giocatore"
+    commandlogs:
+      usage: "{command} <giocatore> [pagina]"
+      description: "Mostra i log dei comandi di un giocatore"
+    interceptnetworkchat:
+      usage: "{command}"
+      description: "Attiva/disattiva la chat di tutti i server della rete"
+    staffmode:
+      usage: "{command}"
+      description: "Attiva/disattiva la modalità staff"
+    vanish:
+      usage: "{command}"
+      description: "Attiva/disattiva l'invisibilità"
+    target:
+      usage: "{command} [giocatore]"
+      description: "Imposta un giocatore come bersaglio o rimuovi il bersaglio"
+    freeze:
       usage: "{command} <giocatore>"
-      description: "Revoca tutti i mute attivi e in attesa"
+      description: "Congela o scongela un giocatore"
     replay:
       usage: "{command} <status|record|stop|capture> [giocatore]"
       description: "Gestisci le registrazioni dei replay"
@@ -1235,7 +1280,7 @@ help:
       description: "Ricarica la configurazione"
     modl_import:
       usage: "{command} import [origine]"
-      description: "Importa le sanzioni da un altro plugin (solo console)"
+      description: "Importa le punizioni da un altro plugin (solo console)"
     modl_status:
       usage: "{command} status"
       description: "Mostra un report di supporto che si può condividere senza rischi (solo console)"
@@ -1280,13 +1325,13 @@ chat_management:
   slow_mode_disabled: "&7&o[{staff}: ha disattivato la modalità lenta]"
   slow_mode_wait: "&cAttendi {seconds} secondi prima di scrivere di nuovo."
   invalid_seconds: "&cInserisci un numero di secondi valido."
-  usage_slow: "&fUtilizzo: &a/chat &fslow <secondi|off>"
+  usage_slow: "&fUtilizzo: &a/{command_chat} &fslow <secondi|off>"
   help:
     header: "&eComandi della chat:"
-    staff: "&f/chat staff &7- Attiva/disattiva la modalità chat dello staff"
-    toggle: "&f/chat toggle &7- Attiva/disattiva la chat pubblica"
-    clear: "&f/chat clear [numero] &7- Pulisci la chat"
-    slow: "&f/chat slow <secondi|off> &7- Imposta/disattiva la modalità lenta"
+    staff: "&f/{command_chat} staff &7- Attiva/disattiva la modalità chat dello staff"
+    toggle: "&f/{command_chat} toggle &7- Attiva/disattiva la chat pubblica"
+    clear: "&f/{command_chat} clear [numero] &7- Pulisci la chat"
+    slow: "&f/{command_chat} slow <secondi|off> &7- Imposta/disattiva la modalità lenta"
 
 staff_notifications:
   join: "&7&o[{staff}: è entrato]"
@@ -1303,9 +1348,9 @@ staff_notices:
   report_kind_chat: "Chat"
   report_kind_gameplay: "Gameplay"
   punishment_issued:
-    kick: "&7&o[{issuer}: ha espulso {player} ({type})]"
+    kick: "&7&o[{issuer}: ha kickato {player} ({type})]"
     ban: "&7&o[{issuer}: ha bannato {player} ({type})]"
-    mute: "&7&o[{issuer}: ha silenziato {player} ({type})]"
+    mute: "&7&o[{issuer}: ha mutato {player} ({type})]"
     other: "&7&o[{issuer}: ha punito {player} ({type})]"
   punishment_pardoned: "&7&o[{issuer}: ha revocato {type} di {player}]"
   live_alert_self_harm: "&c[Live: {player} su {server} potrebbe essere a rischio di autolesionismo]"
@@ -1313,12 +1358,11 @@ staff_notices:
   live_raid: "&c[Live: possibile raid in chat su {server}, {players} giocatori]"
 
 staff_2fa:
-  not_verified: "&cDevi verificare la tua identità prima di usare i comandi dello staff. Usa &f/verify"
+  not_verified: "&cDevi verificare la tua identità prima di usare i comandi dello staff. Usa &f/{command_verify}"
   verify_success: "&aIdentità verificata."
   auto_verified: "&aVerificato automaticamente tramite IP attendibile."
 
 verify:
-  only_players: "&cQuesto comando può essere usato solo dai giocatori."
   disabled: "&cL'autenticazione a due fattori dello staff non è attiva su questo server."
   already_verified: "&aSei già verificato."
   header: ""
@@ -1331,11 +1375,11 @@ verify:
 
 panel_account:
   link_success: "&aIl tuo account Minecraft è ora collegato al tuo account del pannello."
-  link_invalid_code: "&cQuesto codice non è valido o è scaduto. Creane uno nuovo nel pannello, in Impostazioni account."
+  link_invalid_code: "&cQuesto codice non è valido o è scaduto. Creane uno nuovo in Panel > Impostazioni > Account > Profilo."
   link_already_linked: "&cQuesto account Minecraft è già collegato a un altro account del pannello. Scollegalo prima da lì, poi riprova."
   link_error: "&cImpossibile collegare il tuo account al momento. Riprova tra un momento."
   login_offline_mode: "&cL'accesso al pannello dal gioco è disattivato perché questo server non verifica gli account dei giocatori."
-  login_not_linked: "&cIl tuo account Minecraft non è collegato a un account del pannello. Crea un codice nel pannello, in Impostazioni account, poi esegui &e/modl link <codice>&c."
+  login_not_linked: "&cIl tuo account Minecraft non è collegato a un account del pannello. Crea un codice in Panel > Impostazioni > Account > Profilo, poi esegui &e/{command_modl} link <codice>&c."
   login_not_online: "&cIl pannello non ti vede ancora online. Riprova tra un momento."
   login_error: "&cImpossibile creare un link di accesso al pannello al momento. Riprova tra un momento."
   login_link: "Apri il pannello"
@@ -1345,10 +1389,8 @@ panel_account:
 freeze:
   staff_notification_freeze: "&7&o[{staff}: ha congelato {player}]"
   staff_notification_unfreeze: "&7&o[{staff}: ha scongelato {player}]"
-  unfrozen: "&aSei stato scongelato."
   logout_notification: "&c&l{player} si è disconnesso mentre era congelato."
   frozen_chat: "&b[CONGELATO] &e{player}&f: {message}"
-  command_blocked: "&cNon puoi usare comandi mentre sei congelato."
   target_offline: "&c{player} non è online su questo server, quindi non può essere congelato."
   not_enforced: "&e{player} è congelato, ma il suo server non è ancora connesso a modl, quindi il movimento non viene bloccato finché non si connette."
   limit_reached: "&cCi sono troppi giocatori congelati in questo momento."
@@ -1364,6 +1406,7 @@ chat_logs:
   entry: "&7[{timestamp}] &8[{server}] &f{message}"
   empty: "&7Nessun log della chat trovato per questo giocatore."
   footer: "&ePagina {page}/{total_pages} ({total} totali)"
+  footer_truncated: "&ePagina {page}/{total_pages} (i {total} più recenti)"
   error: "&cImpossibile recuperare i log della chat."
   usage: "&fUtilizzo: &a/chatlogs&f <giocatore>"
 
@@ -1372,6 +1415,7 @@ command_logs:
   entry: "&7[{timestamp}] &e{player}&7: &f/{command}"
   empty: "&7Nessun log dei comandi trovato per questo giocatore."
   footer: "&ePagina {page}/{total_pages} ({total} totali)"
+  footer_truncated: "&ePagina {page}/{total_pages} (i {total} più recenti)"
   error: "&cImpossibile recuperare i log dei comandi."
   usage: "&fUtilizzo: &a/commandlogs&f <giocatore>"
 
@@ -1391,7 +1435,7 @@ vanish:
 target:
   targeting: "&eBersaglio impostato su &f{player}"
   cleared: "&aBersaglio rimosso."
-  usage: "&fUtilizzo: &a/target&f <giocatore>"
+  usage: "&fUtilizzo: &a/{command_target}&f <giocatore>"
   connecting: "&eConnessione a &f{server} &eper impostare &f{player}&e come bersaglio..."
   cannot_target_self: "&cNon puoi prendere te stesso come bersaglio."
   not_online: "&cIl giocatore non è online."
@@ -1402,10 +1446,10 @@ network:
 
 replay:
   usage:
-    - "&f/replay status [giocatore] &7- Controlla lo stato della registrazione"
-    - "&f/replay record <giocatore> &7- Avvia la registrazione di un giocatore"
-    - "&f/replay stop <giocatore> &7- Interrompi una registrazione avviata con /replay record"
-    - "&f/replay capture [giocatore] &7- Cattura e carica il replay"
+    - "&f/{command_replay} status [giocatore] &7- Controlla lo stato della registrazione"
+    - "&f/{command_replay} record <giocatore> &7- Avvia la registrazione di un giocatore"
+    - "&f/{command_replay} stop <giocatore> &7- Interrompi una registrazione avviata con /{command_replay} record"
+    - "&f/{command_replay} capture [giocatore] &7- Cattura e carica il replay"
   not_available: "&cLa registrazione dei replay non è disponibile su questo server."
   status_recording: "&a{player} è in registrazione ({origin}) da {duration}"
   status_not_recording: "&c{player} non è in registrazione"
@@ -1429,12 +1473,12 @@ replay:
   origins:
     auto_record: "registrazione automatica"
     anticheat_flag: "segnalazione dell'anticheat"
-    staff: "/replay record"
+    staff: "/{command_replay} record"
 
 live:
   blocked: "&cIl tuo messaggio non è stato inviato perché viola le regole della chat."
-  warned: "&eIl tuo messaggio viola le regole della chat. Se continui, lo staff verrà avvisato."
-  screening_notice: "&7La chat di questo server è controllata da un servizio automatico che aiuta lo staff a mantenerla sicura."
+  warned: "&eIl tuo messaggio viola le regole della chat."
+  screening_notice: "&7La chat di questo server viene inviata a un servizio di moderazione per trovare i messaggi che violano le regole. Dettagli: {url}"
 
 voiceclip:
   usage:
@@ -1442,7 +1486,6 @@ voiceclip:
     - "&f/{command} capture <giocatore> <motivo> &7- Cattura la voce recente in un nuovo ticket"
     - "&f/{command} attach <ticket> <giocatore> <motivo> &7- Cattura la voce recente in un ticket"
   capturing: "&aCattura della voce recente di {player}..."
-  nothing_captured: "&cNessuna voce di {player} è stata catturata."
   ticket_created: "&aVoce di {player} salvata nel ticket {ticket}."
   attached: "&aVoce di {player} allegata al ticket {ticket}."
   console_needs_ticket: "&cDalla console, usa /{command} attach <ticket> <giocatore> <motivo>."
@@ -1453,6 +1496,20 @@ voiceclip:
     exempt: "&e{player} è esente dalle prove vocali."
     not_buffered: "&eLa voce di {player} non è nel buffer."
     buffered: "&aLa voce di {player} è nel buffer."
+    unknown: "&eImpossibile sapere se la voce di {player} è nel buffer."
+  refused:
+    not_buffered: "&cNessuna voce di {player} è stata catturata. La sua voce non era nel buffer."
+    not_heard: "&cNessuna voce di {player} è stata catturata. Nessuno nelle vicinanze poteva sentirlo."
+    exempt: "&cNessuna voce di {player} è stata catturata. È esente dalle prove vocali."
+    no_voice_plugin: "&cNessuna voce di {player} è stata catturata. Il suo server non ha un plugin di chat vocale supportato."
+    memory_budget: "&cNessuna voce di {player} è stata catturata. La memoria per le prove è esaurita."
+    writer_busy: "&cNessuna voce di {player} è stata catturata. In questo momento si stanno salvando troppe clip; riprova tra un momento."
+    too_large: "&cNessuna voce di {player} è stata catturata. La clip è troppo grande."
+    upload_failed: "&cNessuna voce di {player} è stata catturata. Non è stato possibile caricare la clip."
+    no_server_connected: "&cNessuna voce di {player} è stata catturata. Il suo server non è connesso a modl."
+    disabled: "&cNessuna voce di {player} è stata catturata. Le prove vocali sono disattivate sul suo server."
+    timed_out: "&cNessuna voce di {player} è stata catturata. Il suo server non ha risposto in tempo."
+    failed: "&cNessuna voce di {player} è stata catturata. La cattura non è riuscita."
 
 watch:
   usage: "&fUso: &a/{command}&f <giocatore> <ore da {min} a {max}> <motivo>"
@@ -1465,20 +1522,20 @@ standing_gui:
     title: "&eReputazione sociale: {status}"
     description:
       Low:
-        - "&7Le sanzioni in questa categoria restano lievi."
+        - "&7Le punizioni in questa categoria restano lievi."
       Medium:
-        - "&7Le sanzioni in questa categoria sono più severe."
+        - "&7Le punizioni in questa categoria sono più severe."
       Habitual:
-        - "&7Le sanzioni in questa categoria sono molto severe."
+        - "&7Le punizioni in questa categoria sono molto severe."
   gameplay_status:
     title: "&eReputazione di gioco: {status}"
     description:
       Low:
-        - "&7Le sanzioni in questa categoria restano lievi."
+        - "&7Le punizioni in questa categoria restano lievi."
       Medium:
-        - "&7Le sanzioni in questa categoria sono più severe."
+        - "&7Le punizioni in questa categoria sono più severe."
       Habitual:
-        - "&7Le sanzioni in questa categoria sono molto severe."
+        - "&7Le punizioni in questa categoria sono molto severe."
   status_display:
     Low: "&aBasso"
     Medium: "&6Medio"
@@ -1518,7 +1575,7 @@ punishment_action:
     upload_evidence_hover: "Clicca per caricare file come prove"
 
 import:
-  usage: "Uso: /modl import <source>, poi /modl import <source> confirm <widen|skip> <keep|standard>. Inoltre: /modl import status, /modl import cancel."
+  usage: "Uso: /{command_modl} import <source>, poi /{command_modl} import <source> confirm <widen|skip> <keep|standard>. Inoltre: /{command_modl} import status, /{command_modl} import cancel."
   detected: "Trovati qui: {detected}. Supportati: {supported}."
   nothing_detected: "Qui non sono stati trovati dati di alcun plugin supportato. Supportati: {supported}."
   unknown_source: "{source} non è una sorgente supportata. Supportati: {supported}."
@@ -1526,27 +1583,27 @@ import:
   source_missing: "Su questo server non sono stati trovati dati di {source}. Eseguilo sul server che li contiene (in una rete, il proxy su cui gira modl)."
   source_locked: "{source} è in esecuzione e tiene aperto il suo file di database. Rimuovi il suo jar (mantieni la sua cartella), riavvia e riprova."
   database_failed: "Non è stato possibile leggere i dati di {source}: {error}"
-  source_reconnect_failed: "La connessione a {source} mantenuta dall'anteprima è stata persa e non è stato possibile riaprirla: {error}. Esegui di nuovo /modl import {source_id}."
+  source_reconnect_failed: "La connessione a {source} mantenuta dall'anteprima è stata persa e non è stato possibile riaprirla: {error}. Esegui di nuovo /{command_modl} import {source_id}."
   no_space: "Non c'è abbastanza spazio libero su disco per copiare il database di {source}: {error}"
   nothing_to_import: "{source} non ha giocatori o punizioni da importare."
   nothing_left: "Con queste scelte non resta nulla da importare."
   setup_required: "Completa prima la configurazione di modl nel pannello."
-  busy: "Qui è già in corso un controllo o un'importazione. Vedi /modl import status."
-  already_running: "È in corso un'importazione avviata da {server} ({address}). Vedi /modl import status o fermala con /modl import cancel."
+  busy: "Qui è già in corso un controllo o un'importazione. Vedi /{command_modl} import status."
+  already_running: "È in corso un'importazione avviata da {server} ({address}). Vedi /{command_modl} import status o fermala con /{command_modl} import cancel."
   ip_history_release_running: "La cronologia IP conservata da un'importazione precedente è ancora in fase di rilascio. Riprova più tardi."
   storage_moving: "I file caricati vengono spostati in un altro archivio. Riprova al termine dello spostamento."
   database_moving: "modl si sta spostando su un altro database. Riprova al termine dello spostamento."
   update_installing: "modl sta installando un aggiornamento. Riprova al termine dell'aggiornamento."
-  confirm_first: "Esegui prima /modl import {source_id}, poi conferma entro 60 secondi."
-  choices_required: "Servono entrambe le scelte: /modl import {source_id} confirm <widen|skip> <keep|standard>"
+  confirm_first: "Esegui prima /{command_modl} import {source_id}, poi conferma entro 60 secondi."
+  choices_required: "Servono entrambe le scelte: /{command_modl} import {source_id} confirm <widen|skip> <keep|standard>"
   preview:
-    counts: "Dati di {source}: ban {bans}, mute {mutes}, avvisi {warnings}, espulsioni {kicks}, note {notes}, giocatori {players}."
+    counts: "Dati di {source}: ban {bans}, mute {mutes}, avvertimenti {warnings}, kick {kicks}, note {notes}, giocatori {players}."
     not_imported: "Non importate: punizioni senza account giocatore ({without_account})."
     scoped: "Punizioni per IP: {ip_wide}, limitate a un server: {server_scoped}. widen: valgono per l'account su ogni server, e i ban IP bloccano anche i suoi account alternativi. skip: vengono escluse."
     ip_history: "Conservazione della cronologia IP (giorni): {days}. Voci più vecchie: {old_entries} (circa {old_megabytes} MB). keep: resta la cronologia IP importata. standard: la cronologia IP più vecchia viene eliminata."
     ip_history_kept: "Un'importazione precedente conserva la vecchia cronologia IP. standard vi pone fine e la elimina."
     backup: "Fai prima un backup di modl. I dati importati restano se annulli, e ripetere l'importazione aggiunge soltanto."
-    confirm: "Per iniziare, esegui entro 60 secondi: /modl import {source_id} confirm <widen|skip> <keep|standard>"
+    confirm: "Per iniziare, esegui entro 60 secondi: /{command_modl} import {source_id} confirm <widen|skip> <keep|standard>"
   started: "Importazione da {source} avviata ({scoped_choice}, {history_choice})."
   exporting: "Lettura di {source}: giocatori {processed} su {total}."
   uploading: "Invio dell'esportazione a modl."
@@ -1629,7 +1686,7 @@ server_features:
       refused: "&cIl proxy ha rifiutato {command}. /proxycmd esegue solo comandi modl, tranne quelli che richiedono la console del proxy stesso."
       forwarded: "&e{command} è stato inviato al proxy; la risposta compare nella console di questo server."
       disabled: "&c/proxycmd è disattivato per la chiave di questo server. Il proprietario può consentirlo in Panel > Impostazioni > Generale > Server Minecraft; nel frattempo esegui il comando nella console del proxy."
-      no_answer: "&cIl proxy non ha risposto in tempo."
+      no_answer: "&cNessun proxy ha eseguito {command}: nessuno ha risposto in tempo, oppure più proxy condividono questo pannello. Esegui il comando nella console del proxy."
       rate_limited: "&cTroppi comandi proxy in questo momento; riprova tra un momento."
       invalid: "&cIl proxy non è riuscito a eseguire {command}."
   network:

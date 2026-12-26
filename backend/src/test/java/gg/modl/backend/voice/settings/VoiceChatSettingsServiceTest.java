@@ -194,6 +194,21 @@ class VoiceChatSettingsServiceTest {
     }
 
     @Test
+    void anOutdatedAcknowledgementStopsOnlyDataFlowChanges() {
+        stored = VoiceChatSettingsChange.builder().evidenceEnabled(true).build().appliedTo(VoiceChatSettings.DEFAULTS,
+            new VoiceEvidenceAcknowledgement(VoiceEvidenceAcknowledgement.CURRENT_TEXT_REVISION - 1, "Owner", 0), 0);
+
+        assertThatThrownBy(() -> service.update(server, ACTOR, SettingsFieldGroup.DATA_FLOW, 0,
+            VoiceChatSettingsChange.builder().bufferEveryone(false).build()))
+            .hasFieldOrPropertyWithValue("machineCode", SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
+        VersionedSettings<VoiceChatSettings> saved = service.update(server, ACTOR, SettingsFieldGroup.POLICY, 0,
+            VoiceChatSettingsChange.builder().clipSeconds(30).build());
+
+        assertThat(saved.data().clipSeconds()).isEqualTo(30);
+        assertThat(saved.data().evidenceAcknowledged()).isFalse();
+    }
+
+    @Test
     void boundsAndTheClipLengthAreChecked() {
         assertRefused(VoiceChatSettingsChange.builder().clipSeconds(5).build(), SettingsFieldGroup.POLICY);
         assertRefused(VoiceChatSettingsChange.builder().memoryShareMb(4096).build(), SettingsFieldGroup.POLICY);

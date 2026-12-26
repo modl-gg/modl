@@ -56,10 +56,6 @@ public class StaffService {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public List<StaffResponse> getAllStaff(Server server) {
-        return unitOfWork.read(() -> loadListing(server).responses(staff -> List.of(), invitation -> List.of()));
-    }
-
     public StaffDirectory getStaffForPanel(Server server, RoleAuthorization.PerformerAuthority performer) {
         return unitOfWork.read(() -> {
             StaffMemberActions actions = new StaffMemberActions(roleAuthorization.rightsOf(server, performer));

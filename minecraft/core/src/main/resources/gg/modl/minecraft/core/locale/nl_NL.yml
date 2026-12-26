@@ -48,7 +48,7 @@ messages:
   report_capture_replay: "&aReplay opnemen"
   report_capture_replay_lore: []
   report_replay_attached: "&aReplay wordt opgenomen"
-  report_replay_not_attached: "&cReplay wordt NIET opgenomen"
+  report_replay_not_attached: "&cReplay wordt niet opgenomen"
   report_skip_replay: "&cOverslaan"
   report_skip_replay_lore: []
   report_continue: "&aDoorgaan"
@@ -83,7 +83,7 @@ messages:
       name: "Chatmisbruik"
       description: "&7Chat van lage kwaliteit, spam of ongepast taalgebruik"
     anti_social:
-      name: "Asociaal gedrag"
+      name: "Antisociaal gedrag"
       description: "&7Intimidatie, bedreigingen of pesten"
     username_or_skin:
       name: "Ongepaste naam/skin"
@@ -137,22 +137,22 @@ general:
   not_available: "N.v.t."
   never: "Nooit"
   permanent: "Permanent"
-  loading: "Laden..."
   console: "Console"
   player_not_found: "&cSpeler niet gevonden."
   punishment_error: "&cFout bij het aanmaken van straf: {error}"
-  punishment_types_not_loaded: "&cStraftypes niet geladen. Probeer &f/modl reload&c of neem contact op met een beheerder."
+  punishment_types_not_loaded: "&cStraftypes niet geladen. Probeer &f/{command_modl} reload&c of neem contact op met een beheerder."
   invalid_punishment_type: "&cOngeldig straftype. Beschikbare types: {types}"
 
   punishment_issued: "&a{type} opgelegd aan &f{target}&a."
+  punishment_issued_duration: "&a{type} opgelegd aan &f{target}&a. Duur: &f{duration}&a."
 
   reloading: "&eHerladen..."
   reload_success: "&aHerladen voltooid."
   reload_error: "&cFout bij herladen: {error}"
 
 command_sources:
-  command_blocks_off: "&cCommandoblokken kunnen geen modl-commando's uitvoeren. Zet &fcommand_sources.command_blocks: true&c in config.yml en voer &f/modl reload&c uit om ze toe te staan."
-  execute_as_off: "&cmodl-commando's worden niet uitgevoerd via /execute as als een andere speler of entiteit. Zet &fcommand_sources.execute_as: true&c in config.yml en voer &f/modl reload&c uit om dit toe te staan."
+  command_blocks_off: "&cCommandoblokken kunnen geen modl-commando's uitvoeren. Zet &fcommand_sources.command_blocks: true&c in config.yml en voer &f/{command_modl} reload&c uit om ze toe te staan."
+  execute_as_off: "&cmodl-commando's worden niet uitgevoerd via /execute as als een andere speler of entiteit. Zet &fcommand_sources.execute_as: true&c in config.yml en voer &f/{command_modl} reload&c uit om dit toe te staan."
   execute_as_not_player: "&cVia /execute as worden modl-commando's alleen als speler uitgevoerd."
   unrecognized: "&cmodl-commando's kunnen hier niet worden uitgevoerd."
   own_account_only: "&cAlleen de speler zelf kan dit commando uitvoeren, niet via /execute as of een commandoblok."
@@ -226,6 +226,19 @@ punishment_words:
   # {duration} of permanent punishments; config.yml locale_config.duration_format.permanent overrides it when set
   duration_permanent: "permanent"
 
+punishments:
+  public_notification:
+    ban_default: "&c{target} is verbannen."
+    mute_default: "&c{target} is gedempt."
+    kick_default: "&c{target} is van de server gekickt."
+    default: "&c{target} is bestraft."
+  mute_fallback: "&cJe bent gedempt."
+  player_notification:
+    ban_default: "&cJe {tense} verbannen (#{id})."
+    mute_default: "&cJe {tense} gedempt {channels} (#{id})."
+    kick_default: "&cJe bent gekickt (#{id})."
+    default: "&cJe {tense} bestraft (#{id})."
+
 # punishment_types.ordinal_<n>: public_notification is broadcast, player_notification lines go to the punished player.
 # Types without an entry use the punishments section. Placeholders: https://github.com/modl-gg/modl/wiki/Placeholders#punishment-messages
 punishment_types:
@@ -267,7 +280,7 @@ punishment_types:
       - "&fHet ontwijken van bans door het gebruik van alternatieve accounts of het delen van je account is strikt verboden."
       - ""
       - "&7Deze ban wordt automatisch opgeheven wanneer de gekoppelde ban verloopt."
-      - "&7Is dit een fout? Dien een beroep in op {appeal_url} met ID #{id}"
+      - "&7Is dit een fout? Dien een beroep in op {appeal_url} met ID #{id}."
 
   ordinal_5: # Blacklist
     public_notification: "&c{target} is op de zwarte lijst geplaatst."
@@ -318,7 +331,7 @@ punishment_types:
       - "&f{reason}"
       - ""
       - "&7Deze ban wordt automatisch opgeheven wanneer je je gebruikersnaam wijzigt."
-      - "&7Is dit een fout? Dien een beroep in op {appeal_url} met ID #{id}"
+      - "&7Is dit een fout? Dien een beroep in op {appeal_url} met ID #{id}."
 
   ordinal_11: # Bad Skin
     public_notification: "&c{target} is verbannen."
@@ -328,7 +341,7 @@ punishment_types:
       - "&f{reason}"
       - ""
       - "&7Deze ban wordt automatisch opgeheven wanneer je je skin wijzigt."
-      - "&7Is dit een fout? Dien een beroep in op {appeal_url} met ID #{id}"
+      - "&7Is dit een fout? Dien een beroep in op {appeal_url} met ID #{id}."
 
   ordinal_12: # Team Abuse
     public_notification: "&c{target} is verbannen wegens teammisbruik."
@@ -387,12 +400,14 @@ punishment_types:
 notification:
   ticket_reply: "&6[Ticket] &f{message}"
   ticket_prefix: "[Ticket] "
+  ticket_replied: "{author} heeft op je ticket #{ticketId} gereageerd"
+  ticket_closed: "Je ticket #{ticketId} is gesloten"
   notice: "&f{message}"
 
 iammuted:
   not_muted: "&cJe kunt dit commando alleen gebruiken terwijl je gedempt bent."
   cannot_message_self: "&cJe kunt dit bericht niet naar jezelf sturen."
-  cooldown_message: "&cJe moet {minutes} minuten en {seconds} seconden wachten voordat je dit commando opnieuw kunt gebruiken."
+  cooldown_message: "&cJe moet {minutes}m {seconds}s wachten voordat je dit commando opnieuw kunt gebruiken."
   notification_to_target: "&6[Gedempte Speler] &f{sender} &7is momenteel gedempt en kan niet reageren in de chat."
   success_message: "&aJe gedempte status is doorgegeven aan &f{target}&a."
   voice_line: "&6[Gedempte Speler] &f{sender} &7is momenteel gedempt in de voicechat en kan niet praten."
@@ -409,7 +424,7 @@ voice:
   processing_notice_unlinked: "&7Voicechat op deze server kan worden opgenomen en getranscribeerd voor moderatie."
 
 standing:
-  error: "&cKon je standing niet laden. Probeer het later opnieuw."
+  error: "&cKon je reputatie niet laden. Probeer het later opnieuw."
   cooldown: "&cWacht {seconds}s voordat je dit commando opnieuw gebruikt."
 
 player_lookup:
@@ -436,7 +451,9 @@ print:
     linked_account_entry: "&6{ordinal}. &e{username} ({status}&e)"
     linked_account_more: "&e... en {count} meer"
     no_linked_accounts: "&7Geen gekoppelde accounts"
+    unavailable: "&cKon niet worden geladen"
     total_tickets: "&eTotaal aantal tickets: &f{count}"
+    total_tickets_capped: "&eTotaal aantal tickets: &f{count} of meer"
     profile_fallback: "&eProfiel: &b{url}"
     web_profile_link: "Bekijk webprofiel"
     web_profile_hover: "Klik om het profiel van {player} te bekijken"
@@ -448,12 +465,12 @@ print:
     header: " "
     type: "&eType: &f{type}"
     player: "&eSpeler: &f{player}"
-    issuer: "&eUitgegeven door: &f{issuer}"
+    issuer: "&eOpgelegd door: &f{issuer}"
     date: "&eDatum: &f{date}"
     status: "&eStatus: {status}"
     duration: "&eDuur: &f{duration}"
     reason: "&eReden: &f{reason}"
-    evidence: "&eBewijs: &f{count} bestand(en)"
+    evidence: "&eBewijsbestanden: &f{count}"
     notes: "&eNotities: &f{count}"
     modifications: "&eWijzigingen: &f{count}"
     status_active: "Actief"
@@ -497,14 +514,15 @@ print:
 
   reports:
     header: ""
-    entry: "&6{ordinal}. &e#{id} {date} ({status}&e) &f{type} &edoor {reporter}"
+    entry: "&6{ordinal}. &e#{id} {date} ({status}&e) &f{type}-rapport &edoor {reporter}"
     open_header: ""
-    open_entry: "&6{ordinal}. &e#{id} {date} &f{type} &etegen &f{player} &edoor {reporter}"
+    open_entry: "&6{ordinal}. &e#{id} {date} &f{type}-rapport &etegen &f{player} &edoor {reporter}"
     error: "&cRapporten konden niet worden geladen: {error}"
     entry_content: " &f{content}"
     status_open: "Open"
     status_closed: "Gesloten"
     total: "&ePagina {page}/{total_pages} ({count} totaal)"
+    total_truncated: "&ePagina {page}/{total_pages} ({count} meest recent)"
     empty: "&7Geen rapporten gevonden."
     footer: ""
 
@@ -520,6 +538,7 @@ punishment_commands:
 
 api_errors:
   panel_unavailable: "&cHet paneel is nu niet bereikbaar; probeer het zo opnieuw."
+  mojang_unavailable: "&cMojang antwoordde niet, dus deze speler kon niet worden opgezocht. Probeer het zo opnieuw."
   connection_failed: "&cVerbinding met het paneel mislukt. Probeer het zo opnieuw."
   startup_failed: "&cHet moderatiesysteem van deze server draait niet. Probeer het later opnieuw."
   version_mismatch: "&cHet moderatiesysteem van deze server wordt bijgewerkt. Probeer het later opnieuw."
@@ -529,15 +548,16 @@ api_errors:
   invalid_name: "&cJe spelersnaam is niet geldig op deze server. Namen mogen alleen letters, cijfers en underscores bevatten (maximaal 16 tekens)."
   login_check_skipped: "&cJe login kon niet worden gecontroleerd tegen de bans van deze server. Neem contact op met het serverteam."
   shortening_needs_pardon: "&cEen straf eerder laten eindigen vereist de rechten om de duur te wijzigen en om kwijt te schelden."
+  punishment_ended: "&cDeze straf is al afgelopen. Leg in plaats daarvan een nieuwe op."
 
 pardon:
   success_id: "&aStraf &e#{id}&a kwijtgescholden."
-  success_player: "&a{count} {type}(s) van {player} kwijtgescholden."
+  success_player: "&aKwijtgescholden straffen van {player}: {count} ({type})."
   already_pardoned_id: "&7Straf &e#{id}&7 is al inactief of kwijtgescholden."
   no_active_punishment: "&7{player} heeft geen actieve {type} om kwijt te schelden."
   error: "&cKwijtschelding mislukt: {error}"
-  error_wrong_type_ban: "&cStraf &e#{id}&c is geen ban. Gebruik &e/pardon {id}&c om elk straftype kwijt te schelden."
-  error_wrong_type_mute: "&cStraf &e#{id}&c is geen mute. Gebruik &e/pardon {id}&c om elk straftype kwijt te schelden."
+  error_wrong_type_ban: "&cStraf &e#{id}&c is geen ban. Gebruik &e/{command_pardon} {id}&c om elk straftype kwijt te schelden."
+  error_wrong_type_mute: "&cStraf &e#{id}&c is geen mute. Gebruik &e/{command_pardon} {id}&c om elk straftype kwijt te schelden."
 
 warn:
   player_message: "&c&lJe hebt een waarschuwing ontvangen van {issuer}.\n&fReden: &7{reason}"
@@ -582,7 +602,6 @@ menus:
     no_permission: "&cGeen toestemming"
     no_permission_modify: "&cGeen toestemming om te wijzigen"
     load_profile_failed: "&cKon spelersprofiel niet laden"
-    load_profile_error: "&cKon spelersprofiel niet laden: {error}"
     no_reported_player: "&cKan niet inspecteren: geen speler-UUID voor dit rapport."
     dismissing_report: "&eRapport wordt afgewezen..."
     report_dismissed: "&aRapport afgewezen."
@@ -591,6 +610,7 @@ menus:
     open_in_browser: "Klik om in de browser te openen"
     presence: "{time}"
     presence_on_server: "{time} op {server}"
+    content_cut: "&7... meer in het paneel"
 
   titles:
     inspect: "Inspecteren: {player}"
@@ -666,7 +686,6 @@ menus:
       name: "&cBestraffen"
       lore: []
       compact_lore: []
-
   player_head:
     title: "&6Informatie van {player_name}"
     lore:
@@ -704,12 +723,14 @@ menus:
     status_unstarted: "&7Straf nog niet gestart"
     note_format: "&e{note_date} {note_issuer}&f: {note}"
     channels: "&7Gedempt {channels}"
+
   recent_item:
     title_active: "&f&l{punishment_type}{details}"
     title_inactive: "&f&l&m{punishment_type}{details}"
     lore:
       - "&7Speler: &f{player}"
       - "&7{status_line}"
+      - "{channels}"
       - "&f "
       - "{notes}"
       - "&f "
@@ -733,8 +754,6 @@ menus:
       - "&f "
       - "&f{content}"
       - "&f "
-      - "&eLinksklik om speler te inspecteren"
-      - "&eRechtsklik om rapport af te wijzen"
 
   alt_item:
     title: "{color}{player_name}"
@@ -790,7 +809,6 @@ menus:
       - "&f{content}"
       - "&f "
       - "&eLinksklik om speler te inspecteren"
-      - "&eRechtsklik om rapport af te wijzen"
   linked_ticket_item:
     no_subject: "Geen onderwerp"
     click_to_view: "&eKlik om in het paneel te bekijken"
@@ -830,24 +848,6 @@ menus:
       online: "Online"
       offline: "Offline"
       all: "Alle"
-
-  online_players:
-    title: "&6{player_name}"
-    lore:
-      - "&7Sessie: &f{session_duration}"
-      - "&7Totale Speeltijd: &f{total_playtime}"
-      - ""
-      - "&7Rapporten ({report_count}):"
-      - "{report-list}"
-      - ""
-      - "&eLinksklik om te inspecteren"
-      - "&eRechtsklik om te richten"
-    report_entry: " &6- &e{date} {reporter}: &f{details}"
-    reports_more: " &e... en {count} meer"
-    sorts:
-      least_playtime: "Minste speeltijd"
-      recent_gameplay_reports: "Recente gameplayrapporten"
-      longest_session: "Langste sessie"
 
   notes:
     created: "&aNotitie aangemaakt."
@@ -907,6 +907,7 @@ menus:
       failed: "&cKon duur niet wijzigen: {error}"
       lengthen_only: "&7Je kunt deze straf alleen verlengen: inkorten vereist het recht om kwijt te schelden."
       needs_pardon: "&cDeze straf inkorten vereist het recht om kwijt te schelden."
+      ended: "&cDeze straf is al afgelopen."
       cancelled: "&7Duurwijziging geannuleerd."
     linked_tickets:
       name: "&6Gekoppelde tickets"
@@ -941,6 +942,24 @@ menus:
       enabled: "&aVoicechat dempen ingeschakeld."
       disabled: "&aVoicechat dempen uitgeschakeld."
       failed: "&cKon voicechat dempen niet wijzigen: {error}"
+
+  online_players:
+    title: "&6{player_name}"
+    lore:
+      - "&7Sessie: &f{session_duration}"
+      - "&7Totale Speeltijd: &f{total_playtime}"
+      - ""
+      - "&7Rapporten ({report_count}):"
+      - "{report-list}"
+      - ""
+      - "&eLinksklik om te inspecteren"
+      - "&eRechtsklik om te richten"
+    report_entry: " &6- &e{date} {reporter}: &f{details}"
+    reports_more: " &e... en {count} meer"
+    sorts:
+      least_playtime: "Minste speeltijd"
+      recent_gameplay_reports: "Recente gameplayrapporten"
+      longest_session: "Langste sessie"
 
   settings:
     title: "Instellingen"
@@ -1005,7 +1024,7 @@ menus:
         title: "&cVerzwaard"
     issue_punishment: "&eStraf opleggen"
     preview_duration: "&7Straf: &f{duration}"
-    preview_duration_permanent: "&7Straf: &f{duration} &c(Permanent)"
+    preview_duration_permanent: "&7Straf: &cPermanent"
     preview_type: "&7Type: &f{type}"
     preview_points: "&7Punten: &e+{points}"
     offender_level: "&7Overtredersniveau: {current}&7 → {next}"
@@ -1038,9 +1057,7 @@ menus:
     voice_mute_on: "&aDe voicechat wordt gedempt"
     voice_mute_off: "&7De voicechat blijft open"
     reason_prompt: "Voer de strafreden in voor {player}:"
-    reports_resolved: "&a{count} gekoppelde rapport(en) afgehandeld."
-    reports_not_resolved: "&c{count} gekoppelde rapport(en) konden niet worden afgehandeld: {reports}"
-    reports_resolve_error: "&cReden: {error}"
+    reports_resolved: "&aAfgehandelde gekoppelde rapporten: {count}."
     issue_failed: "&cKon straf niet opleggen: {error}"
     cancelled: "&7Straf geannuleerd."
 
@@ -1094,15 +1111,15 @@ menus:
     apply_lore:
       - "&7Selectie opslaan en teruggaan"
       - ""
-      - "&e{count} rapport(en) geselecteerd"
+      - "&eGeselecteerde rapporten: {count}"
     select_all: "&aAlles selecteren"
     select_all_lore:
       - "&7Alle gefilterde rapporten (de)selecteren"
 
   report_actions:
-    resolution_accepted: "Melding geaccepteerd, straf opgelegd"
     dismissal_reason: "Onvoldoende bewijs"
     hack_report_subject: "Valsspelen: {player}"
+    dismiss_hint: "&eRechtsklik om rapport af te wijzen"
 
   punishment_kind:
     kick: "Kick"
@@ -1119,105 +1136,6 @@ menus:
     hint: "&7Typ je antwoord in de chat, of typ &c{cancel} &7om te annuleren."
     optional_hint: "&7Typ je antwoord in de chat, typ &e{skip} &7om het leeg te laten, of typ &c{cancel} &7om te annuleren."
     timed_out: "&cInvoer is verlopen. Probeer het opnieuw."
-
-live:
-  blocked: "&cJe bericht is niet verzonden, omdat het de chatregels overtreedt."
-  warned: "&eJe bericht overtreedt de chatregels. Ga je door, dan wordt het team ingelicht."
-  screening_notice: "&7De chat op deze server wordt gecontroleerd door een geautomatiseerde dienst om het team te helpen hem veilig te houden."
-
-voiceclip:
-  usage:
-    - "&f/{command} status <speler> &7- Toont of de spraak van een speler wordt gebufferd"
-    - "&f/{command} capture <speler> <reden> &7- Legt recente spraak vast in een nieuw ticket"
-    - "&f/{command} attach <ticket> <speler> <reden> &7- Legt recente spraak vast in een ticket"
-  capturing: "&aRecente spraak van {player} wordt vastgelegd..."
-  nothing_captured: "&cEr is geen spraak van {player} vastgelegd."
-  ticket_created: "&aSpraak van {player} opgeslagen in ticket {ticket}."
-  attached: "&aSpraak van {player} toegevoegd aan ticket {ticket}."
-  console_needs_ticket: "&cGebruik vanuit de console /{command} attach <ticket> <speler> <reden>."
-  error: "&cSpraak kon niet worden vastgelegd: {error}"
-  ticket_subject: "Spraakopname: {player}"
-  state:
-    evidence_off: "&cSpraakbewijs staat uit voor {player}."
-    exempt: "&e{player} is uitgezonderd van spraakbewijs."
-    not_buffered: "&eDe spraak van {player} wordt niet gebufferd."
-    buffered: "&aDe spraak van {player} wordt gebufferd."
-
-watch:
-  usage: "&fGebruik: &a/{command}&f <speler> <uren {min} tot {max}> <reden>"
-  added: "&a{player} wordt {duration} in de gaten gehouden."
-  error: "&cDe speler kon niet in de gaten worden gehouden: {error}"
-
-standing_gui:
-  title: "&fJouw Reputatie"
-  social_status:
-    title: "&eSociale Reputatie: {status}"
-    description:
-      Low:
-        - "&7Straffen in deze categorie blijven mild."
-      Medium:
-        - "&7Straffen in deze categorie zijn zwaarder."
-      Habitual:
-        - "&7Straffen in deze categorie zijn zeer zwaar."
-  gameplay_status:
-    title: "&eGameplay Reputatie: {status}"
-    description:
-      Low:
-        - "&7Straffen in deze categorie blijven mild."
-      Medium:
-        - "&7Straffen in deze categorie zijn zwaarder."
-      Habitual:
-        - "&7Straffen in deze categorie zijn zeer zwaar."
-  status_display:
-    Low: "&aLaag"
-    Medium: "&6Gemiddeld"
-    Habitual: "&cGewoonlijk"
-  punishment_item:
-    status_pardoned: "{duration} geleden kwijtgescholden"
-    status_rolled_back: "{duration} geleden teruggedraaid"
-    status_queued: "in de wachtrij"
-    status_permanent: "permanent"
-    status_expires: "verloopt over {duration}"
-    status_expired_ago: "{duration} geleden verlopen"
-    status_expired: "verlopen"
-    title: "&e#{id} {date}"
-    lore:
-      - "&7{duration} {type} ({status})"
-      - ""
-      - "&f{reason}"
-
-punishment_action:
-  unknown_action: "&cOnbekende actie: {action}"
-  enter_evidence_url: "&7Voer de bewijs-URL in voor straf #{id}:"
-  no_url: "&cGeen URL opgegeven."
-  evidence_linked: "&aBewijs gekoppeld aan straf #{id}"
-  evidence_link_failed: "&cKon bewijs niet koppelen: {error}"
-  evidence_cancelled: "&7Bewijskoppeling geannuleerd."
-  generating_upload: "&7Upload-link wordt gegenereerd..."
-  upload_failed: "&cKon upload-link niet genereren."
-  upload_link: "Klik hier om bewijs te uploaden"
-  upload_link_hover: "Opent in je browser"
-  buttons:
-    label: "Straf #{id}: "
-    modify: "[Wijzigen]"
-    modify_hover: "Klik om deze straf te wijzigen"
-    link_evidence: "[Bewijs koppelen]"
-    link_evidence_hover: "Klik om een URL als bewijs te koppelen"
-    upload_evidence: "[Bewijs uploaden]"
-    upload_evidence_hover: "Klik om bestanden als bewijs te uploaden"
-
-punishments:
-  public_notification:
-    ban_default: "&c{target} is verbannen."
-    mute_default: "&c{target} is gedempt."
-    kick_default: "&c{target} is van de server gekickt."
-    default: "&c{target} is bestraft."
-  mute_fallback: "&cJe bent gedempt."
-  player_notification:
-    ban_default: "&cJe {tense} verbannen (#{id})."
-    mute_default: "&cJe {tense} gedempt {channels} (#{id})."
-    kick_default: "&cJe bent gekickt (#{id})."
-    default: "&cJe {tense} bestraft (#{id})."
 
 # Set usage to "" to hide a command from the help list.
 help:
@@ -1239,6 +1157,9 @@ help:
     chatreport:
       usage: "{command} <speler>"
       description: "Rapporteer de chat van een speler"
+    hackreport:
+      usage: "{command} <speler> [details]"
+      description: "Rapporteer een speler wegens valsspelen"
     claimticket:
       usage: "{command} <id> <sleutel>"
       description: "Koppel een ticket aan je account"
@@ -1261,9 +1182,15 @@ help:
     staffmenu:
       usage: "{command}"
       description: "Open personeelsmenu"
+    stafflist:
+      usage: "{command} [-p [pagina]]"
+      description: "Toon online personeel (-p voor tekst)"
+    verify:
+      usage: "{command}"
+      description: "Ontvang een link om je personeelslogin te verifiëren"
     inspect:
       usage: "{command} <speler> [-p]"
-      description: "Open inspectie menu (-p voor tekst)"
+      description: "Open inspectiemenu (-p voor tekst)"
     history:
       usage: "{command} <speler> [-p [pagina]]"
       description: "Open spelersgeschiedenis (-p voor tekst)"
@@ -1291,15 +1218,48 @@ help:
     blacklist:
       usage: "{command} <speler> [reden]"
       description: "Zet een speler op de zwarte lijst"
+    warn:
+      usage: "{command} <speler> <reden> [-s]"
+      description: "Waarschuw een speler"
     pardon:
-      usage: "{command} <speler>"
-      description: "Scheld alle actieve en wachtende straffen kwijt"
+      usage: "{command} <speler|id> [reden]"
+      description: "Scheld één straf kwijt op ID, of alle actieve en wachtende straffen van een speler"
     unban:
-      usage: "{command} <speler>"
-      description: "Scheld alle actieve en wachtende bans kwijt"
+      usage: "{command} <speler|id> [reden]"
+      description: "Scheld één straf kwijt op ID, of alle actieve en wachtende bans van een speler"
     unmute:
+      usage: "{command} <speler|id> [reden]"
+      description: "Scheld één straf kwijt op ID, of alle actieve en wachtende mutes van een speler"
+    staffchat:
+      usage: "{command} [bericht]"
+      description: "Zet personeelschat aan of uit, of stuur één bericht"
+    localchat:
+      usage: "{command} [bericht]"
+      description: "Ga terug naar de openbare chat of stuur één openbaar bericht"
+    chat:
+      usage: "{command} <staff|toggle|clear|slow>"
+      description: "Beheer de openbare chat"
+    chatlogs:
+      usage: "{command} <speler> [pagina]"
+      description: "Toon het chatlog van een speler"
+    commandlogs:
+      usage: "{command} <speler> [pagina]"
+      description: "Toon het commandolog van een speler"
+    interceptnetworkchat:
+      usage: "{command}"
+      description: "Zet de chat van alle servers in het netwerk aan of uit"
+    staffmode:
+      usage: "{command}"
+      description: "Zet personeelsmodus aan of uit"
+    vanish:
+      usage: "{command}"
+      description: "Zet onzichtbaarheid aan of uit"
+    target:
+      usage: "{command} [speler]"
+      description: "Richt op een speler of wis het doel"
+    freeze:
       usage: "{command} <speler>"
-      description: "Scheld alle actieve en wachtende mutes kwijt"
+      description: "Bevries of ontdooi een speler"
     replay:
       usage: "{command} <status|record|stop|capture> [speler]"
       description: "Beheer replay-opnames"
@@ -1320,10 +1280,10 @@ help:
       description: "Herlaad configuratie"
     modl_import:
       usage: "{command} import [bron]"
-      description: "Straffen importeren uit een andere plugin (alleen console)"
+      description: "Importeer straffen uit een andere plugin (alleen console)"
     modl_status:
       usage: "{command} status"
-      description: "Een supportrapport tonen dat veilig gedeeld kan worden (alleen console)"
+      description: "Toon een supportrapport dat veilig gedeeld kan worden (alleen console)"
 
 punishment_modifications:
   line: "&e{date} {issuer}&f: {type}"
@@ -1365,13 +1325,13 @@ chat_management:
   slow_mode_disabled: "&7&o[{staff}: trage modus uitgeschakeld]"
   slow_mode_wait: "&cWacht alsjeblieft {seconds} seconden voordat je weer chat."
   invalid_seconds: "&cVoer alsjeblieft een geldig aantal seconden in."
-  usage_slow: "&fGebruik: &a/chat &fslow <seconden|off>"
+  usage_slow: "&fGebruik: &a/{command_chat} &fslow <seconden|off>"
   help:
     header: "&eChatcommando's:"
-    staff: "&f/chat staff &7- Wissel personeelschat modus"
-    toggle: "&f/chat toggle &7- Schakel openbare chat in/uit"
-    clear: "&f/chat clear [aantal] &7- Wis chat"
-    slow: "&f/chat slow <seconden|off> &7- Stel trage modus in/uit"
+    staff: "&f/{command_chat} staff &7- Wissel personeelschatmodus"
+    toggle: "&f/{command_chat} toggle &7- Schakel openbare chat in/uit"
+    clear: "&f/{command_chat} clear [aantal] &7- Wis chat"
+    slow: "&f/{command_chat} slow <seconden|off> &7- Stel trage modus in/uit"
 
 staff_notifications:
   join: "&7&o[{staff}: is ingelogd]"
@@ -1383,7 +1343,7 @@ staff_notifications:
 staff_notices:
   fallback: "&7&o[{message}]"
   ticket_created: "&7&o[{creator}: heeft {ticket} aangemaakt]"
-  report_created: "&7&o[{creator}: heeft {player} gemeld ({kind})]"
+  report_created: "&7&o[{creator}: heeft {player} gerapporteerd ({kind})]"
   creator_on_server: "{creator} op {server}"
   report_kind_chat: "Chat"
   report_kind_gameplay: "Gameplay"
@@ -1391,20 +1351,19 @@ staff_notices:
     kick: "&7&o[{issuer}: heeft {player} gekickt ({type})]"
     ban: "&7&o[{issuer}: heeft {player} verbannen ({type})]"
     mute: "&7&o[{issuer}: heeft {player} gedempt ({type})]"
-    other: "&7&o[{issuer}: heeft {player} gestraft ({type})]"
+    other: "&7&o[{issuer}: heeft {player} bestraft ({type})]"
   punishment_pardoned: "&7&o[{issuer}: heeft {type} van {player} opgeheven]"
   live_alert_self_harm: "&c[Live: {player} op {server} loopt mogelijk risico op zelfbeschadiging]"
   live_alert_threat: "&c[Live: {player} op {server} plaatste een mogelijke dreiging]"
   live_raid: "&c[Live: mogelijke chatraid op {server}, {players} spelers]"
 
 staff_2fa:
-  not_verified: "&cJe moet je identiteit verifiëren voordat je personeelscommando's kunt gebruiken. Gebruik &f/verify"
+  not_verified: "&cJe moet je identiteit verifiëren voordat je personeelscommando's kunt gebruiken. Gebruik &f/{command_verify}"
   verify_success: "&aIdentiteit geverifieerd."
   auto_verified: "&aAutomatisch geverifieerd via vertrouwd IP."
 
 verify:
-  only_players: "&cDit commando kan alleen door spelers worden gebruikt."
-  disabled: "&cPersoneel 2FA is niet ingeschakeld op deze server."
+  disabled: "&c2FA voor personeel is niet ingeschakeld op deze server."
   already_verified: "&aJe bent al geverifieerd."
   header: ""
   instructions: "&aKlik op de onderstaande link om je identiteit te verifiëren:"
@@ -1416,11 +1375,11 @@ verify:
 
 panel_account:
   link_success: "&aJe Minecraft-account is nu gekoppeld aan je paneelaccount."
-  link_invalid_code: "&cDie code is ongeldig of verlopen. Maak een nieuwe aan in het paneel onder Accountinstellingen."
+  link_invalid_code: "&cDie code is ongeldig of verlopen. Maak een nieuwe aan in Panel > Instellingen > Account > Profiel."
   link_already_linked: "&cDit Minecraft-account is al gekoppeld aan een ander paneelaccount. Ontkoppel het daar eerst en probeer het dan opnieuw."
   link_error: "&cKon je account nu niet koppelen. Probeer het zo opnieuw."
   login_offline_mode: "&cInloggen op het paneel vanuit de game is uitgeschakeld omdat deze server spelersaccounts niet verifieert."
-  login_not_linked: "&cJe Minecraft-account is niet gekoppeld aan een paneelaccount. Maak een code aan in het paneel onder Accountinstellingen en voer daarna &e/modl link <code>&c uit."
+  login_not_linked: "&cJe Minecraft-account is niet gekoppeld aan een paneelaccount. Maak een code aan in Panel > Instellingen > Account > Profiel en voer daarna &e/{command_modl} link <code>&c uit."
   login_not_online: "&cHet paneel ziet je nog niet als online. Probeer het zo opnieuw."
   login_error: "&cKon nu geen inloglink voor het paneel aanmaken. Probeer het zo opnieuw."
   login_link: "Open het paneel"
@@ -1430,18 +1389,16 @@ panel_account:
 freeze:
   staff_notification_freeze: "&7&o[{staff}: heeft {player} bevroren]"
   staff_notification_unfreeze: "&7&o[{staff}: heeft {player} ontdooid]"
-  unfrozen: "&aJe bent ontdooid."
   logout_notification: "&c&l{player} logde uit terwijl bevroren."
   frozen_chat: "&b[BEVROREN] &e{player}&f: {message}"
-  command_blocked: "&cJe kunt geen commando's gebruiken terwijl je bevroren bent."
   target_offline: "&c{player} is niet online op deze server en kan dus niet bevroren worden."
   not_enforced: "&e{player} is bevroren, maar hun server is nog niet met modl verbonden, dus beweging wordt pas geblokkeerd zodra die verbindt."
   limit_reached: "&cEr zijn nu te veel spelers bevroren."
   cannot_freeze_self: "&cJe kunt jezelf niet bevriezen."
 
 intercept_chat:
-  enabled: "&aNetwerk chat interceptie ingeschakeld"
-  disabled: "&aNetwerk chat interceptie uitgeschakeld"
+  enabled: "&aOnderscheppen van netwerkchat ingeschakeld"
+  disabled: "&aOnderscheppen van netwerkchat uitgeschakeld"
   format: "&8[Interceptie] [{server}] &f{player}: &7{message}"
 
 chat_logs:
@@ -1449,6 +1406,7 @@ chat_logs:
   entry: "&7[{timestamp}] &8[{server}] &f{message}"
   empty: "&7Geen chatlogs gevonden voor deze speler."
   footer: "&ePagina {page}/{total_pages} ({total} totaal)"
+  footer_truncated: "&ePagina {page}/{total_pages} ({total} meest recent)"
   error: "&cKon chatlogs niet ophalen."
   usage: "&fGebruik: &a/chatlogs&f <speler>"
 
@@ -1457,6 +1415,7 @@ command_logs:
   entry: "&7[{timestamp}] &e{player}&7: &f/{command}"
   empty: "&7Geen commandologs gevonden voor deze speler."
   footer: "&ePagina {page}/{total_pages} ({total} totaal)"
+  footer_truncated: "&ePagina {page}/{total_pages} ({total} meest recent)"
   error: "&cKon commandologs niet ophalen."
   usage: "&fGebruik: &a/commandlogs&f <speler>"
 
@@ -1476,7 +1435,7 @@ vanish:
 target:
   targeting: "&eRicht nu op &f{player}"
   cleared: "&aDoel gewist."
-  usage: "&fGebruik: &a/target&f <speler>"
+  usage: "&fGebruik: &a/{command_target}&f <speler>"
   connecting: "&eVerbinden met &f{server} &eom &f{player}&e te volgen..."
   cannot_target_self: "&cJe kunt niet op jezelf richten."
   not_online: "&cDe speler is niet online."
@@ -1487,10 +1446,10 @@ network:
 
 replay:
   usage:
-    - "&f/replay status [speler] &7- Controleer opnamestatus"
-    - "&f/replay record <speler> &7- Begin met het opnemen van een speler"
-    - "&f/replay stop <speler> &7- Stop een opname die met /replay record is gestart"
-    - "&f/replay capture [speler] &7- Opnemen en uploaden van replay"
+    - "&f/{command_replay} status [speler] &7- Controleer opnamestatus"
+    - "&f/{command_replay} record <speler> &7- Begin met het opnemen van een speler"
+    - "&f/{command_replay} stop <speler> &7- Stop een opname die met /{command_replay} record is gestart"
+    - "&f/{command_replay} capture [speler] &7- Opnemen en uploaden van replay"
   not_available: "&cReplay-opname is niet beschikbaar op deze server."
   status_recording: "&a{player} wordt opgenomen ({origin}) sinds {duration}"
   status_not_recording: "&c{player} wordt niet opgenomen"
@@ -1514,10 +1473,109 @@ replay:
   origins:
     auto_record: "automatische opname"
     anticheat_flag: "anticheat-melding"
-    staff: "/replay record"
+    staff: "/{command_replay} record"
+
+live:
+  blocked: "&cJe bericht is niet verzonden, omdat het de chatregels overtreedt."
+  warned: "&eJe bericht overtreedt de chatregels."
+  screening_notice: "&7De chat op deze server wordt naar een moderatiedienst gestuurd om berichten te vinden die de regels overtreden. Details: {url}"
+
+voiceclip:
+  usage:
+    - "&f/{command} status <speler> &7- Toont of de spraak van een speler wordt gebufferd"
+    - "&f/{command} capture <speler> <reden> &7- Legt recente spraak vast in een nieuw ticket"
+    - "&f/{command} attach <ticket> <speler> <reden> &7- Legt recente spraak vast in een ticket"
+  capturing: "&aRecente spraak van {player} wordt vastgelegd..."
+  ticket_created: "&aSpraak van {player} opgeslagen in ticket {ticket}."
+  attached: "&aSpraak van {player} toegevoegd aan ticket {ticket}."
+  console_needs_ticket: "&cGebruik vanuit de console /{command} attach <ticket> <speler> <reden>."
+  error: "&cSpraak kon niet worden vastgelegd: {error}"
+  ticket_subject: "Spraakopname: {player}"
+  state:
+    evidence_off: "&cSpraakbewijs staat uit voor {player}."
+    exempt: "&e{player} is uitgezonderd van spraakbewijs."
+    not_buffered: "&eDe spraak van {player} wordt niet gebufferd."
+    buffered: "&aDe spraak van {player} wordt gebufferd."
+    unknown: "&eKon niet nagaan of de spraak van {player} wordt gebufferd."
+  refused:
+    not_buffered: "&cEr is geen spraak van {player} vastgelegd. De spraak van de speler werd niet gebufferd."
+    not_heard: "&cEr is geen spraak van {player} vastgelegd. Niemand in de buurt kon de speler horen."
+    exempt: "&cEr is geen spraak van {player} vastgelegd. De speler is uitgezonderd van spraakbewijs."
+    no_voice_plugin: "&cEr is geen spraak van {player} vastgelegd. De server van de speler heeft geen ondersteunde voicechatplugin."
+    memory_budget: "&cEr is geen spraak van {player} vastgelegd. Het geheugen voor bewijs is op."
+    writer_busy: "&cEr is geen spraak van {player} vastgelegd. Er worden nu te veel clips opgeslagen; probeer het zo opnieuw."
+    too_large: "&cEr is geen spraak van {player} vastgelegd. De clip is te groot."
+    upload_failed: "&cEr is geen spraak van {player} vastgelegd. De clip kon niet worden geüpload."
+    no_server_connected: "&cEr is geen spraak van {player} vastgelegd. De server van de speler is niet met modl verbonden."
+    disabled: "&cEr is geen spraak van {player} vastgelegd. Spraakbewijs staat uit op de server van de speler."
+    timed_out: "&cEr is geen spraak van {player} vastgelegd. De server van de speler antwoordde niet op tijd."
+    failed: "&cEr is geen spraak van {player} vastgelegd. Het vastleggen is mislukt."
+
+watch:
+  usage: "&fGebruik: &a/{command}&f <speler> <uren {min} tot {max}> <reden>"
+  added: "&a{player} wordt {duration} in de gaten gehouden."
+  error: "&cDe speler kon niet in de gaten worden gehouden: {error}"
+
+standing_gui:
+  title: "&fJouw reputatie"
+  social_status:
+    title: "&eSociale reputatie: {status}"
+    description:
+      Low:
+        - "&7Straffen in deze categorie blijven mild."
+      Medium:
+        - "&7Straffen in deze categorie zijn zwaarder."
+      Habitual:
+        - "&7Straffen in deze categorie zijn zeer zwaar."
+  gameplay_status:
+    title: "&eGameplay-reputatie: {status}"
+    description:
+      Low:
+        - "&7Straffen in deze categorie blijven mild."
+      Medium:
+        - "&7Straffen in deze categorie zijn zwaarder."
+      Habitual:
+        - "&7Straffen in deze categorie zijn zeer zwaar."
+  status_display:
+    Low: "&aLaag"
+    Medium: "&6Gemiddeld"
+    Habitual: "&cGewoonteovertreder"
+  punishment_item:
+    status_pardoned: "{duration} geleden kwijtgescholden"
+    status_rolled_back: "{duration} geleden teruggedraaid"
+    status_queued: "in de wachtrij"
+    status_permanent: "permanent"
+    status_expires: "verloopt over {duration}"
+    status_expired_ago: "{duration} geleden verlopen"
+    status_expired: "verlopen"
+    title: "&e#{id} {date}"
+    lore:
+      - "&7{duration} {type} ({status})"
+      - ""
+      - "&f{reason}"
+
+punishment_action:
+  unknown_action: "&cOnbekende actie: {action}"
+  enter_evidence_url: "&7Voer de bewijs-URL in voor straf #{id}:"
+  no_url: "&cGeen URL opgegeven."
+  evidence_linked: "&aBewijs gekoppeld aan straf #{id}"
+  evidence_link_failed: "&cKon bewijs niet koppelen: {error}"
+  evidence_cancelled: "&7Bewijskoppeling geannuleerd."
+  generating_upload: "&7Upload-link wordt gegenereerd..."
+  upload_failed: "&cKon upload-link niet genereren."
+  upload_link: "Klik hier om bewijs te uploaden"
+  upload_link_hover: "Opent in je browser"
+  buttons:
+    label: "Straf #{id}: "
+    modify: "[Wijzigen]"
+    modify_hover: "Klik om deze straf te wijzigen"
+    link_evidence: "[Bewijs koppelen]"
+    link_evidence_hover: "Klik om een URL als bewijs te koppelen"
+    upload_evidence: "[Bewijs uploaden]"
+    upload_evidence_hover: "Klik om bestanden als bewijs te uploaden"
 
 import:
-  usage: "Gebruik: /modl import <source>, daarna /modl import <source> confirm <widen|skip> <keep|standard>. Ook: /modl import status, /modl import cancel."
+  usage: "Gebruik: /{command_modl} import <source>, daarna /{command_modl} import <source> confirm <widen|skip> <keep|standard>. Ook: /{command_modl} import status, /{command_modl} import cancel."
   detected: "Hier gevonden: {detected}. Ondersteund: {supported}."
   nothing_detected: "Hier zijn geen gegevens van een ondersteunde plugin gevonden. Ondersteund: {supported}."
   unknown_source: "{source} is geen ondersteunde bron. Ondersteund: {supported}."
@@ -1525,19 +1583,19 @@ import:
   source_missing: "Er zijn op deze server geen gegevens van {source} gevonden. Voer dit uit op de server die ze heeft (in een netwerk de proxy waarop modl draait)."
   source_locked: "{source} draait en houdt zijn databasebestand open. Verwijder de jar (bewaar de map), herstart en voer dit opnieuw uit."
   database_failed: "De gegevens van {source} konden niet worden gelezen: {error}"
-  source_reconnect_failed: "De verbinding met {source} uit het voorbeeld is verbroken en kon niet opnieuw worden geopend: {error}. Voer /modl import {source_id} opnieuw uit."
+  source_reconnect_failed: "De verbinding met {source} uit het voorbeeld is verbroken en kon niet opnieuw worden geopend: {error}. Voer /{command_modl} import {source_id} opnieuw uit."
   no_space: "Er is niet genoeg vrije schijfruimte om de database van {source} te kopiëren: {error}"
   nothing_to_import: "{source} heeft geen spelers of straffen om te importeren."
   nothing_left: "Met deze keuzes blijft er niets over om te importeren."
   setup_required: "Rond eerst de installatie van modl af in het paneel."
-  busy: "Hier loopt al een controle of import. Zie /modl import status."
-  already_running: "Er loopt een import die op {server} ({address}) is gestart. Zie /modl import status of stop hem met /modl import cancel."
+  busy: "Hier loopt al een controle of import. Zie /{command_modl} import status."
+  already_running: "Er loopt een import die op {server} ({address}) is gestart. Zie /{command_modl} import status of stop hem met /{command_modl} import cancel."
   ip_history_release_running: "De IP-geschiedenis die een eerdere import bewaarde, wordt nog vrijgegeven. Probeer het later opnieuw."
   storage_moving: "Geüploade bestanden worden naar een andere opslag verplaatst. Probeer het opnieuw als dat klaar is."
   database_moving: "modl verhuist naar een andere database. Probeer het opnieuw als dat klaar is."
   update_installing: "modl installeert een update. Probeer het opnieuw als de update klaar is."
-  confirm_first: "Voer eerst /modl import {source_id} uit en bevestig binnen 60 seconden."
-  choices_required: "Beide keuzes zijn verplicht: /modl import {source_id} confirm <widen|skip> <keep|standard>"
+  confirm_first: "Voer eerst /{command_modl} import {source_id} uit en bevestig binnen 60 seconden."
+  choices_required: "Beide keuzes zijn verplicht: /{command_modl} import {source_id} confirm <widen|skip> <keep|standard>"
   preview:
     counts: "Gegevens in {source}: bans {bans}, mutes {mutes}, waarschuwingen {warnings}, kicks {kicks}, notities {notes}, spelers {players}."
     not_imported: "Niet geïmporteerd: straffen zonder spelersaccount ({without_account})."
@@ -1545,7 +1603,7 @@ import:
     ip_history: "Bewaartermijn IP-geschiedenis (dagen): {days}. Oudere regels: {old_entries} (ongeveer {old_megabytes} MB). keep: de geïmporteerde IP-geschiedenis blijft. standard: oudere IP-geschiedenis wordt verwijderd."
     ip_history_kept: "Een eerdere import bewaart oude IP-geschiedenis. standard beëindigt dat en verwijdert die."
     backup: "Maak eerst een back-up van modl. Geïmporteerde gegevens blijven bij annuleren, en opnieuw importeren voegt alleen toe."
-    confirm: "Voer om te starten binnen 60 seconden uit: /modl import {source_id} confirm <widen|skip> <keep|standard>"
+    confirm: "Voer om te starten binnen 60 seconden uit: /{command_modl} import {source_id} confirm <widen|skip> <keep|standard>"
   started: "Import uit {source} gestart ({scoped_choice}, {history_choice})."
   exporting: "{source} lezen: spelers {processed} van {total}."
   uploading: "De export wordt naar modl gestuurd."
@@ -1628,8 +1686,8 @@ server_features:
       refused: "&cDe proxy heeft {command} geweigerd. /proxycmd voert alleen modl-commando's uit, behalve die de eigen console van de proxy nodig hebben."
       forwarded: "&e{command} is naar de proxy gestuurd; het antwoord verschijnt in de console van deze server."
       disabled: "&c/proxycmd is uitgeschakeld voor de sleutel van deze server. De eigenaar kan het toestaan in Panel > Instellingen > Algemeen > Minecraft-servers; voer het commando tot die tijd uit in de proxyconsole."
-      no_answer: "&cDe proxy antwoordde niet op tijd."
-      rate_limited: "&cTe veel proxyopdrachten op dit moment; probeer het zo opnieuw."
+      no_answer: "&cGeen proxy heeft {command} uitgevoerd: geen enkele antwoordde op tijd, of meerdere proxy's delen dit paneel. Voer het commando uit in de console van de proxy."
+      rate_limited: "&cTe veel proxycommando's op dit moment; probeer het zo opnieuw."
       invalid: "&cDe proxy kon {command} niet uitvoeren."
   network:
     unavailable: "&cDe proxy is nu niet bereikbaar; probeer het zo opnieuw."
