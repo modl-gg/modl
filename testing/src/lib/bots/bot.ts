@@ -1,6 +1,6 @@
 import mineflayer, { type Bot, type BotOptions, type ScoreBoard } from "mineflayer";
 import type { Logger } from "../log";
-import { plainText, sleep } from "../util";
+import { plainText, sleep, truncate, type Awaitable } from "../util";
 import { z } from "zod";
 import { ComponentRenderer } from "./render";
 
@@ -121,24 +121,37 @@ interface SidebarSlot {
   sidebar?: ScoreBoard;
 }
 
+export interface Belongings {
+  slots: { slot: number; name: string; count: number }[];
+  level: number;
+  points: number;
+  gameMode: string | null;
+}
+
 export interface RunCommandOptions {
-  expect?: RegExp | undefined;
   settleMs?: number | undefined;
   timeoutMs?: number | undefined;
 }
 
+type InventoryItem = ReturnType<Bot["inventory"]["items"]>[number];
+
 const MAX_MESSAGES = 400;
+const WINDOW_SETTLE_MS = 250;
 const ONCE_PER_CONFIGURATION = new Set(["select_known_packs", "accept_code_of_conduct"]);
 const MENU_REJECTED_CLICK = "Server rejected transaction for clicking on slot ";
+
+export type JoinRefusal = "kicked" | "unreachable";
 
 export class JoinRefusedError extends Error {
   readonly username: string;
   readonly reason: string;
+  readonly kind: JoinRefusal;
 
-  constructor(username: string, reason: string) {
+  constructor(username: string, reason: string, kind: JoinRefusal) {
     super(`${username} could not join: ${reason}`);
     this.username = username;
     this.reason = reason;
+    this.kind = kind;
   }
 }
 
@@ -158,6 +171,7 @@ export class TestBot {
   private kick: string | null = null;
   private kickStyled: string | null = null;
   private endReason: string | null = null;
+  private abandonJoin: (() => void) | null = null;
   private readonly closeWaiters = new Set<(reason: string) => void>();
   private readonly windowWaiters = new Set<() => void>();
   private readonly switchWaiters = new Set<() => void>();
@@ -207,15 +221,16 @@ export class TestBot {
 
   private async awaitSpawn(bot: Bot): Promise<void> {
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => fail(`no spawn within ${this.target.joinTimeoutMs}ms`), this.target.joinTimeoutMs);
+      const timer = setTimeout(() => fail(`no spawn within ${this.target.joinTimeoutMs}ms`, "unreachable"), this.target.joinTimeoutMs);
       const detach = () => {
+        this.abandonJoin = null;
         clearTimeout(timer);
         bot.off("spawn", onSpawn);
         bot.off("kicked", onKicked);
         bot.off("end", onEnd);
         bot.off("error", onError);
       };
-      const fail = (reason: string) => {
+      const fail = (reason: string, kind: JoinRefusal) => {
         detach();
         this.online = false;
         try {
@@ -223,15 +238,16 @@ export class TestBot {
         } catch {
           this.logger.debug(`bot ${this.username} was already closed`);
         }
-        reject(new JoinRefusedError(this.username, reason));
+        reject(new JoinRefusedError(this.username, reason, kind));
       };
       const onSpawn = () => {
         detach();
         resolve();
       };
-      const onKicked = (reason: string) => fail(this.renderer.render(reason));
-      const onEnd = (reason: string) => fail(`disconnected before spawn (${reason})`);
-      const onError = (error: Error) => fail(error.message);
+      const onKicked = (reason: string) => fail(this.renderer.render(reason), "kicked");
+      const onEnd = (reason: string) => fail(`disconnected before spawn (${reason})`, "unreachable");
+      const onError = (error: Error) => fail(error.message, "unreachable");
+      this.abandonJoin = () => fail("quit before spawn", "unreachable");
       bot.once("spawn", onSpawn);
       bot.once("kicked", onKicked);
       bot.once("end", onEnd);
@@ -323,9 +339,27 @@ export class TestBot {
     return this.endReason === null ? "" : ` (disconnected: ${this.endReason})`;
   }
 
+  private notConnected(): Error {
+    return new Error(`bot ${this.username} is not connected${this.closedBecause()}`);
+  }
+
   private require(): Bot {
-    if (!this.bot || !this.online) throw new Error(`bot ${this.username} is not connected${this.closedBecause()}`);
+    if (!this.bot || !this.online) throw this.notConnected();
     return this.bot;
+  }
+
+  private async whileConnected<T>(work: Promise<T>): Promise<T> {
+    let onClose = (): void => undefined;
+    const closed = new Promise<never>((_resolve, reject) => {
+      onClose = () => reject(this.notConnected());
+    });
+    this.closeWaiters.add(onClose);
+    if (!this.online) onClose();
+    try {
+      return await Promise.race([work, closed]);
+    } finally {
+      this.closeWaiters.delete(onClose);
+    }
   }
 
   chat(message: string): void {
@@ -342,20 +376,31 @@ export class TestBot {
     this.chat(command);
     const deadline = Date.now() + (options.timeoutMs ?? 6000);
     const settleMs = options.settleMs ?? 900;
-    const expect = options.expect;
     let lastCount = 0;
     let lastGrowth = Date.now();
     while (Date.now() < deadline) {
       await sleep(100);
       const received = this.messagesSince(since);
-      if (expect && received.some((message) => expect.test(message.text))) return received;
       if (received.length !== lastCount) {
         lastCount = received.length;
         lastGrowth = Date.now();
       }
-      if (!expect && Date.now() - lastGrowth >= settleMs) return received;
+      if (Date.now() - lastGrowth >= settleMs) return received;
     }
     return this.messagesSince(since);
+  }
+
+  async commandReply(command: string, pattern: RegExp, timeoutMs = 8_000): Promise<CapturedMessage[]> {
+    const since = this.sequence;
+    this.chat(command);
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      await sleep(100);
+      const received = this.messagesSince(since);
+      if (received.some((message) => pattern.test(message.text))) return received;
+    }
+    const received = this.messagesSince(since).map((message) => message.text).join(" | ");
+    throw new Error(`no reply to ${command} matched ${String(pattern)} within ${String(timeoutMs)} ms; received: ${received === "" ? "nothing" : truncate(received)}${this.closedBecause()}`);
   }
 
   async awaitMessage(pattern: RegExp, timeoutMs = 8000, since = 0): Promise<CapturedMessage> {
@@ -418,41 +463,34 @@ export class TestBot {
     return this.recentMessages(limit).map((message) => ({ position: message.position, text: this.renderer.renderStyled(message.json) }));
   }
 
-  searchMessages(pattern: RegExp, since = 0): RegExpExecArray | null {
-    for (const message of this.messagesSince(since).reverse()) {
-      const match = pattern.exec(message.json) ?? pattern.exec(message.text);
-      if (match) return match;
-    }
-    return null;
-  }
-
   async openWindow(trigger: string, timeoutMs = 8000): Promise<WindowView> {
-    const opened = this.nextWindow(timeoutMs);
-    this.chat(trigger);
-    await opened;
+    await this.windowOpenedBy(() => this.chat(trigger), timeoutMs);
     return this.requireWindow();
   }
 
   async clickAndAwaitWindow(slot: number, timeoutMs = 6000): Promise<WindowView> {
-    const opened = this.nextWindow(timeoutMs);
-    await this.clickSlot(slot);
-    await opened;
+    await this.windowOpenedBy(async () => this.clickSlot(slot), timeoutMs);
     return this.requireWindow();
   }
 
-  private async nextWindow(timeoutMs: number): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.windowWaiters.delete(onOpen);
-        reject(new Error(`bot ${this.username}: no inventory opened within ${timeoutMs}ms`));
-      }, timeoutMs);
-      const onOpen = () => {
+  private async windowOpenedBy(action: () => Awaitable<void>, timeoutMs: number): Promise<void> {
+    const waiting = new AbortController();
+    const opened = new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`bot ${this.username}: no inventory opened within ${timeoutMs}ms`)), timeoutMs);
+      const onOpen = () => resolve();
+      this.windowWaiters.add(onOpen);
+      waiting.signal.addEventListener("abort", () => {
         clearTimeout(timer);
         this.windowWaiters.delete(onOpen);
-        setTimeout(resolve, 250);
-      };
-      this.windowWaiters.add(onOpen);
+      });
     });
+    const act = async (): Promise<void> => action();
+    try {
+      await this.whileConnected(Promise.all([opened, act()]));
+    } finally {
+      waiting.abort();
+    }
+    await sleep(WINDOW_SETTLE_MS);
   }
 
   private requireWindow(): WindowView {
@@ -537,6 +575,16 @@ export class TestBot {
     return slots;
   }
 
+  belongings(): Belongings {
+    const bot = this.require();
+    return {
+      slots: bot.inventory.slots.flatMap((item, slot) => (item ? [{ slot, name: item.name, count: item.count }] : [])),
+      level: bot.experience.level,
+      points: bot.experience.points,
+      gameMode: this.status().gameMode,
+    };
+  }
+
   findHotbarSlot(pattern: RegExp): WindowSlot | null {
     return this.hotbar().find((slot) => pattern.test(slot.customName ?? slot.displayName)) ?? null;
   }
@@ -550,18 +598,33 @@ export class TestBot {
     bot.deactivateItem();
   }
 
-  async wear(itemNames: readonly string[], timeoutMs = 10_000): Promise<void> {
+  async rightClickPlayer(username: string, hotbarSlot: number): Promise<void> {
     const bot = this.require();
-    for (const name of itemNames) {
-      const deadline = Date.now() + timeoutMs;
-      let item = bot.inventory.items().find((candidate) => candidate.name === name);
-      while (item === undefined) {
-        if (Date.now() >= deadline) throw new Error(`bot ${this.username} has no ${name} to wear after ${String(timeoutMs)}ms`);
-        await sleep(200);
-        item = bot.inventory.items().find((candidate) => candidate.name === name);
-      }
-      await bot.equip(item, wornSlot(name));
+    const entity = bot.players[username]?.entity;
+    if (entity === undefined) throw new Error(`bot ${this.username} cannot see ${username}`);
+    bot.setQuickBarSlot(hotbarSlot);
+    await sleep(200);
+    await bot.activateEntityAt(entity, entity.position.offset(0, entity.height / 2, 0));
+    if (!bot.supportFeature("attackUsesOwnPacket")) await bot.activateEntity(entity);
+  }
+
+  private async itemWithin(name: string, timeoutMs: number): Promise<InventoryItem> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const item = this.require().inventory.items().find((candidate) => candidate.name === name);
+      if (item !== undefined) return item;
+      if (Date.now() >= deadline) throw new Error(`bot ${this.username} has no ${name} after ${String(timeoutMs)}ms`);
+      await sleep(200);
     }
+  }
+
+  async wear(itemNames: readonly string[], timeoutMs = 10_000): Promise<void> {
+    for (const name of itemNames) await this.require().equip(await this.itemWithin(name, timeoutMs), wornSlot(name));
+  }
+
+  async moveItem(itemName: string, slot: number, timeoutMs = 10_000): Promise<void> {
+    const item = await this.itemWithin(itemName, timeoutMs);
+    if (item.slot !== slot) await this.require().moveSlotItem(item.slot, slot);
   }
 
   async teleportedBy(action: () => Promise<unknown>, timeoutMs = 8000): Promise<void> {
@@ -664,7 +727,7 @@ export class TestBot {
   }
 
   async lookAround(): Promise<void> {
-    await this.require().look(Math.random() * 2 * Math.PI, (Math.random() - 0.5) * 0.6, false);
+    await this.whileConnected(this.require().look(Math.random() * 2 * Math.PI, (Math.random() - 0.5) * 0.6, false));
   }
 
   async attackNearestPlayer(range: number): Promise<string | null> {
@@ -728,6 +791,10 @@ export class TestBot {
   quit(): void {
     const bot = this.bot;
     if (!bot) return;
+    if (this.abandonJoin !== null) {
+      this.abandonJoin();
+      return;
+    }
     this.online = false;
     try {
       bot.quit("test finished");

@@ -26,6 +26,16 @@ function sweepAbandonedStaging(target: string): void {
   }
 }
 
+function moveIntoPlace(staging: string, target: string): void {
+  try {
+    renameSync(staging, target);
+  } catch {
+    if (isPublished(target)) return;
+    rmSync(target, { recursive: true, force: true });
+    renameSync(staging, target);
+  }
+}
+
 export async function publishOnce(target: string, build: (staging: string) => Promise<void>): Promise<void> {
   if (isPublished(target)) return;
   mkdirSync(dirname(target), { recursive: true });
@@ -34,11 +44,7 @@ export async function publishOnce(target: string, build: (staging: string) => Pr
   try {
     await build(staging);
     writeText(join(staging, PUBLISHED_MARKER), new Date().toISOString());
-    try {
-      renameSync(staging, target);
-    } catch (error) {
-      if (!isPublished(target)) throw error;
-    }
+    moveIntoPlace(staging, target);
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }

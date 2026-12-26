@@ -4,6 +4,7 @@ import type { Locator, Page } from "playwright-core";
 import { z } from "zod";
 import { AiEndpoints } from "../lib/ai-contract";
 import { AI_STUB_PROVIDER, AiStub } from "../lib/ai-stub";
+import { throwIfCancelled } from "../lib/cancellation";
 import { Endpoints, LOGIN_CODE_LINE, loginCodeIn } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonObject, jsonString, type HttpMethod, type HttpResult, type SessionCredentials } from "../lib/http";
 import { AUTOMOD_SUBJECT, AutomodDecisions, LiveEndpoints } from "../lib/live-contract";
@@ -1251,7 +1252,10 @@ async function runFlow(flow: Flow, panel: FlowPanel, browser: ShotBrowser): Prom
 export async function runWaitingFlows(waiting: Flow[], panel: FlowPanel, results: FlowResult[]): Promise<void> {
   const browser = await ShotBrowser.open(panel.backend);
   try {
-    for (let flow = waiting.shift(); flow !== undefined; flow = waiting.shift()) results.push(await runFlow(flow, panel, browser));
+    for (let flow = waiting.shift(); flow !== undefined; flow = waiting.shift()) {
+      results.push(await runFlow(flow, panel, browser));
+      throwIfCancelled();
+    }
   } finally {
     await browser.close();
   }

@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
-import type { z } from "zod";
+import { z } from "zod";
 import { cancellableDelay } from "./cancellation";
 
 export type Awaitable<T> = T | Promise<T>;
@@ -32,6 +32,14 @@ export function readJson<T>(file: string, schema: z.ZodType<T>, fallback: T): T 
     return parsed.success ? parsed.data : fallback;
   } catch {
     return fallback;
+  }
+}
+
+export function readExistingJson<T>(file: string, schema: z.ZodType<T>): T {
+  try {
+    return schema.parse(JSON.parse(readFileSync(file, "utf8")));
+  } catch (error) {
+    throw new Error(`${file} cannot be read: ${error instanceof z.ZodError ? z.prettifyError(error) : errorMessage(error)}`, { cause: error });
   }
 }
 
@@ -100,14 +108,19 @@ export function removePath(path: string): void {
   rmSync(path, { recursive: true, force: true });
 }
 
-export function newestModification(path: string): number {
+export function filesBelow(directory: string): string[] {
+  return readdirSync(directory, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .sort();
+}
+
+export function newestModification(path: string, counts: (file: string) => boolean = () => true): number {
   const stats = statSync(path);
   if (!stats.isDirectory()) return stats.mtimeMs;
-  let newest = 0;
-  for (const entry of readdirSync(path, { recursive: true, withFileTypes: true })) {
-    if (entry.isFile()) newest = Math.max(newest, statSync(join(entry.parentPath, entry.name)).mtimeMs);
-  }
-  return newest;
+  return filesBelow(path)
+    .filter(counts)
+    .reduce((newest, file) => Math.max(newest, statSync(file).mtimeMs), 0);
 }
 
 export async function sha256OfFile(file: string): Promise<string> {
@@ -116,16 +129,30 @@ export async function sha256OfFile(file: string): Promise<string> {
   return hash.digest("hex");
 }
 
+export function sourceDigest(files: readonly string[]): string {
+  const digest = createHash("sha256");
+  for (const file of files) digest.update(`${file}\0${createHash("sha256").update(readFileSync(file)).digest("hex")}\n`);
+  return digest.digest("hex");
+}
+
 export function randomSecret(bytes = 24): string {
   return randomBytes(bytes).toString("hex");
 }
 
-export function offlineUuid(username: string): string {
-  const digest = createHash("md5").update(`OfflinePlayer:${username}`, "utf8").digest();
+export function uuidText(bytes: Buffer): string {
+  const hex = bytes.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
+
+export function nameUuid(name: string): string {
+  const digest = createHash("md5").update(name, "utf8").digest();
   digest.writeUInt8((digest.readUInt8(6) & 0x0f) | 0x30, 6);
   digest.writeUInt8((digest.readUInt8(8) & 0x3f) | 0x80, 8);
-  const hex = digest.toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  return uuidText(digest);
+}
+
+export function offlineUuid(username: string): string {
+  return nameUuid(`OfflinePlayer:${username}`);
 }
 
 export function normalizeUuid(uuid: string): string {

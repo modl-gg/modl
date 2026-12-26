@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { z } from "zod";
-import { BotDaemonClient } from "../lib/bots/daemon-client";
-import { flagPositiveInteger, flagSet, flagText, parseArgs, printOut } from "../lib/cli-args";
+import { BotDaemonClient, type BotDaemonStatus } from "../lib/bots/daemon-client";
+import { exitAfterOutput, flagPositiveInteger, flagSet, flagText, parseArgs, printOut, type FlagTable } from "../lib/cli-args";
 import { createLogger } from "../lib/log";
 import { errorDetail } from "../lib/util";
 import { BOT_BEHAVIORS, devBotStatusSchema, isBotBehavior, type DevBotStatus } from "./bots";
@@ -11,7 +11,18 @@ import { DevNetwork, type DevOverview } from "./network";
 const logger = createLogger("devnet");
 const bots = new BotDaemonClient(DEV_BOT_DAEMON);
 
-const BOOLEAN_FLAGS: ReadonlySet<string> = new Set(["follow", "yes", "help", "json"]);
+const FLAGS: FlagTable = {
+  follow: "boolean",
+  yes: "boolean",
+  help: "boolean",
+  json: "boolean",
+  tail: "value",
+  email: "value",
+  code: "value",
+  server: "value",
+  behavior: "value",
+  prefix: "value",
+};
 const DEFAULT_LOG_TAIL = 200;
 const BOT_JOIN_TIMEOUT_PER_BOT_MS = 60_000;
 
@@ -23,7 +34,8 @@ const HELP = `modl dev network: a permanent local Velocity network for playing a
   npm run dev -- rebuild                 install the current selfhost/dist build and restart in order (data kept)
   npm run dev -- restart [server]        restart one server or the whole network
   npm run dev -- logs [server|panel] [--follow] [--tail N]
-  npm run dev -- cmd <server> <command...>   console command, prints the console lines it caused
+  npm run dev -- cmd <server> <command...>   console command, prints the console lines it caused; put a lone -- before a
+                                         command with a word that starts with --
   npm run dev -- connect --email <owner email> [--code <emailed code>]
                                          after the panel setup: owner sign-in, then server keys for every server
   npm run dev -- bots add <n> [--server latest|legacy] [--behavior ${BOT_BEHAVIORS.join("|")}] [--prefix Name]
@@ -73,6 +85,12 @@ function renderBots(statuses: readonly DevBotStatus[]): string {
     .join("\n");
 }
 
+function renderDaemon(status: BotDaemonStatus): string {
+  if (!status.running) return "no bots (the bot daemon is not running)";
+  if (status.bots === undefined) return `the bot daemon (pid ${String(status.pid)}) does not answer; the next bots add starts a new one`;
+  return renderBots(botStatuses.parse(status.bots));
+}
+
 async function inherit(args: readonly string[]): Promise<number> {
   return new Promise((resolve, reject) => {
     const child = spawn("docker", args, { stdio: ["ignore", "inherit", "inherit"] });
@@ -110,10 +128,8 @@ async function botsCommand(positional: readonly string[], flags: Record<string, 
       );
       return renderBots(botStatuses.parse(added));
     }
-    case "list": {
-      const status = await bots.status();
-      return status.running ? renderBots(botStatuses.parse(status.bots)) : "no bots (the bot daemon is not running)";
-    }
+    case "list":
+      return renderDaemon(await bots.status());
     case "remove": {
       if (argument === undefined) throw new Error("usage: bots remove <name|all>");
       const removed = z.object({ removed: z.array(z.string()) }).parse(await bots.request("POST", "/remove", { name: argument }));
@@ -126,17 +142,17 @@ async function botsCommand(positional: readonly string[], flags: Record<string, 
 }
 
 async function main(argv: readonly string[]): Promise<number> {
-  const { positional, flags } = parseArgs(argv, BOOLEAN_FLAGS);
+  const { positional, flags } = parseArgs(argv, FLAGS);
   const [command, ...rest] = positional;
+  if (command === undefined || command === "help" || flagSet(flags, "help")) {
+    process.stdout.write(HELP);
+    return 0;
+  }
   const json = flagSet(flags, "json");
   const show = (overview: DevOverview): void => {
     printOut(json ? overview : renderOverview(overview));
   };
   switch (command) {
-    case undefined:
-    case "help":
-      process.stdout.write(HELP);
-      return 0;
     case "up":
       show(await DevNetwork.open(logger).up());
       return 0;
@@ -147,7 +163,7 @@ async function main(argv: readonly string[]): Promise<number> {
     case "status": {
       show(await DevNetwork.existing(logger).overview());
       const status = await bots.status();
-      if (status.running) printOut(`Bots:\n${renderBots(botStatuses.parse(status.bots))}`);
+      if (status.running) printOut(`Bots:\n${renderDaemon(status)}`);
       return 0;
     }
     case "rebuild":
@@ -167,7 +183,7 @@ async function main(argv: readonly string[]): Promise<number> {
     }
     case "connect": {
       const done = await DevNetwork.existing(logger).connect({ email: flagText(flags, "email"), code: flagText(flags, "code") });
-      printOut(done.length === 0 ? "Every server already has its key." : done.join("\n"));
+      printOut(done.length === 0 ? "Every server already has an accepted key." : done.join("\n"));
       return 0;
     }
     case "bots":
@@ -175,7 +191,7 @@ async function main(argv: readonly string[]): Promise<number> {
       return 0;
     case "reset":
       if (!flagSet(flags, "yes")) throw new Error("reset deletes every world, plugin folder, and the panel data of the dev network; run it again with --yes");
-      await DevNetwork.open(logger).reset();
+      await DevNetwork.reset(logger);
       printOut("The dev network was deleted. npm run dev -- up boots a fresh one.");
       return 0;
     default:
@@ -184,7 +200,7 @@ async function main(argv: readonly string[]): Promise<number> {
 }
 
 main(process.argv.slice(2))
-  .then((code) => process.exit(code))
+  .then(exitAfterOutput)
   .catch((error: unknown) => {
     logger.error(errorDetail(error));
     process.exit(1);

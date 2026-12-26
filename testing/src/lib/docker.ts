@@ -1,3 +1,4 @@
+import { currentSignal, uncancelled } from "./cancellation";
 import { ProcessTimeoutError, runProcess, type CommandResult, type RunOptions } from "./process";
 import type { HostPort } from "./ports";
 import { errorMessage, randomSecret, sleep } from "./util";
@@ -10,6 +11,7 @@ const CHECKOUT_PATH_LABEL = "gg.modl.testing.checkout.path";
 const RUN_LABEL = "gg.modl.testing.run";
 const LANE_VALUE = HARNESS_LANE ?? "interactive";
 const ONE_SHOT_REMOVE_TIMEOUT_MS = 60_000;
+const ONE_SHOT_OUTPUT_CHARS = 3000;
 
 export function harnessLabels(): Record<string, string> {
   return { [HARNESS_LABEL]: "1", [CHECKOUT_LABEL]: CHECKOUT_ID, [CHECKOUT_PATH_LABEL]: HARNESS_ROOT, [LANE_LABEL]: LANE_VALUE };
@@ -189,6 +191,7 @@ export type PortHolderOrigin =
 export interface PortHolder {
   port: HostPort;
   container: string;
+  project: string;
   origin: PortHolderOrigin;
 }
 
@@ -205,10 +208,23 @@ export async function portHolders(ports: readonly HostPort[]): Promise<PortHolde
     const result = await runDocker(["ps", "--filter", `publish=${String(port.port)}/${port.protocol}`, "--format", format], { allowFailure: true });
     return result.stdout.split("\n").filter((line) => line.trim() !== "").map((line): PortHolder => {
       const [container = "", harness = "", checkout = "", lane = "", project = ""] = line.split("\t").map((field) => field.trim());
-      return { port, container, origin: portHolderOrigin(harness, checkout, lane, project) };
+      return { port, container, project, origin: portHolderOrigin(harness, checkout, lane, project) };
     });
   }));
   return holders.flat();
+}
+
+async function projectContainers(project: string): Promise<string[]> {
+  const result = await runDocker(["ps", "-a", "--filter", `label=com.docker.compose.project=${project}`, "--format", "{{.Names}}"], { timeoutMs: 30_000 });
+  return result.stdout.split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
+export async function removeProjectContainers(project: string): Promise<void> {
+  const containers = await projectContainers(project);
+  if (containers.length === 0) return;
+  await runDocker(["rm", "-f", "-v", ...containers], { allowFailure: true });
+  const left = await projectContainers(project);
+  if (left.length > 0) throw new Error(`Docker did not remove these containers of ${project}: ${left.join(", ")}`);
 }
 
 export async function forceRemoveProject(project: string, options: { keepVolumes: boolean }): Promise<void> {
@@ -242,9 +258,16 @@ export async function runOneShot(run: OneShotRun): Promise<CommandResult> {
   for (const [key, value] of Object.entries(run.environment ?? {})) args.push("-e", `${key}=${value}`);
   args.push(run.image, ...run.command);
   try {
-    return await runDocker(args, { timeoutMs: run.timeoutMs, allowFailure: run.allowFailure ?? false });
+    const result = await runDocker(args, { timeoutMs: run.timeoutMs, allowFailure: run.allowFailure ?? false });
+    if (result.timedOut) {
+      const output = (result.stderr || result.stdout).trim().slice(-ONE_SHOT_OUTPUT_CHARS);
+      throw new ProcessTimeoutError(`${run.image} did not end within ${String(run.timeoutMs)} ms: ${output}`);
+    }
+    return result;
   } catch (error) {
-    if (error instanceof ProcessTimeoutError) await runDocker(["rm", "-f", name], { allowFailure: true, timeoutMs: ONE_SHOT_REMOVE_TIMEOUT_MS });
+    if (error instanceof ProcessTimeoutError || currentSignal()?.aborted === true) {
+      await uncancelled(async () => runDocker(["rm", "-f", name], { allowFailure: true, timeoutMs: ONE_SHOT_REMOVE_TIMEOUT_MS }));
+    }
     throw error;
   }
 }

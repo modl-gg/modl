@@ -98,21 +98,28 @@ function containerOf(panel: string): string {
   return `${projectOf(panel)}-${SERVICE}`;
 }
 
-async function removeContainers(panel: string): Promise<void> {
+async function removeContainers(panel: string, options: { allowFailure: boolean }): Promise<void> {
   const file = panelPaths(panel).composeFile;
   if (!existsSync(file)) return;
   await AiStub.stop(projectOf(panel));
-  await compose(projectOf(panel), file, ["down", "--volumes", "--timeout", "60"], { allowFailure: true, timeoutMs: 180_000 });
+  await compose(projectOf(panel), file, ["down", "--volumes", "--timeout", "60"], { ...options, timeoutMs: 180_000 });
+}
+
+function startedPanels(): string[] {
+  return existsSync(SHOTS_RUNTIME) ? readdirSync(SHOTS_RUNTIME) : [];
 }
 
 async function clearRuntime(): Promise<void> {
-  const folders = existsSync(SHOTS_RUNTIME) ? readdirSync(SHOTS_RUNTIME) : [];
-  const panels = [...new Set([MAIN_PANEL, ...folders])];
+  const panels = [...new Set([MAIN_PANEL, ...startedPanels()])];
   const states = await Promise.all(panels.map(async (panel) => containerState(containerOf(panel))));
   const running = panels.filter((_, index) => states[index]?.status === "running").map(containerOf);
-  if (running.length > 0) throw new Error(`a screenshot panel is already running (${running.join(", ")}, for example npm run serve); stop it first`);
-  await Promise.all(panels.map(removeContainers));
+  if (running.length > 0) throw new Error(`a screenshot panel is already running (${running.join(", ")}); stop it with npm run shots:down`);
+  await Promise.all(panels.map(async (panel) => removeContainers(panel, { allowFailure: true })));
   removePath(SHOTS_RUNTIME);
+}
+
+function reachesTheJar(file: string): boolean {
+  return !/\.test\.tsx?$/.test(file);
 }
 
 interface PanelPlace {
@@ -154,6 +161,13 @@ export class ShotsBackend {
     return new ShotsBackend({ name: MAIN_PANEL, port, origin: loopbackUrl(port) }, logger);
   }
 
+  static async removeAll(logger: Logger): Promise<void> {
+    const panels = startedPanels();
+    await Promise.all(panels.map(async (panel) => removeContainers(panel, { allowFailure: false })));
+    removePath(SHOTS_RUNTIME);
+    logger.info(panels.length === 0 ? "there is no screenshot panel" : `removed ${panels.map(containerOf).join(", ")}`);
+  }
+
   async besides(names: readonly string[]): Promise<ShotsBackend[]> {
     const taken = new Set([...harnessHostPorts(), this.port]);
     const panels: ShotsBackend[] = [];
@@ -177,7 +191,7 @@ export class ShotsBackend {
     const image = await ensureClockImage(this.logger);
     const jar = serverJarPath();
     if (!existsSync(jar)) throw new Error(`${jar} is missing; run ./gradlew dist in the repository`);
-    if (newestModification(PANEL_SOURCE) > statSync(jar).mtimeMs) throw new Error(`${jar} is older than the panel source; run ./gradlew dist so the screenshots show the current panel`);
+    if (newestModification(PANEL_SOURCE, reachesTheJar) > statSync(jar).mtimeMs) throw new Error(`${jar} is older than the panel source; run ./gradlew dist so the screenshots show the current panel`);
     removePath(this.paths.data);
     if (source.kind === "snapshot") {
       cpSync(source.dir, this.paths.data, { recursive: true });
@@ -191,6 +205,10 @@ export class ShotsBackend {
     this.client = null;
     await compose(this.project, this.paths.composeFile, ["up", "-d", "--force-recreate"], { timeoutMs: 180_000 });
     await this.instance().waitHealthy(HEALTH_TIMEOUT_MS);
+  }
+
+  async isRunning(): Promise<boolean> {
+    return (await containerState(this.container)).status === "running";
   }
 
   async advanceClockTo(virtualNow: number): Promise<void> {
@@ -238,7 +256,7 @@ export class ShotsBackend {
 
   async stop(): Promise<void> {
     await this.saveLog();
-    await removeContainers(this.name);
+    await removeContainers(this.name, { allowFailure: true });
   }
 
   useSession(credentials: SessionCredentials, apiKey: string | null): void {

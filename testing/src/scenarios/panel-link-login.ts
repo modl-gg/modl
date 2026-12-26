@@ -3,7 +3,7 @@ import { jsonField, jsonString } from "../lib/http";
 import { settings } from "../lib/settings";
 import { offlineUuid } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { isLinkedTo } from "./support";
+import { isLinkedTo } from "./session-support";
 
 function redactToken(text: string): string {
   return text.replace(/token=([A-Za-z0-9._~-]{4})[A-Za-z0-9._~-]*/g, "token=$1...");

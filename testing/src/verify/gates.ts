@@ -121,7 +121,7 @@ function gateTable(areas: Areas, e2e: boolean): Row[] {
   return [
     { name: "proto lint", selected: areas.proto, full: { checks: [npm("proto lint", PROTO_ROOT, "run", "lint")] }, quick: "same" },
     { name: "panel check", selected: panel || areas.wiki, full: { checks: [npm("panel check", REPO_ROOT, "run", "check")] }, quick: quickChecks("panel", join(REPO_ROOT, "panel")) },
-    { name: "harness check", selected: areas.harness || areas.proto, full: { checks: [npm("harness check", HARNESS_ROOT, "run", "check")] }, quick: quickChecks("harness", HARNESS_ROOT) },
+    { name: "harness check", selected: areas.harness || areas.proto || areas.wiki, full: { checks: [npm("harness check", HARNESS_ROOT, "run", "check")] }, quick: quickChecks("harness", HARNESS_ROOT) },
     { name: "panel build", selected: panel, full: { panelBuild: npm("panel build", REPO_ROOT, "run", "build") }, quick: null },
     { name: "full Java build", selected: areas.buildLogic, full: directories(WHOLE_REPOSITORY), quick: { java: { directories: [WHOLE_REPOSITORY], tasks: [":check"] } } },
     { name: "proto build", selected: areas.proto, full: tasks(":proto:build", ":proto:proto-panel:build"), quick: tasks(":proto:test", ":proto:proto-panel:test") },

@@ -1,4 +1,5 @@
 import { createSocket } from "node:dgram";
+import { lookup } from "node:dns/promises";
 import { createServer } from "node:net";
 
 const PORT = Number(process.env.VOICE_RELAY_PORT ?? "");
@@ -18,7 +19,7 @@ function frame(datagram) {
   return Buffer.concat([length, datagram]);
 }
 
-function relay(stream) {
+function forward(stream, address) {
   const socket = createSocket("udp4");
   let pending = Buffer.alloc(0);
   let open = true;
@@ -35,17 +36,27 @@ function relay(stream) {
     console.error(`voice-relay udp: ${error.message}`);
     close();
   });
+  stream.on("close", close);
   stream.on("data", (chunk) => {
     pending = Buffer.concat([pending, chunk]);
-    while (pending.length >= LENGTH_BYTES) {
+    while (open && pending.length >= LENGTH_BYTES) {
       const length = pending.readUInt16BE(0);
       if (pending.length < LENGTH_BYTES + length) return;
-      socket.send(pending.subarray(LENGTH_BYTES, LENGTH_BYTES + length), PORT, TARGET_HOST);
+      socket.send(pending.subarray(LENGTH_BYTES, LENGTH_BYTES + length), PORT, address);
       pending = pending.subarray(LENGTH_BYTES + length);
     }
   });
-  stream.on("error", close);
-  stream.on("close", close);
+}
+
+async function relay(stream) {
+  stream.on("error", () => stream.destroy());
+  try {
+    const { address } = await lookup(TARGET_HOST, { family: 4 });
+    if (!stream.destroyed) forward(stream, address);
+  } catch (error) {
+    console.error(`voice-relay cannot resolve ${TARGET_HOST}: ${error.message}`);
+    stream.destroy();
+  }
 }
 
 const server = createServer({ noDelay: true }, relay);

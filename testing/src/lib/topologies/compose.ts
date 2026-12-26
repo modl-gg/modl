@@ -40,7 +40,7 @@ function identityVolumes(state: EnvironmentState): string[] {
   return identityMounts(identityDir(state));
 }
 
-function writeContainerIdentity(state: EnvironmentState): void {
+export function writeContainerIdentity(state: EnvironmentState): void {
   writeIdentityFiles(identityDir(state));
 }
 
@@ -282,7 +282,6 @@ function voiceRelay(state: EnvironmentState): Record<string, object> {
 export function renderCompose(state: EnvironmentState, services: Record<string, object>, include: ComposeInclude[] = []): string {
   const mirror = state.options.updateFixture ? { [RELEASE_MIRROR_SERVICE]: releaseMirrorService(state.project, state.helperCpus[RELEASE_MIRROR_SERVICE]) } : {};
   const prefix = topologySubnet(state.topology);
-  writeContainerIdentity(state);
   return yamlText({
     name: state.project,
     ...(include.length > 0 ? { include } : {}),

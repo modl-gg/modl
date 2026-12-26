@@ -1,9 +1,9 @@
 import { StaffMessages } from "../lib/contract";
 import type { TestBot } from "../lib/bots/bot";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { awaitMembersOnHub, measuredMovement, memberNames, probeMovement, toggleFreeze } from "./support";
+import { HELD_WITHIN_BLOCKS, measuredMovement, probeMovement, toggleFreeze } from "./movement-support";
+import { awaitMembersOnHub, memberNames } from "./network-support";
 
-const HELD_WITHIN_BLOCKS = 0.2;
 const RELEASE_TIMEOUT_MS = 200_000;
 
 async function movementAfterToggle(t: ScenarioContext, bot: TestBot, answer: RegExp): Promise<number> {

@@ -1,4 +1,6 @@
-export const PANEL_JAVA_VERSION = 21;
+import { serverJavaVersion } from "./product";
+
+export const PANEL_JAVA_VERSION = serverJavaVersion();
 
 export function panelHostJava(serverJava: number): number {
   return Math.max(serverJava, PANEL_JAVA_VERSION);

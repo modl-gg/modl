@@ -2,7 +2,8 @@ import { Endpoints } from "../lib/contract";
 import { HttpStatus } from "../lib/http";
 import { offlineUuid } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { expectJoinRefused, ownerSession } from "./support";
+import { expectJoinRefused } from "./join-support";
+import { ownerSession } from "./session-support";
 
 const WHITELIST_CHANGED = /white-?list/i;
 const WHITELIST_REFUSAL = /not white-?listed/i;
@@ -42,9 +43,7 @@ export const whitelist = defineScenario({
     await t.consoleExpect("whitelist on", WHITELIST_CHANGED);
     try {
       await t.step("a player missing from the whitelist is refused by the server", async () => {
-        const reason = await expectJoinRefused(t, outsider);
-        t.evidence("join refused", reason);
-        t.expectMatch("the refusal is the server's whitelist message", reason, WHITELIST_REFUSAL);
+        await expectJoinRefused(t, outsider, WHITELIST_REFUSAL);
       });
 
       await t.step("modl stores nothing for the refused player", async () => {

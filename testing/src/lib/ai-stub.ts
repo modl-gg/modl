@@ -8,6 +8,7 @@ export const PROBE_TRANSCRIPTION_MODEL = "stub-whisper-probe";
 export const PROBE_TRANSCRIPT = "modl voice test banana seven";
 
 export const AI_STUB_PROVIDER = "custom";
+export const TRANSCRIPTION_STUB_PROVIDER = "speaches";
 export const AI_STUB_KEY_PREFIX = "sk-modl-testing-";
 
 const IMAGE = "node:24-alpine";

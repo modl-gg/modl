@@ -1,11 +1,11 @@
 import { SetupPhases } from "../lib/contract";
-import { upOptions, type UpRequest } from "../lib/inspect";
 import { LINES, lineTopologies, type PlatformLine } from "../lib/lines";
 import { MOD_LOADERS, type ModLoaderId } from "../lib/mod-targets";
 import type { TimingPlace } from "../lib/scenario-timings";
 import { NEWEST_TESTED_JAVA } from "../lib/java-runtime";
 import { DEFAULT_LINE, DEFAULT_REMOTE_BACKEND, REMOTE_BACKEND_KINDS, type LineName, type TopologyName, type UpOptions, type VoicePlugin } from "../lib/state";
 import { corePlatform, dataHost, topologyMemoryMegabytes } from "../lib/topologies/index";
+import { upOptions, type UpRequest } from "../lib/up-request";
 import { voiceHostUnavailable } from "../lib/voice/hosts";
 import { alts } from "../scenarios/alts";
 import { banKick } from "../scenarios/ban-kick";
@@ -211,7 +211,7 @@ export function stageFlags(request: StageRequest): string[] {
     ...(request.deferSetup === true ? ["--defer-setup"] : []),
     ...(request.claim === true ? ["--claim"] : []),
     ...(request.backend === undefined ? [] : ["--backend", request.backend]),
-    ...(request.adminEmail === undefined || request.adminEmail === null ? [] : ["--admin-email", request.adminEmail]),
+    ...(request.adminEmail === undefined ? [] : ["--admin-email", request.adminEmail]),
     ...(request.java === undefined ? [] : ["--java", request.java]),
     ...(request.voice === undefined ? [] : ["--voice", request.voice]),
   ];
@@ -224,7 +224,7 @@ function requestNames(request: StageRequest): string[] {
     ...(request.voice === undefined ? [] : [`voice-${request.voice}`]),
     ...(request.deferSetup === true ? ["defer-setup"] : []),
     ...(request.claim === true ? ["claimed"] : []),
-    ...(request.adminEmail === undefined || request.adminEmail === null ? [] : ["admin-email"]),
+    ...(request.adminEmail === undefined ? [] : ["admin-email"]),
   ];
 }
 
@@ -287,7 +287,7 @@ export function stageServes(scenario: Scenario, options: UpOptions): boolean {
   return notApplicableReason(scenario, options) === null && (scenario.voice !== undefined) === (options.voice !== "none");
 }
 
-function coveredPlaces(scenario: Scenario, plan: TierPlan, candidates: readonly Stage[], request: (stage: Stage) => StageRequest): Set<string> {
+export function coveredPlaces(scenario: Scenario, plan: TierPlan, candidates: readonly Stage[], request: (stage: Stage) => StageRequest): Set<string> {
   const chosen = new Map<string, Stage>();
   for (const stage of candidates) {
     if (scenario.coverage.lines === "reference" && stage.line !== plan.reference) continue;

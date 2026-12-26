@@ -1,18 +1,34 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { ensureArtifact, type ArtifactId } from "../lib/artifacts";
-import { patchYamlFile, readYamlValue } from "../lib/config-files";
-import { ConsoleCommands, ImportMessages } from "../lib/contract";
+import { ensureArtifact } from "../lib/artifacts";
+import { patchYamlFile, YamlSnapshot } from "../lib/config-files";
+import { ConsoleCommands, ImportMessages, PlayerNotices } from "../lib/contract";
 import { jsonArray, jsonField, jsonString } from "../lib/http";
-import { readJarEntry, walkJar } from "../lib/jar";
-import { MariaDbSidecar } from "../lib/mariadb-sidecar";
+import { walkJar } from "../lib/jar";
 import { lineOf } from "../lib/lines";
-import { MOD_LINE_NAMES, type LineName, type TopologyName, type UpOptions } from "../lib/state";
+import type { LineName, TopologyName, UpOptions } from "../lib/state";
 import { modlDir } from "../lib/topologies/server-files";
-import { offlineUuid, removePath } from "../lib/util";
-import { COVERAGE, defineScenario, type Coverage, type Scenario, type ScenarioContext } from "./framework";
+import { errorMessage, offlineUuid, removePath } from "../lib/util";
+import { defineScenario, type Scenario, type ScenarioContext } from "./framework";
 import { awaitImportEnded, ensureSetupFinished, isNoteOfKind, latestImportJob, playerProfile, punishmentData, typeOrdinalOf } from "./import-support";
-import { expectJoinRefused } from "./support";
+import { expectJoinRefused } from "./join-support";
+import {
+  ADVANCEDBAN,
+  ADVANCEDBAN_MARIADB,
+  BANMANAGER,
+  BANSYSTEM,
+  HOUR_MS,
+  IP_BAN_REASON,
+  LIBERTYBANS,
+  readFromCopy,
+  VANILLA,
+  VANILLA_ON_MODS,
+  type IpBanExpectation,
+  type PluginJar,
+  type ProxyPlatform,
+  type SeedNames,
+  type SourcePlugin,
+} from "./plugin-import-sources";
 
 const IMPORT_TIMEOUT_MS = 600_000;
 const RESTART_TIMEOUT_MS = 420_000;
@@ -22,93 +38,17 @@ const COMMAND_QUIET_MS = 700;
 const COMMAND_TIMEOUT_MS = 4000;
 const SETTLE_TIMEOUT_MS = 60_000;
 const SETTLE_POLL_MS = 1000;
-const MUTE_HOURS = 2;
-const HOUR_MS = 3_600_000;
 const BAN_ORDINAL = 2;
 const MUTE_ORDINAL = 1;
 const KICK_ORDINAL = 0;
 const PARDON = "PARDON";
-const IP_BAN_REASON = "Alts";
-const MARIADB_DATABASE = "bans";
-const MARIADB_USER = "advancedban";
-
-interface SeedNames {
-  banned: string;
-  muted: string;
-  lifted: string;
-}
-
-type IpBanExpectation = "alt-blocking" | "unattributed" | "unowned" | "none";
+const VANILLA_BAN_LISTS = ["banned-players.json", "banned-ips.json"] as const;
+const PROXY_OF: Partial<Record<TopologyName, ProxyPlatform>> = { network: "velocity", "network-bungee": "bungeecord" };
 
 const UNATTRIBUTED_IP_BANS: Readonly<Record<Extract<IpBanExpectation, "unattributed" | "unowned">, string>> = {
   unattributed: "the IP ban of an address every bot shared went to no account",
   unowned: "an IP ban of an address no account used went to no account",
 };
-
-interface PluginJar {
-  artifact: ArtifactId;
-  zipEntry?: string;
-  target: (pluginsDir: string) => string;
-}
-
-type ProxyPlatform = "velocity" | "bungeecord";
-
-const PROXY_OF: Partial<Record<TopologyName, ProxyPlatform>> = { network: "velocity", "network-bungee": "bungeecord" };
-const EVERY_TOPOLOGY: readonly TopologyName[] = ["standalone", "network", "network-bungee", "remote"];
-const PAPER_TOPOLOGIES: readonly TopologyName[] = ["standalone", "remote"];
-
-function notOnFolia(plugin: string): Partial<Record<LineName, string>> {
-  return { folia: `${plugin} does not declare folia-supported in its plugin.yml, so Folia refuses to load it` };
-}
-
-interface ProxyVariant {
-  lines: readonly LineName[];
-  unavailableOn?: Partial<Record<LineName, string>>;
-  folders: readonly string[];
-  jars: readonly PluginJar[];
-  commands: SourcePlugin["commands"];
-  modlCommandsOff?: readonly string[];
-  seededOn?: string;
-  carried?: readonly string[];
-}
-
-interface SourcePlugin {
-  scenario: string;
-  source: string;
-  description: string;
-  topologies: readonly TopologyName[];
-  lines: readonly LineName[];
-  coverage: Coverage;
-  unavailableOn?: Partial<Record<LineName, string>>;
-  proxies: Record<ProxyPlatform, ProxyVariant | string>;
-  folders: readonly string[];
-  jars: readonly PluginJar[];
-  modlCommandsOff?: readonly string[];
-  seededOn?: string;
-  carried?: readonly string[];
-  cleanupFiles?: readonly string[];
-  runningDuringImport: boolean;
-  prepare?: (t: ScenarioContext, pluginsDir: string) => Promise<void>;
-  release?: (t: ScenarioContext) => Promise<void>;
-  commands: (names: SeedNames, uuidOf: (name: string) => string) => string[];
-  writes?: (serverDir: string, names: SeedNames) => void;
-  cleanupCommands?: (serverDir: string, names: SeedNames) => string[];
-  settled?: (serverDir: string, names: SeedNames) => boolean;
-  expects: {
-    banReason: string;
-    muteMillis: number | null;
-    warnings: boolean;
-    kicks: boolean;
-    ipBans: IpBanExpectation;
-    pardonIssuer: string | null;
-    lifted: boolean;
-    history: boolean;
-  };
-}
-
-function plainJar(artifact: ArtifactId, file: string): PluginJar {
-  return { artifact, target: (pluginsDir) => join(pluginsDir, file) };
-}
 
 async function placeJar(t: ScenarioContext, jar: PluginJar, pluginsDir: string): Promise<void> {
   const artifact = await ensureArtifact(jar.artifact, t.logger);
@@ -185,32 +125,26 @@ function unsupportedOn(plugin: SourcePlugin, options: UpOptions): string | null 
 
 class ModlCommands {
   private readonly file: string;
-  private readonly saved = new Map<string, unknown>();
+  private saved: YamlSnapshot | null = null;
 
   constructor(serverDir: string) {
     this.file = join(modlDir(serverDir), "config.yml");
   }
 
-  turnOff(keys: readonly string[]): void {
-    const patches: Record<string, unknown> = {};
-    for (const key of keys) {
-      if (!this.saved.has(key)) this.saved.set(key, readYamlValue(this.file, `commands.${key}`));
-      patches[`commands.${key}`] = "";
-    }
-    if (keys.length > 0) patchYamlFile(this.file, patches);
+  get changed(): boolean {
+    return this.saved !== null;
   }
 
-  restore(): boolean {
-    if (this.saved.size === 0) return false;
-    const patches: Record<string, unknown> = {};
-    const absent: string[] = [];
-    for (const [key, value] of this.saved) {
-      if (value === undefined) absent.push(`commands.${key}`);
-      else patches[`commands.${key}`] = value;
-    }
-    patchYamlFile(this.file, patches, "", absent);
-    this.saved.clear();
-    return true;
+  turnOff(names: readonly string[]): void {
+    if (names.length === 0) return;
+    const keys = names.map((name) => `commands.${name}`);
+    this.saved = new YamlSnapshot(this.file, keys);
+    patchYamlFile(this.file, Object.fromEntries(keys.map((key) => [key, ""])));
+  }
+
+  restore(): void {
+    this.saved?.restore();
+    this.saved = null;
   }
 }
 
@@ -307,12 +241,20 @@ function placementOf(t: ScenarioContext, plugin: SourcePlugin): Placement {
   return { core, coreDir: t.env.server(core).dataDir, holder, holderDir: t.env.server(holder).dataDir };
 }
 
+interface ImportRun {
+  readonly plugin: SourcePlugin;
+  readonly placement: Placement;
+  readonly names: SeedNames;
+  readonly modlCommands: ModlCommands;
+  pluginMayRun: boolean;
+}
+
 async function restartPlacement(t: ScenarioContext, placement: Placement): Promise<void> {
   if (placement.holder !== placement.core) await t.restart(placement.holder);
   await t.restart(placement.core);
 }
 
-async function seed(t: ScenarioContext, plugin: SourcePlugin, placement: Placement, names: SeedNames): Promise<void> {
+async function seed(t: ScenarioContext, { plugin, placement, names }: ImportRun): Promise<void> {
   for (const name of [names.banned, names.muted, names.lifted]) await t.bot(name);
   await t.sleep(JOIN_SETTLE_MS);
   const about = new RegExp([names.banned, names.muted, names.lifted].flatMap((name) => [name, offlineUuid(name)]).join("|"), "i");
@@ -348,16 +290,39 @@ function removeCarried(plugin: SourcePlugin, placement: Placement): void {
   removePlugin({ ...plugin, jars: [], cleanupFiles: [] }, placement.coreDir, false);
 }
 
-async function liftServerBans(t: ScenarioContext, plugin: SourcePlugin, placement: Placement, names: SeedNames): Promise<void> {
-  const commands = [...(plugin.cleanupCommands?.(placement.holderDir, names) ?? []),
-    ...bannedAddresses(placement.holderDir).map((ip) => lineOf(t.env.state.options).paper.vanillaCommand(`pardon-ip ${ip}`))];
-  for (const command of commands) await t.consoleRun(command, { server: placement.holder });
+function bannedAddresses(serverDir: string): string[] {
+  const file = join(serverDir, "banned-ips.json");
+  if (!existsSync(file)) return [];
+  const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+  return Array.isArray(parsed) ? parsed.map((entry) => jsonString(entry, "ip")).filter((ip): ip is string => ip !== null) : [];
 }
 
-async function removeEverything(t: ScenarioContext, plugin: SourcePlugin, placement: Placement, names: SeedNames): Promise<void> {
-  await liftServerBans(t, plugin, placement, names);
-  removePlugin(plugin, placement.holderDir, false);
-  removeCarried(plugin, placement);
+async function liftServerBans(t: ScenarioContext, { plugin, placement, names }: ImportRun): Promise<void> {
+  if (!(await t.env.isRunning(placement.holder))) {
+    for (const file of VANILLA_BAN_LISTS) removePath(join(placement.holderDir, file));
+    return;
+  }
+  const { paper } = lineOf(t.env.state.options);
+  try {
+    const commands = [...(plugin.cleanupCommands?.(placement.holderDir, names) ?? []),
+      ...bannedAddresses(placement.holderDir).map((ip) => paper.vanillaCommand(`pardon-ip ${ip}`))];
+    for (const command of commands) await t.consoleRun(command, { server: placement.holder });
+  } catch (error) {
+    t.note(`the bans on ${placement.holder} could not be lifted over its console: ${errorMessage(error)}`);
+  }
+}
+
+async function clearLeftovers(t: ScenarioContext, run: ImportRun): Promise<void> {
+  await liftServerBans(t, run);
+  removePlugin(run.plugin, run.placement.holderDir, false);
+  removeCarried(run.plugin, run.placement);
+}
+
+async function leavePluginBehind(t: ScenarioContext, run: ImportRun): Promise<void> {
+  await clearLeftovers(t, run);
+  run.modlCommands.restore();
+  await restartPlacement(t, run.placement);
+  run.pluginMayRun = false;
 }
 
 function previewNumber(lines: readonly string[], pattern: RegExp): number | null {
@@ -391,60 +356,65 @@ async function runImport(t: ScenarioContext, plugin: SourcePlugin): Promise<void
   t.check("no player failed", Number(jsonField(job, "exportFailed") ?? 0) === 0, job);
 }
 
-function pluginImportScenario(plugin: SourcePlugin): Scenario {
+async function installPlugin(t: ScenarioContext, run: ImportRun): Promise<void> {
+  const { plugin, placement, modlCommands } = run;
+  await clearLeftovers(t, run);
+  const pluginsDir = join(placement.holderDir, "plugins");
+  for (const jar of plugin.jars) await placeJar(t, jar, pluginsDir);
+  await plugin.prepare?.(t, pluginsDir);
+  modlCommands.turnOff(plugin.modlCommandsOff ?? []);
+  run.pluginMayRun = true;
+  await restartPlacement(t, placement);
+}
+
+function pluginImportScenario(source: SourcePlugin): Scenario {
   return defineScenario({
-    name: plugin.scenario,
-    description: plugin.description,
-    topologies: plugin.topologies,
-    lines: linesOf(plugin),
-    coverage: plugin.coverage,
-    unsupportedBy: (options) => unsupportedOn(plugin, options),
+    name: source.scenario,
+    description: source.description,
+    topologies: source.topologies,
+    lines: linesOf(source),
+    coverage: source.coverage,
+    unsupportedBy: (options) => unsupportedOn(source, options),
     async run(t: ScenarioContext) {
-      const installed = onTopology(plugin, t.env.state.topology);
-      const placement = placementOf(t, installed);
-      const modlCommands = new ModlCommands(placement.coreDir);
-      const source: SourceRuntime = { loaded: false };
+      const plugin = onTopology(source, t.env.state.topology);
+      const placement = placementOf(t, plugin);
+      const run: ImportRun = {
+        plugin,
+        placement,
+        names: { banned: t.playerName("Ban"), muted: t.playerName("Mute"), lifted: t.playerName("Lift") },
+        modlCommands: new ModlCommands(placement.coreDir),
+        pluginMayRun: false,
+      };
       let finished = false;
-      const names: SeedNames = { banned: t.playerName("Ban"), muted: t.playerName("Mute"), lifted: t.playerName("Lift") };
 
       await t.step("the modl setup is finished", async () => ensureSetupFinished(t), { timeoutMs: 120_000 });
 
       try {
-        await t.step(
-          `the real plugin is installed`,
-          async () => {
-            await removeEverything(t, installed, placement, names);
-            const pluginsDir = join(placement.holderDir, "plugins");
-            for (const jar of installed.jars) await placeJar(t, jar, pluginsDir);
-            await installed.prepare?.(t, pluginsDir);
-            modlCommands.turnOff(installed.modlCommandsOff ?? []);
-            await restartPlacement(t, placement);
-            source.loaded = true;
-          },
-          { timeoutMs: 2 * RESTART_TIMEOUT_MS + 300_000, allowConsoleErrors: true },
-        );
-        await importAndVerify(t, installed, placement, names, modlCommands, source);
+        await t.step("the real plugin is installed", async () => installPlugin(t, run), {
+          timeoutMs: 2 * RESTART_TIMEOUT_MS + 300_000,
+          allowConsoleErrors: true,
+        });
+        await importAndVerify(t, run);
         finished = true;
       } finally {
         try {
-          await removeEverything(t, installed, placement, names);
-          const restored = modlCommands.restore();
-          if (restored || source.loaded || (!finished && placement.holder !== placement.core)) await restartPlacement(t, placement);
+          if (!finished) {
+            await t.step("the plugin and its data are removed again", async () => {
+              if (run.pluginMayRun || run.modlCommands.changed) await leavePluginBehind(t, run);
+              else await clearLeftovers(t, run);
+            }, { timeoutMs: 2 * RESTART_TIMEOUT_MS, allowConsoleErrors: true });
+          }
         } finally {
-          await installed.release?.(t);
+          await plugin.release?.(t);
         }
       }
     },
   });
 }
 
-interface SourceRuntime {
-  loaded: boolean;
-}
-
-async function importAndVerify(t: ScenarioContext, plugin: SourcePlugin, placement: Placement, names: SeedNames,
-  modlCommands: ModlCommands, source: SourceRuntime): Promise<void> {
-  await t.step("punishments are made with the plugin's own console commands", async () => seed(t, plugin, placement, names), {
+async function importAndVerify(t: ScenarioContext, run: ImportRun): Promise<void> {
+  const { plugin, placement, names } = run;
+  await t.step("punishments are made with the plugin's own console commands", async () => seed(t, run), {
     timeoutMs: SEED_TIMEOUT_MS,
     allowConsoleErrors: true,
   });
@@ -455,7 +425,7 @@ async function importAndVerify(t: ScenarioContext, plugin: SourcePlugin, placeme
       async () => {
         removePlugin(plugin, placement.holderDir, true);
         await t.restart(placement.holder);
-        source.loaded = false;
+        run.pluginMayRun = false;
       },
       { timeoutMs: RESTART_TIMEOUT_MS, allowConsoleErrors: true },
     );
@@ -477,317 +447,12 @@ async function importAndVerify(t: ScenarioContext, plugin: SourcePlugin, placeme
   await t.step(
     "without the plugin, modl itself refuses the banned player",
     async () => {
-      await removeEverything(t, plugin, placement, names);
-      modlCommands.restore();
-      await restartPlacement(t, placement);
-      source.loaded = false;
-      await expectJoinRefused(t, names.banned);
+      await leavePluginBehind(t, run);
+      await expectJoinRefused(t, names.banned, PlayerNotices.banned);
     },
     { timeoutMs: 2 * RESTART_TIMEOUT_MS + 120_000, allowConsoleErrors: true },
   );
 }
-
-function bannedAddresses(serverDir: string): string[] {
-  const file = join(serverDir, "banned-ips.json");
-  if (!existsSync(file)) return [];
-  const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
-  return Array.isArray(parsed) ? parsed.map((entry) => jsonString(entry, "ip")).filter((ip): ip is string => ip !== null) : [];
-}
-
-const ADVANCEDBAN: SourcePlugin = {
-  scenario: "advancedban-import",
-  source: "advancedban",
-  description: "the real AdvancedBan 2.3.0: punishments made with its commands on its HSQLDB arrive in modl after it is removed",
-  topologies: EVERY_TOPOLOGY,
-  lines: ["latest", "1.21", "legacy", "folia"],
-  coverage: COVERAGE.onePerCorePlatform,
-  unavailableOn: notOnFolia("AdvancedBan 2.3.0"),
-  proxies: {
-    velocity: "AdvancedBan 2.3.0 has no Velocity version (its jar declares only plugin.yml and bungee.yml), so it cannot run on the proxy that runs the core",
-    bungeecord: {
-      lines: ["latest", "1.21", "legacy", "folia"],
-      folders: ["AdvancedBan"],
-      jars: [plainJar("advancedban", "AdvancedBan-Bundle-2.3.0-RELEASE.jar")],
-      commands: (names) => [
-        `tempmute ${names.muted} ${MUTE_HOURS.toString()}h Spam`,
-        `warn ${names.muted} Language`,
-        `kick ${names.muted} AFK`,
-        `ban ${names.lifted} Mistake`,
-        `unban ${names.lifted}`,
-        `ban ${names.banned} Cheating`,
-        `ipban ${names.banned} ${IP_BAN_REASON}`,
-      ],
-      modlCommandsOff: ["ban", "mute", "warn", "kick", "unban"],
-    },
-  },
-  folders: ["AdvancedBan"],
-  jars: [plainJar("advancedban", "AdvancedBan-Bundle-2.3.0-RELEASE.jar")],
-  runningDuringImport: false,
-  commands: (names) => [
-    `advancedban:tempmute ${names.muted} ${MUTE_HOURS}h Spam`,
-    `advancedban:warn ${names.muted} Language`,
-    `advancedban:kick ${names.muted} AFK`,
-    `advancedban:ban ${names.lifted} Mistake`,
-    `advancedban:unban ${names.lifted}`,
-    `advancedban:ban ${names.banned} Cheating`,
-    `advancedban:ipban ${names.banned} ${IP_BAN_REASON}`,
-  ],
-  expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: true, kicks: true, ipBans: "alt-blocking", pardonIssuer: null, lifted: true, history: false },
-};
-
-function libertyBansJars(folder: string): PluginJar[] {
-  return [
-    plainJar("libertybans", "LibertyBans_Release-1.1.4.jar"),
-    {
-      artifact: "libertybansImplementation",
-      target: (pluginsDir) => join(pluginsDir, folder, "internal", "libraries", "space.arim.libertybans.bans-download_1.1.4.jar"),
-    },
-  ];
-}
-
-const LIBERTYBANS_COMMANDS: SourcePlugin["commands"] = (names) => [
-  `libertybans mute ${names.muted} ${MUTE_HOURS.toString()}h Spam`,
-  `libertybans warn ${names.muted} Language`,
-  `libertybans kick ${names.muted} AFK`,
-  `libertybans ban ${names.lifted} Mistake`,
-  `libertybans unban ${names.lifted}`,
-  `libertybans ban ${names.banned} Cheating`,
-  `libertybans ipban ${names.banned} ${IP_BAN_REASON}`,
-];
-
-const LIBERTYBANS_ON_VELOCITY_4 = "LibertyBans 1.1.4 does not start on Velocity 4 (NoSuchMethodError TextComponent.ofChildren: the Adventure version of Velocity 4 removed it); it runs on Velocity 3, the 1.21 line";
-
-const LIBERTYBANS: SourcePlugin = {
-  scenario: "libertybans-import",
-  source: "libertybans",
-  description: "the real LibertyBans 1.1.4: punishments made with its commands arrive in modl, read through its own connection while it runs",
-  topologies: EVERY_TOPOLOGY,
-  lines: ["latest", "1.21", "folia"],
-  coverage: COVERAGE.onePerCorePlatform,
-  proxies: {
-    velocity: { lines: ["1.21"], folders: ["libertybans"], jars: libertyBansJars("libertybans"), commands: LIBERTYBANS_COMMANDS,
-      unavailableOn: { latest: LIBERTYBANS_ON_VELOCITY_4, folia: LIBERTYBANS_ON_VELOCITY_4 } },
-    bungeecord: { lines: ["latest", "1.21", "legacy", "folia"], folders: ["LibertyBans"], jars: libertyBansJars("LibertyBans"), commands: LIBERTYBANS_COMMANDS },
-  },
-  folders: ["LibertyBans"],
-  jars: libertyBansJars("LibertyBans"),
-  runningDuringImport: true,
-  commands: LIBERTYBANS_COMMANDS,
-  expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: true, kicks: true, ipBans: "unattributed", pardonIssuer: null, lifted: true, history: true },
-};
-
-const BANMANAGER_PROXY_COMMANDS: SourcePlugin["commands"] = (names) => [
-  `bmtempmute ${names.muted} ${MUTE_HOURS.toString()}h Spam`,
-  `bmwarn ${names.muted} Language`,
-  `bmban ${names.lifted} Mistake`,
-  `bmunban ${names.lifted} Appeal accepted`,
-  `bmban ${names.banned} Cheating`,
-  `bmbanip ${names.banned} ${IP_BAN_REASON}`,
-];
-
-const BANMANAGER: SourcePlugin = {
-  scenario: "banmanager-import",
-  source: "banmanager",
-  description: "the real BanManager 7.11.0: punishments made with its commands on its H2 database arrive in modl, read through its own connection",
-  topologies: EVERY_TOPOLOGY,
-  lines: ["latest", "1.21", "folia"],
-  coverage: COVERAGE.onePerCorePlatform,
-  unavailableOn: notOnFolia("BanManager 7.11.0"),
-  proxies: {
-    velocity: { lines: ["latest", "1.21", "folia"], folders: ["banmanager"], jars: [plainJar("banmanagerVelocity", "BanManagerVelocity-7.11.0.jar")],
-      commands: BANMANAGER_PROXY_COMMANDS },
-    bungeecord: { lines: ["latest", "1.21", "legacy", "folia"], folders: ["BanManager"],
-      jars: [plainJar("banmanagerBungeecord", "BanManagerBungeeCord-7.11.0.jar")], commands: BANMANAGER_PROXY_COMMANDS },
-  },
-  folders: ["BanManager"],
-  jars: [plainJar("banmanager", "BanManagerBukkit-7.11.0.jar")],
-  runningDuringImport: true,
-  commands: (names) => [
-    `banmanager:tempmute ${names.muted} ${MUTE_HOURS}h Spam`,
-    `banmanager:warn ${names.muted} Language`,
-    `banmanager:ban ${names.lifted} Mistake`,
-    `banmanager:unban ${names.lifted} Appeal accepted`,
-    `banmanager:ban ${names.banned} Cheating`,
-    `banmanager:banip ${names.banned} ${IP_BAN_REASON}`,
-  ],
-  expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: true, kicks: false, ipBans: "unattributed", pardonIssuer: "Console", lifted: true, history: true },
-};
-
-const BANSYSTEM_MUTE_ID = 6;
-const BANSYSTEM_BAN_ID = 1;
-const BANSYSTEM_LIFTED_ID = 2;
-const BANSYSTEM_MUTE_MILLIS = 24 * HOUR_MS;
-
-const BANSYSTEM_JAR: PluginJar = { artifact: "bansystemArchive", zipEntry: "BanSystem-3.1.jar", target: (pluginsDir) => join(pluginsDir, "BanSystem-3.1.jar") };
-const BANSYSTEM_CLASHES: readonly string[] = ["ban", "kick", "unban", "unmute", "history", "inspect"];
-const BANSYSTEM_COMMANDS: SourcePlugin["commands"] = (names, uuidOf) => [
-  `ban ${names.muted} ${BANSYSTEM_MUTE_ID.toString()}`,
-  `kick ${names.muted} AFK`,
-  `ban ${names.lifted} ${BANSYSTEM_LIFTED_ID.toString()}`,
-  `unban ${uuidOf(names.lifted)}`,
-  `ban ${names.banned} ${BANSYSTEM_BAN_ID.toString()}`,
-];
-
-const BANSYSTEM: SourcePlugin = {
-  scenario: "bansystem-import",
-  source: "bansystem",
-  description: "the real BanSystem 3.1 (BanSystem mit IDs): ID punishments on its SQLite database arrive in modl, read from a copy while it runs (on a proxy with Floodgate, which BanSystem needs there)",
-  topologies: EVERY_TOPOLOGY,
-  lines: ["latest", "1.21", "folia"],
-  coverage: COVERAGE.onePerCorePlatform,
-  unavailableOn: notOnFolia("BanSystem 3.1"),
-  proxies: {
-    velocity: { lines: ["latest", "1.21", "folia"], folders: ["BanSystem", "floodgate"],
-      jars: [BANSYSTEM_JAR, plainJar("floodgateVelocity", "floodgate-velocity.jar")], commands: BANSYSTEM_COMMANDS,
-      modlCommandsOff: BANSYSTEM_CLASHES },
-    bungeecord: { lines: ["latest", "1.21", "legacy", "folia"], folders: ["BanSystem", "floodgate"],
-      jars: [BANSYSTEM_JAR, plainJar("floodgateBungeecord", "floodgate-bungee.jar")], commands: BANSYSTEM_COMMANDS,
-      modlCommandsOff: BANSYSTEM_CLASHES },
-  },
-  folders: ["BanSystem"],
-  jars: [BANSYSTEM_JAR],
-  runningDuringImport: true,
-  commands: (names, uuidOf) => [
-    `bansystem:ban ${names.muted} ${BANSYSTEM_MUTE_ID}`,
-    `bansystem:kick ${names.muted} AFK`,
-    `bansystem:ban ${names.lifted} ${BANSYSTEM_LIFTED_ID}`,
-    `bansystem:unban ${uuidOf(names.lifted)}`,
-    `bansystem:ban ${names.banned} ${BANSYSTEM_BAN_ID}`,
-  ],
-  expects: {
-    banReason: "Unerlaubte Clientmodifikation/Hackclient",
-    muteMillis: BANSYSTEM_MUTE_MILLIS,
-    warnings: false,
-    kicks: true,
-    ipBans: "none",
-    pardonIssuer: "Console",
-    lifted: true,
-    history: true,
-  },
-};
-
-function vanillaBehindProxy(lines: readonly LineName[]): ProxyVariant {
-  return {
-    lines,
-    unavailableOn: ESSENTIALS_ON_FOLIA,
-    folders: ["Essentials"],
-    jars: [plainJar("essentials", "EssentialsX-2.22.0.jar")],
-    commands: VANILLA_COMMANDS,
-    seededOn: VANILLA_MEMBER,
-    carried: ["banned-players.json", "banned-ips.json", join("plugins", "Essentials", "userdata")],
-  };
-}
-
-const VANILLA_MEMBER = "lobby";
-const ESSENTIALS_ON_FOLIA = notOnFolia("EssentialsX 2.22.0, which makes the mutes,");
-const VANILLA_COMMANDS: SourcePlugin["commands"] = (names) => [
-  `essentials:mute ${names.muted} ${MUTE_HOURS.toString()}h Spam`,
-  `minecraft:kick ${names.muted} Saving`,
-  `minecraft:ban-ip ${names.banned} ${IP_BAN_REASON}`,
-  `minecraft:ban ${names.banned} Cheating`,
-];
-
-const VANILLA: SourcePlugin = {
-  scenario: "vanilla-import",
-  source: "vanilla",
-  description: "banned-players.json, banned-ips.json, and EssentialsX 2.22.0 mutes made with real commands arrive in modl (on a network: made on lobby, copied to the proxy)",
-  topologies: EVERY_TOPOLOGY,
-  lines: ["latest", "1.21", "legacy", "folia"],
-  coverage: COVERAGE.onePerCorePlatform,
-  unavailableOn: ESSENTIALS_ON_FOLIA,
-  proxies: { velocity: vanillaBehindProxy(["latest", "1.21", "folia"]), bungeecord: vanillaBehindProxy(["latest", "1.21", "legacy", "folia"]) },
-  folders: ["Essentials"],
-  jars: [plainJar("essentials", "EssentialsX-2.22.0.jar")],
-  cleanupFiles: ["banned-players.json", "banned-ips.json"],
-  runningDuringImport: true,
-  commands: VANILLA_COMMANDS,
-  cleanupCommands: (_serverDir, names) => [`minecraft:pardon ${names.banned}`],
-  settled: (serverDir, names) => {
-    const user = join(serverDir, "plugins", "Essentials", "userdata", `${offlineUuid(names.muted)}.yml`);
-    return existsSync(user) && readFileSync(user, "utf8").includes('muted: true');
-  },
-  expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: false, kicks: false, ipBans: "unattributed", pardonIssuer: null, lifted: false, history: true },
-};
-
-const MOD_SERVER_CREATED = "2026-01-01 12:00:00 +0000";
-const UNUSED_ADDRESS = "203.0.113.7";
-const NOT_ON_A_MOD_PROXY = "a mod server has no BungeeCord forwarding, and on Velocity the core runs on the proxy, where the ban lists are carried from a Paper member";
-
-function vanillaBanLists(serverDir: string, names: SeedNames): void {
-  const entry = { created: MOD_SERVER_CREATED, source: "Server", expires: "forever" };
-  writeFileSync(join(serverDir, "banned-players.json"),
-    JSON.stringify([{ uuid: offlineUuid(names.banned), name: names.banned, ...entry, reason: "Cheating" }], null, 2));
-  writeFileSync(join(serverDir, "banned-ips.json"), JSON.stringify([{ ip: UNUSED_ADDRESS, ...entry, reason: IP_BAN_REASON }], null, 2));
-}
-
-const VANILLA_ON_MODS: SourcePlugin = {
-  scenario: "vanilla-import-mods",
-  source: "vanilla",
-  description: "the banned-players.json and banned-ips.json of a Fabric, NeoForge, or Forge server arrive in modl (the lists are written in the server's own format: modl replaces /ban, and the mod servers have no minecraft: command names to reach the vanilla one)",
-  topologies: PAPER_TOPOLOGIES,
-  lines: MOD_LINE_NAMES,
-  coverage: COVERAGE.onePerCorePlatform,
-  proxies: { velocity: NOT_ON_A_MOD_PROXY, bungeecord: NOT_ON_A_MOD_PROXY },
-  folders: [],
-  jars: [],
-  cleanupFiles: ["banned-players.json", "banned-ips.json"],
-  runningDuringImport: true,
-  commands: () => [],
-  writes: vanillaBanLists,
-  expects: { banReason: "Cheating", muteMillis: null, warnings: false, kicks: false, ipBans: "unowned", pardonIssuer: null, lifted: false, history: true },
-};
-
-function readFromCopy(plugin: SourcePlugin, store: string): SourcePlugin {
-  return {
-    ...plugin,
-    scenario: `${plugin.scenario.replace(/-import$/, "")}-stopped-import`,
-    topologies: PAPER_TOPOLOGIES,
-    description: `${plugin.description.split(":")[0] ?? plugin.source}: after the plugin is removed, modl reads a copy of its ${store} files`,
-    runningDuringImport: false,
-  };
-}
-
-const ADVANCEDBAN_CONFIG = "config.yml";
-function withMariaDb(config: string, sidecar: MariaDbSidecar): string | null {
-  const { host, port, database, username, password } = sidecar.connection;
-  const replacements: [RegExp, string][] = [
-    [/^UseMySQL: false$/m, "UseMySQL: true"],
-    [/^ {2}IP: .*$/m, `  IP: ${host}`],
-    [/^ {2}DB-Name: .*$/m, `  DB-Name: ${database}`],
-    [/^ {2}Username: .*$/m, `  Username: ${username}`],
-    [/^ {2}Password: .*$/m, `  Password: '${password}'`],
-    [/^ {2}Port: .*$/m, `  Port: ${port.toString()}`],
-  ];
-  let written = config;
-  for (const [pattern, line] of replacements) {
-    if (!pattern.test(written)) return null;
-    written = written.replace(pattern, line);
-  }
-  return written;
-}
-
-const ADVANCEDBAN_MARIADB: SourcePlugin = {
-  ...ADVANCEDBAN,
-  scenario: "advancedban-mariadb-import",
-  description: "the real AdvancedBan 2.3.0 on a MariaDB server: punishments made with its commands arrive in modl, read over the network while it runs",
-  topologies: PAPER_TOPOLOGIES,
-  lines: ["latest", "1.21", "folia"],
-  coverage: COVERAGE.referenceLinePerBackend,
-  runningDuringImport: true,
-  prepare: async (t: ScenarioContext, pluginsDir: string) => {
-    await MariaDbSidecar.pull();
-    const sidecar = await MariaDbSidecar.start(t.env.state.project, MARIADB_DATABASE, MARIADB_USER);
-    const jar = await ensureArtifact("advancedban", t.logger);
-    const defaults = await readJarEntry(jar, ADVANCEDBAN_CONFIG);
-    t.require(defaults, `${jar} has no ${ADVANCEDBAN_CONFIG}`);
-    const config = withMariaDb(defaults, sidecar);
-    t.require(config, `the ${ADVANCEDBAN_CONFIG} of ${jar} has no MySQL section to point at MariaDB`);
-    const folder = join(pluginsDir, "AdvancedBan");
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, ADVANCEDBAN_CONFIG), config);
-  },
-  release: async (t: ScenarioContext) => MariaDbSidecar.stop(t.env.state.project),
-};
 
 export const advancedbanImport = pluginImportScenario(ADVANCEDBAN);
 export const advancedbanMariaDbImport = pluginImportScenario(ADVANCEDBAN_MARIADB);

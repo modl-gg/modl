@@ -175,7 +175,7 @@ async function connectMember(context: BootContext, name: MemberName): Promise<Bo
 function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
   return {
     name: flavor.topology,
-    description: `${flavor.label} with modl embedded + two Paper (or Fabric) servers behind it (${MEMBERS.join(", ")}), ${flavor.forwardingMode}`,
+    description: `${flavor.label} with modl embedded + two of the line's game servers behind it (${MEMBERS.join(", ")}), ${flavor.forwardingMode}`,
     panelPort: slotPort(BASE_PORTS.panel),
     roles: { entry: PROXY, core: PROXY, data: PROXY, notices: PROXY },
     servers: (options: UpOptions) => [proxySpec(flavor, options), ...MEMBERS.map(memberSpec)],

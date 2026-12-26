@@ -40,7 +40,7 @@ await test("a scenario still inconclusive after its retry is counted apart and d
   assert.equal(counted.ok, true);
   const run = outcome(results);
   assert.equal(jobFailed(run), false);
-  assert.equal(outcomeCounts(counted), "1 passed, 0 failed, 0 flaky, 1 inconclusive, 0 known broken");
+  assert.equal(outcomeCounts(counted), "1 passed, 0 failed, 0 flaky, 1 inconclusive, 0 known broken, 0 skipped");
   assert.deepEqual(inconclusiveResults([run]).map(({ result }) => result.scenario), ["replay-load"]);
 });
 
@@ -61,6 +61,16 @@ await test("a budget failure on a quiet host fails the job, and a failure that n
   const report = markdown({ tier: "full", notCovered: null, capacity: { lanes: 1, memoryBudgetMb: 8000, cpus: 4 }, outcomes: [run], notStarted: [], seconds: 600, plannedSeconds: 600 });
   assert.match(report, /## Failures\n\n- \*\*standalone-latest-replay-load \/ replay-load\*\*: .*live heap.*; median round MSPT/);
   assert.doesNotMatch(report, /## Inconclusive/);
+});
+
+await test("a skipped scenario fails its job and is listed with its reason, because the plan places only scenarios that apply", () => {
+  const results: SuiteResult[] = [{ scenario: "smoke", status: "passed" }, { scenario: "setup-wizard", status: "skipped", reason: "the instance is already claimed" }];
+  assert.equal(summary(results).ok, true);
+  const run = outcome(results);
+  assert.equal(jobFailed(run), true);
+  assert.equal(outcomeCounts(summary(results)), "1 passed, 0 failed, 0 flaky, 0 inconclusive, 0 known broken, 1 skipped");
+  const report = markdown({ tier: "full", notCovered: null, capacity: { lanes: 1, memoryBudgetMb: 8000, cpus: 4 }, outcomes: [run], notStarted: [], seconds: 600, plannedSeconds: 600 });
+  assert.match(report, /## Failures\n\n- \*\*standalone-latest-replay-load \/ setup-wizard\*\* was skipped although the plan placed it here: the instance is already claimed\n/);
 });
 
 await test("a scenario that passes after an inconclusive attempt is flaky, not inconclusive", () => {

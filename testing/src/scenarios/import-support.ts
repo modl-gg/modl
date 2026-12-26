@@ -46,13 +46,14 @@ export function isNoteOfKind(note: unknown, kind: "WARNING" | "NOTE"): boolean {
   return written === kind || written === `PLAYER_NOTE_KIND_${kind}`;
 }
 
-export function typeOrdinalOf(punishment: unknown): number {
+export function typeOrdinalOf(punishment: unknown): number | null {
   const ordinal = jsonField(punishment, "typeOrdinal");
-  return typeof ordinal === "number" ? ordinal : 0;
+  return typeof ordinal === "number" ? ordinal : null;
 }
 
 export async function playerProfile(t: ScenarioContext, uuid: string): Promise<unknown> {
   const result = await t.instance.apiWithCredentials(Endpoints.minecraftPlayer(uuid), { auth: "api-key" });
-  if (result.status !== HttpStatus.ok) return null;
+  if (result.status === HttpStatus.notFound) return null;
+  t.require(result.status === HttpStatus.ok, `reading the player ${uuid} returned ${result.status}: ${result.text.slice(0, 400)}`);
   return jsonField(result.json, "profile");
 }

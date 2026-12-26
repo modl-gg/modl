@@ -47,6 +47,7 @@ export class DatagramFrames {
 
 class RelayedDatagrams implements DatagramChannel {
   private readonly stream: Socket;
+  private closing = false;
 
   constructor(address: VoiceAddress, handlers: DatagramHandlers) {
     const frames = new DatagramFrames();
@@ -54,8 +55,13 @@ class RelayedDatagrams implements DatagramChannel {
     this.stream.on("data", (chunk: Buffer) => {
       for (const datagram of frames.push(chunk)) handlers.message(datagram);
     });
+    const relay = `voice relay at ${address.host}:${String(address.port)}/tcp`;
     this.stream.on("error", (error) => {
-      handlers.problem(`voice relay at ${address.host}:${String(address.port)}/tcp: ${error.message}`);
+      this.closing = true;
+      handlers.problem(`${relay}: ${error.message}`);
+    });
+    this.stream.on("close", () => {
+      if (!this.closing) handlers.problem(`${relay} closed the stream`);
     });
   }
 
@@ -64,6 +70,7 @@ class RelayedDatagrams implements DatagramChannel {
   }
 
   close(): void {
+    this.closing = true;
     this.stream.destroy();
   }
 }

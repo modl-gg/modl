@@ -4,6 +4,7 @@ import { cancellable } from "../lib/cancellation";
 import { lineNamed } from "../lib/lines";
 import type { Logger } from "../lib/log";
 import { REPORTS_DIR } from "../lib/paths";
+import { REPORT_RETENTION_MS, removeOlderThan } from "../lib/retention";
 import { ScenarioTimings } from "../lib/scenario-timings";
 import { errorMessage, writeJson, writeText } from "../lib/util";
 import type { SuiteSummary } from "../scenarios/suite-summary";
@@ -67,7 +68,9 @@ export interface MatrixReport {
 }
 
 export async function runMatrix(tier: MatrixTier, request: CapacityRequest, logger: Logger): Promise<MatrixReport> {
-  const outDir = join(REPORTS_DIR, "matrix", new Date().toISOString().replace(/[:.]/g, "-"));
+  const reports = join(REPORTS_DIR, "matrix");
+  removeOlderThan(reports, REPORT_RETENTION_MS);
+  const outDir = join(reports, new Date().toISOString().replace(/[:.]/g, "-"));
   mkdirSync(outDir, { recursive: true });
   const capacity = await matrixCapacity(request);
   const timings = ScenarioTimings.load();

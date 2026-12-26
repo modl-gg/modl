@@ -15,8 +15,24 @@ import { SHOTS_DATASETS } from "./paths";
 export const VIRTUAL_NOW = Date.parse("2026-06-15T14:00:00.000Z");
 const SEED_END = VIRTUAL_NOW - 10 * 60_000;
 const BOOT_LEAD_MS = 2 * 60_000;
-const DATASET_SOURCES = ["seed/dataset.ts", "shots/automod.ts", "shots/dataset.ts", "lib/instance.ts", "lib/setup-choices.ts", "lib/voice-clip-fixture.ts", "lib/voice-evidence-settings.ts", "lib/ai-stub.ts"]
-  .map((file) => join(SOURCE_DIR, file));
+export const DATASET_SOURCES: readonly string[] = [
+  "seed/dataset.ts",
+  "shots/automod.ts",
+  "shots/dataset.ts",
+  "lib/ai-contract.ts",
+  "lib/ai-stub.ts",
+  "lib/instance.ts",
+  "lib/live-contract.ts",
+  "lib/minecraft-api.ts",
+  "lib/setup-choices.ts",
+  "lib/voice-clip-fixture.ts",
+  "lib/voice-evidence-settings.ts",
+];
+export const DATASET_NEUTRAL_SOURCES: Readonly<Record<string, string>> = {
+  "lib/contract.ts": "the dataset takes only request paths from it",
+  "lib/http.ts": "sends requests and reads answers",
+  "lib/util.ts": "waits and other helpers",
+};
 const PRODUCT_SOURCES = [
   "backend/src/main/java/gg/modl/backend/server/service/ServerProvisioningService.java",
   "backend/src/main/java/gg/modl/backend/settings/data/AIModerationSettings.java",
@@ -58,7 +74,7 @@ function filesUnder(dir: string): string[] {
 
 export function datasetKey(): string {
   const hash = createHash("sha256").update(productVersion());
-  for (const source of [...DATASET_SOURCES, ...PRODUCT_SOURCES]) hash.update(readFileSync(source));
+  for (const source of [...DATASET_SOURCES.map((file) => join(SOURCE_DIR, file)), ...PRODUCT_SOURCES]) hash.update(readFileSync(source));
   for (const file of filesUnder(MIGRATIONS)) hash.update(relative(MIGRATIONS, file)).update(readFileSync(file));
   return hash.digest("hex").slice(0, 16);
 }

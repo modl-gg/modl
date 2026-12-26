@@ -4,7 +4,7 @@ import type { LogMark } from "../lib/logs";
 import { createServerKey, listServerKeys, ProxiedServerStates, replaceServerKey, revokeServerKey, ServerKeyScopes, setProxyCommands } from "../lib/server-keys";
 import { patchConnection } from "../lib/topologies/server-files";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { awaitProxiedServer, hubMembers, memberNames, type HubMember } from "./support";
+import { awaitProxiedServer, type HubMember, hubMembers, memberNames } from "./network-support";
 
 const SCOPE_CHECK_KEY = "scope-check";
 const NOTICE_TIMEOUT_MS = 90_000;

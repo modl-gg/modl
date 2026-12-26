@@ -28,16 +28,14 @@ export const BENIGN_PROBLEMS: readonly PatternRule[] = [
   { id: "paper-version-check", pattern: /\[PaperVersionFetcher\]|Error obtaining version information/i },
   { id: "packetevents-update-check", pattern: /\[packetevents\][^\n]*(?:Failed to check for updates|Failed to parse packetevents version|There is an update available|You are running a development build)/ },
   { id: "packetevents-update-checker-failure", pattern: /com\.github\.retrooper\.packetevents\.util\.updatechecker\.UpdateChecker/ },
-  { id: "bstats", pattern: /bStats/i },
+  { id: "bstats-submit", pattern: /^[^\n]*Could not submit bStats(?: metrics)? data/ },
   { id: "viaversion-reload", pattern: /\[ViaVersion\] ViaVersion is already loaded, this should work fine/ },
   { id: "spawn-biome", pattern: /Unable to find spawn biome/ },
   { id: "vanilla-offline-profile-lookup", pattern: /Couldn't find profile with name: \S+(\s+com\.mojang\.authlib\.exceptions\.MinecraftClientHttpException)?/ },
-  { id: "sqlite-native-access", pattern: ConsolePatterns.sqliteNativeAccessWarning },
   { id: "minecraft-netty-kqueue-probe", pattern: /Appender DebugFile[\s\S]*io\.netty\.channel\.kqueue\.Native/ },
   { id: "proxy-compatible-forge-peer-closed", pattern: new RegExp(`\\[pcf/\\]: Exception in PacketDecoder for /\\S+: ${PEER_CLOSED.source}`, "m") },
   { id: "neoforge-peer-closed", pattern: new RegExp(`\\[minecraft/Connection\\]: Exception caught in connection\\s+io\\.netty\\.channel\\.unix\\.Errors\\$NativeIoException: ${PEER_CLOSED.source}`, "m") },
   { id: "minecraft-chat-to-a-closed-connection", pattern: /: Failed to deliver packet, sending fallback clientbound\/minecraft:system_chat\s+io\.netty\.channel\.StacklessClosedChannelException/ },
-  { id: "jvm-native-access", pattern: /terminally deprecated|sun\.misc\.Unsafe|--enable-native-access|restricted method in java\.lang/ },
 ];
 
 const NATIVE_ACCESS_WARNINGS = new RegExp(ConsolePatterns.sqliteNativeAccessWarning.source, "g");
@@ -169,6 +167,9 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
     id: "database-lock-lost",
     pattern: new RegExp(`${ConsolePatterns.databaseLockLost.source}|${ConsolePatterns.databaseRetainedLockLost.source}`),
   },
+  { id: "database-unreachable-wait", pattern: ConsolePatterns.databaseUnreachableWait },
+  { id: "database-unreachable-stopped", pattern: ConsolePatterns.databaseUnreachableStopped },
+  { id: "database-server-old", pattern: ConsolePatterns.databaseServerOld },
   { id: "database-disk-full", pattern: ConsolePatterns.databaseDiskFull },
   { id: "database-durability", pattern: ConsolePatterns.databaseDurability },
   { id: "database-move", pattern: new RegExp(Object.values(DatabaseMoveMessages).map((pattern) => pattern.source).join("|")) },
@@ -204,8 +205,12 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
     pattern: /Refused a panel live-update connection from \S+\. The panel URL is \S+: open the panel there, or change the Panel URL in Panel > Settings > General > Panel\./,
   },
   { id: "panel-stop-timeout", pattern: /The built-in panel did not stop within \d+ seconds\./ },
-  { id: "unreadable-local-config", pattern: /Ignoring \S+ because it could not be read: |Could not read the locale from config\.yml, using \S+: |Unknown locale \S+, using en_US|locale in config\.yml must be a locale name; using \S+\.|server\.name in config\.yml must be a server name; using .+\./ },
+  { id: "unreadable-local-config", pattern: /Ignoring \S+ because it could not be read: |Ignoring an unusable file: |Could not read the locale from config\.yml, using \S+: |Unknown locale \S+, using en_US|locale in config\.yml must be a locale name; using \S+\.|server\.name in config\.yml must be a server name; using .+\./ },
+  { id: "gui-slot-ignored", pattern: ConsolePatterns.guiSlotIgnored },
+  { id: "locale-value-ignored", pattern: ConsolePatterns.localeValueIgnored },
+  { id: "server-features-value-ignored", pattern: ConsolePatterns.serverFeaturesValueIgnored },
   { id: "command-sources-config", pattern: CommandSourceMessages.configRejected },
+  { id: "config-value-ignored", pattern: ConsolePatterns.configValueIgnored },
   {
     id: "private-message-commands-config",
     pattern:
@@ -370,7 +375,12 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   },
   { id: "config-options-added", pattern: /\[config\] Added \d+ new option\(s\) to / },
   { id: "config-file-rejected", pattern: ConsolePatterns.configFileRejected },
-  { id: "legacy-config-migration", pattern: /Removed migrated GUI sections from config\.yml|Migrated (?:punish GUI config|report_gui) from config\.yml to / },
+  {
+    id: "legacy-config-migration",
+    pattern: new RegExp(
+      `Removed migrated GUI sections from config\\.yml|Migrated (?:punish GUI config|report_gui) from config\\.yml to |${ConsolePatterns.guiSectionsLeft.source}`,
+    ),
+  },
   { id: "server-log-summary", pattern: /\d+ warnings\/errors, see \S+/ },
   { id: "signed-velocity-standalone", pattern: /\[SignedVelocity\] Using standalone SignedVelocity plugin/ },
 ];

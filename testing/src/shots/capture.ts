@@ -2,11 +2,13 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
-import { chromium, type Browser, type BrowserContext, type ConsoleMessage, type Page, type Request, type Response, type Route } from "playwright-core";
+import type { Browser, BrowserContext, ConsoleMessage, Page, Request, Response, Route } from "playwright-core";
+import { currentSignal, throwIfCancelled } from "../lib/cancellation";
 import { SETUP_STEPS } from "../lib/setup-choices";
 import { HttpStatus, type SessionCredentials } from "../lib/http";
 import type { Logger } from "../lib/log";
 import { errorMessage, sleep } from "../lib/util";
+import { launchChromium } from "../video/studio/chromium";
 import type { ShotsBackend } from "./backend";
 import { ClockGate } from "./clock-gate";
 import { ImageComparer } from "./compare";
@@ -57,15 +59,19 @@ export class ShotBrowser {
   private readonly browser: Browser;
   private readonly backend: ShotsBackend;
   private readonly blocked = new Set<string>();
+  private readonly signal = currentSignal();
+  private readonly closeOnAbort = (): void => void this.browser.close();
 
   private constructor(browser: Browser, backend: ShotsBackend) {
     this.browser = browser;
     this.backend = backend;
+    this.signal?.addEventListener("abort", this.closeOnAbort, { once: true });
   }
 
   static async open(backend: ShotsBackend): Promise<ShotBrowser> {
+    throwIfCancelled();
     const panelAddress = `--host-resolver-rules=MAP ${new URL(backend.origin).host} ${new URL(backend.baseUrl).host}`;
-    return new ShotBrowser(await chromium.launch({ args: ["--hide-scrollbars", "--font-render-hinting=none", panelAddress] }), backend);
+    return new ShotBrowser(await launchChromium({ args: ["--hide-scrollbars", "--font-render-hinting=none", panelAddress] }), backend);
   }
 
   blockedHosts(): string[] {
@@ -129,6 +135,7 @@ export class ShotBrowser {
   }
 
   async close(): Promise<void> {
+    this.signal?.removeEventListener("abort", this.closeOnAbort);
     await this.browser.close();
   }
 }

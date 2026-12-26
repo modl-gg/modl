@@ -112,9 +112,13 @@ function laneName(lane: number): string {
   return HARNESS_LANE === null ? name : `${HARNESS_LANE}-${name}`;
 }
 
+export function jobArguments(job: MatrixJob): string[] {
+  return ["scenario", ...job.scenarios, "--up", job.topology, "--line", job.line, "--fresh", "--down", ...(job.retryFailed ? ["--retry-failed"] : []), ...job.flags];
+}
+
 export async function runJob(job: MatrixJob, lane: number, cpus: number, outDir: string, logger: Logger): Promise<JobOutcome> {
   const log = join(outDir, `${job.id}.log`);
-  const args = ["--import", "tsx", "src/cli.ts", "scenario", ...job.scenarios, "--up", job.topology, "--line", job.line, "--fresh", "--down", ...(job.retryFailed ? ["--retry-failed"] : []), ...job.flags];
+  const args = ["--import", "tsx", "src/cli.ts", ...jobArguments(job)];
   const started = Date.now();
   logger.info(`[lane ${String(lane)}] ${job.id}: starting (about ${String(Math.round(job.estimateSeconds / 60))} min)`);
   const stream = createWriteStream(log);
@@ -163,7 +167,9 @@ export async function runJob(job: MatrixJob, lane: number, cpus: number, outDir:
   return outcome;
 }
 
-export function learnTimings(timings: ScenarioTimings, outcome: JobOutcome): void {
+type TimingRecorder = Pick<ScenarioTimings, "recordScenario" | "recordBoot" | "save">;
+
+export function learnTimings(timings: TimingRecorder, outcome: JobOutcome): void {
   const summary = outcome.summary;
   if (summary === null || outcome.timedOut || summary.interrupted !== null) return;
   const place = outcome.job.timingPlace;

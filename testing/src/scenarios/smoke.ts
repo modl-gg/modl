@@ -1,12 +1,13 @@
 import { Endpoints } from "../lib/contract";
 import { jsonField } from "../lib/http";
 import { lineOf } from "../lib/lines";
+import { TOPOLOGY_NAMES } from "../lib/state";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 
 export const smoke = defineScenario({
   name: "smoke",
   description: "a player joins and chats; the panel serves the SPA, health, and the public setup status",
-  topologies: ["standalone", "network", "network-bungee", "remote"],
+  topologies: TOPOLOGY_NAMES,
   coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const bot = await t.step("a player joins through the entry point", async () => t.bot(t.playerName("Smoke")));
@@ -20,8 +21,8 @@ export const smoke = defineScenario({
 
     await t.step("chat is delivered", async () => {
       const marker = `smoke-${Date.now().toString(36)}`;
-      const messages = await bot.runCommand(`hello ${marker}`, { expect: new RegExp(marker), timeoutMs: 6000 });
-      t.check("own chat message is broadcast back", messages.some((message) => message.text.includes(marker)), messages.map((message) => message.text));
+      const messages = await bot.commandReply(`hello ${marker}`, new RegExp(marker), 6000);
+      t.evidence("own chat message is broadcast back", messages.map((message) => message.text));
     });
 
     await t.step("prepared worlds stay at noon", async () => {

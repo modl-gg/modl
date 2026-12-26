@@ -1,20 +1,9 @@
-import { runDocker } from "../lib/docker";
 import { CONTAINER_PORTS } from "../lib/topologies/compose";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { memberNames } from "./support";
+import { canConnect, memberNames } from "./network-support";
 
 const REMOVED_BRIDGE_PORT = 25590;
-const CONNECT_TIMEOUT_SECONDS = 5;
 const REMOVED_BRIDGE_LOG_TAG = /\[bridge\]/;
-
-async function canConnect(container: string, host: string, port: number): Promise<boolean> {
-  const probe = `exec 3<>/dev/tcp/${host}/${String(port)}`;
-  const result = await runDocker(["exec", container, "timeout", String(CONNECT_TIMEOUT_SECONDS), "bash", "-c", probe], {
-    allowFailure: true,
-    timeoutMs: 30_000,
-  });
-  return result.code === 0;
-}
 
 export const noBridgePort = defineScenario({
   name: "no-bridge-port",

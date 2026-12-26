@@ -21,6 +21,7 @@ export function panelPaths(panel: string): PanelPaths {
 }
 
 export const REVIEW_DIR = join(REPORTS_DIR, "review");
+export const REVIEW_INCOMING = join(REVIEW_DIR, "incoming");
 export const REVIEW_CURRENT = join(REVIEW_DIR, "current");
 export const REVIEW_DIFF = join(REVIEW_DIR, "diff");
 export const REVIEW_STATE = join(REVIEW_DIR, "state.json");

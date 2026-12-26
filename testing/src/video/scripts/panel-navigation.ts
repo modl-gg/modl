@@ -57,6 +57,15 @@ export async function dismissNoticeIfShown(page: Page): Promise<void> {
   await dismiss.waitFor({ state: "detached", timeout: NAVIGATION_TIMEOUT_MS });
 }
 
+export async function confirmIdentityIfAsked(page: Page, hands: Hands, password: string, next: Locator): Promise<void> {
+  const proof = page.getByRole("dialog").filter({ hasText: "Confirm it is you" });
+  await Promise.race([proof.waitFor({ timeout: NAVIGATION_TIMEOUT_MS }), next.waitFor({ timeout: NAVIGATION_TIMEOUT_MS })]);
+  if (!(await proof.isVisible())) return;
+  await hands.type(proof.getByRole("textbox", { name: "Current password" }), password);
+  await hands.click(proof.getByRole("button", { name: "Continue", exact: true }));
+  await next.waitFor({ timeout: NAVIGATION_TIMEOUT_MS });
+}
+
 export async function openSettingsPage(page: Page, hands: Hands, name: string): Promise<void> {
   await hands.click(page.getByRole("button", { name: "Settings", exact: true }));
   await page.waitForURL("**/panel/settings/**", { timeout: NAVIGATION_TIMEOUT_MS });

@@ -1,6 +1,6 @@
 import { ConsolePatterns, PlayerNotices } from "../lib/contract";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { expectJoinRefused } from "./support";
+import { expectJoinRefused } from "./join-support";
 
 const BACKEND = "backend";
 const PAPER = "paper";
@@ -35,9 +35,7 @@ async function lateBootstrap(t: ScenarioContext, recovery: Recovery): Promise<vo
   await t.step(
     "logins are refused while the modl server is unreachable",
     async () => {
-      const reason = await expectJoinRefused(t, t.playerName("Wait"), 20_000);
-      t.evidence("refusal", reason);
-      t.expectMatch("the refusal explains the connection problem", reason, PlayerNotices.connectionFailed);
+      await expectJoinRefused(t, t.playerName("Wait"), PlayerNotices.connectionFailed);
     },
     { allowConsoleErrors: true },
   );

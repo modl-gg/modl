@@ -1,5 +1,5 @@
 import { escapeHtml } from "../scenes/document";
-import type { ConsoleLine } from "../scenes/console";
+import { consoleLineHtml } from "../scenes/console";
 import type { ConsolePane, FolderPane, Footage, GamePane, Pane, ScreenPane } from "./edit";
 import type { Box, TeaserLayout } from "./layout";
 import { framingAt } from "./layout";
@@ -27,14 +27,6 @@ const ARRIVE_SECONDS = 0.45;
 const PUSH_IN_SHARE = 0.7;
 const DISCONNECT_SECONDS = 0.3;
 
-function consoleLineHtml(line: ConsoleLine, id: string): string {
-  const highlight = line.highlight;
-  const text = highlight === null ? escapeHtml(line.text) : escapeHtml(line.text).replace(escapeHtml(highlight), () => `<mark>${escapeHtml(highlight)}</mark>`);
-  const meta = line.meta === "" ? "" : `<span class="meta">${escapeHtml(line.meta)}</span> `;
-  const indent = line.meta === "" ? 0 : line.meta.length + 1;
-  return `<div class="line" id="${id}" style="padding-left:${String(indent)}ch;text-indent:-${String(indent)}ch">${meta}${text}</div>`;
-}
-
 function windowHtml(id: string, box: Box, title: string, body: string, className: string): string {
   return `<section class="box window ${className}" id="${id}" style="width:${px(box.width)};height:${px(box.height)}"><header>${escapeHtml(title)}</header><div class="body">${body}</div></section>`;
 }
@@ -45,7 +37,7 @@ export function paneHtml(pane: Pane, id: string, box: Box): string {
       return `<section class="box screen" id="${id}" style="width:${px(box.width)};height:${px(box.height)}"><img class="footage" id="${id}-img" alt="" style="width:${px(pane.footage.viewport.width)};height:${px(pane.footage.viewport.height)}"></section>`;
     case "console": {
       const typed = pane.typed === null ? "" : `<div class="line input"><span class="prompt">&gt;</span> <span id="${id}-typed"></span><span class="caret" id="${id}-caret">_</span></div>`;
-      const lines = pane.lines.map((line, index) => consoleLineHtml(line, `${id}-l${String(index)}`)).join("");
+      const lines = pane.lines.map((line, index) => consoleLineHtml(line, `class="line" id="${id}-l${String(index)}"`)).join("");
       return windowHtml(id, box, pane.title, `<div class="console"><div class="scroll">${typed}<div class="lines" id="${id}-lines">${lines}</div></div></div>`, "console-window");
     }
     case "folder": {

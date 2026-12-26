@@ -29,10 +29,6 @@ function optionalPattern(args: BotActionArgs, key: string): RegExp | undefined {
   return typeof value === "string" && value !== "" ? new RegExp(value, "i") : undefined;
 }
 
-function textOnly(bot: TestBot, since: number) {
-  return bot.messagesSince(since).map((message) => ({ position: message.position, text: message.text }));
-}
-
 export const BOT_ACTIONS = {
   chat: (bot, args) => {
     const message = requiredText(args, "message");
@@ -40,13 +36,11 @@ export const BOT_ACTIONS = {
     return { sent: message };
   },
   command: async (bot, args) => {
-    const since = bot.lastSeq;
     const command = requiredText(args, "command");
-    await bot.runCommand(command, {
-      expect: optionalPattern(args, "expect"),
-      timeoutMs: optionalNumber(args, "timeoutMs"),
-    });
-    return { command, messages: textOnly(bot, since) };
+    const expect = optionalPattern(args, "expect");
+    const timeoutMs = optionalNumber(args, "timeoutMs");
+    const received = expect === undefined ? await bot.runCommand(command, { timeoutMs }) : await bot.commandReply(command, expect, timeoutMs);
+    return { command, messages: received.map((message) => ({ position: message.position, text: message.text })) };
   },
   recent: (bot, args) =>
     bot.recentMessages(optionalNumber(args, "limit") ?? 20).map((message) => ({ position: message.position, text: message.text })),

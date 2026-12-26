@@ -16,16 +16,16 @@ import {
   SetupPhases,
   stopCommand,
 } from "../lib/contract";
-import { compose, containerState, dockerAvailability, runDocker, stopContainer, type ContainerState } from "../lib/docker";
+import { compose, containerState, dockerAvailability, removeProjectContainers, runDocker, stopContainer, type ContainerState } from "../lib/docker";
 import { InstanceClient, InstanceError } from "../lib/instance";
 import type { Logger } from "../lib/log";
 import { ContainerLog, LOG_START, type LogMark } from "../lib/logs";
 import { PAPER_BUILDS } from "../lib/paper";
 import { nearestFreePort, portInUse } from "../lib/ports";
 import { productVersion, requireEmbeddedArchive, requirePluginJar } from "../lib/product";
-import { replaceServerKey, ServerKeyScopes } from "../lib/server-keys";
+import { replaceServerKey, serverKeyAccepted, ServerKeyScopes } from "../lib/server-keys";
 import type { InstanceState } from "../lib/state";
-import { BEHIND_PROXY_MODE } from "../lib/topologies/modl-config";
+import { BEHIND_PROXY_MODE, REMOTE_MODE } from "../lib/topologies/modl-config";
 import { connectionFile, loadPluginResources } from "../lib/topologies/server-files";
 import { errorMessage, readTextFile, removePath, sha256OfFile, sleep } from "../lib/util";
 import { writeDevCompose } from "./compose";
@@ -49,6 +49,7 @@ import {
   type DevServerName,
 } from "./layout";
 import { newDevState, readDevState, saveDevState, type DevPorts, type DevState } from "./state";
+import { CORE_STATUS, latestStatus, MEMBER_STATUS } from "./status";
 
 const CORE_START_LIMIT_MS = 1_800_000;
 const CORE_START_IDLE_MS = PANEL_STALL_TIMEOUT_MS + 60_000;
@@ -59,6 +60,9 @@ const PANEL_HEALTH_TIMEOUT_MS = 300_000;
 const STOP_TIMEOUT_MS = 90_000;
 const COMPOSE_TIMEOUT_MS = 600_000;
 const BOT_GATE_KEY_NAME = "botgate";
+
+const KEYED_SERVERS = [...BACKEND_NAMES, "botgate"] as const;
+type KeyedServerName = (typeof KEYED_SERVERS)[number];
 
 const MODL_PLUGIN_JAR = /^modl-.+\.jar$/;
 
@@ -103,37 +107,9 @@ const SETUP_PHASE_LABELS: Record<string, string> = {
   [SetupPhases.ready]: "ready",
 };
 
-interface StatusPattern {
-  pattern: RegExp;
-  label: string;
-}
-
-const CORE_STATUS: readonly StatusPattern[] = [
-  { pattern: ConsolePatterns.pluginBooted, label: "running" },
-  { pattern: ConsolePatterns.pluginFailed, label: "not running (see logs)" },
-  { pattern: ConsolePatterns.remoteKeyRejected, label: "key rejected" },
-  { pattern: ConsolePatterns.remoteUnavailable, label: "cannot reach the panel" },
-];
-
-const MEMBER_STATUS: readonly StatusPattern[] = [
-  { pattern: ConsolePatterns.memberNetworkConnected, label: "connected to the modl network" },
-  { pattern: ConsolePatterns.memberWaitsForKey, label: "idle, waiting for a server key (run connect after the panel setup)" },
-  { pattern: ConsolePatterns.memberKeyRejected, label: "server key rejected" },
-  { pattern: ConsolePatterns.memberNetworkLost, label: "reconnecting to the modl network" },
-  { pattern: ConsolePatterns.pluginFailed, label: "not running (see logs)" },
-];
-
 function conditionOf(state: ContainerState): ContainerCondition {
   if (!state.exists) return "missing";
   return state.status === "running" ? "running" : "stopped";
-}
-
-function latestStatus(lines: readonly string[], patterns: readonly StatusPattern[], fallback: string): string {
-  for (const line of [...lines].reverse()) {
-    const hit = patterns.find((entry) => entry.pattern.test(line));
-    if (hit) return hit.label;
-  }
-  return fallback;
 }
 
 function installedPluginJar(): string {
@@ -238,10 +214,14 @@ export class DevNetwork {
     this.save();
   }
 
-  private async prepare(): Promise<void> {
+  private async prepareServerFiles(): Promise<void> {
     await ensureArtifacts(DEV_ARTIFACTS, this.logger);
     await PAPER_BUILDS.paperLatest.prepare(this.logger);
     await PAPER_BUILDS.paperLegacy.prepare(this.logger);
+  }
+
+  private async prepare(): Promise<void> {
+    await this.prepareServerFiles();
     const unseeded = DEV_SERVER_NAMES.filter((name) => !this.state.seeded.includes(name));
     if (unseeded.length > 0 || this.state.installed === null) await this.seedAndInstall(unseeded);
     await writeViaProtocols();
@@ -270,22 +250,29 @@ export class DevNetwork {
     this.save();
   }
 
-  private memberHasKey(name: BackendName): boolean {
+  private configuredKey(name: KeyedServerName): string | null {
     const file = connectionFile(devServerDir(name));
+    const mode = name === "botgate" ? REMOTE_MODE : BEHIND_PROXY_MODE;
+    if (readYamlValue(file, "mode") !== mode || readYamlValue(file, "remote.url") !== panelUrlInside(this.state.ports.panel)) return null;
     const key = readYamlValue(file, "remote.api-key");
-    return readYamlValue(file, "mode") === BEHIND_PROXY_MODE
-      && readYamlValue(file, "remote.url") === panelUrlInside(this.state.ports.panel)
-      && typeof key === "string" && key !== "";
+    return typeof key === "string" && key !== "" ? key : null;
   }
 
-  private botGateHasKey(): boolean {
-    const file = connectionFile(devServerDir("botgate"));
-    const key = readYamlValue(file, "remote.api-key");
-    return readYamlValue(file, "mode") === "remote" && typeof key === "string" && key !== "";
+  private async hasAcceptedKey(name: KeyedServerName, modlVersion: string): Promise<boolean> {
+    const key = this.configuredKey(name);
+    return key !== null && serverKeyAccepted(this.instance.baseUrl, key, modlVersion);
   }
 
-  private needsKeys(): boolean {
-    return BACKEND_NAMES.some((name) => !this.memberHasKey(name)) || !this.botGateHasKey();
+  private async serversWithoutAcceptedKey(): Promise<ReadonlySet<DevServerName>> {
+    const installed = this.state.installed;
+    if (installed === null) return new Set(KEYED_SERVERS);
+    const checked = await Promise.all(KEYED_SERVERS.map(async (name) => ({ name, accepted: await this.hasAcceptedKey(name, installed.modlVersion) })));
+    return new Set(checked.filter((entry) => !entry.accepted).map((entry) => entry.name));
+  }
+
+  private async keylessServers(panelHealthy: boolean): Promise<ReadonlySet<DevServerName>> {
+    const unconfigured = () => new Set<DevServerName>(KEYED_SERVERS.filter((name) => this.configuredKey(name) === null));
+    return panelHealthy ? this.serversWithoutAcceptedKey().catch(unconfigured) : unconfigured();
   }
 
   private async marks(names: readonly DevServerName[]): Promise<Map<DevServerName, LogMark>> {
@@ -303,7 +290,7 @@ export class DevNetwork {
     throw new Error(`the panel did not become healthy within ${String(PANEL_HEALTH_TIMEOUT_MS / 1000)}s`);
   }
 
-  private async awaitReady(name: DevServerName, since: LogMark): Promise<void> {
+  private async awaitReady(name: DevServerName, since: LogMark, idle: ReadonlySet<DevServerName>): Promise<void> {
     const log = this.log(name);
     const server = DEV_SERVERS[name];
     await log.waitFor(readyPattern(server.kind), { since, timeoutMs: SERVER_START_TIMEOUT_MS, requireRunning: true });
@@ -319,11 +306,11 @@ export class DevNetwork {
         await this.awaitPanel();
         return;
       case "botgate":
-        await log.waitFor(ConsolePatterns.pluginBooted, { since, timeoutMs: SERVER_START_TIMEOUT_MS, requireRunning: true });
+        await log.waitFor(ConsolePatterns.pluginBooted, { since, timeoutMs: SERVER_START_TIMEOUT_MS, requireRunning: true, failOn: ConsolePatterns.remoteKeyRejected });
         return;
       case "latest":
       case "legacy":
-        if (!this.memberHasKey(name)) return;
+        if (idle.has(name)) return;
         await log.waitFor(ConsolePatterns.memberNetworkConnected, {
           since,
           timeoutMs: MEMBER_CONNECT_TIMEOUT_MS,
@@ -334,20 +321,23 @@ export class DevNetwork {
     }
   }
 
-  private startableServers(): DevServerName[] {
-    return DEV_SERVER_NAMES.filter((name) => name !== "botgate" || this.botGateHasKey());
-  }
-
-  private async start(names: readonly DevServerName[]): Promise<void> {
+  private async start(names: readonly DevServerName[], idle: ReadonlySet<DevServerName> = new Set()): Promise<void> {
     if (names.length === 0) return;
     const since = await this.marks(names);
     await this.compose(["up", "-d", ...names]);
-    await Promise.all(names.map(async (name) => this.awaitReady(name, since.get(name) ?? LOG_START)));
+    await Promise.all(names.map(async (name) => this.awaitReady(name, since.get(name) ?? LOG_START, idle)));
   }
 
-  private async startInOrder(names: readonly DevServerName[]): Promise<void> {
-    if (names.includes("proxy")) await this.start(["proxy"]);
-    await this.start(names.filter((name) => name !== "proxy"));
+  private async startKeyedServers(names: readonly KeyedServerName[]): Promise<void> {
+    if (names.length === 0) return;
+    const keyless = await this.serversWithoutAcceptedKey();
+    await this.start(names.filter((name) => name !== "botgate" || !keyless.has(name)), keyless);
+  }
+
+  private async startAll(): Promise<void> {
+    await this.start(["proxy"]);
+    await this.startKeyedServers(KEYED_SERVERS);
+    await this.startSidecars();
   }
 
   private async startSidecars(): Promise<void> {
@@ -363,14 +353,17 @@ export class DevNetwork {
     writeDevCompose(this.state.ports);
     this.save();
     await this.compose(["up", "-d", "--remove-orphans", PANEL_LOG_SERVICE, LOG_VIEWER_SERVICE]);
-    await this.startInOrder(this.startableServers().filter((name) => !running.includes(name)));
+    if (!running.includes("proxy")) await this.start(["proxy"]);
     await this.connectIfSignedIn();
+    const started = await this.runningServers();
+    await this.startKeyedServers(KEYED_SERVERS.filter((name) => !started.includes(name)));
     return this.overview();
   }
 
   private async connectIfSignedIn(): Promise<void> {
-    if (!this.needsKeys() || !this.hasSession()) return;
+    if (!this.hasSession()) return;
     try {
+      if ((await this.serversWithoutAcceptedKey()).size === 0) return;
       const { phase } = await this.instance.setupStatus();
       if (phase !== SetupPhases.ready || (await this.instance.profile()) === null) return;
       await this.connect({});
@@ -410,38 +403,57 @@ export class DevNetwork {
 
   async restart(name: DevServerName | null): Promise<DevOverview> {
     if (name === null) {
+      await this.prepareServerFiles();
       await this.stopAll();
-      await this.startInOrder(this.startableServers());
-      await this.startSidecars();
+      writeDevCompose(this.state.ports);
+      await this.startAll();
       return this.overview();
     }
     if ((await this.condition(name)) === "missing") throw new Error(`${name} has no container yet; run npm run dev -- up`);
+    const idle = name === "proxy" ? new Set<DevServerName>() : await this.idleAfterRestart(name);
     await this.stopServer(name);
-    await this.start([name]);
+    await this.start([name], idle);
     return this.overview();
+  }
+
+  private async idleAfterRestart(name: KeyedServerName): Promise<ReadonlySet<DevServerName>> {
+    const healthy = await this.panelHealthy();
+    const idle = healthy ? await this.serversWithoutAcceptedKey() : new Set<DevServerName>(BACKEND_NAMES);
+    if (name !== "botgate") return idle;
+    if (!healthy) throw new Error("the bot gate starts only while the panel answers; start the proxy first");
+    if (idle.has(name)) throw new Error("the bot gate has no accepted server key: npm run dev -- connect --email <owner email>");
+    return idle;
   }
 
   async rebuild(): Promise<DevOverview> {
     const pluginJar = requirePluginJar();
     requireEmbeddedArchive();
+    await this.prepareServerFiles();
     const running = await this.runningServers();
     await this.stopAll();
-    await ensureArtifacts(DEV_ARTIFACTS, this.logger);
     await writeViaProtocols();
     await this.install(pluginJar);
     if (running.length === 0) return this.overview();
     writeDevCompose(this.state.ports);
-    await this.startInOrder(this.startableServers());
-    await this.startSidecars();
+    await this.startAll();
     return this.overview();
   }
 
-  async reset(): Promise<void> {
-    if (readDevState() !== null || (await this.runningServers()).length > 0) await this.down().catch((error: unknown) => {
-      this.logger.warn(`stopping the dev network before the reset failed: ${errorMessage(error)}`);
-    });
+  static async reset(logger: Logger): Promise<void> {
+    await new BotDaemonClient(DEV_BOT_DAEMON).stop();
+    await DevNetwork.stopBeforeReset(logger);
+    await removeProjectContainers(DEV_PROJECT);
     await runDocker(["network", "rm", DEV_PROJECT], { allowFailure: true });
     removePath(DEV_DIR);
+  }
+
+  private static async stopBeforeReset(logger: Logger): Promise<void> {
+    try {
+      const state = readDevState();
+      if (state !== null) await new DevNetwork(state, logger).down();
+    } catch (error) {
+      logger.warn(`the dev network was not stopped gracefully before the reset, its containers are removed as they are: ${errorMessage(error)}`);
+    }
   }
 
   async command(name: DevServerName, command: string): Promise<ConsoleResult> {
@@ -463,15 +475,18 @@ export class DevNetwork {
     await this.ownerSession(options.code);
     const resources = await loadPluginResources(installedPluginJar());
     const done: string[] = [];
+    const keyless = await this.serversWithoutAcceptedKey();
     for (const name of BACKEND_NAMES) {
-      if (this.memberHasKey(name)) continue;
+      if (!keyless.has(name)) continue;
       const key = await replaceServerKey(this.instance, name, ServerKeyScopes.behindProxy);
       writeMemberKey(name, this.state.ports.panel, key.secret, resources);
-      await this.reloadMember(name);
-      done.push(`${name}: server key "${name}" (behind a proxy) created and connected`);
+      const running = (await this.condition(name)) === "running";
+      if (running) await this.reloadMember(name);
+      done.push(`${name}: server key "${name}" (behind a proxy) created${running ? " and connected" : "; the server uses it at its next start"}`);
     }
-    if (!this.botGateHasKey()) {
+    if (keyless.has("botgate")) {
       const key = await replaceServerKey(this.instance, BOT_GATE_KEY_NAME, ServerKeyScopes.full);
+      await this.stopServer("botgate");
       writeBotGateKey(this.state.ports.panel, key.secret, resources);
       writeDevCompose(this.state.ports);
       await this.start(["botgate"]);
@@ -520,29 +535,33 @@ export class DevNetwork {
     return { phase: SETUP_PHASE_LABELS[phase] ?? phase, code, setupUrl: `${panelUrlOnHost(this.state.ports.panel)}/setup` };
   }
 
-  private async serverOverview(name: DevServerName): Promise<ServerOverview> {
+  private async serverOverview(name: DevServerName, keyless: ReadonlySet<DevServerName>): Promise<ServerOverview> {
     const state = await containerState(devContainerName(name));
     const container = conditionOf(state);
     const lines = container === "running" ? await this.log(name).text(state.startedAt ?? LOG_START) : [];
-    const modl = this.modlStatus(name, container, lines);
+    const modl = this.modlStatus(name, container, lines, keyless);
     return { name, container, platform: PLATFORMS[name], modl };
   }
 
-  private modlStatus(name: DevServerName, container: ContainerCondition, lines: readonly string[]): string {
-    if (name === "botgate" && !this.botGateHasKey()) return "not started: needs a server key (run connect after the panel setup)";
-    if (container !== "running") return "-";
+  private modlStatus(name: DevServerName, container: ContainerCondition, lines: readonly string[], keyless: ReadonlySet<DevServerName>): string {
+    if (container !== "running") return name === "botgate" && keyless.has(name) ? "not started: needs a server key (run connect after the panel setup)" : "-";
     return DEV_SERVERS[name].role === "proxy" ? latestStatus(lines, CORE_STATUS, "starting") : latestStatus(lines, MEMBER_STATUS, "starting");
   }
 
+  private async panelHealthy(): Promise<boolean> {
+    return (await this.condition("proxy")) === "running" && (await this.instance.isHealthy());
+  }
+
   async overview(): Promise<DevOverview> {
-    const healthy = (await this.condition("proxy")) === "running" && (await this.instance.isHealthy());
+    const healthy = await this.panelHealthy();
+    const keyless = await this.keylessServers(healthy);
     const setup = await this.setupOverview(healthy).catch(() => null);
-    const servers = await Promise.all(DEV_SERVER_NAMES.map(async (name) => this.serverOverview(name)));
+    const servers = await Promise.all(DEV_SERVER_NAMES.map(async (name) => this.serverOverview(name, keyless)));
     const installed = this.state.installed;
     const distDiffers = installed !== null && (await this.distPluginSha256()) !== installed.pluginSha256;
     const notes: string[] = [];
     if (setup !== null && setup.phase !== SETUP_PHASE_LABELS[SetupPhases.ready]) notes.push("After the panel setup, run npm run dev -- connect --email <owner email> to give the servers their keys.");
-    if (setup?.phase === SETUP_PHASE_LABELS[SetupPhases.ready] && this.needsKeys()) notes.push("Some servers have no server key yet: npm run dev -- connect --email <owner email>.");
+    if (setup?.phase === SETUP_PHASE_LABELS[SetupPhases.ready] && keyless.size > 0) notes.push("Some servers have no accepted server key: npm run dev -- connect --email <owner email>.");
     if (distDiffers) notes.push("selfhost/dist has a different build than the one installed: npm run dev -- rebuild.");
     return {
       joinAddress: `localhost:${String(this.state.ports.join)}`,

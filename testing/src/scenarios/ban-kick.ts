@@ -1,8 +1,9 @@
-import { ConsoleCommands, Endpoints, punishmentIssued } from "../lib/contract";
+import { ConsoleCommands, Endpoints, PlayerNotices, punishmentIssued } from "../lib/contract";
 import { TOPOLOGY_NAMES } from "../lib/state";
 import { offlineUuid } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { expectJoinRefused, ownerSession } from "./support";
+import { expectJoinRefused } from "./join-support";
+import { ownerSession } from "./session-support";
 
 function onlineFlag(body: unknown): boolean | null {
   if (body === null || typeof body !== "object") return null;
@@ -29,13 +30,11 @@ export const banKick = defineScenario({
       await t.consoleExpect(ConsoleCommands.ban(target, "harness e2e ban"), punishmentIssued("ban", target));
       const reason = await disconnected;
       t.evidence("kick", { reason, latencyMs: Date.now() - started });
-      t.expectMatch("the kick message mentions the ban", reason, /ban/i);
+      t.expectMatch("the kick message is the ban message", reason, PlayerNotices.banned);
     });
 
     await t.step("the banned player is denied on rejoin", async () => {
-      const reason = await expectJoinRefused(t, target);
-      t.evidence("join refused", reason);
-      t.expectMatch("the denial mentions the ban", reason, /ban/i);
+      await expectJoinRefused(t, target, PlayerNotices.banned);
     });
 
     await t.step("the panel does not show the refused player as online", async () => {

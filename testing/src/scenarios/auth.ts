@@ -12,7 +12,6 @@ import { setupStepStatus } from "../lib/instance";
 import type { TotpDevice } from "../lib/totp";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 
-const UNKNOWN_EMAIL = "nobody-here@modl.invalid";
 const TOO_SHORT_PASSWORD = "too short";
 const STAFF_PASSWORD = "modl harness staff password";
 const STAFF_RESET_PASSWORD = "modl harness staff password after reset";
@@ -53,12 +52,17 @@ async function removeOwnerPasskeys(t: ScenarioContext, owner: SignInClient): Pro
 
 async function restoreDefaults(t: ScenarioContext, device: TotpDevice | null): Promise<void> {
   const owner = ownerClient(t);
-  const restored = await owner.updateSettings(SignInMethods.emailCode, false);
-  t.evidence("restore sign-in settings", { status: restored.status, code: apiErrorCode(restored) });
-  if (device !== null) {
-    const disabled = await owner.disableTotp(await device.nextCode());
-    t.evidence("restore authenticator", { status: disabled.status, code: apiErrorCode(disabled) });
-  }
+  await t.step("the sign-in settings are restored", async () => {
+    try {
+      const restored = await owner.updateSettings(SignInMethods.emailCode, false);
+      t.check("email codes are the sign-in method and two-factor authentication is optional", restored.status === HttpStatus.ok, outcome(restored));
+    } finally {
+      if (device !== null) {
+        const disabled = await owner.disableTotp(await device.nextCode());
+        t.check("the owner's authenticator is off", disabled.status === HttpStatus.ok, outcome(disabled));
+      }
+    }
+  }, { timeoutMs: RATE_LIMITED_STEP_TIMEOUT_MS, allowConsoleErrors: true });
 }
 
 export const passwordLogin = defineScenario({
@@ -69,6 +73,7 @@ export const passwordLogin = defineScenario({
   async run(t: ScenarioContext) {
     await t.instance.ensureOwnerSession();
     const owner = ownerClient(t);
+    const unknownEmail = `nobody-${Date.now().toString(36)}@modl.invalid`;
     try {
       await t.step("the owner sets a password and switches the instance to password sign-in", async () => {
         await ensureOwnerPassword(t, owner);
@@ -87,7 +92,7 @@ export const passwordLogin = defineScenario({
       await t.step("a wrong password and an unknown account answer identically", async () => {
         const { client } = freshClient(t);
         const wrong = await client.passwordLogin(t.instance.ownerEmail, "definitely not the password");
-        const unknown = await client.passwordLogin(UNKNOWN_EMAIL, "definitely not the password");
+        const unknown = await client.passwordLogin(unknownEmail, "definitely not the password");
         t.check("both are 401 INVALID_CREDENTIALS", wrong.status === 401 && unknown.status === 401
           && apiErrorCode(wrong) === SignInErrors.invalidCredentials && apiErrorCode(unknown) === SignInErrors.invalidCredentials,
         { wrong: wrong.json, unknown: unknown.json });
@@ -113,9 +118,9 @@ export const passwordLogin = defineScenario({
 
       await t.step("an unknown account runs out of attempts with a retry hint", async () => {
         const { client } = freshClient(t);
-        let last = await client.passwordLogin(UNKNOWN_EMAIL, "attempt");
+        let last = await client.passwordLogin(unknownEmail, "attempt");
         for (let attempt = 0; attempt < 5 && apiErrorCode(last) !== SignInErrors.tooManyAttempts; attempt++) {
-          last = await client.passwordLogin(UNKNOWN_EMAIL, "attempt");
+          last = await client.passwordLogin(unknownEmail, "attempt");
         }
         t.check("the sixth attempt is 429 TOO_MANY_ATTEMPTS", last.status === HttpStatus.tooManyRequests
           && apiErrorCode(last) === SignInErrors.tooManyAttempts, { status: last.status, body: last.json });
@@ -238,10 +243,6 @@ function outcome(result: HttpResult): { status: number; code: string | null } {
   return { status: result.status, code: apiErrorCode(result) };
 }
 
-function queryToken(link: string | null): string | null {
-  return link === null ? null : new URL(link).searchParams.get("token");
-}
-
 function fragmentToken(link: string | null): string | null {
   return link === null ? null : new URLSearchParams(new URL(link).hash.slice(1)).get("token");
 }
@@ -258,6 +259,12 @@ async function staffIdOf(t: ScenarioContext, owner: SignInClient, email: string)
   return jsonString(entry, "staffId");
 }
 
+async function staffNameOf(t: ScenarioContext, email: string): Promise<string | null> {
+  const listed = await t.instance.api(Endpoints.panelStaff);
+  t.require(listed.status === HttpStatus.ok, `the staff list answered ${listed.status}`);
+  return jsonString(jsonArray(listed.json, "staff").find((candidate) => jsonString(candidate, "email")?.toLowerCase() === email.toLowerCase()), "username");
+}
+
 async function ownerStaffId(t: ScenarioContext, owner: SignInClient): Promise<string> {
   const existing = await staffIdOf(t, owner, t.instance.ownerEmail);
   if (existing !== null) return existing;
@@ -266,6 +273,13 @@ async function ownerStaffId(t: ScenarioContext, owner: SignInClient): Promise<st
   const created = await staffIdOf(t, owner, t.instance.ownerEmail);
   t.require(created !== null, "the owner has no staff id");
   return created;
+}
+
+async function removeStaffMember(t: ScenarioContext, owner: SignInClient, staffId: string): Promise<void> {
+  await t.step("the invited staff member is removed", async () => {
+    const removed = await owner.request(Endpoints.staffMember(staffId), "DELETE");
+    t.check("the removal is accepted", removed.status === HttpStatus.ok || removed.status === HttpStatus.noContent, outcome(removed));
+  }, { timeoutMs: RATE_LIMITED_STEP_TIMEOUT_MS, allowConsoleErrors: true });
 }
 
 export const setupPasswordClaim = defineScenario({
@@ -344,7 +358,9 @@ export const passwordStaff = defineScenario({
   async run(t: ScenarioContext) {
     await t.instance.ensureOwnerSession();
     const owner = ownerClient(t);
-    const email = `staff-${Date.now().toString(36)}@modl.test`;
+    const suffix = Date.now().toString(36);
+    const email = `staff-${suffix}@modl.test`;
+    const displayName = `Invited${suffix}`;
     const { client: staff } = freshClient(t);
     const cleanup: { staffId: string | null } = { staffId: null };
     try {
@@ -357,16 +373,17 @@ export const passwordStaff = defineScenario({
       const staffId = await t.step("an invitation is inspected and accepted with a password", async () => {
         const invited = await t.instance.api(Endpoints.staffInvite, { method: "POST", json: { email, role: INVITED_ROLE } });
         t.require(invited.status === HttpStatus.created, `the invitation answered ${invited.status}`);
-        const token = queryToken(jsonString(jsonArray(invited.json, "inviteLinks")[0], "url"));
+        const token = fragmentToken(jsonString(jsonArray(invited.json, "inviteLinks")[0], "url"));
         t.require(token !== null, "the invitation has no link");
         const inspected = await staff.request(Endpoints.invitationInspect, "POST", { token });
         t.check("the invitation names the address and asks for a password", inspected.status === HttpStatus.ok
           && jsonString(inspected.json, "email") === email && jsonString(inspected.json, "method") === SignInMethods.password, outcome(inspected));
-        const accepted = await staff.request(Endpoints.invitationAccept, "POST", { token, password: STAFF_PASSWORD });
+        const accepted = await staff.request(Endpoints.invitationAccept, "POST", { token, password: STAFF_PASSWORD, username: displayName });
         t.check("accepting issues a session key", accepted.status === HttpStatus.ok && issuedSessionKey(accepted) !== null, outcome(accepted));
         const id = await staffIdOf(t, owner, email);
         cleanup.staffId = id;
         t.require(id !== null, "the new staff member is not listed");
+        t.check("the staff list shows the chosen display name", (await staffNameOf(t, email)) === displayName);
         return id;
       }, { timeoutMs: RATE_LIMITED_STEP_TIMEOUT_MS });
 
@@ -384,6 +401,12 @@ export const passwordStaff = defineScenario({
         t.check("403 OWNER_ACCOUNT_PROTECTED", refused.status === FORBIDDEN && apiErrorCode(refused) === SignInErrors.ownerAccountProtected, outcome(refused));
       });
 
+      await t.step("the password from the invitation signs in", async () => {
+        const { client } = freshClient(t);
+        const login = await client.passwordLogin(email, STAFF_PASSWORD);
+        t.check("password login issues a session key", login.status === HttpStatus.ok && issuedSessionKey(login) !== null, outcome(login));
+      }, { timeoutMs: RATE_LIMITED_STEP_TIMEOUT_MS });
+
       await t.step("a reset link works once and ends the old sessions", async () => {
         const created = await owner.request(Endpoints.staffPasswordReset(staffId), "POST");
         const token = fragmentToken(jsonString(created.json, "url"));
@@ -400,11 +423,11 @@ export const passwordStaff = defineScenario({
         t.check("the new password signs in", login.status === HttpStatus.ok && issuedSessionKey(login) !== null, outcome(login));
       }, { timeoutMs: RATE_LIMITED_STEP_TIMEOUT_MS });
     } finally {
-      if (cleanup.staffId !== null) {
-        const removed = await owner.request(Endpoints.staffMember(cleanup.staffId), "DELETE");
-        t.evidence("remove the invited staff member", outcome(removed));
+      try {
+        if (cleanup.staffId !== null) await removeStaffMember(t, owner, cleanup.staffId);
+      } finally {
+        await restoreDefaults(t, null);
       }
-      await restoreDefaults(t, null);
     }
   },
 });

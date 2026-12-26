@@ -3,29 +3,47 @@ export interface ParsedArgs {
   flags: Record<string, string | true>;
 }
 
-export function parseArgs(argv: readonly string[], booleanFlags: ReadonlySet<string>): ParsedArgs {
-  const positional: string[] = [];
-  const flags: Record<string, string | true> = {};
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index] ?? "";
-    if (!isFlag(arg)) {
-      positional.push(arg);
-      continue;
-    }
-    const key = arg.slice(2);
-    const next = argv[index + 1];
-    if (booleanFlags.has(key) || next === undefined || isFlag(next)) {
-      flags[key] = true;
-      continue;
-    }
-    flags[key] = next;
-    index += 1;
-  }
-  return { positional, flags };
+export type FlagTable = Readonly<Record<string, "boolean" | "value">>;
+
+const FLAG_PREFIX = "--";
+
+function isFlag(word: string): boolean {
+  return word.startsWith(FLAG_PREFIX);
 }
 
-function isFlag(arg: string): boolean {
-  return arg.startsWith("--");
+function flagKind(flags: FlagTable, name: string): "boolean" | "value" {
+  const kind = Object.hasOwn(flags, name) ? flags[name] : undefined;
+  if (kind !== undefined) return kind;
+  const valid = Object.keys(flags).map((flag) => `${FLAG_PREFIX}${flag}`);
+  throw new Error(`unknown flag ${FLAG_PREFIX}${name} (${valid.length === 0 ? "this command takes none" : `valid: ${valid.join(", ")}`})`);
+}
+
+export function parseArgs(argv: readonly string[], flags: FlagTable): ParsedArgs {
+  const parsed: ParsedArgs = { positional: [], flags: {} };
+  const words = [...argv];
+  for (let word = words.shift(); word !== undefined; word = words.shift()) {
+    if (word === FLAG_PREFIX) {
+      parsed.positional.push(...words);
+      break;
+    }
+    if (!isFlag(word)) {
+      parsed.positional.push(word);
+      continue;
+    }
+    const separator = word.indexOf("=");
+    const name = word.slice(FLAG_PREFIX.length, separator < 0 ? undefined : separator);
+    const attached = separator < 0 ? undefined : word.slice(separator + 1);
+    if (flagKind(flags, name) === "boolean") {
+      if (attached !== undefined) throw new Error(`${FLAG_PREFIX}${name} takes no value`);
+      parsed.flags[name] = true;
+      continue;
+    }
+    const following = words[0];
+    const value = attached ?? (following === undefined || isFlag(following) ? undefined : words.shift());
+    if (value === undefined) throw new Error(`${FLAG_PREFIX}${name} needs a value`);
+    parsed.flags[name] = value;
+  }
+  return parsed;
 }
 
 export function flagSet(flags: ParsedArgs["flags"], key: string): boolean {
@@ -47,4 +65,17 @@ export function flagPositiveInteger(flags: ParsedArgs["flags"], key: string): nu
 
 export function printOut(data: unknown): void {
   process.stdout.write(`${typeof data === "string" ? data : JSON.stringify(data, null, 2)}\n`);
+}
+
+function isClosedPipe(error: Error): boolean {
+  return "code" in error && error.code === "EPIPE";
+}
+
+export async function exitAfterOutput(code: number): Promise<never> {
+  const failure = await new Promise<Error | null | undefined>((resolve) => {
+    process.stdout.on("error", resolve);
+    process.stdout.write("", resolve);
+  });
+  if (failure && !isClosedPipe(failure)) throw failure;
+  process.exit(code);
 }

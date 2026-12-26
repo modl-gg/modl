@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { LiveModerationMessages } from "./contract";
 import { REPO_ROOT } from "./paths";
+import { constant } from "./product-sources";
 
 const BACKEND = join(REPO_ROOT, "backend/src/main/java/gg/modl/backend/livemoderation");
 const NOTICES = join(BACKEND, "LiveModerationNotices.java");
@@ -11,12 +11,6 @@ const LADDER = join(BACKEND, "budget/DegradationLadder.java");
 const FETCHER = join(REPO_ROOT, "minecraft/core/src/main/java/gg/modl/minecraft/core/chat/live/LiveRulesFetcher.java");
 const FEATURE_SETTINGS = join(REPO_ROOT, "minecraft/core/src/main/java/gg/modl/minecraft/core/feature/FeatureSettingsChannel.java");
 const SAMPLE_TIME = "2026-12-24 00:00";
-
-function constant(path: string, name: string): string {
-  const match = new RegExp(`\\b${name}\\s*=\\s*"((?:[^"\\\\]|\\\\.)*)";`).exec(readFileSync(path, "utf8"));
-  assert.ok(match?.[1] !== undefined, `${path} has no constant ${name}`);
-  return match[1];
-}
 
 function filled(template: string, values: readonly string[]): string {
   let index = 0;
@@ -42,6 +36,7 @@ const rendered: readonly (readonly [keyof typeof LiveModerationMessages, string]
   ["voiceBehind", constant(NOTICES, "VOICE_BEHIND")],
   ["settingsFailed", constant(FEATURE_SETTINGS, "LIVE_SETTINGS_FAILED")],
   ["rulesFetchFailed", constant(FETCHER, "FETCH_FAILED")],
+  ["rulesRefused", `${constant(FETCHER, "RULES_REFUSED_PREFIX")}too many rules${constant(FETCHER, "RULES_REFUSED_SUFFIX")}`],
 ];
 
 await test("every live moderation console line the product prints matches its harness pattern", () => {

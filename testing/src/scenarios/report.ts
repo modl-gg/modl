@@ -1,7 +1,10 @@
-import { Endpoints, PlayerCommands, REPORT_TICKET_ID, reportAlert } from "../lib/contract";
+import { Endpoints, reportAlert } from "../lib/contract";
+import { reportThroughMenus } from "../lib/report-menus";
 import { TOPOLOGY_NAMES, type ServerRole } from "../lib/state";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { linkedOwnerBot, needsMenus, ownerSession, passOptionalReplayStep } from "./support";
+import { needsMenus } from "./applicability";
+import { linkedOwnerBot } from "./join-support";
+import { ownerSession } from "./session-support";
 
 const REPORT_ALERT_TIMEOUT_MS = 15_000;
 const PAPER_CORE_ROLES: readonly ServerRole[] = ["standalone", "remote-paper"];
@@ -18,26 +21,11 @@ export const report = defineScenario({
     const reporter = await t.step("the reporter joins", async () => t.bot(t.playerName("Rep")));
     const target = await t.step("the reported player joins", async () => t.bot(t.playerName("RepT")));
 
-    let staffSince = staff.lastSeq;
+    const staffSince = staff.lastSeq;
     const ticketId = await t.step("the report is submitted through the menus", async () => {
-      await reporter.openWindow(PlayerCommands.report(target.username));
-      const category = reporter.findSlot(/Cheating/i);
-      t.require(category, "the report menu has no Cheating category");
-      await reporter.clickAndAwaitWindow(category.slot);
-      await passOptionalReplayStep(reporter);
-      const skip = reporter.findSlot(/Skip Details/i);
-      t.require(skip, "the details menu has no Skip Details button");
-      await reporter.clickAndAwaitWindow(skip.slot);
-      const confirm = reporter.findSlot(/Confirm Report/i);
-      t.require(confirm, "the confirm menu has no Confirm Report button");
-      const since = reporter.lastSeq;
-      staffSince = staff.lastSeq;
-      await reporter.clickSlot(confirm.slot);
-      const message = await reporter.awaitMessage(REPORT_TICKET_ID, 20_000, since);
-      t.evidence("reporter chat", reporter.messagesSince(since).map((entry) => entry.text));
-      const id = REPORT_TICKET_ID.exec(message.text)?.[1];
-      t.require(id, `no ticket id in "${message.text}"`);
-      return id;
+      const outcome = await reportThroughMenus(reporter, target.username, false);
+      t.evidence("reporter chat", reporter.messagesSince(outcome.confirmedAfter).map((entry) => entry.text));
+      return outcome.ticketId;
     });
 
     await t.step("online staff get the report alert in game", async () => {

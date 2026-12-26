@@ -38,10 +38,6 @@ export const VOICE_HOSTS = ["none", "svc", "plasmo"] as const;
 export type VoiceHost = (typeof VOICE_HOSTS)[number];
 export type VoicePlugin = Exclude<VoiceHost, "none">;
 
-export function isVoiceHost(value: string): value is VoiceHost {
-  return (VOICE_HOSTS as readonly string[]).includes(value);
-}
-
 export const MINECRAFT_KINDS = ["paper", "velocity", "bungeecord"] as const;
 export type MinecraftKind = (typeof MINECRAFT_KINDS)[number];
 const SERVER_KINDS = [...MINECRAFT_KINDS, "backend"] as const;
@@ -77,24 +73,22 @@ export const REMOTE_BACKEND_KINDS = ["jar", "compose"] as const;
 export type RemoteBackendKind = (typeof REMOTE_BACKEND_KINDS)[number];
 export const DEFAULT_REMOTE_BACKEND: RemoteBackendKind = "jar";
 
-export function isRemoteBackendKind(value: string): value is RemoteBackendKind {
-  return (REMOTE_BACKEND_KINDS as readonly string[]).includes(value);
-}
+const upOptionsSchema = z.object({
+  topology: z.enum(TOPOLOGY_NAMES),
+  fresh: z.boolean(),
+  presetAdminEmail: z.string().nullable(),
+  remoteBackend: z.enum(REMOTE_BACKEND_KINDS),
+  proxyPacketEvents: z.boolean(),
+  line: z.enum(LINE_NAMES),
+  java: z.number().nullable(),
+  fabricLoader: z.string().nullable().default(null),
+  deferSetup: z.boolean(),
+  updateFixture: z.boolean().default(false),
+  realClient: z.boolean().default(false),
+  voice: z.enum(VOICE_HOSTS).default("none"),
+});
 
-export interface UpOptions {
-  topology: TopologyName;
-  fresh: boolean;
-  presetAdminEmail: string | null;
-  remoteBackend: RemoteBackendKind;
-  proxyPacketEvents: boolean;
-  line: LineName;
-  java: number | null;
-  fabricLoader: string | null;
-  deferSetup: boolean;
-  updateFixture: boolean;
-  realClient: boolean;
-  voice: VoiceHost;
-}
+export type UpOptions = z.infer<typeof upOptionsSchema>;
 
 export interface InstanceCredentials {
   cookies: Record<string, string>;
@@ -154,21 +148,6 @@ const serverStateSchema: z.ZodType<ServerState> = z.object({
   voicePort: z.number().nullable().default(null),
   hasConsole: z.boolean(),
   cpus: z.number().nullable(),
-});
-
-const upOptionsSchema: z.ZodType<UpOptions> = z.object({
-  topology: z.enum(TOPOLOGY_NAMES),
-  fresh: z.boolean(),
-  presetAdminEmail: z.string().nullable(),
-  remoteBackend: z.enum(REMOTE_BACKEND_KINDS),
-  proxyPacketEvents: z.boolean(),
-  line: z.enum(LINE_NAMES),
-  java: z.number().nullable(),
-  fabricLoader: z.string().nullable().default(null),
-  deferSetup: z.boolean(),
-  updateFixture: z.boolean().default(false),
-  realClient: z.boolean().default(false),
-  voice: z.enum(VOICE_HOSTS).default("none"),
 });
 
 const instanceCredentialsSchema = z.object({

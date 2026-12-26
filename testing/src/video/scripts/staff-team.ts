@@ -1,11 +1,10 @@
-import type { Locator, Page } from "playwright-core";
+import type { Page } from "playwright-core";
 import { TotpDevice } from "../../lib/totp";
 import type { VideoContext, VideoDefinition } from "../definition";
 import type { StepLabel } from "../labels";
-import type { CinematicPointer } from "../studio/pointer";
 import type { Segment } from "../studio/segment";
 import type { PanelBrowser } from "../studio/studio";
-import { centreOf, openRenderedSettings } from "./panel-navigation";
+import { centreOf, confirmIdentityIfAsked, openRenderedSettings } from "./panel-navigation";
 import { claimOffCamera, LOOPBACK_PANEL_URL, OWNER, publishLoopbackPanel } from "./stage";
 import { VirtualAuthenticator } from "./virtual-authenticator";
 
@@ -36,15 +35,6 @@ const SPEECH = {
   require: "Then, under Sign-in, require two-factor authentication for all staff. Staff without it set it up at their next sign-in.",
   signIn: "Next time, sign in with your passkey.",
 } as const;
-
-async function confirmIdentityIfAsked(page: Page, pointer: CinematicPointer, next: Locator): Promise<void> {
-  const proof = page.getByRole("dialog").filter({ hasText: "Confirm it is you" });
-  await Promise.race([proof.waitFor({ timeout: STEP_TIMEOUT_MS }), next.waitFor({ timeout: STEP_TIMEOUT_MS })]);
-  if (!(await proof.isVisible())) return;
-  await pointer.type(proof.getByRole("textbox", { name: "Current password" }), OWNER.password);
-  await pointer.click(proof.getByRole("button", { name: "Continue", exact: true }));
-  await next.waitFor({ timeout: STEP_TIMEOUT_MS });
-}
 
 async function recordInvite(context: VideoContext, browser: PanelBrowser, origin: string): Promise<Segment> {
   const take = await browser.take("invite");
@@ -114,7 +104,7 @@ async function recordSecurity(context: VideoContext, browser: PanelBrowser, orig
   await take.say(context.speech(SPEECH.security));
   await pointer.click(page.getByRole("button", { name: "Set up", exact: true }));
   const setupKey = page.getByLabel("Setup key", { exact: true });
-  await confirmIdentityIfAsked(page, pointer, setupKey);
+  await confirmIdentityIfAsked(page, pointer, OWNER.password, setupKey);
   const device = new TotpDevice((await setupKey.innerText()).replace(/\s+/g, ""));
   await pointer.type(page.getByRole("textbox", { name: "Enter the 6-digit code" }), await device.nextCode());
   await pointer.click(page.getByRole("button", { name: "Continue", exact: true }));
@@ -129,7 +119,7 @@ async function recordSecurity(context: VideoContext, browser: PanelBrowser, orig
   await take.say(context.speech(SPEECH.passkey));
   await pointer.click(page.getByRole("button", { name: "Add passkey", exact: true }));
   const naming = page.getByRole("dialog").filter({ hasText: "Name your passkey" });
-  await confirmIdentityIfAsked(page, pointer, naming);
+  await confirmIdentityIfAsked(page, pointer, OWNER.password, naming);
   await pointer.replace(naming.getByRole("textbox", { name: "Name your passkey" }), PASSKEY_NAME);
   await pointer.click(naming.getByRole("button", { name: "Save", exact: true }));
   await page.getByText(PASSKEY_NAME, { exact: true }).first().waitFor({ timeout: STEP_TIMEOUT_MS });

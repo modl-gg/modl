@@ -1,3 +1,5 @@
+import { uuidText } from "../util";
+
 const UUID_PATTERN = /^([0-9a-f]{8})-?([0-9a-f]{4})-?([0-9a-f]{4})-?([0-9a-f]{4})-?([0-9a-f]{12})$/i;
 const SEGMENT_BITS = 0x7f;
 const CONTINUE_BIT = 0x80;
@@ -7,11 +9,6 @@ export function uuidBytes(uuid: string): Buffer {
   const match = UUID_PATTERN.exec(uuid);
   if (match === null) throw new Error(`'${uuid}' is not a UUID`);
   return Buffer.from(match.slice(1).join(""), "hex");
-}
-
-export function uuidText(bytes: Buffer): string {
-  const hex = bytes.toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
 export class ByteWriter {
@@ -142,10 +139,6 @@ export class ByteReader {
 
   long(): bigint {
     return this.take(8).readBigInt64BE();
-  }
-
-  float(): number {
-    return this.take(4).readFloatBE();
   }
 
   double(): number {

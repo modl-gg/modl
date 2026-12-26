@@ -1,13 +1,14 @@
 import { z } from "zod";
-import { artifactStatuses, ensureArtifacts, knownArtifacts } from "./lib/artifacts";
+import { artifactStatuses, ensureArtifacts, knownArtifacts, removeSupersededArtifacts } from "./lib/artifacts";
 import { BOT_ACTIONS } from "./lib/bots/actions";
-import { CancelledError } from "./lib/cancellation";
-import { flagPositiveInteger, flagSet, flagText, parseArgs, printOut, type ParsedArgs } from "./lib/cli-args";
+import { exitAfterOutput, flagPositiveInteger, flagSet, flagText, parseArgs, printOut, type ParsedArgs } from "./lib/cli-args";
+import { flagsOf } from "./lib/cli-flags";
 import { botDaemonStatus, botRequest, stopBotDaemon } from "./lib/bots/daemon-client";
 import { Environment } from "./lib/environment";
 import { down, status, up } from "./lib/lifecycle";
 import { HTTP_AUTH, HTTP_METHOD } from "./lib/http";
-import { consoleAudits, consoleErrors, markLogs, queryLogs, resolvedUpOptions, type UpRequest } from "./lib/inspect";
+import { consoleAudits, consoleErrors, markLogs, queryLogs, type LogQuery } from "./lib/inspect";
+import { interruptOnSignal, SignalInterruption } from "./lib/interruption";
 import { createLogger } from "./lib/log";
 import type { SetupCodeSource } from "./lib/instance";
 import { doctorReport, instanceOverview } from "./lib/overview";
@@ -15,79 +16,47 @@ import { errorDetail, offlineUuid } from "./lib/util";
 import { runSuite, scenarioCatalog, scenarioMatrix, suiteAutoUp } from "./scenarios/index";
 import { isMatrixTier, LOAD_TIER, MATRIX_TIERS, planMatrix, runMatrix } from "./matrix/index";
 import { lineChoices } from "./lib/lines";
-import { UP_REQUEST_FIELDS, upRequestOf } from "./lib/up-request";
+import { resolvedUpOptions, UP_REQUEST_FIELDS, type UpRequestFields } from "./lib/up-request";
 import { MOD_LOADERS } from "./lib/mod-targets";
 
 const logger = createLogger("modl-testing");
-
-const BOOLEAN_FLAGS = new Set(["fresh", "keep-data", "down", "since-mark", "without-proxy-packetevents", "defer-setup", "claim", "update-fixture", "file", "help", "retry-failed", "real-client", "plan"]);
 
 function chosenFlag(flags: ParsedArgs["flags"], key: string): true | undefined {
   return flagSet(flags, key) ? true : undefined;
 }
 
-function upRequestFrom(flags: ParsedArgs["flags"]): Omit<UpRequest, "topology"> {
-  return upRequestOf(
-    UP_REQUEST_FIELDS.parse({
-      fresh: chosenFlag(flags, "fresh"),
-      adminEmail: flagText(flags, "admin-email"),
-      backend: flagText(flags, "backend"),
-      proxyPacketEvents: flagSet(flags, "without-proxy-packetevents") ? false : undefined,
-      line: flagText(flags, "line"),
-      java: flagText(flags, "java"),
-      fabricLoader: flagText(flags, "fabric-loader"),
-      deferSetup: chosenFlag(flags, "defer-setup"),
-      updateFixture: chosenFlag(flags, "update-fixture"),
-      realClient: chosenFlag(flags, "real-client"),
-      voice: flagText(flags, "voice"),
-    }),
-  );
+function upRequestFrom(flags: ParsedArgs["flags"]): UpRequestFields {
+  return UP_REQUEST_FIELDS.parse({
+    fresh: chosenFlag(flags, "fresh"),
+    adminEmail: flagText(flags, "admin-email"),
+    backend: flagText(flags, "backend"),
+    proxyPacketEvents: flagSet(flags, "without-proxy-packetevents") ? false : undefined,
+    line: flagText(flags, "line"),
+    java: flagText(flags, "java"),
+    fabricLoader: flagText(flags, "fabric-loader"),
+    deferSetup: chosenFlag(flags, "defer-setup"),
+    updateFixture: chosenFlag(flags, "update-fixture"),
+    realClient: chosenFlag(flags, "real-client"),
+    voice: flagText(flags, "voice"),
+  });
 }
 
 function setupCodeSource(flags: ParsedArgs["flags"]): SetupCodeSource {
   return flagSet(flags, "file") ? "file" : "console";
 }
 
-const SIGNAL_EXIT_CODES: Record<string, number> = { SIGINT: 130, SIGTERM: 143 };
-
-class SignalInterruption extends CancelledError {
-  readonly signal: NodeJS.Signals;
-
-  constructor(signal: NodeJS.Signals) {
-    super(`interrupted by ${signal}`);
-    this.signal = signal;
-  }
-
-  get exitCode(): number {
-    return SIGNAL_EXIT_CODES[this.signal] ?? 1;
-  }
-}
-
-const REPEAT_SIGNAL_WINDOW_MS = 1_000;
-
-function interruptOnSignal(interruption: AbortController): () => void {
-  let firstSignalAt: number | null = null;
-  const handler = (signal: NodeJS.Signals) => {
-    const now = Date.now();
-    if (firstSignalAt !== null) {
-      if (now - firstSignalAt >= REPEAT_SIGNAL_WINDOW_MS) process.exit(new SignalInterruption(signal).exitCode);
-      return;
-    }
-    firstSignalAt = now;
-    logger.warn(`${signal} received: stopping and tearing the environment down (send it again at least ${String(REPEAT_SIGNAL_WINDOW_MS / 1_000)} s later to exit at once)`);
-    interruption.abort(new SignalInterruption(signal));
-  };
-  process.on("SIGINT", handler);
-  process.on("SIGTERM", handler);
-  return () => {
-    process.off("SIGINT", handler);
-    process.off("SIGTERM", handler);
-  };
+function logLevel(flags: ParsedArgs["flags"]): LogQuery["level"] {
+  const level = flagText(flags, "level");
+  if (level === undefined || level === "warn" || level === "error") return level;
+  throw new Error(`--level must be warn or error, not ${level}`);
 }
 
 const out = printOut;
 
 const HELP = `modl testing harness (Docker Minecraft servers + Mineflayer bots)
+
+A flag takes its value as --name value or --name=value; everything after a lone -- is passed on as it is, which a command
+with a word that starts with -- needs: npm run cli -- cmd --server paper -- say --hello
 
 Environment
   up <standalone|network|network-bungee|remote> [--line ${lineChoices().join("|")}] [--fresh] [--admin-email <email>]
@@ -105,7 +74,7 @@ Environment
   restart|stop|start|kill <server>      lifecycle of one server (see status for names)
   connect                               after up --defer-setup: owner session, then connect the servers that need the API key
   deps fetch|list                       pinned third-party jars (Paper, Folia, Velocity, BungeeCord, PacketEvents, the Fabric server
-                                        and mods, and the NeoForge and Forge installers)
+                                        and mods, and the NeoForge and Forge installers); fetch also removes jars that are not pinned anymore
 
 Consoles and logs
   cmd <command...> [--server S] [--expect RE] [--timeout MS]   console command via stdin, prints new console lines
@@ -198,7 +167,7 @@ async function botCommand(positional: string[]): Promise<unknown> {
 }
 
 async function main(argv: readonly string[]): Promise<number> {
-  const { positional, flags } = parseArgs(argv, BOOLEAN_FLAGS);
+  const { positional, flags } = parseArgs(argv, flagsOf(argv[0]));
   const [command, ...rest] = positional;
   if (!command || command === "help" || flagSet(flags, "help")) {
     process.stdout.write(HELP);
@@ -241,7 +210,10 @@ async function main(argv: readonly string[]): Promise<number> {
       return 0;
     }
     case "deps": {
-      if (rest[0] === "fetch") await ensureArtifacts(knownArtifacts(), logger);
+      if (rest[0] === "fetch") {
+        await ensureArtifacts(knownArtifacts(), logger);
+        removeSupersededArtifacts(logger);
+      }
       out(await artifactStatuses());
       return 0;
     }
@@ -264,13 +236,12 @@ async function main(argv: readonly string[]): Promise<number> {
     }
     case "logs": {
       const env = environment();
-      const level = flagText(flags, "level");
       const lines = await queryLogs(env, {
         server: rest[0] ?? env.state.coreServer,
         tail: flagPositiveInteger(flags, "tail"),
         grep: flagText(flags, "grep"),
         sinceMark: flagSet(flags, "since-mark"),
-        level: level === "warn" || level === "error" ? level : undefined,
+        level: logLevel(flags),
       });
       out(lines.join("\n"));
       return 0;
@@ -345,7 +316,7 @@ async function main(argv: readonly string[]): Promise<number> {
       const autoUp = await suiteAutoUp(topology, upRequestFrom(flags), logger);
       const downAfter = flagSet(flags, "down");
       const interruption = new AbortController();
-      const releaseSignals = downAfter ? interruptOnSignal(interruption) : () => undefined;
+      const releaseSignals = downAfter ? interruptOnSignal(interruption, logger) : () => undefined;
       try {
         const summary = await runSuite(rest, { autoUp, downAfter, claim: flagSet(flags, "claim"), retryFailed: flagSet(flags, "retry-failed"), signal: interruption.signal }, logger);
         out(summary);
@@ -359,7 +330,7 @@ async function main(argv: readonly string[]): Promise<number> {
     case "video": {
       const { recordVideos } = await import("./video/index");
       const interruption = new AbortController();
-      const releaseSignals = interruptOnSignal(interruption);
+      const releaseSignals = interruptOnSignal(interruption, logger);
       try {
         out(await recordVideos(rest, interruption.signal, logger));
         return 0;
@@ -370,7 +341,7 @@ async function main(argv: readonly string[]): Promise<number> {
     case "video-voices": {
       const { renderVoiceSamples } = await import("./video/voice-samples");
       const interruption = new AbortController();
-      const releaseSignals = interruptOnSignal(interruption);
+      const releaseSignals = interruptOnSignal(interruption, logger);
       try {
         out(await renderVoiceSamples(interruption.signal, logger));
         return 0;
@@ -384,7 +355,7 @@ async function main(argv: readonly string[]): Promise<number> {
 }
 
 main(process.argv.slice(2))
-  .then((code) => process.exit(code))
+  .then(exitAfterOutput)
   .catch((error: unknown) => {
     logger.error(errorDetail(error));
     process.exit(1);

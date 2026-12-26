@@ -19,7 +19,7 @@ export interface JobOutcome {
 
 export function parseSummary(stdout: string): SuiteSummary | null {
   const start = stdout.startsWith("{") ? 0 : stdout.lastIndexOf("\n{") + 1;
-  if (start < 0 || stdout.charAt(start) !== "{") return null;
+  if (stdout.charAt(start) !== "{") return null;
   try {
     const raw: unknown = JSON.parse(stdout.slice(start));
     const parsed = SUITE_SUMMARY.safeParse(raw);
@@ -30,7 +30,7 @@ export function parseSummary(stdout: string): SuiteSummary | null {
 }
 
 export function jobFailed(outcome: JobOutcome): boolean {
-  return outcome.exitCode !== 0 || outcome.timedOut || outcome.summary?.ok !== true;
+  return outcome.exitCode !== 0 || outcome.timedOut || outcome.summary?.ok !== true || outcome.summary.skipped > 0;
 }
 
 export function stopReason(outcome: JobOutcome): string | null {
@@ -44,7 +44,7 @@ export function stopReason(outcome: JobOutcome): string | null {
 }
 
 export function outcomeCounts(summary: SuiteSummary): string {
-  return `${String(summary.passed)} passed, ${String(summary.failed)} failed, ${String(summary.flaky)} flaky, ${String(summary.inconclusive)} inconclusive, ${String(summary.knownBroken)} known broken`;
+  return `${String(summary.passed)} passed, ${String(summary.failed)} failed, ${String(summary.flaky)} flaky, ${String(summary.inconclusive)} inconclusive, ${String(summary.knownBroken)} known broken, ${String(summary.skipped)} skipped`;
 }
 
 export function minutes(seconds: number): string {
@@ -69,6 +69,10 @@ export function flakyResults(outcomes: readonly JobOutcome[]): { outcome: JobOut
 
 export function inconclusiveResults(outcomes: readonly JobOutcome[]): { outcome: JobOutcome; result: SuiteResult }[] {
   return resultsWith(outcomes, (result) => result.status === "inconclusive");
+}
+
+export function skippedResults(outcomes: readonly JobOutcome[]): { outcome: JobOutcome; result: SuiteResult }[] {
+  return resultsWith(outcomes, (result) => result.status === "skipped");
 }
 
 export function notProvenResults(tier: MatrixTier, outcomes: readonly JobOutcome[]): { outcome: JobOutcome; result: SuiteResult }[] {
@@ -112,6 +116,7 @@ export function markdown(run: MatrixRun): string {
     const first = result.firstAttempt ? `; first attempt: ${result.firstAttempt.reason ?? "failed"}${link(result.firstAttempt.report)}` : "";
     return `- **${outcome.job.id} / ${result.scenario}**: ${result.reason ?? "no reason"}${link(result.report)}${first}`;
   });
+  const skipped = skippedResults(outcomes).map(({ outcome, result }) => `- **${outcome.job.id} / ${result.scenario}** was skipped although the plan placed it here: ${result.reason ?? "no reason"}`);
   const crashed = outcomes.filter((outcome) => outcome.summary === null).map((outcome) => {
     const stopped = stopReason(outcome);
     return `- **${outcome.job.id}** did not report a summary${stopped === null ? "" : ` (${stopped})`}${logLink(outcome)}`;
@@ -146,7 +151,7 @@ export function markdown(run: MatrixRun): string {
     ...rows,
     ...notStartedRows,
     "",
-    ...(failures.length + crashed.length + stoppedJobs.length > 0 ? ["## Failures", "", ...crashed, ...stoppedJobs, ...failures, ""] : []),
+    ...(failures.length + skipped.length + crashed.length + stoppedJobs.length > 0 ? ["## Failures", "", ...crashed, ...stoppedJobs, ...failures, ...skipped, ""] : []),
     ...(inconclusive.length > 0 ? [inconclusiveHeading, "", ...inconclusive, ""] : []),
     ...(knownBroken.length > 0 ? ["## Known breakages", "", ...knownBroken, ""] : []),
     ...(flaky.length > 0 ? ["## Flaky (passed on the second attempt, or while a known breakage occurred)", "", ...flaky, ""] : []),

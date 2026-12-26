@@ -7,6 +7,7 @@ import { catalogFabricLoader } from "./fabric";
 import { catalogLoaderVersion } from "./forge-artifacts";
 import { compareReleases, FORGE_FAMILY_LOADERS, MOD_TARGETS, type ForgeFamilyLoader, type ModTarget } from "./mod-targets";
 import { LINES } from "./lines";
+import { tableRows } from "./markdown-table";
 import { REPO_ROOT } from "./paths";
 
 const FABRIC_PAGE = join(REPO_ROOT, "wiki", "Fabric.md");
@@ -44,21 +45,6 @@ interface LoaderRow {
   minecraft: string;
   java: string;
   build: string;
-}
-
-function tableRows(markdown: string, header: string): string[][] {
-  const lines = markdown.split("\n");
-  const start = lines.indexOf(header);
-  assert.notEqual(start, -1, `no table headed ${header}`);
-  const width = header.split("|").length - 2;
-  const rows: string[][] = [];
-  for (const line of lines.slice(start + 2)) {
-    if (!line.startsWith("|")) break;
-    const cells = line.slice(1, -1).split("|").map((cell) => cell.trim());
-    assert.equal(cells.length, width, `malformed row: ${line}`);
-    rows.push(cells);
-  }
-  return rows;
 }
 
 function loaderRows(markdown: string): LoaderRow[] {

@@ -2,24 +2,33 @@ import { join } from "node:path";
 import { AiEndpoints, AiErrors, AiFailures, AiOutputModes } from "../lib/ai-contract";
 import { AI_STUB_PROVIDER, AiStub, type StubRequest } from "../lib/ai-stub";
 import { readYamlValue } from "../lib/config-files";
-import { Endpoints, REPORT_TICKET_ID } from "../lib/contract";
-import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonObject, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
+import { Endpoints } from "../lib/contract";
+import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonObject, jsonString } from "../lib/http";
 import { connectionFile, modlFolderOf, patchConnection } from "../lib/topologies/server-files";
 import { offlineUuid, sleep } from "../lib/util";
+import {
+  aiSettings,
+  enableAutomation,
+  fileChatReport,
+  readAiSettings,
+  restoreAiSettings,
+  ROOMY_AI_LIMITS,
+  setAiLimits,
+  stubConnection,
+  ticketOf,
+  ticketWithAnalysis,
+} from "./ai-support";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { ownerSession } from "./support";
+import { expectOk, ownerSession, send } from "./session-support";
 
 const PROVIDER = AI_STUB_PROVIDER;
 const CASE_TIMEOUT_MS = 180_000;
 const RESTART_TIMEOUT_MS = 420_000;
 const ANALYSIS_TIMEOUT_MS = 30_000;
-const CHAT_CAPTURE_MS = 1500;
 const POLL_MS = 1000;
-const DEFAULT_RETRY_AFTER_SECONDS = 5;
-const CHAT_ABUSE = "6";
+const ABUSIVE_LINE = "you are all useless trash players";
 const SERVER_LOG = join("server", "logs", "server.log");
 const SUMMARY_LINE = /\d+ warnings\/errors, see \S+/;
-const ROOMY_LIMITS = { callsPerHour: 1000, callsPerDay: 10_000, reportsPerReporterPerHour: 5, concurrentCalls: 2, maxOutputTokens: 4096 };
 const AI_CONFIG_KEYS = ["provider", "api-key", "model", "base-url"].map((key) => `embedded.ai.${key}`);
 
 const FAILING_MODELS = [
@@ -34,98 +43,25 @@ interface FiledReport {
   target: string;
 }
 
-interface OriginalSettings {
-  activeProvider: string;
-  limits: unknown;
-  moderation: unknown;
-}
-
-async function send(t: ScenarioContext, method: HttpMethod, path: string, json?: unknown): Promise<HttpResult> {
-  const result = await t.instance.api(path, { method, json, timeoutMs: 60_000 });
-  if (result.status !== HttpStatus.tooManyRequests) return result;
-  await sleep((retryAfterSeconds(result) ?? DEFAULT_RETRY_AFTER_SECONDS) * 1000);
-  return t.instance.api(path, { method, json, timeoutMs: 60_000 });
-}
-
-async function expectOk(t: ScenarioContext, method: HttpMethod, path: string, json?: unknown): Promise<HttpResult> {
-  const result = await send(t, method, path, json);
-  t.require(result.status === HttpStatus.ok, `${method} ${path} returned ${result.status}: ${result.text.slice(0, 400)}`);
-  return result;
-}
-
 async function expectRefusal(t: ScenarioContext, body: unknown, code: string): Promise<void> {
   const result = await send(t, "PUT", AiEndpoints.connection(PROVIDER), body);
   t.check(`the connection is refused with ${code}`, result.status === HttpStatus.badRequest && apiErrorCode(result) === code, result.json);
-}
-
-async function aiSettings(t: ScenarioContext): Promise<unknown> {
-  return (await expectOk(t, "GET", AiEndpoints.settings)).json;
-}
-
-function customConnection(settings: unknown): unknown {
-  return jsonArray(settings, "connections").find((connection) => jsonString(connection, "provider") === PROVIDER);
 }
 
 async function useModel(t: ScenarioContext, stub: AiStub, model: string): Promise<void> {
   await expectOk(t, "PUT", AiEndpoints.connection(PROVIDER), stub.connection({ model }));
 }
 
-async function setLimits(t: ScenarioContext, limits: unknown): Promise<void> {
-  const current = await aiSettings(t);
-  await expectOk(t, "PUT", AiEndpoints.settings, { limitsUpdate: { expectedVersion: jsonField(current, "limitsVersion") ?? 0, limits } });
-}
-
-async function setModeration(t: ScenarioContext, values: object): Promise<void> {
-  const current = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
-  await expectOk(t, "PATCH", AiEndpoints.moderation, { ...values, expectedVersion: jsonField(current, "version") ?? 0 });
-}
-
-async function enableAutomation(t: ScenarioContext): Promise<void> {
-  await setModeration(t, {
-    enableAIReview: true,
-    enableAutomatedActions: true,
-    aiPunishmentConfigsUpdate: {
-      configs: { [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true } },
-    },
-  });
-}
-
-async function restoreSettings(t: ScenarioContext, original: OriginalSettings): Promise<void> {
-  await send(t, "DELETE", AiEndpoints.connection(PROVIDER));
-  await setLimits(t, original.limits);
-  await expectOk(t, "PUT", AiEndpoints.settings, { activeProvider: original.activeProvider });
-  await setModeration(t, {
-    enableAIReview: jsonField(original.moderation, "enableAIReview") === true,
-    enableAutomatedActions: jsonField(original.moderation, "enableAutomatedActions") === true,
-    aiPunishmentConfigsUpdate: { configs: jsonField(original.moderation, "aiPunishmentConfigs") ?? {} },
-  });
-}
-
-async function fileChatReport(t: ScenarioContext): Promise<FiledReport> {
+async function reportAbusiveChat(t: ScenarioContext): Promise<FiledReport> {
   const target = await t.bot(t.playerName("AiT"));
   const reporter = await t.bot(t.playerName("AiR"));
-  target.chat("you are all useless trash players");
-  await sleep(CHAT_CAPTURE_MS);
-  const since = reporter.lastSeq;
-  await reporter.runCommand(`/chatreport ${target.username}`);
-  const message = await reporter.awaitMessage(REPORT_TICKET_ID, 20_000, since);
-  const ticketId = REPORT_TICKET_ID.exec(message.text)?.[1];
-  t.require(ticketId, `no ticket id in "${message.text}"`);
-  return { ticketId, target: target.username };
-}
-
-async function ticketOf(t: ScenarioContext, report: FiledReport): Promise<unknown> {
-  return (await expectOk(t, "GET", Endpoints.ticket(report.ticketId))).json;
+  return { ticketId: await fileChatReport(target, reporter, ABUSIVE_LINE), target: target.username };
 }
 
 async function awaitAnalysis(t: ScenarioContext, report: FiledReport): Promise<unknown> {
-  const deadline = Date.now() + ANALYSIS_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    const ticket = await ticketOf(t, report);
-    if (jsonString(jsonField(ticket, "aiAnalysis"), "analysis")) return ticket;
-    await sleep(POLL_MS);
-  }
-  return t.fail(`ticket ${report.ticketId} received no AI analysis`);
+  const ticket = await ticketWithAnalysis(t, report.ticketId, ANALYSIS_TIMEOUT_MS);
+  t.require(ticket !== null, `ticket ${report.ticketId} received no AI analysis`);
+  return ticket;
 }
 
 async function awaitFailure(t: ScenarioContext, failure: string): Promise<unknown> {
@@ -149,7 +85,7 @@ async function automatedPunishment(t: ScenarioContext, punishmentId: string): Pr
 }
 
 async function checkUntouched(t: ScenarioContext, report: FiledReport): Promise<void> {
-  const analysis = jsonField(await ticketOf(t, report), "aiAnalysis");
+  const analysis = jsonField(await ticketOf(t, report.ticketId), "aiAnalysis");
   t.check("the ticket has no analysis", !jsonString(analysis, "analysis"), analysis);
   t.check("nobody was punished", (await punishmentCount(t, report)) === 0);
 }
@@ -204,7 +140,7 @@ async function checkVerdicts(t: ScenarioContext, stub: AiStub): Promise<void> {
   await t.step("a confident violation is punished and the ticket closed", async () => {
     await useModel(t, stub, "stub-violation");
     await enableAutomation(t);
-    const report = await fileChatReport(t);
+    const report = await reportAbusiveChat(t);
     const ticket = await awaitAnalysis(t, report);
     t.evidence("ticket", ticket);
     const analysis = jsonField(ticket, "aiAnalysis");
@@ -225,20 +161,20 @@ async function checkVerdicts(t: ScenarioContext, stub: AiStub): Promise<void> {
   }, { timeoutMs: CASE_TIMEOUT_MS });
 
   await t.step("dismissing an automated punishment pardons it", async () => {
-    const report = await fileChatReport(t);
+    const report = await reportAbusiveChat(t);
     const analysis = jsonField(await awaitAnalysis(t, report), "aiAnalysis");
     const punishmentId = jsonString(analysis, "punishmentId");
     t.require(punishmentId, "the analysis names no punishment");
     await expectOk(t, "POST", AiEndpoints.dismiss(report.ticketId));
     t.check("the punishment no longer applies", jsonField(await automatedPunishment(t, punishmentId), "active") !== true);
-    const dismissed = jsonField(await ticketOf(t, report), "aiAnalysis");
+    const dismissed = jsonField(await ticketOf(t, report.ticketId), "aiAnalysis");
     t.check("the analysis is dismissed", jsonField(dismissed, "dismissed") === true, dismissed);
     t.quitAllBots();
   }, { timeoutMs: CASE_TIMEOUT_MS });
 
   await t.step("a confident verdict without a quote is unverified and only suggested", async () => {
     await useModel(t, stub, "stub-unquoted");
-    const report = await fileChatReport(t);
+    const report = await reportAbusiveChat(t);
     const analysis = jsonField(await awaitAnalysis(t, report), "aiAnalysis");
     t.check("it is unverified", jsonField(analysis, "unverified") === true, analysis);
     t.check("it is not applied", jsonField(analysis, "wasAppliedAutomatically") !== true, analysis);
@@ -250,7 +186,7 @@ async function checkVerdicts(t: ScenarioContext, stub: AiStub): Promise<void> {
     await useModel(t, stub, "stub-low");
     const moderation = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
     t.check("automated actions stay on", jsonField(moderation, "enableAutomatedActions") === true, moderation);
-    const report = await fileChatReport(t);
+    const report = await reportAbusiveChat(t);
     const analysis = jsonField(await awaitAnalysis(t, report), "aiAnalysis");
     t.check("a suggestion is stored", jsonObject(analysis, "suggestedAction") !== null, analysis);
     t.check("it is not applied", jsonField(analysis, "wasAppliedAutomatically") !== true, analysis);
@@ -260,7 +196,7 @@ async function checkVerdicts(t: ScenarioContext, stub: AiStub): Promise<void> {
 
   await t.step("a clean verdict stores an analysis without a suggestion", async () => {
     await useModel(t, stub, "stub-clean");
-    const analysis = jsonField(await awaitAnalysis(t, await fileChatReport(t)), "aiAnalysis");
+    const analysis = jsonField(await awaitAnalysis(t, await reportAbusiveChat(t)), "aiAnalysis");
     t.check("there is no suggestion", jsonObject(analysis, "suggestedAction") === null, analysis);
     t.quitAllBots();
   }, { timeoutMs: CASE_TIMEOUT_MS });
@@ -268,11 +204,11 @@ async function checkVerdicts(t: ScenarioContext, stub: AiStub): Promise<void> {
   await t.step("a model without schema support is negotiated down to a JSON object", async () => {
     await useModel(t, stub, "stub-no-schema");
     const before = (await stub.requests()).length;
-    await awaitAnalysis(t, await fileChatReport(t));
+    await awaitAnalysis(t, await reportAbusiveChat(t));
     const sent = await requestsAfter(stub, before);
     const formats = sent.map((request) => request.responseFormat).join(",");
     t.check("exactly two requests were sent", formats === "json_schema,json_object", sent);
-    const connection = customConnection(await aiSettings(t));
+    const connection = stubConnection(await aiSettings(t));
     t.check("the mode is saved", jsonString(connection, "outputMode") === AiOutputModes.jsonObject, connection);
     t.quitAllBots();
   }, { timeoutMs: CASE_TIMEOUT_MS });
@@ -282,7 +218,7 @@ async function checkFailures(t: ScenarioContext, stub: AiStub): Promise<void> {
   for (const { model, failure } of FAILING_MODELS) {
     await t.step(`${model} stores nothing and reports ${failure}`, async () => {
       await useModel(t, stub, model);
-      const report = await fileChatReport(t);
+      const report = await reportAbusiveChat(t);
       await awaitFailure(t, failure);
       await checkUntouched(t, report);
       t.quitAllBots();
@@ -292,7 +228,7 @@ async function checkFailures(t: ScenarioContext, stub: AiStub): Promise<void> {
   await t.step("a rate limited request is retried", async () => {
     await useModel(t, stub, "stub-flaky");
     const before = (await stub.requests()).length;
-    await awaitAnalysis(t, await fileChatReport(t));
+    await awaitAnalysis(t, await reportAbusiveChat(t));
     const sent = await requestsAfter(stub, before);
     t.check("two requests were sent", sent.length === 2, sent);
     t.quitAllBots();
@@ -301,7 +237,7 @@ async function checkFailures(t: ScenarioContext, stub: AiStub): Promise<void> {
   await t.step("a rejected key pauses analysis without signing the owner out, and a new model resumes it", async () => {
     await useModel(t, stub, "stub-unauthorized");
     const before = (await stub.requests()).length;
-    const report = await fileChatReport(t);
+    const report = await reportAbusiveChat(t);
     const health = await awaitFailure(t, AiFailures.auth);
     const sent = await requestsAfter(stub, before);
     t.check("one request was sent", sent.length === 1, sent);
@@ -319,7 +255,7 @@ async function checkKeyRetentionAndBudget(t: ScenarioContext, stub: AiStub): Pro
   await t.step("a new URL never receives the saved key", async () => {
     const baseUrl = `${stub.origin}/other/v1`;
     const saved = await expectOk(t, "PUT", AiEndpoints.connection(PROVIDER), { baseUrl });
-    t.check("the key is gone", jsonField(customConnection(saved.json), "hasApiKey") !== true, saved.json);
+    t.check("the key is gone", jsonField(stubConnection(saved.json), "hasApiKey") !== true, saved.json);
     const before = (await stub.requests()).length;
     await expectOk(t, "POST", AiEndpoints.models, { connection: { provider: PROVIDER, baseUrl }, refresh: true });
     const sent = await requestsAfter(stub, before);
@@ -328,9 +264,9 @@ async function checkKeyRetentionAndBudget(t: ScenarioContext, stub: AiStub): Pro
 
   await t.step("a used up hourly budget sends nothing", async () => {
     await useModel(t, stub, "stub-clean");
-    await setLimits(t, { ...ROOMY_LIMITS, callsPerHour: 1 });
+    await setAiLimits(t, { ...ROOMY_AI_LIMITS, callsPerHour: 1 });
     const before = (await stub.requests()).length;
-    const report = await fileChatReport(t);
+    const report = await reportAbusiveChat(t);
     await awaitFailure(t, AiFailures.hourlyBudget);
     const sent = await requestsAfter(stub, before);
     t.check("no request was sent", sent.length === 0, sent);
@@ -384,15 +320,12 @@ export const aiChatReport = defineScenario({
   coverage: COVERAGE.once,
   async run(t: ScenarioContext) {
     await t.step("the owner has a panel session", async () => ownerSession(t));
-    const original = await t.step("the current AI settings are read", async (): Promise<OriginalSettings> => {
-      const settings = await aiSettings(t);
-      t.require(customConnection(settings) === undefined, "this scenario needs an instance without a custom AI connection");
-      const moderation = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
-      await setLimits(t, ROOMY_LIMITS);
-      return { activeProvider: jsonString(settings, "activeProvider") ?? "", limits: jsonField(settings, "limits"), moderation };
-    });
+    const original = await t.step("the current AI settings are read", async () => readAiSettings(t));
     try {
-      const stub = await t.step("the AI stub starts", async () => AiStub.start(t.env.state.project), { timeoutMs: CASE_TIMEOUT_MS });
+      const stub = await t.step("the AI stub starts and the limits leave room for every case", async () => {
+        await setAiLimits(t, ROOMY_AI_LIMITS);
+        return AiStub.start(t.env.state.project);
+      }, { timeoutMs: CASE_TIMEOUT_MS });
       await checkAddresses(t, stub);
       await checkCatalogAndProbe(t, stub);
       await checkVerdicts(t, stub);
@@ -401,7 +334,7 @@ export const aiChatReport = defineScenario({
       await checkConfigManaged(t, stub);
     } finally {
       try {
-        await t.step("the AI settings are restored", async () => restoreSettings(t, original), {
+        await t.step("the AI settings are restored", async () => restoreAiSettings(t, original), {
           timeoutMs: CASE_TIMEOUT_MS,
           allowConsoleErrors: true,
         });

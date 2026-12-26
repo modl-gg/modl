@@ -1,9 +1,10 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
+import type { Browser, BrowserContext, Page } from "playwright-core";
 import { AddressProxy, type AddressRoute } from "./address-proxy";
 import { OVERLAY_SCRIPT } from "./overlay";
 import { captionScene } from "../scenes/caption";
+import { launchChromium } from "./chromium";
 import type { StillSegment } from "./segment";
 import type { StageLayout, Viewport } from "./stage";
 import { Take } from "./take";
@@ -32,8 +33,6 @@ export class PanelBrowser {
     return new Take(page, name, this.workDir, this.stage);
   }
 }
-
-const SIGNALS_LEFT_TO_THE_HARNESS = { handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false } as const;
 
 function renderArgs(stage: StageLayout): string[] {
   return [`--force-device-scale-factor=${String(stage.deviceScale)}`, `--window-size=${String(stage.viewport.width)},${String(stage.viewport.height)}`, "--hide-scrollbars"];
@@ -69,7 +68,7 @@ export class Studio {
 
   static async open(workDir: string, stage: StageLayout): Promise<Studio> {
     mkdirSync(workDir, { recursive: true });
-    return new Studio(await chromium.launch({ ...SIGNALS_LEFT_TO_THE_HARNESS, args: renderArgs(stage) }), workDir, stage);
+    return new Studio(await launchChromium({ args: renderArgs(stage) }), workDir, stage);
   }
 
   route(route: AddressRoute): void {
@@ -132,7 +131,7 @@ export class Studio {
   }
 
   async canvas(viewport: Viewport): Promise<Page> {
-    this.canvasBrowser ??= await chromium.launch({ ...SIGNALS_LEFT_TO_THE_HARNESS, args: ["--hide-scrollbars"] });
+    this.canvasBrowser ??= await launchChromium({ args: ["--hide-scrollbars"] });
     const context = await this.canvasBrowser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: "dark" });
     return context.newPage();
   }
@@ -147,8 +146,7 @@ export class Studio {
   private async panels(): Promise<Browser> {
     if (this.panelBrowserInstance) return this.panelBrowserInstance;
     const proxyServer = await this.proxy.listen();
-    this.panelBrowserInstance = await chromium.launch({
-      ...SIGNALS_LEFT_TO_THE_HARNESS,
+    this.panelBrowserInstance = await launchChromium({
       args: [...renderArgs(this.stage), `--proxy-pac-url=${proxyAutoConfig(proxyServer, this.proxy.routedAuthorities())}`],
       downloadsPath: join(this.workDir, "downloads"),
     });

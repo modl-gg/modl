@@ -69,7 +69,7 @@ export const ConsolePatterns = {
   statWipeExecuted: /Executed (\d+) stat-wipe command\(s\) for (\w+) \(punishment: ([\w-]+)\)/,
   statWipeCommandRefused: /Stat-wipe command '.+' is unknown or was refused; check stat-wipe-commands in server-features\.yml/,
   statWipeNotDone:
-    /\[stat-wipe\] (?:Failed for \S+(?:; it stays pending without keeping the player out|, will retry at the player's next login)|Failed to acknowledge for \S+: |Skipped a stat wipe with an invalid player id|Ignored a stat wipe for an invalid player id from the modl network)|Refused a stat wipe(?: with an invalid punishment id|: the player name is not safe to put in a console command)|No stat-wipe-commands configured/,
+    /\[stat-wipe\] (?:Failed for \S+; it stays pending without keeping the player out|Failed to acknowledge for \S+: |Skipped a stat wipe with an invalid player id|Ignored a stat wipe for an invalid player id from the modl network)|Refused a stat wipe(?: with an invalid punishment id|: the player name is not safe to put in a console command)/,
   realtimeHandshakeTimeout: /\[Realtime\] No answer from the backend within \d+s; reconnecting/,
   realtimeEnded:
     /\[Realtime\] The modl server ended live updates \([^)]+\); this server falls back to periodic sync until the plugin restarts\./,
@@ -78,6 +78,14 @@ export const ConsolePatterns = {
   moderationReconcilerStopTimeout: /\[server-features\] The moderation reconciler did not stop within \d+ seconds/,
   configFileRejected:
     /\[config\] Leaving \S+ untouched, it is not valid YAML|\[(?:config|server-features)\] Failed to (?:re)?load \S+\.yml: |\[StaffMode\] Failed to load \S+\.yml: /,
+  configValueIgnored:
+    /\S+ in config\.yml must be (?:true or false; using (?:true|false)|auto, enabled, or disabled; using auto|a list of command names; it is treated as empty|a section; (?:the defaults apply|chat and command logging keep their defaults))\./,
+  guiSlotIgnored:
+    /Skipping (?:punish|report) GUI (?:slot \d+: the menu has the slots 1 to \d+|entry '.*': a slot is a number from 1 to \d+|(?:slot \d+|'info'): expected a mapping but got \w+)|(?:punish|report) GUI slot \d+: ordinal '.*' is not a number/,
+  guiSectionsLeft: /Could not move .+ out of config\.yml safely; leaving config\.yml as it is\./,
+  localeValueIgnored: /\S+ in .+ has the wrong form \(a section where a text belongs, or the reverse\); using the bundled text\./,
+  serverFeaturesValueIgnored:
+    /\S+ in server-features\.yml must be (?:true or false|a number|a name|a list of commands|a section); using .+\.|stat-wipe-commands in server-features\.yml has a blank entry; it is ignored\./,
   statWipeRelog: /Your statistics are being reset pursuant to a recently expired ban/,
   networkUnknownServerName: /\[network\] .+ is not a server name in the proxy config/,
   networkRefusedStaffAction: /\[network\] Refused a staff action from /,
@@ -117,6 +125,10 @@ export const ConsolePatterns = {
     /remote\.url \S+ sends the API key without encryption to a public address\. Use https:\/\/ \(see https:\/\/github\.com\/modl-gg\/modl\/wiki\/HTTPS-and-Reverse-Proxy\)\./,
   databaseLockWait: /Another modl server is using this database; waiting up to \d+ seconds for it to stop\./,
   databaseLockLost: /modl lost its database lock and stopped serving to protect your data\. Restart the server\./,
+  databaseUnreachableWait: /modl cannot reach its database \(.+\); waiting up to \d+ seconds for it to answer\./,
+  databaseUnreachableStopped:
+    /modl could not reach its database for \d+ seconds and stopped serving to protect your data\. Restart the server once the database answers\./,
+  databaseServerOld: /\S+ [\d.]+ is older than [\d.]+, which modl is tested with; upgrade the database server\./,
   databaseRetainedLockLost:
     /The stopped modl server still has open database connections and lost its database lock\. Restart the server before another modl server uses this database\./,
   databaseDiskFull:
@@ -143,7 +155,7 @@ export const ConsolePatterns = {
   voiceClipNotDelivered:
     /\[voice\] (?:Could not capture the voice of .+|Voice clip upload failed for .+|A network voice capture failed(?:: .+)?|Could not attach a late voice clip to ticket \S+: .+)$/m,
   plasmoEncryptionUnavailable: /Plasmo Voice encryption is unavailable; voice evidence is off on this server\./,
-  replayNotDelivered: /\[replay\] (?:No replay of .+ was captured: |Replay upload failed for .+: |The replay of .+ was not (?:uploaded: |captured: the replay uploader is not connected))/,
+  replayNotDelivered: /\[replay\] (?:No replay of .+ was captured: |Replay upload failed for .+: |Could not attach a late replay to ticket \S+: |The replay of .+ was not (?:uploaded: |captured: the replay uploader is not connected))/,
   staffCustodySetAside:
     /\[staff-mode\] The custody record of [0-9a-f-]{36} (?:is not marked in their saved player data, which keeps its own inventory|cannot be read and is not marked in their saved player data(?: \(.+\))?); nothing was restored and the record is kept as \S+\.kept/,
   staffModeRefused:
@@ -218,10 +230,12 @@ export const LiveModerationMessages = {
   dropped: /Live moderation dropped \d+ chat lines in the last minute: the queue is full\./,
   screeningLimited: /Live moderation screening is at its daily limit until .+\. Only rules apply\./,
   ticketLimit: /Live moderation reached its daily automod ticket limit \(\d+\)\./,
-  demoted: /Live moderation demoted .+ to flag: (?:agreement fell below 90%|fewer than 50 episodes were decided in the last 30 days)\./,
+  demoted: /Live moderation demoted .+ to flag: (?:agreement fell below 90%|fewer than 50 episodes were decided in the last 30 days with the current rules and models)\./,
   voiceBehind: /Live voice moderation fell back to watched players: transcription is behind\./,
   settingsFailed: /\[live\] Could not apply the live moderation settings from the panel: /,
   rulesFetchFailed: /Could not load the live moderation chat rules from the panel; modl keeps retrying\./,
+  rulesRefused:
+    /Could not use the live moderation chat rules from the panel: .+\. Chat keeps the rules it had until the rules are saved again or modl is updated\./,
 } as const;
 
 export const VoiceReportEndpoints = {
@@ -315,6 +329,8 @@ export const UpdateMessages = {
   restarted: /The built-in panel restarted\. Players can join again\./,
   returning: /modl \S+ did not start \(.+\)\. Returning to modl \S+\./,
   deferred: /The update to modl \S+ cannot be prepared \(.+\)\. Starting modl \S+; modl tries the update again on the next start\./,
+  installedUpdateRuns:
+    /modl \S+, installed with Update now, runs in place of this modl \S+\. To go back to \S+, stop modl and move .+ away\./,
   downloadsAgain: /\S+ (?:is damaged|does not verify) \(.+\)\. modl downloads it again\./,
   cannotRunOnPlugin: /The installed update cannot run on this plugin: /,
   importRefused: /modl is installing an update\. Try again when the update finishes\./,
@@ -387,7 +403,7 @@ export const EMBEDDED_STARTUP_PROGRESS = new RegExp(
 export const StartupFailurePatterns = {
   separator: /\[modl\]:? ={20,}\s*$/m,
   reason: /modl is not running: /,
-  remedy: /(?:Edit \S+|Fix the problem|Fix the modl server address|Check the errors above|Install PacketEvents \S+ or newer) and restart the (?:server|proxy)\b/,
+  remedy: /(?:Edit \S+|Fix the problem|Check the errors above|Install PacketEvents \S+ or newer) and restart the (?:server|proxy)\b/,
   coreFailure: /\[modl\]:? modl failed to (?:start|load)(?: in behind-proxy mode)?\s*$/m,
   consequence: /Players cannot join until this is fixed\./,
   commandRefusal: /The moderation system on this server is not running\. Please try again later\./,
@@ -499,6 +515,7 @@ export const VoiceScopes = {
 export const UNSTARTED_PUNISHMENT_STATUS = "Unstarted";
 
 export const PlayerNotices = {
+  banned: /You (?:are|have been)\s+(?:(?:temporarily|permanently)\s+)?banned for:[\s\S]*Appeal at \S* using ID #\S+/,
   connectionFailed: /Connection to panel failed\. Please try again in a moment\./,
   muted: /You (?:are|have been) (?:temporarily |permanently )?muted/i,
   warned: /You have received a warning from /,
@@ -680,6 +697,7 @@ export const Endpoints = {
   serverKeys: "/v1/panel/settings/server-keys",
   serverKey: (id: string) => `/v1/panel/settings/server-keys/${encodeURIComponent(id)}`,
   minecraftStartup: "/v2/minecraft/startup",
+  minecraftCompatibility: "/v2/minecraft/compatibility",
   minecraftSyncV3: "/v3/minecraft/players/sync",
   minecraftLoginCheck: "/v3/minecraft/players/login-check",
   minecraftJoin: "/v3/minecraft/players/join",
@@ -691,7 +709,6 @@ export const Endpoints = {
   generalSettings: "/v1/panel/settings/general",
   playerAddressSettings: "/v1/panel/settings/player-addresses",
   webhookSettings: "/v1/panel/settings/webhooks",
-  aiModerationSettings: "/v1/panel/settings/ai-moderation",
   dataRetentionSettings: "/v1/panel/settings/data-retention",
   panelStaff: "/v1/panel/staff",
   panelPlayer: (uuid: string) => `/v1/panel/players/${encodeURIComponent(uuid)}`,
@@ -748,7 +765,7 @@ export const Endpoints = {
   storageObject: (key: string) => `/v1/storage/objects/${key}`,
 } as const;
 
-export const LOGIN_LINK_URL = /https?:\/\/[^\s"'\\]+\/auth\/link\?token=([A-Za-z0-9._~-]+)/;
+export const LOGIN_LINK_URL = /https?:\/\/[^\s"'\\]+\/auth\/link#token=([A-Za-z0-9._~-]+)/;
 
 export const LOGIN_LINK_TEXT = /^Open the panel$/;
 

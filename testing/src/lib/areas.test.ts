@@ -10,13 +10,14 @@ import { HARNESS_ROOT, REPO_ROOT } from "./paths";
 const SCRIPT = join(REPO_ROOT, ".github", "scripts", "changed-areas.sh");
 const MARKER_FIXTURE = join(REPO_ROOT, ".github", "compatibility-shim-markers.txt");
 const FILES_READ_BY_BACKEND_TESTS = join(REPO_ROOT, "backend", "src", "test", "resources", "gg", "modl", "backend", "support", "repository-files.txt");
+const FILES_READ_BY_PANEL_TESTS = join(REPO_ROOT, "panel", "test-support", "repository-files.txt");
 const DOCS_ONLY_FILE = join(HARNESS_ROOT, "docs-only-paths.txt");
 
 const SAMPLES: Readonly<Record<string, string>> = {
-  "wiki/Home.md": "harness wiki",
-  "wiki/Fabric.md": "harness wiki",
-  "wiki/NeoForge-and-Forge.md": "harness wiki",
-  "wiki/Requirements.md": "harness wiki",
+  "wiki/Home.md": "wiki",
+  "wiki/Fabric.md": "wiki",
+  "wiki/NeoForge-and-Forge.md": "wiki",
+  "wiki/Requirements.md": "wiki",
   "listings/modrinth.md": "",
   "README.md": "",
   LICENSE: "build-logic harness image",
@@ -50,6 +51,8 @@ const SAMPLES: Readonly<Record<string, string>> = {
   ".github/compatibility-shim-markers.txt": "build-logic harness",
   "backend/build.gradle.kts": "backend harness sql",
   "backend/src/test/resources/golden/acknowledgement-texts.txt": "backend harness panel sql",
+  "backend/src/main/java/gg/modl/backend/auth/password/PasswordPolicy.java": "backend harness panel sql",
+  "libs/replay-format/src/test/resources/fixtures/v5/1.21.modlreplay": "harness lib panel",
   "minecraft/core/build.gradle.kts": "harness minecraft",
   "libs/address-scope/build.gradle.kts": "harness lib",
   "libs/README.md": "harness java",
@@ -66,6 +69,8 @@ const SAMPLES: Readonly<Record<string, string>> = {
   ".github/scripts/test-databases.sh": "harness java sql",
   ".github/scripts/mod-loaders.sh": "harness java",
   ".github/scripts/redact-backend-logs.sh": "harness",
+  ".github/scripts/proto-breaking.sh": "harness proto",
+  ".github/scripts/previous-line-tag.sh": "harness java proto",
   ".github/scripts/selected-jobs.sh": "all harness",
   ".github/scripts/build-result.sh": "all harness",
   "backend/src/main/java/gg/modl/backend/BackendApplication.java": "backend harness sql",
@@ -89,8 +94,8 @@ const CONTENTS: Readonly<Record<string, string>> = {
 };
 
 const CI_SELECTIONS: readonly (readonly [readonly string[], string])[] = [
-  [["wiki/Home.md"], "java=false panel=false sql=false image=false harness=true wiki=true proto=false"],
-  [["wiki/Fabric.md"], "java=false panel=false sql=false image=false harness=true wiki=true proto=false"],
+  [["wiki/Home.md"], "java=false panel=false sql=false image=false harness=false wiki=true proto=false"],
+  [["wiki/Fabric.md"], "java=false panel=false sql=false image=false harness=false wiki=true proto=false"],
   [["listings/modrinth.md", "README.md"], "java=false panel=false sql=false image=false harness=false wiki=false proto=false"],
   [["releases/README.md"], "java=true panel=false sql=false image=true harness=false wiki=false proto=false"],
   [["testing/src/plain.ts"], "java=false panel=false sql=false image=false harness=true wiki=false proto=false"],
@@ -179,17 +184,25 @@ await test("a commit that git cannot compare stops the area detection instead of
 });
 
 await test("every line of the area table selects the harness check, except the documentation outside the wiki", () => {
-  const harnessAreas: readonly Area[] = ["harness", "proto", "all"];
+  const harnessAreas: readonly Area[] = ["harness", "proto", "wiki", "all"];
   const table = readAreaTable(REPO_ROOT);
   const missing = [...table.paths.map((rule) => rule.glob), "a-new-file.txt"]
     .filter((path) => !fileAreas(path, table, REPO_ROOT).paths.some((area) => harnessAreas.includes(area)));
   assert.deepEqual(missing.sort(), ["README.md", "listings/*", "releases/README.md"]);
 });
 
+function listedFiles(list: string): string[] {
+  const files = readFileSync(list, "utf8").split("\n").filter((line) => line !== "");
+  assert.ok(files.length > 0, `${list} is empty`);
+  return files;
+}
+
 await test("every repository file the backend tests read selects the Java build and its tests", () => {
-  const files = readFileSync(FILES_READ_BY_BACKEND_TESTS, "utf8").split("\n").filter((line) => line !== "");
-  assert.ok(files.length > 0, `${FILES_READ_BY_BACKEND_TESTS} is empty`);
-  for (const file of files) assert.match(shellSelection(REPO_ROOT, [file]).ci, /^java=true /, file);
+  for (const file of listedFiles(FILES_READ_BY_BACKEND_TESTS)) assert.match(shellSelection(REPO_ROOT, [file]).ci, /^java=true /, file);
+});
+
+await test("every repository file or folder the panel tests read selects the panel job", () => {
+  for (const file of listedFiles(FILES_READ_BY_PANEL_TESTS)) assert.match(shellSelection(REPO_ROOT, [file]).ci, / (?:panel|wiki)=true /, file);
 });
 
 await test("a mention counts apart from the path areas, so it never maps a file for verify", () => {

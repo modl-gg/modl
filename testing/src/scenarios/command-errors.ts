@@ -1,9 +1,9 @@
 import { CommandErrorMessages, ConsoleCommands, PlayerCommands } from "../lib/contract";
+import { TOPOLOGY_NAMES } from "../lib/state";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 
 const UNKNOWN_PUNISHMENT_ID = "ZZZZZZZZ";
 const EXTRA_INPUT = "extra";
-const PLAYER_REPLY_TIMEOUT_MS = 8000;
 
 function expectNoParserText(t: ScenarioContext, lines: readonly string[]): void {
   const parserLines = lines.filter((line) => CommandErrorMessages.serverParser.test(line));
@@ -18,7 +18,7 @@ async function expectConsoleAnswer(t: ScenarioContext, command: string, answer: 
 export const commandErrors = defineScenario({
   name: "command-errors",
   description: "incomplete or mistyped modl commands reach modl on every platform and are answered with its own localized command errors, never with the server's command parser text, and a player's tab completion lists the online players",
-  topologies: ["standalone", "network", "network-bungee", "remote"],
+  topologies: TOPOLOGY_NAMES,
   coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     await t.step("the console gets modl's missing argument error for /ban without a player", async () =>
@@ -45,10 +45,8 @@ export const commandErrors = defineScenario({
     });
 
     await t.step("a player gets modl's missing argument error for /report without a player", async () => {
-      const expected = CommandErrorMessages.missingArgument("report");
-      const replies = (await player.runCommand(PlayerCommands.reportWithoutTarget, { expect: expected, timeoutMs: PLAYER_REPLY_TIMEOUT_MS })).map((message) => message.text);
-      t.check("the reply names the missing argument and the usage", replies.some((text) => expected.test(text)), replies);
-      expectNoParserText(t, replies);
+      const replies = await player.commandReply(PlayerCommands.reportWithoutTarget, CommandErrorMessages.missingArgument("report"));
+      expectNoParserText(t, replies.map((message) => message.text));
     });
   },
 });

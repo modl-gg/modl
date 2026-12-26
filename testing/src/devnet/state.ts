@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { z } from "zod";
-import { randomSecret, readJson, writeJson } from "../lib/util";
+import { errorMessage, randomSecret, readExistingJson, writeJson } from "../lib/util";
 import { DEV_SERVER_NAMES, DEV_STATE_FILE, PREFERRED_PORTS, type DevServerName } from "./layout";
 
 export interface DevPorts {
@@ -49,8 +49,13 @@ const devStateSchema: z.ZodType<DevState> = z.object({
   seeded: z.array(z.enum(DEV_SERVER_NAMES)),
 });
 
-export function readDevState(): DevState | null {
-  return existsSync(DEV_STATE_FILE) ? readJson(DEV_STATE_FILE, devStateSchema.nullable(), null) : null;
+export function readDevState(file = DEV_STATE_FILE): DevState | null {
+  if (!existsSync(file)) return null;
+  try {
+    return readExistingJson(file, devStateSchema);
+  } catch (error) {
+    throw new Error(`${errorMessage(error)}\nRestore the file, or delete the whole dev network with: npm run dev -- reset --yes`, { cause: error });
+  }
 }
 
 export function newDevState(): DevState {

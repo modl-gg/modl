@@ -25,6 +25,7 @@ import { REPORTS_DIR } from "./paths";
 import { EMBEDDED_PANEL_LOGS, keptPanelLog } from "./panel-log";
 import { requireEmbeddedArchive } from "./product";
 import { releaseFixture } from "./release-fixtures";
+import { REPORT_RETENTION_MS, removeOlderThan } from "./retention";
 import { settings } from "./settings";
 import { isMinecraftKind, requireServer, requireState, saveState, type EnvironmentState, type MinecraftKind, type ServerState } from "./state";
 import { CONTAINER_DATA_DIR } from "./topologies/compose";
@@ -95,6 +96,10 @@ export class Environment {
 
   server(name: string): ServerState {
     return requireServer(this.state, name);
+  }
+
+  async isRunning(name: string): Promise<boolean> {
+    return (await containerState(this.server(name).container)).status === "running";
   }
 
   serverNames(): string[] {
@@ -425,7 +430,9 @@ export class Environment {
   }
 
   async archiveLogs(): Promise<string> {
-    const directory = join(REPORTS_DIR, "logs", `${this.state.topology}-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+    const archive = join(REPORTS_DIR, "logs");
+    removeOlderThan(archive, REPORT_RETENTION_MS);
+    const directory = join(archive, `${this.state.topology}-${new Date().toISOString().replace(/[:.]/g, "-")}`);
     for (const name of this.serverNames()) {
       writeText(join(directory, `${name}.log`), await this.archivedConsole(name));
     }

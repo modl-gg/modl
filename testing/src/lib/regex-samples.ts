@@ -16,6 +16,45 @@ export function regexSamples(pattern: RegExp): string[] {
   return alternativesSamples(topLevelAlternatives(pattern), matchingFlags(pattern));
 }
 
+export function literalRuns(pattern: RegExp): string[] {
+  return topLevelAlternatives(pattern).flatMap((alternative) => sequenceRuns(alternative.elements));
+}
+
+function sequenceRuns(elements: readonly AST.Element[]): string[] {
+  const runs: string[] = [];
+  let run = "";
+  const endRun = () => {
+    if (run !== "") runs.push(run);
+    run = "";
+  };
+  for (const element of elements) {
+    if (element.type === "Assertion") continue;
+    if (element.type === "Character") {
+      run += String.fromCodePoint(element.value);
+      continue;
+    }
+    endRun();
+    runs.push(...nestedRuns(element));
+  }
+  endRun();
+  return runs;
+}
+
+function nestedRuns(element: Exclude<AST.Element, AST.Character | AST.Assertion>): string[] {
+  switch (element.type) {
+    case "Backreference":
+    case "CharacterClass":
+    case "CharacterSet":
+    case "ExpressionCharacterClass":
+      return [];
+    case "CapturingGroup":
+    case "Group":
+      return element.alternatives.flatMap((alternative) => sequenceRuns(alternative.elements));
+    case "Quantifier":
+      return sequenceRuns([element.element]);
+  }
+}
+
 export function variableParts(element: AST.Element): AST.Element[] {
   switch (element.type) {
     case "Assertion":

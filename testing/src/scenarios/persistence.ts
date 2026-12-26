@@ -1,8 +1,10 @@
-import { ConsoleCommands, punishmentIssued } from "../lib/contract";
+import { ConsoleCommands, PlayerNotices, punishmentIssued } from "../lib/contract";
 import { TOPOLOGY_NAMES } from "../lib/state";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { settings } from "../lib/settings";
-import { awaitMembersOnHub, expectJoinRefused, isLinkedTo, linkedOwnerBot, memberNames } from "./support";
+import { expectJoinRefused, linkedOwnerBot } from "./join-support";
+import { awaitMembersOnHub, memberNames } from "./network-support";
+import { isLinkedTo } from "./session-support";
 
 interface Seed {
   bannedPlayer: string;
@@ -28,8 +30,7 @@ async function verifyData(t: ScenarioContext, seed: Seed): Promise<void> {
   const profile = await t.instance.profile();
   t.check("the panel session survived", profile?.email === seed.ownerEmail, profile);
   t.check("the linked Minecraft account survived", isLinkedTo(profile, seed.ownerPlayer), { player: seed.ownerPlayer, after: profile?.minecraftUuid });
-  const refusal = await expectJoinRefused(t, seed.bannedPlayer);
-  t.expectMatch("the ban is still enforced", refusal, /ban/i);
+  await expectJoinRefused(t, seed.bannedPlayer, PlayerNotices.banned);
   const fresh = await t.bot(t.playerName("Back"));
   t.check("a new player can join", fresh.connected);
 }

@@ -2,6 +2,7 @@ import type { YamlPatches } from "../config-files";
 
 export const EMBEDDED_PORT = 8080;
 export const BEHIND_PROXY_MODE = "behind-proxy";
+export const REMOTE_MODE = "remote";
 
 export function embeddedConnectionPatches(presetAdminEmail: string | null, panelUrl: string): YamlPatches {
   return {
@@ -14,7 +15,7 @@ export function embeddedConnectionPatches(presetAdminEmail: string | null, panel
 }
 
 export function remoteConnectionPatches(url: string, apiKey: string): YamlPatches {
-  return { mode: "remote", "remote.url": url, "remote.api-key": apiKey };
+  return { mode: REMOTE_MODE, "remote.url": url, "remote.api-key": apiKey };
 }
 
 export function memberConnectionPatches(url: string, serverKey: string): YamlPatches {

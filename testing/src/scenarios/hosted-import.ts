@@ -1,4 +1,5 @@
 import { join } from "node:path/posix";
+import { AiEndpoints } from "../lib/ai-contract";
 import {
   Endpoints,
   HostedImportBlockers,
@@ -10,6 +11,7 @@ import {
   HostedImportReasons,
   HostedImportRetentions,
   HostedImportStatuses,
+  PlayerNotices,
   SetupPhases,
   SetupStepStatuses,
 } from "../lib/contract";
@@ -21,7 +23,8 @@ import { setupStepStatus } from "../lib/instance";
 import type { LogMark } from "../lib/logs";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { requireNoPresetOwner } from "./setup";
-import { expectJoinRefused, freshPublicAddress, loginThroughApi, serverReloads, type ApiLogin } from "./support";
+import { serverReloads } from "./applicability";
+import { type ApiLogin, expectJoinRefused, freshPublicAddress, loginThroughApi } from "./join-support";
 
 const VERIFY_TIMEOUT_MS = 180_000;
 const REFUSALS_TIMEOUT_MS = 480_000;
@@ -256,8 +259,7 @@ async function checkFinished(t: ScenarioContext, client: HostedImportClient, see
 }
 
 async function checkEnforcement(t: ScenarioContext, seed: HostedImportSeed): Promise<void> {
-  const refusal = await expectJoinRefused(t, seed.banned.name);
-  t.expectMatch("the imported ban is enforced", refusal, /ban/i);
+  await expectJoinRefused(t, seed.banned.name, PlayerNotices.banned);
   const released = await t.bot(seed.rolledBack.name);
   t.check("the rolled-back player is admitted", released.connected);
   t.quitBot(seed.rolledBack.name);
@@ -274,7 +276,7 @@ async function checkImportedData(t: ScenarioContext, seed: HostedImportSeed, mai
   const webhooks = await panelJson(t, Endpoints.webhookSettings);
   t.check("the webhook arrived", jsonField(webhooks, "discordWebhookConfigured") === true, webhooks);
   t.check("the webhook is off", jsonField(webhooks, "enabled") !== true, webhooks);
-  const ai = await panelJson(t, Endpoints.aiModerationSettings);
+  const ai = await panelJson(t, AiEndpoints.moderation);
   t.check("AI review is off", jsonField(ai, "enableAIReview") !== true, ai);
   t.check("AI actions are off", jsonField(ai, "enableAutomatedActions") !== true, ai);
   const mail = await panelText(t, Endpoints.mailSettings);

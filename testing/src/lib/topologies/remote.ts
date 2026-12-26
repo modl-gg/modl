@@ -11,6 +11,7 @@ import { requireServer, type EnvironmentState, type UpOptions } from "../state";
 import { writeText } from "../util";
 import { backendJvmOptions, CONTAINER_DATA_DIR, javaService, paperService, renderCompose } from "./compose";
 import { modlConfigPatches, remoteConnectionPatches, serverFeaturesPatches } from "./modl-config";
+import { serverMemoryMegabytes } from "./cpu-budget";
 import { ownerApiKey } from "./owner-api-key";
 import { releaseMirrorEnvironment } from "./release-mirror";
 import { patchConnection, writeConnection, writeModlConfig, writeServerFeatures } from "./server-files";
@@ -75,7 +76,13 @@ function mappingLines(values: Record<string, string>): string[] {
   return Object.entries(values).map(([key, value]) => `      ${JSON.stringify(key)}: ${JSON.stringify(value)}`);
 }
 
-function renderBackendOverride(state: EnvironmentState): string {
+function backendLimits(state: EnvironmentState): string[] {
+  const { cpus } = requireServer(state, BACKEND);
+  const memoryLimit = `${String(serverMemoryMegabytes(backendSpec(state.options)))}m`;
+  return [...(cpus === null ? [] : [`    cpus: ${String(cpus)}`]), `    mem_limit: ${memoryLimit}`, `    memswap_limit: ${memoryLimit}`];
+}
+
+export function renderBackendOverride(state: EnvironmentState): string {
   return [
     "services:",
     `  ${BACKEND_SERVICE}:`,
@@ -86,8 +93,9 @@ function renderBackendOverride(state: EnvironmentState): string {
     "    ports: !override",
     `      - "127.0.0.1:${PANEL_PORT}:8080"`,
     '    restart: "no"',
+    ...backendLimits(state),
     "    environment:",
-    ...mappingLines(instanceEnvironment(state)),
+    ...mappingLines({ ...instanceEnvironment(state), JAVA_TOOL_OPTIONS: `-Xmx${String(settings().backendHeapMb)}M` }),
     ...fixtureJarVolume(state),
     "",
   ].join("\n");
@@ -95,7 +103,7 @@ function renderBackendOverride(state: EnvironmentState): string {
 
 export const remote: TopologyDefinition = {
   name: "remote",
-  description: "modl server hosted separately (server jar, or the repository compose stack) + Paper (or Fabric) in mode: remote",
+  description: "modl server hosted separately (server jar, or the repository compose stack) + the line's game server in mode: remote",
   panelPort: PANEL_PORT,
   roles: { entry: PAPER, core: PAPER, data: BACKEND, notices: BACKEND },
   servers: (options: UpOptions) => [backendSpec(options), paperSpec(options)],

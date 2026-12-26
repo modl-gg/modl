@@ -6,7 +6,7 @@ import { CONTAINER_PORTS } from "../lib/topologies/compose";
 import { patchConnection } from "../lib/topologies/server-files";
 import { sleep } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { expectJoinRefused } from "./support";
+import { expectJoinRefused } from "./join-support";
 import {
   awaitConsole,
   needsFixtureAndJarBackend,
@@ -58,7 +58,7 @@ export const versionMismatch = defineScenario({
           await t.env.waitForPanel();
           await awaitConsole(t, PAPER, CompatibilityMessages.mismatch, since);
           await awaitConsole(t, PAPER, CompatibilityMessages.pluginOlder, since);
-          t.expectMatch("players get the update message", await expectJoinRefused(t, t.playerName("Old")), CompatibilityMessages.playerRefusal);
+          await expectJoinRefused(t, t.playerName("Old"), CompatibilityMessages.playerRefusal);
         },
         STEP_OPTIONS,
       );
@@ -101,7 +101,7 @@ export const versionMismatch = defineScenario({
         async () => {
           const startedAt = await startWithPlugin(t, PAPER, "minor");
           await awaitConsole(t, PAPER, CompatibilityMessages.serverOlder, startedAt);
-          t.expectMatch("players get the update message", await expectJoinRefused(t, t.playerName("New")), CompatibilityMessages.playerRefusal);
+          await expectJoinRefused(t, t.playerName("New"), CompatibilityMessages.playerRefusal);
         },
         STEP_OPTIONS,
       );

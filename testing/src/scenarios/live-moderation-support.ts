@@ -3,12 +3,12 @@ import { AI_STUB_PROVIDER, AiStub } from "../lib/ai-stub";
 import { HttpStatus, jsonArray, jsonField, jsonString, type HttpResult } from "../lib/http";
 import { AUTOMOD_SUBJECT, LiveChatModes, LiveEndpoints, LiveMatchModes } from "../lib/live-contract";
 import { offlineUuid, sleep } from "../lib/util";
+import { offerChatAbuse, readAiSettings, restoreAiSettings, type OriginalAiSettings } from "./ai-support";
 import type { ScenarioContext } from "./framework";
-import { expectOk, ownerSession, send } from "./support";
+import { expectOk, ownerSession, send } from "./session-support";
 
 const POLL_MS = 1000;
 export const EPISODE_TIMEOUT_MS = 150_000;
-export const CHAT_ABUSE = "6";
 export const LIVE_MODEL = "stub-violation";
 export const ROOMY_ESCALATION = {
   enabled: true,
@@ -19,6 +19,7 @@ export const ROOMY_ESCALATION = {
 
 export interface OriginalLive {
   data: unknown;
+  ai: OriginalAiSettings | null;
 }
 
 export function versionOf(envelope: unknown): number {
@@ -44,9 +45,9 @@ export async function setChatMode(t: ScenarioContext, chatMode: string): Promise
   await expectOk(t, "PUT", LiveEndpoints.dataFlow, { expectedVersion: versionOf(current), chatMode });
 }
 
-export async function readOriginal(t: ScenarioContext): Promise<OriginalLive> {
+export async function readOriginal(t: ScenarioContext, include: { ai: boolean } = { ai: false }): Promise<OriginalLive> {
   await ownerSession(t);
-  return { data: jsonField(await liveSettings(t), "data") };
+  return { data: jsonField(await liveSettings(t), "data"), ai: include.ai ? await readAiSettings(t) : null };
 }
 
 export async function restore(t: ScenarioContext, original: OriginalLive): Promise<void> {
@@ -66,25 +67,17 @@ export function termList(id: string, action: string, term: string, outcomeTarget
 
 export async function connectStub(t: ScenarioContext, stub: AiStub): Promise<void> {
   await expectOk(t, "PUT", AiEndpoints.connection(AI_STUB_PROVIDER), stub.connection({ model: "stub-clean", liveModel: LIVE_MODEL }));
-  await offerChatAbuse(t, {});
-}
-
-export async function offerChatAbuse(t: ScenarioContext, moderation: object): Promise<void> {
-  const current = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
-  await expectOk(t, "PATCH", AiEndpoints.moderation, {
-    ...moderation,
-    expectedVersion: jsonField(current, "version") ?? 0,
-    aiPunishmentConfigsUpdate: {
-      configs: { [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true } },
-    },
-  });
+  await offerChatAbuse(t);
 }
 
 export async function stopStub(t: ScenarioContext, original: OriginalLive): Promise<void> {
   try {
-    await t.step("the settings are restored", async () => {
-      await restore(t, original);
-      await send(t, "DELETE", AiEndpoints.connection(AI_STUB_PROVIDER));
+    await t.step("the live moderation and AI settings are restored", async () => {
+      try {
+        await restore(t, original);
+      } finally {
+        if (original.ai !== null) await restoreAiSettings(t, original.ai);
+      }
     }, { allowConsoleErrors: true });
   } finally {
     await AiStub.stop(t.env.state.project);

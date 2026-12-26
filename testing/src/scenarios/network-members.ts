@@ -9,7 +9,10 @@ import { CONTAINER_PORTS } from "../lib/topologies/compose";
 import { BEHIND_PROXY_MODE } from "../lib/topologies/modl-config";
 import { offlineUuid } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { awaitHotbarSlot, awaitMembersOnHub, awaitProxiedServer, awaitStaffListVanished, awaitVisibility, captureReplay, linkedOwnerBot, memberNames, proxyLocation, recordEveryPlayer, staffListShowsVanished } from "./support";
+import { linkedOwnerBot } from "./join-support";
+import { awaitMembersOnHub, awaitProxiedServer, memberNames, proxyLocation } from "./network-support";
+import { captureReplay, recordEveryPlayer } from "./replay-support";
+import { awaitHotbarSlot, awaitStaffListVanished, awaitVisibility, staffListShowsVanished } from "./staff-mode-support";
 
 const STAFF_MODE_ENABLED = StaffMessages.staffModeEnabled;
 const STAFF_MODE_DISABLED = StaffMessages.staffModeDisabled;
@@ -125,8 +128,7 @@ export const networkMembers = defineScenario({
     });
 
     await t.step("staff mode turns on", async () => {
-      const replies = await owner.runCommand(PlayerCommands.staffMode, { expect: STAFF_MODE_ENABLED, timeoutMs: 8000 });
-      t.expectMatch("staff mode enabled", replies.map((message) => message.text), STAFF_MODE_ENABLED);
+      await owner.commandReply(PlayerCommands.staffMode, STAFF_MODE_ENABLED);
     });
 
     const targetSeenBeforeArrival = await t.step("/target follows the target to the other server", async () => {
@@ -200,8 +202,7 @@ export const networkMembers = defineScenario({
     }
 
     await t.step("staff mode turns off", async () => {
-      const replies = await owner.runCommand(PlayerCommands.staffMode, { expect: STAFF_MODE_DISABLED, timeoutMs: 8000 });
-      t.expectMatch("staff mode disabled", replies.map((message) => message.text), STAFF_MODE_DISABLED);
+      await owner.commandReply(PlayerCommands.staffMode, STAFF_MODE_DISABLED);
     });
 
     await t.step(

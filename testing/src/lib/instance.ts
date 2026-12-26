@@ -197,9 +197,9 @@ export class InstanceClient {
     return this.api(path, request);
   }
 
-  async bytesWithCredentials(path: string, range?: string): Promise<ByteResult> {
+  async bytesWithCredentials(path: string): Promise<ByteResult> {
     await this.ensureOwnerSession();
-    return this.http.bytes(path, range === undefined ? { auth: "session" } : { auth: "session", range });
+    return this.http.bytes(path, { auth: "session" });
   }
 
   async isHealthy(): Promise<boolean> {

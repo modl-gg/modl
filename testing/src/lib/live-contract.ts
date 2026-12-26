@@ -72,7 +72,7 @@ export const LiveErrors = {
 
 export const LivePlayerTexts = {
   blocked: /Your message was not sent because it breaks the chat rules\./,
-  warned: /Your message breaks the chat rules\. Keep it up and staff will be notified\./,
+  warned: /Your message breaks the chat rules\./,
 } as const;
 
 export const LiveStaffTexts = {

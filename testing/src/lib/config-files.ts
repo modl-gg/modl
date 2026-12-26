@@ -18,6 +18,26 @@ export function readYamlValue(file: string, dottedKey: string): unknown {
   return parseDocument(readFileSync(file, "utf8")).getIn(dottedKey.split("."));
 }
 
+export class YamlSnapshot {
+  private readonly file: string;
+  private readonly saved: YamlPatches = {};
+  private readonly absent: string[] = [];
+
+  constructor(file: string, keys: readonly string[]) {
+    this.file = file;
+    for (const key of keys) {
+      const value = readYamlValue(file, key);
+      if (value === undefined) this.absent.push(key);
+      else this.saved[key] = value;
+    }
+  }
+
+  restore(): void {
+    const added = this.absent.filter((key) => readYamlValue(this.file, key) !== undefined);
+    patchYamlFile(this.file, this.saved, "", added);
+  }
+}
+
 export function yamlText(value: unknown): string {
   return stringify(value);
 }

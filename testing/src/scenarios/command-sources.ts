@@ -1,4 +1,4 @@
-import { patchYamlFile, readYamlValue } from "../lib/config-files";
+import { patchYamlFile, YamlSnapshot } from "../lib/config-files";
 import { CommandBlockCommands, CommandSourceMessages, ConsoleCommands, ConsolePatterns, PlayerNotices, SignCommands } from "../lib/contract";
 import { isModLine, lineOf } from "../lib/lines";
 import { MOD_LINE_NAMES } from "../lib/state";
@@ -166,8 +166,7 @@ export const commandSources = defineScenario({
   coverage: COVERAGE.everywhere,
   lines: ["latest", "1.21", ...MOD_LINE_NAMES],
   async run(t: ScenarioContext) {
-    const file = modlConfigFile(t.env.server(t.coreServer).dataDir);
-    const saved = new Map(SWITCHES.map((key): [string, unknown] => [key, readYamlValue(file, key)]));
+    const switches = new YamlSnapshot(modlConfigFile(t.env.server(t.coreServer).dataDir), SWITCHES);
     const { x, y, z } = BLOCK;
     try {
       const players = await t.step("a non-staff player and a target join, and the command block's chunk stays loaded", async () => {
@@ -188,13 +187,7 @@ export const commandSources = defineScenario({
           await rcon(t, CommandBlockCommands.clear(SIGN.x, SIGN.y, SIGN.z));
           await rcon(t, SignCommands.clearPlatform(SIGN.x, SIGN.y, SIGN.z));
           await rcon(t, CommandBlockCommands.unforceload(x, z));
-          const patches: Record<string, unknown> = {};
-          const absent: string[] = [];
-          for (const [key, value] of saved) {
-            if (value === undefined) absent.push(key);
-            else patches[key] = value;
-          }
-          patchYamlFile(file, patches, "", absent);
+          switches.restore();
           await t.consoleExpect(ConsoleCommands.modlReload, ConsolePatterns.modlReloadComplete);
         },
         { allowConsoleErrors: true },

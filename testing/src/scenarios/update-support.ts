@@ -1,6 +1,6 @@
 import { cpSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { AuthErrors, ConsoleCommands, Endpoints, punishmentIssued, UpdateEnums } from "../lib/contract";
+import { AuthErrors, ConsoleCommands, Endpoints, PlayerNotices, punishmentIssued, UpdateEnums } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonField, jsonString, type HttpResult } from "../lib/http";
 import { isModLine, lineOf } from "../lib/lines";
 import { activeReleaseDir, snapshotDir } from "../lib/paths";
@@ -8,10 +8,11 @@ import { activeRelease, releaseFixture, releaseVersion, type ReleaseName } from 
 import type { UpOptions } from "../lib/state";
 import { ReleaseMirror } from "../lib/topologies/release-mirror";
 import { modlDir } from "../lib/topologies/server-files";
-import { errorMessage, readTextFile, removePath, sleep } from "../lib/util";
+import { errorMessage, readTextFile, removePath, sleep, type Awaitable } from "../lib/util";
 import { awaitVisibleToContainers, contentFilesUnder, replaceSharedFile } from "../lib/shared-files";
 import type { ScenarioContext } from "./framework";
-import { expectJoinRefused, ownerSession } from "./support";
+import { expectJoinRefused } from "./join-support";
+import { ownerSession } from "./session-support";
 
 export const UPDATE_TIMEOUT_MS = 600_000;
 export const RESTART_TIMEOUT_MS = 600_000;
@@ -56,6 +57,7 @@ export class UpdateLab {
   private readonly t: ScenarioContext;
   private readonly startOrder: readonly string[];
   private readonly directory: string;
+  private readonly saved = new Set<string>();
 
   constructor(t: ScenarioContext, startOrder: readonly string[]) {
     this.t = t;
@@ -75,7 +77,10 @@ export class UpdateLab {
 
   save(): void {
     removePath(this.directory);
-    for (const name of this.startOrder) cpSync(this.t.env.server(name).dataDir, join(this.directory, name), { recursive: true });
+    for (const name of this.startOrder) {
+      cpSync(this.t.env.server(name).dataDir, join(this.directory, name), { recursive: true });
+      this.saved.add(name);
+    }
   }
 
   keepUpgradeBase(name: string): void {
@@ -103,38 +108,52 @@ export class UpdateLab {
   }
 
   async restoreAll(): Promise<void> {
-    for (const name of this.startOrder) await this.restoreData(name);
-    await replaceServerJar(this.t, "base");
-    removePath(this.directory);
+    const failures: string[] = [];
+    const attempt = async (work: () => Awaitable<void>): Promise<void> => {
+      try {
+        await work();
+      } catch (error) {
+        failures.push(errorMessage(error));
+      }
+    };
+    this.t.quitAllBots();
+    for (const name of [...this.startOrder].reverse()) {
+      await attempt(async () => {
+        await this.t.env.stopGracefully(name);
+        if (this.saved.has(name)) await this.restoreData(name);
+      });
+    }
+    await attempt(async () => replaceServerJar(this.t, "base"));
+    await attempt(() => {
+      removePath(this.directory);
+      this.mirror.clear();
+    });
+    for (const name of this.startOrder) {
+      await attempt(async () => {
+        if (!(await this.t.env.isRunning(name))) await this.t.start(name);
+      });
+    }
+    if (failures.length > 0) throw new Error(failures.join("; "));
   }
 }
 
 export async function withUpdateLab(t: ScenarioContext, startOrder: readonly string[], body: (lab: UpdateLab) => Promise<void>): Promise<void> {
   const lab = new UpdateLab(t, startOrder);
   await t.step("the owner has a panel session", async () => ownerSession(t));
-  await t.step(
-    "the data is saved and the servers start again with fresh rate limits",
-    async () => {
-      lab.mirror.clear();
-      await lab.stopAll();
-      lab.save();
-      await lab.startAll();
-    },
-    { timeoutMs: RESTART_TIMEOUT_MS, allowConsoleErrors: true },
-  );
   try {
-    await body(lab);
-  } finally {
     await t.step(
-      "the saved data and the base release are restored",
+      "the data is saved and the servers start again with fresh rate limits",
       async () => {
-        await lab.stopAll();
-        await lab.restoreAll();
         lab.mirror.clear();
+        await lab.stopAll();
+        lab.save();
         await lab.startAll();
       },
       { timeoutMs: RESTART_TIMEOUT_MS, allowConsoleErrors: true },
     );
+    await body(lab);
+  } finally {
+    await t.step("the saved data and the base release are restored", async () => lab.restoreAll(), { timeoutMs: RESTART_TIMEOUT_MS, allowConsoleErrors: true });
   }
 }
 
@@ -291,8 +310,8 @@ export async function expectSessionKept(t: ScenarioContext): Promise<void> {
   t.check("the panel session survived", (await t.instance.profile()) !== null);
 }
 
-export async function expectDataIntact(t: ScenarioContext, banned: string, writtenBefore = "the update"): Promise<void> {
-  t.expectMatch(`the ban written before ${writtenBefore} is enforced`, await expectJoinRefused(t, banned), /ban/i);
+export async function expectDataIntact(t: ScenarioContext, banned: string): Promise<void> {
+  await expectJoinRefused(t, banned, PlayerNotices.banned);
   const player = await t.bot(t.playerName("Back"));
   t.check("players can join again", player.connected);
 }

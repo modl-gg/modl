@@ -1,5 +1,6 @@
+import { requestSignal } from "./cancellation";
 import { Endpoints } from "./contract";
-import { HttpStatus, jsonArray, jsonField, jsonString, type HttpResult } from "./http";
+import { HttpStatus, jsonArray, jsonField, jsonString, pluginCredentialHeaders, type HttpResult } from "./http";
 import { InstanceError, type InstanceClient } from "./instance";
 
 export const ServerKeyScopes = {
@@ -64,6 +65,20 @@ export async function replaceServerKey(instance: InstanceClient, name: string, s
     if (revoked.status !== HttpStatus.noContent) throw new InstanceError(`revoking the old server key ${name} failed`, revoked);
   }
   return createServerKey(instance, name, scope);
+}
+
+const KEY_CHECK_TIMEOUT_MS = 20_000;
+
+export async function serverKeyAccepted(baseUrl: string, key: string, pluginVersion: string): Promise<boolean> {
+  const response = await fetch(`${baseUrl}${Endpoints.minecraftCompatibility}`, {
+    headers: pluginCredentialHeaders(key, pluginVersion),
+    redirect: "manual",
+    signal: requestSignal(KEY_CHECK_TIMEOUT_MS),
+  });
+  await response.arrayBuffer();
+  if (response.status === HttpStatus.unauthorized) return false;
+  if (response.ok || response.status === HttpStatus.conflict) return true;
+  throw new Error(`the panel answered HTTP ${String(response.status)} when asked about a server key`);
 }
 
 export const ProxiedServerStates = {

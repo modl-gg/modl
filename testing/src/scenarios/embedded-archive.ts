@@ -8,7 +8,7 @@ import { replaceSharedFile, writeSharedFile } from "../lib/shared-files";
 import { RELEASE_MIRROR_URL, ReleaseMirror } from "../lib/topologies/release-mirror";
 import { downloadedArchiveFile, embeddedArchiveFile, embeddedServerDir, patchConnection } from "../lib/topologies/server-files";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { expectJoinRefused } from "./support";
+import { expectJoinRefused } from "./join-support";
 import { needsUpdateFixture, RUNS_BY_HAND } from "./update-support";
 
 const RESTART_TIMEOUT_MS = 600_000;
@@ -121,7 +121,7 @@ export const embeddedTamperedArchive = defineScenario({
           await t.env.log(server).waitFor(StartupFailurePatterns.consequence, { since, timeoutMs: NOTICE_TIMEOUT_MS });
           const booted = await t.env.log(server).find(ConsolePatterns.pluginBooted, since);
           t.check("modl did not boot", booted.length === 0, booted.map((line) => line.text));
-          await expectJoinRefused(t, t.playerName("Tamper"), 30_000);
+          await expectJoinRefused(t, t.playerName("Tamper"), StartupFailurePatterns.commandRefusal);
         },
         STEP_OPTIONS,
       );

@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
-import { patchYamlFile, readYamlValue } from "../lib/config-files";
+import { patchYamlFile, readYamlValue, YamlSnapshot } from "../lib/config-files";
 import { auditConsole, type ConsoleFinding } from "../lib/console-policy";
-import { ConsoleCommands, ConsolePatterns, PACKETEVENTS_REQUIRED_REFUSAL, PlayerCommands, StartupFailurePatterns } from "../lib/contract";
+import { ConsoleCommands, ConsolePatterns, PACKETEVENTS_REQUIRED_REFUSAL, PlayerCommands, PlayerNotices, StartupFailurePatterns } from "../lib/contract";
 import { runDocker } from "../lib/docker";
 import { PANEL_JAVA_VERSION } from "../lib/java-runtime";
 import { lineOf, requestedJava } from "../lib/lines";
@@ -12,10 +12,13 @@ import { EMBEDDED_PORT } from "../lib/topologies/modl-config";
 import { connectionFile, modlConfigFile, patchConnection } from "../lib/topologies/server-files";
 import { randomSecret } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { expectJoinRefused, memberNames, notOnMods, serverReloads } from "./support";
+import { notOnMods, serverReloads } from "./applicability";
+import { expectJoinRefused } from "./join-support";
+import { memberNames } from "./network-support";
 
 const RECONFIGURE_TIMEOUT_MS = 420_000;
 const NOTICE_TIMEOUT_MS = 90_000;
+const KEY_RETRY_TIMEOUT_MS = 180_000;
 const HELD_PANEL_PORT = 8090;
 const HELD_PORT_NOTICE_TIMEOUT_MS = 240_000;
 const HELD_PORT_READY_TIMEOUT_MS = 30_000;
@@ -96,8 +99,7 @@ export const missingPacketEvents = defineScenario({
             await t.env.waitForMinecraft(server, since, "none");
             await awaitLine(t, server, ConsolePatterns.missingPacketEvents, since);
             await awaitLine(t, server, ConsolePatterns.packetEventsRemedy, since);
-            const refusal = await expectJoinRefused(t, t.playerName("NoPE"), 20_000);
-            t.expectMatch("the refusal names the PacketEvents version modl needs", refusal, PACKETEVENTS_REQUIRED_REFUSAL);
+            await expectJoinRefused(t, t.playerName("NoPE"), PACKETEVENTS_REQUIRED_REFUSAL);
             await expectCommandsWhileNotRunning(t, server);
             await expectNoLine(t, server, "modl did not boot", ConsolePatterns.pluginBooted, since);
           },
@@ -219,6 +221,16 @@ async function wrongMemberKey(t: ScenarioContext): Promise<void> {
         },
         { timeoutMs: RECONFIGURE_TIMEOUT_MS, allowConsoleErrors: true },
       );
+      await t.step(
+        `${member} joins the modl network once remote.api-key is right again, without a restart`,
+        async () => {
+          const since = await t.env.log(member).mark();
+          patchConnection(dir, { "remote.api-key": serverKey });
+          const connected = await t.env.log(member).waitFor(ConsolePatterns.memberNetworkConnected, { since, timeoutMs: KEY_RETRY_TIMEOUT_MS });
+          t.evidence("connected", connected.text);
+        },
+        { timeoutMs: RECONFIGURE_TIMEOUT_MS, allowConsoleErrors: true },
+      );
     },
   );
 }
@@ -243,8 +255,7 @@ async function wrongRemoteKey(t: ScenarioContext): Promise<void> {
           const since = await startWithoutReadiness(t, server);
           const rejected = await awaitLine(t, server, ConsolePatterns.remoteKeyRejected, since);
           t.expectMatch("the message says which setting is wrong", rejected.text, /remote\.api-key/);
-          const refusal = await expectJoinRefused(t, t.playerName("Key"), 20_000);
-          t.evidence("join refused", refusal);
+          await expectJoinRefused(t, t.playerName("Key"), PlayerNotices.connectionFailed);
         },
         { timeoutMs: RECONFIGURE_TIMEOUT_MS, allowConsoleErrors: true },
       );
@@ -265,7 +276,7 @@ async function wrongRemoteKey(t: ScenarioContext): Promise<void> {
 
 export const wrongMemberApiKey = defineScenario({
   name: "wrong-member-key",
-  description: "a server behind the proxy with a wrong remote.api-key repeats a warning that names the setting, still lets players in through the proxy, and rejoins the network once fixed",
+  description: "a server behind the proxy with a wrong remote.api-key repeats a warning that names the setting, still lets players in through the proxy, and rejoins the network without a restart once the key in connection.yml is fixed",
   topologies: ["network", "network-bungee"],
   coverage: COVERAGE.everywhere,
   run: wrongMemberKey,
@@ -289,16 +300,6 @@ const INVALID_DATE_SETTINGS: Readonly<Record<string, string>> = {
 
 const DATE_SETTING_FALLBACKS = [ConsolePatterns.dateFormatFallback, ConsolePatterns.timezoneFallback] as const;
 
-function restoreYamlValues(file: string, saved: ReadonlyMap<string, unknown>): void {
-  const patches: Record<string, unknown> = {};
-  const absent: string[] = [];
-  for (const [key, value] of saved) {
-    if (value === undefined) absent.push(key);
-    else patches[key] = value;
-  }
-  patchYamlFile(file, patches, "", absent);
-}
-
 function isDateSettingFallback(finding: ConsoleFinding): boolean {
   return DATE_SETTING_FALLBACKS.some((pattern) => pattern.test(finding.text));
 }
@@ -312,12 +313,12 @@ export const invalidDateSettings = defineScenario({
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const file = modlConfigFile(t.env.server(server).dataDir);
-    const saved = new Map(Object.keys(INVALID_DATE_SETTINGS).map((key): [string, unknown] => [key, readYamlValue(file, key)]));
+    const dateSettings = new YamlSnapshot(file, Object.keys(INVALID_DATE_SETTINGS));
     await withRestore(
       t,
       "the locale_config date settings are restored",
       async () => {
-        restoreYamlValues(file, saved);
+        dateSettings.restore();
         t.evidence("restart", await t.restart(server));
       },
       async () => {
@@ -371,11 +372,10 @@ export const embeddedNeedsJava21 = defineScenario({
             patchConnection(dir, { mode: "embedded" });
             const since = await startWithoutReadiness(t, server);
             const reason = await awaitLine(t, server, ConsolePatterns.embeddedNeedsJava, since);
-            t.check("the message names Java 21", ConsolePatterns.embeddedNeedsJava.exec(reason.text)?.[1] === String(PANEL_JAVA_VERSION), reason.text);
+            t.check(`the message names Java ${String(PANEL_JAVA_VERSION)}`, ConsolePatterns.embeddedNeedsJava.exec(reason.text)?.[1] === String(PANEL_JAVA_VERSION), reason.text);
             const remedy = await awaitLine(t, server, StartupFailurePatterns.remedy, since);
             t.expectMatch("the remedy points to mode: remote", remedy.text, /mode: remote/);
-            const refusal = await expectJoinRefused(t, t.playerName("Java"), 20_000);
-            t.evidence("join refused", refusal);
+            await expectJoinRefused(t, t.playerName("Java"), StartupFailurePatterns.commandRefusal);
             await expectNoLine(t, server, "the built-in panel did not start", ConsolePatterns.panelStarted, since);
             await expectNoLine(t, server, "modl did not boot", ConsolePatterns.pluginBooted, since);
           },

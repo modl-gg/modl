@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { CALIBRATION_DIR, calibrationFiles, CHECKSUM_FILE, OUTPUT_DIR, PROBE_RESOURCE, PROBE_SAMPLE, sampleFiles } from "./voice-samples";
 
 const CALIBRATION_README = "README.md";
-const CALIBRATION_MISSING = existsSync(join(CALIBRATION_DIR, CHECKSUM_FILE)) ? false : "not rendered; run npm run fixture:voice -- --calibration";
 
 function sha256(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
@@ -29,7 +28,7 @@ await test("committed voice samples match their checksums and nothing else is in
   }
 });
 
-await test("the client encoder samples match their checksums and nothing else is in the folder", { skip: CALIBRATION_MISSING }, () => {
+await test("the client encoder samples match their checksums and nothing else is in the folder", () => {
   const listed = listedDigests(CALIBRATION_DIR);
 
   assert.deepEqual([...listed.keys()].sort(), calibrationFiles().sort());

@@ -1,10 +1,8 @@
-import { z } from "zod";
-import { ConsoleCommands, Endpoints, PARDON_SUCCESS, PlayerNotices, UNSTARTED_PUNISHMENT_STATUS, VoiceScopes, publicPunishmentNotice, punishmentIssued } from "../lib/contract";
-import { HttpStatus } from "../lib/http";
+import { ConsoleCommands, PARDON_SUCCESS, PlayerNotices, UNSTARTED_PUNISHMENT_STATUS, VoiceScopes, publicPunishmentNotice, punishmentIssued } from "../lib/contract";
 import { TOPOLOGY_NAMES } from "../lib/state";
-import { offlineUuid } from "../lib/util";
 import { chatSettlesTo, probeChat } from "./chat-probe";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
+import { punishmentsOf, type PlayerPunishment } from "./punishment-support";
 
 const TAKES_EFFECT_MS = 2000;
 const AT_ONCE_MS = 500;
@@ -14,18 +12,6 @@ const TYPE_UNKNOWN = /Invalid punishment type|Punishment types not loaded/;
 const VOICE_ONLY_TYPE = "HarnessVoiceOnly";
 const CHAT_ONLY_TYPE = "HarnessChatOnly";
 const TYPE_PICKUP_MS = 60_000;
-
-const playerMutes = z.object({
-  profile: z.object({
-    punishments: z.array(
-      z.object({
-        id: z.string(),
-        type: z.string(),
-        data: z.object({ active: z.boolean(), status: z.string().optional() }),
-      }),
-    ),
-  }),
-});
 
 async function issueOnceTypeIsKnown(t: ScenarioContext, target: string, type: string): Promise<boolean> {
   const deadline = Date.now() + TYPE_PICKUP_MS;
@@ -41,18 +27,10 @@ async function issueOnceTypeIsKnown(t: ScenarioContext, target: string, type: st
   return false;
 }
 
-async function mutesOf(t: ScenarioContext, player: string): Promise<z.infer<typeof playerMutes>["profile"]["punishments"]> {
-  const result = await t.instance.apiWithCredentials(Endpoints.minecraftPlayer(offlineUuid(player)), { auth: "api-key" });
-  t.require(result.status === HttpStatus.ok, `reading the punishments of ${player} failed`);
-  return playerMutes.parse(result.json).profile.punishments;
-}
-
-type PlayerMute = Awaited<ReturnType<typeof mutesOf>>[number];
-
-async function startedMute(t: ScenarioContext, player: string, wanted: (mute: PlayerMute) => boolean, timeoutMs: number): Promise<PlayerMute | undefined> {
+async function startedMute(t: ScenarioContext, player: string, wanted: (mute: PlayerPunishment) => boolean, timeoutMs: number): Promise<PlayerPunishment | undefined> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
-    const mute = (await mutesOf(t, player)).find(wanted);
+    const mute = (await punishmentsOf(t, player)).find(wanted);
     if (mute?.data.active === true || Date.now() >= deadline) return mute;
     await t.sleep(START_POLL_MS);
   }
@@ -119,7 +97,7 @@ export const muteChat = defineScenario({
       t.require(chatOnly !== undefined, `the ${CHAT_ONLY_TYPE} mute of ${targetName} did not start within ${String(TAKES_EFFECT_MS)}ms`);
       await target.awaitMessage(PlayerNotices.muted, probeBy - Date.now(), targetSince).catch(() => null);
       t.check("the chat-only mute blocks chat", await probeChat(t, target, observer) === "refused");
-      const earlier = new Set((await mutesOf(t, targetName)).map((mute) => mute.id));
+      const earlier = new Set((await punishmentsOf(t, targetName)).map((mute) => mute.id));
       t.require(await issueOnceTypeIsKnown(t, targetName, VOICE_ONLY_TYPE), `the console never issued ${VOICE_ONLY_TYPE} for ${targetName}`);
       const issuedAt = Date.now();
       const voiceOnly = await startedMute(t, targetName, (mute) => mute.type === VOICE_ONLY_TYPE && !earlier.has(mute.id), AT_ONCE_MS);

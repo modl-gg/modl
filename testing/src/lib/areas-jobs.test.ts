@@ -17,6 +17,8 @@ const UPLOAD_ACTION = "actions/upload-artifact@";
 const SAVE_CACHE_ACTION = "actions/cache/save@";
 const GRADLE_DOWNLOADS = "${{ steps.gradle.outputs.paths }}";
 const STOP_GRADLE = "./gradlew --stop";
+const CHECKOUT_ACTION = "actions/checkout@";
+const HISTORY_CHECKS = ["released-migrations.sh", "frozen-surfaces.sh", "proto-breaking.sh"];
 
 const workflowSchema = z.object({
   jobs: z.record(z.string(), z.object({
@@ -67,8 +69,8 @@ const SELECTIONS: readonly (readonly [readonly AreaOutput[], BuildKind, readonly
   [["IMAGE"], RELEASE, []],
   [["HARNESS"], PULL_REQUEST, ["harness"]],
   [["HARNESS"], PUSH, ["harness", "fabric-loader", ...DIST_JOBS]],
-  [["WIKI"], PULL_REQUEST, ["panel"]],
-  [["WIKI"], PUSH, ["panel"]],
+  [["WIKI"], PULL_REQUEST, ["panel", "harness"]],
+  [["WIKI"], PUSH, ["panel", "harness"]],
 ];
 
 interface ScriptResult {
@@ -116,6 +118,29 @@ await test("all areas together select every job of build.yml, and no job is sele
     for (const job of selected) {
       const missing = jobNamed(job).needs.filter((needed) => needed !== CHANGES && !selected.includes(needed));
       assert.deepEqual(missing, [], `${job} needs jobs that ${areas.join(", ")} with ${JSON.stringify(kind)} does not select`);
+    }
+  }
+});
+
+await test("a wiki edit on main runs the panel and harness checks and nothing else", () => {
+  const changed = runScript("changed-areas.sh", {}, ["--files", "wiki/Home.md"]);
+  assert.equal(changed.status, 0, changed.output);
+  const selection = changed.output.trimEnd().split("\n").at(-1) ?? "";
+  const outputs = Object.fromEntries(selection.split(" ").map((entry) => {
+    const [area = "", value = ""] = entry.split("=");
+    return [area.toUpperCase(), value];
+  }));
+  const selected = runScript("selected-jobs.sh", { ...outputs, PULL_REQUEST: "false", IMAGE_CHECK: "true" });
+  assert.deepEqual(jobsOutput.parse(outputOf(selected, "jobs")).sort(), ["harness", "panel"]);
+});
+
+await test("every check against an earlier release runs in a job that checks out the whole history", () => {
+  for (const script of HISTORY_CHECKS) {
+    const jobs = [...JOBS].filter(([, job]) => job.steps.some((step) => step.run.includes(`.github/scripts/${script}`)));
+    assert.ok(jobs.length > 0, `no job of build.yml runs ${script}`);
+    for (const [name, job] of jobs) {
+      const checkout = job.steps.find((step) => step.uses.startsWith(CHECKOUT_ACTION));
+      assert.equal(checkout?.with["fetch-depth"], 0, `${name} runs ${script}`);
     }
   }
 });

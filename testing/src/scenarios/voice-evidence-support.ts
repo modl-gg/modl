@@ -3,9 +3,7 @@ import {
   ConsoleCommands,
   Endpoints,
   MEDIA_KIND_VOICE,
-  PlayerCommands,
   PlayerNotices,
-  REPORT_TICKET_ID,
   VoiceClipLines,
 } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
@@ -14,7 +12,7 @@ import { voiceEvidenceChange, voiceSettingsVersion } from "../lib/voice-evidence
 import { becomes, type VoiceClient } from "../lib/voice/client";
 import type { VoiceSampleName } from "../lib/voice/samples";
 import type { ScenarioContext } from "./framework";
-import { expectOk, passOptionalReplayStep } from "./support";
+import { expectOk } from "./session-support";
 
 export const VOICE_EVIDENCE_TOPOLOGIES: readonly TopologyName[] = ["standalone", "network", "remote"];
 
@@ -26,9 +24,6 @@ const CLIP_POLL_MS = 500;
 const TELEPORT_TIMEOUT_MS = 15_000;
 const SPEECH_FRAMES = 150;
 export const HEARD_TIMEOUT_MS = 5000;
-export const ATTACH_VOICE = /Attach Voice/i;
-export const VOICE_OFFER_MS = 3000;
-export const VOICE_WILL_BE_CAPTURED = /Voice will be captured/i;
 
 export interface VoiceEvidenceChoice {
   bufferEveryone: boolean;
@@ -139,34 +134,6 @@ export async function teleportAway(t: ScenarioContext, bot: TestBot): Promise<vo
   t.require(position !== null, `${bot.username} has no position yet, so it cannot be moved away at its own height`);
   const height = Math.ceil(position.y);
   await bot.teleportedBy(async () => console.rcon(`tp ${bot.username} 2000 ${String(height)} 2000`), TELEPORT_TIMEOUT_MS);
-}
-
-export interface ReportOutcome {
-  ticketId: string;
-  voiceOffered: boolean;
-}
-
-export async function reportThroughMenus(t: ScenarioContext, reporter: TestBot, target: string, attachVoice: boolean): Promise<ReportOutcome> {
-  await reporter.openWindow(PlayerCommands.report(target));
-  const category = reporter.findSlot(/Cheating/i);
-  t.require(category, "the report menu has no Cheating category");
-  await reporter.clickAndAwaitWindow(category.slot);
-  await passOptionalReplayStep(reporter);
-  const skip = reporter.findSlot(/Skip Details/i);
-  t.require(skip, "the details menu has no Skip Details button");
-  await reporter.clickAndAwaitWindow(skip.slot);
-  const voice = await reporter.slotWithin(ATTACH_VOICE, VOICE_OFFER_MS);
-  if (voice !== null && attachVoice) {
-    await reporter.clickUntilShown(voice.slot, VOICE_WILL_BE_CAPTURED);
-  }
-  const confirm = reporter.findSlot(/Confirm Report/i);
-  t.require(confirm, "the confirm menu has no Confirm Report button");
-  const since = reporter.lastSeq;
-  await reporter.clickSlot(confirm.slot);
-  const message = await reporter.awaitMessage(REPORT_TICKET_ID, 40_000, since);
-  const id = REPORT_TICKET_ID.exec(message.text)?.[1];
-  t.require(id, `no ticket id in "${message.text}"`);
-  return { ticketId: id, voiceOffered: voice !== null };
 }
 
 function voiceMediaIn(value: unknown, found: unknown[] = []): unknown[] {

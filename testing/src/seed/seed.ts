@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
+import { cancellable, requestSignal, uncancelled } from "../lib/cancellation";
 import { pluginCredentialHeaders } from "../lib/http";
+import { interruptOnSignal, SignalInterruption } from "../lib/interruption";
 import { createLogger } from "../lib/log";
 import { HARNESS_ROOT, REPO_ROOT } from "../lib/paths";
 import { portInUse } from "../lib/ports";
@@ -19,6 +21,7 @@ const SEED_HOME = join(HARNESS_ROOT, ".seed");
 const SEED_STAGING = join(SEED_HOME, "staging");
 const DEV_BACKUPS = join(SEED_HOME, "dev-backups");
 const KEPT_BACKUPS = 3;
+const LIVE_REQUEST_TIMEOUT_MS = 60_000;
 const SKIPPED_DATA = ["tmp"];
 const log = createLogger("seed");
 
@@ -91,7 +94,7 @@ async function seedHistory(flags: SeedFlags): Promise<void> {
   try {
     await playHistory(backend, { start: historyStartBefore(end), end });
   } catch (error) {
-    await backend.stop();
+    await uncancelled(async () => backend.stop());
     throw error;
   }
   try {
@@ -128,6 +131,7 @@ class LenientTarget implements MinecraftTarget {
       method: "POST",
       headers: { "Content-Type": "application/json", ...pluginCredentialHeaders(this.key) },
       body: JSON.stringify(body),
+      signal: requestSignal(LIVE_REQUEST_TIMEOUT_MS),
     });
     const text = await response.text();
     if (!response.ok) {
@@ -146,6 +150,7 @@ class LenientTarget implements MinecraftTarget {
       method: "POST",
       headers: { "Content-Type": PROTOBUF, Accept: PROTOBUF, ...pluginCredentialHeaders(this.key) },
       body: new Uint8Array(body),
+      signal: requestSignal(LIVE_REQUEST_TIMEOUT_MS),
     });
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (!response.ok) {
@@ -158,7 +163,7 @@ class LenientTarget implements MinecraftTarget {
   }
 
   async putUpload(url: string, headers: Readonly<Record<string, string>>, body: Buffer, label: string): Promise<boolean> {
-    const response = await fetch(new URL(url, this.baseUrl), { method: "PUT", headers: { ...headers }, body: new Uint8Array(body) });
+    const response = await fetch(new URL(url, this.baseUrl), { method: "PUT", headers: { ...headers }, body: new Uint8Array(body), signal: requestSignal(LIVE_REQUEST_TIMEOUT_MS) });
     await response.arrayBuffer();
     if (!response.ok) {
       this.failures += 1;
@@ -189,13 +194,17 @@ async function seedLive(): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  const interruption = new AbortController();
+  const releaseSignals = interruptOnSignal(interruption, log);
   try {
     const flags = parseFlags(process.argv.slice(2));
-    if (flags.live) await seedLive();
-    else await seedHistory(flags);
+    await cancellable(interruption.signal, async () => (flags.live ? seedLive() : seedHistory(flags)));
   } catch (error) {
     log.error(errorMessage(error));
-    process.exitCode = 1;
+    const reason: unknown = interruption.signal.reason;
+    process.exitCode = reason instanceof SignalInterruption ? reason.exitCode : 1;
+  } finally {
+    releaseSignals();
   }
 }
 

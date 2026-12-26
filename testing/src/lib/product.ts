@@ -7,11 +7,19 @@ import { escapeRegExp, newestModification } from "./util";
 
 const LITEBANS_FIXTURE_BUILD_HINT = "run npm run fixture:litebans in testing/";
 
-export function productVersion(): string {
+export function gradleProperty(name: string): string {
   if (!existsSync(ROOT_GRADLE_PROPERTIES)) throw new Error(`${ROOT_GRADLE_PROPERTIES} is missing; run the harness from a modl checkout`);
-  const match = /^modl\.version\s*=\s*(\S+)/m.exec(readFileSync(ROOT_GRADLE_PROPERTIES, "utf8"));
-  if (!match?.[1]) throw new Error(`modl.version is missing from ${ROOT_GRADLE_PROPERTIES}`);
+  const match = new RegExp(`^${escapeRegExp(name)}\\s*=\\s*(\\S+)`, "m").exec(readFileSync(ROOT_GRADLE_PROPERTIES, "utf8"));
+  if (!match?.[1]) throw new Error(`${name} is missing from ${ROOT_GRADLE_PROPERTIES}`);
   return match[1];
+}
+
+export function productVersion(): string {
+  return gradleProperty("modl.version");
+}
+
+export function serverJavaVersion(): number {
+  return Number(gradleProperty("modl.serverJava"));
 }
 
 export function catalogVersion(name: string): string {

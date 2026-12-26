@@ -2,7 +2,7 @@ import { ConsolePatterns, UpdateEnums, UpdateErrors, UpdateMessages } from "../l
 import { apiErrorCode, HttpStatus, jsonString } from "../lib/http";
 import { releaseVersion } from "../lib/release-fixtures";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { serverReloads } from "./support";
+import { serverReloads } from "./applicability";
 import {
   awaitConsole,
   awaitRolledBack,
@@ -125,6 +125,7 @@ export const updateEmbeddedRollback = defineScenario({
           const settled = await awaitRolledBack(t);
           expectRolledBackWithRestore(t, settled);
           await awaitConsole(t, host, UpdateMessages.returning, since);
+          await awaitConsole(t, host, UpdateMessages.restarted, since);
           t.check("nothing is pending", updateFile(t, "pending") === null);
         },
         STEP_OPTIONS,

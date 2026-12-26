@@ -1,11 +1,11 @@
-import { constants, createCipheriv, createHash, generateKeyPairSync, privateDecrypt, randomBytes, type KeyObject } from "node:crypto";
+import { constants, createCipheriv, generateKeyPairSync, privateDecrypt, randomBytes, type KeyObject } from "node:crypto";
 import type { PluginChannelLink } from "../bots/bot";
 import type { Logger } from "../log";
-import { errorMessage } from "../util";
+import { errorMessage, nameUuid } from "../util";
 import { becomes, HeardLog, playFrames, type HeardPacket, type VoiceClient } from "./client";
 import { VoiceDatagrams } from "./datagrams";
 import type { VoiceSampleName } from "./samples";
-import { ByteReader, ByteWriter, uuidText } from "./wire";
+import { ByteReader, ByteWriter } from "./wire";
 
 export const PLASMO_CHANNEL = "plasmo:voice/v2";
 export const PLASMO_FLAG_CHANNEL = "plasmo:voice/v2/installed";
@@ -34,13 +34,6 @@ export const PlasmoUdpType = {
   playerAudio: 2,
   sourceAudio: 3,
 } as const;
-
-export function nameUuid(name: string): string {
-  const digest = createHash("md5").update(name, "utf8").digest();
-  digest.writeUInt8(((digest.readUInt8(6) & 0x0f) | 0x30) & 0xff, 6);
-  digest.writeUInt8(((digest.readUInt8(8) & 0x3f) | 0x80) & 0xff, 8);
-  return uuidText(digest);
-}
 
 export const PROXIMITY_ACTIVATION_ID = nameUuid("proximity_activation");
 

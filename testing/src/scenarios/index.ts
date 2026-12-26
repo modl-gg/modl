@@ -1,10 +1,14 @@
+import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { cancellable, cancellationError } from "../lib/cancellation";
 import { Environment } from "../lib/environment";
-import { resolvedUpOptions, upOptions, type UpRequest } from "../lib/inspect";
 import { down, up } from "../lib/lifecycle";
 import type { Logger } from "../lib/log";
 import { lineSummary, lineTopologies, LINES, type LineSummary } from "../lib/lines";
+import { REPORTS_DIR } from "../lib/paths";
+import { REPORT_RETENTION_MS, removeOlderThan } from "../lib/retention";
 import { LINE_NAMES, readState, type LineName, type TopologyName, type UpOptions } from "../lib/state";
+import { resolvedUpOptions, upOptions, type UpRequest } from "../lib/up-request";
 import { aiChatReport } from "./ai-chat-report";
 import { aiVoiceReport, aiVoiceReportApi, aiVoiceReportOnOpen, transcriptionReal } from "./ai-voice-report";
 import { liveChatEscalation, liveChatRules, liveLoad, liveRaid } from "./live-moderation";
@@ -22,6 +26,7 @@ import { fabricUnsupportedMinecraft, fabricWithoutFabricApi, fabricWithoutPacket
 import { neoforgeUnsupportedMinecraft } from "./forge-family";
 import { menusUnavailable, modReplaysUnavailable } from "./mod-servers";
 import { notApplicableReason, runScenario, type Scenario, type ScenarioReport } from "./framework";
+import { freezeSurvivesDeath } from "./freeze-survives-death";
 import { freezeSurvivesRejoin } from "./freeze-survives-rejoin";
 import { gui } from "./gui";
 import { hostedImport } from "./hosted-import";
@@ -48,6 +53,7 @@ import { memberKeyScope } from "./member-key-scope";
 import { memberReloadResyncsFreeze } from "./member-reload-resyncs-freeze";
 import { networkMembers } from "./network-members";
 import { noBridgePort } from "./no-bridge-port";
+import { offlinePunishment } from "./offline-punishment";
 import { offlineWarning } from "./offline-warning";
 import { panelLinkLogin } from "./panel-link-login";
 import { crashRecovery, restartPersistence } from "./persistence";
@@ -65,6 +71,7 @@ import { smoke } from "./smoke";
 import { updateCheck, updateDocker } from "./update-check";
 import { updateEmbedded, updateEmbeddedRollback } from "./update-embedded";
 import { updateBackupFailure, updateJar, updateJarInterrupted, updateJarRollback, updateManualGuard } from "./update-jar";
+import { targetSelector } from "./target-selector";
 import { vanishQuit } from "./vanish-quit";
 import { memberVersionMismatch, versionMismatch } from "./version-mismatch";
 import { whitelist } from "./whitelist";
@@ -122,9 +129,12 @@ export const SCENARIOS: readonly Scenario[] = [
   networkMembers,
   memberReloadResyncsFreeze,
   freezeSurvivesRejoin,
+  freezeSurvivesDeath,
   proxyRestartReleasesFreeze,
   vanishQuit,
+  targetSelector,
   offlineWarning,
+  offlinePunishment,
   memberKeyScope,
   noBridgePort,
   remoteLateBackend,
@@ -203,20 +213,8 @@ export interface SuiteOptions {
   signal?: AbortSignal;
 }
 
-function sameEnvironment(current: UpOptions, wanted: UpOptions): boolean {
-  return (
-    current.topology === wanted.topology &&
-    current.presetAdminEmail === wanted.presetAdminEmail &&
-    current.remoteBackend === wanted.remoteBackend &&
-    current.proxyPacketEvents === wanted.proxyPacketEvents &&
-    current.line === wanted.line &&
-    current.java === wanted.java &&
-    current.updateFixture === wanted.updateFixture &&
-    current.deferSetup === wanted.deferSetup &&
-    current.realClient === wanted.realClient &&
-    current.voice === wanted.voice &&
-    current.fabricLoader === wanted.fabricLoader
-  );
+export function sameEnvironment(current: UpOptions, wanted: UpOptions): boolean {
+  return isDeepStrictEqual({ ...current, fresh: false }, { ...wanted, fresh: false });
 }
 
 async function prepareEnvironment(wanted: UpOptions | null, logger: Logger): Promise<Environment> {
@@ -291,6 +289,7 @@ function startOptions(options: SuiteOptions): UpOptions | null {
 async function runScenarios(names: readonly string[], options: SuiteOptions, logger: Logger, results: SuiteSummary["results"]): Promise<SuiteTarget> {
   const breakages = KnownBreakages.load(SCENARIOS.map((scenario) => scenario.name));
   const environment = await prepareEnvironment(startOptions(options), logger);
+  removeOlderThan(join(REPORTS_DIR, "scenarios", environment.state.topology), REPORT_RETENTION_MS);
   const suite = { scenarios: resolveScenarios(names, environment.state.options), claim: options.claim === true, retryFailed: options.retryFailed === true };
   await runAttempts(suite, async (scenario) => runAttempt(scenario, environment, breakages, logger), logger, results);
   return { topology: environment.state.topology, line: environment.state.options.line };

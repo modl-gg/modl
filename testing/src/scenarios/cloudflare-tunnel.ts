@@ -5,11 +5,13 @@ import { readYamlValue } from "../lib/config-files";
 import { auditConsole } from "../lib/console-policy";
 import { ConsolePatterns } from "../lib/contract";
 import { runDocker } from "../lib/docker";
+import type { LogMark } from "../lib/logs";
 import { REPO_ROOT } from "../lib/paths";
 import { TUNNEL_CONFIG_FILE, TUNNEL_LONGEST_RETRY_MS, TUNNEL_PID_FILE } from "../lib/tunnel-supervision";
 import { connectionFile, embeddedServerDir, modlDir, patchConnection } from "../lib/topologies/server-files";
+import { serverReloads } from "./applicability";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { serverReloads } from "./support";
+import { canConnect } from "./network-support";
 
 const PINNED_RELEASE = join(REPO_ROOT, "backend/src/main/resources/gg/modl/backend/tunnel/cloudflared/cloudflared-release.txt");
 const TUNNEL_URL = "https://modl-tunnel-check.example.com";
@@ -68,10 +70,6 @@ async function containerShell(container: string, script: string): Promise<{ code
   return { code: result.code, stdout: result.stdout.trim() };
 }
 
-async function canConnect(container: string, host: string, port: number): Promise<boolean> {
-  return (await containerShell(container, `timeout 5 bash -c 'exec 3<>/dev/tcp/${host}/${String(port)}'`)).code === 0;
-}
-
 async function cloudflaredPids(container: string): Promise<number[]> {
   const listing = await containerShell(container,
     "for p in /proc/[0-9]*; do case \"$(readlink \"$p/exe\" 2>/dev/null)\" in */tunnel/cloudflared-*) echo \"${p#/proc/}\";; esac; done");
@@ -94,6 +92,17 @@ async function recordedLiveCloudflared(t: ScenarioContext, serverDir: string, co
     if (Date.now() >= deadline) return running;
     await t.sleep(LAUNCH_POLL_MS);
   }
+}
+
+function linesWithToken(lines: readonly string[]): number[] {
+  return lines.flatMap((line, index) => (line.includes(FAKE_TOKEN) ? [index + 1] : []));
+}
+
+async function checkTokenStaysHidden(t: ScenarioContext, server: string, since: LogMark, serverLogFile: string): Promise<void> {
+  const consoleLines = linesWithToken(await t.env.log(server).text(since));
+  t.check("the token never reaches the console", consoleLines.length === 0, { console: server, lines: consoleLines });
+  const serverLogLines = linesWithToken(readFileSync(serverLogFile, "utf8").split("\n"));
+  t.check("the token never reaches the server log", serverLogLines.length === 0, { file: serverLogFile, lines: serverLogLines });
 }
 
 async function startWithTunnel(t: ScenarioContext, server: string): Promise<void> {
@@ -153,7 +162,6 @@ export const cloudflareTunnel = defineScenario({
         } else {
           t.check("the server log records the start", CLOUDFLARED_STARTING.test(startLog));
         }
-        t.check("the token is not in the server log", !serverLog.toString("utf8").includes(FAKE_TOKEN));
         t.check("the not-connected notice names the token and port 7844", ConsolePatterns.tunnelNotConnected.test(notice.text), notice.text);
       }, { timeoutMs: NOTICE_TIMEOUT_MS + 30_000 });
 
@@ -168,8 +176,9 @@ export const cloudflareTunnel = defineScenario({
         const audit = auditConsole(server, await t.env.entries(server, since), await t.env.leakIndex());
         t.evidence("modl lines", audit.expectedModl.map((finding) => `[${finding.rule ?? ""}] ${finding.text}`));
         t.check("only expected modl lines", audit.unexpectedModl.length === 0, audit.unexpectedModl);
-        t.check("the token never reaches the console", audit.expectedModl.every((finding) => !finding.text.includes(FAKE_TOKEN)));
       });
+
+      await t.step("the token is printed nowhere", async () => checkTokenStaysHidden(t, server, since, serverLogFile));
 
       if (serverReloads(t)) await t.step("/reload stops cloudflared and starts one new process", async () => {
         const before = await recordedLiveCloudflared(t, dir, container);
@@ -188,6 +197,7 @@ export const cloudflareTunnel = defineScenario({
         t.check("at most one cloudflared runs", after.length <= 1, after);
         const cannotStart = await t.env.log(server).find(ConsolePatterns.tunnelCannotStart, since);
         t.check("stopping and restarting the tunnel printed no cannot-start notice", cannotStart.length === 0, cannotStart.map((line) => line.text));
+        await checkTokenStaysHidden(t, server, since, serverLogFile);
       }, { timeoutMs: RELOAD_STEP_TIMEOUT_MS });
     } finally {
       await t.step("the tunnel settings are reset", async () => {

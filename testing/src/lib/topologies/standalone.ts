@@ -31,7 +31,7 @@ function paperSpec(options: UpOptions): ServerSpec {
 
 export const standalone: TopologyDefinition = {
   name: "standalone",
-  description: "Paper (or Fabric) + PacketEvents + modl embedded: the panel runs inside the Minecraft server",
+  description: "the line's game server + PacketEvents + modl embedded: the panel runs inside the Minecraft server",
   panelPort: slotPort(BASE_PORTS.panel),
   roles: { entry: PAPER, core: PAPER, data: PAPER, notices: PAPER },
   servers: (options) => [paperSpec(options)],

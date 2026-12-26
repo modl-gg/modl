@@ -1,9 +1,10 @@
 import { StaffMessages } from "../lib/contract";
 import { lineOf } from "../lib/lines";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { measuredMovement, memberNames, probeMovement, quitAndAwaitLeft, toggleFreeze } from "./support";
+import { quitAndAwaitLeft } from "./join-support";
+import { HELD_WITHIN_BLOCKS, measuredMovement, probeMovement, toggleFreeze } from "./movement-support";
+import { memberNames } from "./network-support";
 
-const HELD_WITHIN_BLOCKS = 0.2;
 const TELEPORT_DISTANCE_BLOCKS = 1500;
 const TELEPORT_SETTLE_MS = 3000;
 

@@ -1,27 +1,44 @@
 import { REPORT_TRANSCRIPTION_ACKNOWLEDGEMENT } from "../lib/acknowledgements";
 import { AiEndpoints } from "../lib/ai-contract";
-import { AI_STUB_PROVIDER, AiStub, PROBE_TRANSCRIPT, PROBE_TRANSCRIPTION_MODEL, TRANSCRIPTION_ROUTE, type StubRequest } from "../lib/ai-stub";
+import {
+  AI_STUB_PROVIDER,
+  AiStub,
+  PROBE_TRANSCRIPT,
+  PROBE_TRANSCRIPTION_MODEL,
+  TRANSCRIPTION_ROUTE,
+  TRANSCRIPTION_STUB_PROVIDER,
+  type StubRequest,
+} from "../lib/ai-stub";
 import { Endpoints, ReportTranscriptionModes, SettingsErrors, TranscriptStatuses, VoiceReportEndpoints } from "../lib/contract";
 import { execInContainer, removeSidecar, startSidecar } from "../lib/docker";
 import { HttpStatus, apiErrorCode, jsonArray, jsonField, jsonString } from "../lib/http";
 import { decodeVoiceClipUpload, encodeVoiceClipUpload, encodeVoiceEvidence } from "../lib/minecraft-api";
 import { offlineUuid, sleep } from "../lib/util";
 import { voiceClipFixture } from "../lib/voice-clip-fixture";
+import {
+  enableAutomation,
+  readAiSettings,
+  restoreAiSettings,
+  ROOMY_AI_LIMITS,
+  setAiLimits,
+  setModeration,
+  ticketOf,
+  ticketWithAnalysis,
+  type OriginalAiSettings,
+} from "./ai-support";
+import { needsMenus } from "./applicability";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { expectOk, needsMenus, ownerSession, send } from "./support";
-import { joinSpeaker, reportThroughMenus, saveVoiceEvidence, speakTo, ticketVoiceClipIds, voiceFeatureReaches } from "./voice-evidence-support";
+import { expectOk, ownerSession, send } from "./session-support";
+import { joinSpeaker, saveVoiceEvidence, speakTo, ticketVoiceClipIds, voiceFeatureReaches } from "./voice-evidence-support";
 
-const TRANSCRIPTION_PROVIDER = "speaches";
 const STUB_TRANSCRIPTION_MODEL = "stub-whisper";
 const STUB_TRANSCRIPT = "modl transcription test";
-const CHAT_ABUSE = "6";
 const SERVER_NAME = "voice-report";
 const CASE_TIMEOUT_MS = 240_000;
 const ANALYSIS_TIMEOUT_MS = 120_000;
 const QUIET_MS = 20_000;
 const POLL_MS = 1000;
 const CLIP_LEAD_MS = 30_000;
-const ROOMY_AI_LIMITS = { callsPerHour: 1000, callsPerDay: 10_000, reportsPerReporterPerHour: 50, concurrentCalls: 2, maxOutputTokens: 4096 };
 
 const SPEACHES_IMAGE = "ghcr.io/speaches-ai/speaches:0.8.3-cpu@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8";
 const SPEACHES_ALIAS = "speaches";
@@ -31,9 +48,7 @@ const SPEACHES_READY_TIMEOUT_MS = 600_000;
 const PROBE_WORD = /banana/i;
 
 interface OriginalSettings {
-  aiActiveProvider: string;
-  aiLimits: unknown;
-  moderation: unknown;
+  ai: OriginalAiSettings;
   transcriptionActiveProvider: string;
   evidenceEnabled: boolean;
 }
@@ -44,37 +59,15 @@ interface FiledVoiceReport {
   durationMs: number;
 }
 
-async function versionOf(t: ScenarioContext, path: string, field: (json: unknown) => unknown): Promise<unknown> {
-  return field((await expectOk(t, "GET", path)).json) ?? 0;
-}
-
 async function readOriginal(t: ScenarioContext): Promise<OriginalSettings> {
-  const ai = (await expectOk(t, "GET", AiEndpoints.settings)).json;
-  const moderation = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
+  const ai = await readAiSettings(t);
   const transcription = (await expectOk(t, "GET", VoiceReportEndpoints.transcriptionSettings)).json;
   const voice = (await expectOk(t, "GET", Endpoints.voiceChatSettings)).json;
-  t.require(!jsonArray(ai, "connections").some((connection) => jsonString(connection, "provider") === AI_STUB_PROVIDER),
-    "this scenario needs an instance without a custom AI connection");
   return {
-    aiActiveProvider: jsonString(ai, "activeProvider") ?? "",
-    aiLimits: jsonField(ai, "limits"),
-    moderation,
+    ai,
     transcriptionActiveProvider: jsonString(transcription, "activeProvider") ?? "",
     evidenceEnabled: jsonField(jsonField(voice, "data"), "evidenceEnabled") === true,
   };
-}
-
-async function setAiLimits(t: ScenarioContext, limits: unknown): Promise<void> {
-  const expectedVersion = await versionOf(t, AiEndpoints.settings, (json) => jsonField(json, "limitsVersion"));
-  await expectOk(t, "PUT", AiEndpoints.settings, { limitsUpdate: { expectedVersion, limits } });
-}
-
-async function setModeration(t: ScenarioContext, values: object): Promise<void> {
-  const current = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
-  await expectOk(t, "PATCH", AiEndpoints.moderation, {
-    ...values,
-    expectedVersion: jsonField(current, "version") ?? 0,
-  });
 }
 
 interface VoiceReportChoices {
@@ -83,9 +76,9 @@ interface VoiceReportChoices {
 }
 
 async function setVoiceReports(t: ScenarioContext, mode: string, choices: VoiceReportChoices): Promise<void> {
-  const expectedVersion = await versionOf(t, AiEndpoints.moderation, (json) => jsonField(json, "version"));
+  const current = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
   await expectOk(t, "PATCH", VoiceReportEndpoints.aiModerationDataFlow, {
-    expectedVersion,
+    expectedVersion: jsonField(current, "version") ?? 0,
     reportTranscription: mode,
     analyzeVoiceReports: choices.analyzeVoiceReports,
     acknowledgements: mode === ReportTranscriptionModes.off ? [] : [REPORT_TRANSCRIPTION_ACKNOWLEDGEMENT],
@@ -96,30 +89,20 @@ async function setVoiceReports(t: ScenarioContext, mode: string, choices: VoiceR
 async function connectStubs(t: ScenarioContext, stub: AiStub, aiModel: string, transcriptionModel: string): Promise<void> {
   await setAiLimits(t, ROOMY_AI_LIMITS);
   await expectOk(t, "PUT", AiEndpoints.connection(AI_STUB_PROVIDER), stub.connection({ model: aiModel }));
-  await expectOk(t, "PUT", VoiceReportEndpoints.transcriptionConnection(TRANSCRIPTION_PROVIDER), stub.connection({ model: transcriptionModel }));
+  await expectOk(t, "PUT", VoiceReportEndpoints.transcriptionConnection(TRANSCRIPTION_STUB_PROVIDER), stub.connection({ model: transcriptionModel }));
   await saveVoiceEvidence(t, true);
-  await setModeration(t, {
-    enableAIReview: true,
-    enableAutomatedActions: true,
-    aiPunishmentConfigsUpdate: {
-      configs: { [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true } },
-    },
-  });
+  await enableAutomation(t);
 }
 
 async function restore(t: ScenarioContext, original: OriginalSettings): Promise<void> {
-  await setVoiceReports(t, ReportTranscriptionModes.off, { analyzeVoiceReports: false, allowAutomatedActionsFromVoice: false });
-  await send(t, "DELETE", VoiceReportEndpoints.transcriptionConnection(TRANSCRIPTION_PROVIDER));
-  await expectOk(t, "PUT", VoiceReportEndpoints.transcriptionSettings, { activeProvider: original.transcriptionActiveProvider });
-  await send(t, "DELETE", AiEndpoints.connection(AI_STUB_PROVIDER));
-  await setAiLimits(t, original.aiLimits);
-  await expectOk(t, "PUT", AiEndpoints.settings, { activeProvider: original.aiActiveProvider });
-  await setModeration(t, {
-    enableAIReview: jsonField(original.moderation, "enableAIReview") === true,
-    enableAutomatedActions: jsonField(original.moderation, "enableAutomatedActions") === true,
-    aiPunishmentConfigsUpdate: { configs: jsonField(original.moderation, "aiPunishmentConfigs") ?? {} },
-  });
-  await saveVoiceEvidence(t, original.evidenceEnabled);
+  try {
+    await setVoiceReports(t, ReportTranscriptionModes.off, { analyzeVoiceReports: false, allowAutomatedActionsFromVoice: false });
+    await send(t, "DELETE", VoiceReportEndpoints.transcriptionConnection(TRANSCRIPTION_STUB_PROVIDER));
+    await expectOk(t, "PUT", VoiceReportEndpoints.transcriptionSettings, { activeProvider: original.transcriptionActiveProvider });
+    await saveVoiceEvidence(t, original.evidenceEnabled);
+  } finally {
+    await restoreAiSettings(t, original.ai);
+  }
 }
 
 async function minecraftProtobuf(t: ScenarioContext, path: string, body: Uint8Array): Promise<Buffer> {
@@ -187,18 +170,10 @@ async function awaitTranscript(t: ScenarioContext, report: FiledVoiceReport): Pr
   return t.fail(`clip ${report.clipId} was never transcribed`);
 }
 
-async function ticketOf(t: ScenarioContext, report: FiledVoiceReport): Promise<unknown> {
-  return (await expectOk(t, "GET", Endpoints.ticket(report.ticketId))).json;
-}
-
 async function awaitAnalysis(t: ScenarioContext, report: FiledVoiceReport): Promise<unknown> {
-  const deadline = Date.now() + ANALYSIS_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    const ticket = await ticketOf(t, report);
-    if (jsonString(jsonField(ticket, "aiAnalysis"), "analysis")) return ticket;
-    await sleep(POLL_MS);
-  }
-  return t.fail(`ticket ${report.ticketId} received no AI analysis`);
+  const ticket = await ticketWithAnalysis(t, report.ticketId, ANALYSIS_TIMEOUT_MS);
+  t.require(ticket !== null, `ticket ${report.ticketId} received no AI analysis`);
+  return ticket;
 }
 
 function transcriptionRequests(requests: readonly StubRequest[]): StubRequest[] {
@@ -344,13 +319,13 @@ export const aiVoiceReportOnOpen = defineScenario({
         t.check("every track is not requested", tracks.length > 0
           && tracks.every((track) => jsonString(track, "status") === TranscriptStatuses.notRequested), tracks);
         t.check("nothing was sent for transcription", transcriptionRequests(await requestsSince(stub, before)).length === 0);
-        const analysis = jsonField(await ticketOf(t, filed), "aiAnalysis");
+        const analysis = jsonField(await ticketOf(t, filed.ticketId), "aiAnalysis");
         t.check("the report has no analysis", !jsonString(analysis, "analysis"), analysis);
         return filed;
       }, { timeoutMs: CASE_TIMEOUT_MS });
 
       await t.step("opening the report transcribes the clip and then analyses it", async () => {
-        const opened = await ticketOf(t, report);
+        const opened = await ticketOf(t, report.ticketId);
         t.evidence("opened", opened);
         const transcript = await awaitTranscript(t, report);
         const target = jsonArray(transcript, "tracks").find((track) => jsonString(track, "status") === TranscriptStatuses.done);
@@ -382,7 +357,7 @@ export const aiVoiceReport = defineScenario({
 
       const secondsBefore = await t.step("the ledger is read", async () => reportSecondsToday(t));
       const report = await t.step("the report attaches the voice clip", async () => {
-        const outcome = await reportThroughMenus(t, reporter.bot, target.bot.username, true);
+        const outcome = await reportThroughMenus(reporter.bot, target.bot.username, true);
         t.check("the confirm menu offers Attach Voice", outcome.voiceOffered);
         const [clipId] = await ticketVoiceClipIds(t, outcome.ticketId, 1);
         t.require(clipId, `ticket ${outcome.ticketId} has no voice clip`);
@@ -460,7 +435,7 @@ export const transcriptionReal = defineScenario({
       await t.step("the connection test returns the probe phrase", async () => {
         const result = await expectOk(t, "POST", VoiceReportEndpoints.transcriptionTest, {
           connection: {
-            connection: { provider: TRANSCRIPTION_PROVIDER, baseUrl: `http://${SPEACHES_ALIAS}:${String(SPEACHES_PORT)}/v1`, model: SPEACHES_MODEL },
+            connection: { provider: TRANSCRIPTION_STUB_PROVIDER, baseUrl: `http://${SPEACHES_ALIAS}:${String(SPEACHES_PORT)}/v1`, model: SPEACHES_MODEL },
             languages: ["en"],
           },
         });

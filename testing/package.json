@@ -27,6 +27,7 @@
     "seed": "tsx src/seed/seed.ts",
     "shots": "tsx src/shots/cli.ts run",
     "review": "tsx src/shots/cli.ts review",
+    "shots:down": "tsx src/shots/cli.ts down",
     "flows": "tsx src/shots/cli.ts flows",
     "serve": "tsx src/shots/cli.ts serve",
     "listing-replay": "MODL_TEST_LANE=listing tsx src/shots/cli.ts replay-gif",

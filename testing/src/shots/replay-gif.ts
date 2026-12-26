@@ -1,17 +1,18 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { chromium } from "playwright-core";
 import { BotPool, entryTarget } from "../lib/bots/pool";
 import type { TestBot } from "../lib/bots/bot";
+import { throwIfCancelled, uncancelled } from "../lib/cancellation";
 import { Environment } from "../lib/environment";
-import { upOptions } from "../lib/inspect";
 import { down, up } from "../lib/lifecycle";
 import type { Logger } from "../lib/log";
+import { localeLookup } from "../lib/panel-locale";
 import { runProcess } from "../lib/process";
+import { upOptions } from "../lib/up-request";
 import { sleep } from "../lib/util";
 import { captureReplayOf, openReplay, replayControl } from "../video/scripts/replay-world";
 import { recordEveryPlayer } from "../video/scripts/stage";
-import { localeLookup } from "./flows";
+import { launchChromium } from "../video/studio/chromium";
 import { REVIEW_DIR } from "./paths";
 
 const FIGHTERS = ["PixelPanda", "RedstoneRex", "LunaBuilds"] as const;
@@ -68,7 +69,7 @@ async function fight(bots: readonly TestBot[]): Promise<void> {
 }
 
 async function captureViewerFrames(environment: Environment, replayId: string, framesDir: string, logger: Logger): Promise<number> {
-  const browser = await chromium.launch();
+  const browser = await launchChromium();
   try {
     const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: "dark" });
     const credentials = environment.instance.http.credentials();
@@ -105,6 +106,7 @@ async function captureViewerFrames(environment: Environment, replayId: string, f
     const frameMs = 1000 / FPS;
     const frames = Math.round(PLAY_MS / frameMs);
     for (let frame = 0; frame < frames; frame++) {
+      throwIfCancelled();
       await page.clock.runFor(frameMs);
       await dialog.screenshot({ path: join(framesDir, `frame-${String(frame).padStart(4, "0")}.png`), animations: "allow", caret: "hide" });
     }
@@ -171,6 +173,6 @@ export async function recordReplayAnimations(logger: Logger): Promise<readonly s
     return [gif, webp];
   } finally {
     bots?.quitAll();
-    await down({ keepData: false }, logger);
+    await uncancelled(async () => down({ keepData: false }, logger));
   }
 }

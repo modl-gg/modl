@@ -7,7 +7,9 @@ import { speechThatOverfills } from "../lib/voice/crowd-speech";
 import { VOICE_BUFFER_LIMITS } from "../lib/voice/recorder-limits";
 import { OPUS_FRAME_MS, opusSample, type VoiceSampleName } from "../lib/voice/samples";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { linkedOwnerBot, needsMenus, ownerSession, quitAndAwaitLeft } from "./support";
+import { needsMenus } from "./applicability";
+import { linkedOwnerBot, quitAndAwaitLeft } from "./join-support";
+import { ownerSession } from "./session-support";
 import { BUDGET_CROWD } from "./voice-budget-crowd";
 import {
   bringTo,
@@ -19,7 +21,6 @@ import {
   HEARD_TIMEOUT_MS,
   isProxyTopology,
   joinSpeaker,
-  reportThroughMenus,
   setExempt,
   setVoiceEvidence,
   type Speaker,
@@ -159,7 +160,7 @@ export const voiceEvidence = defineScenario({
       await t.step("the reporter answers", async () => speakTo(t, reporter, target));
 
       const first = await t.step("the report attaches a clip with the reporter's view", async () => {
-        const outcome = await reportThroughMenus(t, reporter.bot, target.bot.username, true);
+        const outcome = await reportThroughMenus(reporter.bot, target.bot.username, true);
         t.check("the confirm menu offers Attach Voice", outcome.voiceOffered);
         const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);
         t.require(clips[0], `ticket ${outcome.ticketId} has no voice clip`);
@@ -170,7 +171,7 @@ export const voiceEvidence = defineScenario({
       }, { timeoutMs: 180_000 });
 
       await t.step("a second report of the same speech reuses the clip", async () => {
-        const outcome = await reportThroughMenus(t, second.bot, target.bot.username, true);
+        const outcome = await reportThroughMenus(second.bot, target.bot.username, true);
         const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);
         t.require(clips[0], `ticket ${outcome.ticketId} has no voice clip`);
         t.check("the second report attaches the first clip", clips[0] === first, { first, second: clips[0] });
@@ -179,7 +180,7 @@ export const voiceEvidence = defineScenario({
       await t.step("a reporter who heard nothing gets no voice option", async () => {
         const far = await joinSpeaker(t, "VeF");
         await teleportAway(t, far.bot);
-        const outcome = await reportThroughMenus(t, far.bot, target.bot.username, true);
+        const outcome = await reportThroughMenus(far.bot, target.bot.username, true);
         t.check("the confirm menu offers no Attach Voice", !outcome.voiceOffered);
         const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1, 10_000);
         t.check("the ticket has no voice clip", clips.length === 0, clips);
@@ -187,7 +188,7 @@ export const voiceEvidence = defineScenario({
 
       await t.step("a target who quit is still captured", async () => {
         const late = await joinSpeaker(t, "VeQ");
-        const ticket = await reportThroughMenus(t, late.bot, target.bot.username, false);
+        const ticket = await reportThroughMenus(late.bot, target.bot.username, false);
         await target.voice.speak("pangram", 150);
         await quitAndAwaitLeft(t, target.bot.username);
         await t.consoleExpect(ConsoleCommands.voiceClipAttach(ticket.ticketId, target.bot.username, "harness quit target"),
@@ -217,7 +218,7 @@ export const voiceEvidenceNetwork = defineScenario({
         await target.bot.awaitServerSwitch(switches);
       });
       await t.step("the report attaches the clip captured on the server where they talked", async () => {
-        const outcome = await reportThroughMenus(t, reporter.bot, target.bot.username, true);
+        const outcome = await reportThroughMenus(reporter.bot, target.bot.username, true);
         t.check("the confirm menu offers Attach Voice", outcome.voiceOffered);
         const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);
         t.require(clips[0], `ticket ${outcome.ticketId} has no voice clip`);
@@ -282,7 +283,7 @@ export const voiceEvidenceBudget = defineScenario({
       }, { timeoutMs: SHED_REPORT_MS + 30_000 });
       await t.step("a report still attaches a clip after shedding", async () => {
         await speakTo(t, target, reporter);
-        const outcome = await reportThroughMenus(t, reporter.bot, target.bot.username, true);
+        const outcome = await reportThroughMenus(reporter.bot, target.bot.username, true);
         t.evidence("buffer state of the reported player", await bufferState(t, target.bot.username));
         t.check("the confirm menu offers Attach Voice", outcome.voiceOffered);
         const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);

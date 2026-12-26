@@ -1,5 +1,7 @@
-import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { gunzipSync } from "node:zlib";
 import { ReplayEquipmentSlot, type ReplayEntitySnapshot } from "@proto/modl/v1/replay_format_pb";
 import type { TestBot } from "../lib/bots/bot";
 import {
@@ -16,16 +18,29 @@ import {
 } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import { REPORTS_DIR } from "../lib/paths";
-import { biomeAt, blockAtEnd, printable, stringAt, type ParsedReplay } from "../lib/replay-file";
+import { biomeAt, blockAtEnd, parseReplay, printable, stringAt, type ParsedReplay, type TimedEvent } from "../lib/replay-file";
+import { SECTION_BLOCKS_PER_AXIS } from "../lib/replay-limits";
 import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
+import { TOPOLOGY_NAMES } from "../lib/state";
+import { dataHost } from "../lib/topologies/index";
 import { offlineUuid } from "../lib/util";
+import { notOnMods } from "./applicability";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
+import { awaitPosition } from "./movement-support";
+import { memberNames, proxyLocation } from "./network-support";
 import { replayScene, type ReplayScene } from "./replay-scene";
-import { awaitFeatures, awaitPosition, awaitVisibility, captureReplayOf, memberNames, notOnMods, proxyLocation, recordEveryPlayer, type CapturedReplay } from "./support";
+import { awaitFeatures, type CapturedReplay, captureReplayOf, recordEveryPlayer } from "./replay-support";
+import { awaitVisibility } from "./staff-mode-support";
 
 const CHAT_LINE = "replay harness hello";
 const SHARE_VIEW_FLUSH_TIMEOUT_MS = 90_000;
 const RCON_ATTEMPTS = 3;
+const REPLAY_HEAD_BYTES = REPLAY_FILE_MAGIC.length + Uint16Array.BYTES_PER_ELEMENT;
+const MOVED_ITEM = "gold_ingot";
+const SELECTED_SLOT = 36;
+const INVENTORY_READ_MS = 1000;
+const SECOND_RECORDING_WITHIN_MS = 30_000;
+const PAIR_RECORDING_MS = 5000;
 const PLACED = { x: 20, z: 2 };
 const SCENE_ENTITY_TYPES = ["minecraft:zombie", "minecraft:creeper", "minecraft:pig", "minecraft:sheep", "minecraft:item", "minecraft:player"];
 const ON_DEMAND_MEMBER = "survival";
@@ -39,8 +54,8 @@ const NOT_AVAILABLE = new RegExp(NOT_AVAILABLE_TEXT);
 
 export const replay = defineScenario({
   name: "replay",
-  description: "a recorded player sees the reference scene, another player, mobs, items, block changes, and chat; the captured file holds them with names and properties; a share link opens it logged out until it is revoked and no storage URL serves it; on standalone and network the panel switches replays off and on live, the recording is started on demand with /replay record (auto-record and record-on-flag off) and ended with /replay stop",
-  topologies: ["standalone", "network", "network-bungee", "remote"],
+  description: "a recorded player sees the reference scene, another player, mobs, items, block changes, and chat; the captured file holds them with names and properties; a share link opens it logged out, without its chat, until it is revoked and no storage URL serves it; on standalone and network the panel switches replays off and on live, the recording is started on demand with /replay record (auto-record and record-on-flag off) and ended with /replay stop, and two players beside each other whose recordings start within 30 seconds both have their world",
+  topologies: TOPOLOGY_NAMES,
   coverage: COVERAGE.everywhere,
   unsupportedBy: notOnMods("the mods have no replay recorder; mod-replays-unavailable checks that they report replays as unavailable"),
   async run(t: ScenarioContext) {
@@ -126,6 +141,12 @@ async function recordScene(t: ScenarioContext, server: string, onDemand: boolean
     await t.sleep(2500);
   });
 
+  await t.step("the recorded player moves an item into the selected slot in the inventory", async () => {
+    await rcon(`give ${target} ${MOVED_ITEM} 2`);
+    await recordedBot.moveItem(MOVED_ITEM, SELECTED_SLOT);
+    await t.sleep(INVENTORY_READ_MS);
+  });
+
   const captured = await t.step("the replay is captured and holds the scene", async () => {
     const result = await captureReplayOf(t, target);
     keepFixture(t, result, "overworld");
@@ -134,14 +155,14 @@ async function recordScene(t: ScenarioContext, server: string, onDemand: boolean
   }, { timeoutMs: 180_000 });
   t.evidence("overworld replay", { id: captured.id, bytes: captured.file.length });
 
-  await t.step("a share link opens the replay logged out until it is revoked", async () => {
+  await t.step("a share link opens the replay without its chat, logged out, until it is revoked", async () => {
     await checkShareLink(t, captured, target);
   }, { timeoutMs: 150_000 });
 
-  if (ON_DEMAND_TOPOLOGIES.includes(t.topology)) {
+  if (dataHost(t.env.state.options) === "embedded") {
     await t.step("no storage URL serves a replay file", async () => {
-      const key = newestStoredReplayKey(t);
-      t.require(key !== null, "no stored replay file was found on the panel host");
+      const key = storedReplayKey(t, captured);
+      t.require(key !== null, "the captured replay was not found in the storage folder of the panel host");
       const result = await t.instance.anonymousSession().bytes(Endpoints.storageObject(key));
       t.check("the storage URL of the replay answers 404", result.status === HttpStatus.notFound, { key, status: result.status });
     });
@@ -170,6 +191,10 @@ async function recordScene(t: ScenarioContext, server: string, onDemand: boolean
       const after = await recordingCommand(t, ConsoleCommands.replayStatus(target), ReplayRecordingMessages.notRecording(target));
       t.check("the status shows the player is no longer recorded", ReplayRecordingMessages.notRecording(target).test(after), after);
     }, { timeoutMs: 120_000 });
+
+    await t.step("two players beside each other, recorded shortly after one another, both have the world around them", async () => {
+      await recordPair(t, ["Armored", walker]);
+    }, { timeoutMs: 300_000 });
   }
 }
 
@@ -182,6 +207,30 @@ async function recordingCommand(t: ScenarioContext, command: string, success: Re
   }
 }
 
+async function recordPair(t: ScenarioContext, players: readonly string[]): Promise<void> {
+  const firstStart = Date.now();
+  for (const player of players) {
+    const started = await recordingCommand(t, ConsoleCommands.replayRecord(player), ReplayRecordingMessages.started(player));
+    t.require(ReplayRecordingMessages.started(player).test(started), `the recording of ${player} did not start: ${started}`);
+  }
+  const startedWithinMs = Date.now() - firstStart;
+  t.require(startedWithinMs < SECOND_RECORDING_WITHIN_MS, `the recordings started ${String(startedWithinMs)}ms apart`);
+  await t.sleep(PAIR_RECORDING_MS);
+  for (const player of players) {
+    const { position } = (await t.bot(player)).status();
+    t.require(position !== null, `${player} has no position`);
+    const { replay: recorded } = await captureReplayOf(t, player);
+    t.check(`the replay of ${player} holds the chunk they stand in`, holdsChunkOf(recorded, position), { position, sections: recorded.sections.size });
+    const stopped = await recordingCommand(t, ConsoleCommands.replayStop(player), ReplayRecordingMessages.stopped(player));
+    t.check(`the recording of ${player} ended`, ReplayRecordingMessages.stopped(player).test(stopped), stopped);
+  }
+}
+
+function holdsChunkOf(file: ParsedReplay, position: { x: number; z: number }): boolean {
+  const chunkX = Math.floor(position.x / SECTION_BLOCKS_PER_AXIS);
+  const chunkZ = Math.floor(position.z / SECTION_BLOCKS_PER_AXIS);
+  return [...file.sections.values()].some((section) => section.x === chunkX && section.z === chunkZ);
+}
 
 async function awaitRecordingAnswer(t: ScenarioContext, command: string, expected: RegExp): Promise<string> {
   const deadline = Date.now() + RECORDING_REPLY_TIMEOUT_MS;
@@ -224,11 +273,14 @@ async function checkShareLink(t: ScenarioContext, captured: CapturedReplay, targ
   const fileUrl = jsonString(metadata.json, "fileUrl");
   t.require(fileUrl !== null, "the shared replay has no file URL");
   const file = await visitor.bytes(fileUrl);
-  t.check("the shared file is the captured replay", file.status === HttpStatus.ok && file.body.equals(captured.file), { status: file.status, bytes: file.body.length });
+  t.require(file.status === HttpStatus.ok, `the shared file answered ${String(file.status)}`);
   t.check("the shared file is never cached", file.cacheControl.includes("no-store"), file.cacheControl);
-  const head = await visitor.bytes(fileUrl, { range: `bytes=0-${String(REPLAY_FILE_MAGIC.length - 1)}` });
-  t.check("the shared file answers ranges", head.status === HttpStatus.partialContent && head.body.toString("latin1") === REPLAY_FILE_MAGIC,
-    { status: head.status, range: head.contentRange });
+  t.check("the shared replay names the size of the shared file", Number(jsonField(metadata.json, "fileSize") ?? 0) === file.body.length,
+    { fileSize: jsonField(metadata.json, "fileSize"), bytes: file.body.length });
+  checkSharedScene(t, captured.replay, file.body);
+  const staffFile = await t.instance.bytesWithCredentials(captured.replayUrl);
+  t.check("staff still get the captured replay with its chat", staffFile.status === HttpStatus.ok && staffFile.body.equals(captured.file),
+    { status: staffFile.status, bytes: staffFile.body.length });
 
   const reopened = await visitor.request(Endpoints.sharedReplay(token), { auth: "none" });
   t.require(reopened.status === HttpStatus.ok, `reopening the shared replay answered ${String(reopened.status)}`);
@@ -244,14 +296,31 @@ async function checkShareLink(t: ScenarioContext, captured: CapturedReplay, targ
   t.check("a revoked link serves no file", goneFile.status === HttpStatus.notFound, goneFile.status);
 }
 
-function newestStoredReplayKey(t: ScenarioContext): string | null {
-  const folder = join(t.env.server(t.coreServer).dataDir, DataDirectories.plugin, "storage", "modl_instance", "replays");
+function isChat({ event }: TimedEvent): boolean {
+  return event.event.case === "chat";
+}
+
+function kindAtTime({ timeMs, event }: TimedEvent): string {
+  return `${String(timeMs)} ${event.event.case ?? "unknown"}`;
+}
+
+function checkSharedScene(t: ScenarioContext, captured: ParsedReplay, file: Buffer): void {
+  const shared = parseReplay(file);
+  t.check("the shared file names the recorded player", shared.header.targetName === captured.header.targetName, printable(shared.header));
+  t.check("the shared file holds the whole world of the captured replay", shared.sections.size > 0 && shared.sections.size === captured.sections.size,
+    { shared: shared.sections.size, captured: captured.sections.size });
+  const kept = captured.events.filter((event) => !isChat(event));
+  t.check("the shared file holds every other event at its time", isDeepStrictEqual(shared.events.map(kindAtTime), kept.map(kindAtTime)),
+    { shared: shared.events.length, kept: kept.length });
+  t.check("the shared file has no chat event", !shared.events.some(isChat));
+  t.check("the chat text is nowhere in the shared file", !file.includes(CHAT_LINE) && !gunzipSync(file.subarray(REPLAY_HEAD_BYTES)).includes(CHAT_LINE));
+}
+
+function storedReplayKey(t: ScenarioContext, captured: CapturedReplay): string | null {
+  const folder = join(t.env.server(t.env.state.dataServer).dataDir, DataDirectories.plugin, "storage", "modl_instance", "replays");
   if (!existsSync(folder)) return null;
-  const files = readdirSync(folder).filter((name) => name.endsWith(".modlreplay"))
-    .map((name) => ({ name, modified: statSync(join(folder, name)).mtimeMs }))
-    .sort((first, second) => second.modified - first.modified);
-  const newest = files[0];
-  return newest === undefined ? null : `modl_instance/replays/${newest.name}`;
+  const stored = readdirSync(folder).find((name) => name.endsWith(".modlreplay") && readFileSync(join(folder, name)).equals(captured.file));
+  return stored === undefined ? null : `modl_instance/replays/${stored}`;
 }
 
 async function joinOn(t: ScenarioContext, name: string, server: string): Promise<TestBot> {
@@ -349,10 +418,15 @@ function assertScene(t: ScenarioContext, scene: ReplayScene, file: ParsedReplay,
 
   const times = file.events.map(({ timeMs }) => timeMs);
   t.check("events are in time order", times.every((time, index) => index === 0 || time >= (times[index - 1] ?? 0)), null);
-  const inventory = file.keyframes.at(-1)?.target?.inventory.map((slot) => slot.item ? stringAt(file, slot.item.item) : "") ?? [];
-  const inventoryEvents = file.events.flatMap(({ event }) => event.event.case === "targetInventory"
-    ? event.event.value.slots.map((slot) => slot.item ? stringAt(file, slot.item.item) : "") : []);
-  t.check("the recorded player's inventory holds the diamonds", [...inventory, ...inventoryEvents].includes("minecraft:diamond"), { inventory, inventoryEvents });
+  const inventory = targetSlots(file);
+  t.check("the recorded player's inventory holds the diamonds", inventory.some(({ item }) => item === "minecraft:diamond"), inventory);
+  t.check("the item moved by an inventory click is in the selected slot", inventory.some(({ slot, item }) => slot === SELECTED_SLOT && item === `minecraft:${MOVED_ITEM}`), inventory);
+}
+
+function targetSlots(file: ParsedReplay): { slot: number; item: string }[] {
+  const atEnd = file.keyframes.at(-1)?.target?.inventory ?? [];
+  const changed = file.events.flatMap(({ event }) => event.event.case === "targetInventory" ? event.event.value.slots : []);
+  return [...atEnd, ...changed].flatMap(({ slot, item }) => (item ? [{ slot, item: stringAt(file, item.item) }] : []));
 }
 
 function sceneEntities(file: ParsedReplay): ReplayEntitySnapshot[] {

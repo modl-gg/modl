@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { SetupPhases } from "../lib/contract";
 import { MOD_LOADERS } from "../lib/mod-targets";
-import { corePlatform, dataHost } from "../lib/topologies/index";
-import { notApplicableReason, type Scenario } from "../scenarios/framework";
+import type { TopologyName, VoicePlugin } from "../lib/state";
+import { COVERAGE, notApplicableReason, type Coverage, type Scenario } from "../scenarios/framework";
 import { SCENARIOS } from "../scenarios/index";
 import { setupWizard } from "../scenarios/setup";
 import {
-  isDedicatedSetup, LOAD_TIER, leftToLoadTier, MATRIX_TIERS, matrixJobs, outsideEveryTier, PRESET_OWNER, splitIntoParts, stageFlags, stageOptions, stageServes, SUITE_TIERS, tierPlan,
-  type JobTimings, type MatrixJob, type Stage, type SuiteTier,
+  coveredPlaces, isDedicatedSetup, LOAD_TIER, leftToLoadTier, MATRIX_TIERS, matrixJobs, outsideEveryTier, placeOf, PRESET_OWNER, splitIntoParts, stageFlags, stageOptions, stageServes, SUITE_TIERS, tierPlan,
+  type JobTimings, type MatrixJob, type Stage, type SuiteTier, type TierPlan,
 } from "./plan";
 
 const TIERS_WITH_LOAD = ["full", ...MOD_LOADERS] as const;
@@ -39,10 +39,6 @@ function jobsWith(jobs: readonly MatrixJob[], scenario: Scenario): MatrixJob[] {
   return jobs.filter((job) => job.scenarios.includes(scenario.name));
 }
 
-function placesOf(jobs: readonly MatrixJob[], scenario: Scenario): Set<string> {
-  return new Set(jobsWith(jobs, scenario).map(stageKey));
-}
-
 function coveredStages(stages: readonly Stage[]): Stage[] {
   return stages.filter((stage) => stage.scenarios === null);
 }
@@ -71,65 +67,53 @@ for (const tier of SUITE_TIERS) {
   });
 }
 
-await test("the full tier repeats a scenario only where its coverage asks", () => {
-  const plan = tierPlan("full");
-  const jobs = allJobs("full", fixedTimings(30));
-  const covered = coveredStages(plan.stages);
-  for (const scenario of SCENARIOS.filter(ordinary)) {
-    const places = placesOf(jobs, scenario);
-    const lines = new Set(jobsWith(jobs, scenario).map((job) => job.line));
-    const listedIn = plan.stages.filter((stage) => stage.scenarios?.includes(scenario) === true).length;
-    const applicable = covered.filter((stage) => appliesTo(scenario, stage) && (scenario.coverage.lines === "every" || stage.line === plan.reference));
-    if (scenario.coverage.lines === "reference") assert.deepEqual([...lines], applicable.length === 0 ? [] : [plan.reference], `${scenario.name} left the reference line`);
-    switch (scenario.coverage.topologies) {
-      case "every":
-        assert.equal(places.size, applicable.length + listedIn, `${scenario.name} runs on every stage it applies to`);
-        break;
-      case "one-per-core-platform":
-        assert.equal(places.size, new Set(applicable.map((stage) => corePlatform(stageOptions(stage)))).size, `${scenario.name} runs once per core platform`);
-        break;
-      case "one-per-voice-host":
-        assert.equal(places.size, new Set(applicable.map((stage) => `${stage.line}@${corePlatform(stageOptions(stage))}+${stageOptions(stage).voice}`)).size, `${scenario.name} runs once per line, core platform, and voice plugin`);
-        break;
-      case "one-per-backend":
-        assert.equal(places.size, new Set(applicable.map((stage) => `${stage.line}@${dataHost(stageOptions(stage))}`)).size, `${scenario.name} runs once per backend and line`);
-        break;
-      case "one":
-        assert.equal(places.size, new Set(applicable.map((stage) => stage.line)).size, `${scenario.name} runs once per line`);
-        break;
-    }
+const COVERAGE_PLAN: TierPlan = {
+  reference: "latest",
+  stages: [
+    { topology: "standalone", line: "latest", request: {}, scenarios: null },
+    { topology: "network", line: "latest", request: {}, scenarios: null },
+    { topology: "remote", line: "latest", request: {}, scenarios: null },
+    { topology: "remote", line: "1.21", request: {}, scenarios: null },
+    { topology: "standalone", line: "latest", request: { voice: "svc" }, scenarios: null },
+    { topology: "remote", line: "latest", request: { voice: "svc" }, scenarios: null },
+    { topology: "standalone", line: "latest", request: { voice: "plasmo" }, scenarios: null },
+  ],
+};
+
+interface CoverageCase {
+  coverage: Coverage;
+  topologies: readonly TopologyName[];
+  voice?: readonly VoicePlugin[];
+  places: readonly string[];
+}
+
+const ALL_THREE: readonly TopologyName[] = ["standalone", "network", "remote"];
+
+const COVERAGE_CASES: Record<keyof typeof COVERAGE, CoverageCase> = {
+  everywhere: { coverage: COVERAGE.everywhere, topologies: ALL_THREE, places: ["standalone@latest", "network@latest", "remote@latest", "remote@1.21"] },
+  referenceLine: { coverage: COVERAGE.referenceLine, topologies: ALL_THREE, places: ["standalone@latest", "network@latest", "remote@latest"] },
+  oneTopology: { coverage: COVERAGE.oneTopology, topologies: ["network", "standalone", "remote"], places: ["network@latest", "remote@1.21"] },
+  onePerCorePlatform: { coverage: COVERAGE.onePerCorePlatform, topologies: ALL_THREE, places: ["standalone@latest", "network@latest", "remote@1.21"] },
+  perVoiceHost: { coverage: COVERAGE.perVoiceHost, topologies: ALL_THREE, voice: ["svc", "plasmo"], places: ["standalone@latest@voice-svc", "standalone@latest@voice-plasmo"] },
+  referenceLinePerBackend: { coverage: COVERAGE.referenceLinePerBackend, topologies: ALL_THREE, places: ["standalone@latest", "remote@latest"] },
+  once: { coverage: COVERAGE.once, topologies: ALL_THREE, places: ["standalone@latest"] },
+};
+
+await test("each coverage repeats a scenario only where it asks", () => {
+  for (const [name, { coverage, topologies, voice, places }] of Object.entries(COVERAGE_CASES)) {
+    const scenario: Scenario = { name, description: "", topologies, coverage, ...(voice === undefined ? {} : { voice }), run: async () => Promise.resolve() };
+    assert.deepEqual(coveredPlaces(scenario, COVERAGE_PLAN, COVERAGE_PLAN.stages, (stage) => stage.request), new Set(places), name);
   }
 });
 
-function coverageGroup(scenario: Scenario, stage: Stage): string {
-  const options = stageOptions(stage);
-  switch (scenario.coverage.topologies) {
-    case "every":
-      return kindOf(stage);
-    case "one-per-core-platform":
-      return corePlatform(options);
-    case "one-per-voice-host":
-      return `${stage.line} ${corePlatform(options)} ${options.voice}`;
-    case "one-per-backend":
-      return `${stage.line} ${dataHost(options)}`;
-    case "one":
-      return stage.line;
-  }
-}
-
 function declaredPlaces(tier: SuiteTier): string[] {
   const plan = tierPlan(tier);
+  const covered = coveredStages(plan.stages);
   return SCENARIOS.filter(ordinary).flatMap((scenario) => {
-    const applicable = coveredStages(plan.stages)
-      .filter((stage) => appliesTo(scenario, stage) && (scenario.coverage.lines === "every" || stage.line === plan.reference));
-    const listed = plan.stages.filter((stage) => stage.scenarios?.includes(scenario) === true);
-    const groups = [...new Set(applicable.map((stage) => coverageGroup(scenario, stage)))];
-    const chosen = groups.map((name) => {
-      const group = applicable.filter((stage) => coverageGroup(scenario, stage) === name);
-      const preferred = scenario.topologies.find((topology) => group.some((stage) => stage.topology === topology));
-      return group.find((stage) => stage.topology === preferred);
-    });
-    return [...chosen, ...listed].flatMap((stage) => (stage === undefined ? [] : [`${scenario.name} @ ${kindOf(stage)}`]));
+    const places = coveredPlaces(scenario, plan, covered, (stage) => stage.request);
+    return plan.stages
+      .filter((stage) => (stage.scenarios === null ? places.has(placeOf(stage)) : stage.scenarios.includes(scenario)))
+      .map((stage) => `${scenario.name} @ ${kindOf(stage)}`);
   }).sort();
 }
 
@@ -254,17 +238,8 @@ await test("voice stages run only voice scenarios, and every voice scenario has 
   }
 });
 
-await test("per voice host coverage places a voice scenario once per core platform and voice plugin, on every line it applies to", () => {
-  const plan = tierPlan("full");
-  const jobs = allJobs("full", fixedTimings(30));
-  for (const scenario of SCENARIOS.filter((candidate) => candidate.coverage.topologies === "one-per-voice-host")) {
-    const applicable = coveredStages(plan.stages).filter((stage) => appliesTo(scenario, stage));
-    const hosts = new Set(applicable.map((stage) => `${stage.line} ${corePlatform(stageOptions(stage))} ${stageOptions(stage).voice}`));
-    assert.equal(placesOf(jobs, scenario).size, hosts.size, scenario.name);
-    const lines = new Set(applicable.map((stage) => stage.line));
-    assert.deepEqual(new Set(jobsWith(jobs, scenario).map((job) => job.line)), lines, scenario.name);
-  }
-  for (const loader of ["fabric", "neoforge", "forge"] as const) {
+await test("every mod loader has a voice job", () => {
+  for (const loader of MOD_LOADERS) {
     const modJobs = matrixJobs(loader, fixedTimings(30));
     assert.ok(modJobs.some((job) => job.flags.includes("--voice")), `${loader} has no voice job`);
   }

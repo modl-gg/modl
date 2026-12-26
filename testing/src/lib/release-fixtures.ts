@@ -3,11 +3,11 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync, wr
 import { join, posix } from "node:path";
 import { runInJdkContainer } from "./jdk-container";
 import type { Logger } from "./log";
-import { GRADLE_WRAPPER, REPO_ROOT, UPDATE_FIXTURE_DIR } from "./paths";
+import { GRADLE_WRAPPER, REPO_ROOT, SOURCE_DIR, UPDATE_FIXTURE_DIR } from "./paths";
 import { runProcess } from "./process";
 import { productVersion, requirePluginJar, requireServerJar } from "./product";
 import { replaceSharedFile } from "./shared-files";
-import { readTextFile, removePath, sha256OfFile, writeText } from "./util";
+import { filesBelow, readTextFile, removePath, sha256OfFile, sourceDigest, writeText } from "./util";
 
 export const RELEASE_NAMES = ["base", "patch", "broken", "minor"] as const;
 export type ReleaseName = (typeof RELEASE_NAMES)[number];
@@ -65,10 +65,6 @@ export function installedProductVersion(updateFixture: boolean): string {
   return updateFixture ? releaseVersion("base") : productVersion();
 }
 
-export function releaseLine(name: ReleaseName): string {
-  return releaseVersion(name).split(".").slice(0, 2).join(".");
-}
-
 export function releaseFixture(name: ReleaseName): ReleaseFixture {
   const version = releaseVersion(name);
   const directory = join(UPDATE_FIXTURE_DIR, name);
@@ -97,9 +93,19 @@ function releaseKeysFile(publicKey: Buffer): string {
   return `${FIXTURE_KEY_ROLE} ${publicKey.toString("base64")}\n`;
 }
 
+export function fixtureSources(): string[] {
+  const buildLogic = join(REPO_ROOT, "build-logic", "src", "main", "kotlin");
+  return [
+    join(SOURCE_DIR, "lib", "release-fixtures.ts"),
+    join(buildLogic, "modl.release.gradle.kts"),
+    ...filesBelow(join(buildLogic, "gg", "modl", "build", "release")),
+    ...filesBelow(join(REPO_ROOT, "libs", "update-protocol", "src", "tool")),
+  ];
+}
+
 async function fixtureInputs(keysFile: string): Promise<string> {
   const jars = await Promise.all([sha256OfFile(requirePluginJar()), sha256OfFile(requireServerJar())]);
-  return [productVersion(), ...RELEASE_NAMES.map((name) => releaseVersion(name)), keysFile.trim(), ...jars].join("\n");
+  return [productVersion(), ...RELEASE_NAMES.map((name) => releaseVersion(name)), keysFile.trim(), ...jars, sourceDigest(fixtureSources())].join("\n");
 }
 
 function releaseProperties(fixture: ReleaseFixture): string[] {

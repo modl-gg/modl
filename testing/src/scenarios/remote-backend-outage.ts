@@ -3,7 +3,7 @@ import { ConsolePatterns, PlayerNotices } from "../lib/contract";
 import { entryText } from "../lib/log-entries";
 import type { LogMark } from "../lib/logs";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { expectJoinRefused } from "./support";
+import { expectJoinRefused } from "./join-support";
 
 const BACKEND = "backend";
 const PAPER = "paper";
@@ -37,9 +37,7 @@ async function outageAndRecovery(t: ScenarioContext, outage: Outage): Promise<vo
   await t.step(
     "logins are refused while the modl server is down",
     async () => {
-      const reason = await expectJoinRefused(t, t.playerName("Out"), 20_000);
-      t.evidence("refusal", reason);
-      t.expectMatch("the refusal explains the connection problem", reason, PlayerNotices.connectionFailed);
+      await expectJoinRefused(t, t.playerName("Out"), PlayerNotices.connectionFailed);
     },
     { allowConsoleErrors: true },
   );

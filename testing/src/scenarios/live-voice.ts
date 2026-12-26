@@ -1,5 +1,5 @@
 import { LIVE_TRANSCRIPTION_ACKNOWLEDGEMENT } from "../lib/acknowledgements";
-import { AiStub, PROBE_TRANSCRIPTION_MODEL, type StubRequest } from "../lib/ai-stub";
+import { AiStub, PROBE_TRANSCRIPTION_MODEL, TRANSCRIPTION_STUB_PROVIDER, type StubRequest } from "../lib/ai-stub";
 import { Endpoints, VoiceReportEndpoints } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonObject, jsonString } from "../lib/http";
 import {
@@ -18,10 +18,10 @@ import type { VoiceClient } from "../lib/voice/client";
 import { segmentDueMs, WATCH_LIST_REFRESH_MS } from "../lib/voice/recorder-limits";
 import { oggSample } from "../lib/voice/samples";
 import { largestSegmentBytes, smallestSegmentBytes } from "../lib/voice/segment-audio";
+import { CHAT_ABUSE } from "./ai-support";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import {
   awaitEpisodes,
-  CHAT_ABUSE,
   connectStub,
   findAutomodTicket,
   LIVE_MODEL,
@@ -34,10 +34,9 @@ import {
   termList,
   versionOf,
 } from "./live-moderation-support";
-import { expectOk, send } from "./support";
+import { expectOk, send } from "./session-support";
 import { clipTracks, joinSpeaker, playServer, voiceFeatureReaches, VOICE_EVIDENCE_TOPOLOGIES, type Speaker } from "./voice-evidence-support";
 
-const TRANSCRIPTION_PROVIDER = "speaches";
 const SPOKEN_WORD = "banana";
 const UNSPOKEN_WORD = "harnessquietterm";
 const VOICE_FOLDER = "voice";
@@ -71,14 +70,14 @@ async function setTerm(t: ScenarioContext, term: string): Promise<void> {
 }
 
 async function connectTranscription(t: ScenarioContext, stub: AiStub): Promise<void> {
-  await expectOk(t, "PUT", VoiceReportEndpoints.transcriptionConnection(TRANSCRIPTION_PROVIDER), stub.connection({ model: PROBE_TRANSCRIPTION_MODEL }));
+  await expectOk(t, "PUT", VoiceReportEndpoints.transcriptionConnection(TRANSCRIPTION_STUB_PROVIDER), stub.connection({ model: PROBE_TRANSCRIPTION_MODEL }));
 }
 
 async function restoreVoice(t: ScenarioContext, original: OriginalLive, transcriptionProvider: string): Promise<void> {
   try {
     await t.step("the voice settings are restored", async () => {
       await saveVoice(t, jsonString(original.data, "voiceMode") ?? LiveVoiceModes.off, jsonObject(original.data, "voice") ?? WATCH_LIST_VOICE);
-      await send(t, "DELETE", VoiceReportEndpoints.transcriptionConnection(TRANSCRIPTION_PROVIDER));
+      await send(t, "DELETE", VoiceReportEndpoints.transcriptionConnection(TRANSCRIPTION_STUB_PROVIDER));
       await expectOk(t, "PUT", VoiceReportEndpoints.transcriptionSettings, { activeProvider: transcriptionProvider });
     }, { allowConsoleErrors: true });
   } finally {
@@ -163,7 +162,7 @@ export const liveVoice = defineScenario({
   coverage: COVERAGE.perVoiceHost,
   voice: ["svc", "plasmo"],
   async run(t: ScenarioContext) {
-    const original = await t.step("the current live moderation settings are read", async () => readOriginal(t));
+    const original = await t.step("the current live moderation and AI settings are read", async () => readOriginal(t, { ai: true }));
     const transcriptionProvider = await t.step("the active transcription provider is read", async () =>
       jsonString((await expectOk(t, "GET", VoiceReportEndpoints.transcriptionSettings)).json, "activeProvider") ?? "");
     try {

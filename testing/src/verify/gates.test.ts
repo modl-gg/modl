@@ -83,6 +83,12 @@ await test("a file whose build only CI runs still needs a check by hand, althoug
   assert.deepEqual(names(plan("full", "dev/server.sh")), ["harness check"]);
 });
 
+await test("a wiki edit runs the panel and harness checks, because both read the wiki", () => {
+  assert.deepEqual(names(plan("full", WIKI_FILE)), ["panel check", "harness check"]);
+  assert.deepEqual(plan("quick", WIKI_FILE).leftOut, ["panel check", "harness check"]);
+  assert.deepEqual(areasOf([WIKI_FILE]).unmapped, []);
+});
+
 await test("documentation leaves nothing to run in any mode", () => {
   for (const mode of ["full", "e2e", "quick"] as const) {
     assert.deepEqual(names(plan(mode, "README.md")), []);

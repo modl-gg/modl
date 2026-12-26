@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { closeSync, mkdirSync, openSync, rmSync, statSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 import { requestSignal } from "../cancellation";
+import { runProcess } from "../process";
 import { BOT_DAEMON_FILE, BOT_DAEMON_LOG, BOT_DAEMON_SPAWN_LOCK, HARNESS_ROOT, RUNTIME_DIR, SOURCE_DIR } from "../paths";
 import { z } from "zod";
 import { errnoCode, ownProcessAlive, readJson, sleep } from "../util";
@@ -9,6 +10,13 @@ import { errnoCode, ownProcessAlive, readJson, sleep } from "../util";
 export const BOT_DAEMON_TOKEN_HEADER = "x-modl-botd-token";
 
 const SPAWN_LOCK_STALE_MS = 30_000;
+const SPAWN_LOCK_REFRESH_MS = 5_000;
+const HEALTH_TIMEOUT_MS = 3_000;
+const LAST_CHANCE_TIMEOUT_MS = 15_000;
+const DAEMON_START_TIMEOUT_MS = 15_000;
+const OTHER_STARTER_TIMEOUT_MS = 60_000;
+const DAEMON_POLL_MS = 150;
+const EXIT_TIMEOUT_MS = 4_000;
 
 export interface BotDaemonHome {
   directory: string;
@@ -48,6 +56,14 @@ const recordedDaemonSchema = z.object({
   startedAt: z.string().optional(),
 });
 
+type DaemonState = { kind: "absent" } | { kind: "running" | "unresponsive"; daemon: DaemonInfo };
+
+export interface BotDaemonStatus {
+  running: boolean;
+  pid?: number;
+  bots?: unknown;
+}
+
 async function call(daemon: DaemonInfo, method: string, route: string, body?: unknown, timeoutMs = 120_000): Promise<unknown> {
   const response = await fetch(`http://127.0.0.1:${daemon.port}${route}`, {
     method,
@@ -73,9 +89,17 @@ export class BotDaemonClient {
     return { pid: info.pid, port: info.port, token: info.token, startedAt: info.startedAt ?? "" };
   }
 
-  private async runningDaemon(): Promise<DaemonInfo | null> {
+  private async state(healthTimeoutMs = HEALTH_TIMEOUT_MS): Promise<DaemonState> {
     const daemon = this.recordedDaemon();
-    return daemon && (await answersAs(daemon)) ? daemon : null;
+    if (daemon === null) return { kind: "absent" };
+    if (await answersAs(daemon, healthTimeoutMs)) return { kind: "running", daemon };
+    return (await this.stillRuns(daemon.pid)) ? { kind: "unresponsive", daemon } : { kind: "absent" };
+  }
+
+  private async stillRuns(pid: number): Promise<boolean> {
+    if (!ownProcessAlive(pid)) return false;
+    const command = await runProcess("ps", ["-ww", "-o", "command=", "-p", String(pid)], { allowFailure: true, timeoutMs: 10_000 });
+    return command.stdout.includes(this.home.script);
   }
 
   private lockAge(): number | null {
@@ -115,77 +139,95 @@ export class BotDaemonClient {
 
   private refreshSpawnLock(): void {
     const now = new Date();
-    utimesSync(this.home.spawnLock, now, now);
+    try {
+      utimesSync(this.home.spawnLock, now, now);
+    } catch (error) {
+      if (errnoCode(error) !== "ENOENT") throw error;
+    }
   }
 
-  private async awaitDaemon(heartbeat: () => void = () => undefined): Promise<DaemonInfo> {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-      heartbeat();
-      await sleep(150);
-      const started = await this.runningDaemon();
-      if (started) return started;
+  private async awaitDaemon(timeoutMs: number): Promise<DaemonInfo> {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      await sleep(DAEMON_POLL_MS);
+      const state = await this.state();
+      if (state.kind === "running") return state.daemon;
     }
     throw new Error(`bot daemon did not start (see ${this.home.log})`);
   }
 
   private async ensureDaemon(): Promise<DaemonInfo> {
-    const running = await this.runningDaemon();
-    if (running) return running;
+    const state = await this.state();
+    if (state.kind === "running") return state.daemon;
     mkdirSync(this.home.directory, { recursive: true });
-    if (!this.acquireSpawnLock()) return this.awaitDaemon();
+    if (!this.acquireSpawnLock()) return this.awaitDaemon(OTHER_STARTER_TIMEOUT_MS);
+    const refresh = setInterval(() => {
+      this.refreshSpawnLock();
+    }, SPAWN_LOCK_REFRESH_MS);
     try {
-      const started = await this.runningDaemon();
-      if (started) return started;
-      this.spawnDaemon();
-      return await this.awaitDaemon(() => this.refreshSpawnLock());
+      return await this.startDaemon();
     } finally {
+      clearInterval(refresh);
       rmSync(this.home.spawnLock, { force: true });
     }
+  }
+
+  private async startDaemon(): Promise<DaemonInfo> {
+    const state = await this.state(LAST_CHANCE_TIMEOUT_MS);
+    if (state.kind === "running") return state.daemon;
+    if (state.kind === "unresponsive" && !(await this.end(state.daemon, false))) {
+      throw new Error(`the bot daemon (pid ${String(state.daemon.pid)}) does not answer and could not be stopped`);
+    }
+    this.spawnDaemon();
+    return this.awaitDaemon(DAEMON_START_TIMEOUT_MS);
+  }
+
+  private async end(daemon: DaemonInfo, answers: boolean): Promise<boolean> {
+    if (answers) await call(daemon, "POST", "/shutdown", {}, HEALTH_TIMEOUT_MS).catch(() => undefined);
+    const stopped = (answers && (await awaitExit(daemon.pid, EXIT_TIMEOUT_MS)))
+      || (await signalledExit(daemon.pid, "SIGTERM"))
+      || (await signalledExit(daemon.pid, "SIGKILL"));
+    if (stopped) rmSync(this.home.file, { force: true });
+    return stopped;
   }
 
   async request(method: string, route: string, body?: unknown, timeoutMs?: number): Promise<unknown> {
     return call(await this.ensureDaemon(), method, route, body, timeoutMs);
   }
 
-  async status(): Promise<{ running: boolean; pid?: number; bots?: unknown }> {
-    const daemon = await this.runningDaemon();
-    if (!daemon) return { running: false };
-    return { running: true, pid: daemon.pid, bots: await call(daemon, "GET", "/bots") };
+  async status(): Promise<BotDaemonStatus> {
+    const state = await this.state();
+    if (state.kind === "absent") return { running: false };
+    if (state.kind === "unresponsive") return { running: true, pid: state.daemon.pid };
+    return { running: true, pid: state.daemon.pid, bots: await call(state.daemon, "GET", "/bots") };
   }
 
   async stop(): Promise<{ wasRunning: boolean; stopped: boolean }> {
-    const daemon = await this.runningDaemon();
-    if (!daemon) {
+    const state = await this.state();
+    if (state.kind === "absent") {
       rmSync(this.home.file, { force: true });
       return { wasRunning: false, stopped: true };
     }
-    await call(daemon, "POST", "/shutdown", {}, 3000).catch(() => undefined);
-    let stopped = await awaitExit(daemon.pid, 4000);
-    if (!stopped) {
-      terminate(daemon.pid);
-      stopped = await awaitExit(daemon.pid, 4000);
-    }
-    rmSync(this.home.file, { force: true });
-    return { wasRunning: true, stopped };
+    return { wasRunning: true, stopped: await this.end(state.daemon, state.kind === "running") };
   }
 
   async running(): Promise<boolean> {
-    return (await this.runningDaemon()) !== null;
+    return (await this.state()).kind !== "absent";
   }
 }
 
-async function answersAs(daemon: DaemonInfo): Promise<boolean> {
+async function answersAs(daemon: DaemonInfo, timeoutMs: number): Promise<boolean> {
   try {
-    const health = daemonHealthSchema.parse(await call(daemon, "GET", "/health", undefined, 3000));
+    const health = daemonHealthSchema.parse(await call(daemon, "GET", "/health", undefined, timeoutMs));
     return health.pid === daemon.pid;
   } catch {
     return false;
   }
 }
 
-function terminate(pid: number): void {
+function sendSignal(pid: number, signal: "SIGTERM" | "SIGKILL"): void {
   try {
-    process.kill(pid, "SIGTERM");
+    process.kill(pid, signal);
   } catch (error) {
     const code = errnoCode(error);
     if (code !== "ESRCH" && code !== "EPERM") throw error;
@@ -197,13 +239,18 @@ async function awaitExit(pid: number, timeoutMs: number): Promise<boolean> {
   return !ownProcessAlive(pid);
 }
 
+async function signalledExit(pid: number, signal: "SIGTERM" | "SIGKILL"): Promise<boolean> {
+  sendSignal(pid, signal);
+  return awaitExit(pid, EXIT_TIMEOUT_MS);
+}
+
 const harnessDaemon = new BotDaemonClient(HARNESS_BOT_DAEMON);
 
 export async function botRequest(method: string, route: string, body?: unknown, timeoutMs?: number): Promise<unknown> {
   return harnessDaemon.request(method, route, body, timeoutMs);
 }
 
-export async function botDaemonStatus(): Promise<{ running: boolean; pid?: number; bots?: unknown }> {
+export async function botDaemonStatus(): Promise<BotDaemonStatus> {
   return harnessDaemon.status();
 }
 

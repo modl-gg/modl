@@ -3,13 +3,14 @@ import { constants, createDecipheriv, generateKeyPairSync, publicEncrypt } from 
 import test from "node:test";
 import { lineOf, lineTopologies } from "../lines";
 import { DEFAULT_LINE, LINE_NAMES, TOPOLOGY_NAMES, VOICE_HOSTS, type LineName, type TopologyName, type UpOptions, type VoiceHost } from "../state";
-import { nativeVoiceMuteUnsupported, versionAtLeast, voiceEnvironment, voiceHostUnavailable, voicePluginVersion, voiceProxyArtifacts, voiceServerArtifacts } from "./hosts";
-import { configEncryption, encryptAudio, nameUuid, parseConnection, playerAudioBody, playerOfSourceInfo, PROXIMITY_ACTIVATION_ID, udpDatagram, unwrapAesKey } from "./plasmo-client";
+import { nativeMuteMissing, versionAtLeast, voiceEnvironment, voiceHostUnavailable, voicePluginVersion, voiceProxyArtifacts, voiceServerArtifacts } from "./hosts";
+import { configEncryption, encryptAudio, parseConnection, playerAudioBody, playerOfSourceInfo, PROXIMITY_ACTIVATION_ID, udpDatagram, unwrapAesKey } from "./plasmo-client";
 import { opusSample, splitLengthPrefixed, VOICE_SAMPLE_NAMES } from "./samples";
 import { clientDatagram, decryptSvc, encryptSvc, micBody, parseSecret, readServerDatagram, requestSecretPayload, SvcClient, svcChannel, svcVoiceAddress, SvcPacketType, SVC_PROTOCOL_VERSION, SVC_SECRET_CHANNEL, SVC_UNREAD_CLIENT_CHANNELS } from "./svc-client";
 import type { PluginChannelLink } from "../bots/bot";
 import { createLogger } from "../log";
-import { ByteReader, ByteWriter, uuidBytes, uuidText } from "./wire";
+import { nameUuid, offlineUuid, uuidText } from "../util";
+import { ByteReader, ByteWriter, uuidBytes } from "./wire";
 
 const PLAYER = "b50ad385-829d-3141-a216-7e7d7539ba7f";
 const SECRET = Buffer.from("00112233445566778899aabbccddeeff", "hex");
@@ -67,6 +68,7 @@ await test("a varint of 300 is the two bytes Minecraft writes", () => {
 
 await test("name based uuids match Java's UUID.nameUUIDFromBytes", () => {
   assert.equal(nameUuid("OfflinePlayer:Notch"), PLAYER);
+  assert.equal(offlineUuid("Notch"), PLAYER);
   assert.equal(PROXIMITY_ACTIVATION_ID, "4aec07ba-d109-3345-9a0a-92022a116cd0");
 });
 
@@ -301,10 +303,14 @@ await test("only Plasmo Voice behind a proxy gets the forwarding secret, the sam
   assert.match(Object.values(environment)[0] ?? "", /^[0-9a-f-]{36}$/);
 });
 
-await test("the native mute scenario waits for a Simple Voice Chat pin that has it", () => {
-  const svc = options("standalone", DEFAULT_LINE, "svc");
+await test("a server without voice chat has no voice plugin version", () => {
   assert.equal(voicePluginVersion(options("standalone", DEFAULT_LINE, "none")), null);
-  const version = voicePluginVersion(svc) ?? "";
-  assert.equal(nativeVoiceMuteUnsupported(svc) === null, versionAtLeast(version, "2.7"));
-  assert.notEqual(nativeVoiceMuteUnsupported(options("standalone", DEFAULT_LINE, "plasmo")), null);
+});
+
+await test("only Simple Voice Chat 2.7 and newer has a native mute", () => {
+  assert.equal(nativeMuteMissing("svc", "2.7.0"), null);
+  assert.match(nativeMuteMissing("svc", "2.6.28") ?? "", /^the pinned Simple Voice Chat 2\.6\.28 has no native mute \(setForceMuted arrives in 2\.7\)/);
+  assert.equal(nativeMuteMissing("plasmo", "2.7.0"), "native voice mutes are a Simple Voice Chat feature");
+  assert.equal(nativeMuteMissing("none", null), "native voice mutes are a Simple Voice Chat feature");
+  assert.equal(nativeMuteMissing("svc", null), "native voice mutes are a Simple Voice Chat feature");
 });

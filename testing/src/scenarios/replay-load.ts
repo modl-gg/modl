@@ -9,7 +9,8 @@ import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import type { VoiceClient } from "../lib/voice/client";
 import { versionAtLeast } from "../lib/voice/hosts";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { captureReplayOf, scenarioProcesses } from "./support";
+import { captureReplayOf } from "./replay-support";
+import { scenarioProcesses } from "./scenario-processes";
 import { judgeTicks, TICK_MS } from "./tick-judgement";
 import { setVoiceEvidence } from "./voice-evidence-support";
 
@@ -97,7 +98,7 @@ export const replayLoad = defineScenario({
   description: "30 players travel across terrain generated beforehand, once with replays off and once with every player auto-recorded; the median tick time of the 5-second rounds rises by at most 5 percent of a tick",
   topologies: ["standalone", "remote"],
   coverage: COVERAGE.oneTopology,
-  lines: ["latest", "1.21", "folia"],
+  unsupportedBy: withoutTickReport,
   exclusive: "alone",
   async run(t: ScenarioContext) {
     const server = t.coreServer;

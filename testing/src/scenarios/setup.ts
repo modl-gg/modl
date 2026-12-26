@@ -20,7 +20,8 @@ import { settings } from "../lib/settings";
 import { SETUP_REPLAY_CHOICE, SETUP_STEPS, setupStepEnum, type SetupStep } from "../lib/setup-choices";
 import { isMinecraftKind, type TopologyName, type UpOptions } from "../lib/state";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { linkOwnerAccount } from "./support";
+import { isLinkedMember } from "./network-support";
+import { linkOwnerAccount } from "./session-support";
 
 const SETUP_TOPOLOGIES: readonly TopologyName[] = ["standalone", "network", "remote"];
 const HOST_RESTART_MARGIN_MS = 120_000;
@@ -216,10 +217,6 @@ async function checkHostConnected(t: ScenarioContext): Promise<void> {
   t.evidence("connected servers", servers);
   const members = servers.filter(isLinkedMember);
   if (members.length > 0) t.evidence("servers behind the proxy", members);
-}
-
-function isLinkedMember(server: unknown): boolean {
-  return jsonString(server, "role") === "SERVER_ROLE_MEMBER" && jsonField(server, "hubConnected") === true;
 }
 
 async function inviteStaff(t: ScenarioContext): Promise<void> {

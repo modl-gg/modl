@@ -15,48 +15,73 @@ export function entryTarget(state: EnvironmentState): BotTarget {
   };
 }
 
+type BotFactory = (username: string, target: BotTarget, logger: Logger) => TestBot;
+
+interface PoolEntry {
+  readonly bot: TestBot;
+  joining: Promise<TestBot> | null;
+}
+
 export class BotPool {
-  private readonly bots = new Map<string, TestBot>();
+  private readonly entries = new Map<string, PoolEntry>();
   private readonly target: () => BotTarget;
   private readonly logger: Logger;
+  private readonly createBot: BotFactory;
 
-  constructor(target: () => BotTarget, logger: Logger) {
+  constructor(target: () => BotTarget, logger: Logger, createBot: BotFactory = (username, botTarget, botLogger) => new TestBot(username, botTarget, botLogger)) {
     this.target = target;
     this.logger = logger;
+    this.createBot = createBot;
   }
 
   create(username: string): TestBot {
     if (!PLAYER_NAME.test(username)) throw new Error(`invalid player name '${username}' (3-16 of A-Z, a-z, 0-9, _)`);
-    return new TestBot(username, this.target(), this.logger);
+    return this.createBot(username, this.target(), this.logger);
   }
 
   async join(username: string): Promise<TestBot> {
-    const existing = this.bots.get(username);
-    if (existing?.connected) return existing;
-    const bot = this.create(username);
-    await bot.join();
-    this.bots.set(username, bot);
-    return bot;
+    const existing = this.entries.get(username);
+    if (existing?.joining) return existing.joining;
+    if (existing?.bot.connected) return existing.bot;
+    const entry: PoolEntry = { bot: this.create(username), joining: null };
+    this.entries.set(username, entry);
+    const joining = this.finishJoin(username, entry);
+    entry.joining = joining;
+    return joining;
+  }
+
+  private async finishJoin(username: string, entry: PoolEntry): Promise<TestBot> {
+    try {
+      await entry.bot.join();
+      return entry.bot;
+    } catch (error) {
+      if (this.entries.get(username) === entry) this.entries.delete(username);
+      throw error;
+    } finally {
+      entry.joining = null;
+    }
   }
 
   get(username: string): TestBot | undefined {
-    return this.bots.get(username);
+    const entry = this.entries.get(username);
+    return entry?.joining === null ? entry.bot : undefined;
   }
 
   require(username?: string): TestBot {
-    const connected = this.list().filter((bot) => bot.connected);
+    const joined = this.list();
     if (username) {
-      const bot = this.bots.get(username);
-      if (!bot) throw new Error(`no bot named ${username}; known: ${[...this.bots.keys()].join(", ") || "none"}`);
+      const bot = this.get(username);
+      if (!bot) throw new Error(`no bot named ${username}; known: ${joined.map((known) => known.username).join(", ") || "none"}`);
       return bot;
     }
+    const connected = joined.filter((bot) => bot.connected);
     const [only, ...others] = connected;
     if (only && others.length === 0) return only;
     throw new Error(connected.length === 0 ? "no bots connected" : `several bots connected (${connected.map((bot) => bot.username).join(", ")}); name one`);
   }
 
   list(): TestBot[] {
-    return [...this.bots.values()];
+    return [...this.entries.values()].filter((entry) => entry.joining === null).map((entry) => entry.bot);
   }
 
   statuses(): BotStatus[] {
@@ -64,15 +89,16 @@ export class BotPool {
   }
 
   quit(username: string): boolean {
-    const bot = this.bots.get(username);
-    if (!bot) return false;
-    bot.quit();
-    this.bots.delete(username);
+    const entry = this.entries.get(username);
+    if (!entry) return false;
+    this.entries.delete(username);
+    entry.bot.quit();
     return true;
   }
 
   quitAll(): void {
-    for (const bot of this.bots.values()) bot.quit();
-    this.bots.clear();
+    const entries = [...this.entries.values()];
+    this.entries.clear();
+    for (const entry of entries) entry.bot.quit();
   }
 }

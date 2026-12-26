@@ -13,7 +13,7 @@ export interface Logger {
 
 export function createLogger(scope: string): Logger {
   const emit = (level: LogLevel, message: string) => {
-    if (LEVEL_ORDER[level] < LEVEL_ORDER[settings().logLevel]) return;
+    if (level !== "error" && LEVEL_ORDER[level] < LEVEL_ORDER[settings().logLevel]) return;
     process.stderr.write(`[${scope}] ${level.toUpperCase()} ${message}\n`);
   };
   return {

@@ -1,17 +1,17 @@
 import { basename, join } from "node:path";
 import type { TestBot } from "../lib/bots/bot";
-import { ConsoleCommands, ConsolePatterns, Endpoints, PARDON_SUCCESS, PlayerCommands, PlayerNotices, ViaVersionProblems, VoicePluginProblems, VoiceScopes, punishmentIssued } from "../lib/contract";
+import { ConsoleCommands, ConsolePatterns, Endpoints, PARDON_SUCCESS, PlayerCommands, PlayerNotices, VoicePluginProblems, VoiceScopes, punishmentIssued } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import type { LogMark } from "../lib/logs";
 import { replaceSharedFile } from "../lib/shared-files";
-import type { TopologyName } from "../lib/state";
+import { TOPOLOGY_NAMES } from "../lib/state";
 import type { VoiceClient } from "../lib/voice/client";
 import { nativeVoiceMuteUnsupported } from "../lib/voice/hosts";
 import { chatSettlesTo, probeChat, type ChatOutcome } from "./chat-probe";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { reloadUnsupported } from "./support";
+import { reloadUnsupported } from "./applicability";
+import { viaDropAfterReload } from "./join-support";
 
-const VOICE_TOPOLOGIES: readonly TopologyName[] = ["standalone", "network", "network-bungee", "remote"];
 const CHAT_AND_VOICE_TYPE = "HarnessVoiceMute";
 const VOICE_ONLY_TYPE = "HarnessVoiceOnly";
 const CHAT_ONLY_TYPE = "HarnessChatOnly";
@@ -123,7 +123,7 @@ export const voiceMute = defineScenario({
   name: "voice-mute",
   description:
     "a chat and voice mute silences the player in voice chat and tells them on the action bar, unmute restores voice, voice-only and chat-only types close only their own channel, a chat-only type changed to voice only applies to a muted player at once, and on networks the mute follows the player to another member",
-  topologies: VOICE_TOPOLOGIES,
+  topologies: TOPOLOGY_NAMES,
   coverage: COVERAGE.perVoiceHost,
   voice: ["svc", "plasmo"],
   async run(t: ScenarioContext) {
@@ -188,7 +188,7 @@ export const voiceMute = defineScenario({
       await punish(t, target, CHAT_AND_VOICE_TYPE);
       t.check("the listener no longer hears the speaker", await settlesTo(t, pair, false));
       await moveBoth(pair, NETWORK_MEMBER);
-      t.check(`the speaker stays silent on ${NETWORK_MEMBER}`, await settlesTo(t, pair, false));
+      t.check(`the speaker stays silent on ${NETWORK_MEMBER}`, await staysSilent(t, pair));
       await unmute(t, pair);
       t.check(`the listener hears the speaker on ${NETWORK_MEMBER} after the unmute`, await settlesTo(t, pair, true));
     }, { timeoutMs: 240_000 });
@@ -198,7 +198,7 @@ export const voiceMute = defineScenario({
 export const voiceMuteExpiry = defineScenario({
   name: "voice-mute-expiry",
   description: "a temporary mute silences the player in voice chat and voice returns on its own when the mute runs out",
-  topologies: VOICE_TOPOLOGIES,
+  topologies: TOPOLOGY_NAMES,
   coverage: COVERAGE.perVoiceHost,
   voice: ["svc", "plasmo"],
   async run(t: ScenarioContext) {
@@ -227,7 +227,7 @@ export const voiceMuteExpiry = defineScenario({
 export const voiceMuteNative = defineScenario({
   name: "voice-mute-native",
   description: "on Simple Voice Chat 2.7 or newer a voice mute uses the native forced mute, so the speaker stays silent and unmute lifts it",
-  topologies: VOICE_TOPOLOGIES,
+  topologies: TOPOLOGY_NAMES,
   coverage: COVERAGE.perVoiceHost,
   voice: ["svc"],
   outsideTiers: "the pinned Simple Voice Chat has no native mute yet; it arrives in 2.7",
@@ -330,10 +330,7 @@ class PairAcrossReloads {
 
   private async viaDropOf(bot: TestBot): Promise<string | null> {
     if (bot.connected || this.reloadedAt === null || this.rejoined.has(bot.username)) return null;
-    const { kickReason } = bot.status();
-    if (kickReason !== null && ViaVersionProblems.kickedAfterReload.test(kickReason)) return kickReason;
-    const drop = (await this.t.env.log(this.t.coreServer).find(ViaVersionProblems.droppedAfterReload(bot.username), this.reloadedAt)).at(0);
-    return drop?.text ?? null;
+    return viaDropAfterReload(this.t, this.t.coreServer, bot, this.reloadedAt);
   }
 }
 

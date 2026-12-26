@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import test from "node:test";
 import { EXPECTED_MODL_LINES } from "./console-policy";
 import { CommandSourceMessages, ConsolePatterns } from "./contract";
 import { REPO_ROOT } from "./paths";
+import { printingSources, PRODUCT_SOURCES } from "./product-sources";
 import { ConsoleQuoteMatcher, pageQuotes, quoteFragments, unlabelledFenceLines, wikiConsoleQuotes, type WikiQuote } from "./wiki-console-quotes";
 
 interface PrintedConstant {
@@ -21,14 +22,6 @@ interface PrintedWithoutPattern {
 const WIKI = join(REPO_ROOT, "wiki");
 const SHORTEST_PRINTED_PIECE = 3;
 const NUMBER = /\d+/g;
-const STRING_CONCATENATION = /"\s*\+\s*"/g;
-const COLOR_CODE = /&[0-9a-fk-or]/g;
-
-const SOURCE_ROOTS = ["backend", "minecraft", "libs"] as const;
-const MAIN_SOURCES = "/src/main/";
-const PROTO_SOURCES = "proto/proto";
-const SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set(["build", "node_modules", ".gradle", "bin", "out"]);
-const SOURCE_EXTENSIONS = [".java", ".kt", ".yml", ".yaml", ".properties", ".txt", ".json", ".proto"] as const;
 const BUILD_CONSTANTS = "gradle.properties";
 const CONFIGURATION_FILES = ["docker-compose.yml", "Dockerfile"] as const;
 const YAML_PROBLEM_PIECES = ["not valid YAML", "at line", ", column"] as const;
@@ -43,6 +36,11 @@ const PRINTED_WITHOUT_PATTERN: readonly PrintedWithoutPattern[] = [
   {
     quote: "connection.yml: mode must be one of embedded, remote, behind-proxy",
     printedBy: [[": mode must be one of"]],
+  },
+  {
+    quote: "connection.yml is not valid YAML at line <n>, column <n>",
+    printedBy: [YAML_PROBLEM_PIECES],
+    constants: [{ value: "connection.yml", definition: 'FILE_NAME = "connection.yml"' }],
   },
   {
     quote: "remote.api-key is empty",
@@ -63,12 +61,18 @@ const PRINTED_WITHOUT_PATTERN: readonly PrintedWithoutPattern[] = [
     quote: "The built-in panel could not download modl-embedded-<version>.zip",
     printedBy: [["The built-in panel could not download"]],
   },
+  {
+    quote: "The built-in panel could not download modl-release.json",
+    printedBy: [["The built-in panel could not download"]],
+    constants: [{ value: "modl-release.json", definition: 'ENVELOPE_FILE = "modl-release.json"' }],
+  },
   { quote: "The built-in panel could not download <library> from Maven Central" },
   { quote: "The built-in panel could not save" },
   {
     quote: "modl-embedded-<version>.zip does not match this modl plugin jar",
     printedBy: [["does not match this modl plugin jar"]],
   },
+  { quote: "Could not create <file> (<cause>)" },
   { quote: "The modl release at <url> does not verify" },
   {
     quote: "does not list the modl-embedded-<version>.zip this plugin jar pins",
@@ -126,6 +130,13 @@ const PRINTED_WITHOUT_PATTERN: readonly PrintedWithoutPattern[] = [
     quote: "Another modl server is using this database. Stop it, or give each server its own database.",
   },
   {
+    quote: "modl could not reach its database (<reason>). Check that it runs, and check MODL_DATABASE_URL and its user name and password (embedded.database).",
+  },
+  {
+    quote: "This is a MariaDB server; choose MariaDB. Change the address in MODL_DATABASE_URL (embedded.database.url).",
+    printedBy: [["This is a MariaDB server; choose MariaDB"], [". Change the address in MODL_DATABASE_URL (embedded.database.url)."]],
+  },
+  {
     quote: "MODL_DATABASE_URL (connection.yml embedded.database.url) must not contain a user name or password",
     printedBy: [["MODL_DATABASE_URL (connection.yml embedded.database.url)", "must not contain a user name or password"]],
   },
@@ -177,29 +188,7 @@ function located(quote: WikiQuote): string {
   return `wiki/${quote.page}:${quote.line}: ${quote.text}`;
 }
 
-function normalizedSource(text: string): string {
-  return text.replace(STRING_CONCATENATION, "").replace(COLOR_CODE, "").replaceAll('\\"', '"').replaceAll("''", "'");
-}
-
-function sourceFiles(directory: string, admitted: (path: string) => boolean): string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return SKIPPED_DIRECTORIES.has(entry.name) ? [] : sourceFiles(path, admitted);
-    return entry.isFile() && SOURCE_EXTENSIONS.some((extension) => entry.name.endsWith(extension)) && admitted(path) ? [path] : [];
-  });
-}
-
-const PRODUCT_SOURCES: ReadonlyMap<string, string> = new Map(
-  [
-    ...SOURCE_ROOTS.flatMap((root) => sourceFiles(join(REPO_ROOT, root), (path) => path.includes(MAIN_SOURCES))),
-    ...sourceFiles(join(REPO_ROOT, PROTO_SOURCES), () => true),
-  ].map((path) => [relative(REPO_ROOT, path), normalizedSource(readFileSync(path, "utf8"))]),
-);
 const CONSTANT_SOURCES: readonly string[] = [...PRODUCT_SOURCES.values(), readFileSync(join(REPO_ROOT, BUILD_CONSTANTS), "utf8")];
-
-function printingSources(pieces: readonly string[]): string[] {
-  return [...PRODUCT_SOURCES].filter(([, text]) => pieces.every((piece) => text.includes(piece))).map(([path]) => path);
-}
 
 function printedGroups(entry: PrintedWithoutPattern): readonly (readonly string[])[] {
   return entry.printedBy ?? [quoteFragments(entry.quote).filter((piece) => piece.length >= SHORTEST_PRINTED_PIECE)];

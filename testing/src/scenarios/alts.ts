@@ -1,7 +1,7 @@
 import { ConsoleCommands } from "../lib/contract";
 import { TOPOLOGY_NAMES } from "../lib/state";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { freshPublicAddress, loginThroughApi } from "./support";
+import { freshPublicAddress, loginThroughApi } from "./join-support";
 
 const PAGE_FOOTER = /Page (\d+)\/(\d+)/i;
 const NO_ALTS = /No linked accounts/i;

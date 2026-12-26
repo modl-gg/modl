@@ -1,8 +1,12 @@
 import { z } from "zod";
-import { NEWEST_FABRIC_LOADER, type UpRequest } from "./inspect";
-import { JAVA_FEATURE_VERSION } from "./java-runtime";
-import { lineChoices, paperLineJava } from "./lines";
-import { LINE_NAMES, REMOTE_BACKEND_KINDS, VOICE_HOSTS } from "./state";
+import { newestFabricLoader, requireFabricLoaderVersion } from "./fabric";
+import { JAVA_FEATURE_VERSION, NEWEST_TESTED_JAVA } from "./java-runtime";
+import { isFabricLine, lineChoices, lineNamed, paperLineJava, type PlatformLine } from "./lines";
+import type { Logger } from "./log";
+import { DEFAULT_LINE, DEFAULT_REMOTE_BACKEND, isTopologyName, LINE_NAMES, REMOTE_BACKEND_KINDS, TOPOLOGY_NAMES, VOICE_HOSTS, type TopologyName, type UpOptions } from "./state";
+import { voiceHostUnavailable } from "./voice/hosts";
+
+export const NEWEST_FABRIC_LOADER = "newest";
 
 function choiceList(choices: readonly string[]): string {
   const last = choices.at(-1) ?? "";
@@ -35,18 +39,58 @@ export const UP_REQUEST_FIELDS = z.object({
 
 export type UpRequestFields = z.infer<typeof UP_REQUEST_FIELDS>;
 
-export function upRequestOf(fields: UpRequestFields): Omit<UpRequest, "topology"> {
-  return {
-    line: fields.line,
-    fresh: fields.fresh,
-    adminEmail: fields.adminEmail,
-    backend: fields.backend,
-    proxyPacketEvents: fields.proxyPacketEvents,
-    java: fields.java,
-    fabricLoader: fields.fabricLoader,
-    deferSetup: fields.deferSetup,
-    updateFixture: fields.updateFixture,
-    realClient: fields.realClient,
-    voice: fields.voice,
+export type UpRequest = UpRequestFields & { topology: string };
+
+function requireTopologyOnLine(line: PlatformLine, topology: TopologyName): void {
+  const reason = line.unavailable[topology];
+  if (reason !== undefined) throw new Error(`the ${line.name} line has no ${topology} topology: ${reason}`);
+}
+
+function javaOverride(line: PlatformLine, version: string | undefined): number | null {
+  if (version === undefined) return null;
+  if (!JAVA_FEATURE_VERSION.test(version)) throw new Error(`--java takes a Java feature version such as ${line.paper.java} or ${String(NEWEST_TESTED_JAVA)}, got '${version}'`);
+  const java = Number(version);
+  if (java < line.paper.java) throw new Error(`${line.paper.software} ${line.paper.version} on the ${line.name} line needs Java ${line.paper.java} or newer, got --java ${version}`);
+  return java;
+}
+
+function requireFabricLine(line: PlatformLine): void {
+  if (!isFabricLine(line)) throw new Error(`--fabric-loader applies only to Fabric lines, not ${line.name}`);
+}
+
+function fabricLoaderOverride(line: PlatformLine, version: string | undefined): string | null {
+  if (version === undefined) return null;
+  requireFabricLine(line);
+  return requireFabricLoaderVersion(version);
+}
+
+export function upOptions(request: UpRequest): UpOptions {
+  if (!isTopologyName(request.topology)) throw new Error(`unknown topology '${request.topology}' (${TOPOLOGY_NAMES.join(", ")})`);
+  const line = lineNamed(request.line ?? DEFAULT_LINE);
+  requireTopologyOnLine(line, request.topology);
+  const options: UpOptions = {
+    topology: request.topology,
+    fresh: request.fresh ?? false,
+    presetAdminEmail: request.adminEmail ?? null,
+    remoteBackend: request.backend ?? DEFAULT_REMOTE_BACKEND,
+    proxyPacketEvents: request.proxyPacketEvents ?? true,
+    line: line.name,
+    java: javaOverride(line, request.java),
+    fabricLoader: fabricLoaderOverride(line, request.fabricLoader),
+    deferSetup: request.deferSetup ?? false,
+    updateFixture: request.updateFixture ?? false,
+    realClient: request.realClient ?? false,
+    voice: request.voice ?? "none",
   };
+  const voiceUnavailable = voiceHostUnavailable(options);
+  if (voiceUnavailable !== null) throw new Error(`--voice ${options.voice}: ${voiceUnavailable}`);
+  return options;
+}
+
+export async function resolvedUpOptions(request: UpRequest, logger: Logger): Promise<UpOptions> {
+  if (request.fabricLoader !== NEWEST_FABRIC_LOADER) return upOptions(request);
+  requireFabricLine(lineNamed(upOptions({ ...request, fabricLoader: undefined }).line));
+  const newest = await newestFabricLoader();
+  logger.info(`the newest Fabric Loader release is ${newest}`);
+  return upOptions({ ...request, fabricLoader: newest });
 }

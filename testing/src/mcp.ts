@@ -1,23 +1,45 @@
 import { McpServer, type CallToolResult, type StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { join } from "node:path";
 import { z } from "zod";
 import { runBotAction, type BotActionName } from "./lib/bots/actions";
 import { BotPool, entryTarget } from "./lib/bots/pool";
+import { spawnDetachedDown } from "./lib/detached-down";
 import { Environment } from "./lib/environment";
 import { HARNESS_VERSION } from "./lib/harness";
 import { down, status, up } from "./lib/lifecycle";
 import { HTTP_AUTH, type HttpAuth } from "./lib/http";
-import { consoleAudits, consoleErrors, markLogs, queryLogs, resolvedUpOptions } from "./lib/inspect";
+import { consoleAudits, consoleErrors, markLogs, queryLogs } from "./lib/inspect";
+import { INTERRUPTION_SIGNALS } from "./lib/interruption";
 import { createLogger } from "./lib/log";
 import { SETUP_CODE_SOURCES } from "./lib/instance";
 import { doctorReport, instanceOverview } from "./lib/overview";
+import { REPORTS_DIR } from "./lib/paths";
 import { requireState, TOPOLOGY_NAMES } from "./lib/state";
-import { UP_REQUEST_FIELDS, upRequestOf } from "./lib/up-request";
+import { resolvedUpOptions, UP_REQUEST_FIELDS } from "./lib/up-request";
 import { errorMessage, offlineUuid } from "./lib/util";
 import { runSuite, scenarioCatalog, scenarioMatrix, suiteAutoUp } from "./scenarios/index";
 
 const logger = createLogger("mcp");
 const bots = new BotPool(() => entryTarget(requireState()), logger);
+
+let runsToTearDown = 0;
+
+async function tornDownOnExit<T>(downAfter: boolean, run: () => Promise<T>): Promise<T> {
+  if (!downAfter) return run();
+  runsToTearDown += 1;
+  try {
+    return await run();
+  } finally {
+    runsToTearDown -= 1;
+  }
+}
+
+function tearDownInBackground(): void {
+  const logFile = join(REPORTS_DIR, "logs", `mcp-down-${new Date().toISOString().replace(/[:.]/g, "-")}.log`);
+  spawnDetachedDown(logFile);
+  logger.warn(`a scenario run with down is still going: its topology is torn down in the background, see ${logFile}`);
+}
 
 type BotArgumentShape = Record<string, z.ZodType>;
 
@@ -76,7 +98,7 @@ function registerLifecycleTools(tools: HarnessTools): void {
     UP_REQUEST_FIELDS.extend({ topology }),
     async (args) => {
       bots.quitAll();
-      return up(await resolvedUpOptions({ ...upRequestOf(args), topology: args.topology }, logger), logger);
+      return up(await resolvedUpOptions(args, logger), logger);
     },
   );
 
@@ -267,8 +289,11 @@ function registerScenarioTools(tools: HarnessTools): void {
     }),
     async (args) => {
       bots.quitAll();
-      const autoUp = await suiteAutoUp(args.up, upRequestOf(args), logger);
-      return runSuite(args.names, { autoUp, downAfter: args.down ?? false, retryFailed: args.retryFailed ?? false }, logger);
+      const downAfter = args.down ?? false;
+      return tornDownOnExit(downAfter, async () => {
+        const autoUp = await suiteAutoUp(args.up, UP_REQUEST_FIELDS.parse(args), logger);
+        return runSuite(args.names, { autoUp, downAfter, retryFailed: args.retryFailed ?? false }, logger);
+      });
     },
   );
 }
@@ -293,10 +318,10 @@ function shutdown(): void {
   if (shuttingDown) return;
   shuttingDown = true;
   bots.quitAll();
+  if (runsToTearDown > 0) tearDownInBackground();
   connection.close().catch((error: unknown) => logger.warn(`closing stdio failed: ${errorMessage(error)}`));
   setTimeout(() => process.exit(0), 200);
 }
 
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+for (const signal of INTERRUPTION_SIGNALS) process.on(signal, shutdown);
 process.stdin.on("close", shutdown);

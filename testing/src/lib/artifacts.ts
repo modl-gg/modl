@@ -4,6 +4,7 @@ import { copyFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { requestSignal } from "./cancellation";
 import { FABRIC_ARTIFACTS, fabricTargetArtifacts } from "./fabric-artifacts";
@@ -192,16 +193,20 @@ function pinOf(ref: ArtifactRef): ArtifactPin {
   return typeof ref === "string" ? ARTIFACTS[ref] : ref;
 }
 
-export function knownArtifacts(): ArtifactPin[] {
+export function distinctPins(pins: readonly ArtifactPin[]): ArtifactPin[] {
   const byFile = new Map<string, ArtifactPin>();
-  for (const pin of [...ARTIFACT_IDS.map(pinOf), ...fabricTargetArtifacts(), ...forgeFamilyTargetArtifacts()]) {
+  for (const pin of pins) {
     const known = byFile.get(pin.file);
-    if (known !== undefined && known.sha256 !== pin.sha256) {
-      throw new Error(`two artifact pins share the cache file ${pin.file} with different checksums; give one a distinct file name`);
+    if (known !== undefined && !isDeepStrictEqual(known, pin)) {
+      throw new Error(`two different artifact pins share the cache file ${pin.file}; give one a distinct file name`);
     }
     byFile.set(pin.file, pin);
   }
   return [...byFile.values()];
+}
+
+export function knownArtifacts(): ArtifactPin[] {
+  return distinctPins([...ARTIFACT_IDS.map(pinOf), ...fabricTargetArtifacts(), ...forgeFamilyTargetArtifacts()]);
 }
 
 export function artifactPath(ref: ArtifactRef): string {
@@ -308,6 +313,22 @@ export function jarsUnder(directory: string): string[] {
   return readdirSync(directory, { recursive: true, encoding: "utf8" })
     .filter((file) => file.endsWith(".jar"))
     .map((file) => join(directory, file));
+}
+
+const CACHED_ARTIFACT = /\.(?:jar|zip)$/;
+
+export function supersededFiles(present: readonly string[], pinned: readonly string[]): string[] {
+  const named = new Set(pinned);
+  return present.filter((file) => CACHED_ARTIFACT.test(file) && !named.has(file));
+}
+
+export function removeSupersededArtifacts(logger: Logger): void {
+  const pinned = knownArtifacts().map((pin) => pin.file);
+  const present = readdirSync(ARTIFACT_DIR, { withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => entry.name);
+  for (const file of supersededFiles(present, pinned)) {
+    logger.info(`removing ${file}, which is not a pinned artifact anymore`);
+    rmSync(join(ARTIFACT_DIR, file), { force: true });
+  }
 }
 
 export interface ArtifactStatus {

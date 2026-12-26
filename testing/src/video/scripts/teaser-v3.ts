@@ -8,10 +8,9 @@ import { HttpStatus, jsonField } from "../../lib/http";
 import { HARNESS_ROOT, SOURCE_DIR } from "../../lib/paths";
 import { runProcess } from "../../lib/process";
 import type { Environment } from "../../lib/environment";
-import { HARNESS_OWNER_PASSWORD } from "../../lib/sign-in";
 import { offlineUuid, sleep } from "../../lib/util";
 import type { TeaserContext, TeaserVideo } from "../definition";
-import { SetupWizard, type WizardOwner } from "../panel/setup-wizard";
+import { connectedBadge, SetupWizard } from "../panel/setup-wizard";
 import { ChatRenderer } from "../scenes/chat";
 import { consoleLine, pickConsoleLines, type ConsoleLine } from "../scenes/console";
 import { legacyTextHtml } from "../scenes/legacy-text";
@@ -21,8 +20,8 @@ import type { PanelBrowser } from "../studio/studio";
 import type { Footage, TeaserEdit } from "../teaser/edit";
 import { FootageRoll, type FootageDirector } from "../teaser/footage";
 import { MINECRAFT_SCORE } from "../teaser/score";
-import { dismissNoticeIfShown, openRenderedPage, openRenderedSettings } from "./panel-navigation";
-import { BOOT_LINE, LOOPBACK_PANEL_URL, panelHostBoot, recordEveryPlayer, pluginJars, PLATFORM_START, publishLoopbackPanel, setupCode } from "./stage";
+import { confirmIdentityIfAsked, dismissNoticeIfShown, openRenderedPage, openRenderedSettings } from "./panel-navigation";
+import { BOOT_LINE, claimAndComplete, harnessOwner, LOOPBACK_PANEL_URL, panelHostBoot, recordEveryPlayer, pluginJars, PLATFORM_START, publishLoopbackPanel, setupCode } from "./stage";
 import { captureReplayOf, openReplay, playReplay, replayControl, replayWorld, viewWithoutHud } from "./replay-world";
 import { teaserEdit, type BanMoment, type MontageShot, type TeaserMaterial } from "./teaser-v3-edit";
 import { VirtualAuthenticator } from "./virtual-authenticator";
@@ -44,10 +43,6 @@ const SCROLL_TO_PUNISHMENTS_LIST = `(() => {
   heading.scrollIntoView({ block: "start" });
 })()`;
 const CHAT_LINES = ["anyone selling iron?", "lol you are all so bad at this", "just uninstall the game"] as const;
-
-function owner(environment: Environment): WizardOwner {
-  return { email: environment.instance.ownerEmail, password: HARNESS_OWNER_PASSWORD, serverName: "Example SMP" };
-}
 
 async function bootLines(environment: Environment, proxy: string): Promise<ConsoleLine[]> {
   return pickConsoleLines(await environment.log(proxy).lines(), [PLATFORM_START.velocity, ...panelHostBoot(ConsolePatterns.velocityReady)]);
@@ -73,8 +68,7 @@ async function recordWizard(context: TeaserContext, browser: PanelBrowser, roll:
   const code = await setupCode(context.environment);
   const footage = await roll.live(take, take.page.getByRole("heading", { level: 1 }).first().locator("../.."), async (live) => {
     director = live;
-    await wizard.claim(code, owner(context.environment));
-    await wizard.complete(owner(context.environment), "every player", LOOPBACK_PANEL_URL);
+    await claimAndComplete(wizard, code, { owner: harnessOwner(context.environment), replays: "every player", panelUrl: LOOPBACK_PANEL_URL });
     await take.page.waitForTimeout(PANEL_SETTLE_MS);
   });
   await take.page.close();
@@ -219,13 +213,7 @@ async function passkeyFootage(browser: PanelBrowser, roll: FootageRoll, origin: 
   await openRenderedSettings(page, origin, "security", "Security");
   await page.getByRole("button", { name: "Add passkey", exact: true }).click();
   const naming = page.getByRole("dialog").filter({ hasText: "Name your passkey" });
-  const proof = page.getByRole("dialog").filter({ hasText: "Confirm it is you" });
-  await Promise.race([naming.waitFor({ timeout: STEP_TIMEOUT_MS }), proof.waitFor({ timeout: STEP_TIMEOUT_MS })]);
-  if (await proof.isVisible()) {
-    await proof.getByRole("textbox", { name: "Current password" }).fill(password);
-    await proof.getByRole("button", { name: "Continue", exact: true }).click();
-    await naming.waitFor({ timeout: STEP_TIMEOUT_MS });
-  }
+  await confirmIdentityIfAsked(page, new DirectHands(), password, naming);
   await naming.getByRole("button", { name: "Save", exact: true }).click();
   await naming.waitFor({ state: "detached", timeout: STEP_TIMEOUT_MS });
   await authenticator.remember();
@@ -259,7 +247,7 @@ interface MontageSpec {
 }
 
 function memberRow(page: Page, name: string): Locator {
-  return page.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) }).filter({ has: page.getByText(/^\[?Connected\]?$/) });
+  return page.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) }).filter({ has: page.getByText(connectedBadge()) });
 }
 
 const MONTAGE: readonly MontageSpec[] = [
@@ -318,7 +306,7 @@ const MONTAGE: readonly MontageSpec[] = [
 
 async function montage(context: TeaserContext, browser: PanelBrowser, roll: FootageRoll, origin: string, ids: { ticket: string; replay: string }): Promise<MontageShot[]> {
   const page = await browser.page();
-  const studio: MontageStudio = { shooter: { page, origin, roll }, browser, ids, password: owner(context.environment).password };
+  const studio: MontageStudio = { shooter: { page, origin, roll }, browser, ids, password: harnessOwner(context.environment).password };
   const shots: MontageShot[] = [];
   for (const spec of MONTAGE) shots.push({ caption: spec.caption, beats: spec.beats, pushIn: spec.pushIn, speed: 1, footage: await spec.capture(studio) });
   await page.close();

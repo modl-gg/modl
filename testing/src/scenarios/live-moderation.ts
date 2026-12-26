@@ -1,6 +1,5 @@
 import { AiStub } from "../lib/ai-stub";
 import type { TestBot } from "../lib/bots/bot";
-import { Endpoints, REPORT_TICKET_ID } from "../lib/contract";
 import { oftenContended } from "../lib/host-cpu";
 import { contendedBefore, HostLoadWatch, type TimedLoad } from "../lib/host-load-watch";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
@@ -18,18 +17,17 @@ import {
 import { TOPOLOGY_NAMES } from "../lib/state";
 import { achievedPerSecond, steadyPace, type Pace } from "../lib/steady-pace";
 import { errorMessage, offlineUuid, sleep } from "../lib/util";
+import { CHAT_ABUSE, fileChatReport, offerChatAbuse, ticketOf, ticketWithAnalysis } from "./ai-support";
 import { COVERAGE, defineScenario, StepFailure, type ScenarioContext } from "./framework";
 import {
   automodTicket,
   awaitEpisodes,
-  CHAT_ABUSE,
   connectStub,
   EPISODE_TIMEOUT_MS,
   episodesOf,
   findAutomodTicket,
   LIVE_MODEL,
   liveSettings,
-  offerChatAbuse,
   putPolicy,
   readOriginal,
   restore,
@@ -39,7 +37,9 @@ import {
   stopStub,
   termList,
 } from "./live-moderation-support";
-import { expectOk, linkedOwnerBot, scenarioProcesses, send } from "./support";
+import { linkedOwnerBot } from "./join-support";
+import { scenarioProcesses } from "./scenario-processes";
+import { expectOk, send } from "./session-support";
 
 const BLOCK_WORD = "harnessblockterm";
 const WARN_WORD = "harnesswarnterm";
@@ -61,13 +61,10 @@ const LOAD_PACE: Pace = { perSecond: 20, durationMs: 600_000, maxCatchUpMs: 2000
 const LOAD_MIN_PER_SECOND = 19;
 const LOAD_FLAG_EVERY = 50;
 const LOAD_REPORT_AT_MS = 300_000;
-const TICKET_MESSAGE_MS = 20_000;
 const ANALYSIS_TIMEOUT_MS = 30_000;
 const QUEUE_TIMEOUT_MS = 60_000;
 const LOGS_PER_PLAYER = 500;
 const MISSING_LINES_NAMED = 5;
-const CHAT_CAPTURE_MS = 1500;
-const REPORTER_MESSAGES_KEPT = 20;
 const NO_RAID = {
   flaggedSharePercent: 100,
   flaggedFloorPlayers: 1000,
@@ -276,13 +273,13 @@ async function decideAll(t: ScenarioContext, ticketId: string): Promise<number> 
   return decided;
 }
 
-async function flaggedEpisode(t: ScenarioContext, prefix: string): Promise<unknown> {
+async function flaggedEpisode(t: ScenarioContext, prefix: string): Promise<{ ticketId: string; episode: unknown }> {
   const bot = await t.bot(t.playerName(prefix));
   bot.chat(`you are all ${FLAG_WORD} players ${marker("act")}`);
   const ticketId = await automodTicket(t, bot.username);
   const episode = (await awaitEpisodes(t, ticketId, 1))[0];
   t.require(episode !== undefined, `the automod ticket of ${bot.username} has no episode`);
-  return episode;
+  return { ticketId, episode };
 }
 
 async function outcomeStats(t: ScenarioContext, target: string): Promise<unknown> {
@@ -297,7 +294,7 @@ export const liveChatEscalation = defineScenario({
   coverage: COVERAGE.once,
   async run(t: ScenarioContext) {
     const uncountedYet = termList("harness-run", LiveRuleActions.flag, marker("run"));
-    const original = await t.step("the current live moderation settings are read", async () => readOriginal(t));
+    const original = await t.step("the current live moderation and AI settings are read", async () => readOriginal(t, { ai: true }));
     try {
       const stub = await t.step("the AI stub starts", async () => AiStub.start(t.env.state.project), { timeoutMs: CASE_TIMEOUT_MS });
       await t.step("escalation is configured and live moderation observes chat", async () =>
@@ -375,9 +372,11 @@ export const liveChatEscalation = defineScenario({
           outcomes: { rules: [{ outcomeTarget: CHAT_ABUSE, mode: LiveOutcomeModes.act, maxMinutes: 10 }], alerts: [], automodTicketsPerDay: 1000, automodWebhook: false },
         });
         await setChatMode(t, LiveChatModes.act);
-        const episode = await flaggedEpisode(t, "Act");
+        const { ticketId: mutedTicketId, episode } = await flaggedEpisode(t, "Act");
         t.evidence("episode", episode);
         t.check("the episode carries the automated mute", jsonString(episode, "punishmentId") !== null, episode);
+        const ticket = await ticketOf(t, mutedTicketId);
+        t.check("the ticket stays open until staff judge the mute", jsonString(ticket, "status") === "open", ticket);
       }, { timeoutMs: EPISODE_TIMEOUT_MS + 60_000 });
 
       await t.step("a calibration change stops Act until it is measured again", async () => {
@@ -386,7 +385,7 @@ export const liveChatEscalation = defineScenario({
         });
         const stats = await outcomeStats(t, CHAT_ABUSE);
         t.check("the outcome is no longer ready", jsonField(stats, "ready") !== true, stats);
-        const episode = await flaggedEpisode(t, "Cal");
+        const { episode } = await flaggedEpisode(t, "Cal");
         t.evidence("episode", episode);
         t.check("the episode waits for staff", jsonString(episode, "punishmentId") === null, episode);
       }, { timeoutMs: EPISODE_TIMEOUT_MS + 60_000 });
@@ -403,7 +402,7 @@ export const liveRaid = defineScenario({
   topologies: ["standalone"],
   coverage: COVERAGE.once,
   async run(t: ScenarioContext) {
-    const original = await t.step("the current live moderation settings are read", async () => readOriginal(t));
+    const original = await t.step("the current live moderation and AI settings are read", async () => readOriginal(t, { ai: true }));
     try {
       const stub = await t.step("the AI stub starts", async () => AiStub.start(t.env.state.project), { timeoutMs: CASE_TIMEOUT_MS });
       await t.step("escalation is configured", async () => configureEscalation(t, stub));
@@ -444,26 +443,6 @@ export const liveRaid = defineScenario({
     }
   },
 });
-
-async function fileChatReport(t: ScenarioContext, target: TestBot, reporter: TestBot): Promise<string> {
-  target.chat(`you are all useless trash players ${marker("report")}`);
-  await sleep(CHAT_CAPTURE_MS);
-  const messages = (await reporter.runCommand(`/chatreport ${target.username}`, { expect: REPORT_TICKET_ID, timeoutMs: TICKET_MESSAGE_MS })).map((message) => message.text);
-  const ticketId = messages.map((text) => REPORT_TICKET_ID.exec(text)?.[1]).find((id) => id !== undefined);
-  if (ticketId !== undefined) return ticketId;
-  t.evidence("the reporter's last messages", messages.slice(-REPORTER_MESSAGES_KEPT));
-  throw new Error(`${reporter.username} saw no ticket id within ${String(TICKET_MESSAGE_MS / 1000)} seconds of /chatreport`);
-}
-
-async function awaitAnalysis(t: ScenarioContext, ticketId: string): Promise<boolean> {
-  const deadline = Date.now() + ANALYSIS_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    const ticket = (await expectOk(t, "GET", Endpoints.ticket(ticketId))).json;
-    if (jsonString(jsonField(ticket, "aiAnalysis"), "analysis") !== null) return true;
-    await sleep(POLL_MS);
-  }
-  return false;
-}
 
 interface Measured<T> {
   value: T;
@@ -527,8 +506,8 @@ interface ReportUnderLoad {
 async function reportUnderLoad(t: ScenarioContext, target: TestBot, reporter: TestBot): Promise<ReportUnderLoad> {
   try {
     await sleep(LOAD_REPORT_AT_MS);
-    const ticketId = await fileChatReport(t, target, reporter);
-    const analyzed = await awaitAnalysis(t, ticketId);
+    const ticketId = await fileChatReport(target, reporter, `you are all useless trash players ${marker("report")}`);
+    const analyzed = (await ticketWithAnalysis(t, ticketId, ANALYSIS_TIMEOUT_MS)) !== null;
     return { analyzed, contentionExcuses: true, detail: `ticket ${ticketId}`, endedAtMs: Date.now() };
   } catch (error) {
     return { analyzed: false, contentionExcuses: !(error instanceof StepFailure), detail: errorMessage(error), endedAtMs: Date.now() };
@@ -561,7 +540,7 @@ export const liveLoad = defineScenario({
   coverage: COVERAGE.once,
   exclusive: "load",
   async run(t: ScenarioContext) {
-    const original = await t.step("the current live moderation settings are read", async () => readOriginal(t));
+    const original = await t.step("the current live moderation and AI settings are read", async () => readOriginal(t, { ai: true }));
     try {
       const stub = await t.step("the AI stub starts", async () => AiStub.start(t.env.state.project), { timeoutMs: CASE_TIMEOUT_MS });
       await t.step("rules, escalation, and report review are on and live moderation observes chat", async () => {

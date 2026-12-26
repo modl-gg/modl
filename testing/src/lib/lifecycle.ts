@@ -2,8 +2,9 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { artifactPath, ensureArtifacts } from "./artifacts";
 import { botDaemonRunning, stopBotDaemon } from "./bots/daemon-client";
+import { foreignPorts } from "./busy-ports";
 import type { ConsoleProblem } from "./console-policy";
-import { compose, containerState, dockerAvailability, forceRemoveProject, harnessRunContainers, portHolders, projectResources, type PortHolder } from "./docker";
+import { compose, dockerAvailability, forceRemoveProject, harnessRunContainers, portHolders, projectResources, type PortHolder } from "./docker";
 import { Environment, secondsSince, type StopReport } from "./environment";
 import { lineOf } from "./lines";
 import type { Logger } from "./log";
@@ -30,31 +31,15 @@ import {
   type TopologyName,
   type UpOptions,
 } from "./state";
-import { containerName, projectName } from "./topologies/compose";
+import { containerName, projectName, writeContainerIdentity } from "./topologies/compose";
 import { budgetedContainers, containerCpus, helperContainers } from "./topologies/cpu-budget";
-import { publishedPorts, serverHostPorts, TOPOLOGIES } from "./topologies/index";
+import { publishedPorts, TOPOLOGIES } from "./topologies/index";
 import { BOT_GATEWAY_SERVICE, botGatewayVersion, waitForBotGateway } from "./topologies/bot-gateway";
 import { RELEASE_MIRROR_SERVICE, ReleaseMirror } from "./topologies/release-mirror";
 import { runsVoiceRelay, VOICE_RELAY_SERVICE, waitForVoiceRelay } from "./topologies/voice-relay";
 import { loadPluginResources, removeInstalledJars } from "./topologies/server-files";
 import type { BootStep, PrepareContext, TopologyDefinition } from "./topologies/types";
 import { errorMessage, randomSecret, removePath, sleep, writeText } from "./util";
-
-async function runs(topology: TopologyName, service: string): Promise<boolean> {
-  return (await containerState(containerName(topology, service))).status === "running";
-}
-
-async function portsNotHeldByThisEnvironment(definition: TopologyDefinition, options: UpOptions): Promise<HostPort[]> {
-  const gatewayHoldsEntry = botGatewayVersion(options) !== null && (await runs(definition.name, BOT_GATEWAY_SERVICE));
-  const ports = await Promise.all(
-    definition.servers(options).map(async (spec) => {
-      if (await runs(definition.name, spec.name)) return [];
-      const held = gatewayHoldsEntry && spec.name === definition.roles.entry ? spec.ports.game : undefined;
-      return serverHostPorts(spec.ports).filter(({ port, protocol }) => protocol !== "tcp" || port !== held);
-    }),
-  );
-  return ports.flat();
-}
 
 function buildState(
   definition: TopologyDefinition,
@@ -162,8 +147,7 @@ function holderText(holder: PortHolder): string {
   }
 }
 
-async function busyPortsProblem(busy: readonly HostPort[]): Promise<string> {
-  const holders = await portHolders(busy);
+function busyPortsProblem(busy: readonly HostPort[], holders: readonly PortHolder[]): string {
   const ports = busy.map((port) => {
     const held = holders.filter((holder) => holder.port === port);
     return held.length === 0 ? `${hostPortText(port)} (not a Docker container)` : `${hostPortText(port)} (${held.map(holderText).join("; ")})`;
@@ -189,8 +173,10 @@ export async function up(options: UpOptions, logger: Logger): Promise<UpReport> 
   const credentials = reuse?.instance ?? (options.fresh ? null : keptInstanceCredentials(options.topology, options.line)) ?? NO_INSTANCE_CREDENTIALS;
   const docker = await dockerAvailability();
   if (!docker.ok) throw new Error(`Docker is not reachable: ${docker.error}`);
-  const busy = await busyPorts(await portsNotHeldByThisEnvironment(definition, options));
-  if (busy.length > 0) throw new Error(await busyPortsProblem(busy));
+  const busy = await busyPorts(publishedPorts(definition, options));
+  const holders = await portHolders(busy);
+  const foreign = foreignPorts(busy, holders, projectName(definition.name));
+  if (foreign.length > 0) throw new Error(busyPortsProblem(foreign, holders));
   await ensureArtifacts(definition.artifacts(options), logger);
   await lineOf(options).paper.prepare(logger);
   const { plugin: pluginJar, server: serverJar } = await productJars(definition, options, logger);
@@ -198,6 +184,7 @@ export async function up(options: UpOptions, logger: Logger): Promise<UpReport> 
   const context: PrepareContext = { state, resources: await loadPluginResources(pluginJar), artifactPath, logger };
   for (const server of Object.values(state.servers)) removeInstalledJars(server.dataDir);
   await definition.prepare(context);
+  writeContainerIdentity(state);
   writeText(state.composeFile, definition.compose(context));
   saveState(state);
   const environment = new Environment(state, logger);

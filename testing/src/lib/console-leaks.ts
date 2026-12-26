@@ -3,6 +3,7 @@ import { statSync } from "node:fs";
 import { join } from "node:path";
 import { walkJar, walkJarBytes, type JarVisitor } from "./jar";
 import { CACHE_DIR } from "./paths";
+import { REPORT_RETENTION_MS, removeOlderThan } from "./retention";
 import { z } from "zod";
 import { readJson, writeJson } from "./util";
 
@@ -77,12 +78,14 @@ function indexKey(pluginJar: string, payloadArchive: string, hostJars: readonly 
 const CACHED_PACKAGES = z.array(z.string()).nullable();
 
 export async function buildLeakIndex(pluginJar: string, payloadArchive: string, hostJars: readonly string[]): Promise<LeakIndex> {
-  const cacheFile = join(CACHE_DIR, "console-leaks", `${indexKey(pluginJar, payloadArchive, hostJars)}.json`);
+  const cache = join(CACHE_DIR, "console-leaks");
+  const cacheFile = join(cache, `${indexKey(pluginJar, payloadArchive, hostJars)}.json`);
   const cached = readJson(cacheFile, CACHED_PACKAGES, null);
   if (cached) return { packages: new Set(cached) };
   const [{ payload, plugin }, host] = await Promise.all([pluginPackages(pluginJar, payloadArchive), hostPackages(hostJars)]);
   const leaking = [...payload].filter((name) => !host.has(name) && !plugin.has(name)).sort();
   if (leaking.length === 0) throw new Error(`no server payload packages found in ${payloadArchive}; is it a modl 3 embedded archive?`);
+  removeOlderThan(cache, REPORT_RETENTION_MS);
   writeJson(cacheFile, leaking);
   return { packages: new Set(leaking) };
 }

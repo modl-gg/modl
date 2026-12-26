@@ -6,9 +6,9 @@ import { lineOf } from "../lines";
 import type { Logger } from "../log";
 import type { GameServerBuild } from "../paper";
 import type { TopologyName, UpOptions, VoiceHost, VoicePlugin } from "../state";
-import { writeText } from "../util";
+import { nameUuid, writeText } from "../util";
 import type { VoiceClient } from "./client";
-import { nameUuid, PlasmoClient } from "./plasmo-client";
+import { PlasmoClient } from "./plasmo-client";
 import { SvcClient } from "./svc-client";
 
 export type VoicePlatform = "bukkit" | "fabric" | "neoforge" | "forge";
@@ -192,8 +192,11 @@ export function voiceClientFor(options: UpOptions, link: PluginChannelLink, logg
 export const SVC_NATIVE_MUTE_VERSION = "2.7";
 
 export function nativeVoiceMuteUnsupported(options: UpOptions): string | null {
-  const version = voicePluginVersion(options);
-  if (options.voice !== "svc" || version === null) return "native voice mutes are a Simple Voice Chat feature";
+  return nativeMuteMissing(options.voice, voicePluginVersion(options));
+}
+
+export function nativeMuteMissing(voice: VoiceHost, version: string | null): string | null {
+  if (voice !== "svc" || version === null) return "native voice mutes are a Simple Voice Chat feature";
   if (versionAtLeast(version, SVC_NATIVE_MUTE_VERSION)) return null;
   return `the pinned Simple Voice Chat ${version} has no native mute (setForceMuted arrives in ${SVC_NATIVE_MUTE_VERSION}); modl cancels the microphone packets instead, which voice-mute covers`;
 }

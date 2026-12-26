@@ -1,18 +1,19 @@
 import type { TestBot } from "../lib/bots/bot";
-import { ConsolePatterns, PlayerCommands, StaffMessages, ViaVersionProblems } from "../lib/contract";
+import { ConsolePatterns, PlayerCommands, StaffMessages } from "../lib/contract";
 import type { LogMark } from "../lib/logs";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { measuredMovement, probeMovement, reloadUnsupported, toggleFreeze } from "./support";
+import { reloadUnsupported } from "./applicability";
+import { viaDropAfterReload } from "./join-support";
+import { HELD_WITHIN_BLOCKS, measuredMovement, probeMovement, toggleFreeze } from "./movement-support";
 
 const MEMBER = "survival";
-const HELD_WITHIN_BLOCKS = 0.2;
 
 async function inconclusiveAfterLeaving(t: ScenarioContext, target: TestBot, onMember: number, reloadedAt: LogMark): Promise<boolean> {
   if (target.serverSwitches === onMember) return false;
-  const drop = (await t.env.log(MEMBER).find(ViaVersionProblems.droppedAfterReload(target.username), reloadedAt)).at(0);
-  t.require(drop !== undefined, `${target.username} left ${MEMBER} after the reload, so its movement there could not be measured`);
+  const drop = await viaDropAfterReload(t, MEMBER, target, reloadedAt);
+  t.require(drop !== null, `${target.username} left ${MEMBER} after the reload, so its movement there could not be measured`);
   t.inconclusive(`${MEMBER} dropped ${target.username} after the reload because the reloaded ViaVersion could not load its classes any more, `
-    + `and the proxy moved it to another server: ${drop.text}`);
+    + `and the proxy moved it to another server: ${drop}`);
   return true;
 }
 

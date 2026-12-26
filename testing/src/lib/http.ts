@@ -7,8 +7,8 @@ export type HttpMethod = z.infer<typeof HTTP_METHOD>;
 
 export const PLUGIN_VERSION_HEADER = "X-Modl-Plugin-Version";
 
-export function pluginCredentialHeaders(apiKey: string): Record<string, string> {
-  return { "X-API-Key": apiKey, [PLUGIN_VERSION_HEADER]: productVersion() };
+export function pluginCredentialHeaders(apiKey: string, pluginVersion = productVersion()): Record<string, string> {
+  return { "X-API-Key": apiKey, [PLUGIN_VERSION_HEADER]: pluginVersion };
 }
 
 export const HTTP_AUTH = z.enum(["session", "api-key", "none"]);
@@ -39,14 +39,12 @@ export interface HttpResult {
 
 export interface ByteRequest {
   auth?: "session" | "none";
-  range?: string;
 }
 
 export interface ByteResult {
   status: number;
   contentType: string;
   cacheControl: string;
-  contentRange: string;
   body: Buffer;
 }
 
@@ -56,7 +54,6 @@ export const HttpStatus = {
   accepted: 202,
   noContent: 204,
   badRequest: 400,
-  partialContent: 206,
   unauthorized: 401,
   forbidden: 403,
   notFound: 404,
@@ -160,7 +157,6 @@ export class HttpSession {
   async bytes(path: string, options: ByteRequest = {}): Promise<ByteResult> {
     const url = this.resolve(path);
     const headers: Record<string, string> = {};
-    if (options.range !== undefined) headers["Range"] = options.range;
     if (options.auth === "session") {
       if (url.origin !== new URL(this.baseUrl).origin) throw new Error(`refusing to send instance credentials to ${url.origin}`);
       if (this.cookies.size > 0) headers["Cookie"] = this.cookieHeader();
@@ -171,7 +167,6 @@ export class HttpSession {
       status: response.status,
       contentType: response.headers.get("content-type") ?? "",
       cacheControl: response.headers.get("cache-control") ?? "",
-      contentRange: response.headers.get("content-range") ?? "",
       body: Buffer.from(await response.arrayBuffer()),
     };
   }

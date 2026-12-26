@@ -8,7 +8,8 @@ import { MOD_LINE_NAMES } from "../lib/state";
 import type { OneShotStart } from "../lib/mod-servers";
 import { modlDir, MOD_MODL_FOLDER } from "../lib/topologies/server-files";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { awaitFeatures, memberNames } from "./support";
+import { memberNames } from "./network-support";
+import { awaitFeatures } from "./replay-support";
 
 const REPLAY_NOT_AVAILABLE = /Replay recording is not available on this server\./;
 export const GUI_UNAVAILABLE = /GUI menus are not available on this server\./;

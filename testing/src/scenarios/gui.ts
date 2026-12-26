@@ -1,8 +1,14 @@
+import { isDeepStrictEqual } from "node:util";
 import type { TestBot, WindowSlot, WindowView } from "../lib/bots/bot";
 import { frozeBroadcast, HotbarItems, PlayerCommands, PunishmentActionButtons, StaffMessages } from "../lib/contract";
-import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
+import { passOptionalReplayStep } from "../lib/report-menus";
+import { TOPOLOGY_NAMES } from "../lib/state";
 import { sleep } from "../lib/util";
-import { awaitHotbarSlot, linkedOwnerBot, needsMenus, passOptionalReplayStep } from "./support";
+import { needsMenus } from "./applicability";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
+import { linkedOwnerBot, quitAndAwaitLeft } from "./join-support";
+import { memberNames } from "./network-support";
+import { awaitHotbarSlot } from "./staff-mode-support";
 
 function summarize(view: WindowView) {
   return {
@@ -19,6 +25,9 @@ function requireSlot(t: ScenarioContext, bot: TestBot, pattern: RegExp): WindowS
 }
 
 const SHOWN_SESSION_MS = 2000;
+const MOVED_ITEM = "dirt";
+const FREE_INVENTORY_SLOT = 20;
+const INVENTORY_SETTLE_MS = 1500;
 const NEXT_PAGE = /^Next Page$/;
 
 async function slotOnAnyPage(t: ScenarioContext, bot: TestBot, pattern: RegExp): Promise<WindowSlot> {
@@ -54,8 +63,8 @@ function actionableSlot(view: WindowView): WindowSlot | undefined {
 
 export const gui = defineScenario({
   name: "gui",
-  description: "the standing, report, and punish menus open, render readable items and react to clicks, and the staff hotbar freezes a target",
-  topologies: ["standalone", "network", "network-bungee", "remote"],
+  description: "the standing, report, and punish menus open, render readable items and react to clicks, the staff hotbar freezes a target, and on networks a menu click does not change the player's own inventory",
+  topologies: TOPOLOGY_NAMES,
   coverage: COVERAGE.everywhere,
   unsupportedBy: needsMenus,
   async run(t: ScenarioContext) {
@@ -82,6 +91,24 @@ export const gui = defineScenario({
       t.check("the details menu offers to skip details", player.findSlot(/Skip Details/i) !== null);
       player.closeWindow();
     });
+
+    if (memberNames(t).length > 0) {
+      await t.step("a menu click leaves the player's own inventory as the server has it", async () => {
+        await Promise.all(memberNames(t).map(async (member) => t.env.console(member).rcon(`give ${player.username} ${MOVED_ITEM} 16`)));
+        await player.moveItem(MOVED_ITEM, FREE_INVENTORY_SLOT);
+        await player.openWindow(PlayerCommands.report(target.username));
+        await player.clickAndAwaitWindow(requireSlot(t, player, /Cheating/i).slot);
+        player.closeWindow();
+        await sleep(INVENTORY_SETTLE_MS);
+        const shown = player.belongings().slots;
+        await quitAndAwaitLeft(t, player.username);
+        const rejoined = await t.bot(player.username);
+        await sleep(INVENTORY_SETTLE_MS);
+        const stored = rejoined.belongings().slots;
+        t.check("the server stored the moved item", stored.some((slot) => slot.slot === FREE_INVENTORY_SLOT && slot.name === MOVED_ITEM), stored);
+        t.check("the player saw the same inventory after the click", isDeepStrictEqual(shown, stored), { shown, stored });
+      }, { timeoutMs: 90_000 });
+    }
 
     await t.step("the punish menu opens for the linked owner and responds to a click", async () => {
       const owner = await linkedOwnerBot(t);
@@ -122,7 +149,7 @@ export const gui = defineScenario({
       const owner = await linkedOwnerBot(t);
       const targetSince = target.lastSeq;
       const ownerSince = owner.lastSeq;
-      await owner.runCommand(PlayerCommands.target(target.username), { expect: StaffMessages.targeting, timeoutMs: 10_000 });
+      await owner.commandReply(PlayerCommands.target(target.username), StaffMessages.targeting, 10_000);
       const freeze = await awaitHotbarSlot(t, owner, HotbarItems.freezeTarget);
       await owner.useHotbarSlot(freeze.slot);
       await target.awaitMessage(StaffMessages.frozen, 10_000, targetSince);
@@ -133,7 +160,7 @@ export const gui = defineScenario({
       const releaseSince = target.lastSeq;
       await owner.useHotbarSlot((await awaitHotbarSlot(t, owner, HotbarItems.freezeTarget)).slot);
       await target.awaitMessage(StaffMessages.unfrozen, 10_000, releaseSince);
-      await owner.runCommand(PlayerCommands.staffMode, { expect: StaffMessages.staffModeDisabled, timeoutMs: 8000 });
+      await owner.commandReply(PlayerCommands.staffMode, StaffMessages.staffModeDisabled);
     });
 
     await t.step("the Modify button under a punishment issued in game opens the modify menu", async () => {

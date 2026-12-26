@@ -2,7 +2,7 @@ import type { TestBot } from "../lib/bots/bot";
 import { ConsoleCommands, PlayerNotices, warnSuccess } from "../lib/contract";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { awaitNotificationsAcknowledged } from "./pending-notifications";
-import { quitAndAwaitLeft } from "./support";
+import { quitAndAwaitLeft } from "./join-support";
 
 const DELIVERY_TIMEOUT_MS = 20_000;
 const QUIET_WINDOW_MS = 8000;

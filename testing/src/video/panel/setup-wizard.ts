@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright-core";
+import { localeLookup } from "../../lib/panel-locale";
 import type { Hands, Narrator } from "../studio/pointer";
 import type { SpokenClip } from "../studio/segment";
 
@@ -17,30 +18,59 @@ export type WizardScreen =
   | "replays"
   | "content";
 
-const STEP_TITLES: Record<WizardScreen, string> = {
-  code: "Setup code",
-  account: "Sign-in method",
-  import: "Import from modl.gg",
-  identity: "Server identity",
-  address: "Panel address",
-  email: "Email",
-  servers: "Minecraft servers",
-  "minecraft-account": "Minecraft account",
-  staff: "Staff",
-  "player-addresses": "Player addresses",
-  ai: "AI moderation",
-  replays: "Replays and anticheat",
-  content: "Finish",
+export const WIZARD_TITLE_KEYS: Readonly<Record<WizardScreen, string>> = {
+  code: "pages.setup.code.title",
+  account: "pages.setup.account.title",
+  import: "pages.setup.import.title",
+  identity: "pages.setup.identity.title",
+  address: "pages.setup.address.title",
+  email: "pages.setup.email.title",
+  servers: "pages.setup.servers.title",
+  "minecraft-account": "pages.setup.minecraftAccount.title",
+  staff: "pages.setup.staff.title",
+  "player-addresses": "pages.setup.playerAddresses.title",
+  ai: "pages.setup.ai.title",
+  replays: "pages.setup.replays.title",
+  content: "pages.setup.content.title",
 };
 
+export const WIZARD_KEYS = {
+  ownerEmail: "pages.setup.claim.ownerEmail",
+  signInWithPassword: "settings.signIn.password",
+  password: "auth.password",
+  confirmPassword: "auth.confirmPassword",
+  startFresh: "pages.setup.import.startFresh",
+  serverName: "settings.general.serverDisplayName",
+  panelUrl: "settings.general.panelUrl",
+  savePanelUrl: "settings.general.panelUrlSave",
+  changePanelUrl: "settings.general.panelUrlConfirm",
+  checkPassed: "common.checkPassed",
+  noEmail: "pages.setup.email.optionNone",
+  serverConnected: "settings.servers.connected",
+  noMinecraftAccount: "pages.setup.minecraftAccount.optionNone",
+  noStaff: "pages.setup.staff.optionNone",
+  noLookups: "settings.playerAddresses.choiceOff",
+  noAi: "pages.setup.ai.optionNone",
+  replaysOff: "pages.setup.replays.replaysOff",
+  replaysOn: "pages.setup.replays.replaysOn",
+  recordEveryPlayer: "settings.replays.recordEveryPlayer",
+  noAnticheat: "pages.setup.replays.anticheatOff",
+  continue: "pages.setup.nav.continue",
+  finish: "pages.setup.nav.finish",
+  dashboard: "dashboard.title",
+} as const;
+
 const RESULT_HOLD_MS = 1000;
-const CONNECTED_BADGE = /^\[?Connected\]?$/;
+
+export function connectedBadge(): RegExp {
+  return new RegExp(`^\\[?${localeLookup()(WIZARD_KEYS.serverConnected)}\\]?$`);
+}
 
 export function connectedServer(page: Page, name: string): Locator {
   return page
     .locator("div")
     .filter({ has: page.getByText(name, { exact: true }) })
-    .filter({ has: page.getByText(CONNECTED_BADGE) })
+    .filter({ has: page.getByText(connectedBadge()) })
     .last();
 }
 
@@ -89,8 +119,8 @@ export class SetupWizard {
   private readonly page: Page;
   private readonly hands: Hands;
   private readonly direction: WizardDirection | null;
-
   private readonly observer: WizardObserver | null;
+  private readonly text = localeLookup();
 
   constructor(page: Page, hands: Hands, direction: WizardDirection | null, observer: WizardObserver | null = null) {
     this.page = page;
@@ -107,82 +137,82 @@ export class SetupWizard {
   async claim(code: string, owner: WizardOwner): Promise<void> {
     await this.enter("code");
     await this.hands.type(this.codeField(), code);
-    await this.hands.type(this.page.getByLabel("Owner email"), owner.email);
-    await this.advance("Continue", "account");
+    await this.hands.type(this.page.getByLabel(this.text(WIZARD_KEYS.ownerEmail)), owner.email);
+    await this.advance("account");
   }
 
   async complete(owner: WizardOwner, replays: ReplayChoice, panelUrl: string | null = null): Promise<void> {
     await this.enter("account");
-    await this.choose("Password");
-    await this.hands.type(this.page.getByRole("textbox", { name: "Password", exact: true }), owner.password);
-    await this.hands.type(this.page.getByRole("textbox", { name: "Confirm password" }), owner.password);
-    await this.advance("Continue", "import");
+    await this.choose(WIZARD_KEYS.signInWithPassword);
+    await this.hands.type(this.page.getByRole("textbox", { name: this.text(WIZARD_KEYS.password), exact: true }), owner.password);
+    await this.hands.type(this.page.getByRole("textbox", { name: this.text(WIZARD_KEYS.confirmPassword) }), owner.password);
+    await this.advance("import");
 
     await this.enter("import");
-    await this.choose("Start fresh");
-    await this.advance("Continue", "identity");
+    await this.choose(WIZARD_KEYS.startFresh);
+    await this.advance("identity");
 
     await this.enter("identity");
-    await this.hands.replace(this.page.getByLabel("Server display name"), owner.serverName);
-    await this.advance("Continue", "address");
+    await this.hands.replace(this.page.getByLabel(this.text(WIZARD_KEYS.serverName)), owner.serverName);
+    await this.advance("address");
 
     await this.enter("address");
     if (panelUrl !== null) {
-      await this.hands.replace(this.page.getByRole("textbox", { name: "Panel URL" }), panelUrl);
-      await this.hands.click(this.page.getByRole("button", { name: "Save", exact: true }));
-      const confirm = this.page.getByRole("button", { name: "Change URL", exact: true });
+      await this.hands.replace(this.page.getByRole("textbox", { name: this.text(WIZARD_KEYS.panelUrl) }), panelUrl);
+      await this.hands.click(this.page.getByRole("button", { name: this.text(WIZARD_KEYS.savePanelUrl), exact: true }));
+      const confirm = this.page.getByRole("button", { name: this.text(WIZARD_KEYS.changePanelUrl), exact: true });
       if (await confirm.waitFor({ timeout: 5000 }).then(() => true, () => false)) await this.hands.click(confirm);
     }
-    await this.page.getByRole("status").getByRole("img", { name: "Passed", exact: true }).waitFor({ timeout: STEP_TIMEOUT_MS });
+    await this.page.getByRole("status").getByRole("img", { name: this.text(WIZARD_KEYS.checkPassed), exact: true }).waitFor({ timeout: STEP_TIMEOUT_MS });
     await this.direction?.narrator.hold(RESULT_HOLD_MS);
-    await this.advance("Continue", "email");
+    await this.advance("email");
 
     await this.enter("email");
-    await this.choose("No email delivery");
-    await this.advance("Continue", "servers");
+    await this.choose(WIZARD_KEYS.noEmail);
+    await this.advance("servers");
 
     await this.enter("servers");
-    await this.page.getByText(CONNECTED_BADGE).first().waitFor({ timeout: STEP_TIMEOUT_MS });
+    await this.page.getByText(connectedBadge()).first().waitFor({ timeout: STEP_TIMEOUT_MS });
     await this.direction?.narrator.hold(RESULT_HOLD_MS);
-    await this.advance("Continue", "minecraft-account");
+    await this.advance("minecraft-account");
 
     await this.enter("minecraft-account");
-    await this.choose("Don't link an account");
-    await this.advance("Continue", "staff");
+    await this.choose(WIZARD_KEYS.noMinecraftAccount);
+    await this.advance("staff");
 
     await this.enter("staff");
-    await this.choose("No staff yet");
-    await this.advance("Continue", "player-addresses");
+    await this.choose(WIZARD_KEYS.noStaff);
+    await this.advance("player-addresses");
 
     await this.enter("player-addresses");
-    await this.choose("No lookups");
-    await this.advance("Continue", "ai");
+    await this.choose(WIZARD_KEYS.noLookups);
+    await this.advance("ai");
 
     await this.enter("ai");
-    await this.choose("No AI moderation");
-    await this.advance("Continue", "replays");
+    await this.choose(WIZARD_KEYS.noAi);
+    await this.advance("replays");
 
     await this.enter("replays");
-    await this.choose(replays === "off" ? "No replays" : "Turn on replays");
-    if (replays === "every player") await this.hands.click(this.page.getByRole("checkbox", { name: "Record every player" }));
-    await this.choose("No anticheat integration");
-    await this.advance("Continue", "content");
+    await this.choose(replays === "off" ? WIZARD_KEYS.replaysOff : WIZARD_KEYS.replaysOn);
+    if (replays === "every player") await this.hands.click(this.page.getByRole("checkbox", { name: this.text(WIZARD_KEYS.recordEveryPlayer) }));
+    await this.choose(WIZARD_KEYS.noAnticheat);
+    await this.advance("content");
 
     await this.enter("content");
     this.observer?.finishing();
-    await this.press("Finish setup");
+    await this.press(WIZARD_KEYS.finish);
     await this.page.waitForURL("**/panel", { timeout: STEP_TIMEOUT_MS });
-    await this.page.getByRole("heading", { name: "Dashboard" }).waitFor({ timeout: STEP_TIMEOUT_MS });
+    await this.page.getByRole("heading", { name: this.text(WIZARD_KEYS.dashboard) }).waitFor({ timeout: STEP_TIMEOUT_MS });
   }
 
   private codeField(): Locator {
-    return this.page.getByLabel("Setup code", { exact: true });
+    return this.page.getByLabel(this.text(WIZARD_TITLE_KEYS.code), { exact: true });
   }
 
   private async enter(screen: WizardScreen): Promise<void> {
     const direction = this.direction;
     if (!direction && !this.observer) return;
-    await this.page.getByRole("heading", { level: 1, name: STEP_TITLES[screen], exact: true }).waitFor({ timeout: STEP_TIMEOUT_MS });
+    await this.page.getByRole("heading", { level: 1, name: this.text(WIZARD_TITLE_KEYS[screen]), exact: true }).waitFor({ timeout: STEP_TIMEOUT_MS });
     await this.observer?.entered(screen);
     if (!direction) return;
     const cue = direction.cues[screen];
@@ -191,17 +221,17 @@ export class SetupWizard {
     await direction.narrator.hold(SETTLE_MS);
   }
 
-  private async choose(option: string): Promise<void> {
-    await this.hands.click(this.page.getByText(option, { exact: true }));
+  private async choose(optionKey: string): Promise<void> {
+    await this.hands.click(this.page.getByText(this.text(optionKey), { exact: true }));
   }
 
-  private async advance(button: string, next: WizardScreen): Promise<void> {
-    await this.press(button);
+  private async advance(next: WizardScreen): Promise<void> {
+    await this.press(WIZARD_KEYS.continue);
     await this.page.waitForURL(`**/setup/${next}`, { timeout: STEP_TIMEOUT_MS });
   }
 
-  private async press(button: string): Promise<void> {
-    const control = this.page.getByRole("button", { name: button, exact: true });
+  private async press(buttonKey: string): Promise<void> {
+    const control = this.page.getByRole("button", { name: this.text(buttonKey), exact: true });
     await waitEnabled(control);
     await this.direction?.speaker?.untilSilent();
     await this.direction?.narrator.label(null);
