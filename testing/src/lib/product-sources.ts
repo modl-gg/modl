@@ -5,6 +5,7 @@ import { escapeRegExp } from "./util";
 
 const STRING_CONCATENATION = /"\s*\+\s*"/g;
 const COLOR_CODE = /&[0-9a-fk-or]/g;
+const COMMAND_NAME = /\{command_([a-z_]+)\}/g;
 const SOURCE_ROOTS = ["backend", "minecraft", "libs", "build-logic"] as const;
 const MAIN_SOURCES = /\/src\/main\/|\/platforms\/\w+\/(?:shared|families\/[\w-]+)\/java\//;
 const PROTO_SOURCES = "proto/proto";
@@ -12,7 +13,7 @@ const SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set(["build", "node_modules
 const SOURCE_EXTENSIONS = [".java", ".kt", ".yml", ".yaml", ".properties", ".txt", ".json", ".proto"] as const;
 
 export function normalizedSource(text: string): string {
-  return text.replace(STRING_CONCATENATION, "").replace(COLOR_CODE, "").replaceAll('\\"', '"').replaceAll("''", "'");
+  return text.replace(STRING_CONCATENATION, "").replace(COLOR_CODE, "").replace(COMMAND_NAME, "$1").replaceAll('\\"', '"').replaceAll("''", "'");
 }
 
 function sourceFiles(directory: string, admitted: (path: string) => boolean): string[] {

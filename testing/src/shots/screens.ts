@@ -13,6 +13,7 @@ export interface ScreenContext {
 export interface Screen {
   id: string;
   access: ScreenAccess;
+  tab?: string;
   path(context: ScreenContext): string | null;
 }
 
@@ -63,6 +64,7 @@ export const PANEL_SCREENS: readonly Screen[] = [
     path: (context) => (context.automodTicketId === null ? null : `/panel/tickets/${encodeURIComponent(context.automodTicketId)}`),
   },
   fixed("audit", "owner", "/panel/audit"),
+  { ...fixed("audit-log", "owner", "/panel/audit"), tab: "audit.tabLog" },
   ...SETTINGS_PAGES.map((page) => fixed(`settings-${page}`, "owner", `/panel/settings/${page}`)),
   fixed("public-home", "anonymous", "/"),
   fixed("public-knowledgebase", "anonymous", "/knowledgebase"),

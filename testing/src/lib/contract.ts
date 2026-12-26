@@ -470,7 +470,7 @@ export function frozeBroadcast(target: string): RegExp {
   return new RegExp(`: froze ${escapeRegExp(target)}\\]`);
 }
 
-export const PARDON_SUCCESS = /(?:Successfully )?pardoned (?:punishment #|\S+'s \d+ )/i;
+export const PARDON_SUCCESS = /Pardoned (?:punishment #[A-Za-z0-9]+|\S+: \d+ \([^)]+\))\./;
 
 export const REPORT_TICKET_ID = /Ticket ID:\s*([A-Za-z0-9_-]+)/;
 
@@ -528,7 +528,7 @@ export const VoiceClipLines = {
   notBuffered: (player: string) => new RegExp(`The voice of ${player} is not buffered\\.`),
   exempt: (player: string) => new RegExp(`${player} is exempt from voice evidence\\.`),
   evidenceOff: (player: string) => new RegExp(`Voice evidence is off for ${player}\\.`),
-  state: (player: string) => new RegExp(`(?:The voice of ${player} is (?:not )?buffered|${player} is exempt from voice evidence|Voice evidence is off for ${player})`),
+  state: (player: string) => new RegExp(`(?:The voice of ${player} is (?:not )?buffered|${player} is exempt from voice evidence|Voice evidence is off for ${player}|Could not find out whether the voice of ${player} is buffered)`),
   ticketCreated: (player: string) => new RegExp(`Voice of ${player} saved to ticket ([A-Za-z0-9_-]+)\\.`),
   attached: (player: string, ticket: string) => new RegExp(`Voice of ${player} attached to ticket ${ticket}\\.`),
   nothingCaptured: (player: string) => new RegExp(`No voice of ${player} was captured\\.`),

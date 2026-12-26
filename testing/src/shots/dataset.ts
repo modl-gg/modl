@@ -25,6 +25,7 @@ export const DATASET_SOURCES: readonly string[] = [
   "lib/live-contract.ts",
   "lib/minecraft-api.ts",
   "lib/setup-choices.ts",
+  "lib/stored-zip.ts",
   "lib/voice-clip-fixture.ts",
   "lib/voice-evidence-settings.ts",
 ];
@@ -37,6 +38,10 @@ const PRODUCT_SOURCES = [
   "backend/src/main/java/gg/modl/backend/server/service/ServerProvisioningService.java",
   "backend/src/main/java/gg/modl/backend/settings/data/AIModerationSettings.java",
   "backend/src/main/java/gg/modl/backend/settings/data/DefaultPunishmentTypes.java",
+  "backend/src/main/java/gg/modl/backend/settings/data/DefaultQuickResponses.java",
+  "backend/src/main/java/gg/modl/backend/settings/data/DefaultTicketForms.java",
+  "backend/src/main/java/gg/modl/backend/settings/data/DefaultTicketLabels.java",
+  "backend/src/main/java/gg/modl/backend/settings/data/StaffPosition.java",
   "backend/src/main/java/gg/modl/backend/settings/service/PunishmentTypeCatalog.java",
   "backend/src/main/java/gg/modl/backend/settings/service/PunishmentTypeEditor.java",
   "backend/src/main/java/gg/modl/backend/role/service/RoleService.java",

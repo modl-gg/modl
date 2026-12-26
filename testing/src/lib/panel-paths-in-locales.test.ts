@@ -22,7 +22,7 @@ function panelLanguage(coreLocale: string): string {
 
 function settingsPath(language: string, group: string, page: string): string {
   const text = localeLookup(language);
-  return ["common.settings", `settings.groups.${group}`, `settings.pages.${page}`].map((key) => text(key)).join(" > ");
+  return ["nav.settings", `settings.groups.${group}`, `settings.pages.${page}`].map((key) => text(key)).join(" > ");
 }
 
 const coreLocales = readdirSync(CORE_LOCALES).filter((file) => file.endsWith(".yml")).map((file) => basename(file, ".yml"));

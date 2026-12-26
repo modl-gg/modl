@@ -2,7 +2,7 @@
 
 The phrases and the noise of `fixtures/voice/`, and a music sample, encoded the way the voice chat clients encode a microphone. They are for calibrating the open microphone meter (`MicActivityMeter`) before it may ever do more than count.
 
-`npm run fixture:voice -- --calibration` renders them in a pinned container and writes the `.packets` files and `SHA256SUMS` here. Until that has run, this folder holds only this file and the checksum test skips itself.
+`npm run fixture:voice -- --calibration` renders them in a pinned container and writes the `.packets` files and `SHA256SUMS` here. The committed files match `SHA256SUMS`. No test feeds them to the meter, because it counts only the timing and size of packets.
 
 | Setting | Value | Simple Voice Chat | Plasmo Voice |
 |---|---|---|---|

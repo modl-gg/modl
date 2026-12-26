@@ -7,6 +7,7 @@ import { currentSignal, throwIfCancelled } from "../lib/cancellation";
 import { SETUP_STEPS } from "../lib/setup-choices";
 import { HttpStatus, type SessionCredentials } from "../lib/http";
 import type { Logger } from "../lib/log";
+import { localeLookup } from "../lib/panel-locale";
 import { errorMessage, sleep } from "../lib/util";
 import { launchChromium } from "../video/studio/chromium";
 import type { ShotsBackend } from "./backend";
@@ -212,6 +213,7 @@ interface Target {
   screen: string;
   variant: Variant;
   path: string;
+  tab?: string;
 }
 
 class Photographer {
@@ -219,6 +221,7 @@ class Photographer {
   private readonly comparer: ImageComparer;
   private readonly outDir: string;
   private readonly clock: ClockGate;
+  private readonly text = localeLookup();
 
   constructor(backend: ShotsBackend, comparer: ImageComparer, outDir: string) {
     this.backend = backend;
@@ -252,6 +255,7 @@ class Photographer {
     const { log } = watch;
     try {
       await page.goto(`${this.backend.origin}${target.path}`, { waitUntil: "load", timeout: NAVIGATION_TIMEOUT_MS });
+      if (target.tab !== undefined) await page.getByRole("tab", { name: this.text(target.tab), exact: true }).click({ timeout: READY_TIMEOUT_MS });
       return await watchedPicture({
         log,
         look: async () => this.look(page, target, watch),
@@ -316,7 +320,7 @@ export async function capturePanel(input: PanelCaptureInput, options: CaptureOpt
         const path = screen.path(input.context);
         return path === null
           ? { screen: screen.id, variant, file: "", problems: ["its data was not found in the dataset"] }
-          : photographer.shoot(page, { screen: screen.id, variant, path }, startNext);
+          : photographer.shoot(page, { screen: screen.id, variant, path, ...(screen.tab === undefined ? {} : { tab: screen.tab }) }, startNext);
       });
     const shots = (await Promise.all(Array.from({ length: PAGES_PER_VARIANT }, captureWaiting))).flat();
     await Promise.all(opened.map(async (page) => page.context().close()));
