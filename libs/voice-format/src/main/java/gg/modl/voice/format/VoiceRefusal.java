@@ -28,7 +28,6 @@ public enum VoiceRefusal {
     MISSING_TRACK("missing track"),
     OPUS_PACKET_TOO_LARGE("opus packet too large"),
     TOO_MANY_AUDIENCE_SAMPLES("too many audience samples"),
-    TOO_MANY_MUTED_ATTEMPTS("too many muted attempts"),
     TOO_MANY_SPANS("too many spans"),
     TOO_MANY_TRACKS("too many tracks"),
     TRACK_COUNT_MISMATCH("track count does not match manifest"),

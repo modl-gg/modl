@@ -170,6 +170,31 @@ class StartPlannerTest {
     }
 
     @Test
+    void withoutTheCommittedRecordTheStartedVersionRuns() {
+        CommittedUpdate committed = new CommittedUpdate("t", TransactionKind.JAR, V302, "versions/3.0.2/modl-server-3.0.2.jar", NOW);
+        UpdateState installed = new UpdateState(null, committed, false);
+        UpdateState movedAway = new UpdateState(null, null, false);
+
+        assertEquals(V302, jar(V301, installed).version());
+        assertEquals(V302, StartPlanner.forCommand(V301, TransactionKind.JAR, installed).version());
+        for (StartPlan plan : new StartPlan[] {jar(V301, movedAway), StartPlanner.forCommand(V301, TransactionKind.JAR, movedAway)}) {
+            assertEquals(Target.BASE, plan.target());
+            assertEquals(V301, plan.version());
+        }
+    }
+
+    @Test
+    void onlyACommittedVersionAndARollbackTargetCountAsInstalled() {
+        CommittedUpdate committed = new CommittedUpdate("t", TransactionKind.JAR, V301, TO_ARTIFACT, NOW);
+
+        assertTrue(jar(V300, new UpdateState(null, committed, false)).runsInstalledVersion());
+        assertTrue(jar(V300, state(staged(V300, V301).rollingBack())).runsInstalledVersion());
+        assertFalse(jar(V300, state(staged(V300, V301))).runsInstalledVersion());
+        assertFalse(jar(V300, new UpdateState(null, null, false)).runsInstalledVersion());
+        assertFalse(jar(V300, state(staged(V301, V302).rollingBack())).runsInstalledVersion());
+    }
+
+    @Test
     void aManualOrUnknownKindIsLeftToTheGuard() {
         UpdateTransaction manual = UpdateTransaction.builder("t", TransactionKind.MANUAL, V300, V301, NOW).build();
         StartPlan plan = jar(V300, state(manual));

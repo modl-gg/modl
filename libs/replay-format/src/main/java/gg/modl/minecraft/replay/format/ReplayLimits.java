@@ -7,6 +7,7 @@ public final class ReplayLimits {
     public static final int MAX_SECTIONS = 65_536;
     public static final long MAX_EVENTS = 2_000_000L;
     public static final int MAX_KEYFRAMES = 4_096;
+    public static final int MAX_SNAPSHOT_ENTRIES = 1_000_000;
     public static final int MAX_BLOCK_STATES = 131_072;
     public static final int MAX_STRINGS = 131_072;
     public static final int MAX_BLOCK_ENTITIES = 65_536;

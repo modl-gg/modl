@@ -1,11 +1,12 @@
 package gg.modl.minecraft.replay.recording;
 
 import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
-
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 final class PacketHandlers {
     private final Map<PacketTypeCommon, SendHandler> sends = new HashMap<>();
@@ -17,6 +18,12 @@ final class PacketHandlers {
 
     void onReceive(PacketTypeCommon type, ReceiveHandler handler) {
         receives.put(type, handler);
+    }
+
+    Set<PacketTypeCommon> registeredTypes() {
+        Set<PacketTypeCommon> types = new HashSet<>(sends.keySet());
+        types.addAll(receives.keySet());
+        return types;
     }
 
     @Nullable SendHandler send(PacketTypeCommon type) {

@@ -87,7 +87,7 @@ class SpeakerRingTest {
             int speakers = 1 + random.nextInt(12);
             for (int s = 0; s < speakers; s++) {
                 UUID uuid = TestVoice.uuid(s);
-                recorder.noticed(uuid, TestVoice.name(uuid));
+                recorder.noticed(uuid, TestVoice.name(uuid), TestVoice.START_MS);
                 recorder.rank(uuid, RANKS[random.nextInt(RANKS.length)]);
             }
             long now = TestVoice.START_MS;

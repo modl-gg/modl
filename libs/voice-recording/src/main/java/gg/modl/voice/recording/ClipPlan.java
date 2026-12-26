@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.logging.Logger;
 
 final class ClipPlan {
     static final int SERIALS_PER_SPEAKER = 2;
@@ -102,15 +101,13 @@ final class ClipPlan {
         private final int durationMs;
         private final int maxPacketBytes;
         private final @Nullable PacketDecryptor decryptor;
-        private final Logger logger;
 
-        Builder(long fromMs, long toMs, int durationMs, int maxPacketBytes, @Nullable PacketDecryptor decryptor, Logger logger) {
+        Builder(long fromMs, long toMs, int durationMs, int maxPacketBytes, @Nullable PacketDecryptor decryptor) {
             this.fromMs = fromMs;
             this.toMs = toMs;
             this.durationMs = durationMs;
             this.maxPacketBytes = maxPacketBytes;
             this.decryptor = decryptor;
-            this.logger = logger;
         }
 
         List<PlannedTrack> measure(SelectedTrack selected, int serial) throws IOException {
@@ -135,7 +132,7 @@ final class ClipPlan {
         }
 
         private List<ComposedTrack> build(SelectedTrack selected, int serial, TrackOutputs outputs) throws IOException {
-            return TrackBuilder.build(selected, fromMs, toMs, durationMs, maxPacketBytes, serial, decryptor, logger, outputs);
+            return TrackBuilder.build(selected, fromMs, toMs, durationMs, maxPacketBytes, serial, decryptor, outputs);
         }
     }
 }

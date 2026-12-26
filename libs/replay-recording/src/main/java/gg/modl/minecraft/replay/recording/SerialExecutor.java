@@ -32,12 +32,8 @@ final class SerialExecutor implements Executor {
     private void schedule() {
         try {
             pool.execute(this::drain);
-        } catch (RejectedExecutionException e) {
-            synchronized (tasks) {
-                tasks.clear();
-                running = false;
-            }
-            throw e;
+        } catch (RejectedExecutionException poolStopped) {
+            drain();
         }
     }
 
@@ -72,9 +68,6 @@ final class SerialExecutor implements Executor {
                 return;
             }
         }
-        try {
-            schedule();
-        } catch (RejectedExecutionException ignored) {
-        }
+        schedule();
     }
 }

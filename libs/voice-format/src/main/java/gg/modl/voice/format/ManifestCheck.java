@@ -1,6 +1,5 @@
 package gg.modl.voice.format;
 
-import gg.modl.proto.modl.v1.MutedAttempt;
 import gg.modl.proto.modl.v1.VoiceAudience;
 import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
@@ -40,8 +39,6 @@ final class ManifestCheck {
         checkReporter(manifest);
         if (manifest.getAudienceCount() > VoiceLimits.MAX_AUDIENCE_SAMPLES) throw new VoiceFormatException(VoiceRefusal.TOO_MANY_AUDIENCE_SAMPLES);
         for (VoiceAudience sample : manifest.getAudienceList()) checkAudience(duration, sample, tracks);
-        if (manifest.getMutedAttemptsCount() > VoiceLimits.MAX_MUTED_ATTEMPTS) throw new VoiceFormatException(VoiceRefusal.TOO_MANY_MUTED_ATTEMPTS);
-        for (MutedAttempt attempt : manifest.getMutedAttemptsList()) checkMutedAttempt(duration, attempt, tracks);
     }
 
     private static void checkPlugin(VoicePlugin plugin) throws VoiceFormatException {
@@ -99,12 +96,6 @@ final class ManifestCheck {
         if (unsigned(sample.getSpeakerIndex()) >= tracks || unsigned(sample.getAtMs()) > duration
                 || (unsigned(sample.getListenerTracks()) >>> tracks) != 0 || unsigned(sample.getOutsideListeners()) > VoiceLimits.MAX_LISTENERS_PER_SAMPLE) {
             throw invalid("audience sample");
-        }
-    }
-
-    private static void checkMutedAttempt(long duration, MutedAttempt attempt, int tracks) throws VoiceFormatException {
-        if (unsigned(attempt.getSpeakerIndex()) >= tracks || unsigned(attempt.getStartMs()) + unsigned(attempt.getDurationMs()) > duration) {
-            throw invalid("muted attempt");
         }
     }
 

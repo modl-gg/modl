@@ -37,6 +37,10 @@ public final class TextNormalizer {
         return keepsMark(base, mark) && TABLES.composite(base, mark) == UnicodeTables.NO_COMPOSITE;
     }
 
+    public static boolean composesJamo(int base, int codePoint) {
+        return HangulSyllables.composed(base, codePoint) != HangulSyllables.NONE;
+    }
+
     public static NormalizedText normalize(String text) {
         CodePointBuffer folded = folded(text);
         WordList words = new WordList();
@@ -84,6 +88,11 @@ public final class TextNormalizer {
     private static int appendFolded(CodePointBuffer folded, int codePoint, int base) {
         if (TABLES.isNonspacingMark(codePoint)) {
             return keepsMark(base, codePoint) ? appendKeptMark(folded, codePoint, base) : base;
+        }
+        int syllable = folded.isEmpty() ? HangulSyllables.NONE : HangulSyllables.composed(folded.last(), codePoint);
+        if (syllable != HangulSyllables.NONE) {
+            folded.replaceLast(syllable);
+            return syllable;
         }
         if (codePoint != SPACE || !(folded.isEmpty() || folded.last() == SPACE)) {
             folded.add(codePoint);

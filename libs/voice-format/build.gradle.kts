@@ -1,3 +1,5 @@
+import gg.modl.build.buildSwitch
+
 plugins {
     id("modl.java")
 }
@@ -17,7 +19,7 @@ dependencies {
 }
 
 val goldenSources = layout.projectDirectory.dir("src/test/resources/gg/modl/voice/format")
-val regenerateGolden = providers.gradleProperty("modl.regenerateVoiceGolden").map(String::toBoolean).orElse(false)
+val regenerateGolden = providers.buildSwitch("modl.regenerateVoiceGolden")
 
 tasks.test {
     inputs.property("regenerateVoiceGolden", regenerateGolden)

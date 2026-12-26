@@ -60,6 +60,24 @@ class IpLiteralTest {
     }
 
     @Test
+    void onlyOnePairOfBracketsAroundTheWholeHostIsRemoved() {
+        String[][] cases = {
+            {"[2001:db8::1]", "2001:db8::1"},
+            {"[]", ""},
+            {"[[::1]]", "[::1]"},
+            {"[::1", "[::1"},
+            {"::1]", "::1]"},
+            {"[", "["},
+            {"", ""},
+            {"[::1]:25565", "[::1]:25565"},
+            {"mail.example.com", "mail.example.com"},
+        };
+        for (String[] pair : cases) {
+            assertEquals(pair[1], IpLiteral.withoutBrackets(pair[0]), pair[0]);
+        }
+    }
+
+    @Test
     void onlyLiteralsAreParsedSoNoNameIsEverResolved() {
         assertNotNull(IpLiteral.parseOrNull(" 10.0.0.1 "));
         assertNotNull(IpLiteral.parseOrNull("fe80::1%eth0"));

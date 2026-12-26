@@ -16,6 +16,7 @@ final class WorldModel implements RecordVisitor {
     private static final long BASE_BYTES = 1024L;
     private static final long ENTITY_BYTES = 320L;
     private static final long PLAYER_BYTES = 192L;
+    private static final int MAX_VEHICLE_STEPS = 8;
     private final Map<Integer, ModelEntity> entities = new LinkedHashMap<>();
     private final Map<UUID, ModelPlayer> players = new LinkedHashMap<>();
     private final int playerType;
@@ -56,8 +57,8 @@ final class WorldModel implements RecordVisitor {
         return entities.values();
     }
 
-    Collection<ModelPlayer> players() {
-        return players.values();
+    @Nullable ModelPlayer player(UUID uuid) {
+        return players.get(uuid);
     }
 
     List<ModelPlayer> keyframePlayers() {
@@ -69,7 +70,7 @@ final class WorldModel implements RecordVisitor {
         List<ModelPlayer> kept = new ArrayList<>();
         for (ModelPlayer player : players.values()) {
             UUID uuid = player.getUuid();
-            if (uuid.equals(targetUuid) || (player.isListed() && nearby.contains(uuid))) kept.add(player);
+            if (uuid.equals(targetUuid) || nearby.contains(uuid)) kept.add(player);
         }
         return kept;
     }
@@ -103,6 +104,17 @@ final class WorldModel implements RecordVisitor {
             entities.put(targetEntityId, entity);
         }
         return entity;
+    }
+
+    ModelEntity targetAnchor() {
+        ModelEntity anchor = targetEntity();
+        for (int step = 0; step < MAX_VEHICLE_STEPS; step++) {
+            Integer vehicleId = anchor.getVehicle();
+            ModelEntity vehicle = vehicleId == null ? null : entities.get(vehicleId);
+            if (vehicle == null) return anchor;
+            anchor = vehicle;
+        }
+        return anchor;
     }
 
     @Override

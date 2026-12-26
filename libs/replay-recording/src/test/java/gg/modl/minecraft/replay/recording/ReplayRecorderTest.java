@@ -2,6 +2,8 @@ package gg.modl.minecraft.replay.recording;
 
 import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import com.github.retrooper.packetevents.protocol.ConnectionState;
+import com.github.retrooper.packetevents.protocol.item.ItemStack;
+import com.github.retrooper.packetevents.protocol.item.type.ItemTypes;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.protocol.player.UserProfile;
@@ -14,10 +16,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -126,7 +129,6 @@ class ReplayRecorderTest {
         seed.position(48.5, 65, -31.5, 0, 0, true);
 
         RecordingSnapshot snapshot = recording.snapshot(recording.now());
-        assertFalse(snapshot.isTruncated());
         assertEquals(1, snapshot.getChunks().size());
     }
 
@@ -486,6 +488,55 @@ class ReplayRecorderTest {
         assertEquals(ReplayCapture.Refusal.STOPPED, running.get(5, TimeUnit.SECONDS).getRefusal());
         assertEquals(ReplayCapture.Refusal.STOPPED, queued.get(5, TimeUnit.SECONDS).getRefusal());
         assertEquals(0, filesIn());
+    }
+
+    @Test
+    void aCaptureStillQueuedWhenTheShutdownDeadlinePassesReleasesItsMemory() throws Exception {
+        recorder.close();
+        CountDownLatch writing = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        recorder = recorder(BUDGET_BYTES, new HeldOutput(new TestOutput(output), writing, release));
+        seed(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
+        CompletableFuture<ReplayCapture> running = recorder.capture(target, "first");
+        assertTrue(writing.await(5, TimeUnit.SECONDS));
+        CompletableFuture<ReplayCapture> queued = recorder.capture(target, "second");
+
+        recorder.detach();
+        recorder.awaitShutdown();
+        release.countDown();
+
+        assertEquals(ReplayCapture.Refusal.STOPPED, running.get(5, TimeUnit.SECONDS).getRefusal());
+        assertEquals(ReplayCapture.Refusal.STOPPED, queued.get(5, TimeUnit.SECONDS).getRefusal());
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (recorder.usedBytes() > 0 && System.nanoTime() < deadline) Thread.sleep(10);
+        assertEquals(0, recorder.usedBytes());
+    }
+
+    @Test
+    void anInventoryReadAgainIsRecordedOnlyWhenItChanged() {
+        assertTrue(startsAutomatically(target, "Steve"));
+        Recording recording = recorder.joining(user(target, openChannel()));
+        assertNotNull(recording);
+
+        recorder.inventory(target, Collections.singletonMap(36, stone(1)));
+        recorder.inventory(target, Collections.singletonMap(36, stone(1)));
+        assertEquals(1, inventoryRecords(recording));
+
+        recorder.inventory(target, Collections.singletonMap(36, stone(2)));
+        assertEquals(2, inventoryRecords(recording));
+
+        recording.inventorySent(false, Collections.singletonList(new SlotItem(36, null)), recording.now());
+        recorder.inventory(target, Collections.singletonMap(36, stone(2)));
+        assertEquals(4, inventoryRecords(recording));
+        recorder.inventory(UUID.randomUUID(), Collections.singletonMap(36, stone(1)));
+    }
+
+    private static ItemStack stone(int amount) {
+        return ItemStack.builder().type(ItemTypes.STONE).amount(amount).build();
+    }
+
+    private static long inventoryRecords(Recording recording) {
+        return TappedRecording.records(recording).stream().filter(record -> record.startsWith("targetInventory")).count();
     }
 
     private boolean startsAutomatically(UUID uuid, String name) {

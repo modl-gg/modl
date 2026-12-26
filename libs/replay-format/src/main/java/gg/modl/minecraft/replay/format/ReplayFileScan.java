@@ -14,6 +14,8 @@ import gg.modl.proto.modl.v1.ReplayWorldSection;
 import java.io.IOException;
 
 public final class ReplayFileScan implements ReplayFrameVisitor {
+    static final String MISSING_END = "missing end frame";
+
     private static final String MALFORMED_STATES = "malformed section";
     private static final String MALFORMED_BIOMES = "malformed section biomes";
     private static final String MALFORMED_LIGHT = "malformed section light";
@@ -72,7 +74,7 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
 
     private void finish() throws ReplayFormatException {
         if (!started) throw problem("empty replay");
-        if (!ended) throw problem("missing end frame");
+        if (!ended) throw problem(MISSING_END);
     }
 
     private void visitBody(int kind, CodedInputStream body) throws IOException {

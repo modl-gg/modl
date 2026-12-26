@@ -9,8 +9,10 @@ import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.text.CirrusChatElement;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -125,6 +127,22 @@ class PacketItemStackConverterTest {
 
         assertTrue(line.contains("§c"), line);
         assertFalse(line.contains("§x"), line);
+    }
+
+    @Test
+    void loreBeyondTheLimitOfTheClientIsLeftOut() {
+        CirrusChatElement[] lines = new CirrusChatElement[1_000];
+        for (int i = 0; i < lines.length; i++) {
+            lines[i] = CirrusChatElement.ofLegacyText("Line " + i);
+        }
+        CirrusItem item = paper().lore(lines);
+
+        List<Component> components = convert(item, ClientVersion.V_1_21).getComponent(ComponentTypes.LORE).orElseThrow(AssertionError::new).getLines();
+        List<NBTString> legacy = convert(item, ClientVersion.V_1_8).getNBT().getCompoundTagOrThrow("display").getStringListTagOrThrow("Lore").getTags();
+
+        assertEquals(256, components.size());
+        assertEquals(256, legacy.size());
+        assertTrue(legacy.get(255).getValue().endsWith("Line 255"), legacy.get(255).getValue());
     }
 
     private static CirrusItem paper() {

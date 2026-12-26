@@ -9,6 +9,9 @@ final class LegacyReplayScan {
     private static final int FIRST_VERSION = 1;
     private static final int ENCHANTMENT_VERSION = 3;
     private static final int RECORD_LENGTH_VERSION = 4;
+    private static final int FIRST_RECORD = 0x01;
+    private static final int CHAT_RECORD = 0x09;
+    private static final int LAST_RECORD = 0x11;
     private static final int MAX_SNAPSHOT_BLOCKS = 16_000_000;
     private static final int UUID_BYTES = 16;
     private static final int POSITION_BYTES = 3 * Float.BYTES;
@@ -21,6 +24,7 @@ final class LegacyReplayScan {
     private static final String RECORD_LENGTH = "Replay record length does not match its contents";
 
     private final InputStream source;
+    private final LegacyRecordSink sink;
     private final byte[] skipped = new byte[4096];
     private final Set<Integer> blockIds = new HashSet<>();
     private final Set<Long> sections = new HashSet<>();
@@ -29,16 +33,25 @@ final class LegacyReplayScan {
     private long worldBytes;
     private int version;
 
-    private LegacyReplayScan(InputStream source) {
+    private LegacyReplayScan(InputStream source, LegacyRecordSink sink) {
         this.source = source;
+        this.sink = sink;
     }
 
-    static int scan(InputStream decoded) throws IOException {
-        LegacyReplayScan scan = new LegacyReplayScan(decoded);
+    static int scan(InputStream decoded, LegacyRecordSink sink) throws IOException {
+        LegacyReplayScan scan = new LegacyReplayScan(decoded, sink);
         scan.header();
         scan.snapshot();
         scan.records();
         return scan.version;
+    }
+
+    static boolean isKnown(int type) {
+        return type >= FIRST_RECORD && type <= LAST_RECORD;
+    }
+
+    static boolean isChat(int type) {
+        return type == CHAT_RECORD;
     }
 
     static ReplayFormatException unsupported(int version) {
@@ -74,96 +87,99 @@ final class LegacyReplayScan {
     private void records() throws IOException {
         boolean lengths = version >= RECORD_LENGTH_VERSION;
         while (true) {
+            sink.boundary();
             int type = source.read();
             if (type < 0) return;
+            sink.record(type);
             position++;
             i32();
             long length = lengths ? u16() : 0;
             long start = position;
-            boolean known = record(type);
+            boolean known = isKnown(type);
+            if (known) record(type);
             if (lengths) skipTo(start + length);
             else if (!known) return;
             if (events > ReplayLimits.MAX_EVENTS) throw new ReplayFormatException("too many events");
         }
     }
 
-    private boolean record(int type) throws IOException {
+    private void record(int type) throws IOException {
         switch (type) {
             case 0x01:
                 blockChange();
                 events++;
-                return true;
+                return;
             case 0x02:
                 skip(Integer.BYTES + Short.BYTES + POSITION_BYTES);
                 skip(u16());
                 events++;
-                return true;
+                return;
             case 0x03:
                 skip(Integer.BYTES + POSITION_BYTES + 2L * angleBytes());
                 events++;
-                return true;
+                return;
             case 0x04:
                 skip(Integer.BYTES);
                 events++;
-                return true;
+                return;
             case 0x05:
                 skip(UUID_BYTES);
                 skip(u8());
                 skip(POSITION_BYTES + 2L * angleBytes());
                 skip(u16());
                 events += 2;
-                return true;
+                return;
             case 0x06:
                 skip(UUID_BYTES + POSITION_BYTES + 2L * angleBytes());
                 events++;
-                return true;
+                return;
             case 0x07:
                 skip(UUID_BYTES);
                 events++;
-                return true;
+                return;
             case 0x08:
                 skip(UUID_BYTES);
                 if (u8() <= MAX_ANIMATION) events++;
-                return true;
-            case 0x09:
+                return;
+            case CHAT_RECORD:
                 skip(UUID_BYTES);
                 skip(u16());
                 events++;
-                return true;
+                return;
             case 0x0a:
                 skip(UUID_BYTES);
                 skip(u8());
                 events++;
-                return true;
+                return;
             case 0x0b:
                 equipment();
                 events++;
-                return true;
+                return;
             case 0x0c:
                 skip(UUID_BYTES + Float.BYTES + Byte.BYTES + Float.BYTES);
                 events++;
-                return true;
+                return;
             case 0x0d:
                 skip(UUID_BYTES);
                 int effects = u8();
                 skip((long) effects * (Byte.BYTES + Byte.BYTES + Integer.BYTES));
                 events += effects;
-                return true;
+                return;
             case 0x0e:
                 inventory();
                 events++;
-                return true;
+                return;
             case 0x0f:
                 skip(UUID_BYTES);
                 skip(i32());
                 events++;
-                return true;
+                return;
             case 0x10:
             case 0x11:
                 skip(UUID_BYTES + Integer.BYTES + Short.BYTES + Integer.BYTES + Integer.BYTES);
-                return true;
+                return;
             default:
-                return false;
+                throw new IllegalArgumentException("Unknown replay record " + type);
         }
     }
 

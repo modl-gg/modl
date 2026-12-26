@@ -11,6 +11,7 @@ import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientClickWindow.WindowClickType;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems;
 import dev.simplix.cirrus.common.service.AbstractPacketMenuBuildService;
 import dev.simplix.cirrus.inventory.InventoryTracker;
 import dev.simplix.cirrus.inventory.InventoryTracker.TrackedInventory;
@@ -72,6 +73,19 @@ class AbstractInventoryPacketListenerTest {
     }
 
     @Test
+    void aDropKeyResyncsThePlayerInventory() throws Exception {
+        assertClickResyncs(3, 0, WindowClickType.THROW);
+    }
+
+    @Test
+    void aPlainClickOnAMenuItemLeavesThePlayerInventoryAlone() throws Exception {
+        RecordingMenuBuildService menuBuildService = clicked(3, 0, WindowClickType.PICKUP);
+
+        assertTrue(menuBuildService.resyncs.isEmpty());
+        assertEquals(1, menuBuildService.clicks.size());
+    }
+
+    @Test
     void aClickOnASupersededWindowIsIgnored() throws Exception {
         ServerPlayerHandle playerHandle = new ServerPlayerHandle(HANDLE_UUID);
         InventoryTracker tracker = new InventoryTracker();
@@ -108,11 +122,40 @@ class AbstractInventoryPacketListenerTest {
     }
 
     @Test
-    void theRestoredSlotIsEncodedForTheMenuPlayersVersionNotTheConnectionsClientVersion() throws Exception {
+    void theRestoredMenuIsEncodedForTheMenuPlayersVersionNotTheConnectionsClientVersion() throws Exception {
+        clickMenuOf(ClientVersion.V_1_21);
+
+        WrapperPlayServerWindowItems restored = onlyWindowItems();
+        assertEquals(101, restored.getWindowId());
+        assertEquals(CirrusInventoryType.GENERIC_9X2.size(), restored.getItems().size());
+        assertEquals(ItemTypes.LIME_DYE, restored.getItems().get(3).getType());
+    }
+
+    @Test
+    void aClickClearsTheCursorOfANewerPlayerWithTheRestoredMenu() throws Exception {
+        clickMenuOf(ClientVersion.V_1_21_4);
+
+        assertTrue(onlyWindowItems().getCarriedItem().orElseThrow(AssertionError::new).isEmpty());
+        assertTrue(sent(WrapperPlayServerSetSlot.class).isEmpty());
+    }
+
+    @Test
+    void aClickClearsTheCursorOfAPlayerBefore1171WithItsOwnPacket() throws Exception {
+        clickMenuOf(ClientVersion.V_1_16_4);
+
+        assertEquals(101, onlyWindowItems().getWindowId());
+        List<WrapperPlayServerSetSlot> cursor = sent(WrapperPlayServerSetSlot.class);
+        assertEquals(1, cursor.size());
+        assertEquals(-1, cursor.get(0).getWindowId());
+        assertEquals(-1, cursor.get(0).getSlot());
+        assertTrue(cursor.get(0).getItem().isEmpty());
+    }
+
+    private static void clickMenuOf(ClientVersion version) throws Exception {
         ServerPlayerHandle playerHandle = new ServerPlayerHandle(HANDLE_UUID);
         InventoryTracker tracker = new InventoryTracker();
         DisplayedMenu menu = new DisplayedMenu(
-            new SimpleMenu(), 101, playerAt(ClientVersion.V_1_21, playerHandle), null, 1L, new AtomicBoolean());
+            new SimpleMenu(), 101, playerAt(version, playerHandle), null, 1L, new AtomicBoolean());
         TrackedInventory tracked = trackedWindow(101, menu);
         tracked.mutableItems()[3] = new CirrusItem(CirrusItemType.of("minecraft:lime_dye"));
         tracker.open(HANDLE_UUID, tracked);
@@ -122,37 +165,23 @@ class AbstractInventoryPacketListenerTest {
 
         new TestListener(playerHandle, tracker, new RecordingMenuBuildService())
             .handleClickWindow(event, 101, 3, 0, WindowClickType.PICKUP, Optional.empty());
-
-        WrapperPlayServerSetSlot restored = sentSetSlots().stream()
-            .filter(packet -> packet.getWindowId() == 101 && packet.getSlot() == 3)
-            .findFirst()
-            .orElseThrow(AssertionError::new);
-        assertEquals(ItemTypes.LIME_DYE, restored.getItem().getType());
     }
 
-    @Test
-    void aClickClearsTheCursorThroughTheBuildService() throws Exception {
-        ServerPlayerHandle playerHandle = new ServerPlayerHandle(HANDLE_UUID);
-        InventoryTracker tracker = new InventoryTracker();
-        tracker.open(HANDLE_UUID, trackedWindow(101, null));
-        TestPacketReceiveEvent event = new TestPacketReceiveEvent(TestUsers.withUuid(HANDLE_UUID), playerHandle);
-
-        new TestListener(playerHandle, tracker, new RecordingMenuBuildService())
-            .handleClickWindow(event, 101, 3, 0, WindowClickType.PICKUP, Optional.empty());
-
-        assertTrue(sentSetSlots().stream()
-            .anyMatch(packet -> packet.getWindowId() == -1 && packet.getSlot() == -1 && packet.getItem().isEmpty()));
+    private static WrapperPlayServerWindowItems onlyWindowItems() {
+        List<WrapperPlayServerWindowItems> restored = sent(WrapperPlayServerWindowItems.class);
+        assertEquals(1, restored.size());
+        return restored.get(0);
     }
 
-    private static List<WrapperPlayServerSetSlot> sentSetSlots() {
+    private static <T extends PacketWrapper<?>> List<T> sent(Class<T> type) {
         RecordingPlayerManager playerManager = (RecordingPlayerManager) PacketEvents.getAPI().getPlayerManager();
-        List<WrapperPlayServerSetSlot> setSlots = new ArrayList<>();
+        List<T> packets = new ArrayList<>();
         for (PacketWrapper<?> packet : playerManager.sent()) {
-            if (packet instanceof WrapperPlayServerSetSlot setSlot) {
-                setSlots.add(setSlot);
+            if (type.isInstance(packet)) {
+                packets.add(type.cast(packet));
             }
         }
-        return setSlots;
+        return packets;
     }
 
     private static CirrusPlayerWrapper playerAt(ClientVersion version, Object handle) {
@@ -171,6 +200,14 @@ class AbstractInventoryPacketListenerTest {
     }
 
     private static void assertClickResyncs(int slot, int button, WindowClickType clickType) throws Exception {
+        RecordingMenuBuildService menuBuildService = clicked(slot, button, clickType);
+
+        assertEquals(1, menuBuildService.resyncs.size());
+        assertEquals(HANDLE_UUID, menuBuildService.resyncs.get(0));
+        assertEquals(1, menuBuildService.clicks.size());
+    }
+
+    private static RecordingMenuBuildService clicked(int slot, int button, WindowClickType clickType) throws Exception {
         ServerPlayerHandle playerHandle = new ServerPlayerHandle(HANDLE_UUID);
         InventoryTracker tracker = new InventoryTracker();
         RecordingMenuBuildService menuBuildService = new RecordingMenuBuildService();
@@ -181,9 +218,7 @@ class AbstractInventoryPacketListenerTest {
             .handleClickWindow(event, 101, slot, button, clickType, Optional.empty());
 
         assertTrue(event.isCancelled());
-        assertEquals(1, menuBuildService.resyncs.size());
-        assertEquals(HANDLE_UUID, menuBuildService.resyncs.get(0));
-        assertEquals(1, menuBuildService.clicks.size());
+        return menuBuildService;
     }
 
     private static TrackedInventory trackedWindow(int windowId, DisplayedMenu displayedMenu) {

@@ -67,6 +67,25 @@ class ReleaseKeyRolesTest {
     }
 
     @Test
+    void anInstalledReleaseStaysTrustedAfterItsKeyIsRevoked() throws Exception {
+        byte[] installed = signing.envelope(TestReleases.manifest("3.0.1"));
+        trust.verify(recovery.envelope(TestReleases.manifest("3.0.2").revokeKey(signing.keyId())));
+
+        assertReason(Reason.INVALID_SIGNATURE, installed);
+        assertEquals("3.0.1", trust.verifyInstalled(installed).version().toString());
+        assertEquals(Set.of(signing.keyId(), recovery.keyId(), spareRecovery.keyId()), trust.installedKeyIds());
+        assertThrows(ReleaseVerificationException.class,
+            () -> trust.verifyInstalled(TestReleases.create().envelope(TestReleases.manifest("3.0.1"))));
+    }
+
+    @Test
+    void checkingAnInstalledReleaseRecordsNoRevocation() throws Exception {
+        trust.verifyInstalled(recovery.envelope(TestReleases.manifest("3.0.1").revokeKey(signing.keyId())));
+
+        assertTrue(files.readRevokedKeys().isEmpty());
+    }
+
+    @Test
     void onlyAnotherRecoveryKeyRevokesARecoveryKey() throws Exception {
         SignedRelease release = trust.verify(spareRecovery.envelope(TestReleases.manifest("3.0.1").revokeKey(recovery.keyId())));
 

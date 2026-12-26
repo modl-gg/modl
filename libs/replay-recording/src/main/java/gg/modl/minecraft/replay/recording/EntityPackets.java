@@ -12,8 +12,10 @@ import com.github.retrooper.packetevents.protocol.player.EquipmentSlot;
 import com.github.retrooper.packetevents.protocol.potion.PotionType;
 import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.util.Vector3i;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerAttachEntity;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerBlockBreakAnimation;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerCollectItem;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDamageEvent;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityAnimation;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEffect;
@@ -26,7 +28,6 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEn
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityRotation;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityStatus;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerHurtAnimation;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerRemoveEntityEffect;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
@@ -49,6 +50,8 @@ final class EntityPackets {
 
     private static final int STATUS_HURT = 2;
     private static final int STATUS_DEATH = 3;
+    private static final int NO_VEHICLE = -1;
+    private static final int[] NO_PASSENGERS = {};
 
     private final TranslationContext context;
 
@@ -72,11 +75,12 @@ final class EntityPackets {
         handlers.onSend(PacketType.Play.Server.ENTITY_METADATA, this::metadata);
         handlers.onSend(PacketType.Play.Server.ENTITY_EQUIPMENT, this::equipment);
         handlers.onSend(PacketType.Play.Server.ENTITY_ANIMATION, this::animation);
-        handlers.onSend(PacketType.Play.Server.HURT_ANIMATION, this::hurt);
+        handlers.onSend(PacketType.Play.Server.DAMAGE_EVENT, this::damage);
         handlers.onSend(PacketType.Play.Server.ENTITY_STATUS, this::status);
         handlers.onSend(PacketType.Play.Server.ENTITY_EFFECT, this::effect);
         handlers.onSend(PacketType.Play.Server.REMOVE_ENTITY_EFFECT, this::removeEffect);
         handlers.onSend(PacketType.Play.Server.SET_PASSENGERS, this::passengers);
+        handlers.onSend(PacketType.Play.Server.ATTACH_ENTITY, this::attach);
         handlers.onSend(PacketType.Play.Server.COLLECT_ITEM, this::collect);
         handlers.onSend(PacketType.Play.Server.BLOCK_BREAK_ANIMATION, this::breakProgress);
     }
@@ -129,13 +133,13 @@ final class EntityPackets {
 
     private void initialMetadata(Recording recording, long time, int entityId, EntityType type, @Nullable List<EntityData<?>> data) {
         if (data == null || data.isEmpty()) return;
-        MetadataValues values = context.getMetadata().translate(data, TranslationContext.isLiving(type), TranslationContext.isPlayer(type));
+        MetadataValues values = context.getMetadata().translate(data, type);
         if (!values.isEmpty()) recording.append(RecordEncoder.entityMetadata(time, entityId, values), time);
     }
 
     private void destroy(PacketSendEvent event, Recording recording, long time) {
         int[] ids = new WrapperPlayServerDestroyEntities(event).getEntityIds();
-        for (int id : ids) recording.forgetType(id);
+        for (int id : ids) recording.forgetEntity(id);
         recording.append(RecordEncoder.entityRemove(time, ids), time);
     }
 
@@ -182,9 +186,7 @@ final class EntityPackets {
         WrapperPlayServerEntityMetadata packet = new WrapperPlayServerEntityMetadata(event);
         int entityId = packet.getEntityId();
         EntityType type = entityId == recording.targetEntityId() ? EntityTypes.PLAYER : recording.typeOf(entityId);
-        boolean living = type != null && TranslationContext.isLiving(type);
-        boolean player = type != null && TranslationContext.isPlayer(type);
-        MetadataValues values = context.getMetadata().translate(packet.getEntityMetadata(), living, player);
+        MetadataValues values = context.getMetadata().translate(packet.getEntityMetadata(), type);
         if (!values.isEmpty()) recording.append(RecordEncoder.entityMetadata(time, entityId, values), time);
     }
 
@@ -243,9 +245,8 @@ final class EntityPackets {
         }
     }
 
-    private void hurt(PacketSendEvent event, Recording recording, long time) {
-        WrapperPlayServerHurtAnimation packet = new WrapperPlayServerHurtAnimation(event);
-        recording.append(RecordEncoder.entityHurt(time, packet.getEntityId(), packet.getYaw()), time);
+    private void damage(PacketSendEvent event, Recording recording, long time) {
+        recording.append(RecordEncoder.entityHurt(time, new WrapperPlayServerDamageEvent(event).getEntityId(), null), time);
     }
 
     private void status(PacketSendEvent event, Recording recording, long time) {
@@ -262,8 +263,8 @@ final class EntityPackets {
         WrapperPlayServerEntityEffect packet = new WrapperPlayServerEntityEffect(event);
         PotionType type = packet.getPotionType();
         if (type == null) return;
-        ModelEffect effect = new ModelEffect(context.getNames().id(type, () -> type.getName().toString()),
-                packet.getEffectAmplifier(), packet.getEffectDurationTicks(), packet.isAmbient(), !packet.isVisible());
+        ModelEffect effect = context.effect(type, packet.getEffectAmplifier(), packet.getEffectDurationTicks(), packet.isAmbient(),
+                packet.isVisible());
         recording.append(RecordEncoder.entityEffect(time, packet.getEntityId(), effect), time);
     }
 
@@ -271,13 +272,24 @@ final class EntityPackets {
         WrapperPlayServerRemoveEntityEffect packet = new WrapperPlayServerRemoveEntityEffect(event);
         PotionType type = packet.getPotionType();
         if (type == null) return;
-        recording.append(RecordEncoder.entityEffectRemove(time, packet.getEntityId(),
-                context.getNames().id(type, () -> type.getName().toString())), time);
+        recording.append(RecordEncoder.entityEffectRemove(time, packet.getEntityId(), context.effectName(type)), time);
     }
 
     private void passengers(PacketSendEvent event, Recording recording, long time) {
         WrapperPlayServerSetPassengers packet = new WrapperPlayServerSetPassengers(event);
         recording.append(RecordEncoder.entityPassengers(time, packet.getEntityId(), packet.getPassengers()), time);
+    }
+
+    private void attach(PacketSendEvent event, Recording recording, long time) {
+        WrapperPlayServerAttachEntity packet = new WrapperPlayServerAttachEntity(event);
+        if (packet.isLeash()) return;
+        int rider = packet.getAttachedId();
+        int vehicle = packet.getHoldingId();
+        Integer left = recording.leaveVehicle(rider);
+        if (left != null && left != vehicle) recording.append(RecordEncoder.entityPassengers(time, left, NO_PASSENGERS), time);
+        if (vehicle == NO_VEHICLE) return;
+        recording.ride(rider, vehicle);
+        recording.append(RecordEncoder.entityPassengers(time, vehicle, new int[]{rider}), time);
     }
 
     private void collect(PacketSendEvent event, Recording recording, long time) {

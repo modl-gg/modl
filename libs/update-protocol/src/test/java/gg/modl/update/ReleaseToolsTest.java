@@ -85,6 +85,24 @@ class ReleaseToolsTest {
     }
 
     @Test
+    void aHostOrLauncherFloorAboveTheVersionIsRefused() throws Exception {
+        assertFloorRefused("requires a host newer than itself", "3.0.2", "3.0.1");
+        assertFloorRefused("requires.launcher is newer than its version", "3.0.1", "3.0.2");
+
+        ReleaseManifestTool.write(floorArguments("3.0.1", "3.0.1"));
+
+        ReleaseManifest written = ReleaseManifest.parse(Files.readAllBytes(manifest));
+        assertEquals(VERSION, written.minHostVersion());
+        assertEquals(VERSION, written.minLauncherVersion());
+    }
+
+    private void assertFloorRefused(String expected, String host, String launcher) {
+        IllegalStateException failure = assertThrows(IllegalStateException.class,
+            () -> ReleaseManifestTool.write(floorArguments(host, launcher)));
+        assertTrue(failure.getMessage().contains(expected), failure.getMessage());
+    }
+
+    @Test
     void anOpensslStyleEnvelopeOfTheManifestVerifies() throws Exception {
         TestReleases signer = signedRelease();
 
@@ -371,6 +389,12 @@ class ReleaseToolsTest {
             "--payload", manifest.toString(),
             "--artifacts", artifacts.toString()));
         arguments.addAll(List.of(extra));
+        return arguments.toArray(new String[0]);
+    }
+
+    private String[] floorArguments(String host, String launcher) {
+        List<String> arguments = new ArrayList<>(List.of(manifestArguments("--requires-launcher", launcher)));
+        arguments.set(arguments.indexOf("--requires-host") + 1, host);
         return arguments.toArray(new String[0]);
     }
 

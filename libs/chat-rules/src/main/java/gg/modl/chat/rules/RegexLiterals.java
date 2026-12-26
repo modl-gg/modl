@@ -263,7 +263,7 @@ final class RegexLiterals {
         return literal(letter);
     }
 
-    private Info quoted() {
+    private Info quoted() throws Unsupported {
         List<Info> parts = new ArrayList<>();
         while (position < pattern.length() && !pattern.startsWith(QUOTE_END, position)) {
             int codePoint = pattern.codePointAt(position);
@@ -273,7 +273,14 @@ final class RegexLiterals {
         if (pattern.startsWith(QUOTE_END, position)) {
             position += QUOTE_END.length();
         }
+        if (parts.size() != 1 && atQuantifier()) {
+            throw new Unsupported();
+        }
         return Info.sequence(parts);
+    }
+
+    private boolean atQuantifier() {
+        return at('?') || at('*') || at('+') || at('{');
     }
 
     private int hexValue() throws Unsupported {
@@ -370,7 +377,8 @@ final class RegexLiterals {
         boolean mark = TextNormalizer.isNonspacingMark(folded);
         boolean folds = folded != TextNormalizer.NO_SINGLE_CODE_POINT
                 && (folded == codePoint || (caseInsensitive && sameIgnoringCase(codePoint, folded)));
-        boolean survives = folds && (!mark || TextNormalizer.keepsMarkApart(literalBase, folded));
+        boolean staysApart = mark ? TextNormalizer.keepsMarkApart(literalBase, folded) : !TextNormalizer.composesJamo(literalBase, folded);
+        boolean survives = folds && staysApart;
         if (!survives) {
             if (unmatchable == TextNormalizer.NO_SINGLE_CODE_POINT) {
                 unmatchable = codePoint;

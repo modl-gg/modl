@@ -1,8 +1,9 @@
 import gg.modl.build.GenerateJavaConstants
 import gg.modl.build.ModlArtifacts
+import gg.modl.build.buildSwitch
+import gg.modl.build.modlArtifact
 import gg.modl.build.release.ReleaseKeysResource
 import gg.modl.build.release.ReleaseProperties
-import gg.modl.build.modlArtifact
 
 plugins {
     id("modl.java")
@@ -112,7 +113,7 @@ configurations.consumable("releaseToolElements") {
 }
 
 val surfaceFixtureSources = layout.projectDirectory.dir("src/testFixtures/resources/gg/modl/update")
-val regenerateSurfaceFixtures = providers.gradleProperty("modl.regenerateSurfaceFixtures").map(String::toBoolean).orElse(false)
+val regenerateSurfaceFixtures = providers.buildSwitch("modl.regenerateSurfaceFixtures")
 
 tasks.test {
     inputs.property("regenerateSurfaceFixtures", regenerateSurfaceFixtures)

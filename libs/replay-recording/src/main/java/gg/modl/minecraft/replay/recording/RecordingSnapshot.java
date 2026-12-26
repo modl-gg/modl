@@ -19,6 +19,5 @@ class RecordingSnapshot {
     Map<Long, StoredChunk> chunks;
     List<WorldSegment> segments;
     boolean hardcore;
-    boolean truncated;
     @Nullable IRegistryHolder registries;
 }

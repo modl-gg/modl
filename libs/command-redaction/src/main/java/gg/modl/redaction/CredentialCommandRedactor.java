@@ -16,9 +16,9 @@ import org.jspecify.annotations.Nullable;
 public final class CredentialCommandRedactor {
     private static final String REDACTED = " [REDACTED]";
     private static final Pattern WORD = Pattern.compile("[^\\s\\p{Z}]++", Pattern.UNICODE_CHARACTER_CLASS);
-    private static final Pattern SECRET_ASSIGNMENT =
-            Pattern.compile("(?:--)?(?:password|pass|token|secret)=", Pattern.CASE_INSENSITIVE);
-    private static final String SECRET_FLAG = "--password";
+    private static final String SECRET_NAMES = "(?:password|pass|token|secret)";
+    private static final Pattern SECRET_OPTION = Pattern.compile(
+            "(?:--)?" + SECRET_NAMES + "=|--" + SECRET_NAMES + "\\z", Pattern.CASE_INSENSITIVE);
 
     private static final List<String> BUILT_IN_COMMAND_PATHS = Collections.unmodifiableList(Arrays.asList(
             "l", "log", "login", "logar", "autologin", "forcelogin", "startsession",
@@ -108,11 +108,9 @@ public final class CredentialCommandRedactor {
                 if (position > 0) path.append(' ');
                 path.append(name);
             }
-            if (takesCredentials(position, path.toString(), name) || SECRET_FLAG.equalsIgnoreCase(word)) {
-                return Scan.secretAt(words.end());
-            }
-            Matcher assignment = SECRET_ASSIGNMENT.matcher(word);
-            if (assignment.lookingAt()) return Scan.secretAt(words.start() + assignment.end());
+            if (takesCredentials(position, path.toString(), name)) return Scan.secretAt(words.end());
+            Matcher option = SECRET_OPTION.matcher(word);
+            if (option.lookingAt()) return Scan.secretAt(words.start() + option.end());
             if (position == 0) wrapper = CommandWrapper.named(name);
             previousWord = word;
             position++;

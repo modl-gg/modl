@@ -194,6 +194,9 @@ public final class ReleaseManifest {
             if (minHostVersion != null && minHostVersion.isNewerThan(version)) {
                 throw new InvalidJsonFieldException("The release manifest requires a host newer than itself");
             }
+            if (minLauncherVersion != null && minLauncherVersion.isNewerThan(version)) {
+                throw new InvalidJsonFieldException("The release manifest requires.launcher is newer than its version");
+            }
             if (imageDigest != null && !IMAGE_DIGEST.matcher(imageDigest).matches()) {
                 throw new InvalidJsonFieldException("The release manifest has an invalid image digest");
             }

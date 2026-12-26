@@ -49,7 +49,7 @@ public final class SpeechOnlyTrackWriter {
         return new OffsetTable(requestStarts, clipStarts, lengths, total);
     }
 
-    static List<TimeSpan> merged(List<TimeSpan> spans) {
+    public static List<TimeSpan> merged(List<TimeSpan> spans) {
         List<TimeSpan> sorted = new ArrayList<>(spans);
         sorted.sort(Comparator.comparingLong(TimeSpan::startMs).thenComparingLong(TimeSpan::endMs));
         List<TimeSpan> merged = new ArrayList<>(sorted.size());

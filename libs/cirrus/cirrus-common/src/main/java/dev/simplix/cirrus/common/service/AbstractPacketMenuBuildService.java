@@ -145,8 +145,6 @@ public abstract class AbstractPacketMenuBuildService implements MenuBuildService
         Optional<ActionHandler> handlerOpt = menu.actionHandler(slot);
 
         if (!handlerOpt.isPresent()) {
-            int windowId = (int) displayedMenu.nativeMenu();
-            sendWindowItems(displayedMenu.player(), windowId, tracked.items(), displayedMenu.player().protocolVersion(), tracked.stateId());
             return;
         }
 
@@ -172,19 +170,13 @@ public abstract class AbstractPacketMenuBuildService implements MenuBuildService
         }
     }
 
-    public void restoreClickedSlot(TrackedInventory tracked, Object playerHandle, int slot) {
-        int stateId = tracked.stateId().incrementAndGet();
-        sendPacketToHandle(playerHandle, new WrapperPlayServerSetSlot(-1, stateId, -1, ItemStack.EMPTY));
-
-        CirrusBaseItemStack[] items = tracked.items();
-        if (slot < 0 || slot >= items.length) {
-            return;
+    public void restoreClickedMenu(TrackedInventory tracked, Object playerHandle) {
+        int protocolVersion = encodingProtocolVersion(tracked);
+        WrapperPlayServerWindowItems menu = windowItems(tracked.windowId(), tracked.items(), protocolVersion, tracked.stateId());
+        sendPacketToHandle(playerHandle, menu);
+        if (protocolVersion < ClientVersion.V_1_17_1.getProtocolVersion()) {
+            sendPacketToHandle(playerHandle, new WrapperPlayServerSetSlot(-1, menu.getStateId(), -1, ItemStack.EMPTY));
         }
-        CirrusBaseItemStack item = items[slot];
-        ItemStack packetItem = item != null
-            ? PacketItemStackConverter.toPacketEventsItemStack(item, encodingProtocolVersion(tracked))
-            : ItemStack.EMPTY;
-        sendPacketToHandle(playerHandle, new WrapperPlayServerSetSlot(tracked.windowId(), stateId, slot, packetItem));
     }
 
     private int encodingProtocolVersion(TrackedInventory tracked) {
@@ -235,6 +227,10 @@ public abstract class AbstractPacketMenuBuildService implements MenuBuildService
     }
 
     protected void sendWindowItems(CirrusPlayerWrapper playerWrapper, int windowId, CirrusBaseItemStack[] items, int protocolVersion, AtomicInteger stateId) {
+        sendPacket(playerWrapper, windowItems(windowId, items, protocolVersion, stateId));
+    }
+
+    private static WrapperPlayServerWindowItems windowItems(int windowId, CirrusBaseItemStack[] items, int protocolVersion, AtomicInteger stateId) {
         List<ItemStack> packetItems = new ArrayList<>();
 
         for (CirrusBaseItemStack item : items) {
@@ -245,9 +241,7 @@ public abstract class AbstractPacketMenuBuildService implements MenuBuildService
             }
         }
 
-        int newStateId = stateId.incrementAndGet();
-        WrapperPlayServerWindowItems packet = new WrapperPlayServerWindowItems(windowId, newStateId, packetItems, ItemStack.EMPTY);
-        sendPacket(playerWrapper, packet);
+        return new WrapperPlayServerWindowItems(windowId, stateId.incrementAndGet(), packetItems, ItemStack.EMPTY);
     }
 
     protected ClientVersion resolveClientVersion(CirrusPlayerWrapper playerWrapper) {

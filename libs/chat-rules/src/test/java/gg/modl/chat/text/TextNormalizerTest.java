@@ -2,6 +2,8 @@ package gg.modl.chat.text;
 
 import org.junit.jupiter.api.Test;
 
+import java.text.Normalizer;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -64,6 +66,36 @@ class TextNormalizerTest {
         assertFalse(TextNormalizer.keepsMarkApart('e', 0x0301));
         assertEquals("\u304c", TextNormalizer.fold("\u304b\u3099"));
         assertEquals("\u30d1", TextNormalizer.fold("\uff8a\uff9f"));
+    }
+
+    @Test
+    void everyDecomposedHangulSyllableFoldsToItsSyllable() {
+        for (int syllable = 0xAC00; syllable <= 0xD7A3; syllable++) {
+            String composed = new String(Character.toChars(syllable));
+            String decomposed = Normalizer.normalize(composed, Normalizer.Form.NFD);
+            if (!composed.equals(TextNormalizer.fold(decomposed))) {
+                assertEquals(composed, TextNormalizer.fold(decomposed), "U+" + Integer.toHexString(syllable));
+            }
+        }
+    }
+
+    @Test
+    void aDroppedMarkBetweenJamoStaysIdempotent() {
+        String folded = TextNormalizer.fold("\u1112\u0301\u1161\u0301\u11ab");
+
+        assertEquals("\ud55c", folded);
+        assertEquals(folded, TextNormalizer.fold(folded));
+    }
+
+    @Test
+    void onlyNeighbouringJamoOfOneSyllableCompose() {
+        assertTrue(TextNormalizer.composesJamo(0x1100, 0x1161));
+        assertTrue(TextNormalizer.composesJamo(0xAC00, 0x11A8));
+        assertFalse(TextNormalizer.composesJamo(0xAC01, 0x11A8));
+        assertFalse(TextNormalizer.composesJamo(0x1100, 0x11A8));
+        assertFalse(TextNormalizer.composesJamo(0xAC00, 0x11A7));
+        assertFalse(TextNormalizer.composesJamo(0x1161, 0x1100));
+        assertFalse(TextNormalizer.composesJamo(TextNormalizer.NO_BASE, 0x1161));
     }
 
     @Test

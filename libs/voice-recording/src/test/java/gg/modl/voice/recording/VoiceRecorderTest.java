@@ -29,6 +29,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -58,7 +59,7 @@ class VoiceRecorderTest {
     void aReporterCaptureHoldsTheTargetSpansTheReporterHeardTheirOwnTrackAndContextTheyHeard() throws Exception {
         recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
         long t = TestVoice.START_MS;
-        for (UUID uuid : new UUID[] {TARGET, REPORTER, BYSTANDER, FAR_AWAY}) recorder.noticed(uuid, TestVoice.name(uuid));
+        for (UUID uuid : new UUID[] {TARGET, REPORTER, BYSTANDER, FAR_AWAY}) recorder.noticed(uuid, TestVoice.name(uuid), TestVoice.START_MS);
         TestVoice.speak(recorder, TARGET, t + 1_000, t + 4_000, VoicePacketFlags.NONE);
         TestVoice.sample(recorder, TARGET, t + 1_000, t + 2_500, REPORTER, BYSTANDER);
         TestVoice.sample(recorder, TARGET, t + 3_000, t + 4_000, BYSTANDER);
@@ -102,8 +103,8 @@ class VoiceRecorderTest {
     void aReporterWhoHeardNothingGetsNoClip() throws Exception {
         recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
-        recorder.noticed(REPORTER, "Reporter");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
+        recorder.noticed(REPORTER, "Reporter", TestVoice.START_MS);
         TestVoice.speak(recorder, TARGET, t, t + 2_000, VoicePacketFlags.NONE);
         TestVoice.sample(recorder, TARGET, t, t + 2_000, BYSTANDER);
 
@@ -116,8 +117,8 @@ class VoiceRecorderTest {
     void heardSpeechIsTheTargetSpeechInsideTheSpansTheListenerHeard() {
         recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
-        recorder.noticed(REPORTER, "Reporter");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
+        recorder.noticed(REPORTER, "Reporter", TestVoice.START_MS);
         TestVoice.speak(recorder, TARGET, t + 1_000, t + 4_000, VoicePacketFlags.NONE);
         TestVoice.sample(recorder, TARGET, t + 1_000, t + 2_500, REPORTER);
 
@@ -135,12 +136,12 @@ class VoiceRecorderTest {
     void forgettingASpeakerAlsoForgetsTheirExemption() {
         recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
         recorder.exempt(TARGET, true);
         assertTrue(recorder.isExempt(TARGET));
 
         recorder.forget(TARGET);
-        recorder.noticed(TARGET, "Target");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
         TestVoice.speak(recorder, TARGET, t, t + 2_000, VoicePacketFlags.NONE);
 
         assertFalse(recorder.isExempt(TARGET));
@@ -151,7 +152,7 @@ class VoiceRecorderTest {
     void onlyANoticedSpeakerWithARingAndNoExemptionIsBuffered() {
         recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
         TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
 
         assertTrue(recorder.buffers(TARGET));
@@ -164,7 +165,7 @@ class VoiceRecorderTest {
     void aConversationCaptureTakesTheWholeTargetTrackAndTheSpeakersAroundTheTarget() throws Exception {
         recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
         long t = TestVoice.START_MS;
-        for (UUID uuid : new UUID[] {TARGET, REPORTER, BYSTANDER, FAR_AWAY}) recorder.noticed(uuid, TestVoice.name(uuid));
+        for (UUID uuid : new UUID[] {TARGET, REPORTER, BYSTANDER, FAR_AWAY}) recorder.noticed(uuid, TestVoice.name(uuid), TestVoice.START_MS);
         TestVoice.speak(recorder, TARGET, t, t + 2_000, VoicePacketFlags.NONE);
         TestVoice.sample(recorder, TARGET, t, t + 2_000, BYSTANDER);
         TestVoice.speak(recorder, BYSTANDER, t + 3_000, t + 4_000, VoicePacketFlags.NONE);
@@ -195,7 +196,7 @@ class VoiceRecorderTest {
         TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
         assertEquals(0, recorder.bufferedSpeakers());
 
-        recorder.noticed(REPORTER, "Reporter");
+        recorder.noticed(REPORTER, "Reporter", TestVoice.START_MS);
         recorder.exempt(REPORTER, true);
         TestVoice.speak(recorder, REPORTER, t, t + 1_000, VoicePacketFlags.NONE);
         assertEquals(0, recorder.bufferedSpeakers());
@@ -219,9 +220,9 @@ class VoiceRecorderTest {
         VoicePolicy off = VoicePolicy.builder().evidenceEnabled(false).bufferEveryone(true).windowSeconds(60).build();
         recorder = TestVoice.recorder(off, TestVoice.share(32 * TestVoice.MIB), directory, clock);
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
-        recorder.noticed(REPORTER, "Reporter");
-        recorder.watched(Collections.singleton(TARGET));
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
+        recorder.noticed(REPORTER, "Reporter", TestVoice.START_MS);
+        recorder.watched(Collections.singleton(TARGET), false);
         TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
         TestVoice.speak(recorder, REPORTER, t, t + 1_000, VoicePacketFlags.NONE);
 
@@ -231,10 +232,96 @@ class VoiceRecorderTest {
     }
 
     @Test
+    void theRingOfALiveOnlySpeakerSurvivesMaintenanceUntilTheLastWordsAreSent() {
+        VoicePolicy off = VoicePolicy.builder().evidenceEnabled(false).bufferEveryone(true).windowSeconds(60).build();
+        recorder = TestVoice.recorder(off, TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target", t);
+        recorder.watched(Collections.singleton(TARGET), false);
+        TestVoice.speak(recorder, TARGET, t, t + 3_000, VoicePacketFlags.NONE);
+        recorder.departed(TARGET, t + 3_000);
+        recorder.watched(Collections.<UUID>emptySet(), false);
+
+        recorder.maintain(t + 3_500);
+        assertEquals(1, recorder.bufferedSpeakers());
+
+        assertEquals(1, recorder.segmenter().poll(t + 4_000).size());
+        recorder.maintain(t + 4_500);
+        assertEquals(0, recorder.bufferedSpeakers());
+    }
+
+    @Test
+    void switchingLiveVoiceOffForgetsTheLastWords() {
+        VoicePolicy off = VoicePolicy.builder().evidenceEnabled(false).bufferEveryone(true).windowSeconds(60).build();
+        recorder = TestVoice.recorder(off, TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target", t);
+        recorder.watched(Collections.singleton(TARGET), false);
+        TestVoice.speak(recorder, TARGET, t, t + 3_000, VoicePacketFlags.NONE);
+        recorder.departed(TARGET, t + 3_000);
+
+        recorder.forgetOwedSpeech();
+        recorder.maintain(t + 3_500);
+
+        assertEquals(0, recorder.bufferedSpeakers());
+        assertTrue(recorder.segmenter().poll(t + 4_000).isEmpty());
+    }
+
+    @Test
+    void aBurstAfterAStallKeepsItsWholeSpeechInTheClip() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target", t);
+        for (int i = 0; i < 10; i++) {
+            byte[] packet = TestVoice.packet(i, 60);
+            recorder.onPacket(TARGET, packet, 0, packet.length, VoicePacketFlags.NONE, t + 1_000);
+        }
+
+        CapturedVoiceClip clip = recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 2_000, 10).build()).get().getClip();
+
+        VoiceTrack target = clip.getManifest().getTracks(0);
+        assertEquals(10, target.getPacketCount());
+        assertEquals(200, target.getSpeechMs());
+        assertEquals(1, target.getSpansCount());
+        assertEquals(8_820, target.getSpans(0).getStartMs());
+        assertEquals(9_020, target.getSpans(0).getEndMs());
+        VoiceClipScan.scan(Files.readAllBytes(clip.getFile()));
+    }
+
+    @Test
+    void aWriteThatRunsOutOfMemoryStillAnswersAndLeavesNothingBehind() throws Exception {
+        EvidenceShare share = TestVoice.share(32 * TestVoice.MIB);
+        VoiceOutput exhausted = new VoiceOutput() {
+            @Override
+            public Path directory() {
+                return directory;
+            }
+
+            @Override
+            public OutputStream create(Path file) throws IOException {
+                Files.createFile(file);
+                throw new OutOfMemoryError("no heap");
+            }
+        };
+        recorder = new VoiceRecorder(TestVoice.evidence(120), share, exhausted, Logger.getAnonymousLogger(), clock::get);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target", t);
+        TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
+
+        VoiceCapture capture = recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 2_000, 10).build()).get(10, TimeUnit.SECONDS);
+
+        assertEquals(VoiceCapture.Refusal.WRITE_FAILED, capture.getRefusal());
+        try (Stream<Path> files = Files.list(directory)) {
+            assertEquals(0, files.count());
+        }
+        assertEquals(0, share.reservedBytes());
+    }
+
+    @Test
     void aDepartedSpeakerIsStillCapturedWithinTheWindowAndForgottenAfterIt() throws Exception {
         recorder = TestVoice.recorder(TestVoice.evidence(60), TestVoice.share(32 * TestVoice.MIB), directory, clock);
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
         TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
         recorder.departed(TARGET, t + 1_000);
         recorder.maintain(t + 30_000);
@@ -256,7 +343,7 @@ class VoiceRecorderTest {
         UUID quiet = TestVoice.uuid(11);
         UUID staff = TestVoice.uuid(12);
         UUID newcomer = TestVoice.uuid(13);
-        for (UUID uuid : new UUID[] {departed, quiet, staff, newcomer}) recorder.noticed(uuid, TestVoice.name(uuid));
+        for (UUID uuid : new UUID[] {departed, quiet, staff, newcomer}) recorder.noticed(uuid, TestVoice.name(uuid), TestVoice.START_MS);
         recorder.rank(staff, BufferRank.STAFF);
         TestVoice.speak(recorder, quiet, t, t + 200, VoicePacketFlags.NONE);
         TestVoice.speak(recorder, departed, t + 200, t + 400, VoicePacketFlags.NONE);
@@ -281,7 +368,7 @@ class VoiceRecorderTest {
         UUID staff = TestVoice.uuid(30);
         UUID talkative = TestVoice.uuid(31);
         UUID newcomer = TestVoice.uuid(32);
-        for (UUID uuid : new UUID[] {staff, talkative, newcomer}) recorder.noticed(uuid, TestVoice.name(uuid));
+        for (UUID uuid : new UUID[] {staff, talkative, newcomer}) recorder.noticed(uuid, TestVoice.name(uuid), TestVoice.START_MS);
         recorder.rank(staff, BufferRank.STAFF);
         TestVoice.speak(recorder, staff, t, t + 50_000, VoicePacketFlags.NONE);
         TestVoice.speak(recorder, talkative, t, t + 100_000, VoicePacketFlags.NONE);
@@ -303,8 +390,8 @@ class VoiceRecorderTest {
         long t = TestVoice.START_MS;
         UUID early = TestVoice.uuid(33);
         UUID late = TestVoice.uuid(34);
-        recorder.noticed(early, TestVoice.name(early));
-        recorder.noticed(late, TestVoice.name(late));
+        recorder.noticed(early, TestVoice.name(early), TestVoice.START_MS);
+        recorder.noticed(late, TestVoice.name(late), TestVoice.START_MS);
         TestVoice.speak(recorder, early, t, t + 140_000, VoicePacketFlags.NONE);
 
         TestVoice.speak(recorder, late, t + 140_000, t + 280_000, VoicePacketFlags.NONE);
@@ -321,8 +408,8 @@ class VoiceRecorderTest {
         long t = TestVoice.START_MS;
         UUID everyone = TestVoice.uuid(20);
         UUID staff = TestVoice.uuid(21);
-        recorder.noticed(everyone, "Everyone");
-        recorder.noticed(staff, "Staff");
+        recorder.noticed(everyone, "Everyone", TestVoice.START_MS);
+        recorder.noticed(staff, "Staff", TestVoice.START_MS);
         recorder.rank(staff, BufferRank.STAFF);
         TestVoice.speak(recorder, everyone, t, t + 1_000, VoicePacketFlags.NONE);
         TestVoice.speak(recorder, staff, t, t + 1_000, VoicePacketFlags.NONE);
@@ -356,7 +443,7 @@ class VoiceRecorderTest {
         };
         recorder = new VoiceRecorder(TestVoice.evidence(120), TestVoice.share(64 * TestVoice.MIB), blocking, Logger.getAnonymousLogger(), clock::get);
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
         TestVoice.speak(recorder, TARGET, t, t + 60_000, VoicePacketFlags.NONE);
         List<CompletableFuture<VoiceCapture>> captures = new ArrayList<>();
         for (int i = 0; i < 8; i++) captures.add(recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 60_000, 60).build()));
@@ -376,7 +463,7 @@ class VoiceRecorderTest {
     void stereoPacketsOfASpeakerGoToTheirOwnStereoTrack() throws Exception {
         recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
         TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
         for (long at = t + 2_000; at < t + 3_000; at += 20) {
             byte[] packet = TestVoice.packet((int) at, 60);
@@ -406,8 +493,8 @@ class VoiceRecorderTest {
     void audienceSamplesBelongToTheTrackThatSpokeAtTheirTime() throws Exception {
         recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
-        recorder.noticed(BYSTANDER, "Bystander");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
+        recorder.noticed(BYSTANDER, "Bystander", TestVoice.START_MS);
         TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
         TestVoice.sample(recorder, TARGET, t, t + 1_000, BYSTANDER);
         for (long at = t + 2_000; at < t + 3_000; at += 20) {
@@ -433,7 +520,7 @@ class VoiceRecorderTest {
             throw new IOException("rotated key");
         });
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
         TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.ENCRYPTED);
 
         VoiceCapture capture = recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 2_000, 10).build()).get(10, TimeUnit.SECONDS);
@@ -453,7 +540,7 @@ class VoiceRecorderTest {
             System.arraycopy(data, offset, plain, 0, length);
             return plain;
         });
-        recorder.noticed(TARGET, "Target");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
         for (long at = t; at < t + 1_000; at += 20) {
             byte[] packet = TestVoice.packet((int) at, 60);
             packet[1] = (byte) (at < readableUntil ? 1 : 0);
@@ -474,7 +561,7 @@ class VoiceRecorderTest {
     void aReporterFarDownACrowdedListenerListStillHeardTheTarget() throws Exception {
         recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
         UUID[] crowd = new UUID[100];
         for (int i = 0; i < crowd.length; i++) crowd[i] = i == 70 ? REPORTER : TestVoice.uuid(1_000 + i);
         TestVoice.speak(recorder, TARGET, t, t + 2_000, VoicePacketFlags.NONE);
@@ -536,7 +623,7 @@ class VoiceRecorderTest {
         List<UUID> staff = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
             UUID uuid = TestVoice.uuid(40 + i);
-            recorder.noticed(uuid, TestVoice.name(uuid));
+            recorder.noticed(uuid, TestVoice.name(uuid), TestVoice.START_MS);
             recorder.rank(uuid, BufferRank.STAFF);
             TestVoice.speak(recorder, uuid, t, t + 20, VoicePacketFlags.NONE);
             staff.add(uuid);
@@ -544,15 +631,23 @@ class VoiceRecorderTest {
         List<UUID> crowd = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
             UUID uuid = TestVoice.uuid(50 + i);
-            recorder.noticed(uuid, TestVoice.name(uuid));
+            recorder.noticed(uuid, TestVoice.name(uuid), TestVoice.START_MS);
             crowd.add(uuid);
         }
 
-        for (UUID uuid : crowd) TestVoice.speak(recorder, uuid, t + 100, t + 100 + VoiceRecorder.ADMISSION_BACKOFF_MS, VoicePacketFlags.NONE);
-        assertEquals(crowd.size(), recorder.refusedAdmissions());
-        for (UUID uuid : crowd) TestVoice.speak(recorder, uuid, t + 100 + VoiceRecorder.ADMISSION_BACKOFF_MS, t + 100 + 2 * VoiceRecorder.ADMISSION_BACKOFF_MS, VoicePacketFlags.NONE);
+        long firstTry = t + 100;
+        long secondTry = firstTry + VoiceRecorder.ADMISSION_BACKOFF_MS;
+        for (long attempt : new long[] {firstTry, secondTry}) {
+            for (UUID uuid : crowd) {
+                long tried = clock.incrementAndGet();
+                TestVoice.speak(recorder, uuid, attempt, attempt + 20, VoicePacketFlags.NONE);
+                assertTrue(recorder.ranOutOfRoomSince(tried));
+                long backingOff = clock.incrementAndGet();
+                TestVoice.speak(recorder, uuid, attempt + 20, attempt + VoiceRecorder.ADMISSION_BACKOFF_MS, VoicePacketFlags.NONE);
+                assertFalse(recorder.ranOutOfRoomSince(backingOff));
+            }
+        }
 
-        assertEquals(2L * crowd.size(), recorder.refusedAdmissions());
         assertEquals(staff.size(), recorder.bufferedSpeakers());
         for (UUID uuid : crowd) assertNull(recorder.speaker(uuid).ring());
     }
@@ -562,13 +657,13 @@ class VoiceRecorderTest {
         recorder = TestVoice.recorder(TestVoice.evidence(60), TestVoice.share(2L * Slab.BYTES), directory, clock);
         long t = TestVoice.START_MS;
         UUID first = TestVoice.uuid(70);
-        recorder.noticed(first, TestVoice.name(first));
+        recorder.noticed(first, TestVoice.name(first), TestVoice.START_MS);
         TestVoice.speak(recorder, first, t, t + 20, VoicePacketFlags.NONE);
         assertFalse(recorder.ranOutOfRoomSince(Long.MIN_VALUE + 1));
 
         for (int i = 0; i < 4; i++) {
             UUID uuid = TestVoice.uuid(71 + i);
-            recorder.noticed(uuid, TestVoice.name(uuid));
+            recorder.noticed(uuid, TestVoice.name(uuid), TestVoice.START_MS);
             clock.set(t + 100 + i);
             TestVoice.speak(recorder, uuid, t + 100 + i, t + 120 + i, VoicePacketFlags.NONE);
         }
@@ -588,7 +683,7 @@ class VoiceRecorderTest {
             return plain;
         });
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
         for (long at = t; at < t + 1_000; at += 20) {
             byte[] packet = TestVoice.packet((int) at, 60);
             for (int i = 0; i < packet.length; i++) packet[i] ^= 0x5A;
@@ -606,7 +701,7 @@ class VoiceRecorderTest {
     void aStereoPacketFromAMonoSpeakerIsCountedInvalidAndTheClipStillPassesTheUploadCheck() throws Exception {
         recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
         for (long at = t; at < t + 1_000; at += 20) {
             byte[] packet = TestVoice.packet((int) at, 60);
             if (at == t + 500) packet[0] = (byte) 0xFC;
@@ -664,7 +759,7 @@ class VoiceRecorderTest {
         EvidenceShare share = TestVoice.share(64L * Slab.BYTES);
         recorder = TestVoice.recorder(TestVoice.evidence(300), share, directory, clock);
         long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
         TestVoice.speak(recorder, TARGET, t, t + 4_000, VoicePacketFlags.NONE);
         TestVoice.sample(recorder, TARGET, t, t + 4_000, REPORTER);
         List<UUID> crowd = speakFor(recorder, 16, t + 4_000, t + 124_000);
@@ -685,7 +780,7 @@ class VoiceRecorderTest {
         long t = TestVoice.START_MS;
         List<UUID> crowd = speakFor(recorder, 16, t, t + 120_000);
         for (UUID speaker : crowd) TestVoice.sample(recorder, speaker, t, t + 120_000, REPORTER, TARGET);
-        recorder.noticed(TARGET, "Target");
+        recorder.noticed(TARGET, "Target", TestVoice.START_MS);
         TestVoice.speak(recorder, TARGET, t + 120_000, t + 124_000, VoicePacketFlags.NONE);
         TestVoice.sample(recorder, TARGET, t + 120_000, t + 124_000, REPORTER);
         assertTrue(recorder.ranOutOfRoomSince(Long.MIN_VALUE + 1));
@@ -717,7 +812,7 @@ class VoiceRecorderTest {
         List<UUID> speakers = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             UUID speaker = TestVoice.uuid(30 + i);
-            recorder.noticed(speaker, TestVoice.name(speaker));
+            recorder.noticed(speaker, TestVoice.name(speaker), TestVoice.START_MS);
             speakers.add(speaker);
         }
         for (UUID speaker : speakers) TestVoice.speak(recorder, speaker, fromMs, toMs, VoicePacketFlags.NONE);

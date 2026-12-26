@@ -12,6 +12,7 @@ import gg.modl.proto.modl.v1.ReplayEvent;
 import gg.modl.proto.modl.v1.ReplayEventBatch;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import gg.modl.proto.modl.v1.ReplayKeyframe;
+import gg.modl.proto.modl.v1.ReplayPlayerInfo;
 import gg.modl.proto.modl.v1.ReplayStringTable;
 import gg.modl.proto.modl.v1.ReplayWorldSection;
 import org.junit.jupiter.api.Test;
@@ -131,6 +132,9 @@ class ViewerRefusalsTest {
                         .setBlockChange(ReplayBlockChange.newBuilder().setX(Integer.MAX_VALUE))))),
                 refusal("too many keyframes", "too many keyframes",
                         () -> frames(framed(ReplayFrame.newBuilder().setKeyframe(ReplayKeyframe.getDefaultInstance()).build(), ReplayLimits.MAX_KEYFRAMES + 1))),
+                refusal("too many snapshot entries", "too many snapshot entries",
+                        () -> file(ReplayFrame.newBuilder().setKeyframe(ReplayKeyframe.newBuilder().addAllPlayers(
+                                Collections.nCopies(ReplayLimits.MAX_SNAPSHOT_ENTRIES + 1, ReplayPlayerInfo.getDefaultInstance()))).build())),
                 refusal("event batches out of order", "event batches out of order", () -> file(
                         ReplayFrame.newBuilder().setEvents(ReplayEventBatch.newBuilder().setStartMs(10).addEvents(ReplayEvent.newBuilder().setDeltaMs(5))).build(),
                         ReplayFrame.newBuilder().setEvents(ReplayEventBatch.newBuilder().setStartMs(14)).build())),

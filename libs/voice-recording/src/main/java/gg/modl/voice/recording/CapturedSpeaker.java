@@ -41,9 +41,13 @@ final class CapturedSpeaker {
     List<TimeSpan> speech() {
         List<TimeSpan> computed = speech;
         if (computed != null) return computed;
-        SpeechSpans spans = new SpeechSpans();
         RingSnapshot ring = snapshot;
-        if (ring != null) ring.visit(spans);
+        if (ring == null) {
+            speech = Collections.emptyList();
+            return speech;
+        }
+        SpeechSpans spans = new SpeechSpans(ring.fromMs());
+        ring.visit(spans);
         computed = Collections.unmodifiableList(spans.spans());
         whispered = Collections.unmodifiableList(spans.whispered());
         speech = computed;

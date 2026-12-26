@@ -2,9 +2,14 @@ package gg.modl.chat.rules;
 
 import gg.modl.address.IpLiteral;
 
+import java.util.regex.Pattern;
+
 final class AddressScanner {
     private static final char DOT = '.';
     private static final char COLON = ':';
+    private static final String SINGLE_COLON = ":";
+    private static final String IPV6_COMPRESSION = "::";
+    private static final Pattern REPEATED_DOTS = Pattern.compile("\\.{2,}");
     private static final int MIN_IPV6_COLONS = 2;
     private static final int MIN_IPV6_GROUPS = 2;
 
@@ -31,7 +36,7 @@ final class AddressScanner {
 
     private static boolean containsAddress(String folded, int start, int end) {
         String run = folded.substring(start, end);
-        if (isIpv6(run)) {
+        if (isIpv6(trimSingleColons(trimDots(run)))) {
             return true;
         }
         int index = 0;
@@ -44,7 +49,16 @@ final class AddressScanner {
             while (index < run.length() && isIpv4Character(run.charAt(index))) {
                 index++;
             }
-            if (IpLiteral.isIpv4Literal(trimDots(run.substring(from, index)))) {
+            if (containsIpv4(run.substring(from, index))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsIpv4(String candidate) {
+        for (String part : REPEATED_DOTS.split(candidate)) {
+            if (IpLiteral.isIpv4Literal(trimDots(part))) {
                 return true;
             }
         }
@@ -82,6 +96,12 @@ final class AddressScanner {
             end--;
         }
         return value.substring(start, end);
+    }
+
+    private static String trimSingleColons(String value) {
+        int start = value.startsWith(SINGLE_COLON) && !value.startsWith(IPV6_COMPRESSION) ? 1 : 0;
+        int end = value.endsWith(SINGLE_COLON) && !value.endsWith(IPV6_COMPRESSION) ? value.length() - 1 : value.length();
+        return start < end ? value.substring(start, end) : "";
     }
 
     private static boolean isIpv4Character(char c) {

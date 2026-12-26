@@ -79,12 +79,10 @@ class RecordingTest {
             recording.enterWorld(WorldPackets.OVERWORLD, "world-" + segment, -64, 384, true, null, 42);
         }
         assertEquals(BlockPositions.MAX_SEGMENT, recording.currentSegment());
-        assertFalse(recording.snapshot(recording.now()).isTruncated());
 
         recording.enterWorld(WorldPackets.NETHER, "world_nether", 0, 256, false, null, 42);
 
         assertEquals(-1, recording.currentSegment());
-        assertTrue(recording.snapshot(recording.now()).isTruncated());
     }
 
     @Test
@@ -162,7 +160,7 @@ class RecordingTest {
         recording.shedToShare(budget.keepFraction());
 
         assertTrue(recording.retainedBytes() <= before / 2);
-        assertTrue(recording.snapshot(recording.now()).isTruncated());
+        assertTrue(recording.snapshot(recording.now()).getChunks().size() < 40);
     }
 
     @Test
@@ -201,11 +199,33 @@ class RecordingTest {
         assertEquals(1.0, budget.keepFraction(), 1e-9);
         recording.shedToShare(budget.keepFraction());
         assertEquals(before, recording.retainedBytes());
-        assertFalse(recording.snapshot(recording.now()).isTruncated());
+        assertEquals(600, recording.snapshot(recording.now()).getChunks().size());
         recording.close();
         assertTrue(budget.usedBytes() > 0);
         leased.release();
         assertEquals(0, budget.usedBytes());
+    }
+
+    @Test
+    void bothCopiesOfAChunkSentAgainAreCountedInTheLeaseOfACapture() {
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        Recording recording = recording(budget, new AtomicInteger(64));
+        recording.storeChunk(0, 0, RawPacket.compress(RawPacket.CHUNK_DATA, new byte[512], DEFLATERS), -1, 0, 0);
+        long leasedOnce = leasedBytes(recording, budget);
+
+        recording.storeChunk(0, 0, RawPacket.compress(RawPacket.CHUNK_DATA, new byte[512], DEFLATERS), -1, 0, 1);
+
+        long ownBytes = new StoredChunk(RawPacket.compress(RawPacket.CHUNK_DATA, new byte[512], DEFLATERS), -1, 0).ownBytes();
+        assertEquals(leasedOnce + ownBytes, leasedBytes(recording, budget));
+    }
+
+    private static long leasedBytes(Recording recording, EvidenceShare budget) {
+        long before = budget.usedBytes();
+        LeasedSnapshot leased = recording.leaseSnapshot(recording.now());
+        assertNotNull(leased);
+        long bytes = budget.usedBytes() - before;
+        leased.release();
+        return bytes;
     }
 
     private static void fillChunks(Recording recording, int count) {

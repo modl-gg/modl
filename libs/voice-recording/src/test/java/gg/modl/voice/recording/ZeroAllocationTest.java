@@ -31,10 +31,10 @@ class ZeroAllocationTest {
         UUID speaker = TestVoice.uuid(1);
         UUID exempt = TestVoice.uuid(2);
         UUID unnoticed = TestVoice.uuid(3);
-        recorder.noticed(speaker, "Speaker");
-        recorder.noticed(exempt, "Exempt");
+        recorder.noticed(speaker, "Speaker", TestVoice.START_MS);
+        recorder.noticed(exempt, "Exempt", TestVoice.START_MS);
         recorder.exempt(exempt, true);
-        recorder.watched(Collections.singleton(speaker));
+        recorder.watched(Collections.singleton(speaker), false);
         byte[][] packets = new byte[64][];
         for (int i = 0; i < packets.length; i++) packets[i] = TestVoice.packet(i, 40 + i * 7);
         long[] clock = {TestVoice.START_MS};

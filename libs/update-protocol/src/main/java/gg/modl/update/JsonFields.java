@@ -69,10 +69,6 @@ final class JsonFields {
         return (int) value;
     }
 
-    int optionalInteger(String name, int fallback) throws InvalidJsonFieldException {
-        return has(name) ? integer(name) : fallback;
-    }
-
     boolean flag(String name) throws InvalidJsonFieldException {
         Object value = values.get(name);
         if (!(value instanceof Boolean)) {

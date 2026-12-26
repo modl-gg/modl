@@ -216,37 +216,45 @@ public abstract class LibraryManager {
     }
 
     public void retainOnly(@NotNull Collection<Library> libraries) {
+        requireNonNull(libraries, "libraries");
         releaseRelocator();
-        Set<Path> retained = new HashSet<>();
-        for (Library library : requireNonNull(libraries, "libraries")) {
-            retain(retained, library);
-        }
-        for (Library tool : TOOLS) {
-            retain(retained, tool);
-        }
         if (!Files.isDirectory(saveDirectory)) {
             return;
         }
         try {
-            Files.walkFileTree(saveDirectory, new UnusedFileRemover(retained));
+            Path root = saveDirectory.toRealPath();
+            Files.walkFileTree(root, new UnusedFileRemover(root, retainedIn(root, libraries)));
         } catch (IOException e) {
             logger.debug("Could not remove unused libraries from " + saveDirectory, e);
         }
     }
 
-    private void retain(Set<Path> retained, Library library) {
-        retained.add(saveDirectory.resolve(library.getPath()).normalize());
+    private static Set<Path> retainedIn(Path root, Collection<Library> libraries) {
+        Set<Path> retained = new HashSet<>();
+        for (Library library : libraries) {
+            retain(retained, root, library);
+        }
+        for (Library tool : TOOLS) {
+            retain(retained, root, tool);
+        }
+        return retained;
+    }
+
+    private static void retain(Set<Path> retained, Path root, Library library) {
+        retained.add(root.resolve(library.getPath()).normalize());
         if (library.hasRelocations()) {
-            Path relocated = saveDirectory.resolve(library.getRelocatedPath()).normalize();
+            Path relocated = root.resolve(library.getRelocatedPath()).normalize();
             retained.add(relocated);
             retained.add(relocationDigest(relocated));
         }
     }
 
     private final class UnusedFileRemover extends SimpleFileVisitor<Path> {
+        private final Path root;
         private final Set<Path> retained;
 
-        private UnusedFileRemover(Set<Path> retained) {
+        private UnusedFileRemover(Path root, Set<Path> retained) {
+            this.root = root;
             this.retained = retained;
         }
 
@@ -266,7 +274,7 @@ public abstract class LibraryManager {
 
         @Override
         public FileVisitResult postVisitDirectory(Path directory, IOException failure) {
-            if (!directory.equals(saveDirectory) && isEmptyDirectory(directory)) {
+            if (!directory.equals(root) && isEmptyDirectory(directory)) {
                 deleteQuietly(directory);
             }
             return FileVisitResult.CONTINUE;

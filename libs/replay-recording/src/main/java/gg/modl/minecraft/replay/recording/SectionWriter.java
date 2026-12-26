@@ -42,6 +42,7 @@ final class SectionWriter {
         for (IncludedChunk chunk : included) {
             WorldSegment segment = chunk.segment;
             DecodedColumn column = open(chunk);
+            history.requireWithin(writer.bounds());
             if (column == null) continue;
             written.add(chunk.key);
             for (DecodedSection section : column.sections()) {

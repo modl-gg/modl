@@ -25,6 +25,7 @@ too many block entities
 too many events
 too many keyframes
 too many sections
+too many snapshot entries
 truncated frame
 truncated frame length
 truncated v4 replay

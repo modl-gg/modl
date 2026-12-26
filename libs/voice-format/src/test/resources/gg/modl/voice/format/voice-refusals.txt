@@ -25,7 +25,6 @@ manifest too large
 missing track
 opus packet too large
 too many audience samples
-too many muted attempts
 too many spans
 too many tracks
 track count does not match manifest

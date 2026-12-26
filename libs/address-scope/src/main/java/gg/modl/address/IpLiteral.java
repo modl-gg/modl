@@ -30,6 +30,12 @@ public final class IpLiteral {
         return zone < 0 ? address : address.substring(0, zone);
     }
 
+    public static String withoutBrackets(String host) {
+        return host.length() >= 2 && host.charAt(0) == '[' && host.charAt(host.length() - 1) == ']'
+            ? host.substring(1, host.length() - 1)
+            : host;
+    }
+
     public static boolean isLiteral(String value) {
         return value.indexOf(':') >= 0 ? isIpv6Literal(value) : isIpv4Literal(value);
     }

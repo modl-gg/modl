@@ -99,7 +99,9 @@ class HeuristicsTest {
     @ValueSource(strings = {"join discord.gg/abcdef", "https://evil.example/path", "visit WWW.Example.ORG now", "free-ranks.shop!",
             "\uff44\uff49\uff53\uff43\uff4f\uff52\uff44\uff0e\uff47\uff47", "http://ok.thanks", "www.ok.thanks", "see ok.thanks/rules",
             "shop.\u0440\u0444", "shop.XN--P1AI", "lol.fun/rules", "http://yes.no", "www.it.is", "play.mc.net", "discord.gg",
-            "join mcc.gg now", "play pvp.net", "abc.gg", "lol.fun", "pvp.me"})
+            "join mcc.gg now", "play pvp.net", "abc.gg", "lol.fun", "pvp.me", "join..discord.gg/abc", "discord.gg..",
+            "look...evil-shop.com", "play.example.net...come now",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.evil-shop.com"})
     void linksOutsideTheAllowlistAreCaught(String message) {
         assertEquals(RuleAction.FLAG, evaluate(linkEngine(), message).action(), message);
     }
@@ -107,20 +109,23 @@ class HeuristicsTest {
     @ParameterizedTest
     @ValueSource(strings = {"see modl.gg for the rules", "our store is at store.modl.gg", "MODL.GG", "version 1.21.4", "i.e. no",
             "ends with a dot.", "-.-",
-            "ok.thanks", "gg.wp", "Mr.Smith", "fine.thanks a lot", "yes.no", "ok.so what", "hi.how are you", "it.is fine"})
+            "ok.thanks", "gg.wp", "Mr.Smith", "fine.thanks a lot", "yes.no", "ok.so what", "hi.how are you", "it.is fine",
+            "see..modl.gg", "wait...what", "i.e...no", "ok...so what"})
     void allowedHostsAndOrdinaryTextAreNotLinks(String message) {
         assertEquals(RuleAction.NONE, evaluate(linkEngine(), message).action(), message);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"connect to 192.168.0.12", "ip:10.0.0.1:25565", "try 2001:db8::1 instead", "::ffff:1.2.3.4",
-            "\uff11\uff19\uff12.\uff11\uff16\uff18.\uff10.\uff11"})
+            "\uff11\uff19\uff12.\uff11\uff16\uff18.\uff10.\uff11", "1..192.168.0.12", "ip:2001:db8::1", "join 2001:db8::1.",
+            "2001:db8::"})
     void addressesAreCaught(String message) {
         assertEquals(RuleAction.BLOCK, evaluate(addressEngine(), message).action(), message);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"version 1.21.4", "it is 12:30:45", "a::b", "999.1.1.1", "cafe:bad", "score 3:2"})
+    @ValueSource(strings = {"version 1.21.4", "it is 12:30:45", "a::b", "999.1.1.1", "cafe:bad", "score 3:2",
+            "time: 12:30:45:", "wait..."})
     void ordinaryNumbersAreNotAddresses(String message) {
         assertEquals(RuleAction.NONE, evaluate(addressEngine(), message).action(), message);
     }

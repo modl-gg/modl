@@ -2,16 +2,26 @@ package gg.modl.voice.format;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 public final class OggOpusTrackWriter {
     public static final int JITTER_SLOTS = 2;
+    public static final int BURST_MS = 500;
 
     private static final long GAP_FILL_SAMPLES = 40L * VoiceClipFormat.SAMPLES_PER_MS;
+    private static final int MAX_BURST_PACKETS = 25;
+    private static final long MAX_BURST_SAMPLES = (long) BURST_MS * VoiceClipFormat.SAMPLES_PER_MS;
     private static final long OVERRUN_SAMPLES = 80L * VoiceClipFormat.SAMPLES_PER_MS;
 
     private final OggOpusStream stream;
     private final long clipSamples;
     private final int maxPacketBytes;
+    private final List<HeldPacket> burst = new ArrayList<>();
+    private long burstSamples;
+    private long burstFirstTarget;
+    private long burstLastTarget;
     private int packets;
     private int droppedPackets;
     private int invalidPackets;
@@ -31,15 +41,57 @@ public final class OggOpusTrackWriter {
             return false;
         }
         long target = Math.max(0L, arrivalMs) * VoiceClipFormat.SAMPLES_PER_MS;
+        if (joinsBurst(target, samples)) {
+            hold(target, Arrays.copyOfRange(data, offset, offset + length), samples);
+            return true;
+        }
+        writeBurst();
         long position = stream.granule();
         if (target - position > GAP_FILL_SAMPLES) {
-            stream.appendSilence((int) ((target - position) / OpusSilence.FRAME_SAMPLES));
-            position = stream.granule();
-        } else if (position - target > (long) JITTER_SLOTS * OpusSilence.FRAME_SAMPLES) {
+            burstFirstTarget = target;
+            hold(target, Arrays.copyOfRange(data, offset, offset + length), samples);
+            return true;
+        }
+        if (position - target > (long) JITTER_SLOTS * OpusSilence.FRAME_SAMPLES) {
             droppedPackets++;
             return false;
         }
-        if (position + samples > clipSamples + OVERRUN_SAMPLES) {
+        return write(data, offset, length, samples);
+    }
+
+    public TrackTiming finish() throws IOException {
+        writeBurst();
+        long position = stream.granule();
+        if (clipSamples - position >= OpusSilence.FRAME_SAMPLES) {
+            stream.appendSilence((int) ((clipSamples - position) / OpusSilence.FRAME_SAMPLES));
+        }
+        long samples = stream.finish();
+        return new TrackTiming(packets, droppedPackets, invalidPackets, samples);
+    }
+
+    private boolean joinsBurst(long target, int samples) {
+        return !burst.isEmpty() && target - burstFirstTarget < burstSamples
+                && burst.size() < MAX_BURST_PACKETS && burstSamples + samples <= MAX_BURST_SAMPLES;
+    }
+
+    private void hold(long target, byte[] data, int samples) {
+        burst.add(new HeldPacket(data, samples));
+        burstSamples += samples;
+        burstLastTarget = target;
+    }
+
+    private void writeBurst() throws IOException {
+        if (burst.isEmpty()) return;
+        long spokenEarlier = Math.max(0L, burstSamples - burst.get(0).samples - (burstLastTarget - burstFirstTarget));
+        long silence = burstFirstTarget - stream.granule() - spokenEarlier;
+        if (silence > 0) stream.appendSilence((int) (silence / OpusSilence.FRAME_SAMPLES));
+        for (HeldPacket held : burst) write(held.data, 0, held.data.length, held.samples);
+        burst.clear();
+        burstSamples = 0;
+    }
+
+    private boolean write(byte[] data, int offset, int length, int samples) throws IOException {
+        if (stream.granule() + samples > clipSamples + OVERRUN_SAMPLES) {
             droppedPackets++;
             return false;
         }
@@ -48,13 +100,14 @@ public final class OggOpusTrackWriter {
         return true;
     }
 
-    public TrackTiming finish() throws IOException {
-        long position = stream.granule();
-        if (clipSamples - position >= OpusSilence.FRAME_SAMPLES) {
-            stream.appendSilence((int) ((clipSamples - position) / OpusSilence.FRAME_SAMPLES));
+    private static final class HeldPacket {
+        private final byte[] data;
+        private final int samples;
+
+        private HeldPacket(byte[] data, int samples) {
+            this.data = data;
+            this.samples = samples;
         }
-        long samples = stream.finish();
-        return new TrackTiming(packets, droppedPackets, invalidPackets, samples);
     }
 
     public static final class TrackTiming {

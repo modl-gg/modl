@@ -2,7 +2,6 @@ package gg.modl.voice.format;
 
 import com.google.protobuf.Descriptors.FieldDescriptor;
 import com.google.protobuf.Message;
-import gg.modl.proto.modl.v1.MutedAttempt;
 import gg.modl.proto.modl.v1.VoiceAudience;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.proto.modl.v1.VoiceSpan;
@@ -75,7 +74,6 @@ class GoldenArchiveTest {
                         .addSpans(VoiceSpan.newBuilder().setStartMs(1_600).setEndMs(2_200).setWhisper(true)))
                 .addAudience(VoiceAudience.newBuilder().setAtMs(400).setSpeakerIndex(0).setListenerTracks(0b10).setOutsideListeners(3))
                 .addAudience(VoiceAudience.newBuilder().setAtMs(1_600).setSpeakerIndex(1).setListenerTracks(0b01))
-                .addMutedAttempts(MutedAttempt.newBuilder().setSpeakerIndex(1).setStartMs(2_400).setDurationMs(300))
                 .build();
         List<byte[]> tracks = new ArrayList<>();
         tracks.add(target);

@@ -50,12 +50,35 @@ final class LinkScanner {
             while (index < folded.length() && isHostCharacter(folded.codePointAt(index))) {
                 index += Character.charCount(folded.codePointAt(index));
             }
-            String host = hostOf(folded.substring(start, index));
-            if (host != null && isLink(host, folded, start, index) && !allows(host)) {
+            if (runHoldsDisallowedLink(folded, start, index)) {
                 return true;
             }
         }
         return false;
+    }
+
+    private boolean runHoldsDisallowedLink(String folded, int start, int end) {
+        int pieceStart = start;
+        int labelStart = start;
+        for (int i = start; i <= end; i++) {
+            if (i < end && folded.charAt(i) != LABEL_SEPARATOR) {
+                continue;
+            }
+            int length = i - labelStart;
+            if (length == 0 || length > MAX_LABEL_LENGTH) {
+                if (isDisallowedLink(folded, pieceStart, labelStart)) {
+                    return true;
+                }
+                pieceStart = i + 1;
+            }
+            labelStart = i + 1;
+        }
+        return pieceStart < end && isDisallowedLink(folded, pieceStart, end);
+    }
+
+    private boolean isDisallowedLink(String folded, int start, int end) {
+        String host = hostOf(folded.substring(start, end));
+        return host != null && isLink(host, folded, start, end) && !allows(host);
     }
 
     static @Nullable String hostOf(String candidate) {

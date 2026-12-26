@@ -4,6 +4,7 @@ import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import com.github.retrooper.packetevents.netty.channel.ChannelHelper;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
+import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.player.User;
 import gg.modl.evidence.budget.EvidenceShare;
 import gg.modl.minecraft.replay.format.ReplayFileFormat;
@@ -153,6 +154,11 @@ public final class ReplayRecorder implements AutoCloseable {
         return recording == null ? null : new RecordingSeed(recording, context);
     }
 
+    public void inventory(UUID target, Map<Integer, ItemStack> menuSlots) {
+        Recording recording = recordings.get(target);
+        if (recording != null) recording.inventoryRead(context.inventory(menuSlots));
+    }
+
     public boolean keepForFlag(UUID target) {
         Recording recording = recordings.get(target);
         return recording != null && recording.hold(RecordingCause.ANTICHEAT_FLAG);
@@ -242,11 +248,7 @@ public final class ReplayRecorder implements AutoCloseable {
             finish(id, result, ReplayCapture.refused(ReplayCapture.Refusal.STOPPED), null);
             return result;
         }
-        try {
-            recording.serial().execute(() -> snapshotAndQueue(recording, reason, id, result));
-        } catch (RejectedExecutionException e) {
-            finish(id, result, ReplayCapture.refused(ReplayCapture.Refusal.STOPPED), null);
-        }
+        recording.serial().execute(() -> snapshotAndQueue(recording, reason, id, result));
         return result;
     }
 
@@ -390,11 +392,11 @@ public final class ReplayRecorder implements AutoCloseable {
 
     private void awaitQuietly(ThreadPoolExecutor executor) {
         try {
-            if (!executor.awaitTermination(SHUTDOWN_DEADLINE_MS, TimeUnit.MILLISECONDS)) executor.shutdownNow();
+            if (executor.awaitTermination(SHUTDOWN_DEADLINE_MS, TimeUnit.MILLISECONDS)) return;
         } catch (InterruptedException e) {
-            executor.shutdownNow();
             Thread.currentThread().interrupt();
         }
+        for (Runnable abandoned : executor.shutdownNow()) abandoned.run();
     }
 
     private static ThreadFactory threads(String prefix) {

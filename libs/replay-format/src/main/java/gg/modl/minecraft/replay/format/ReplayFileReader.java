@@ -2,6 +2,7 @@ package gg.modl.minecraft.replay.format;
 
 import com.google.protobuf.CodedInputStream;
 import com.google.protobuf.InvalidProtocolBufferException;
+import com.google.protobuf.Parser;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import org.jspecify.annotations.Nullable;
 
@@ -41,10 +42,14 @@ public final class ReplayFileReader implements Closeable {
     }
 
     public @Nullable ReplayFrame next() throws IOException {
+        return next(ReplayFrame.parser());
+    }
+
+    @Nullable ReplayFrame next(Parser<ReplayFrame> parser) throws IOException {
         try {
             int length = nextFrameLength();
             if (length == NO_FRAME) return null;
-            return ReplayFrame.parseFrom(frames.readRawBytes(length));
+            return parser.parseFrom(frames.readRawBytes(length));
         } catch (IOException e) {
             throw classified(e);
         }
@@ -89,7 +94,7 @@ public final class ReplayFileReader implements Closeable {
     }
 
     static IOException classified(IOException failure, boolean decodedEnded) {
-        if (failure instanceof SourceReadException) return ((SourceReadException) failure).failure();
+        if (failure instanceof CallerStreamException) return ((CallerStreamException) failure).failure();
         if (failure instanceof ReplayFormatException) return failure;
         boolean cutShort = failure instanceof EOFException || (decodedEnded && failure instanceof InvalidProtocolBufferException);
         if (cutShort) return new ReplayFormatException("Replay file is truncated", failure);

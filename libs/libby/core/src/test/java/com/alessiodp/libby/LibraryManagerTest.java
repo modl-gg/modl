@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class LibraryManagerTest {
     private static final String ARTIFACT_PATH = "org/example/lib/1.0/lib-1.0.jar";
@@ -144,6 +145,23 @@ class LibraryManagerTest {
     }
 
     @Test
+    void aLinkedLibraryFolderKeepsTheLinkAndTheRetainedLibraries() throws Exception {
+        Path shared = Files.createDirectories(temp.resolve("shared"));
+        Files.createDirectories(libraries.getParent());
+        assumeTrue(linked(libraries, shared));
+        Path current = manager.downloadLibrary(library(CONTENT));
+        Path olderVersion = libraries.resolve("org/example/lib/0.9/lib-0.9.jar");
+        Files.createDirectories(olderVersion.getParent());
+        Files.write(olderVersion, CONTENT);
+
+        manager.retainOnly(Collections.singletonList(library(CONTENT)));
+
+        assertTrue(Files.isSymbolicLink(libraries));
+        assertArrayEquals(CONTENT, Files.readAllBytes(current));
+        assertFalse(Files.exists(olderVersion.getParent()));
+    }
+
+    @Test
     void retainingIntoAMissingDirectoryDoesNothing() {
         manager.retainOnly(Collections.<Library>emptyList());
 
@@ -221,6 +239,15 @@ class LibraryManagerTest {
 
         assertNotEquals(current.getRelocatedPath(), changed.getRelocatedPath());
         assertEquals(current.getRelocatedPath(), relocatedLibrary(CONTENT).getRelocatedPath());
+    }
+
+    private static boolean linked(Path link, Path target) {
+        try {
+            Files.createSymbolicLink(link, target);
+            return true;
+        } catch (IOException | UnsupportedOperationException e) {
+            return false;
+        }
     }
 
     private static Path digestOf(Path relocated) {

@@ -11,6 +11,7 @@ final class FieldWalk {
     private static final String MALFORMED_FIELD = "malformed field";
 
     private final ReplayTables tables;
+    private int snapshotEntries;
 
     FieldWalk(ReplayTables tables) {
         this.tables = tables;
@@ -41,6 +42,7 @@ final class FieldWalk {
         if (wireType != field.getLiteType().getWireType()) throw problem(MALFORMED_FIELD);
         switch (field.getJavaType()) {
             case MESSAGE:
+                if (rules.counted(number) && ++snapshotEntries > ReplayLimits.MAX_SNAPSHOT_ENTRIES) throw problem("too many snapshot entries");
                 nested(body, rules.message(number));
                 return 0;
             case STRING:

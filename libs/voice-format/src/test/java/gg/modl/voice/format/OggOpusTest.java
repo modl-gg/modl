@@ -128,15 +128,60 @@ class OggOpusTest {
     }
 
     @Test
-    void lateBurstsBeyondTwoSlotsAreDroppedAndCounted() throws IOException {
-        List<byte[]> speech = TestClips.sine(6, 300, 1);
-        OggOpusTrackWriter writer = new OggOpusTrackWriter(new ByteArrayOutputStream(), 3, 1, 2_000, VoiceLimits.MAX_SVC_PACKET_BYTES);
-        for (byte[] packet : speech) writer.packet(100, packet, 0, packet.length);
+    void aBurstAfterAStallIsKeptWhereItWasSpoken() throws IOException {
+        List<byte[]> speech = TestClips.sine(10, 300, 1);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        OggOpusTrackWriter writer = new OggOpusTrackWriter(out, 3, 1, 2_000, VoiceLimits.MAX_SVC_PACKET_BYTES);
+        for (byte[] packet : speech) assertTrue(writer.packet(200, packet, 0, packet.length));
 
         OggOpusTrackWriter.TrackTiming timing = writer.finish();
 
-        assertEquals(3, timing.packets());
+        assertEquals(10, timing.packets());
+        assertEquals(0, timing.droppedPackets());
+        assertEquals(2_000, timing.durationMs());
+        OpusTrack track = OpusTrack.read(out.toByteArray(), 0, out.size(), VoiceLimits.MAX_SVC_PACKET_BYTES);
+        OpusTrack.TimedPacket first = track.packets().get(1);
+        assertEquals(bytes(speech.get(0)), bytes(first.data()));
+        assertEquals(20L * VoiceClipFormat.SAMPLES_PER_MS, first.startSample());
+    }
+
+    @Test
+    void everyBurstAfterItsOwnStallIsKept() throws IOException {
+        List<byte[]> speech = TestClips.sine(20, 300, 1);
+        OggOpusTrackWriter writer = new OggOpusTrackWriter(new ByteArrayOutputStream(), 3, 1, 2_000, VoiceLimits.MAX_SVC_PACKET_BYTES);
+        for (int i = 0; i < speech.size(); i++) writer.packet(i < 10 ? 200 : 400, speech.get(i), 0, speech.get(i).length);
+
+        OggOpusTrackWriter.TrackTiming timing = writer.finish();
+
+        assertEquals(20, timing.packets());
+        assertEquals(0, timing.droppedPackets());
+        assertEquals(2_000, timing.durationMs());
+    }
+
+    @Test
+    void aBurstLongerThanHalfASecondIsCutAndCounted() throws IOException {
+        List<byte[]> speech = TestClips.sine(30, 300, 1);
+        OggOpusTrackWriter writer = new OggOpusTrackWriter(new ByteArrayOutputStream(), 3, 1, 2_000, VoiceLimits.MAX_SVC_PACKET_BYTES);
+        for (byte[] packet : speech) writer.packet(1_000, packet, 0, packet.length);
+
+        OggOpusTrackWriter.TrackTiming timing = writer.finish();
+
+        assertEquals(27, timing.packets());
         assertEquals(3, timing.droppedPackets());
+    }
+
+    @Test
+    void aBurstAtTheEndOfAClipPassesTheScan() throws IOException {
+        List<byte[]> speech = TestClips.sine(10, 300, 1);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        OggOpusTrackWriter writer = new OggOpusTrackWriter(out, 3, 1, 2_000, VoiceLimits.MAX_SVC_PACKET_BYTES);
+        for (byte[] packet : speech) writer.packet(1_990, packet, 0, packet.length);
+
+        OggOpusTrackWriter.TrackTiming timing = writer.finish();
+
+        assertEquals(10, timing.packets());
+        assertEquals(2_000, timing.durationMs());
+        VoiceClipScan.scan(TestClips.valid().withTrack(1, out.toByteArray()).archive());
     }
 
     @Test

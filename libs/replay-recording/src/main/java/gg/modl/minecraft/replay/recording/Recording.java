@@ -24,7 +24,8 @@ import java.util.function.IntSupplier;
 
 final class Recording {
     private static final long SLACK_MS = 5_000L;
-    private static final long TYPE_ENTRY_BYTES = 64L;
+    private static final long ENTITY_ENTRY_BYTES = 64L;
+    private static final int MAX_TRACKED_ENTITIES = 65_536;
     private static final long ADMIT_SHED_INTERVAL_NANOS = 100_000_000L;
     private static final long COMPOSE_WORKING_BYTES = 1024L * 1024L;
 
@@ -40,6 +41,9 @@ final class Recording {
     private final SerialExecutor serial;
     private final Map<Integer, WorldSegment> segments = new ConcurrentHashMap<>();
     private final Map<Integer, EntityType> entityTypes = new ConcurrentHashMap<>();
+    private final Map<Integer, Integer> vehicles = new ConcurrentHashMap<>();
+    private final AtomicReference<@Nullable AwaitedTeleport> awaitedTeleport = new AtomicReference<>();
+    private final AtomicReference<@Nullable List<SlotItem>> readInventory = new AtomicReference<>();
     private final Object segmentLock = new Object();
     private WorldModel baseline;
     private volatile int currentSegment = -1;
@@ -48,7 +52,6 @@ final class Recording {
     private volatile boolean hardcore;
     private volatile int targetChunkX;
     private volatile int targetChunkZ;
-    private volatile boolean truncated;
     private volatile boolean closed;
     private boolean cleared;
     private volatile float rain;
@@ -179,10 +182,6 @@ final class Recording {
         if (holder != null) registries = holder;
     }
 
-    void markTruncated() {
-        truncated = true;
-    }
-
     boolean closed() {
         return closed;
     }
@@ -192,41 +191,83 @@ final class Recording {
     }
 
     void trackType(int entityId, EntityType type) {
-        if (entityTypes.size() < 65536) entityTypes.put(entityId, type);
+        if (entityTypes.size() < MAX_TRACKED_ENTITIES) entityTypes.put(entityId, type);
     }
 
     @Nullable EntityType typeOf(int entityId) {
         return entityTypes.get(entityId);
     }
 
-    void forgetType(int entityId) {
+    void forgetEntity(int entityId) {
         entityTypes.remove(entityId);
+        vehicles.remove(entityId);
+        vehicles.values().removeIf(vehicle -> vehicle == entityId);
     }
 
-    void forgetAllTypes() {
+    private void forgetEntities() {
         entityTypes.clear();
+        vehicles.clear();
     }
 
-    void enterWorld(String key, String worldName, int minY, int height, boolean skyLight,
-                    @Nullable DimensionType dimensionType, int entityId) {
+    void ride(int riderId, int vehicleId) {
+        if (vehicles.size() < MAX_TRACKED_ENTITIES) vehicles.put(riderId, vehicleId);
+    }
+
+    @Nullable Integer leaveVehicle(int riderId) {
+        return vehicles.remove(riderId);
+    }
+
+    void awaitTeleport(AwaitedTeleport teleport) {
+        awaitedTeleport.set(teleport);
+    }
+
+    void confirmTeleport(int teleportId) {
+        AwaitedTeleport awaited = awaitedTeleport.get();
+        if (awaited != null && awaited.isConfirmedBy(teleportId)) awaitedTeleport.compareAndSet(awaited, null);
+    }
+
+    boolean ignoresPosition(double x, double y, double z) {
+        AwaitedTeleport awaited = awaitedTeleport.get();
+        if (awaited == null) return false;
+        if (!awaited.isEchoedBy(x, y, z)) return true;
+        awaitedTeleport.compareAndSet(awaited, null);
+        return false;
+    }
+
+    void inventoryRead(List<SlotItem> slots) {
+        if (slots.equals(readInventory.getAndSet(slots))) return;
+        long time = now();
+        append(RecordEncoder.targetInventory(time, true, slots), time);
+    }
+
+    void inventorySent(boolean replaceAll, List<SlotItem> slots, long time) {
+        readInventory.set(null);
+        append(RecordEncoder.targetInventory(time, replaceAll, slots), time);
+    }
+
+    boolean enterWorld(String key, String worldName, int minY, int height, boolean skyLight,
+                       @Nullable DimensionType dimensionType, int entityId) {
         long time = now();
         int segmentId;
         synchronized (segmentLock) {
             WorldSegment current = segments.get(currentSegment);
-            if (current != null && current.isLevel(worldName, minY, height)) {
+            boolean sameLevel = current != null && current.isLevel(worldName, minY, height);
+            if (current != null && sameLevel) {
                 segmentId = current.getId();
             } else if (nextSegment > BlockPositions.MAX_SEGMENT) {
                 currentSegment = -1;
-                truncated = true;
-                return;
+                return false;
             } else {
                 segmentId = nextSegment++;
                 segments.put(segmentId, new WorldSegment(segmentId, key, worldName, minY, height, skyLight, dimensionType, time));
             }
             currentSegment = segmentId;
             targetEntityId = entityId;
-            forgetAllTypes();
+            forgetEntities();
+            awaitedTeleport.set(null);
             append(RecordEncoder.worldSegment(time, segmentId, entityId), time);
+            if (!sameLevel && (rain != 0F || thunder != 0F)) weather(0F, 0F, time);
+            return sameLevel;
         }
     }
 
@@ -240,7 +281,7 @@ final class Recording {
     }
 
     void storePartial(int chunkX, int chunkZ, RawPacket packet, int segment, long time) {
-        if (!chunks.storePartial(segment, chunkX, chunkZ, packet, time)) truncated = true;
+        chunks.storePartial(segment, chunkX, chunkZ, packet, time);
         admit();
     }
 
@@ -256,9 +297,10 @@ final class Recording {
         return thunder;
     }
 
-    void weather(float newRain, float newThunder) {
+    void weather(float newRain, float newThunder, long time) {
         rain = newRain;
         thunder = newThunder;
+        append(RecordEncoder.weather(time, newRain, newThunder), time);
     }
 
     private void admit() {
@@ -272,7 +314,12 @@ final class Recording {
         chunks.unload(segment, chunkX, chunkZ, time);
     }
 
+    void unloadChunks(int segment, long time) {
+        chunks.unloadAll(segment, time);
+    }
+
     void maintain(long windowMs) {
+        if (closed) return;
         long cutoff = now() - windowMs - SLACK_MS;
         WorldModel model = baseline;
         RecordVisitor folding = new FoldingVisitor(model, chunks);
@@ -284,7 +331,7 @@ final class Recording {
     }
 
     private void estimateModel() {
-        long estimate = closed ? 0 : baseline.estimatedBytes() + entityTypes.size() * TYPE_ENTRY_BYTES;
+        long estimate = closed ? 0 : baseline.estimatedBytes() + (entityTypes.size() + vehicles.size()) * ENTITY_ENTRY_BYTES;
         memory.adjust(estimate - modelBytes);
         modelBytes = estimate;
     }
@@ -295,7 +342,7 @@ final class Recording {
 
     void shedToShare(double keepFraction) {
         try {
-            if (!memory.hasLeases()) shedTo((long) (retainedBytes() * keepFraction));
+            if (!closed && !memory.hasLeases()) shedTo((long) (retainedBytes() * keepFraction));
         } finally {
             shedding.set(false);
         }
@@ -305,14 +352,13 @@ final class Recording {
         int segment = currentSegment;
         int chunkX = targetChunkX;
         int chunkZ = targetChunkZ;
-        if (chunks.shedFarthest(segment, chunkX, chunkZ, radiusChunks.getAsInt(), retainedBytes() - targetBytes) > 0) truncated = true;
+        chunks.shedFarthest(segment, chunkX, chunkZ, radiusChunks.getAsInt(), retainedBytes() - targetBytes);
         while (retainedBytes() > targetBytes) {
             JournalBlock oldest = journal.takeOldestClosed();
             if (oldest == null) break;
             oldest.replay(new FoldingVisitor(baseline, chunks));
-            truncated = true;
         }
-        if (chunks.shedFarthest(segment, chunkX, chunkZ, -1, retainedBytes() - targetBytes) > 0) truncated = true;
+        chunks.shedFarthest(segment, chunkX, chunkZ, -1, retainedBytes() - targetBytes);
     }
 
     long retainedBytes() {
@@ -330,7 +376,9 @@ final class Recording {
         for (JournalBlock block : snapshot.getBlocks()) {
             if (!pinned.contains(block)) exclusiveBytes += block.capacity();
         }
-        for (StoredChunk chunk : snapshot.getChunks().values()) exclusiveBytes += chunk.ownBytes();
+        for (StoredChunk chunk : snapshot.getChunks().values()) {
+            for (StoredChunk copy : chunk.copies()) exclusiveBytes += copy.ownBytes();
+        }
         MemoryLeases.Lease lease = memory.lease(pinned, exclusiveBytes);
         return lease == null ? null : new LeasedSnapshot(snapshot, memory, lease);
     }
@@ -338,7 +386,7 @@ final class Recording {
     private RecordingSnapshot snapshot(long captureTime, Set<Object> pinned) {
         List<WorldSegment> knownSegments = new ArrayList<>(segments.values());
         return new RecordingSnapshot(targetUuid, targetName, startEpochMs, captureTime, baseline.copy(), journal.snapshot(pinned),
-                chunks.snapshot(pinned), knownSegments, hardcore, truncated || chunks.truncated(), registries);
+                chunks.snapshot(pinned), knownSegments, hardcore, registries);
     }
 
     void close() {

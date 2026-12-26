@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Logger;
 
 final class TrackBuilder implements RecordVisitor {
     private final SelectedTrack selected;
@@ -17,26 +16,24 @@ final class TrackBuilder implements RecordVisitor {
     private final int maxPacketBytes;
     private final int firstSerial;
     private final @Nullable PacketDecryptor decryptor;
-    private final Logger logger;
     private final TrackOutputs outputs;
     private final Channel[] channels = new Channel[2];
     private int undecryptable;
 
     private TrackBuilder(SelectedTrack selected, long fromMs, int durationMs, int maxPacketBytes, int firstSerial,
-                         @Nullable PacketDecryptor decryptor, Logger logger, TrackOutputs outputs) {
+                         @Nullable PacketDecryptor decryptor, TrackOutputs outputs) {
         this.selected = selected;
         this.fromMs = fromMs;
         this.durationMs = durationMs;
         this.maxPacketBytes = maxPacketBytes;
         this.firstSerial = firstSerial;
         this.decryptor = decryptor;
-        this.logger = logger;
         this.outputs = outputs;
     }
 
     static List<ComposedTrack> build(SelectedTrack selected, long fromMs, long toMs, int durationMs, int maxPacketBytes, int firstSerial,
-                                     @Nullable PacketDecryptor decryptor, Logger logger, TrackOutputs outputs) throws IOException {
-        TrackBuilder builder = new TrackBuilder(selected, fromMs, durationMs, maxPacketBytes, firstSerial, decryptor, logger, outputs);
+                                     @Nullable PacketDecryptor decryptor, TrackOutputs outputs) throws IOException {
+        TrackBuilder builder = new TrackBuilder(selected, fromMs, durationMs, maxPacketBytes, firstSerial, decryptor, outputs);
         RingSnapshot snapshot = selected.speaker().snapshot();
         try {
             if (snapshot != null) snapshot.visit(builder);
@@ -86,7 +83,6 @@ final class TrackBuilder implements RecordVisitor {
     }
 
     private List<ComposedTrack> finish(long toMs) throws IOException {
-        if (undecryptable > 0) logger.fine("[voice] " + undecryptable + " packets of " + selected.speaker().name() + " could not be decrypted");
         List<ComposedTrack> tracks = new ArrayList<>(2);
         boolean any = false;
         for (Channel channel : channels) any |= channel != null;
@@ -99,14 +95,15 @@ final class TrackBuilder implements RecordVisitor {
             long first = channel.firstMs < 0 ? fromMs : channel.firstMs;
             long last = channel.lastMs < 0 ? fromMs : Math.min(channel.lastMs, toMs);
             tracks.add(new ComposedTrack(selected, channel.count, timing.packets(), first, last,
-                    Intervals.intersect(channel.speech.spans(), selected.included())));
+                    Intervals.intersect(channel.speech.spans(), selected.included()),
+                    new PacketLosses(timing.droppedPackets(), timing.invalidPackets(), tracks.isEmpty() ? undecryptable : 0)));
         }
         return tracks;
     }
 
     private final class Channel {
         private final int count;
-        private final SpeechSpans speech = new SpeechSpans();
+        private final SpeechSpans speech = new SpeechSpans(fromMs);
         private @Nullable OggOpusTrackWriter writer;
         private long firstMs = -1;
         private long lastMs = -1;

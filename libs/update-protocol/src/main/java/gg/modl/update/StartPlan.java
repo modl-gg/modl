@@ -77,6 +77,10 @@ public final class StartPlan {
         return artifact == null && target != Target.REFUSED;
     }
 
+    public boolean runsInstalledVersion() {
+        return target == Target.COMMITTED || target == Target.ROLLBACK;
+    }
+
     public boolean supervisedWithDeadline() {
         return target == Target.PENDING;
     }

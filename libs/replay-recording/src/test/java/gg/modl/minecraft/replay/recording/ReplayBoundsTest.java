@@ -13,13 +13,23 @@ import gg.modl.proto.modl.v1.ReplayBlockPalette;
 import gg.modl.proto.modl.v1.ReplayBlockState;
 import gg.modl.proto.modl.v1.ReplayDimension;
 import gg.modl.proto.modl.v1.ReplayDimensionChange;
+import gg.modl.proto.modl.v1.ReplayEffect;
 import gg.modl.proto.modl.v1.ReplayEnd;
+import gg.modl.proto.modl.v1.ReplayEntityEquipmentUpdate;
+import gg.modl.proto.modl.v1.ReplayEntitySnapshot;
+import gg.modl.proto.modl.v1.ReplayEntitySpawn;
+import gg.modl.proto.modl.v1.ReplayEquipment;
 import gg.modl.proto.modl.v1.ReplayEvent;
 import gg.modl.proto.modl.v1.ReplayEventBatch;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import gg.modl.proto.modl.v1.ReplayHeader;
-import gg.modl.proto.modl.v1.ReplayWorldSection;
+import gg.modl.proto.modl.v1.ReplayInventorySlot;
+import gg.modl.proto.modl.v1.ReplayKeyframe;
+import gg.modl.proto.modl.v1.ReplayPlayerInfo;
 import gg.modl.proto.modl.v1.ReplayStringTable;
+import gg.modl.proto.modl.v1.ReplayTargetInventory;
+import gg.modl.proto.modl.v1.ReplayTargetState;
+import gg.modl.proto.modl.v1.ReplayWorldSection;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -27,6 +37,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import java.util.logging.Logger;
 
@@ -84,6 +95,58 @@ class ReplayBoundsTest {
         assertTrue(counts.events <= 200, counts.events + " events");
         assertTrue(counts.windowMs < 60_000 && counts.windowMs >= ReplayComposer.MIN_WINDOW_MS);
         assertTrue(target.discarded > 0);
+    }
+
+    @Test
+    void moreSnapshotEntriesThanTheBoundShortenTheWindow() throws IOException {
+        int bystanders = 5;
+        Recording recording = recording(64L * 1024 * 1024);
+        for (int id = 0; id < bystanders; id++) {
+            recording.append(RecordEncoder.entitySpawn(0, 100 + id, context().typeName(EntityTypes.ZOMBIE), null, 0, Fixed.of(65), 0,
+                    0F, 0F, 0F, 0), 0);
+        }
+        for (long time = 1_000; time <= 60_000; time += 1_000) {
+            recording.append(RecordEncoder.entityMove(time, 100, 1, 0, 0, false, 0F, 0F, true), time);
+        }
+        int keyframesInHalfTheWindow = 4;
+        int entries = keyframesInHalfTheWindow * (bystanders + 1);
+        MemoryTarget target = new MemoryTarget();
+
+        composer().composeWithin(new ComposeRequest("crowded", "test", recording.snapshot(60_000), 60_000, 64), target,
+                ReplayBounds.UPLOAD.toBuilder().snapshotEntries(entries).build());
+
+        Counts counts = Counts.of(target.bytes());
+        assertEquals(30_000, counts.windowMs);
+        assertEquals(keyframesInHalfTheWindow, counts.keyframes);
+        assertEquals(1, target.discarded);
+    }
+
+    @Test
+    void theWriterCountsTheSnapshotEntriesTheUploadScanCounts() throws IOException {
+        ReplayEntitySnapshot dressed = ReplayEntitySnapshot.newBuilder().addEquipment(ReplayEquipment.getDefaultInstance())
+                .addEffects(ReplayEffect.getDefaultInstance()).build();
+        ReplayFrame keyframe = ReplayFrame.newBuilder().setKeyframe(ReplayKeyframe.newBuilder().addEntities(dressed)
+                .addPlayers(ReplayPlayerInfo.getDefaultInstance())).build();
+        ReplayFrame events = ReplayFrame.newBuilder().setEvents(ReplayEventBatch.newBuilder()
+                .addEvents(ReplayEvent.newBuilder().setEntitySpawn(ReplayEntitySpawn.newBuilder().setEntity(dressed)))
+                .addEvents(ReplayEvent.newBuilder().setEntityEquipment(ReplayEntityEquipmentUpdate.newBuilder()
+                        .addEquipment(ReplayEquipment.getDefaultInstance())))
+                .addEvents(ReplayEvent.newBuilder().setTargetInventory(ReplayTargetInventory.newBuilder()
+                        .addSlots(ReplayInventorySlot.getDefaultInstance())))).build();
+        int entriesOfBoth = 8;
+        List<ReplayFrame> full = List.of(header(), strings(), inventory(ReplayLimits.MAX_SNAPSHOT_ENTRIES - entriesOfBoth), keyframe, events);
+        ReplayBounds unbounded = ReplayBounds.UPLOAD.toBuilder().snapshotEntries(Integer.MAX_VALUE).build();
+
+        try (BoundedReplayWriter bounded = new BoundedReplayWriter(new ByteArrayOutputStream(), ReplayBounds.UPLOAD);
+             BoundedReplayWriter scanned = new BoundedReplayWriter(new ByteArrayOutputStream(), unbounded)) {
+            for (ReplayFrame frame : full) {
+                bounded.write(frame);
+                scanned.write(frame);
+            }
+            ReplayTooLargeException tooLarge = assertThrows(ReplayTooLargeException.class, () -> bounded.write(inventory(1)));
+            assertEquals(ReplayTooLargeException.Overflow.HISTORY, tooLarge.overflow());
+            assertEquals("too many snapshot entries", assertThrows(ReplayFormatException.class, () -> scanned.write(inventory(1))).getMessage());
+        }
     }
 
     @Test
@@ -184,6 +247,15 @@ class ReplayBoundsTest {
         recording.append(RecordEncoder.targetMove(0, Records.MOVE_POSITION | Records.MOVE_ROTATION, Fixed.of(0.5), Fixed.of(65),
                 Fixed.of(0.5), 0F, 0F, true), 0);
         return recording;
+    }
+
+    private static ReplayFrame inventory(int slots) {
+        return ReplayFrame.newBuilder().setKeyframe(ReplayKeyframe.newBuilder().setTarget(ReplayTargetState.newBuilder()
+                .addAllInventory(Collections.nCopies(slots, ReplayInventorySlot.getDefaultInstance())))).build();
+    }
+
+    private static ReplayFrame strings() {
+        return ReplayFrame.newBuilder().setStrings(ReplayStringTable.newBuilder().addValues("minecraft:zombie")).build();
     }
 
     private static ReplayFrame header() {

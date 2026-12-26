@@ -81,7 +81,8 @@ final class ReplayComposer {
         RecordingSnapshot snapshot = request.getSnapshot();
         long windowStart = Math.max(0L, snapshot.getCaptureTime() - request.getWindowMs());
 
-        PathTracker path = new PathTracker(snapshot.getBaseline().copy(), windowStart);
+        PathTracker path = new PathTracker(snapshot.getBaseline().copy(), windowStart,
+                ColumnHistory.resendTimes(snapshot.getChunks(), windowStart));
         for (JournalBlock block : snapshot.getBlocks()) block.replay(path);
 
         Map<Integer, WorldSegment> segments = new HashMap<>();
@@ -103,8 +104,7 @@ final class ReplayComposer {
                     .setDurationMs(emitter.durationMs(snapshot.getCaptureTime()))
                     .setEventCount((int) emitter.eventCount())
                     .setSectionCount((int) sections.sectionCount())
-                    .setKeyframeCount((int) emitter.keyframeCount())
-                    .setTruncated(snapshot.isTruncated()).build());
+                    .setKeyframeCount((int) emitter.keyframeCount()).build());
             return new ComposeResult(emitter.durationMs(snapshot.getCaptureTime()), emitter.eventCount(), sections.sectionCount());
         }
     }

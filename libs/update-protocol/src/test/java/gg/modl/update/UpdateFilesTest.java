@@ -423,14 +423,30 @@ class UpdateFilesTest {
     }
 
     @Test
-    void anotherProcessWaitsForTheStateLock() throws Exception {
+    void anotherProcessCannotTakeTheStateLockDuringAnUpdate() throws Exception {
         UpdateFiles files = new UpdateFiles(dataDirectory);
         UpdateTransaction pending = UpdateTransaction.builder("id-10", TransactionKind.JAR, ReleaseVersion.parse("3.0.0"),
             ReleaseVersion.parse("3.0.1"), NOW).build();
         files.writePending(pending);
 
-        assertTrue(Files.exists(files.root().resolve(UpdateFiles.STATE_LOCK)));
-        assertEquals(pending.starting(), files.updatePending("id-10", UpdateTransaction::starting));
+        Path stateLock = files.root().resolve(UpdateFiles.STATE_LOCK);
+        List<String> duringTheUpdate = new ArrayList<>();
+        UpdateTransaction updated = files.updatePending("id-10", current -> {
+            duringTheUpdate.add(probe(stateLock));
+            return current.starting();
+        });
+
+        assertEquals(List.of(CopyLockProbe.HELD), duringTheUpdate);
+        assertEquals(CopyLockProbe.FREE, probe(stateLock));
+        assertEquals(pending.starting(), updated);
+    }
+
+    private static String probe(Path lock) {
+        try {
+            return CopyLockProbe.fromAnotherProcess(lock);
+        } catch (Exception e) {
+            throw new AssertionError("The lock could not be probed", e);
+        }
     }
 
     private static boolean hasTemporaryFiles(Path directory) throws IOException {

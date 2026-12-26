@@ -33,12 +33,14 @@ final class WorldPackets {
 
     private final ChunkIngest chunks;
     private final boolean legacyChunks;
+    private final boolean confirmsTeleports;
     private final boolean worldHeights;
     private final boolean worldClocks;
 
     WorldPackets(TranslationContext context, ChunkIngest chunks) {
         this.chunks = chunks;
         this.legacyChunks = context.getServerVersion().isOlderThan(ServerVersion.V_1_9);
+        this.confirmsTeleports = context.getServerVersion().isNewerThanOrEquals(ServerVersion.V_1_9);
         this.worldHeights = context.getServerVersion().isNewerThanOrEquals(ServerVersion.V_1_18);
         this.worldClocks = context.getServerVersion().isNewerThanOrEquals(ServerVersion.V_26_1);
     }
@@ -80,18 +82,18 @@ final class WorldPackets {
     private void join(PacketSendEvent event, Recording recording, long time) {
         WrapperPlayServerJoinGame packet = new WrapperPlayServerJoinGame(event);
         recording.hardcore(packet.isHardcore());
-        enter(recording, event.getUser(), packet.getWorldName(), packet.getDimensionType(), packet.getEntityId());
+        enter(recording, event.getUser(), packet.getWorldName(), packet.getDimensionType(), packet.getEntityId(), time);
         gameMode(recording, time, packet.getGameMode());
     }
 
     private void respawn(PacketSendEvent event, Recording recording, long time) {
         WrapperPlayServerRespawn packet = new WrapperPlayServerRespawn(event);
-        enter(recording, event.getUser(), packet.getWorldName().orElse(null), packet.getDimensionType(), recording.targetEntityId());
+        enter(recording, event.getUser(), packet.getWorldName().orElse(null), packet.getDimensionType(), recording.targetEntityId(), time);
         gameMode(recording, time, packet.getGameMode());
     }
 
     private void enter(Recording recording, @Nullable User user, @Nullable String worldName,
-                       @Nullable DimensionType packetType, int entityId) {
+                       @Nullable DimensionType packetType, int entityId, long time) {
         DimensionType dimensionType = packetType != null ? packetType : user == null ? null : user.getDimensionType();
         String key = worldName != null && worldName.indexOf(':') > 0 ? worldName : legacyKey(dimensionType);
         int minY = 0;
@@ -106,7 +108,8 @@ final class WorldPackets {
             }
         }
         boolean skyLight = dimensionType != null ? dimensionType.hasSkyLight() : !NETHER.equals(key) && !END.equals(key);
-        recording.enterWorld(key, worldName == null ? key : worldName, minY, height, skyLight, dimensionType, entityId);
+        boolean sameLevel = recording.enterWorld(key, worldName == null ? key : worldName, minY, height, skyLight, dimensionType, entityId);
+        if (sameLevel) chunks.unloadAll(recording, time);
     }
 
     private static String legacyKey(@Nullable DimensionType type) {
@@ -143,27 +146,22 @@ final class WorldPackets {
         if (reason == null) return;
         switch (reason) {
             case BEGIN_RAINING:
-                weather(recording, time, 1F, recording.thunder());
+                recording.weather(1F, recording.thunder(), time);
                 return;
             case END_RAINING:
-                weather(recording, time, 0F, 0F);
+                recording.weather(0F, 0F, time);
                 return;
             case RAIN_LEVEL_CHANGE:
-                weather(recording, time, packet.getValue(), recording.thunder());
+                recording.weather(packet.getValue(), recording.thunder(), time);
                 return;
             case THUNDER_LEVEL_CHANGE:
-                weather(recording, time, recording.rain(), packet.getValue());
+                recording.weather(recording.rain(), packet.getValue(), time);
                 return;
             case CHANGE_GAME_MODE:
                 recording.append(RecordEncoder.targetGameMode(time, Math.round(packet.getValue()) + 1), time);
                 return;
             default:
         }
-    }
-
-    private static void weather(Recording recording, long time, float newRain, float newThunder) {
-        recording.weather(newRain, newThunder);
-        recording.append(RecordEncoder.weather(time, newRain, newThunder), time);
     }
 
     private void teleport(PacketSendEvent event, Recording recording, long time) {
@@ -179,5 +177,11 @@ final class WorldPackets {
         }
         recording.append(RecordEncoder.targetMove(time, mask, Fixed.of(packet.getX()), Fixed.of(packet.getY()), Fixed.of(packet.getZ()),
                 packet.getYaw(), packet.getPitch(), false), time);
+        boolean relative = (mask & (Records.MOVE_RELATIVE_X | Records.MOVE_RELATIVE_Y | Records.MOVE_RELATIVE_Z)) != 0;
+        if (confirmsTeleports) {
+            recording.awaitTeleport(AwaitedTeleport.untilConfirmed(packet.getTeleportId()));
+        } else if (!relative) {
+            recording.awaitTeleport(AwaitedTeleport.untilEchoed(packet.getX(), packet.getY(), packet.getZ()));
+        }
     }
 }

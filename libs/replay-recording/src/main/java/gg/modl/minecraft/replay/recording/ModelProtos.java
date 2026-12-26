@@ -82,6 +82,10 @@ final class ModelProtos {
         if (visible != null) builder.setCustomNameVisible(visible);
         Float health = values.getHealth();
         if (health != null) builder.setHealth(health);
+        Boolean baby = values.getBaby();
+        if (baby != null) builder.setBaby(baby);
+        Integer variant = values.getVariant();
+        if (variant != null) builder.setVariant(variant);
         return builder.build();
     }
 

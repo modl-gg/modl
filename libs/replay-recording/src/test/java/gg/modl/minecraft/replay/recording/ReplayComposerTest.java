@@ -3,10 +3,13 @@ package gg.modl.minecraft.replay.recording;
 import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import com.github.retrooper.packetevents.netty.buffer.ByteBufHelper;
 import com.github.retrooper.packetevents.netty.buffer.UnpooledByteBufAllocationHelper;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.protocol.player.TextureProperty;
 import com.github.retrooper.packetevents.protocol.player.UserProfile;
+import com.github.retrooper.packetevents.protocol.potion.PotionTypes;
 import com.github.retrooper.packetevents.protocol.world.biome.Biomes;
 import com.github.retrooper.packetevents.protocol.world.chunk.BaseChunk;
 import com.github.retrooper.packetevents.protocol.world.chunk.Column;
@@ -23,11 +26,14 @@ import gg.modl.minecraft.replay.format.ReplayFileReader;
 import gg.modl.minecraft.replay.format.ReplayFileScan;
 import gg.modl.minecraft.replay.format.ReplayLimits;
 import gg.modl.proto.modl.v1.ReplayBlockState;
+import gg.modl.proto.modl.v1.ReplayEffect;
+import gg.modl.proto.modl.v1.ReplayEntityMetadata;
 import gg.modl.proto.modl.v1.ReplayEntitySnapshot;
 import gg.modl.proto.modl.v1.ReplayEvent;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import gg.modl.proto.modl.v1.ReplayHeader;
 import gg.modl.proto.modl.v1.ReplayKeyframe;
+import gg.modl.proto.modl.v1.ReplayPlayerInfo;
 import gg.modl.proto.modl.v1.ReplayWorldSection;
 import org.junit.jupiter.api.Test;
 
@@ -47,6 +53,7 @@ import java.util.UUID;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -264,8 +271,190 @@ class ReplayComposerTest {
         assertEquals(1, changes.size());
         ReplayEvent change = replay.events.get(changes.get(0));
         assertEquals("minecraft:dirt", replay.palette.get(change.getBlockChange().getState()).getName());
-        long at = replay.eventTimes.get(changes.get(0));
-        assertTrue(at >= 4_000 && at <= 5_000, "replayed at " + at);
+        assertReplayedAround(5_000, replay.eventTimes.get(changes.get(0)));
+    }
+
+    @Test
+    void aBlockBrokenBeforeItsChunkIsSentAgainStaysInTheOpeningTerrain() throws IOException {
+        Parsed replay = composeLegacy((recording, time) -> {
+            storeLegacyChunk(recording, 0, LEGACY_STONE, time);
+            recording.append(RecordEncoder.blockChange(time + 2_000, 5, 10, 5, 0), time + 2_000);
+            storeLegacyChunk(recording, 0, 0, time + 5_000);
+        }, 20_000);
+
+        assertEquals("minecraft:stone", replay.stateAt(5, 10, 5).getName());
+        assertEquals(Collections.singletonList("minecraft:air"), statesPlacedAt(replay, 5, 10, 5));
+        assertReplayedAround(2_000, replay.eventTimes.get(blockChangesAt(replay, 5, 10, 5).get(0)));
+    }
+
+    @Test
+    void aChunkSentAgainIsReplayedAsTheBlocksItChanges() throws IOException {
+        Parsed replay = composeLegacy((recording, time) -> {
+            storeLegacyChunk(recording, 0, LEGACY_STONE, time);
+            storeLegacyChunk(recording, 0, LEGACY_DIRT, time + 5_000);
+        }, 20_000);
+
+        assertEquals("minecraft:stone", replay.stateAt(5, 10, 5).getName());
+        assertEquals(Collections.singletonList("minecraft:dirt"), statesPlacedAt(replay, 5, 10, 5));
+        assertReplayedAround(5_000, replay.eventTimes.get(blockChangesAt(replay, 5, 10, 5).get(0)));
+    }
+
+    @Test
+    void aChunkSentAgainUnchangedAddsNoEvents() throws IOException {
+        Parsed replay = composeLegacy((recording, time) -> {
+            storeLegacyChunk(recording, 0, LEGACY_STONE, time);
+            storeLegacyChunk(recording, 0, LEGACY_STONE, time + 5_000);
+        }, 20_000);
+
+        assertEquals("minecraft:stone", replay.stateAt(5, 10, 5).getName());
+        assertEquals(Collections.emptyList(), statesPlacedAt(replay, 5, 10, 5));
+    }
+
+    @Test
+    void aBlockChangeInTheMillisecondOfAResendComesAfterIt() throws IOException {
+        Parsed replay = composeLegacy((recording, time) -> {
+            storeLegacyChunk(recording, 0, LEGACY_STONE, time);
+            storeLegacyChunk(recording, 0, LEGACY_DIRT, time + 5_000);
+            recording.append(RecordEncoder.blockChange(time + 5_000, 5, 10, 5, LEGACY_COBBLESTONE), time + 5_000);
+        }, 20_000);
+
+        assertEquals("minecraft:stone", replay.stateAt(5, 10, 5).getName());
+        assertEquals(Arrays.asList("minecraft:dirt", "minecraft:cobblestone"), statesPlacedAt(replay, 5, 10, 5));
+    }
+
+    @Test
+    void aChunkUnloadedAndSentAgainInsideTheWindowOpensWithItsEarlierTerrain() throws IOException {
+        Parsed replay = composeLegacy((recording, time) -> {
+            storeLegacyChunk(recording, 0, LEGACY_STONE, time);
+            recording.unloadChunk(0, 0, 0, time + 2_000);
+            storeLegacyChunk(recording, 0, LEGACY_DIRT, time + 5_000);
+        }, 20_000);
+
+        assertEquals("minecraft:stone", replay.stateAt(5, 10, 5).getName());
+        assertEquals(Collections.singletonList("minecraft:dirt"), statesPlacedAt(replay, 5, 10, 5));
+    }
+
+    @Test
+    void aChunkUnloadedBeforeTheWindowOpensWithTheTerrainSentInsideIt() throws IOException {
+        Parsed replay = composeLegacy((recording, time) -> {
+            storeLegacyChunk(recording, 0, LEGACY_STONE, time);
+            recording.unloadChunk(0, 0, 0, time + 2_000);
+            storeLegacyChunk(recording, 0, LEGACY_DIRT, time + 20_000);
+        }, 70_000);
+
+        assertEquals("minecraft:dirt", replay.stateAt(5, 10, 5).getName());
+        assertEquals(Collections.emptyList(), statesPlacedAt(replay, 5, 10, 5));
+    }
+
+    @Test
+    void theTerrainAroundTheVehicleOfTheTargetIsKept() throws IOException {
+        int vehicle = 300;
+        TestPacketEvents.install(ServerVersion.V_1_8_8);
+        Parsed replay = composeSeeded(ServerVersion.V_1_8_8, (recording, context) -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "world", 0, 256, true, null, 42);
+            long time = recording.now();
+            for (int chunkX : new int[]{0, 10, 20, 40}) storeLegacyChunk(recording, chunkX, LEGACY_STONE, time);
+            recording.append(RecordEncoder.entitySpawn(time, vehicle, context.typeName(EntityTypes.PIG), null, Fixed.of(168), Fixed.of(65),
+                    Fixed.of(8), 0F, 0F, 0F, 0), time);
+            recording.append(RecordEncoder.entityPassengers(time, vehicle, new int[]{42}), time);
+            recording.append(RecordEncoder.entityTeleport(time + 5_000, vehicle, Fixed.of(328), Fixed.of(65), Fixed.of(8), 0F, 0F, true),
+                    time + 5_000);
+            recording.append(RecordEncoder.entityHead(time + 25_000, vehicle, 0F), time + 25_000);
+        }, 30_000);
+
+        assertTrue(replay.sections.containsKey("0,0,0"));
+        assertTrue(replay.sections.containsKey("10,0,0"));
+        assertTrue(replay.sections.containsKey("20,0,0"));
+        assertFalse(replay.sections.containsKey("40,0,0"));
+        ReplayEntitySnapshot target = entityIn(replay.lastKeyframe(), 42);
+        assertEquals(vehicle, target.getVehicle());
+        assertEquals(Fixed.of(0.5), target.getPosition().getX());
+        assertEquals(Fixed.of(328), entityIn(replay.lastKeyframe(), vehicle).getPosition().getX());
+    }
+
+    @Test
+    void rainEndsInAnotherWorldAndStaysThroughARespawn() throws IOException {
+        Parsed respawned = composeLegacy((recording, time) -> {
+            recording.weather(1F, 0F, time);
+            recording.enterWorld(WorldPackets.OVERWORLD, "world", 0, 256, true, null, 42);
+        }, 10);
+        Parsed traveled = composeLegacy((recording, time) -> {
+            recording.weather(1F, 0F, time);
+            recording.enterWorld(WorldPackets.NETHER, "world_nether", 0, 256, false, null, 42);
+        }, 10);
+
+        assertEquals(Collections.singletonList(1F), rainOf(respawned));
+        assertEquals(Arrays.asList(1F, 0F), rainOf(traveled));
+    }
+
+    @Test
+    void theStateSeededAtTheStartIsInTheFollowingKeyframes() throws IOException {
+        TestPacketEvents.install(ServerVersion.V_1_21_11);
+        Parsed replay = composeSeeded(ServerVersion.V_1_21_11, (recording, context) -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
+            new RecordingSeed(recording, context)
+                    .entity(300, EntityTypes.PIG, null, 2.5, 65, 2.5, 0F, 0F, Collections.emptyList(), Collections.emptyMap())
+                    .weather(1F, 0.5F)
+                    .armor(14)
+                    .effect(42, PotionTypes.SPEED, 1, 600, false, true)
+                    .passengers(300, new int[]{42});
+            moveLater(recording);
+        }, 30_000);
+
+        ReplayKeyframe last = replay.lastKeyframe();
+        assertEquals(1F, last.getRain());
+        assertEquals(0.5F, last.getThunder());
+        assertEquals(14, last.getTarget().getArmor());
+        ReplayEntitySnapshot target = entityIn(last, 42);
+        assertEquals(300, target.getVehicle());
+        assertEquals(1, target.getEffectsCount());
+        ReplayEffect speed = target.getEffects(0);
+        assertEquals("minecraft:speed", replay.strings.get(speed.getEffect()));
+        assertEquals(1, speed.getAmplifier());
+        assertEquals(600, speed.getDurationTicks());
+        assertFalse(speed.getHidden());
+    }
+
+    @Test
+    void babiesAndColorsAreInTheKeyframes() throws IOException {
+        int red = 14;
+        TestPacketEvents.install(ServerVersion.V_1_21_11);
+        Parsed replay = composeSeeded(ServerVersion.V_1_21_11, (recording, context) -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
+            new RecordingSeed(recording, context)
+                    .entity(300, EntityTypes.COW, null, 2.5, 65, 2.5, 0F, 0F,
+                            Collections.singletonList(new EntityData<>(16, EntityDataTypes.BOOLEAN, true)), Collections.emptyMap())
+                    .entity(301, EntityTypes.SHEEP, null, 3.5, 65, 2.5, 0F, 0F,
+                            Collections.singletonList(new EntityData<>(17, EntityDataTypes.BYTE, (byte) red)), Collections.emptyMap());
+            moveLater(recording);
+        }, 30_000);
+
+        ReplayEntityMetadata cow = entityIn(replay.lastKeyframe(), 300).getMetadata();
+        ReplayEntityMetadata sheep = entityIn(replay.lastKeyframe(), 301).getMetadata();
+        assertTrue(cow.getBaby());
+        assertFalse(cow.hasVariant());
+        assertFalse(sheep.hasBaby());
+        assertEquals(red, sheep.getVariant());
+    }
+
+    @Test
+    void aNearbyPlayerHiddenFromTheTabListKeepsItsNameInTheKeyframes() throws IOException {
+        UUID hidden = UUID.fromString("00000000-0000-0000-0000-000000000066");
+        UUID hiddenElsewhere = UUID.fromString("00000000-0000-0000-0000-000000000067");
+        TestPacketEvents.install(ServerVersion.V_1_21_11);
+        Parsed replay = composeSeeded(ServerVersion.V_1_21_11, (recording, context) -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
+            long time = recording.now();
+            recording.append(RecordEncoder.playerInfo(time, new PlayerInfoPatch(hidden, "Hidden", "", false, 1, false, 0, "")), time);
+            recording.append(RecordEncoder.playerInfo(time, new PlayerInfoPatch(hiddenElsewhere, "Far", "", false, 1, false, 0, "")), time);
+            recording.append(RecordEncoder.entitySpawn(time, 600, context.getPlayerType(), hidden, Fixed.of(4), Fixed.of(65), Fixed.of(4),
+                    0F, 0F, 0F, 0), time);
+            moveLater(recording);
+        }, 30_000);
+
+        List<ReplayPlayerInfo> players = replay.lastKeyframe().getPlayersList();
+        assertEquals(Collections.singletonList("Hidden"), players.stream().map(ReplayPlayerInfo::getName).toList());
+        assertFalse(players.get(0).getListed());
     }
 
     @Test
@@ -387,6 +576,33 @@ class ReplayComposerTest {
         return indexes;
     }
 
+    private static List<String> statesPlacedAt(Parsed replay, int x, int y, int z) {
+        return blockChangesAt(replay, x, y, z).stream()
+                .map(index -> replay.palette.get(replay.events.get(index).getBlockChange().getState()).getName()).toList();
+    }
+
+    private static void assertReplayedAround(long expectedMs, long actualMs) {
+        assertTrue(Math.abs(actualMs - expectedMs) <= 1_000, "replayed at " + actualMs);
+    }
+
+    private static List<Float> rainOf(Parsed replay) {
+        return replay.events.stream().filter(ReplayEvent::hasWeather).map(event -> event.getWeather().getRain()).toList();
+    }
+
+    private static ReplayEntitySnapshot entityIn(ReplayKeyframe keyframe, int entityId) {
+        return keyframe.getEntitiesList().stream().filter(entity -> entity.getEntityId() == entityId).findFirst().orElseThrow();
+    }
+
+    private static void moveLater(Recording recording) {
+        long time = recording.now() + 25_000;
+        recording.append(RecordEncoder.targetMove(time, Records.MOVE_POSITION, Fixed.of(1), Fixed.of(65), Fixed.of(1), 0F, 0F, true), time);
+    }
+
+    private static void storeLegacyChunk(Recording recording, int chunkX, int state, long time) {
+        recording.storeChunk(chunkX, 0, RawPacket.compress(RawPacket.LEGACY_CHUNK, legacyChunk(chunkX, true, 5, 10, 5, state), new DeflaterPool(1)),
+                -1, 0, time);
+    }
+
     private static void assertCommonContent(Parsed replay) {
         ReplayKeyframe first = replay.keyframes.get(0);
         assertEquals(0, first.getTimeMs());
@@ -407,6 +623,29 @@ class ReplayComposerTest {
         void prepare(Recording recording);
     }
 
+    private interface SeededSetup {
+        void prepare(Recording recording, TranslationContext context);
+    }
+
+    private interface LegacySetup {
+        void prepare(Recording recording, long time);
+    }
+
+    private static Parsed composeLegacy(LegacySetup setup, long captureAfterMs) throws IOException {
+        TestPacketEvents.install(ServerVersion.V_1_8_8);
+        return compose(ServerVersion.V_1_8_8, recording -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "world", 0, 256, true, null, 42);
+            setup.prepare(recording, recording.now());
+        }, captureAfterMs);
+    }
+
+    private static Parsed composeSeeded(ServerVersion version, SeededSetup setup, long captureAfterMs) throws IOException {
+        return composeSeededFrom(version, (recording, context) -> {
+            placeTarget(recording);
+            setup.prepare(recording, context);
+        }, captureAfterMs);
+    }
+
     private static Parsed compose(ServerVersion version, Setup setup) throws IOException {
         return compose(version, setup, 10);
     }
@@ -425,12 +664,16 @@ class ReplayComposerTest {
     }
 
     private static Parsed composeFrom(ServerVersion version, Setup setup, long captureAfterMs) throws IOException {
+        return composeSeededFrom(version, (recording, context) -> setup.prepare(recording), captureAfterMs);
+    }
+
+    private static Parsed composeSeededFrom(ServerVersion version, SeededSetup setup, long captureAfterMs) throws IOException {
         NameTable names = new NameTable();
         TranslationContext context = new TranslationContext(version, names);
         EvidenceShare budget = TestBudgets.share(64L * 1024 * 1024);
         Recording recording = new Recording(TARGET, "Target", RecordingCause.AUTO_RECORD, context.getPlayerType(), budget, Runnable::run,
                 () -> RadiusChunks.of(64), e -> { throw e; });
-        setup.prepare(recording);
+        setup.prepare(recording, context);
         long time = recording.now();
         recording.append(RecordEncoder.targetMove(time, Records.MOVE_POSITION | Records.MOVE_ROTATION, Fixed.of(0.5), Fixed.of(65), Fixed.of(0.5), 90F, 0F, true), time);
         recording.append(RecordEncoder.playerInfo(time, new PlayerInfoPatch(OTHER, "Other", "abc123", true, 1, true, 20, "")), time);
@@ -457,6 +700,10 @@ class ReplayComposerTest {
     }
 
     private static byte[] legacyChunk(boolean groundUp, int x, int y, int z, int state) {
+        return legacyChunk(0, groundUp, x, y, z, state);
+    }
+
+    private static byte[] legacyChunk(int chunkX, boolean groundUp, int x, int y, int z, int state) {
         ByteArrayOutputStream data = new ByteArrayOutputStream();
         byte[] blocks = new byte[8192];
         int index = ReplayLimits.sectionBlock(x, y, z);
@@ -470,7 +717,7 @@ class ReplayComposerTest {
         if (groundUp) data.write(new byte[256], 0, 256);
         byte[] body = data.toByteArray();
         ByteArrayOutputStream packet = new ByteArrayOutputStream();
-        writeInt(packet, 0);
+        writeInt(packet, chunkX);
         writeInt(packet, 0);
         packet.write(groundUp ? 1 : 0);
         packet.write(0);
@@ -574,6 +821,10 @@ class ReplayComposerTest {
                 }
             }
             return parsed;
+        }
+
+        ReplayKeyframe lastKeyframe() {
+            return keyframes.get(keyframes.size() - 1);
         }
 
         String biomeCell(int x, int y, int z, int cellX, int cellY, int cellZ) {

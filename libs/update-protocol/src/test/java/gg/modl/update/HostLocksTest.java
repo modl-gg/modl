@@ -8,17 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
@@ -106,9 +102,9 @@ class HostLocksTest {
 
             stop.set(true);
             try (HostLocks.Hold acquired = second.get(10, TimeUnit.SECONDS)) {
-                assertEquals(CopyLockProbe.HELD, probeFromAnotherProcess(lock));
+                assertEquals(CopyLockProbe.HELD, CopyLockProbe.fromAnotherProcess(lock));
             }
-            assertEquals(CopyLockProbe.FREE, probeFromAnotherProcess(lock));
+            assertEquals(CopyLockProbe.FREE, CopyLockProbe.fromAnotherProcess(lock));
         } finally {
             stop.set(true);
             reporter.join(10_000);
@@ -150,14 +146,14 @@ class HostLocksTest {
             assertSame(kept, HostLocks.keptChannelFor(lock));
             assertTrue(kept.isOpen());
             assertTrue(olderLock.isValid());
-            assertEquals(CopyLockProbe.HELD, probeFromAnotherProcess(lock));
+            assertEquals(CopyLockProbe.HELD, CopyLockProbe.fromAnotherProcess(lock));
         }
 
         try (HostLocks.Hold acquired = HostLocks.hold(lock, 300, () -> false)) {
             assertNull(HostLocks.keptChannelFor(lock));
-            assertEquals(CopyLockProbe.HELD, probeFromAnotherProcess(lock));
+            assertEquals(CopyLockProbe.HELD, CopyLockProbe.fromAnotherProcess(lock));
         }
-        assertEquals(CopyLockProbe.FREE, probeFromAnotherProcess(lock));
+        assertEquals(CopyLockProbe.FREE, CopyLockProbe.fromAnotherProcess(lock));
     }
 
     private static void sleep(long millis) {
@@ -165,20 +161,6 @@ class HostLocksTest {
             Thread.sleep(millis);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-        }
-    }
-
-    private static String probeFromAnotherProcess(Path lockFile) throws Exception {
-        Path java = Paths.get(System.getProperty("java.home"), "bin", "java");
-        Path classes = Paths.get(CopyLockProbe.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-        Process probe = new ProcessBuilder(java.toString(), "-cp", classes.toString(), CopyLockProbe.class.getName(),
-            lockFile.toString()).redirectErrorStream(true).start();
-        try (BufferedReader output = new BufferedReader(new InputStreamReader(probe.getInputStream(), StandardCharsets.UTF_8))) {
-            String answer = output.readLine();
-            assertTrue(probe.waitFor(30, TimeUnit.SECONDS));
-            return answer;
-        } finally {
-            probe.destroyForcibly();
         }
     }
 }

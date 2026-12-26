@@ -43,9 +43,12 @@ final class ReplayRules {
             .value(ReplayEntitySnapshot.TYPE_FIELD_NUMBER, ValueRule.STRING)
             .message(ReplayEntitySnapshot.METADATA_FIELD_NUMBER, METADATA)
             .message(ReplayEntitySnapshot.EQUIPMENT_FIELD_NUMBER, EQUIPMENT)
-            .message(ReplayEntitySnapshot.EFFECTS_FIELD_NUMBER, EFFECT).build();
+            .message(ReplayEntitySnapshot.EFFECTS_FIELD_NUMBER, EFFECT)
+            .counted(ReplayEntitySnapshot.EQUIPMENT_FIELD_NUMBER)
+            .counted(ReplayEntitySnapshot.EFFECTS_FIELD_NUMBER).build();
     private static final MessageRules TARGET = MessageRules.builder(ReplayTargetState.getDescriptor())
-            .message(ReplayTargetState.INVENTORY_FIELD_NUMBER, INVENTORY_SLOT).build();
+            .message(ReplayTargetState.INVENTORY_FIELD_NUMBER, INVENTORY_SLOT)
+            .counted(ReplayTargetState.INVENTORY_FIELD_NUMBER).build();
     private static final MessageRules DIMENSION = MessageRules.builder(ReplayDimension.getDescriptor())
             .value(ReplayDimension.HEIGHT_FIELD_NUMBER, ValueRule.DIMENSION_HEIGHT).build();
 
@@ -64,7 +67,9 @@ final class ReplayRules {
             .value(ReplayBlockEntity.Z_FIELD_NUMBER, ValueRule.BLOCK_XZ).build();
     static final MessageRules KEYFRAME = MessageRules.builder(ReplayKeyframe.getDescriptor())
             .message(ReplayKeyframe.ENTITIES_FIELD_NUMBER, ENTITY)
-            .message(ReplayKeyframe.TARGET_FIELD_NUMBER, TARGET).build();
+            .message(ReplayKeyframe.TARGET_FIELD_NUMBER, TARGET)
+            .counted(ReplayKeyframe.PLAYERS_FIELD_NUMBER)
+            .counted(ReplayKeyframe.ENTITIES_FIELD_NUMBER).build();
     static final MessageRules EVENT_BATCH = MessageRules.plain(ReplayEventBatch.getDescriptor());
     static final MessageRules EVENT = MessageRules.builder(ReplayEvent.getDescriptor())
             .message(ReplayEvent.ENTITY_SPAWN_FIELD_NUMBER, MessageRules.builder(ReplayEntitySpawn.getDescriptor())
@@ -72,7 +77,8 @@ final class ReplayRules {
             .message(ReplayEvent.ENTITY_METADATA_FIELD_NUMBER, MessageRules.builder(ReplayEntityMetadataUpdate.getDescriptor())
                     .message(ReplayEntityMetadataUpdate.METADATA_FIELD_NUMBER, METADATA).build())
             .message(ReplayEvent.ENTITY_EQUIPMENT_FIELD_NUMBER, MessageRules.builder(ReplayEntityEquipmentUpdate.getDescriptor())
-                    .message(ReplayEntityEquipmentUpdate.EQUIPMENT_FIELD_NUMBER, EQUIPMENT).build())
+                    .message(ReplayEntityEquipmentUpdate.EQUIPMENT_FIELD_NUMBER, EQUIPMENT)
+                    .counted(ReplayEntityEquipmentUpdate.EQUIPMENT_FIELD_NUMBER).build())
             .message(ReplayEvent.ENTITY_EFFECT_FIELD_NUMBER, MessageRules.builder(ReplayEntityEffectUpdate.getDescriptor())
                     .message(ReplayEntityEffectUpdate.EFFECT_FIELD_NUMBER, EFFECT).build())
             .message(ReplayEvent.ENTITY_EFFECT_REMOVE_FIELD_NUMBER, MessageRules.builder(ReplayEntityEffectRemove.getDescriptor())
@@ -83,7 +89,8 @@ final class ReplayRules {
                     .value(ReplayBlockChange.Z_FIELD_NUMBER, ValueRule.BLOCK_XZ)
                     .value(ReplayBlockChange.STATE_FIELD_NUMBER, ValueRule.BLOCK_STATE).build())
             .message(ReplayEvent.TARGET_INVENTORY_FIELD_NUMBER, MessageRules.builder(ReplayTargetInventory.getDescriptor())
-                    .message(ReplayTargetInventory.SLOTS_FIELD_NUMBER, INVENTORY_SLOT).build())
+                    .message(ReplayTargetInventory.SLOTS_FIELD_NUMBER, INVENTORY_SLOT)
+                    .counted(ReplayTargetInventory.SLOTS_FIELD_NUMBER).build())
             .message(ReplayEvent.DIMENSION_CHANGE_FIELD_NUMBER, MessageRules.builder(ReplayDimensionChange.getDescriptor())
                     .message(ReplayDimensionChange.DIMENSION_FIELD_NUMBER, DIMENSION).build())
             .message(ReplayEvent.BLOCK_ENTITY_FIELD_NUMBER, BLOCK_ENTITY)

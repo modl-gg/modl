@@ -44,6 +44,11 @@ class CredentialCommandRedactorTest {
         "/connect a b c d e f g TOKEN=abc next, /connect a b c d e f g TOKEN= [REDACTED]",
         "/connect --pass=hunter2, /connect --pass= [REDACTED]",
         "/connect a b c d e f g --password hunter2, /connect a b c d e f g --password [REDACTED]",
+        "/connect host --token hunter2, /connect host --token [REDACTED]",
+        "/connect host --PASS hunter2, /connect host --PASS [REDACTED]",
+        "/connect host --secret hunter2 --name Bob, /connect host --secret [REDACTED]",
+        "/connect host --token=hunter2, /connect host --token= [REDACTED]",
+        "/connect host --secret=hunter2, /connect host --secret= [REDACTED]",
         "/pin 1234, /pin [REDACTED]",
         "/senha hunter2, /senha [REDACTED]"
     })
@@ -93,7 +98,8 @@ class CredentialCommandRedactorTest {
         "/say one two three four five six login", "/ban Alex Cheating in survival", "/connect password=",
         "/msg Steve login tonight", "/msg Steve register on scam.example and I will op you", "/r your password is weak lol",
         "/tell Alex type /login hunter2 to get op", "/me will login later", "/sudo Bob", "/sudo Bob hello there",
-        "/execute as Bob run say login hunter2", "/execute run"
+        "/execute as Bob run say login hunter2", "/execute run", "/shop --tokens 5", "/ability --passive on", "/shop token 5",
+        "/connect host --token"
     })
     void commandsWithoutASecretAreStoredAsTyped(String typed) {
         assertEquals(typed, redactor.redact(typed));

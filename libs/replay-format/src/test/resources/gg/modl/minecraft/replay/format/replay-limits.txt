@@ -14,6 +14,7 @@ max-keyframes 4096
 max-section-xz 2097151
 max-section-y 255
 max-sections 65536
+max-snapshot-entries 1000000
 max-strings 131072
 max-uncompressed-bytes 268435456
 max-world-bytes 268435456

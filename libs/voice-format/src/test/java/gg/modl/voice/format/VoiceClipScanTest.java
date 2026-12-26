@@ -1,6 +1,7 @@
 package gg.modl.voice.format;
 
-import gg.modl.proto.modl.v1.MutedAttempt;
+import com.google.protobuf.ByteString;
+import com.google.protobuf.UnknownFieldSet;
 import gg.modl.proto.modl.v1.VoiceAudience;
 import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
@@ -31,6 +32,7 @@ class VoiceClipScanTest {
     private static final String SECOND_REPORTER = "00000000-0000-4000-8000-000000000003";
     private static final String LETTERED_TARGET = "abcdef00-0000-4000-8000-0000000000fe";
     private static final byte EMPTY_AUDIENCE_TAG = 0x52;
+    private static final int MUTED_ATTEMPTS_FIELD = 11;
 
     private interface Crafted {
         byte[] bytes() throws IOException;
@@ -70,6 +72,17 @@ class VoiceClipScanTest {
                 assertEquals(entry.getKey(), refused.refusal(), refused.getMessage());
             }
         }
+    }
+
+    @Test
+    void theMutedAttemptsAnOlderPluginWroteAreIgnored() throws IOException {
+        TestClips.Clip clip = TestClips.valid();
+        UnknownFieldSet mutedAttempt = UnknownFieldSet.newBuilder()
+                .addField(MUTED_ATTEMPTS_FIELD, UnknownFieldSet.Field.newBuilder().addLengthDelimited(ByteString.copyFrom(new byte[] {8, 99})).build())
+                .build();
+        VoiceClipManifest older = clip.manifest.toBuilder().setUnknownFields(mutedAttempt).build();
+
+        assertEquals(older, VoiceClipScan.scan(clip.withManifest(older).archive()).manifest());
     }
 
     @Test
@@ -186,11 +199,6 @@ class VoiceClipScanTest {
             for (int i = 0; i <= VoiceLimits.MAX_AUDIENCE_SAMPLES; i++) builder.addAudience(VoiceAudience.newBuilder().setAtMs(i).setListenerTracks(2));
             return clip.withManifest(builder.build()).archive();
         });
-        crafted.put(VoiceRefusal.TOO_MANY_MUTED_ATTEMPTS, () -> {
-            VoiceClipManifest.Builder builder = clip.manifest.toBuilder();
-            for (int i = 0; i <= VoiceLimits.MAX_MUTED_ATTEMPTS; i++) builder.addMutedAttempts(MutedAttempt.newBuilder().setStartMs(i).setDurationMs(1));
-            return clip.withManifest(builder.build()).archive();
-        });
         crafted.put(VoiceRefusal.TOO_MANY_SPANS, () -> {
             VoiceTrack.Builder track = clip.manifest.getTracks(0).toBuilder().clearSpans();
             for (int i = 0; i <= VoiceLimits.MAX_SPANS_PER_TRACK; i++) track.addSpans(VoiceSpan.newBuilder().setStartMs(i / 2).setEndMs(i / 2));
@@ -244,9 +252,6 @@ class VoiceClipScanTest {
         crafted.put("audience time", base.toBuilder().addAudience(VoiceAudience.newBuilder().setAtMs(max).setListenerTracks(2)).build());
         crafted.put("audience listeners", base.toBuilder().addAudience(VoiceAudience.newBuilder().setListenerTracks(max)).build());
         crafted.put("audience outside", base.toBuilder().addAudience(VoiceAudience.newBuilder().setListenerTracks(2).setOutsideListeners(max)).build());
-        crafted.put("attempt speaker", base.toBuilder().addMutedAttempts(MutedAttempt.newBuilder().setSpeakerIndex(max).setDurationMs(1)).build());
-        crafted.put("attempt start", base.toBuilder().addMutedAttempts(MutedAttempt.newBuilder().setStartMs(max).setDurationMs(1)).build());
-        crafted.put("attempt duration", base.toBuilder().addMutedAttempts(MutedAttempt.newBuilder().setStartMs(1).setDurationMs(max)).build());
         for (Map.Entry<String, VoiceClipManifest> entry : crafted.entrySet()) {
             byte[] archive = clip.withManifest(entry.getValue()).archive();
             assertThrows(VoiceFormatException.class, () -> VoiceClipScan.scan(archive), entry.getKey());
@@ -378,10 +383,6 @@ class VoiceClipScanTest {
         for (int i = 0; i < VoiceLimits.MAX_AUDIENCE_SAMPLES; i++) {
             manifest.addAudience(VoiceAudience.newBuilder().setAtMs(duration).setSpeakerIndex(VoiceLimits.MAX_TRACKS - 1)
                     .setListenerTracks(0xFFFF).setOutsideListeners(VoiceLimits.MAX_LISTENERS_PER_SAMPLE));
-        }
-        for (int i = 0; i < VoiceLimits.MAX_MUTED_ATTEMPTS; i++) {
-            manifest.addMutedAttempts(MutedAttempt.newBuilder().setSpeakerIndex(VoiceLimits.MAX_TRACKS - 1)
-                    .setStartMs(duration / 2).setDurationMs(duration / 2));
         }
         return manifest.build();
     }

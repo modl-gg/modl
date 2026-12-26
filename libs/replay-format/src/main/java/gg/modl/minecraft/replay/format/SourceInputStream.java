@@ -14,7 +14,7 @@ final class SourceInputStream extends FilterInputStream {
         try {
             return in.read();
         } catch (IOException e) {
-            throw new SourceReadException(e);
+            throw new CallerStreamException(e);
         }
     }
 
@@ -23,7 +23,7 @@ final class SourceInputStream extends FilterInputStream {
         try {
             return in.read(buffer, offset, length);
         } catch (IOException e) {
-            throw new SourceReadException(e);
+            throw new CallerStreamException(e);
         }
     }
 
@@ -32,7 +32,7 @@ final class SourceInputStream extends FilterInputStream {
         try {
             return in.skip(count);
         } catch (IOException e) {
-            throw new SourceReadException(e);
+            throw new CallerStreamException(e);
         }
     }
 
@@ -41,7 +41,7 @@ final class SourceInputStream extends FilterInputStream {
         try {
             return in.available();
         } catch (IOException e) {
-            throw new SourceReadException(e);
+            throw new CallerStreamException(e);
         }
     }
 
@@ -50,7 +50,7 @@ final class SourceInputStream extends FilterInputStream {
         try {
             in.close();
         } catch (IOException e) {
-            throw new SourceReadException(e);
+            throw new CallerStreamException(e);
         }
     }
 }

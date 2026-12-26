@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,14 +21,16 @@ final class MessageRules {
     private final ValueRule[] values;
     private final @Nullable MessageRules[] messages;
     private final int implicitValues;
+    private final Set<Integer> counted;
 
     private MessageRules(Descriptor descriptor, @Nullable FieldDescriptor[] fields, ValueRule[] values,
-                         @Nullable MessageRules[] messages, int implicitValues) {
+                         @Nullable MessageRules[] messages, int implicitValues, Set<Integer> counted) {
         this.descriptor = descriptor;
         this.fields = fields;
         this.values = values;
         this.messages = messages;
         this.implicitValues = implicitValues;
+        this.counted = counted;
     }
 
     static Builder builder(Descriptor descriptor) {
@@ -52,6 +55,10 @@ final class MessageRules {
         return nested;
     }
 
+    boolean counted(int number) {
+        return counted.contains(number);
+    }
+
     int implicitValues() {
         return implicitValues;
     }
@@ -64,6 +71,7 @@ final class MessageRules {
         private final Descriptor descriptor;
         private final Map<Integer, ValueRule> values = new HashMap<>();
         private final Map<Integer, MessageRules> messages = new HashMap<>();
+        private final Set<Integer> counted = new HashSet<>();
 
         private Builder(Descriptor descriptor) {
             this.descriptor = descriptor;
@@ -84,6 +92,15 @@ final class MessageRules {
                 throw new IllegalArgumentException(field.getFullName() + " does not hold " + rules.descriptor.getFullName());
             }
             messages.put(number, rules);
+            return this;
+        }
+
+        Builder counted(int number) {
+            FieldDescriptor field = declared(number);
+            if (!field.isRepeated() || field.getJavaType() != FieldDescriptor.JavaType.MESSAGE) {
+                throw new IllegalArgumentException(field.getFullName() + " is not a list of messages");
+            }
+            counted.add(number);
             return this;
         }
 
@@ -109,7 +126,7 @@ final class MessageRules {
                     nested[number] = chosen != null ? chosen : plain(field.getMessageType());
                 }
             }
-            return new MessageRules(descriptor, fields, valueRules, nested, implicitValues);
+            return new MessageRules(descriptor, fields, valueRules, nested, implicitValues, new HashSet<>(counted));
         }
 
         private FieldDescriptor declared(int number) {

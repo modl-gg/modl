@@ -10,7 +10,6 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -30,7 +29,7 @@ class ChunkStoreTest {
         store.store(0, 1, 1, packet(4096), -1, 1);
         store.store(0, 1, 1, packet(4096), -1, 2);
         store.storeLight(0, 1, 1, packet(64), 3);
-        assertTrue(store.storePartial(0, 1, 1, packet(512), 4));
+        store.storePartial(0, 1, 1, packet(512), 4);
         store.fold(0, 5, 17, 70, 18, 1);
         RawPacket bulk = RawPacket.compress(RawPacket.LEGACY_BULK, new byte[2048], DEFLATERS);
         store.store(0, 2, 2, bulk, 0, 6);
@@ -53,7 +52,6 @@ class ChunkStoreTest {
         assertEquals(1, store.size());
         assertTrue(store.shedFarthest(0, 0, 0, -1, 1) > 0);
         assertEquals(0, store.size());
-        assertTrue(store.truncated());
     }
 
     @Test
@@ -228,7 +226,7 @@ class ChunkStoreTest {
         store.storeLight(0, 9, 9, packet(64), 0);
         for (int round = 1; round < 1_000; round++) store.storeLight(0, 9, 9, packet(64), round);
 
-        assertEquals(2, store.pendingExpiries());
+        assertEquals(3, store.pendingExpiries());
         store.evict(9_000, 0, 0);
         assertEquals(1, store.size());
         assertEquals(2, store.pendingExpiries());
@@ -238,5 +236,100 @@ class ChunkStoreTest {
         store.evict(10_000, 0, 5_000 + 1_000);
         assertEquals(0, store.pendingExpiries());
         assertEquals(0, budget.usedBytes());
+    }
+
+    @Test
+    void theCopyBeforeAResendIsChargedUntilTheWindowHasPassedTheResend() {
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
+        store.store(0, 0, 0, packet(256), -1, 0);
+        long oneCopy = store.retainedBytes();
+
+        store.store(0, 0, 0, packet(256), -1, 100);
+
+        assertEquals(2 * oneCopy, store.retainedBytes());
+        store.evict(100, 0, 100);
+        assertEquals(2 * oneCopy, store.retainedBytes());
+        store.evict(101, 0, 101);
+        assertEquals(oneCopy, store.retainedBytes());
+        assertEquals(1, store.size());
+        assertEquals(0, store.pendingExpiries());
+        assertEquals(budget.usedBytes(), store.retainedBytes());
+    }
+
+    @Test
+    void ofThreeCopiesTheOldestAndTheNewestStayUntilTheFirstResendHasPassed() {
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
+        store.store(0, 0, 0, packet(256), -1, 0);
+        long oneCopy = store.retainedBytes();
+        store.store(0, 0, 0, packet(256), -1, 10);
+        store.store(0, 0, 0, packet(256), -1, 20);
+
+        assertEquals(2 * oneCopy, store.retainedBytes());
+        StoredChunk newest = onlyChunk(store);
+        StoredChunk oldest = newest.earlier();
+        assertNotNull(oldest);
+        assertEquals(20, newest.receivedAt());
+        assertEquals(0, oldest.receivedAt());
+        assertEquals(10, newest.earlierUntil());
+        store.evict(11, 0, 11);
+        assertEquals(oneCopy, store.retainedBytes());
+        assertEquals(budget.usedBytes(), store.retainedBytes());
+    }
+
+    @Test
+    void sheddingTakesTheEarlierCopiesBeforeAnyChunk() {
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
+        store.store(0, 20, 0, packet(256), -1, 0);
+        long oneCopy = store.retainedBytes();
+        store.store(0, 20, 0, packet(256), -1, 10);
+        store.store(0, 30, 0, packet(256), -1, 10);
+
+        assertEquals(oneCopy, store.shedFarthest(0, 0, 0, -1, 1));
+
+        assertEquals(2, store.size());
+        assertEquals(2 * oneCopy, store.retainedBytes());
+        assertEquals(budget.usedBytes(), store.retainedBytes());
+    }
+
+    @Test
+    void aFoldedChangeGoesToTheCopyThatWasShownAtItsTime() {
+        ChunkStore store = new ChunkStore(new MemoryLeases(TestBudgets.share(Long.MAX_VALUE)));
+        store.store(0, 0, 0, packet(256), -1, 0);
+        store.store(0, 0, 0, packet(256), -1, 100);
+
+        store.fold(0, 50, 1, 64, 1, 7);
+        store.fold(0, 60, 2, 64, 1, 7);
+        store.fold(0, 100, 3, 64, 1, 7);
+
+        StoredChunk newest = onlyChunk(store);
+        StoredChunk oldest = newest.earlier();
+        assertNotNull(oldest);
+        assertEquals(2, oldest.overlay().size());
+        assertEquals(1, newest.overlay().size());
+    }
+
+    @Test
+    void aRespawnIntoTheSameWorldExpiresTheChunksItDoesNotSendAgain() {
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
+        store.store(0, 0, 0, packet(256), -1, 0);
+        store.store(0, 1, 0, packet(256), -1, 0);
+        store.store(1, 0, 0, packet(256), -1, 0);
+
+        store.unloadAll(0, 10);
+        store.store(0, 0, 0, packet(256), -1, 20);
+        store.evict(100, 0, 100);
+
+        assertEquals(2, store.size());
+        assertEquals(Collections.emptyList(), store.snapshot(MemoryLeases.identitySet()).keySet().stream()
+                .filter(key -> BlockPositions.chunkX(key) == 1).toList());
+        assertEquals(budget.usedBytes(), store.retainedBytes());
+    }
+
+    private static StoredChunk onlyChunk(ChunkStore store) {
+        return store.snapshot(MemoryLeases.identitySet()).get(BlockPositions.chunkKey(0, 0, 0));
     }
 }

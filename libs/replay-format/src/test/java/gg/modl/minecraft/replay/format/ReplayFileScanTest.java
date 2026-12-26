@@ -9,9 +9,12 @@ import gg.modl.proto.modl.v1.ReplayBlockPalette;
 import gg.modl.proto.modl.v1.ReplayBlockState;
 import gg.modl.proto.modl.v1.ReplayDimension;
 import gg.modl.proto.modl.v1.ReplayDimensionChange;
+import gg.modl.proto.modl.v1.ReplayEffect;
 import gg.modl.proto.modl.v1.ReplayEnd;
 import gg.modl.proto.modl.v1.ReplayEntityEffectRemove;
+import gg.modl.proto.modl.v1.ReplayEntityEquipmentUpdate;
 import gg.modl.proto.modl.v1.ReplayEntityMetadata;
+import gg.modl.proto.modl.v1.ReplayEntityMetadataUpdate;
 import gg.modl.proto.modl.v1.ReplayEntitySnapshot;
 import gg.modl.proto.modl.v1.ReplayEntitySpawn;
 import gg.modl.proto.modl.v1.ReplayEquipment;
@@ -22,7 +25,9 @@ import gg.modl.proto.modl.v1.ReplayHeader;
 import gg.modl.proto.modl.v1.ReplayInventorySlot;
 import gg.modl.proto.modl.v1.ReplayItemStack;
 import gg.modl.proto.modl.v1.ReplayKeyframe;
+import gg.modl.proto.modl.v1.ReplayPlayerInfo;
 import gg.modl.proto.modl.v1.ReplayStringTable;
+import gg.modl.proto.modl.v1.ReplayTargetInventory;
 import gg.modl.proto.modl.v1.ReplayTargetState;
 import gg.modl.proto.modl.v1.ReplayWorldSection;
 import org.junit.jupiter.api.Test;
@@ -48,6 +53,7 @@ import static gg.modl.minecraft.replay.format.ReplayTestFiles.problem;
 import static gg.modl.minecraft.replay.format.ReplayTestFiles.rawFile;
 import static gg.modl.minecraft.replay.format.ReplayTestFiles.rawFrame;
 import static gg.modl.minecraft.replay.format.ReplayTestFiles.scanned;
+import static gg.modl.minecraft.replay.format.ReplayTestFiles.streamed;
 import static gg.modl.minecraft.replay.format.ReplayTestFiles.strings;
 import static gg.modl.minecraft.replay.format.ReplayTestFiles.withVersion;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -140,6 +146,48 @@ class ReplayFileScanTest {
 
         assertNull(problem(frames(framed(blockEntity, ReplayLimits.MAX_BLOCK_ENTITIES))));
         assertEquals("too many block entities", problem(frames(frames)));
+    }
+
+    @Test
+    void snapshotEntriesAreCountedAcrossKeyframesAndEvents() throws IOException {
+        ReplayEquipment equipment = ReplayEquipment.getDefaultInstance();
+        List<ReplayFrame> singleEntries = List.of(
+                ReplayFrame.newBuilder().setKeyframe(ReplayKeyframe.newBuilder().addPlayers(ReplayPlayerInfo.getDefaultInstance())).build(),
+                keyframe(ReplayEntitySnapshot.newBuilder()),
+                inventory(1),
+                spawn(ReplayEntitySnapshot.newBuilder().addEquipment(equipment)),
+                spawn(ReplayEntitySnapshot.newBuilder().addEffects(ReplayEffect.getDefaultInstance())),
+                events(ReplayEvent.newBuilder().setEntityEquipment(ReplayEntityEquipmentUpdate.newBuilder().addEquipment(equipment))),
+                events(ReplayEvent.newBuilder().setTargetInventory(ReplayTargetInventory.newBuilder().addSlots(ReplayInventorySlot.getDefaultInstance()))));
+        ReplayFrame oneLeft = inventory(ReplayLimits.MAX_SNAPSHOT_ENTRIES - 1);
+
+        for (ReplayFrame entry : singleEntries) {
+            assertNull(problem(file(strings(1), oneLeft, entry)), entry::toString);
+            assertEquals("too many snapshot entries", problem(file(strings(1), oneLeft, entry, entry)), entry::toString);
+        }
+    }
+
+    @Test
+    void aFieldThatNoLongerExistsIsReadAsAnUnknownField() {
+        int removedEndField = 5;
+        byte[] end = rawFrame(ReplayFrame.END_FIELD_NUMBER, fields(out -> out.writeBool(removedEndField, true)));
+
+        assertNull(streamed(List.of(header().toByteArray(), end)));
+    }
+
+    @Test
+    void metadataWithFieldsThatNoLongerExistIsAccepted() throws IOException {
+        int removedSkinParts = 9;
+        int removedLeftHanded = 10;
+        byte[] metadata = fields(out -> {
+            out.writeUInt32(removedSkinParts, 127);
+            out.writeBool(removedLeftHanded, true);
+        });
+        byte[] update = fields(out -> out.writeByteArray(ReplayEntityMetadataUpdate.METADATA_FIELD_NUMBER, metadata));
+        byte[] event = fields(out -> out.writeByteArray(ReplayEvent.ENTITY_METADATA_FIELD_NUMBER, update));
+        byte[] events = rawFrame(ReplayFrame.EVENTS_FIELD_NUMBER, fields(out -> out.writeByteArray(ReplayEventBatch.EVENTS_FIELD_NUMBER, event)));
+
+        assertNull(problem(rawFile(List.of(events))));
     }
 
     @Test
@@ -375,6 +423,15 @@ class ReplayFileScanTest {
 
     private static ReplayFrame keyframe(ReplayEntitySnapshot.Builder entity) {
         return ReplayFrame.newBuilder().setKeyframe(ReplayKeyframe.newBuilder().addEntities(entity)).build();
+    }
+
+    private static ReplayFrame inventory(int slots) {
+        return ReplayFrame.newBuilder().setKeyframe(ReplayKeyframe.newBuilder().setTarget(ReplayTargetState.newBuilder()
+                .addAllInventory(Collections.nCopies(slots, ReplayInventorySlot.getDefaultInstance())))).build();
+    }
+
+    private static ReplayFrame spawn(ReplayEntitySnapshot.Builder entity) {
+        return events(ReplayEvent.newBuilder().setEntitySpawn(ReplayEntitySpawn.newBuilder().setEntity(entity)));
     }
 
     private static ReplayFrame events(ReplayEvent.Builder event) {

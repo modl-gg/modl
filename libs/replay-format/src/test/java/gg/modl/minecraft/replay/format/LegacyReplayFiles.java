@@ -11,6 +11,7 @@ import java.util.zip.GZIPOutputStream;
 final class LegacyReplayFiles {
     static final int REMOVE_ENTITY = 0x04;
     static final int BLOCK_CHANGE = 0x01;
+    static final int CHAT = 0x09;
     static final int EFFECTS = 0x0d;
 
     private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -49,6 +50,10 @@ final class LegacyReplayFiles {
 
     static LegacyReplayFiles payload() {
         return new LegacyReplayFiles(false);
+    }
+
+    LegacyReplayFiles chat(String text) {
+        return record(CHAT, payload().i64(1).i64(2).text(text));
     }
 
     LegacyReplayFiles u8(int value) {

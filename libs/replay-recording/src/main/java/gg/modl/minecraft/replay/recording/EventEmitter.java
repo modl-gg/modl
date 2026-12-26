@@ -103,23 +103,23 @@ final class EventEmitter extends ForwardingVisitor {
     }
 
     void finish(long captureTime) throws IOException {
-        replayPartialsThrough(captureTime);
+        replayStepsThrough(captureTime);
         if (!started) begin(Math.max(windowStart, captureTime));
         flushBatch();
         if (keyframeCount == 0) writeKeyframe(start);
     }
 
     private boolean live(long time) {
-        replayPartialsThrough(time);
+        replayStepsThrough(time);
         return enter(time);
     }
 
-    private void replayPartialsThrough(long time) {
-        for (long at = history.nextPartialTime(); at <= time; at = history.nextPartialTime()) {
-            long partialTime = at;
-            boolean entered = enter(partialTime);
-            history.replayNextPartial((segment, x, y, z, state) -> {
-                if (entered && segment == model.getSegment() && enter(partialTime)) emitBlockChange(partialTime, x, y, z, state);
+    private void replayStepsThrough(long time) {
+        for (long at = history.nextStepTime(); at <= time; at = history.nextStepTime()) {
+            long stepTime = at;
+            boolean entered = enter(stepTime);
+            history.replayNextStep((segment, x, y, z, state) -> {
+                if (entered && segment == model.getSegment() && enter(stepTime)) emitBlockChange(stepTime, x, y, z, state);
             });
         }
     }
@@ -389,13 +389,10 @@ final class EventEmitter extends ForwardingVisitor {
         boolean live = live(time);
         super.playerInfo(time, patch);
         if (!live) return;
-        for (ModelPlayer player : model.players()) {
-            if (player.getUuid().equals(patch.getUuid())) {
-                announcedPlayers.add(player.getUuid());
-                emit(time, ReplayEvent.newBuilder().setPlayerInfo(ReplayPlayerInfoUpdate.newBuilder().setPlayer(ModelProtos.player(player))));
-                return;
-            }
-        }
+        ModelPlayer player = model.player(patch.getUuid());
+        if (player == null) return;
+        announcedPlayers.add(player.getUuid());
+        emit(time, ReplayEvent.newBuilder().setPlayerInfo(ReplayPlayerInfoUpdate.newBuilder().setPlayer(ModelProtos.player(player))));
     }
 
     @Override

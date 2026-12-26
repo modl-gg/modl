@@ -6,9 +6,12 @@ import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.player.InteractionHand;
 import com.github.retrooper.packetevents.protocol.world.Location;
+import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAnimation;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientHeldItemChange;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerFlying;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientTeleportConfirm;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientVehicleMove;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDeathCombatEvent;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerHeldItemChange;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetExperience;
@@ -51,6 +54,8 @@ final class TargetPackets {
         handlers.onReceive(PacketType.Play.Client.PLAYER_POSITION_AND_ROTATION, this::move);
         handlers.onReceive(PacketType.Play.Client.PLAYER_ROTATION, this::move);
         handlers.onReceive(PacketType.Play.Client.PLAYER_FLYING, this::move);
+        handlers.onReceive(PacketType.Play.Client.TELEPORT_CONFIRM, this::confirmTeleport);
+        handlers.onReceive(PacketType.Play.Client.VEHICLE_MOVE, this::vehicleMove);
         handlers.onReceive(PacketType.Play.Client.HELD_ITEM_CHANGE, this::selectSlot);
         handlers.onReceive(PacketType.Play.Client.ANIMATION, this::swing);
     }
@@ -105,7 +110,7 @@ final class TargetPackets {
             ModelItem item = context.getItems().convert(items.get(i));
             if (item != null) slots.add(new SlotItem(i, item));
         }
-        recording.append(RecordEncoder.targetInventory(time, true, slots), time);
+        recording.inventorySent(true, slots, time);
     }
 
     private void setSlot(PacketSendEvent event, Recording recording, long time) {
@@ -126,8 +131,7 @@ final class TargetPackets {
 
     private void slot(Recording recording, long time, int slot, @Nullable ItemStack stack) {
         if (slot < 0 || slot >= ModelTarget.INVENTORY_SLOTS) return;
-        recording.append(RecordEncoder.targetInventory(time, false,
-                Collections.singletonList(new SlotItem(slot, context.getItems().convert(stack)))), time);
+        recording.inventorySent(false, Collections.singletonList(new SlotItem(slot, context.getItems().convert(stack))), time);
     }
 
     static int inventoryToMenuSlot(int inventorySlot) {
@@ -153,20 +157,32 @@ final class TargetPackets {
         Location location = packet.getLocation();
         boolean positionChanged = packet.hasPositionChanged();
         boolean rotationChanged = packet.hasRotationChanged();
-        if ((positionChanged && !withinWorld(location)) || (rotationChanged && !finiteRotation(location))) return;
+        if ((positionChanged && !withinWorld(location.getX(), location.getY(), location.getZ())) || (rotationChanged && !finiteRotation(location))) return;
         int mask = 0;
-        if (positionChanged) {
+        if (positionChanged && !recording.ignoresPosition(location.getX(), location.getY(), location.getZ())) {
             mask |= Records.MOVE_POSITION;
-            recording.targetChunk(((int) Math.floor(location.getX())) >> 4, ((int) Math.floor(location.getZ())) >> 4);
+            targetChunk(recording, location.getX(), location.getZ());
         }
         if (rotationChanged) mask |= Records.MOVE_ROTATION;
         recording.append(RecordEncoder.targetMove(time, mask, Fixed.of(location.getX()), Fixed.of(location.getY()), Fixed.of(location.getZ()),
                 location.getYaw(), location.getPitch(), packet.isOnGround()), time);
     }
 
-    private static boolean withinWorld(Location location) {
-        return within(location.getX(), WORLD_HORIZONTAL_LIMIT) && within(location.getY(), WORLD_VERTICAL_LIMIT)
-                && within(location.getZ(), WORLD_HORIZONTAL_LIMIT);
+    private void confirmTeleport(PacketReceiveEvent event, Recording recording, long time) {
+        recording.confirmTeleport(new WrapperPlayClientTeleportConfirm(event).getTeleportId());
+    }
+
+    private void vehicleMove(PacketReceiveEvent event, Recording recording, long time) {
+        Vector3d position = new WrapperPlayClientVehicleMove(event).getPosition();
+        if (withinWorld(position.getX(), position.getY(), position.getZ())) targetChunk(recording, position.getX(), position.getZ());
+    }
+
+    private static void targetChunk(Recording recording, double x, double z) {
+        recording.targetChunk(((int) Math.floor(x)) >> 4, ((int) Math.floor(z)) >> 4);
+    }
+
+    private static boolean withinWorld(double x, double y, double z) {
+        return within(x, WORLD_HORIZONTAL_LIMIT) && within(y, WORLD_VERTICAL_LIMIT) && within(z, WORLD_HORIZONTAL_LIMIT);
     }
 
     private static boolean within(double value, double limit) {

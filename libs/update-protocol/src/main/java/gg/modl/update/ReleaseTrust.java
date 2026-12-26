@@ -1,6 +1,7 @@
 package gg.modl.update;
 
 import java.io.IOException;
+import java.util.Set;
 
 public final class ReleaseTrust {
     private final ReleaseKeys bundled;
@@ -23,6 +24,14 @@ public final class ReleaseTrust {
         SignedRelease release = SignedRelease.verify(envelope, keys());
         files.recordRevokedKeys(release.honoredRevocations());
         return release;
+    }
+
+    public SignedRelease verifyInstalled(byte[] envelope) throws ReleaseVerificationException {
+        return SignedRelease.verify(envelope, bundled);
+    }
+
+    public Set<String> installedKeyIds() {
+        return bundled.keyIds();
     }
 
     public boolean offersUpdates() throws UpdateStateException {

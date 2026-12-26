@@ -23,6 +23,10 @@ final class RingSnapshot {
         for (int i = 0; i < slabs.length; i++) SpeakerRing.visitSlab(slabs[i].bytes, i == 0 ? firstOffset : 0, ends[i], fromMs, toMs, visitor);
     }
 
+    long fromMs() {
+        return fromMs;
+    }
+
     synchronized void release() {
         if (released) return;
         released = true;

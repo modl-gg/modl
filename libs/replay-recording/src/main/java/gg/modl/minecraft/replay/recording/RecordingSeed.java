@@ -6,6 +6,7 @@ import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.player.EquipmentSlot;
 import com.github.retrooper.packetevents.protocol.player.UserProfile;
+import com.github.retrooper.packetevents.protocol.potion.PotionType;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -51,13 +52,32 @@ public final class RecordingSeed {
     }
 
     public RecordingSeed inventory(Map<Integer, ItemStack> menuSlots) {
+        recording.inventoryRead(context.inventory(menuSlots));
+        return this;
+    }
+
+    public RecordingSeed weather(float rain, float thunder) {
+        recording.weather(rain, thunder, recording.now());
+        return this;
+    }
+
+    public RecordingSeed armor(int points) {
         long time = recording.now();
-        List<SlotItem> slots = new ArrayList<>(menuSlots.size());
-        for (Map.Entry<Integer, ItemStack> entry : menuSlots.entrySet()) {
-            ModelItem item = context.getItems().convert(entry.getValue());
-            if (item != null) slots.add(new SlotItem(entry.getKey(), item));
-        }
-        recording.append(RecordEncoder.targetInventory(time, true, slots), time);
+        recording.append(RecordEncoder.targetAttributes(time, null, points), time);
+        return this;
+    }
+
+    public RecordingSeed effect(int entityId, PotionType type, int amplifier, int durationTicks, boolean ambient, boolean visible) {
+        long time = recording.now();
+        recording.append(RecordEncoder.entityEffect(time, entityId,
+                context.effect(type, amplifier, durationTicks, ambient, visible)), time);
+        return this;
+    }
+
+    public RecordingSeed passengers(int vehicleId, int[] passengerIds) {
+        long time = recording.now();
+        for (int passengerId : passengerIds) recording.ride(passengerId, vehicleId);
+        recording.append(RecordEncoder.entityPassengers(time, vehicleId, passengerIds), time);
         return this;
     }
 
@@ -67,7 +87,7 @@ public final class RecordingSeed {
         recording.trackType(entityId, type);
         recording.append(RecordEncoder.entitySpawn(time, entityId, context.typeName(type), uuid, Fixed.of(x), Fixed.of(y), Fixed.of(z),
                 yaw, pitch, yaw, 0), time);
-        MetadataValues values = context.getMetadata().translate(metadata, TranslationContext.isLiving(type), TranslationContext.isPlayer(type));
+        MetadataValues values = context.getMetadata().translate(metadata, type);
         if (!values.isEmpty()) recording.append(RecordEncoder.entityMetadata(time, entityId, values), time);
         List<SlotItem> slots = new ArrayList<>(equipment.size());
         for (Map.Entry<EquipmentSlot, ItemStack> entry : equipment.entrySet()) {

@@ -77,15 +77,33 @@ public abstract class AbstractInventoryPacketListener extends PacketListenerAbst
             return;
         }
 
-        menuBuildService.restoreClickedSlot(tracked, playerHandle, slot);
+        menuBuildService.restoreClickedMenu(tracked, playerHandle);
         if (actionNumber.isPresent()) {
             sendPacket(playerHandle, new WrapperPlayServerWindowConfirmation(windowId, actionNumber.get().shortValue(), false));
         }
-        menuBuildService.resyncPlayerInventory(playerUuid, playerHandle);
+        if (changesPlayerInventory(tracked, slot, clickType)) {
+            menuBuildService.resyncPlayerInventory(playerUuid, playerHandle);
+        }
 
         CirrusClickType cirrusClickType = ClickTypeMapper.mapClickType(clickType, button, slot);
 
         menuBuildService.handleClick(tracked, slot, cirrusClickType);
+    }
+
+    private static boolean changesPlayerInventory(TrackedInventory tracked, int slot, WrapperPlayClientClickWindow.WindowClickType type) {
+        if (slot >= tracked.type().size()) {
+            return true;
+        }
+        switch (type) {
+            case QUICK_MOVE:
+            case SWAP:
+            case PICKUP_ALL:
+            case QUICK_CRAFT:
+            case THROW:
+                return true;
+            default:
+                return false;
+        }
     }
 
     private void handleCloseWindow(PacketReceiveEvent event) {

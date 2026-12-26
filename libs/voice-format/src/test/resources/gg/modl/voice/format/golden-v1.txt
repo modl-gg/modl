@@ -1,8 +1,8 @@
 modl-voice-golden 1
-archive golden-v1.modlvoice bytes 5742 sha256 25c1d3b34e08f1fd8ad00e63b75288ed1ef905841e5774248b528c97be20a097
-entry clip.binpb header 0 data 40 size 279 crc32 ef11c32b
-entry tracks/0.opus header 319 data 362 size 3041 crc32 afe164b3
-entry tracks/1.opus header 3403 data 3446 size 2100 crc32 fa7f6ad4
+archive golden-v1.modlvoice bytes 5732 sha256 bdd4d7e3158a7fafacb7790c161a51c28d76e0248936ce197a5ed51a9aa08ac7
+entry clip.binpb header 0 data 40 size 269 crc32 5b370511
+entry tracks/0.opus header 309 data 352 size 3041 crc32 afe164b3
+entry tracks/1.opus header 3393 data 3436 size 2100 crc32 fa7f6ad4
 track tracks/0.opus channels 1 samples 144000 packets 59 pages 5
 page tracks/0.opus 0 flags 2 granule 0 segments 1 bytes 47
 page tracks/0.opus 1 flags 0 granule 0 segments 1 bytes 64
@@ -53,7 +53,4 @@ manifest.audience[0].outside_listeners 3
 manifest.audience[1].at_ms 1600
 manifest.audience[1].speaker_index 1
 manifest.audience[1].listener_tracks 1
-manifest.muted_attempts[0].speaker_index 1
-manifest.muted_attempts[0].start_ms 2400
-manifest.muted_attempts[0].duration_ms 300
 manifest.sample_rate 48000

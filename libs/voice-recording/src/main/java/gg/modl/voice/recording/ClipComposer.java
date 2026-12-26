@@ -34,13 +34,14 @@ final class ClipComposer {
         long toMs = spec.getUntilMs();
         int durationMs = (int) (toMs - fromMs);
         int maxPacketBytes = VoiceClipFormat.maxPacketBytes(spec.getVoicePlugin().getKind());
-        ClipPlan.Builder plan = new ClipPlan.Builder(fromMs, toMs, durationMs, maxPacketBytes, decryptor, logger);
+        ClipPlan.Builder plan = new ClipPlan.Builder(fromMs, toMs, durationMs, maxPacketBytes, decryptor);
         List<ClipPlan.PlannedTrack> tracks = new ArrayList<>();
         int serial = 1;
         for (SelectedTrack selected : selection.tracks()) {
             boolean target = selected.role() == VoiceTrackRole.VOICE_TRACK_ROLE_TARGET;
             if (!target && !SpeakerIds.name(selected.speaker().name())) continue;
             List<ClipPlan.PlannedTrack> measured = plan.measure(selected, serial);
+            for (ClipPlan.PlannedTrack track : measured) track.track().losses().logTo(logger, selected.speaker().name());
             if (target && readableSpeechMs(measured) == 0) return PlanOutcome.refused(VoiceCapture.Refusal.UNREADABLE);
             tracks.addAll(measured);
             serial += ClipPlan.SERIALS_PER_SPEAKER;

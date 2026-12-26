@@ -29,6 +29,8 @@ import net.kyori.adventure.text.Component;
 @UtilityClass
 public class PacketItemStackConverter {
 
+    static final int MAX_LORE_LINES = 256;
+
     private static final String LEGACY_ENCHANTMENTS_TAG = "ench";
     private static final String ENCHANTMENTS_TAG = "Enchantments";
     private static final String HIDE_FLAGS_TAG = "HideFlags";
@@ -46,7 +48,7 @@ public class PacketItemStackConverter {
         boolean useComponents = !clientVersion.isOlderThan(ClientVersion.V_1_20_5);
 
         CirrusChatElement displayName = cirrusItem.displayName();
-        List<CirrusChatElement> lore = cirrusItem.lore();
+        List<CirrusChatElement> lore = shownLore(cirrusItem.lore());
 
         if (useComponents) {
             if (displayName != null && !displayName.isEmpty()) {
@@ -108,6 +110,10 @@ public class PacketItemStackConverter {
         }
 
         return builder.build();
+    }
+
+    private List<CirrusChatElement> shownLore(List<CirrusChatElement> lore) {
+        return lore == null || lore.size() <= MAX_LORE_LINES ? lore : lore.subList(0, MAX_LORE_LINES);
     }
 
     private void addGlint(ItemStack.Builder builder, ClientVersion clientVersion) {

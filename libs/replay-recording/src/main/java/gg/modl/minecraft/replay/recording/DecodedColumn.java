@@ -68,6 +68,19 @@ final class DecodedColumn {
         return retained;
     }
 
+    DecodedColumn copyOfBlocks() {
+        DecodedColumn copy = new DecodedColumn(chunkX, chunkZ, minSection, sectionCount);
+        for (DecodedSection section : sections.values()) {
+            int[] states = section.getStates();
+            if (states != null) copy.put(new DecodedSection(section.getSectionY(), states.clone()));
+        }
+        return copy;
+    }
+
+    Set<Integer> sectionYs() {
+        return sections.keySet();
+    }
+
     Collection<DecodedSection> sections() {
         return sections.values();
     }

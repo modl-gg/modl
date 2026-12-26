@@ -50,6 +50,17 @@ class TermRulesTest {
     }
 
     @Test
+    void aHangulTermMatchesItsDecomposedAndHalfwidthSpellings() {
+        ChatRuleEngine engine = compile(withTerms(terms("insults", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD,
+                LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "\ubc14\ubcf4")));
+
+        for (String message : Arrays.asList("\ubc14\ubcf4", "\u1107\u1161\u1107\u1169", "\uffb2\uffc2\uffb2\uffcc",
+                "\u1107\u0301\u1161\ubcf4")) {
+            assertTrue(evaluate(engine, message).blocks(), message);
+        }
+    }
+
+    @Test
     void doubledLettersInATermMustStayDoubled() {
         ChatRuleEngine engine = compile(withTerms(terms("names", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD,
                 LiveRuleAction.LIVE_RULE_ACTION_FLAG, "nigger")));

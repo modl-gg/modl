@@ -24,7 +24,6 @@ public final class UtteranceSegmenter {
     private final Map<UUID, Long> sentUntil = new HashMap<>();
     private long shortestMs = MIN_SEGMENT_MS;
     private long longestMs = MAX_SEGMENT_MS;
-    private long rejected;
 
     UtteranceSegmenter(VoiceRecorder recorder) {
         this.recorder = recorder;
@@ -40,42 +39,60 @@ public final class UtteranceSegmenter {
         long windowMs = recorder.policy().windowMs();
         long windowStart = nowMs - windowMs;
         long longest = Math.min(longestMs, windowMs - EVICTION_MARGIN_MS);
-        sentUntil.keySet().retainAll(recorder.watchedSpeakers());
-        for (UUID uuid : recorder.watchedSpeakers()) {
-            Speaker speaker = recorder.speaker(uuid);
-            if (speaker == null) continue;
+        WatchList watchList = recorder.watchList();
+        sentUntil.values().removeIf(until -> until < windowStart);
+        for (Speaker speaker : recorder.speakers()) {
             SpeakerRing ring = speaker.ring();
             if (ring == null) continue;
-            long from = Math.max(windowStart, sentUntil.getOrDefault(uuid, windowStart));
-            SpeechSpans spans = new SpeechSpans();
-            ring.visit(from, nowMs, spans);
-            List<TimeSpan> speech = spans.spans();
-            if (speech.isEmpty()) continue;
-            long start = speech.get(0).startMs();
-            long lastEnd = speech.get(speech.size() - 1).endMs();
-            long end;
-            if (nowMs - start >= longest) {
-                end = start + longest;
-            } else if (nowMs - start >= shortestMs && nowMs - lastEnd >= PAUSE_MS) {
-                end = lastEnd;
-            } else {
-                continue;
-            }
-            sentUntil.put(uuid, end);
-            addSegments(segments, speaker, ring, start, end);
+            List<TimeSpan> owed = speaker.owedSpeech();
+            for (TimeSpan span : owed) addOwed(segments, speaker, ring, unsentFrom(speaker, Math.max(windowStart, span.startMs())), span.endMs(), longest);
+            speaker.settle(owed);
+            if (speaker.departed() || !watchList.watches(speaker)) continue;
+            addWatched(segments, speaker, ring, unsentFrom(speaker, Math.max(windowStart, watchList.since(speaker))), nowMs, longest);
         }
         return segments;
     }
 
-    public synchronized long rejectedSegments() {
-        return rejected;
+    private void addWatched(List<VoiceSegment> into, Speaker speaker, SpeakerRing ring, long fromMs, long nowMs, long longest) {
+        List<TimeSpan> speech = speechOf(ring, fromMs, nowMs);
+        if (speech.isEmpty()) return;
+        long start = speech.get(0).startMs();
+        long lastEnd = speech.get(speech.size() - 1).endMs();
+        if (nowMs - start >= longest) {
+            addSegments(into, speaker, ring, start, start + longest);
+        } else if (nowMs - start >= shortestMs && nowMs - lastEnd >= PAUSE_MS) {
+            addSegments(into, speaker, ring, start, lastEnd);
+        }
+    }
+
+    private void addOwed(List<VoiceSegment> into, Speaker speaker, SpeakerRing ring, long fromMs, long untilMs, long longest) {
+        long from = fromMs;
+        while (from < untilMs) {
+            List<TimeSpan> speech = speechOf(ring, from, untilMs);
+            if (speech.isEmpty()) return;
+            long start = speech.get(0).startMs();
+            long end = Math.min(start + longest, speech.get(speech.size() - 1).endMs());
+            addSegments(into, speaker, ring, start, end);
+            from = end;
+        }
+    }
+
+    private long unsentFrom(Speaker speaker, long fromMs) {
+        return Math.max(fromMs, sentUntil.getOrDefault(speaker.uuid(), fromMs));
+    }
+
+    private static List<TimeSpan> speechOf(SpeakerRing ring, long fromMs, long toMs) {
+        SpeechSpans spans = new SpeechSpans(fromMs);
+        ring.visit(fromMs, toMs, spans);
+        return spans.spans();
     }
 
     private void addSegments(List<VoiceSegment> into, Speaker speaker, SpeakerRing ring, long startMs, long endMs) {
+        sentUntil.put(speaker.uuid(), endMs);
         RingSnapshot snapshot = ring.snapshot(startMs, endMs);
         if (snapshot == null) return;
         try {
-            SpeechSpans spans = new SpeechSpans();
+            SpeechSpans spans = new SpeechSpans(startMs);
             snapshot.visit(spans);
             List<TimeSpan> speech = Intervals.intersect(spans.spans(), ReporterView.window(startMs, endMs));
             SelectedTrack selected = new SelectedTrack(new CapturedSpeaker(speaker.uuid(), speaker.name(), snapshot,
@@ -87,10 +104,14 @@ public final class UtteranceSegmenter {
                 return measure;
             });
             long bytes = 0;
-            for (ComposedTrack track : tracks) bytes += measured(measures, track).size();
+            for (ComposedTrack track : tracks) {
+                track.losses().logTo(recorder.logger(), speaker.name());
+                bytes += measured(measures, track).size();
+            }
             EvidenceShare share = recorder.share();
             if (!share.reserve(bytes)) {
-                rejected++;
+                recorder.outOfRoom();
+                recorder.logger().fine("[voice] A live segment of " + speaker.name() + " found no memory");
                 return;
             }
             boolean handedOver = false;
@@ -101,7 +122,7 @@ public final class UtteranceSegmenter {
                 if (!handedOver) share.releaseReservation(bytes);
             }
         } catch (IOException e) {
-            rejected++;
+            recorder.logger().fine("[voice] A live segment of " + speaker.name() + " could not be written: " + e.getMessage());
         } finally {
             snapshot.release();
         }
@@ -141,7 +162,7 @@ public final class UtteranceSegmenter {
 
     private List<ComposedTrack> build(SelectedTrack selected, long startMs, long endMs, TrackOutputs outputs) throws IOException {
         return TrackBuilder.build(selected, startMs, endMs, (int) (endMs - startMs), VoiceLimits.MAX_PLASMO_PACKET_BYTES, 1,
-                recorder.currentDecryptor(), recorder.logger(), outputs);
+                recorder.currentDecryptor(), outputs);
     }
 
     private static TrackMeasure measured(TrackMeasure[] measures, ComposedTrack track) throws IOException {
