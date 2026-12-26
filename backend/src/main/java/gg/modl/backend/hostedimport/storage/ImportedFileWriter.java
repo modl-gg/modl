@@ -4,6 +4,7 @@ import gg.modl.backend.hostedimport.archive.HostedArchive;
 import gg.modl.backend.hostedimport.archive.VerifiedEntryStream;
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.util.DigestUtils;
 import gg.modl.backend.storage.ConfirmedStorageTotal;
 import gg.modl.backend.storage.ObjectStorage;
@@ -15,16 +16,13 @@ import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.UncheckedIOException;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ImportedFileWriter {
@@ -72,13 +70,12 @@ public class ImportedFileWriter {
             DigestInputStream digesting = new DigestInputStream(stored, digest);
             result = reader.read(new KeptOpen(digesting));
             digesting.transferTo(OutputStream.nullOutputStream());
-        } catch (IOException | UncheckedIOException e) {
-            throw new ImportFailure(ImportReason.STORAGE_UNAVAILABLE, e);
+        } catch (ResourceNotFoundException e) {
+            return Optional.empty();
         } catch (ImportFailure e) {
             throw e;
-        } catch (RuntimeException e) {
-            log.debug("An existing object could not be read back for comparison", e);
-            return Optional.empty();
+        } catch (IOException | RuntimeException e) {
+            throw new ImportFailure(ImportReason.STORAGE_UNAVAILABLE, e);
         }
         boolean held = planned.source().sha256().equals(HexFormat.of().formatHex(digest.digest()));
         return held ? Optional.of(result) : Optional.empty();

@@ -25,7 +25,7 @@ class RestrictionPardons {
     private final PlayerStatusCalculator statusCalculator;
     private final PunishmentAmendments amendments;
     private final LinkedBans linkedBans;
-    private final PunishmentRealtimePublisher realtimePublisher;
+    private final PunishmentChangePushes changePushes;
 
     List<String> checkRestrictionAutoPardons(Server server, Player player, String currentUsername,
                                              @Nullable String currentSkinHash) {
@@ -56,7 +56,7 @@ class RestrictionPardons {
     private void pardon(Server server, LiftedRestriction restriction) {
         PunishmentRecord restricting = OwnedPunishments.requireById(punishmentRepository, restriction.punishmentId());
         PunishmentRecord pardoned = amendments.systemPardon(server, restricting, restriction.reason(), clock.instant());
-        unitOfWork.afterCommit(() -> realtimePublisher.punishmentPardoned(server, pardoned));
+        changePushes.pardonedAfterCommit(server, pardoned);
         linkedBans.pardon(server, restriction.punishmentId(), ParentEnding.LIFTED);
     }
 

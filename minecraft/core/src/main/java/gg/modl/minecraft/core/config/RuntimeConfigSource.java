@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.config;
 
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.YamlValues;
 
 import java.nio.file.Path;
 import java.util.Collections;
@@ -49,16 +50,8 @@ public final class RuntimeConfigSource {
 
     public Map<String, Object> rootSection(String sectionName) {
         Object section = root.get(sectionName);
-        if (section instanceof Map) return immutableStringKeyMap((Map<?, ?>) section);
+        if (section instanceof Map) return Collections.unmodifiableMap(YamlValues.stringKeyed((Map<?, ?>) section));
         return Collections.emptyMap();
-    }
-
-    private static Map<String, Object> immutableStringKeyMap(Map<?, ?> source) {
-        Map<String, Object> copy = new LinkedHashMap<>();
-        for (Map.Entry<?, ?> entry : source.entrySet()) {
-            copy.put(String.valueOf(entry.getKey()), entry.getValue());
-        }
-        return Collections.unmodifiableMap(copy);
     }
 
     private static Map<String, Object> immutableCopy(Map<String, Object> source) {

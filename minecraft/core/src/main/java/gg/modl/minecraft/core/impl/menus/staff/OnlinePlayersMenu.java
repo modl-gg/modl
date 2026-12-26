@@ -30,6 +30,7 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.Placeholders;
+import gg.modl.minecraft.core.util.NewestFirst;
 import gg.modl.minecraft.core.util.Uuids;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
@@ -153,8 +154,7 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
                 List<ReportSummary> reports = reportsByPlayer.get(player.getUuid().toString());
                 if (reports == null) continue;
 
-                reports.sort(Comparator.comparing(ReportSummary::getDate, Comparator.nullsLast(Comparator.reverseOrder())));
-                player.recentReports = reports;
+                player.recentReports = NewestFirst.of(reports, ReportSummary::getDate);
             }
         });
     }

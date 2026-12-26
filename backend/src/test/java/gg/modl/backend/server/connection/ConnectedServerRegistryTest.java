@@ -48,6 +48,22 @@ class ConnectedServerRegistryTest {
     }
 
     @Test
+    void aServerThatStartsAgainUnderItsIdKeepsItsNameAndPlayers() {
+        registry.recordHeartbeat(new ServerHeartbeat("proxy", "Network", 3));
+        clock.advance(Duration.ofSeconds(5));
+
+        registry.recordStartup("proxy", startup("3.0.1", "VELOCITY", "4.3.1"));
+
+        assertThat(registry.reported()).singleElement().satisfies(server -> {
+            assertThat(server.name()).isEqualTo("Network");
+            assertThat(server.onlinePlayers()).isEqualTo(3);
+            assertThat(server.platform()).isEqualTo("VELOCITY");
+            assertThat(server.pluginVersion()).isEqualTo("3.0.1");
+            assertThat(server.lastSeen()).isEqualTo(START.plusSeconds(5));
+        });
+    }
+
+    @Test
     void aSyncFromAServerStartedBeforeTheBackendStillRegistersIt() {
         registry.recordHeartbeat(new ServerHeartbeat("paper", "Survival", 0));
 

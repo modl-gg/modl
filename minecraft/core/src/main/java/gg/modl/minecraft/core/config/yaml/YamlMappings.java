@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.config.yaml;
 
+import gg.modl.minecraft.core.util.YamlValues;
 import org.jspecify.annotations.Nullable;
 import org.yaml.snakeyaml.Yaml;
 
@@ -14,17 +15,9 @@ final class YamlMappings {
         try {
             Object loaded = new Yaml().load(text);
             if (loaded == null) return new LinkedHashMap<>();
-            return loaded instanceof Map ? stringKeyed((Map<?, ?>) loaded) : null;
+            return loaded instanceof Map ? YamlValues.stringKeyed((Map<?, ?>) loaded) : null;
         } catch (RuntimeException unreadable) {
             return null;
         }
-    }
-
-    static Map<String, Object> stringKeyed(Map<?, ?> source) {
-        Map<String, Object> converted = new LinkedHashMap<>();
-        for (Map.Entry<?, ?> entry : source.entrySet()) {
-            converted.put(String.valueOf(entry.getKey()), entry.getValue());
-        }
-        return converted;
     }
 }

@@ -26,6 +26,7 @@ const MAX_FILES_PER_FIELD = 5;
 interface AppealFormFieldProps {
   readonly form: UseFormReturn<AppealFormValues, unknown>;
   readonly field: AppealFormFieldDefinition;
+  readonly onUploadingChange: (fieldId: string, uploading: boolean) => void;
 }
 
 function FieldLabel({ field }: { field: AppealFormFieldDefinition }) {
@@ -46,9 +47,10 @@ interface UploadedFilesProps {
   readonly value: AppealFieldValue | undefined;
   readonly latestFiles: () => readonly AppealFieldFile[];
   readonly onChange: (files: AppealFieldFile[]) => void;
+  readonly onUploadingChange: (uploading: boolean) => void;
 }
 
-function UploadedFiles({ fieldId, value, latestFiles, onChange }: UploadedFilesProps) {
+function UploadedFiles({ fieldId, value, latestFiles, onChange, onUploadingChange }: UploadedFilesProps) {
   const { t } = useTranslation();
   const files = uploadedFiles(value);
 
@@ -69,6 +71,7 @@ function UploadedFiles({ fieldId, value, latestFiles, onChange }: UploadedFilesP
         uploadType="appeal"
         attachedCount={files.length}
         onUploadComplete={add}
+        onUploadingChange={onUploadingChange}
         metadata={{ entityId: 'new', fieldId }}
         variant="compact"
         maxFiles={MAX_FILES_PER_FIELD}
@@ -98,7 +101,7 @@ function UploadedFiles({ fieldId, value, latestFiles, onChange }: UploadedFilesP
   );
 }
 
-export function AppealFormField({ form, field }: AppealFormFieldProps) {
+export function AppealFormField({ form, field, onUploadingChange }: AppealFormFieldProps) {
   const { t } = useTranslation();
 
   switch (field.type) {
@@ -260,6 +263,7 @@ export function AppealFormField({ form, field }: AppealFormFieldProps) {
                     value={input.value}
                     latestFiles={() => uploadedFiles(form.getValues(field.id))}
                     onChange={input.onChange}
+                    onUploadingChange={(uploading) => { onUploadingChange(field.id, uploading); }}
                   />
                 </div>
               </FormControl>

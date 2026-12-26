@@ -9,7 +9,6 @@ const HOMEPAGE_SETTINGS = "/v1/panel/settings/homepage";
 const JSON_OBJECT = z.record(z.string(), z.unknown());
 const WEEK_MS = 7 * 86_400_000;
 
-export const CHAT_ABUSE_ORDINAL = 6;
 export const MANUAL_MUTE_ORDINAL = 1;
 export const MANUAL_BAN_ORDINAL = 2;
 

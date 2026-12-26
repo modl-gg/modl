@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -32,6 +33,7 @@ public class PunishmentPromotion {
     private final PunishmentRealtimePublisher realtimePublisher;
     private final PunishmentTypeService punishmentTypeService;
     private final MuteChannelRules muteChannelRules;
+    private final ApplicationEventPublisher events;
 
     public List<String> promote(Server server, Player loaded) {
         if (promotable(loaded.getPunishments(), queueSlots(server)).isEmpty()) {
@@ -57,10 +59,19 @@ public class PunishmentPromotion {
 
     public void promoteAfterCommit(Server server, String playerId) {
         unitOfWork.afterCommit(() -> {
-            if (punishmentRepository.hasQueuedWhileOnline(playerId)) {
-                promote(server, playerId);
+            try {
+                promoteWhileOnline(server, playerId);
+            } catch (RuntimeException e) {
+                events.publishEvent(new PromotionMissed());
+                throw e;
             }
         });
+    }
+
+    private void promoteWhileOnline(Server server, String playerId) {
+        if (punishmentRepository.hasQueuedWhileOnline(playerId)) {
+            promote(server, playerId);
+        }
     }
 
     public boolean waitsBehindAnother(Server server, List<Punishment> punishments, Punishment target) {

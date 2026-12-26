@@ -3693,7 +3693,8 @@
       "dialogTitle": "{{action}}: {{player}}"
     },
     "transcript": {
-      "title": "Расшифровка"
+      "title": "Расшифровка",
+      "loadFailed": "Не удалось загрузить расшифровку."
     },
     "labels": {
       "title": "Метки",

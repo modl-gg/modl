@@ -23,10 +23,6 @@ public final class PunishmentMessageService {
         return panelUrl.appeal();
     }
 
-    public ChatText formatBanMessage(SimplePunishment ban) {
-        return formatBanMessage(ban, PunishmentMessageContext.DEFAULT);
-    }
-
     public ChatText formatBanMessage(SimplePunishment ban, PunishmentMessageContext context) {
         return punishmentNotice(ban, context);
     }

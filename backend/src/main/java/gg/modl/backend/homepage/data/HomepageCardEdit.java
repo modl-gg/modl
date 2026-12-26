@@ -1,5 +1,6 @@
 package gg.modl.backend.homepage.data;
 
+import gg.modl.backend.infrastructure.util.TextValues;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
@@ -14,7 +15,7 @@ public record HomepageCardEdit(
     boolean enabled
 ) {
     public HomepageCardEdit {
-        id = id == null || id.isBlank() ? null : id;
+        id = TextValues.blankToNull(id);
         title = Objects.requireNonNullElse(title, "");
         description = Objects.requireNonNullElse(description, "");
         icon = Objects.requireNonNullElse(icon, "");

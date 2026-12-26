@@ -1,3 +1,4 @@
+import { CHAT_ABUSE } from "../lib/ai-moderation-settings";
 import { AiStub } from "../lib/ai-stub";
 import type { TestBot } from "../lib/bots/bot";
 import { oftenContended } from "../lib/host-cpu";
@@ -17,7 +18,7 @@ import {
 import { TOPOLOGY_NAMES } from "../lib/state";
 import { achievedPerSecond, steadyPace, type Pace } from "../lib/steady-pace";
 import { errorMessage, offlineUuid, sleep } from "../lib/util";
-import { CHAT_ABUSE, fileChatReport, offerChatAbuse, ticketOf, ticketWithAnalysis } from "./ai-support";
+import { fileChatReport, offerChatAbuse, ticketOf, ticketWithAnalysis } from "./ai-support";
 import { COVERAGE, defineScenario, StepFailure, type ScenarioContext } from "./framework";
 import {
   automodTicket,

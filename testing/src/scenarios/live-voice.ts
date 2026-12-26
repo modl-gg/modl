@@ -1,4 +1,5 @@
 import { LIVE_TRANSCRIPTION_ACKNOWLEDGEMENT } from "../lib/acknowledgements";
+import { CHAT_ABUSE } from "../lib/ai-moderation-settings";
 import { AiStub, PROBE_TRANSCRIPTION_MODEL, TRANSCRIPTION_STUB_PROVIDER, type StubRequest } from "../lib/ai-stub";
 import { Endpoints, VoiceReportEndpoints } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonObject, jsonString } from "../lib/http";
@@ -18,7 +19,6 @@ import type { VoiceClient } from "../lib/voice/client";
 import { segmentDueMs, WATCH_LIST_REFRESH_MS } from "../lib/voice/recorder-limits";
 import { oggSample } from "../lib/voice/samples";
 import { largestSegmentBytes, smallestSegmentBytes } from "../lib/voice/segment-audio";
-import { CHAT_ABUSE } from "./ai-support";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import {
   awaitEpisodes,

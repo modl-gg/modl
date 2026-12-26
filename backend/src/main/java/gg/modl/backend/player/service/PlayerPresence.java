@@ -1,6 +1,7 @@
 package gg.modl.backend.player.service;
 
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.infrastructure.util.TextValues;
 import gg.modl.backend.player.repository.LoginRecord;
 import gg.modl.backend.player.repository.LoginUpdate;
 import gg.modl.backend.player.repository.PlayerRepository;
@@ -60,7 +61,7 @@ public class PlayerPresence {
     }
 
     public void reconcile(Server server, Set<String> presentUuids, @Nullable String serverName, Instant at) {
-        String owner = serverName == null || serverName.isBlank() ? null : serverName;
+        String owner = TextValues.blankToNull(serverName);
         SessionReport report = new SessionReport(presentUuids, owner, at.minus(SETTLING), at);
         if (!playerRepository.hasSessionChanges(report)) {
             return;

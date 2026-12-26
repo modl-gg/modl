@@ -32,7 +32,7 @@ import {
 } from '@/lib/ticket-form';
 import { useTicketFormDraft, useTicketFormNotices } from '@/hooks/use-ticket-form-draft';
 import type { TicketFormSettings } from '@/types/forms';
-import { CREATOR_NAME_MAX_LENGTH } from '@/lib/limits';
+import { CREATOR_NAME_MAX_LENGTH } from '@/lib/ticket-limits';
 import { ticketCategoryOfName, type TicketCategory } from '@/lib/ticket-categories';
 
 const SELECTABLE_TYPES = ['support', 'bug', 'application'] as const satisfies readonly TicketCategory[];

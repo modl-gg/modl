@@ -3509,7 +3509,8 @@
       "dialogTitle": "{{action}}: {{player}}"
     },
     "transcript": {
-      "title": "Transcript"
+      "title": "Transcript",
+      "loadFailed": "Het transcript kon niet worden geladen."
     },
     "labels": {
       "title": "Labels",

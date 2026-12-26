@@ -39,6 +39,18 @@ class QueuedPunishmentPromotionJobTest {
     }
 
     @Test
+    void aMissedPromotionSendsTheNextPassThroughEveryQueue() {
+        when(punishments.findOnlinePlayersWithQueued(any(), anyInt())).thenReturn(List.of()).thenReturn(List.of("waiting"));
+        when(promotion.promote(server, "waiting")).thenReturn(List.of("MUTE0001"));
+        assertThat(job.promoteDue(server)).isZero();
+        assertThat(job.promoteDue(server)).isZero();
+
+        job.promotionMissed();
+
+        assertThat(job.promoteDue(server)).isEqualTo(1);
+    }
+
+    @Test
     void aPassEndsWhenPlayerAfterPlayerFails() {
         when(punishments.findOnlinePlayersWithQueued(any(), anyInt())).thenReturn(List.of("a", "b", "c", "d"));
         when(promotion.promote(any(Server.class), anyString())).thenThrow(new IllegalStateException("database is gone"));

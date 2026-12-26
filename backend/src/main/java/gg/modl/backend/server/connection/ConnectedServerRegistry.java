@@ -31,7 +31,9 @@ public class ConnectedServerRegistry {
     public synchronized void recordStartup(String instanceId, ServerStartupReport report) {
         Instant now = clock.instant();
         makeRoomFor(instanceId, now);
-        servers.put(instanceId, ConnectedServer.started(instanceId, report, now));
+        ConnectedServer started = ConnectedServer.started(instanceId, report, now);
+        ConnectedServer known = servers.get(instanceId);
+        servers.put(instanceId, known == null ? started : started.continuing(known));
     }
 
     public synchronized void recordHeartbeat(ServerHeartbeat heartbeat) {

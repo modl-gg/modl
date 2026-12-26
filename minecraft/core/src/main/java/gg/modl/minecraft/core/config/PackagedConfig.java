@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.config;
 
 import gg.modl.minecraft.core.config.yaml.CoreManagedConfigs;
+import gg.modl.minecraft.core.util.YamlValues;
 import org.yaml.snakeyaml.Yaml;
 
 import java.util.Collections;
@@ -18,11 +19,7 @@ public final class PackagedConfig {
     public static Map<String, Object> section(String name) {
         Object section = root().get(name);
         if (!(section instanceof Map)) return Collections.emptyMap();
-        Map<String, Object> copy = new LinkedHashMap<>();
-        for (Map.Entry<?, ?> entry : ((Map<?, ?>) section).entrySet()) {
-            copy.put(String.valueOf(entry.getKey()), entry.getValue());
-        }
-        return Collections.unmodifiableMap(copy);
+        return Collections.unmodifiableMap(YamlValues.stringKeyed((Map<?, ?>) section));
     }
 
     private static final class Holder {

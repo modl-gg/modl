@@ -91,6 +91,9 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.ticket.repository.JooqTicketRepository;
 import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.AssigneeNames;
+import gg.modl.backend.ticket.service.TicketAssignmentService;
+import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
 import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import gg.modl.proto.modl.v1.PanelResource;
 import java.nio.file.Path;
@@ -963,6 +966,86 @@ class StaffAccessUnitsContractTest {
     }
 
     @SqlContractTest
+    void aRenameRacingAnotherRenameTakesTheTicketsAlong(DialectTarget target) throws Exception {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture access = fixture(database);
+            Staff moderator = access.moderator();
+            StaffPorts.insertTicket(database, "T-1");
+            access.tickets.addAssignee("T-1", "original", NOW);
+
+            StaffPorts.whileUncommitted(database,
+                () -> access.profileService.updateProfile(server, EMAIL, "second", null, null),
+                () -> access.profileService.updateProfile(server, EMAIL, "third", null, null));
+
+            assertThat(access.ports.staff().findById(moderator.getId())).get().extracting(Staff::getUsername).isEqualTo("third");
+            assertThat(access.assigneesOf("T-1")).containsExactly("third");
+        }
+    }
+
+    @SqlContractTest
+    void aRenameRacingAnAssignmentTakesTheNewTicketAlong(DialectTarget target) throws Exception {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture access = fixture(database);
+            access.moderator();
+            StaffPorts.insertTicket(database, "T-1");
+
+            StaffPorts.whileUncommitted(database,
+                () -> access.assignments.assignSelf(server, "T-1", EMAIL),
+                () -> access.profileService.updateProfile(server, EMAIL, "renamed", null, null));
+
+            assertThat(access.assigneesOf("T-1")).containsExactly("renamed");
+        }
+    }
+
+    @SqlContractTest
+    void anAssignmentRacingARenameIsMadeUnderTheNewName(DialectTarget target) throws Exception {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture access = fixture(database);
+            access.moderator();
+            StaffPorts.insertTicket(database, "T-1");
+
+            List<String> assigned = StaffPorts.whileUncommitted(database,
+                () -> access.profileService.updateProfile(server, EMAIL, "renamed", null, null),
+                () -> access.assignments.assignSelf(server, "T-1", EMAIL));
+
+            assertThat(assigned).containsExactly("renamed");
+            assertThat(access.assigneesOf("T-1")).containsExactly("renamed");
+        }
+    }
+
+    @SqlContractTest
+    void aRemovalRacingAnAssignmentLeavesNoTicketBehind(DialectTarget target) throws Exception {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture access = fixture(database);
+            Staff moderator = access.moderator();
+            StaffPorts.insertTicket(database, "T-1");
+
+            boolean removed = StaffPorts.whileUncommitted(database,
+                () -> access.assignments.assignSelf(server, "T-1", EMAIL),
+                () -> access.staffService.deleteStaff(server, moderator.getId(), OWNER));
+
+            assertThat(removed).isTrue();
+            assertThat(access.assigneesOf("T-1")).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void anAssignmentRacingARemovalIsRefused(DialectTarget target) throws Exception {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture access = fixture(database);
+            Staff moderator = access.moderator();
+            StaffPorts.insertTicket(database, "T-1");
+
+            boolean refused = StaffPorts.whileUncommitted(database,
+                () -> access.staffService.deleteStaff(server, moderator.getId(), OWNER),
+                () -> isRefused(() -> access.assignments.assignSelf(server, "T-1", EMAIL)));
+
+            assertThat(refused).isTrue();
+            assertThat(access.assigneesOf("T-1")).isEmpty();
+        }
+    }
+
+    @SqlContractTest
     void aPerformerDemotedMidRequestCannotUseTheirOldRank(DialectTarget target) throws Exception {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             Fixture access = fixture(database);
@@ -1126,8 +1209,7 @@ class StaffAccessUnitsContractTest {
             mock(RankLocks.class),
             mock(AccountOffboarding.class),
             access.generalSettings,
-            access.tickets,
-            mock(TicketPanelInvalidation.class),
+            mock(AssignedTickets.class),
             mock(StaffChanges.class),
             access.auditor,
             database.unitOfWork(),
@@ -1210,6 +1292,7 @@ class StaffAccessUnitsContractTest {
         private final StaffService staffService;
         private final InvitationService invitationService;
         private final StaffProfileService profileService;
+        private final TicketAssignmentService assignments;
         private final MinecraftStaffService minecraftStaffService;
         private final ImportedStaffAccounts importedAccounts;
 
@@ -1230,11 +1313,14 @@ class StaffAccessUnitsContractTest {
             StaffChanges changes = new StaffChanges(database.unitOfWork(), cache, timestamps, realtime);
             EffectiveStaffRoles effectiveRoles = new EffectiveStaffRoles(permissionService, roleAuthorization);
             TicketPanelInvalidation ticketPanels = new TicketPanelInvalidation(database.unitOfWork(), realtime);
+            AssignedTickets assignedTickets = new AssignedTickets(tickets, ticketPanels);
             staffService = new StaffService(ports.invitations(), ports.staff(), permissionService, roleAuthorization, effectiveRoles,
-                rankLocks, offboarding, generalSettings, tickets, ticketPanels, changes, auditor, database.unitOfWork(), database.clock());
+                rankLocks, offboarding, generalSettings, assignedTickets, changes, auditor, database.unitOfWork(), database.clock());
             OwnerStaffRecords owners = new OwnerStaffRecords(ports.staff(), changes, database.clock());
-            profileService = new StaffProfileService(ports.staff(), owners, tickets, ticketPanels, changes, database.unitOfWork(),
+            profileService = new StaffProfileService(ports.staff(), owners, assignedTickets, changes, database.unitOfWork(),
                 database.clock());
+            assignments = new TicketAssignmentService(tickets, new AssigneeNames(ports.staff(), owners, database.clock()),
+                mock(TicketChangeAuthorizer.class), auditor, ticketPanels, database.unitOfWork(), database.clock());
             importedAccounts = new ImportedStaffAccounts(ports.staff(), owners, database.clock());
             IdGenerator idGenerator = mock(IdGenerator.class);
             when(idGenerator.generateToken()).thenReturn(TOKEN);
@@ -1242,12 +1328,12 @@ class StaffAccessUnitsContractTest {
                 codec, mock(PublicUrls.class), mock(EmailCapability.class), permissionService, roleAuthorization, rankLocks, changes, auditor,
                 passwords, new AccountPasswords(passwordHasher), signInSettings,
                 database.unitOfWork(), database.clock());
-            MinecraftAccountAssignments assignments = new MinecraftAccountAssignments(ports.staff(), owners,
+            MinecraftAccountAssignments minecraftAssignments = new MinecraftAccountAssignments(ports.staff(), owners,
                 new LoginLinkRevocation(AuthRepositories.on(database).loginTokens(), database.unitOfWork()), changes,
                 auditor, database.clock());
             minecraftStaffService = new MinecraftStaffService(ports.staff(), players, mock(PunishmentRepository.class),
-                mock(PlayerService.class), permissionService, roleAuthorization, effectiveRoles, staffService, rankLocks, assignments,
-                database.unitOfWork(), database.clock());
+                mock(PlayerService.class), permissionService, roleAuthorization, effectiveRoles, staffService, rankLocks,
+                minecraftAssignments, database.unitOfWork(), database.clock());
         }
 
         private Staff admin() {

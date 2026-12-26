@@ -138,6 +138,37 @@ class CaptureRequestsTest {
         assertThat(captures.hostClosed("member-1")).isEmpty();
     }
 
+    @Test
+    void aReplayStatusQueryIsAnsweredLikeACaptureButGrantsNoUploadAndTakesNoCaptureSlot() {
+        for (int index = 0; index < NetworkLimits.PENDING_REPLAY_STATUS_QUERIES_PER_CORE; index++) {
+            assertThat(captures.trackReplayStatusQuery(core(MediaKind.REPLAY, "status-" + index))).isTrue();
+        }
+
+        assertThat(captures.trackReplayStatusQuery(core(MediaKind.REPLAY, "one-more"))).isFalse();
+        assertThat(captures.track(core(MediaKind.REPLAY, "replay-1"))).isTrue();
+        assertThat(captures.claim(MediaKind.REPLAY, "status-0", "lobby", TARGET)).isEmpty();
+        assertThat(captures.complete("status-0", "member-1", MediaKind.VOICE)).isEmpty();
+        assertThat(captures.complete("status-0", "member-2", MediaKind.REPLAY)).isEmpty();
+        assertThat(captures.complete("status-0", "member-1", MediaKind.REPLAY)).isPresent();
+        assertThat(captures.complete("status-0", "member-1", MediaKind.REPLAY)).isEmpty();
+    }
+
+    @Test
+    void aReplayStatusQueryEndsAfterSecondsAndWithEitherServer() {
+        captures.trackReplayStatusQuery(core(MediaKind.REPLAY, "status-1"));
+        captures.track(core(MediaKind.REPLAY, "replay-1"));
+        clock.advance(NetworkLimits.REPLAY_STATUS_DEADLINE);
+        assertThat(captures.expire()).extracting(CaptureRequests.Request::requestId).containsExactly("status-1");
+
+        captures.trackReplayStatusQuery(core(MediaKind.REPLAY, "status-2"));
+        assertThat(captures.hostClosed("member-1")).extracting(CaptureRequests.Request::requestId)
+            .containsExactly("replay-1", "status-2");
+
+        captures.trackReplayStatusQuery(core(MediaKind.REPLAY, "status-3"));
+        captures.coreClosed("core-1");
+        assertThat(captures.hostClosed("member-1")).isEmpty();
+    }
+
     private static CaptureRequests.Request core(MediaKind kind, String requestId) {
         return new CaptureRequests.Request(kind, requestId, "core-1", "member-1", "lobby", TARGET,
             CaptureRequesterKind.CORE, "instance", null);

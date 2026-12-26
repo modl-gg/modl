@@ -18,19 +18,31 @@ import { describeError } from '@/lib/http-error';
 import { refusalText } from '@/lib/refusal-messages';
 import { freeUploadSlots, withinSlots } from '@/lib/upload-slots';
 
-interface MediaUploadProps {
+interface MediaPickerProps {
   uploadType: MediaUploadType;
   attachedCount: number;
-  onUploadComplete?: (result: { url: string; key: string }, file?: File) => void;
-  onFilesSelected?: (files: File[]) => void;
-  onUploadingChange?: (uploading: boolean) => void;
-  autoUpload?: boolean;
   maxFiles?: number;
   metadata?: Record<string, unknown>;
   disabled?: boolean;
   className?: string;
   variant?: 'compact' | 'button-only';
 }
+
+interface ImmediateUploadProps extends MediaPickerProps {
+  autoUpload?: true;
+  onUploadComplete: (result: { url: string; key: string }, file?: File) => void;
+  onUploadingChange: (uploading: boolean) => void;
+  onFilesSelected?: never;
+}
+
+interface DeferredUploadProps extends MediaPickerProps {
+  autoUpload: false;
+  onFilesSelected: (files: File[]) => void;
+  onUploadComplete?: never;
+  onUploadingChange?: never;
+}
+
+type MediaUploadProps = ImmediateUploadProps | DeferredUploadProps;
 
 export function MediaUpload({
   uploadType,

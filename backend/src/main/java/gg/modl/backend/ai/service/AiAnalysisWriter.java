@@ -6,6 +6,7 @@ import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.ai.decision.PunishedOffences;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
+import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.repository.PlayerPunishmentLock;
@@ -127,24 +128,13 @@ public class AiAnalysisWriter {
             .build());
     }
 
-    public static Optional<UUID> playerUuid(@Nullable String raw) {
-        if (raw == null || raw.isBlank()) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(UUID.fromString(raw));
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
-        }
-    }
-
     private void store(Server server, String ticketId, ModerationVerdict verdict, @Nullable Instant replacing, boolean mayAct) {
         Ticket ticket = ticketRepository.findById(ticketId).orElse(null);
         if (ticket == null || !replaces(ticket.getAiAnalysis(), replacing) || (replacing != null && ticket.isClosed())) {
             return;
         }
         AIAnalysisResult analysis = verdict.result();
-        Optional<UUID> target = playerUuid(ticket.getReportedPlayerUuid());
+        Optional<UUID> target = UuidUtils.parse(ticket.getReportedPlayerUuid());
         Optional<AIAnalysisResult.SuggestedAction> automated = mayAct && target.isPresent()
             ? automatedAction(server, ticket, verdict)
             : Optional.empty();

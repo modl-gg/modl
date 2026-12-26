@@ -44,6 +44,11 @@ public class QueuedPunishmentPromotionJob {
         everyQueueDue.set(true);
     }
 
+    @EventListener(PromotionMissed.class)
+    public void promotionMissed() {
+        everyQueueDue.set(true);
+    }
+
     @Scheduled(initialDelayString = "PT15S", fixedDelayString = "PT15S")
     public void promoteDue() {
         databaseJobs.run("Starting queued punishments", () -> promoteDue(instanceContext.instance()));

@@ -30,6 +30,9 @@ public final class NetworkLimits {
     public static final Duration ACTION_RESULT_TIMEOUT = Duration.ofSeconds(30);
     public static final int PENDING_CAPTURES_PER_CORE = 64;
     public static final Duration CAPTURE_DEADLINE = Duration.ofMinutes(10);
+    public static final int REPLAY_STATUS_QUERIES_PER_SECOND = 20;
+    public static final int PENDING_REPLAY_STATUS_QUERIES_PER_CORE = 64;
+    public static final Duration REPLAY_STATUS_DEADLINE = Duration.ofSeconds(5);
     public static final Duration VOICE_CAPTURE_CLAIM_WINDOW = Duration.ofMillis(VoiceCaptureDeadlines.CLAIM_MILLIS);
     public static final Duration VOICE_CAPTURE_DEADLINE = Duration.ofMillis(VoiceCaptureDeadlines.HUB_MILLIS);
     public static final Duration VOICE_CLIP_REUSE_WINDOW = VOICE_CAPTURE_DEADLINE.plusSeconds(VoiceNumberSetting.CLIP_SECONDS.max());

@@ -8,6 +8,7 @@ import { blockInsertion, mediaMarkdown } from '@/lib/markdown-media';
 interface MarkdownEditorProps {
   value: string;
   onChange: (value: string) => void;
+  onUploadingChange: (uploading: boolean) => void;
   uploadType: MediaUploadType;
   placeholder?: string;
   rows?: number;
@@ -18,6 +19,7 @@ interface MarkdownEditorProps {
 const MarkdownEditor = ({
   value,
   onChange,
+  onUploadingChange,
   uploadType,
   placeholder,
   rows = 10,
@@ -54,7 +56,7 @@ const MarkdownEditor = ({
         aria-label={t('markdown.editorLabel')}
       />
       <div className="flex flex-wrap items-center gap-2 p-1 border-t mt-1">
-        <MediaUpload uploadType={uploadType} attachedCount={0} onUploadComplete={insertMedia} />
+        <MediaUpload uploadType={uploadType} attachedCount={0} onUploadComplete={insertMedia} onUploadingChange={onUploadingChange} />
         <MarkdownHelp />
       </div>
     </div>

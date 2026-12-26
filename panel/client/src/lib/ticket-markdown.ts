@@ -97,7 +97,7 @@ export function formatChatMessagesSection(content: string, time: ChatTimeFormat,
   return beforeChat + CHAT_MESSAGES_HEADER + formattedMessages + afterChat;
 }
 
-export function processMarkdownContent(content: string, disableClickablePlayers: boolean, time: ChatTimeFormat): string {
+export function processMarkdownContent(content: string, markPlayers: boolean, time: ChatTimeFormat): string {
   if (!content) return '';
-  return formatChatMessagesSection(content, time, !disableClickablePlayers);
+  return formatChatMessagesSection(content, time, markPlayers);
 }

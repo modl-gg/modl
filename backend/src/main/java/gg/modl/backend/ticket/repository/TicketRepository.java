@@ -58,6 +58,8 @@ public interface TicketRepository {
 
     void replaceAssignees(String id, Collection<String> assignees, Instant now);
 
+    void lock(String id);
+
     boolean addAssignee(String id, String assignee, Instant now);
 
     boolean removeAssignee(String id, String assignee, Instant now);
@@ -65,6 +67,8 @@ public interface TicketRepository {
     void renameAssignees(Map<String, String> newNameByOldName);
 
     void releaseAssignee(String assignee);
+
+    boolean isAssignee(String name);
 
     void updateHeader(String id, int expectedVersion, TicketHeaderPatch patch);
 

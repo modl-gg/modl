@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.config.yaml;
 import gg.modl.minecraft.core.util.DurableFiles;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Throwables;
+import gg.modl.minecraft.core.util.YamlValues;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -61,7 +62,7 @@ public final class LegacyGuiSectionMigration {
             Object value = values.get(menu.key);
             if (!(value instanceof Map) || ((Map<?, ?>) value).isEmpty() || Files.exists(dataFolder.resolve(menu.fileName))) continue;
             String content = contentOf(document, menu.key);
-            if (!YamlMappings.stringKeyed((Map<?, ?>) value).equals(YamlMappings.load(content))) {
+            if (!YamlValues.stringKeyed((Map<?, ?>) value).equals(YamlMappings.load(content))) {
                 return refuse(Collections.singletonList(menu.key));
             }
             menuFiles.put(menu, content);

@@ -18,7 +18,7 @@ export function PunishmentSummary({ info }: { info: PublicPunishmentAppealInfo }
       </CardHeader>
       <CardContent className="space-y-3">
         <DetailRow label={t('appeals.punishmentIdLabel')}>
-          <span className="font-mono text-sm">{info.id}</span>
+          <span className="font-mono text-sm text-right wrap-anywhere">{info.id}</span>
         </DetailRow>
         <DetailRow label={t('appeals.typeLabel')}>
           <span className="text-sm">{info.type}</span>

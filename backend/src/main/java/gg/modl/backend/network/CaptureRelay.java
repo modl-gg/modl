@@ -5,6 +5,7 @@ import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ReplayCaptureOutcome;
 import gg.modl.proto.modl.v1.ReplayCaptureRequest;
 import gg.modl.proto.modl.v1.ReplayCaptureResult;
+import gg.modl.proto.modl.v1.ReplayRequestAction;
 import gg.modl.proto.modl.v1.Topic;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureRequest;
@@ -24,7 +25,9 @@ final class CaptureRelay {
 
     void requestReplay(NetworkSession core, ReplayCaptureRequest submitted) {
         String requestId = submitted.getRequestId();
-        if (!rules.accepts(submitted) || !core.rates().captureRequests().tryAcquire()) {
+        boolean statusQuery = submitted.getAction() == ReplayRequestAction.REPLAY_REQUEST_ACTION_RECORDING_STATUS;
+        RateBucket rate = statusQuery ? core.rates().replayStatusQueries() : core.rates().captureRequests();
+        if (!rules.accepts(submitted) || !rate.tryAcquire()) {
             answerReplay(core, requestId, ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_ERROR);
             return;
         }
@@ -37,7 +40,8 @@ final class CaptureRelay {
         }
         CaptureRequests.Request request =
             CaptureRequests.Request.fromCore(MediaKind.REPLAY, requestId, core, member.get(), submitted.getTargetUuid());
-        if (!captures.track(request)) {
+        boolean tracked = statusQuery ? captures.trackReplayStatusQuery(request) : captures.track(request);
+        if (!tracked) {
             answerReplay(core, requestId, ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_ERROR);
             return;
         }

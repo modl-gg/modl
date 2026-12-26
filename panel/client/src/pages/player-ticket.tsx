@@ -138,6 +138,7 @@ const PlayerTicket = () => {
   const { formData, pendingFiles, setField, selectFile } = useTicketFormDraft();
   const { reportValidationProblem, reportHiddenFiles } = useTicketFormNotices();
   const [replyAttachments, setReplyAttachments] = useState<UploadedTicketAttachment[]>([]);
+  const [isUploadingReplyFile, setIsUploadingReplyFile] = useState(false);
   const formUploads = useTicketFormUploads();
   const emailDelivery = useEmailDelivery();
 
@@ -294,12 +295,13 @@ const PlayerTicket = () => {
   const ticketCategory = ticketCategoryOfName(ticketDetails.type);
   const isApplication = ticketCategory === 'application';
 
+  const canSendReply = newReply.trim() !== '' && !isUploadingReplyFile && !addReplyMutation.isPending;
+
   const handleSendReply = () => {
-    const content = newReply.trim();
-    if (!content) return;
+    if (!canSendReply) return;
     addReplyMutation.mutate({
       id: ticketDetails.id,
-      reply: { content, attachments: replyAttachments.map(ticketAttachmentInput) },
+      reply: { content: newReply.trim(), attachments: replyAttachments.map(ticketAttachmentInput) },
     }, {
       onSuccess: () => {
         setNewReply((current) => (current === newReply ? '' : current));
@@ -500,7 +502,7 @@ const PlayerTicket = () => {
                           {message.closedAs !== undefined && <ActionBadge action={message.closedAs} />}
                         </MessageHeader>
                         <div className="text-sm">
-                          <MarkdownRenderer content={message.content} disableClickablePlayers={true} />
+                          <MarkdownRenderer content={message.content} />
                         </div>
                         {message.attachments.length > 0 && (
                           <div className="mt-2 space-y-1">
@@ -550,6 +552,7 @@ const PlayerTicket = () => {
                           attachments={replyAttachments}
                           onAdd={(attachment) => { setReplyAttachments((current) => [...current, attachment]); }}
                           onRemove={(attachment) => { setReplyAttachments((current) => current.filter((candidate) => candidate.id !== attachment.id)); }}
+                          onUploadingChange={setIsUploadingReplyFile}
                         />
                         <MarkdownHelp />
                       </div>
@@ -557,7 +560,7 @@ const PlayerTicket = () => {
                       <Button
                         data-modl="submit-button"
                         onClick={handleSendReply}
-                        disabled={!newReply.trim() || addReplyMutation.isPending}
+                        disabled={!canSendReply}
                         className="flex items-center"
                       >
                         {addReplyMutation.isPending ? (

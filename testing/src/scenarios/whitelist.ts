@@ -3,13 +3,13 @@ import { HttpStatus } from "../lib/http";
 import { offlineUuid } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused } from "./join-support";
+import { makeOperator, offlineListName, removeOperator } from "./operator-support";
 import { ownerSession } from "./session-support";
 
 const WHITELIST_CHANGED = /white-?list/i;
 const WHITELIST_REFUSAL = /not white-?listed/i;
 const JOIN_RECORDED_MS = 10_000;
 const POLL_MS = 250;
-const MADE_OPERATOR = /Made \S+ a server operator|Opped \S+/i;
 
 async function playerStatus(t: ScenarioContext, name: string): Promise<number> {
   await ownerSession(t);
@@ -24,10 +24,6 @@ async function statusOnceRecorded(t: ScenarioContext, name: string): Promise<num
     status = await playerStatus(t, name);
   }
   return status;
-}
-
-function offlineListName(t: ScenarioContext, prefix: string): string {
-  return t.playerName(prefix).toLowerCase();
 }
 
 export const whitelist = defineScenario({
@@ -59,13 +55,13 @@ export const whitelist = defineScenario({
       });
 
       await t.step("an operator missing from the whitelist joins", async () => {
-        await t.consoleExpect(`op ${operator}`, MADE_OPERATOR);
+        await makeOperator(t, operator);
         await t.bot(operator);
       });
     } finally {
       t.quitAllBots();
       await t.consoleRun("whitelist off", { expect: WHITELIST_CHANGED, timeoutMs: 15_000 });
-      await t.consoleRun(`deop ${operator}`, { timeoutMs: 5_000 });
+      await removeOperator(t, operator);
     }
   },
 });

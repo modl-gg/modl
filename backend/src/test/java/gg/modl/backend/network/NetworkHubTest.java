@@ -235,6 +235,47 @@ class NetworkHubTest {
     }
 
     @Test
+    void replayOffersOfManyReportMenusLeaveTheCapturesOfTheSameSecondAlone() {
+        RealtimeConnectionState core = core("proxy-instance");
+        RealtimeConnectionState member = member("lobby-key", "lobby");
+        outbound.sent.clear();
+
+        for (int menu = 0; menu < NetworkLimits.REPLAY_STATUS_QUERIES_PER_SECOND; menu++) {
+            hub.accept(core, replayStatus("status-" + menu, "lobby"));
+        }
+        assertThat(sentTo(member)).hasSize(NetworkLimits.REPLAY_STATUS_QUERIES_PER_SECOND);
+        hub.accept(core, replayStatus("one-more", "lobby"));
+        assertThat(only(core, PayloadCase.REPLAY_CAPTURE_RESULT).getReplayCaptureResult().getOutcome())
+            .isEqualTo(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_ERROR);
+
+        outbound.sent.clear();
+        hub.accept(core, capture("c1", "lobby"));
+        assertThat(only(member, PayloadCase.REPLAY_CAPTURE_REQUEST).getReplayCaptureRequest().getRequestId()).isEqualTo("c1");
+        assertThat(outbound.to(core.getConnectionId())).isEmpty();
+    }
+
+    @Test
+    void aReplayStatusQueryIsAnsweredByItsMemberOrTimesOutWithinSeconds() {
+        RealtimeConnectionState core = core("proxy-instance");
+        RealtimeConnectionState member = member("lobby-key", "lobby");
+        outbound.sent.clear();
+
+        hub.accept(core, replayStatus("s1", "lobby"));
+        hub.accept(member, RealtimeEnvelope.newBuilder().setReplayCaptureResult(ReplayCaptureResult.newBuilder()
+            .setRequestId("s1").setOutcome(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_OK)).build());
+        assertThat(only(core, PayloadCase.REPLAY_CAPTURE_RESULT).getReplayCaptureResult().getOutcome())
+            .isEqualTo(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_OK);
+
+        outbound.sent.clear();
+        hub.accept(core, replayStatus("s2", "lobby"));
+        clock.advance(NetworkLimits.REPLAY_STATUS_DEADLINE);
+        hub.sweep();
+        ReplayCaptureResult unanswered = only(core, PayloadCase.REPLAY_CAPTURE_RESULT).getReplayCaptureResult();
+        assertThat(unanswered.getRequestId()).isEqualTo("s2");
+        assertThat(unanswered.getOutcome()).isEqualTo(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_TIMED_OUT);
+    }
+
+    @Test
     void statWipesFromACoreReachEveryMemberAndNeverAnotherCore() {
         RealtimeConnectionState core = core("proxy-a");
         RealtimeConnectionState otherCore = core("proxy-b");
@@ -1039,9 +1080,17 @@ class NetworkHubTest {
     }
 
     private static RealtimeEnvelope capture(String requestId, String server) {
+        return replayRequest(requestId, server, ReplayRequestAction.REPLAY_REQUEST_ACTION_CAPTURE);
+    }
+
+    private static RealtimeEnvelope replayStatus(String requestId, String server) {
+        return replayRequest(requestId, server, ReplayRequestAction.REPLAY_REQUEST_ACTION_RECORDING_STATUS);
+    }
+
+    private static RealtimeEnvelope replayRequest(String requestId, String server, ReplayRequestAction action) {
         return RealtimeEnvelope.newBuilder().setReplayCaptureRequest(ReplayCaptureRequest.newBuilder().setRequestId(requestId)
             .setTargetUuid(TARGET).setTargetName("Steve").setExpectedServer(server)
-            .setAction(ReplayRequestAction.REPLAY_REQUEST_ACTION_CAPTURE)).build();
+            .setAction(action)).build();
     }
 
     private static RealtimeEnvelope statWipes(int count) {

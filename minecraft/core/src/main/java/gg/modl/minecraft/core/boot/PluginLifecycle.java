@@ -65,7 +65,7 @@ public final class PluginLifecycle {
     private @Nullable StartupFailureAnnouncer failureAnnouncer;
     private boolean stopped;
     private @Nullable VersionMismatchFailure shownMismatch;
-    private @Nullable BackendConnections runningConnections;
+    private @Nullable BackendSession runningSession;
     private Runnable stopListeningForRefusals = PluginLifecycle::nothingToStop;
 
     public PluginLifecycle(PluginHost host, DetectedForwarding forwarding) {
@@ -298,11 +298,10 @@ public final class PluginLifecycle {
         stopFailureAnnouncer();
         allowLogins();
         shownMismatch = null;
-        BackendConnections connections = session.getConnections();
-        runningConnections = connections;
+        runningSession = session;
         stopListeningForRefusals.run();
         Runnable stopListeningForMismatches = mismatches.listen(this::onRefused);
-        Runnable stopListeningForRejectedKeys = connections.onKeyRejected(this::onKeyRejectedWhileRunning);
+        Runnable stopListeningForRejectedKeys = session.getConnections().onKeyRejected(this::onKeyRejectedWhileRunning);
         stopListeningForRefusals = () -> {
             stopListeningForMismatches.run();
             stopListeningForRejectedKeys.run();
@@ -310,7 +309,7 @@ public final class PluginLifecycle {
     }
 
     private boolean awaitingFirstStart() {
-        return runningConnections == null && (state == CoreState.STARTING || state == CoreState.INCOMPATIBLE);
+        return runningSession == null && (state == CoreState.STARTING || state == CoreState.INCOMPATIBLE);
     }
 
     private synchronized void onStartupAttemptFailed(Throwable failure) {
@@ -339,7 +338,7 @@ public final class PluginLifecycle {
     }
 
     private synchronized void onRefused(VersionMismatchFailure mismatch) {
-        if (stopped || runningConnections == null || !(state == CoreState.RUNNING || isReconnecting())) return;
+        if (stopped || runningSession == null || !(state == CoreState.RUNNING || isReconnecting())) return;
         state = CoreState.INCOMPATIBLE;
         denyLogins(state.refusalMessageKey(), Collections.<String, String>emptyMap());
         if (!mismatch.sameAs(shownMismatch)) {
@@ -350,7 +349,7 @@ public final class PluginLifecycle {
     }
 
     private synchronized void onBackendRestarting() {
-        if (stopped || runningConnections == null) return;
+        if (stopped || runningSession == null) return;
         cancelConnector();
         shownMismatch = null;
         state = CoreState.STARTING;
@@ -358,17 +357,17 @@ public final class PluginLifecycle {
     }
 
     private synchronized void onBackendRestarted() {
-        BackendConnections connections = runningConnections;
-        if (stopped || connections == null || state != CoreState.STARTING) return;
+        BackendSession session = runningSession;
+        if (stopped || session == null || state != CoreState.STARTING) return;
         state = CoreState.RUNNING;
         stopFailureAnnouncer();
         allowLogins();
         logger.info("The built-in panel restarted. Players can join again.");
-        connections.reportKeyAccepted();
+        session.getConnections().reportKeyAccepted();
     }
 
     private synchronized void onKeyRejectedWhileRunning() {
-        if (stopped || runningConnections == null || state != CoreState.RUNNING) return;
+        if (stopped || runningSession == null || state != CoreState.RUNNING) return;
         refuseUntilTheKeyIsAccepted();
         reconnect();
     }
@@ -381,13 +380,14 @@ public final class PluginLifecycle {
     private void reconnect() {
         BackendConnector current = connector;
         if (current != null && current.isActive()) return;
-        BackendConnections connections = runningConnections;
+        BackendSession session = runningSession;
         BackendSource connecting = source;
         StartupRequest request = startupRequest;
-        if (connections == null || connecting == null || request == null) return;
-        BackendConnector started = new BackendConnector(configuredKeyCall(connecting, connections, request),
-                connecting.rejectedCredentialsRemedy(), logger, startup -> onMainThread(this::resume), retryDelaysMillis,
-                this::onReconnectAttemptFailed, mismatchRetryMillis);
+        if (session == null || connecting == null || request == null) return;
+        StartupCall repeatedStartup = configuredKeyCall(connecting, session.getConnections(),
+                request.withServerInstanceId(session.serverInstanceId()));
+        BackendConnector started = new BackendConnector(repeatedStartup, connecting.rejectedCredentialsRemedy(), logger,
+                startup -> onMainThread(this::resume), retryDelaysMillis, this::onReconnectAttemptFailed, mismatchRetryMillis);
         connector = started;
         started.connect();
     }
@@ -407,8 +407,8 @@ public final class PluginLifecycle {
     }
 
     private synchronized void resume() {
-        BackendConnections connections = runningConnections;
-        if (stopped || connections == null || !isReconnecting()) return;
+        BackendSession session = runningSession;
+        if (stopped || session == null || !isReconnecting()) return;
         boolean refusedThisVersion = state == CoreState.INCOMPATIBLE;
         cancelConnector();
         state = CoreState.RUNNING;
@@ -416,7 +416,7 @@ public final class PluginLifecycle {
         stopFailureAnnouncer();
         allowLogins();
         if (refusedThisVersion) logger.info("The modl server accepts this plugin again.");
-        connections.reportKeyAccepted();
+        session.getConnections().reportKeyAccepted();
     }
 
     private void onMainThread(Runnable task) {

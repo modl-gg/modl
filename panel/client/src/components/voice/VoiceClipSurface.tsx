@@ -1,6 +1,5 @@
 import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Notice } from '@/components/ui/notice';
 import { useVoiceClip, useVoiceClipArchive, useVoiceTranscript } from '@/hooks/data/voice-clips';
@@ -9,6 +8,7 @@ import { readVoiceArchive, type VoiceArchive } from '@/lib/voice-archive';
 import { VoiceAccessList } from './VoiceAccessList';
 import { VoiceClipLabels } from './VoiceClipLabels';
 import { VoiceClipPlayer, type VoiceClipControls } from './VoiceClipPlayer';
+import { VoiceLoadFailure } from './VoiceLoadFailure';
 import { VoiceProvenance } from './VoiceProvenance';
 import { VoiceTranscriptList } from './VoiceTranscriptList';
 
@@ -42,12 +42,7 @@ export function VoiceClipSurface({ clipId, startMs }: { readonly clipId: string;
 
   if (clip.isPending) return <ArchiveSpinner />;
   if (clip.isLoadingError) {
-    return (
-      <div className="flex items-center justify-between gap-3">
-        <Notice variant="error" announce className="flex-1">{t('voiceClip.failure.load')}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => { void clip.refetch(); }}>{t('common.retry')}</Button>
-      </div>
-    );
+    return <VoiceLoadFailure message={t('voiceClip.failure.load')} onRetry={() => { void clip.refetch(); }} />;
   }
   if (clip.data === null) return <Notice variant="error">{t('voiceClip.failure.missing')}</Notice>;
   const details = clip.data;
@@ -58,10 +53,7 @@ export function VoiceClipSurface({ clipId, startMs }: { readonly clipId: string;
       {details.status === 'failed' && <Notice variant="error">{t('voiceClip.failure.failed')}</Notice>}
       {complete && file.isPending && <ArchiveSpinner />}
       {complete && file.isLoadingError && (
-        <div className="flex items-center justify-between gap-3">
-          <Notice variant="error" announce className="flex-1">{t('voiceClip.failure.load')}</Notice>
-          <Button type="button" variant="outline" size="sm" onClick={() => { void file.refetch(); }}>{t('common.retry')}</Button>
-        </div>
+        <VoiceLoadFailure message={t('voiceClip.failure.load')} onRetry={() => { void file.refetch(); }} />
       )}
       {parsed !== null && ('failed' in parsed
         ? <Notice variant="error">{t('voiceClip.failure.unreadable')}</Notice>
@@ -74,6 +66,9 @@ export function VoiceClipSurface({ clipId, startMs }: { readonly clipId: string;
             controls={controlsRef}
           />
         ))}
+      {transcript.isLoadingError && (
+        <VoiceLoadFailure message={t('voiceClip.transcript.loadFailed')} onRetry={() => { void transcript.refetch(); }} />
+      )}
       <VoiceTranscriptList
         lines={transcript.data?.lines ?? []}
         speakerNames={speakerNames}

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.boot;
 
+import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpServer;
 import gg.modl.minecraft.api.http.request.StartupRequest;
 import gg.modl.minecraft.core.connection.BackendConnections;
@@ -72,6 +73,7 @@ class PluginLifecycleTest {
     private final FakeHost host = new FakeHost();
     private final AtomicInteger failuresBeforeSuccess = new AtomicInteger();
     private final AtomicInteger startupRequests = new AtomicInteger();
+    private final List<Optional<String>> instanceIdsNamed = new CopyOnWriteArrayList<>();
     private volatile String startupJson = STARTUP_JSON;
     private volatile String acceptedKey = "modl_key";
     private volatile String keyOnDisk = "modl_key";
@@ -82,7 +84,7 @@ class PluginLifecycleTest {
     void startBackend() throws IOException {
         backend = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         backend.createContext("/v2/minecraft/startup", exchange -> {
-            exchange.getRequestBody().readAllBytes();
+            instanceIdsNamed.add(instanceIdNamedBy(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
             startupRequests.incrementAndGet();
             if (!acceptedKey.equals(exchange.getRequestHeaders().getFirst("X-API-Key"))) {
                 byte[] rejected = "{\"message\":\"A valid API key is required\",\"code\":\"UNAUTHENTICATED\"}"
@@ -162,6 +164,19 @@ class PluginLifecycleTest {
         assertEquals(1, Collections.frequency(logger.infos(), "The modl server accepts this plugin again."));
         assertEquals(1, bootstrap.sessions.size());
         assertEquals(1, notRunningBlocks());
+    }
+
+    @Test
+    void aCoreThatReconnectsNamesTheInstanceItRunsAs() throws Exception {
+        incompatibleCore(this::reachableSource);
+        startupJson = STARTUP_JSON;
+        awaitState(CoreState.RUNNING);
+
+        List<Optional<String>> named = List.copyOf(instanceIdsNamed);
+        assertEquals(Optional.empty(), named.get(0));
+        List<Optional<String>> namedByReconnects = named.subList(1, named.size());
+        assertFalse(namedByReconnects.isEmpty());
+        assertEquals(Collections.nCopies(namedByReconnects.size(), Optional.of("srv-1")), namedByReconnects);
     }
 
     @Test
@@ -859,6 +874,10 @@ class PluginLifecycleTest {
         assertTrue(logger.severes().stream().anyMatch(line ->
                         line.startsWith("modl is not running: connection.yml: embedded.port is 25575, the RCON port of this server")),
                 logger.severes().toString());
+    }
+
+    private static Optional<String> instanceIdNamedBy(String startupBody) {
+        return Optional.ofNullable(new Gson().fromJson(startupBody, StartupRequest.class).getServerInstanceId());
     }
 
     private void writeRemoteConfig() throws IOException {

@@ -3509,7 +3509,8 @@
       "dialogTitle": "{{action}}：{{player}}"
     },
     "transcript": {
-      "title": "转录文本"
+      "title": "转录文本",
+      "loadFailed": "无法加载转录文本。"
     },
     "labels": {
       "title": "标签",

@@ -4,7 +4,6 @@ import gg.modl.minecraft.core.util.YamlValues;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -44,10 +43,6 @@ public final class GuiSlots {
                     + (value == null ? "null" : value.getClass().getSimpleName()));
             return null;
         }
-        Map<String, Object> settings = new LinkedHashMap<>();
-        for (Map.Entry<?, ?> setting : ((Map<?, ?>) value).entrySet()) {
-            settings.put(String.valueOf(setting.getKey()), setting.getValue());
-        }
-        return settings;
+        return YamlValues.stringKeyed((Map<?, ?>) value);
     }
 }

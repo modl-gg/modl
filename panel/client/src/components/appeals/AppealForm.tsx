@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { isPunishmentNotActiveError, useCreateAppeal, type PublicPunishmentAppealInfo } from '@/hooks/data/appeals';
 import { useEmailDelivery } from '@/hooks/use-public-settings';
 import { toast } from '@/hooks/use-toast';
+import { useUploadingFields } from '@/hooks/use-uploading-fields';
 import {
   FALLBACK_REASON_FIELD_ID,
   appealFieldDefaults,
@@ -70,6 +71,8 @@ interface AppealFormProps {
 export function AppealForm({ info, initialEmail, onEmailChange, onCreated, onPunishmentEnded }: AppealFormProps) {
   const { t } = useTranslation();
   const createAppeal = useCreateAppeal();
+  const { isUploading, markUploading } = useUploadingFields();
+  const canSubmit = !isUploading && !createAppeal.isPending;
   const { emailRequired, showEmailField } = resolveAppealEmailPolicy(useEmailDelivery());
   const settings = info.appealForm ?? defaultAppealForm(t);
 
@@ -89,7 +92,7 @@ export function AppealForm({ info, initialEmail, onEmailChange, onCreated, onPun
   });
   const visibleSections = visibleAppealSections(settings, useWatch({ control: form.control }));
 
-  const submit = form.handleSubmit((values) => {
+  const createFrom = form.handleSubmit((values) => {
     const { additionalData, attachments, fieldLabels } = appealSubmission(settings, values, t('appeals.appealReason'));
     createAppeal.mutate({
       punishmentId: info.id,
@@ -113,6 +116,10 @@ export function AppealForm({ info, initialEmail, onEmailChange, onCreated, onPun
     });
   });
 
+  const submit = () => {
+    if (canSubmit) void createFrom();
+  };
+
   return (
     <Card data-modl="form-card" className="shadow-card">
       <CardHeader>
@@ -120,7 +127,10 @@ export function AppealForm({ info, initialEmail, onEmailChange, onCreated, onPun
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form data-modl="form" onSubmit={(event) => { void submit(event); }} className="space-y-4">
+          <form data-modl="form" onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }} className="space-y-4">
             {showEmailField && (
               <FormField
                 control={form.control}
@@ -159,13 +169,13 @@ export function AppealForm({ info, initialEmail, onEmailChange, onCreated, onPun
                     {section.description && <p className="text-sm text-muted-foreground mt-1">{section.description}</p>}
                   </div>
                   {byOrder(settings.fields.filter((field) => field.sectionId === section.id)).map((field) => (
-                    <AppealFormField key={field.id} form={form} field={field} />
+                    <AppealFormField key={field.id} form={form} field={field} onUploadingChange={markUploading} />
                   ))}
                 </section>
               ))}
 
             {byOrder(settings.fields.filter((field) => !field.sectionId)).map((field) => (
-              <AppealFormField key={field.id} form={form} field={field} />
+              <AppealFormField key={field.id} form={form} field={field} onUploadingChange={markUploading} />
             ))}
 
             {settings.fields.length === 0 && (
@@ -201,8 +211,8 @@ export function AppealForm({ info, initialEmail, onEmailChange, onCreated, onPun
           data-modl="submit-button"
           type="submit"
           className="w-full"
-          disabled={createAppeal.isPending}
-          onClick={(event) => { void submit(event); }}
+          disabled={!canSubmit}
+          onClick={submit}
         >
           {createAppeal.isPending ? t('playerTicket.submitting') : t('appeals.submitAppeal')}
         </Button>

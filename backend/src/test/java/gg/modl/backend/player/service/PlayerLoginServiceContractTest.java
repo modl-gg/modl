@@ -584,15 +584,17 @@ class PlayerLoginServiceContractTest {
         AltBlockingParents altBlockingParents = new AltBlockingParents(repositories.punishments(), calculator, addressSettings);
         PunishmentRealtimePublisher realtime = mock(PunishmentRealtimePublisher.class);
         PunishmentPromotion promotion = new PunishmentPromotion(database.unitOfWork(), database.clock(), repositories.punishments(),
-            repositories.lock(), calculator, realtime, types, TestMuteChannelRules.enforcing(calculator));
+            repositories.lock(), calculator, realtime, types, TestMuteChannelRules.enforcing(calculator), event -> { });
         PunishmentAmendments amendments = new PunishmentAmendments(repositories.punishments(), database.unitOfWork(), promotion,
             event -> { });
         PunishmentIssuing issuing = new PunishmentIssuing(database.unitOfWork(), repositories.punishments(), types, realtime,
             mock(LogService.class), mock(WebhookPublisher.class));
         LinkedBans linkedBans = new LinkedBans(database.unitOfWork(), database.clock(), repositories.punishments(),
             repositories.lock(), calculator, types, altBlockingParents, issuing, amendments, promotion, realtime);
+        PunishmentChangePushes changePushes =
+            new PunishmentChangePushes(database.unitOfWork(), repositories.punishments(), realtime);
         RestrictionPardons restrictionPardons = new RestrictionPardons(database.unitOfWork(), database.clock(),
-            repositories.punishments(), repositories.lock(), calculator, amendments, linkedBans, realtime);
+            repositories.punishments(), repositories.lock(), calculator, amendments, linkedBans, changePushes);
         PunishmentLifecycleService lifecycle = new PunishmentLifecycleService(
             database.unitOfWork(),
             database.clock(),
@@ -607,7 +609,7 @@ class PlayerLoginServiceContractTest {
             mock(PermissionService.class),
             mock(RoleAuthorization.class),
             mock(MinecraftIssuerAuthorizer.class),
-            realtime,
+            changePushes,
             promotion,
             amendments,
             issuing,

@@ -443,6 +443,13 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
+    public void lock(String id) {
+        if (TextLimits.canMatch(TICKETS.ID, id)) {
+            childRows.lockRow(TICKETS, TICKETS.ID, id);
+        }
+    }
+
+    @Override
     public boolean addAssignee(String id, String assignee, Instant now) {
         String ticketId = TextLimits.require(TICKET_ASSIGNEES.TICKET_ID, id);
         String name = TextLimits.require(TICKET_ASSIGNEES.ASSIGNEE, StaffNameKey.of(assignee));
@@ -486,27 +493,53 @@ public class JooqTicketRepository implements TicketRepository {
             }
         });
         unitOfWork.write(() -> {
-            List<TicketAssigneesRecord> assigned = InClauseChunks.collect(renamed.keySet(), chunk -> dsl
-                .selectFrom(TICKET_ASSIGNEES)
-                .where(TICKET_ASSIGNEES.ASSIGNEE.in(chunk))
-                .orderBy(TICKET_ASSIGNEES.TICKET_ID, TICKET_ASSIGNEES.ASSIGNEE)
-                .fetch());
-            for (List<String> chunk : InClauseChunks.of(renamed.keySet())) {
-                dsl.deleteFrom(TICKET_ASSIGNEES).where(TICKET_ASSIGNEES.ASSIGNEE.in(chunk)).execute();
-            }
-            for (TicketAssigneesRecord row : assigned) {
-                insertAssignees(row.getTicketId(), List.of(renamed.getOrDefault(row.getAssignee(), row.getAssignee())));
+            for (List<String> ticketIds : lockTicketsAssignedTo(renamed.keySet())) {
+                for (TicketAssigneesRecord row : removeAssigned(ticketIds, renamed.keySet())) {
+                    insertAssignees(row.getTicketId(), List.of(renamed.getOrDefault(row.getAssignee(), row.getAssignee())));
+                }
             }
         });
     }
 
     @Override
     public void releaseAssignee(String assignee) {
+        List<String> names = ColumnLookups.matchable(TICKET_ASSIGNEES.ASSIGNEE, List.of(StaffNameKey.of(assignee)));
         unitOfWork.write(() -> {
-            dsl.deleteFrom(TICKET_ASSIGNEES)
-                .where(ColumnLookups.matches(TICKET_ASSIGNEES.ASSIGNEE, StaffNameKey.of(assignee)))
-                .execute();
+            for (List<String> ticketIds : lockTicketsAssignedTo(names)) {
+                removeAssigned(ticketIds, names);
+            }
         });
+    }
+
+    private List<List<String>> lockTicketsAssignedTo(Collection<String> names) {
+        Set<String> ticketIds = new TreeSet<>(InClauseChunks.<String, String>collect(names, chunk -> dsl
+            .selectDistinct(TICKET_ASSIGNEES.TICKET_ID)
+            .from(TICKET_ASSIGNEES)
+            .where(TICKET_ASSIGNEES.ASSIGNEE.in(chunk))
+            .fetch(TICKET_ASSIGNEES.TICKET_ID)));
+        childRows.lockRows(TICKETS, TICKETS.ID, ticketIds);
+        return InClauseChunks.of(ticketIds);
+    }
+
+    private List<TicketAssigneesRecord> removeAssigned(List<String> ticketIds, Collection<String> names) {
+        List<TicketAssigneesRecord> assigned = InClauseChunks.<String, TicketAssigneesRecord>collect(names, chunk -> dsl
+            .selectFrom(TICKET_ASSIGNEES)
+            .where(TICKET_ASSIGNEES.TICKET_ID.in(ticketIds))
+            .and(TICKET_ASSIGNEES.ASSIGNEE.in(chunk))
+            .orderBy(TICKET_ASSIGNEES.TICKET_ID, TICKET_ASSIGNEES.ASSIGNEE)
+            .fetch());
+        for (List<String> chunk : InClauseChunks.<String>of(names)) {
+            dsl.deleteFrom(TICKET_ASSIGNEES)
+                .where(TICKET_ASSIGNEES.TICKET_ID.in(ticketIds))
+                .and(TICKET_ASSIGNEES.ASSIGNEE.in(chunk))
+                .execute();
+        }
+        return assigned;
+    }
+
+    @Override
+    public boolean isAssignee(String name) {
+        return dsl.fetchExists(TICKET_ASSIGNEES, ColumnLookups.matches(TICKET_ASSIGNEES.ASSIGNEE, StaffNameKey.of(name)));
     }
 
     @Override

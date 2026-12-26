@@ -209,6 +209,7 @@ interface ArticleDialogProps {
 
 function ArticleDialog({ draft, isSaving, onChange, onSubmit, onClose }: ArticleDialogProps) {
   const { t } = useTranslation();
+  const [isUploading, setIsUploading] = useState(false);
   const fieldId = useId();
 
   return (
@@ -234,6 +235,7 @@ function ArticleDialog({ draft, isSaving, onChange, onSubmit, onClose }: Article
               maxLength={KNOWLEDGEBASE_LIMITS.articleContentLength}
               uploadType="article"
               onChange={(content) => { onChange((current) => ({ ...current, content })); }}
+              onUploadingChange={setIsUploading}
             />
           </div>
           <div className="flex items-center gap-3">
@@ -243,7 +245,7 @@ function ArticleDialog({ draft, isSaving, onChange, onSubmit, onClose }: Article
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button type="button" onClick={onSubmit} disabled={isSaving || !isArticleDraftValid(draft)}>{t('common.save')}</Button>
+          <Button type="button" onClick={onSubmit} disabled={isSaving || isUploading || !isArticleDraftValid(draft)}>{t('common.save')}</Button>
         </DialogFooter>
       </EditorDialogContent>
     </Dialog>

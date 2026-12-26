@@ -62,7 +62,7 @@ public class PunishmentMutationService {
     private final PunishmentLifecycleService punishmentLifecycleService;
     private final LinkedBans linkedBans;
     private final PunishmentPromotion promotion;
-    private final PunishmentRealtimePublisher realtimePublisher;
+    private final PunishmentChangePushes changePushes;
     private final PlayerStatusCalculator statusCalculator;
     private final TicketChangeAuthorizer ticketChangeAuthorizer;
     private final PunishmentAmendments amendments;
@@ -97,7 +97,7 @@ public class PunishmentMutationService {
                 applyDurationChange(server, target, entry, appealPart, shortening, now);
             } else {
                 amendments.append(target, entry, appealPart, List.of());
-                publishModified(server, punishmentId);
+                changePushes.modifiedAfterCommit(server, punishmentId);
             }
             syncLinkedAppealOutcome(server, punishmentId, request);
         });
@@ -106,10 +106,10 @@ public class PunishmentMutationService {
     private void pardon(Server server, PunishmentRecord target, PunishmentModification entry, PunishmentPatch appealPart) {
         if (!target.punishment().hasEndedEnforcement()) {
             PunishmentRecord pardoned = punishmentLifecycleService.applyPardon(server, target, entry, appealPart);
-            unitOfWork.afterCommit(() -> realtimePublisher.punishmentPardoned(server, pardoned));
+            changePushes.pardonedAfterCommit(server, pardoned);
         } else if (!appealPart.equals(PunishmentPatch.NONE)) {
             punishmentRepository.patch(target.punishment().getId(), target.version(), appealPart);
-            publishDetailsChanged(server, target.punishment().getId());
+            changePushes.detailsChangedAfterCommit(server, target.punishment().getId());
         }
     }
 
@@ -124,7 +124,7 @@ public class PunishmentMutationService {
         shortening.requireFor(target.punishment(), newDuration, now);
         amendments.append(target, entry, appealPart.toBuilder().duration(newDuration).build(), List.of());
         promotion.promoteAfterCommit(server, target.playerId());
-        publishModified(server, punishmentId);
+        changePushes.modifiedAfterCommit(server, punishmentId);
         return linkedBans.changeDuration(server, punishmentId, newDuration, shortening);
     }
 
@@ -140,7 +140,7 @@ public class PunishmentMutationService {
                 clock.instant(), PunishmentMapper.storedName(issuer.id(), issuer.name()), issuer.id(),
                 Objects.requireNonNullElse(reason, ""), null);
             amendments.append(target, modification, PunishmentPatch.NONE, List.of());
-            publishDetailsChanged(server, punishmentId);
+            changePushes.detailsChangedAfterCommit(server, punishmentId);
         });
     }
 
@@ -265,7 +265,7 @@ public class PunishmentMutationService {
             muteChannelPushes.publishAfterCommit(server, punishmentId);
             promotion.promoteAfterCommit(server, target.playerId());
         } else {
-            publishModified(server, punishmentId);
+            changePushes.modifiedAfterCommit(server, punishmentId);
         }
     }
 
@@ -359,7 +359,7 @@ public class PunishmentMutationService {
 
         punishmentRepository.patch(punishmentId, target.version(), PunishmentPatch.NONE);
         punishmentRepository.replaceTickets(punishmentId, List.copyOf(updated));
-        publishDetailsChanged(server, punishmentId);
+        changePushes.detailsChangedAfterCommit(server, punishmentId);
         if (!request.modifyAssociatedTickets()) {
             return;
         }
@@ -388,15 +388,5 @@ public class PunishmentMutationService {
                 punishmentRepository.attachTicket(punishmentId, appealId, note);
             }
         });
-    }
-
-    private void publishModified(Server server, String punishmentId) {
-        PunishmentRecord changed = OwnedPunishments.requireById(punishmentRepository, punishmentId);
-        unitOfWork.afterCommit(() -> realtimePublisher.punishmentModified(server, changed));
-    }
-
-    private void publishDetailsChanged(Server server, String punishmentId) {
-        PunishmentRecord changed = OwnedPunishments.requireById(punishmentRepository, punishmentId);
-        unitOfWork.afterCommit(() -> realtimePublisher.punishmentDetailsChanged(server, changed));
     }
 }

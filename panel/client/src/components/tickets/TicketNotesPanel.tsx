@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import MarkdownHelp from '@/components/ui/markdown-help';
-import MarkdownRenderer from '@/components/ui/markdown-renderer';
+import { PlayerMarkdown } from '@/components/ui/player-markdown';
 import { keyByContent } from '@/components/ui/stable-keys';
 import MediaUpload from '@/components/MediaUpload';
 import { useAuth } from '@/hooks/use-auth';
@@ -12,7 +12,7 @@ import { useUpdateTicket, type PanelTicketNote } from '@/hooks/data/tickets';
 import { formatDate } from '@/utils/date-utils';
 import { TicketFileIcon } from './TicketFileIcon';
 import { TicketAttachmentList } from './TicketMessageItem';
-import { NOTE_TEXT_MAX_LENGTH } from '@/lib/limits';
+import { NOTE_TEXT_MAX_LENGTH } from '@/lib/ticket-limits';
 
 const DEFAULT_FILE_TYPE = 'application/octet-stream';
 
@@ -39,7 +39,7 @@ function NoteItem({ note }: { note: PanelTicketNote }) {
         )}
       </div>
       <div className="note-content">
-        <MarkdownRenderer content={note.text} className="text-sm leading-relaxed" />
+        <PlayerMarkdown content={note.text} className="text-sm leading-relaxed" />
       </div>
       <TicketAttachmentList attachments={note.attachments} />
     </div>

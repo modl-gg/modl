@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'wouter';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { SourceCodeLink } from '@/components/layout/SourceCodeLink';
-import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { ArchiveSpinner, parseArchive } from '@/components/voice/VoiceClipSurface';
 import { VoiceClipPlayer, type VoiceClipControls } from '@/components/voice/VoiceClipPlayer';
+import { VoiceLoadFailure } from '@/components/voice/VoiceLoadFailure';
 import { VoiceTranscriptList } from '@/components/voice/VoiceTranscriptList';
 import { useSharedVoiceClip, useSharedVoiceClipArchive, type SharedVoiceClip } from '@/hooks/data/voice-clips';
 import { formatDateWithTime } from '@/utils/date-utils';
@@ -27,14 +27,7 @@ function SharedPlayer({ clip }: { readonly clip: SharedVoiceClip }) {
   );
   const controlsRef = useRef<VoiceClipControls>(null);
   if (file.isPending) return <ArchiveSpinner />;
-  if (file.isError) {
-    return (
-      <div className="flex items-center justify-between gap-3">
-        <Notice variant="error" announce className="flex-1">{t('voiceClip.failure.load')}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => { void file.refetch(); }}>{t('common.retry')}</Button>
-      </div>
-    );
-  }
+  if (file.isError) return <VoiceLoadFailure message={t('voiceClip.failure.load')} onRetry={() => { void file.refetch(); }} />;
   if (archive === null) return <Notice variant="error">{t('voiceClip.failure.unreadable')}</Notice>;
   return (
     <div className="space-y-5">
@@ -65,12 +58,7 @@ export default function SharedVoicePage() {
         )}
       </header>
       {shared.isPending && <ArchiveSpinner />}
-      {shared.isError && (
-        <div className="flex items-center justify-between gap-3">
-          <Notice variant="error" announce className="flex-1">{t('voiceClip.failure.load')}</Notice>
-          <Button type="button" variant="outline" size="sm" onClick={() => { void shared.refetch(); }}>{t('common.retry')}</Button>
-        </div>
-      )}
+      {shared.isError && <VoiceLoadFailure message={t('voiceClip.failure.load')} onRetry={() => { void shared.refetch(); }} />}
       {shared.data === null && <Notice variant="error">{t('media.share.unavailable')}</Notice>}
       {clip !== null && <SharedPlayer clip={clip} />}
       <SourceCodeLink className="mt-auto" />

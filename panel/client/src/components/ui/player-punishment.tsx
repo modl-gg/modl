@@ -13,6 +13,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { ProfileLoad } from '@/components/player/use-player-profile';
 import { toast } from '@/hooks/use-toast';
+import { useUploadingFields } from '@/hooks/use-uploading-fields';
 import { useActivePunishmentSearch, usePunishmentPreview, type ActivePunishmentSearchResult } from '@/hooks/data/punishments';
 import {
   hasStaffChosenDuration,
@@ -109,7 +110,6 @@ const NO_TYPE_SPECIFIC_OPTIONS: TypeSpecificOptions = {
 };
 
 const UNSET_DURATION: ManualDuration = { value: 1, unit: 'hours' };
-const NO_UPLOADING_ROWS: ReadonlySet<string> = new Set();
 
 const EMPTY_PUNISHMENT_FORM: PlayerPunishmentData = {
   ...NO_TYPE_SPECIFIC_OPTIONS,
@@ -137,7 +137,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
   const [linkedBanSearch, setLinkedBanSearch] = useState('');
   const [linkedBanQuery, setLinkedBanQuery] = useState('');
   const linkedBanLookup = useActivePunishmentSearch(linkedBanQuery);
-  const [uploadingRows, setUploadingRows] = useState(NO_UPLOADING_ROWS);
+  const { isUploading, markUploading } = useUploadingFields();
 
   const allPunishmentTypes = flattenPunishmentTypes(punishmentTypesByCategory);
 
@@ -157,13 +157,6 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
     onChange((current) => {
       const others = (current.attachReports ?? []).filter((id) => id !== ticketId);
       return { ...current, attachReports: linked ? [...others, ticketId] : others };
-    });
-  };
-
-  const markRowUploading = (rowKey: string, uploading: boolean) => {
-    setUploadingRows((current) => {
-      const others = [...current].filter((key) => key !== rowKey);
-      return new Set(uploading ? [...others, rowKey] : others);
     });
   };
 
@@ -536,7 +529,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
             playerId={playerId}
             onTextChange={(text) => updateEvidence((rows) => withEvidence(rows, row.key, { text }))}
             onFileChange={(file) => updateEvidence((rows) => withEvidence(rows, row.key, { file }))}
-            onUploadingChange={(uploading) => markRowUploading(row.key, uploading)}
+            onUploadingChange={(uploading) => markUploading(row.key, uploading)}
           >
             <Button
               variant="outline"
@@ -613,7 +606,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
 
       <Button
         onClick={handleApplyPunishment}
-        disabled={isApplying || uploadingRows.size > 0 || punishmentFormIssue(data, currentPunishmentType) !== null}
+        disabled={isApplying || isUploading || punishmentFormIssue(data, currentPunishmentType) !== null}
         className="w-full"
       >
         {isApplying

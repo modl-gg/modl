@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Progress } from '@/components/ui/progress';
 import { formatFileSize } from '@/utils/file-utils';
@@ -8,11 +8,12 @@ import type { ReplayPlayer } from '../engine/ReplayPlayer';
 import type { PreparedReplay } from '../engine/PreparedReplay';
 import { isRetryable, LOAD_FAILURE_LABELS, loadFailureOf, loadSession, type LoadFailure, type LoadProgress, sessionSourceKey, type SessionSource } from './load/load-session';
 import { FailureNotice } from './FailureNotice';
-import { LabelPanel } from './labeling/LabelPanel';
 import type { LabelDraftStore } from './labeling/label-drafts';
 import { ReplayStage } from './stage/ReplayStage';
 import { useViewport } from './stage/use-viewport';
 import { REPLAY_WORLD_MARKER } from './stage/world-focus';
+
+const LabelPanel = lazy(async () => ({ default: (await import('./labeling/LabelPanel')).LabelPanel }));
 
 type Phase =
   | { readonly kind: 'loading'; readonly progress: LoadProgress | null }
@@ -111,13 +112,15 @@ function ReplayViewerSession({ source, shortcutScope, onRetry, labeling }: Repla
         {phase.kind === 'failed' && <FailureNotice message={t(LOAD_FAILURE_LABELS[phase.failure])} onRetry={isRetryable(phase.failure) ? onRetry : null} />}
       </div>
       {phase.kind === 'ready' && labeling !== null && (
-        <LabelPanel
-          hidden={!labeling.open}
-          replayId={labeling.replayId}
-          player={phase.player}
-          store={labeling.store}
-          onClose={labeling.onClose}
-        />
+        <Suspense fallback={null}>
+          <LabelPanel
+            hidden={!labeling.open}
+            replayId={labeling.replayId}
+            player={phase.player}
+            store={labeling.store}
+            onClose={labeling.onClose}
+          />
+        </Suspense>
       )}
     </div>
   );

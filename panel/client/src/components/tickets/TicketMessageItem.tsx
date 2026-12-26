@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { ChipButton } from '@/components/ui/chip';
-import MarkdownRenderer from '@/components/ui/markdown-renderer';
+import { PlayerMarkdown } from '@/components/ui/player-markdown';
 import { keyByContent } from '@/components/ui/stable-keys';
 import { useTrustedMediaUrl } from '@/hooks/use-media-upload';
 import type { StaffMember } from '@/hooks/data/staff';
@@ -108,7 +108,7 @@ export function TicketMessageItem({ message, creatorUuid, staff }: TicketMessage
           </MessageHeader>
 
           <div className="text-sm">
-            <MarkdownRenderer content={message.content} />
+            <PlayerMarkdown content={message.content} />
           </div>
 
           <TicketAttachmentList attachments={message.attachments} />

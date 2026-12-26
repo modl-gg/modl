@@ -1,6 +1,7 @@
 package gg.modl.backend.role.service;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.util.TextValues;
 import org.jspecify.annotations.Nullable;
 
 public final class MinecraftIssuer {
@@ -16,7 +17,7 @@ public final class MinecraftIssuer {
     }
 
     public static MinecraftIssuer of(@Nullable String issuerId, @Nullable Boolean consoleMarker) {
-        String named = issuerId == null || issuerId.isBlank() ? null : issuerId.trim();
+        String named = TextValues.trimmedOrNull(issuerId);
         boolean console = Boolean.TRUE.equals(consoleMarker);
         if ((named != null) == console) {
             throw new ValidationException(

@@ -1,10 +1,9 @@
 package gg.modl.backend.database.sql;
 
 import gg.modl.backend.database.DatabaseDialect;
+import gg.modl.backend.infrastructure.util.DigestUtils;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -54,10 +53,6 @@ interface AdvisoryLockStatements {
     void unlock(Connection connection) throws SQLException;
 
     private static byte[] sha256(String value) {
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is not available", e);
-        }
+        return DigestUtils.sha256().digest(value.getBytes(StandardCharsets.UTF_8));
     }
 }

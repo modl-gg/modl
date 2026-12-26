@@ -1,4 +1,5 @@
 import { AiEndpoints } from "../lib/ai-contract";
+import { changeAiModeration, CHAT_ABUSE_OFFERED, restoreAiModeration, type SettingsRequest } from "../lib/ai-moderation-settings";
 import { AI_STUB_PROVIDER } from "../lib/ai-stub";
 import type { TestBot } from "../lib/bots/bot";
 import { Endpoints, REPORT_TICKET_ID } from "../lib/contract";
@@ -7,11 +8,7 @@ import { sleep } from "../lib/util";
 import type { ScenarioContext } from "./framework";
 import { expectOk, send } from "./session-support";
 
-export const CHAT_ABUSE = "6";
 export const ROOMY_AI_LIMITS = { callsPerHour: 1000, callsPerDay: 10_000, reportsPerReporterPerHour: 50, concurrentCalls: 2, maxOutputTokens: 4096 };
-const CHAT_ABUSE_OFFERED = {
-  configs: { [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true } },
-};
 const CHAT_CAPTURE_MS = 1500;
 const TICKET_MESSAGE_MS = 20_000;
 const POLL_MS = 1000;
@@ -21,6 +18,10 @@ export interface OriginalAiSettings {
   activeProvider: string;
   limits: unknown;
   moderation: unknown;
+}
+
+function checkedRequest(t: ScenarioContext): SettingsRequest {
+  return async (method, path, json) => expectOk(t, method, path, json);
 }
 
 export async function aiSettings(t: ScenarioContext): Promise<unknown> {
@@ -44,11 +45,7 @@ export async function restoreAiSettings(t: ScenarioContext, original: OriginalAi
   t.require(CONNECTION_REMOVED.includes(removed.status), `removing the stub connection returned ${removed.status}: ${removed.text.slice(0, 400)}`);
   await setAiLimits(t, original.limits);
   await expectOk(t, "PUT", AiEndpoints.settings, { activeProvider: original.activeProvider });
-  await setModeration(t, {
-    enableAIReview: jsonField(original.moderation, "enableAIReview") === true,
-    enableAutomatedActions: jsonField(original.moderation, "enableAutomatedActions") === true,
-    aiPunishmentConfigsUpdate: { configs: jsonField(original.moderation, "aiPunishmentConfigs") ?? {} },
-  });
+  await restoreAiModeration(checkedRequest(t), original.moderation);
 }
 
 export async function setAiLimits(t: ScenarioContext, limits: unknown): Promise<void> {
@@ -57,8 +54,7 @@ export async function setAiLimits(t: ScenarioContext, limits: unknown): Promise<
 }
 
 export async function setModeration(t: ScenarioContext, values: object): Promise<void> {
-  const current = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
-  await expectOk(t, "PATCH", AiEndpoints.moderation, { ...values, expectedVersion: jsonField(current, "version") ?? 0 });
+  await changeAiModeration(checkedRequest(t), values);
 }
 
 export async function offerChatAbuse(t: ScenarioContext, values: object = {}): Promise<void> {

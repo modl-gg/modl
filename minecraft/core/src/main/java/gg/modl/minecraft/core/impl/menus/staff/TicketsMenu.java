@@ -25,13 +25,13 @@ import gg.modl.minecraft.core.impl.menus.util.TicketStatusLabel;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.util.NewestFirst;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -112,8 +112,7 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
                 filtered.add(ticket);
         }
 
-        filtered.sort(Comparator.comparing(Ticket::getCreated, Comparator.nullsLast(Comparator.reverseOrder())));
-        return filtered;
+        return NewestFirst.of(filtered, Ticket::getCreated);
     }
 
     @Override

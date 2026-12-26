@@ -11,6 +11,8 @@ import java.util.List;
 @EqualsAndHashCode
 @ToString
 public final class StatWipeConditions {
+    public static final StatWipeConditions NO_SERVERS = of(Collections.emptyList());
+
     private final List<String> values;
 
     private StatWipeConditions(List<String> values) {

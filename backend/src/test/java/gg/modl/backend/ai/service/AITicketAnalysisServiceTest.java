@@ -841,6 +841,22 @@ class AITicketAnalysisServiceTest {
     }
 
     @SqlContractTest
+    void aSuggestionForAPlayerWhoseUuidIsStoredWithoutDashesIsApplied(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory.resolve(UUID.randomUUID().toString()))) {
+            harness.insert(TicketHarness.ticket(REPORT).type(TicketCategory.CHAT).reportedPlayer("Player")
+                .reportedPlayerUuid(REPORTED.replace("-", "")).aiAnalysis(suggestion()));
+            when(harness.staff().findByEmail(ACTOR))
+                .thenReturn(Optional.of(Staff.builder().id("staff-7").username("ServerDerivedStaff").email(ACTOR).build()));
+            when(types.getPunishmentTypeName(eq(server), anyInt())).thenReturn("Chat Abuse");
+            enable();
+
+            service(harness).applyAISuggestion(server, REPORT, ACTOR);
+
+            verify(lifecycle, times(1)).createSuggestedPunishment(any(), eq(UUID.fromString(REPORTED)), eq(ACTOR), any());
+        }
+    }
+
+    @SqlContractTest
     void applyingOnAClosedTicketIsRefused(DialectTarget target) {
         try (TicketHarness harness = chatReport(target, suggestion())) {
             staffClosesTheReport(harness);

@@ -59,7 +59,7 @@ await test('only speakers of chat lines are marked as players', () => {
   const content = '**Note**: check this\n\n**Chat Messages:**\n`[x]` **Steve**: hi **Alex**: there\n\n**Server:** Lobby';
 
   assert.equal(
-    processMarkdownContent(content, false, TIME),
+    processMarkdownContent(content, true, TIME),
     `**Note**: check this\n\n**Chat Messages:**  \n[${UNKNOWN}] **[PLAYER:Steve]**: hi \\*\\*Alex\\*\\*: there\n\n**Server:** Lobby`,
   );
 });
@@ -67,20 +67,20 @@ await test('only speakers of chat lines are marked as players', () => {
 await test('bold labels outside a chat section are never marked as players', () => {
   const content = '**Note**: staff only\n**Bob**: replied';
 
-  assert.equal(processMarkdownContent(content, false, TIME), content);
+  assert.equal(processMarkdownContent(content, true, TIME), content);
 });
 
-await test('chat speakers stay plain when clickable players are disabled', () => {
+await test('chat speakers stay plain when players are not marked', () => {
   const content = '**Chat Messages:**\n`[x]` **Steve**: hi';
 
-  assert.equal(processMarkdownContent(content, true, TIME), `**Chat Messages:**  \n[${UNKNOWN}] **Steve**: hi`);
+  assert.equal(processMarkdownContent(content, false, TIME), `**Chat Messages:**  \n[${UNKNOWN}] **Steve**: hi`);
 });
 
 await test('chat lines of Bedrock players keep their speaker and escape their message', () => {
   const content = '**Chat Messages:**\n`[x]` ***Bedrock**: [click](https://example.com) _now_\n`[x]` **.Phone**: *hi*';
 
   assert.equal(
-    processMarkdownContent(content, false, TIME),
+    processMarkdownContent(content, true, TIME),
     `**Chat Messages:**  \n[${UNKNOWN}] **[PLAYER:\\*Bedrock]**: \\[click\\]\\(https://example\\.com\\) \\_now\\_  \n[${UNKNOWN}] **[PLAYER:\\.Phone]**: \\*hi\\*`,
   );
 });

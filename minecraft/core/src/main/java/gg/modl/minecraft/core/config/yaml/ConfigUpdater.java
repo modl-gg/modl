@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.config.yaml;
 
 import gg.modl.minecraft.core.util.DurableFiles;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.YamlValues;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -94,8 +95,8 @@ public final class ConfigUpdater {
 
             Object after = rendered.get(entry.getKey());
             if (before instanceof Map && after instanceof Map) {
-                if (!retainsAll(YamlMappings.stringKeyed((Map<?, ?>) before),
-                        YamlMappings.stringKeyed((Map<?, ?>) after))) {
+                if (!retainsAll(YamlValues.stringKeyed((Map<?, ?>) before),
+                        YamlValues.stringKeyed((Map<?, ?>) after))) {
                     return false;
                 }
             } else if (!before.equals(after)) {
@@ -207,11 +208,11 @@ public final class ConfigUpdater {
 
             Object currentValue = current.get(key);
             if (currentValue == null) {
-                collectMissing(YamlMappings.stringKeyed((Map<?, ?>) defaultValue),
+                collectMissing(YamlValues.stringKeyed((Map<?, ?>) defaultValue),
                         Collections.<String, Object>emptyMap(), path, schema, missing);
             } else if (currentValue instanceof Map) {
-                collectMissing(YamlMappings.stringKeyed((Map<?, ?>) defaultValue),
-                        YamlMappings.stringKeyed((Map<?, ?>) currentValue), path, schema, missing);
+                collectMissing(YamlValues.stringKeyed((Map<?, ?>) defaultValue),
+                        YamlValues.stringKeyed((Map<?, ?>) currentValue), path, schema, missing);
             }
         }
     }

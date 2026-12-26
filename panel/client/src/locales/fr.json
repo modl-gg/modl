@@ -3517,7 +3517,8 @@
       "dialogTitle": "{{action}} : {{player}}"
     },
     "transcript": {
-      "title": "Transcription"
+      "title": "Transcription",
+      "loadFailed": "La transcription n'a pas pu être chargée."
     },
     "labels": {
       "title": "Étiquettes",

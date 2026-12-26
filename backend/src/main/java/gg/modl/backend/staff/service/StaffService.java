@@ -1,7 +1,6 @@
 package gg.modl.backend.staff.service;
 
 import gg.modl.backend.auth.AccountOffboarding;
-import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ServiceUnavailableException;
 import gg.modl.backend.log.service.AuditActor;
@@ -16,12 +15,9 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.GeneralSettingsService;
 import gg.modl.backend.staff.data.Invitation;
 import gg.modl.backend.staff.data.Staff;
-import gg.modl.backend.staff.data.StaffNameKey;
 import gg.modl.backend.staff.dto.response.StaffResponse;
 import gg.modl.backend.staff.repository.InvitationRepository;
 import gg.modl.backend.staff.repository.StaffRepository;
-import gg.modl.backend.ticket.repository.TicketRepository;
-import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -49,8 +45,7 @@ public class StaffService {
     private final RankLocks rankLocks;
     private final AccountOffboarding accountOffboarding;
     private final GeneralSettingsService generalSettingsService;
-    private final TicketRepository ticketRepository;
-    private final TicketPanelInvalidation ticketPanelInvalidation;
+    private final AssignedTickets assignedTickets;
     private final StaffChanges staffChanges;
     private final PanelActionAuditor panelActionAuditor;
     private final UnitOfWork unitOfWork;
@@ -175,13 +170,13 @@ public class StaffService {
     }
 
     private boolean removeStaffMember(Server server, Staff found, RoleAuthorization.PerformerAuthority performer) {
-        releaseTickets(server, found);
+        assignedTickets.release(server, found);
         rankLocks.lockStaff(server, performer, found.requireId());
         Staff staffToRemove = staffRepository.findByIdForUpdate(found.requireId()).orElse(null);
         if (staffToRemove == null) {
             return false;
         }
-        requireSameName(found, staffToRemove);
+        assignedTickets.requireReleased(found, staffToRemove);
         rankLocks.lockRoles(performer, staffToRemove.getRoleId());
         roleAuthorization.assertCanActOnStaff(server, performer, staffToRemove);
         if (!staffRepository.deleteById(staffToRemove.requireId())) {
@@ -191,17 +186,6 @@ public class StaffService {
         staffChanges.accessChanged(server, staffToRemove.getEmail());
         audit(server, performer, "Removed staff member " + nameOf(staffToRemove));
         return true;
-    }
-
-    private static void requireSameName(Staff found, Staff locked) {
-        if (!StaffNameKey.of(found.getUsername()).equals(StaffNameKey.of(locked.getUsername()))) {
-            throw new ConcurrentUpdateException("The staff member was renamed while they were removed");
-        }
-    }
-
-    private void releaseTickets(Server server, Staff staff) {
-        ticketRepository.releaseAssignee(StaffNameKey.of(staff.getUsername()));
-        ticketPanelInvalidation.afterCommit(server);
     }
 
     public Optional<StaffResponse> updateStaffRole(Server server, String id, String newRole, RoleAuthorization.PerformerAuthority performer) {
@@ -251,13 +235,18 @@ public class StaffService {
             if (remainsStaff) {
                 accountOffboarding.endSessions(server, email);
             } else {
-                previousOwner.ifPresent(ownerRecord -> {
-                    releaseTickets(server, ownerRecord);
-                    staffRepository.deleteById(ownerRecord.requireId());
-                });
+                previousOwner.ifPresent(ownerRecord -> deleteOwnerRecord(server, ownerRecord));
                 accountOffboarding.revokeAllAccess(server, email);
             }
             staffChanges.accessChanged(server, email);
+        });
+    }
+
+    private void deleteOwnerRecord(Server server, Staff found) {
+        assignedTickets.release(server, found);
+        staffRepository.findByIdForUpdate(found.requireId()).ifPresent(locked -> {
+            assignedTickets.requireReleased(found, locked);
+            staffRepository.deleteById(locked.requireId());
         });
     }
 }

@@ -189,6 +189,11 @@ public record TicketHarness(
             realtime, notifications, verificationService, auditor, closures, issuerNames);
     }
 
+    public TicketHarness withStaff(StaffRepository replacement) {
+        return new TicketHarness(database, tickets, verifications, replacement, storageFiles, forms, punishments, webhooks,
+            realtime, notifications, verificationService, auditor, closures, issuerNames);
+    }
+
     public TicketResponseAssembler assembler() {
         return new TicketResponseAssembler(staff, links(), new StoredMediaLinks(mock(ObjectStorage.class)),
             new TicketMediaViews(mock(TicketMediaRepository.class), List.of()), tickets -> Set.of());
@@ -266,7 +271,7 @@ public record TicketHarness(
     }
 
     public AssigneeNames assigneeNames() {
-        return new AssigneeNames(staff, database.clock());
+        return new AssigneeNames(staff, owners(), database.clock());
     }
 
     public TicketAssignmentService assignments(TicketChangeAuthorizer changeAuthorizer) {
@@ -275,8 +280,11 @@ public record TicketHarness(
     }
 
     public TicketSubscriptionService subscriptions() {
-        OwnerStaffRecords owners = new OwnerStaffRecords(staff, mock(StaffChanges.class), database.clock());
-        return new TicketSubscriptionService(staff, owners, tickets, assigneeNames(), database.unitOfWork(), database.clock());
+        return new TicketSubscriptionService(staff, owners(), tickets, assigneeNames(), database.unitOfWork(), database.clock());
+    }
+
+    private OwnerStaffRecords owners() {
+        return new OwnerStaffRecords(staff, mock(StaffChanges.class), database.clock());
     }
 
     public static Ticket.TicketBuilder ticket(String id) {

@@ -82,19 +82,20 @@ final class LifecycleHarness {
 
     LifecycleHarness(Function<PermissionService, RoleAuthorization> roleAuthorization) {
         PunishmentPromotion promotion = new PunishmentPromotion(unitOfWork, clock, punishments, lock, statusCalculator, realtime,
-            types.types(), TestMuteChannelRules.enforcing(statusCalculator));
+            types.types(), TestMuteChannelRules.enforcing(statusCalculator), published::add);
         PunishmentAmendments amendments = new PunishmentAmendments(punishments, unitOfWork, promotion, published::add);
         PunishmentIssuing issuing = new PunishmentIssuing(unitOfWork, punishments, types.types(), realtime, logs, webhooks);
         linkedBans = new LinkedBans(unitOfWork, clock, punishments, lock, statusCalculator, types.types(),
             new AltBlockingParents(punishments, statusCalculator, TestAddressSettings.defaults()), issuing, amendments, promotion,
             realtime);
+        PunishmentChangePushes changePushes = new PunishmentChangePushes(unitOfWork, punishments, realtime);
         restrictionPardons = new RestrictionPardons(unitOfWork, clock, punishments, lock, statusCalculator, amendments, linkedBans,
-            realtime);
+            changePushes);
         lifecycle = new PunishmentLifecycleService(unitOfWork, clock, players, punishments, lock, evidenceFiles, tickets,
             types.types(), new PunishmentDurationCalculator(types.thresholds(), statusCalculator), issuers, permissions,
-            roleAuthorization.apply(permissions), issuerAuthorizer, realtime, promotion, amendments, issuing, linkedBans);
+            roleAuthorization.apply(permissions), issuerAuthorizer, changePushes, promotion, amendments, issuing, linkedBans);
         mutations = new PunishmentMutationService(unitOfWork, clock, punishments, types.types(), tickets, appeals, issuers,
-            lifecycle, linkedBans, promotion, realtime, statusCalculator, ticketChanges, amendments,
+            lifecycle, linkedBans, promotion, changePushes, statusCalculator, ticketChanges, amendments,
             new MuteChannelPushes(unitOfWork, punishments, realtime));
         player = Player.builder()
             .id(PLAYER_ID)

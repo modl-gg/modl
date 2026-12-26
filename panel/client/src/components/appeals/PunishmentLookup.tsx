@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { typedPunishmentId } from '@/lib/punishment-id';
 import { z } from '@/lib/zod';
 
 const PUNISHMENT_ID_MIN_LENGTH = 6;
@@ -29,7 +30,7 @@ export function PunishmentLookup({ failure, found, isLoading, onEdit, onLookUp }
     resolver: zodResolver(lookupSchema(t('appeals.validation.banIdTooShort', { count: PUNISHMENT_ID_MIN_LENGTH }))),
     defaultValues: { banId: '' },
   });
-  const submit = form.handleSubmit(async ({ banId }) => onLookUp(banId.toUpperCase().replace(/\s/g, '')));
+  const submit = form.handleSubmit(async ({ banId }) => onLookUp(typedPunishmentId(banId)));
 
   return (
     <Card data-modl="appeal-lookup" className="shadow-card">
@@ -46,9 +47,10 @@ export function PunishmentLookup({ failure, found, isLoading, onEdit, onLookUp }
                     <Input
                       {...field}
                       placeholder={t('appeals.punishmentIdPlaceholder')}
-                      className={`font-mono uppercase ${failure === null ? '' : 'border-destructive'}`}
+                      className={`font-mono ${failure === null ? '' : 'border-destructive'}`}
                       aria-invalid={failure !== null}
-                      autoCapitalize="characters"
+                      autoCapitalize="off"
+                      autoCorrect="off"
                       spellCheck={false}
                       disabled={isLoading}
                       onChange={(event) => {

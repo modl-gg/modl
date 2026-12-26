@@ -3,6 +3,7 @@ import type { Belongings, TestBot } from "../lib/bots/bot";
 import { HotbarItems, PlayerCommands, presenceAnnouncement, quitAnnouncement, StaffMessages } from "../lib/contract";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { linkedOwnerBot, quitAndAwaitLeft } from "./join-support";
+import { makeOperator, offlineListName, removeOperator } from "./operator-support";
 import { awaitHotbarSlot, awaitStaffListVanished, awaitVisibility, staffListShowsVanished } from "./staff-mode-support";
 
 const QUIT_ANNOUNCEMENT_WINDOW_MS = 3000;
@@ -58,7 +59,7 @@ async function equip(t: ScenarioContext, owner: TestBot): Promise<Belongings> {
 
 async function listedPlayers(observer: TestBot): Promise<string> {
   const replies = await observer.commandReply(LIST_COMMAND, LIST_REPLY);
-  return replies.map((message) => message.text).join("\n");
+  return replies.map((message) => message.text).filter((text) => text.includes('players online:')).join("\n");
 }
 
 function quitAnnouncements(observer: TestBot, player: string, since: number): string[] {
@@ -74,66 +75,76 @@ async function quitSeenBy(t: ScenarioContext, observer: TestBot, player: string)
   return quitAnnouncements(observer, player, since);
 }
 
+async function vanishAndQuit(t: ScenarioContext, observerName: string): Promise<void> {
+  const observer = await t.step("an observer joins", async () => t.bot(observerName));
+  const owner = await t.step("the linked owner joins", async () => linkedOwnerBot(t));
+
+  await t.step("staff mode takes the owner's belongings and gives them back", async () => {
+    const before = await equip(t, owner);
+    t.evidence("belongings before staff mode", before);
+    try {
+      await owner.commandReply(PlayerCommands.staffMode, StaffMessages.staffModeEnabled);
+      await awaitHotbarSlot(t, owner, HotbarItems.vanish);
+      const during = await belongingsWithin(t, owner, ({ slots }) => !slots.some(isGiven));
+      t.check("the owner's items are gone in staff mode", !during.slots.some(isGiven), during);
+      await owner.commandReply(PlayerCommands.staffMode, StaffMessages.staffModeDisabled);
+      const after = await belongingsWithin(t, owner, (belongings) => isDeepStrictEqual(belongings, before));
+      t.check("every item, level, and the game mode are back", isDeepStrictEqual(after, before), { before, after });
+    } finally {
+      await t.env.console(t.coreServer).rcon(`clear ${owner.username}`);
+      await t.env.console(t.coreServer).rcon(`experience set ${owner.username} 0 levels`);
+    }
+  }, { timeoutMs: 120_000 });
+
+  await t.step("the owner turns staff mode on and is vanished", async () => {
+    await owner.commandReply(PlayerCommands.staffMode, StaffMessages.staffModeEnabled);
+    const vanished = await awaitStaffListVanished(t, owner.username, true);
+    t.evidence("vanished in /stafflist", vanished);
+    t.require(vanished === true, `${owner.username} is not vanished in staff mode (staff_mode.vanish_on_enable is off)`);
+    const listed = await listedPlayers(observer);
+    t.check("/list hides the vanished owner from the observer", !listed.includes(owner.username), listed);
+  });
+
+  await t.step("the vanished owner leaves without a quit announcement", async () => {
+    const announcements = await quitSeenBy(t, observer, owner.username);
+    t.evidence("announcements of the owner seen by the observer", announcements);
+    t.check("the observer saw no announcement of the vanished owner", announcements.length === 0, announcements);
+  });
+
+  const visibleOwner = await t.step("the owner joins again and is visible", async () => {
+    const rejoined = await t.bot(owner.username);
+    if ((await staffListShowsVanished(t, rejoined.username)) === true) {
+      await rejoined.commandReply(PlayerCommands.staffMode, StaffMessages.staffModeDisabled);
+    }
+    const vanished = await awaitStaffListVanished(t, rejoined.username, false);
+    const seen = await awaitVisibility(observer, rejoined.username, true);
+    t.evidence("owner after joining again", { vanished, observerSeesOwner: seen });
+    t.require(vanished === false, `${rejoined.username} is still vanished after joining again`);
+    t.check("the observer sees the owner", seen);
+    const listed = await listedPlayers(observer);
+    t.check("/list shows the visible owner to the observer", listed.includes(rejoined.username), listed);
+    return rejoined;
+  });
+
+  await t.step("the visible owner's next quit is announced", async () => {
+    const announcements = await quitSeenBy(t, observer, visibleOwner.username);
+    t.evidence("announcements of the owner seen by the observer", announcements);
+    t.check("the observer saw the owner leave", announcements.some((text) => quitAnnouncement(visibleOwner.username).test(text)), announcements);
+  });
+}
+
 export const vanishQuit = defineScenario({
   name: "vanish-quit",
   description: "staff mode takes the owner's belongings and gives every one back, a vanished staff member is missing from /list and leaves without a quit announcement, and the same staff member is listed and their next quit is announced while visible",
   topologies: ["standalone"],
   coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
-    const observer = await t.step("an observer joins", async () => t.bot(t.playerName("VqObs")));
-    const owner = await t.step("the linked owner joins", async () => linkedOwnerBot(t));
-
-    await t.step("staff mode takes the owner's belongings and gives them back", async () => {
-      const before = await equip(t, owner);
-      t.evidence("belongings before staff mode", before);
-      try {
-        await owner.commandReply(PlayerCommands.staffMode, StaffMessages.staffModeEnabled);
-        await awaitHotbarSlot(t, owner, HotbarItems.vanish);
-        const during = await belongingsWithin(t, owner, ({ slots }) => !slots.some(isGiven));
-        t.check("the owner's items are gone in staff mode", !during.slots.some(isGiven), during);
-        await owner.commandReply(PlayerCommands.staffMode, StaffMessages.staffModeDisabled);
-        const after = await belongingsWithin(t, owner, (belongings) => isDeepStrictEqual(belongings, before));
-        t.check("every item, level, and the game mode are back", isDeepStrictEqual(after, before), { before, after });
-      } finally {
-        await t.env.console(t.coreServer).rcon(`clear ${owner.username}`);
-        await t.env.console(t.coreServer).rcon(`experience set ${owner.username} 0 levels`);
-      }
-    }, { timeoutMs: 120_000 });
-
-    await t.step("the owner turns staff mode on and is vanished", async () => {
-      await owner.commandReply(PlayerCommands.staffMode, StaffMessages.staffModeEnabled);
-      const vanished = await awaitStaffListVanished(t, owner.username, true);
-      t.evidence("vanished in /stafflist", vanished);
-      t.require(vanished === true, `${owner.username} is not vanished in staff mode (staff_mode.vanish_on_enable is off)`);
-      const listed = await listedPlayers(observer);
-      t.check("/list hides the vanished owner from the observer", !listed.includes(owner.username), listed);
-    });
-
-    await t.step("the vanished owner leaves without a quit announcement", async () => {
-      const announcements = await quitSeenBy(t, observer, owner.username);
-      t.evidence("announcements of the owner seen by the observer", announcements);
-      t.check("the observer saw no announcement of the vanished owner", announcements.length === 0, announcements);
-    });
-
-    const visibleOwner = await t.step("the owner joins again and is visible", async () => {
-      const rejoined = await t.bot(owner.username);
-      if ((await staffListShowsVanished(t, rejoined.username)) === true) {
-        await rejoined.commandReply(PlayerCommands.staffMode, StaffMessages.staffModeDisabled);
-      }
-      const vanished = await awaitStaffListVanished(t, rejoined.username, false);
-      const seen = await awaitVisibility(observer, rejoined.username, true);
-      t.evidence("owner after joining again", { vanished, observerSeesOwner: seen });
-      t.require(vanished === false, `${rejoined.username} is still vanished after joining again`);
-      t.check("the observer sees the owner", seen);
-      const listed = await listedPlayers(observer);
-      t.check("/list shows the visible owner to the observer", listed.includes(rejoined.username), listed);
-      return rejoined;
-    });
-
-    await t.step("the visible owner's next quit is announced", async () => {
-      const announcements = await quitSeenBy(t, observer, visibleOwner.username);
-      t.evidence("announcements of the owner seen by the observer", announcements);
-      t.check("the observer saw the owner leave", announcements.some((text) => quitAnnouncement(visibleOwner.username).test(text)), announcements);
-    });
+    const observerName = offlineListName(t, "VqObs");
+    try {
+      await t.step("the observer is made an operator, who may run /list on every platform", async () => makeOperator(t, observerName));
+      await vanishAndQuit(t, observerName);
+    } finally {
+      await removeOperator(t, observerName);
+    }
   },
 });

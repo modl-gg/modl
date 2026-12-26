@@ -29,6 +29,11 @@ public record ConnectedServer(
             VersionCompatibility.UNKNOWN, null);
     }
 
+    ConnectedServer continuing(ConnectedServer known) {
+        return new ConnectedServer(instanceId, known.name().isEmpty() ? name : known.name(), platform, pluginVersion, serverVersion,
+            known.onlinePlayers(), lastSeen, role, keyName, hubConnected, compatibility, features);
+    }
+
     static ConnectedServer firstHeartbeat(ServerHeartbeat heartbeat, Instant now) {
         return new ConnectedServer(heartbeat.instanceId(), "", "", "", "", 0, now, ServerRole.SERVER_ROLE_CORE, null, false,
             VersionCompatibility.UNKNOWN, null)

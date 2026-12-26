@@ -24,12 +24,15 @@ public class CaptureRequests implements CaptureGrants {
     private final Clock clock;
     private final PendingRequests<Capture> replays;
     private final PendingRequests<Capture> voiceClips;
+    private final PendingRequests<Request> replayStatusQueries;
     private final Map<String, GrantedClip> grantedClips = new LinkedHashMap<>();
 
     public CaptureRequests(Clock clock) {
         this.clock = clock;
         this.replays = new PendingRequests<>(clock, NetworkLimits.CAPTURE_DEADLINE, NetworkLimits.PENDING_CAPTURES_PER_CORE);
         this.voiceClips = new PendingRequests<>(clock, NetworkLimits.VOICE_CAPTURE_DEADLINE, NetworkLimits.PENDING_CAPTURES_PER_CORE);
+        this.replayStatusQueries = new PendingRequests<>(clock, NetworkLimits.REPLAY_STATUS_DEADLINE,
+            NetworkLimits.PENDING_REPLAY_STATUS_QUERIES_PER_CORE);
     }
 
     synchronized boolean track(Request request) {
@@ -37,21 +40,31 @@ public class CaptureRequests implements CaptureGrants {
             new Capture(request, clock.instant().plus(claimWindowOf(request.kind()))));
     }
 
+    synchronized boolean trackReplayStatusQuery(Request request) {
+        return replayStatusQueries.track(request.requestId(), request.owner(), request.hostConnectionId(), request);
+    }
+
     synchronized Optional<Request> complete(String requestId, String hostConnectionId, MediaKind kind) {
-        return of(kind).complete(requestId, hostConnectionId).map(entry -> entry.value().request);
+        Optional<Request> capture = of(kind).complete(requestId, hostConnectionId).map(entry -> entry.value().request);
+        return switch (kind) {
+            case REPLAY -> capture.or(() -> replayStatusQueries.complete(requestId, hostConnectionId).map(PendingRequests.Entry::value));
+            case VOICE -> capture;
+        };
     }
 
     synchronized List<Request> hostClosed(String hostConnectionId) {
-        return requestsOf(Stream.of(replays, voiceClips).flatMap(pending -> pending.responderClosed(hostConnectionId).stream()));
+        return requestsOf(Stream.of(replays, voiceClips).flatMap(pending -> pending.responderClosed(hostConnectionId).stream()),
+            replayStatusQueries.responderClosed(hostConnectionId));
     }
 
     synchronized void coreClosed(String coreConnectionId) {
         replays.ownerClosed(coreConnectionId);
         voiceClips.ownerClosed(coreConnectionId);
+        replayStatusQueries.ownerClosed(coreConnectionId);
     }
 
     synchronized List<Request> expire() {
-        return requestsOf(Stream.of(replays, voiceClips).flatMap(pending -> pending.expire().stream()));
+        return requestsOf(Stream.of(replays, voiceClips).flatMap(pending -> pending.expire().stream()), replayStatusQueries.expire());
     }
 
     @Override
@@ -114,8 +127,10 @@ public class CaptureRequests implements CaptureGrants {
         };
     }
 
-    private static List<Request> requestsOf(Stream<PendingRequests.Entry<Capture>> entries) {
-        return entries.map(entry -> entry.value().request).toList();
+    private static List<Request> requestsOf(Stream<PendingRequests.Entry<Capture>> captures,
+                                            List<PendingRequests.Entry<Request>> statusQueries) {
+        return Stream.concat(captures.map(entry -> entry.value().request), statusQueries.stream().map(PendingRequests.Entry::value))
+            .toList();
     }
 
     record Request(MediaKind kind, String requestId, @Nullable String coreConnectionId, String hostConnectionId,

@@ -3,7 +3,7 @@ import ReactMarkdown, { type Components, type ExtraProps } from 'react-markdown'
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { processMarkdownContent } from '@/lib/ticket-markdown';
-import { ClickablePlayer } from './clickable-player';
+import { plainText } from './plain-text';
 import { useMediaTrustPolicy } from '@/hooks/use-media-upload';
 import { getTrustedEvidenceMediaType, type MediaTrustPolicy } from '@/utils/evidence-utils';
 import { formatDateWithTime } from '@/utils/date-utils';
@@ -12,25 +12,7 @@ import { useDateFormat } from '@/hooks/use-date-format';
 interface MarkdownRendererProps {
   content: string;
   className?: string;
-  disableClickablePlayers?: boolean;
-}
-
-const PLAYER_MARKER_LABEL = /^\[PLAYER:(.*)\]$/;
-
-function plainText(node: ReactNode): string {
-  if (typeof node === 'string') return node;
-  if (typeof node === 'number') return String(node);
-  if (Array.isArray(node)) return node.map((child: ReactNode) => plainText(child)).join('');
-  return '';
-}
-
-function PlayerName({ username, bold = false }: { username: string; bold?: boolean }) {
-  const className = 'text-primary cursor-pointer hover:underline';
-  return (
-    <ClickablePlayer playerText={username} variant="text">
-      {bold ? <strong className={className}>{username}</strong> : <span className={className}>{username}</span>}
-    </ClickablePlayer>
-  );
+  playerStrong?: NonNullable<Components['strong']>;
 }
 
 const MediaTrustPolicyContext = createContext<MediaTrustPolicy | null>(null);
@@ -42,15 +24,7 @@ function useTrustedMediaKind(href: string | undefined): 'image' | 'video' | null
   return mediaType === 'image' || mediaType === 'video' ? mediaType : null;
 }
 
-type MarkdownElementProps<Tag extends keyof JSX.IntrinsicElements> = ComponentProps<Tag> & ExtraProps;
-
-function PlayerAwareStrong({ children, node: _node, ...props }: MarkdownElementProps<'strong'>) {
-  const playerMatch = PLAYER_MARKER_LABEL.exec(plainText(children));
-  if (playerMatch) {
-    return <PlayerName username={playerMatch[1] ?? ''} bold />;
-  }
-  return <strong {...props}>{children}</strong>;
-}
+export type MarkdownElementProps<Tag extends keyof JSX.IntrinsicElements> = ComponentProps<Tag> & ExtraProps;
 
 function MediaFooterLink({ href, children }: { href: string | undefined; children: ReactNode }) {
   return (
@@ -168,7 +142,7 @@ function MarkdownOrderedList({ children, node: _node, ...props }: MarkdownElemen
   );
 }
 
-const plainMarkdownComponents: Components = {
+const markdownComponents: Components = {
   a: MarkdownLink,
   img: MarkdownImage,
   pre: MarkdownPre,
@@ -178,24 +152,20 @@ const plainMarkdownComponents: Components = {
   ol: MarkdownOrderedList,
 };
 
-const playerAwareMarkdownComponents: Components = {
-  ...plainMarkdownComponents,
-  strong: PlayerAwareStrong,
-};
-
-const MarkdownRenderer = ({ content, className, disableClickablePlayers = false }: MarkdownRendererProps) => {
+const MarkdownRenderer = ({ content, className, playerStrong }: MarkdownRendererProps) => {
   const { t } = useTranslation();
   const mediaTrustPolicy = useMediaTrustPolicy();
   const unknownTimeLabel = t('markdown.unknownTime');
+  const markPlayers = playerStrong !== undefined;
 
   const dateFormat = useDateFormat();
 
   const processedContent = useMemo(
-    () => processMarkdownContent(content, disableClickablePlayers, {
+    () => processMarkdownContent(content, markPlayers, {
       unknown: unknownTimeLabel,
       format: (date) => formatDateWithTime(date, dateFormat),
     }),
-    [content, disableClickablePlayers, unknownTimeLabel, dateFormat]
+    [content, markPlayers, unknownTimeLabel, dateFormat]
   );
 
   if (content === '') {
@@ -215,7 +185,7 @@ const MarkdownRenderer = ({ content, className, disableClickablePlayers = false 
       <MediaTrustPolicyContext value={mediaTrustPolicy}>
         <ReactMarkdown
           skipHtml
-          components={disableClickablePlayers ? plainMarkdownComponents : playerAwareMarkdownComponents}
+          components={playerStrong === undefined ? markdownComponents : { ...markdownComponents, strong: playerStrong }}
         >
           {processedContent}
         </ReactMarkdown>

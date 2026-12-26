@@ -5,12 +5,8 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.SupportedLanguages;
 import gg.modl.backend.staff.data.Staff;
-import gg.modl.backend.staff.data.StaffNameKey;
 import gg.modl.backend.staff.repository.StaffRepository;
-import gg.modl.backend.ticket.repository.TicketRepository;
-import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.time.Clock;
-import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -24,8 +20,7 @@ public class StaffProfileService {
 
     private final StaffRepository staffRepository;
     private final OwnerStaffRecords ownerStaffRecords;
-    private final TicketRepository ticketRepository;
-    private final TicketPanelInvalidation ticketPanelInvalidation;
+    private final AssignedTickets assignedTickets;
     private final StaffChanges staffChanges;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
@@ -58,7 +53,12 @@ public class StaffProfileService {
         }
         String staffId = staff.requireId();
         if (username != null) {
-            keepAssignedTickets(server, staff.getUsername(), username);
+            assignedTickets.rename(server, staff, username);
+            Optional<Staff> locked = staffRepository.findByIdForUpdate(staffId);
+            if (locked.isEmpty()) {
+                return locked;
+            }
+            assignedTickets.requireRenamed(staff, locked.get(), username);
         }
         if (!staffRepository.updateProfile(staffId, username, language, dateFormat, clock.instant())) {
             return Optional.empty();
@@ -72,15 +72,6 @@ public class StaffProfileService {
             }
         });
         return stored;
-    }
-
-    private void keepAssignedTickets(Server server, String previousUsername, String newUsername) {
-        String previousKey = StaffNameKey.of(previousUsername);
-        String newKey = StaffNameKey.of(newUsername);
-        if (!previousKey.equals(newKey)) {
-            ticketRepository.renameAssignees(Map.of(previousKey, newKey));
-            ticketPanelInvalidation.afterCommit(server);
-        }
     }
 
     @Nullable

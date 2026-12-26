@@ -27,9 +27,10 @@ export function VoiceReasonDialog({ title, action, destructive = false, pending,
   const trimmed = reason.trim();
   const canSubmit = trimmed !== '' && trimmed.length <= REASON_MAX_LENGTH && !pending;
   const submit = () => { if (canSubmit) onSubmit(trimmed); };
+  const close = () => { if (!pending) onClose(); };
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Dialog open onOpenChange={(open) => { if (!open) close(); }}>
       <DialogContent aria-describedby={undefined} className="max-w-md">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -41,7 +42,7 @@ export function VoiceReasonDialog({ title, action, destructive = false, pending,
               onChange={(event) => { setReason(event.target.value); }} />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+            <Button type="button" variant="outline" disabled={pending} onClick={close}>{t('common.cancel')}</Button>
             <Button type="submit" variant={destructive ? 'destructive' : 'default'} disabled={!canSubmit}>
               {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
               {action}

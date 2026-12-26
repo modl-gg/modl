@@ -2,8 +2,11 @@ package gg.modl.minecraft.core.util;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -42,6 +45,20 @@ class YamlValuesTest {
         assertTrue(YamlValues.nestedBool(Collections.singletonMap("proxy", Collections.singletonMap("enabled", "yes")),
                 "proxy.enabled", false));
         assertTrue(YamlValues.nestedBool(Collections.singletonMap("proxy", "text"), "proxy.enabled", true));
+    }
+
+    @Test
+    void everyKeyOfAMappingBecomesATextInItsOrder() {
+        Map<Object, Object> parsed = new LinkedHashMap<>();
+        parsed.put(3, "slot");
+        parsed.put(true, "switch");
+        parsed.put(null, "nothing");
+        parsed.put("text", null);
+
+        Map<String, Object> keyed = YamlValues.stringKeyed(parsed);
+
+        assertEquals(Arrays.asList("3", "true", "null", "text"), new ArrayList<>(keyed.keySet()));
+        assertEquals(Arrays.asList("slot", "switch", "nothing", null), new ArrayList<>(keyed.values()));
     }
 
     @Test

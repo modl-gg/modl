@@ -22,6 +22,7 @@ import gg.modl.backend.database.ReferenceViolationException;
 import gg.modl.backend.database.ValueTooLongException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.staff.repository.StaffPorts;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.ticket.TicketHarness;
@@ -937,6 +938,42 @@ class TicketRepositoryContractTest {
 
             assertEquals(tickets, harness.database().dsl().fetchCount(TICKET_ASSIGNEES));
             assertEquals(tickets, harness.database().dsl().fetchCount(TICKET_ASSIGNEES, TICKET_ASSIGNEES.ASSIGNEE.eq("alice")));
+        }
+    }
+
+    @SqlContractTest
+    void aRenameDoesNotBringBackAnAssigneeRemovedMeanwhile(DialectTarget target) throws Exception {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            harness.insert(ticket("A-1").assignedTo(List.of("amy")), ticket("A-2").assignedTo(List.of("amy")));
+
+            List<String> assigned = StaffPorts.whileUncommitted(harness.database(),
+                () -> harness.tickets().removeAssignee("A-1", "amy", LATER),
+                () -> {
+                    harness.tickets().renameAssignees(Map.of("amy", "alice"));
+                    return harness.stored("A-1").getAssignedTo();
+                });
+
+            assertEquals(List.of(), assigned);
+            assertEquals(List.of("alice"), harness.stored("A-2").getAssignedTo());
+            assertTrue(harness.tickets().isAssignee("Alice"));
+            assertFalse(harness.tickets().isAssignee("amy"));
+        }
+    }
+
+    @SqlContractTest
+    void aRenameSkipsATicketDeletedMeanwhile(DialectTarget target) throws Exception {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            harness.insert(ticket("A-1").assignedTo(List.of("amy")), ticket("A-2").assignedTo(List.of("amy")));
+
+            List<String> assigned = StaffPorts.whileUncommitted(harness.database(),
+                () -> harness.database().dsl().deleteFrom(TICKETS).where(TICKETS.ID.eq("A-1")).execute(),
+                () -> {
+                    harness.tickets().renameAssignees(Map.of("amy", "alice"));
+                    return harness.stored("A-2").getAssignedTo();
+                });
+
+            assertEquals(List.of("alice"), assigned);
+            assertEquals(1, harness.database().dsl().fetchCount(TICKET_ASSIGNEES));
         }
     }
 

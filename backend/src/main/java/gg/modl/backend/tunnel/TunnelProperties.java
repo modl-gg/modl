@@ -1,5 +1,6 @@
 package gg.modl.backend.tunnel;
 
+import gg.modl.backend.infrastructure.util.TextValues;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -7,8 +8,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "modl.tunnel")
 public record TunnelProperties(@Nullable String provider, @Nullable String token) {
     public TunnelProperties {
-        provider = provider == null || provider.isBlank() ? null : provider.trim();
-        token = token == null || token.isBlank() ? null : token.trim();
+        provider = TextValues.trimmedOrNull(provider);
+        token = TextValues.trimmedOrNull(token);
     }
 
     public static TunnelProperties off() {

@@ -47,7 +47,7 @@ async function appealPublicly(context: FlowContext, visitor: Page, punishmentId:
 
 async function expectFormattedAppealConversation(context: FlowContext, visitor: Page, punishmentId: string, appealId: string): Promise<void> {
   await context.open(visitor, "/appeal");
-  await lookUpPunishment(context, visitor, punishmentId);
+  await lookUpPunishment(context, visitor, punishmentId.toLowerCase());
   await visitor.getByRole("link", { name: context.t("appeals.openAppeal"), exact: true }).click();
   await visitor.waitForURL((url) => url.pathname === `/ticket/${encodeURIComponent(appealId)}`);
   const firstMessage = visitor.locator('[data-modl="message"]').first();

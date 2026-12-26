@@ -39,9 +39,10 @@ public class TicketAssignmentService {
 
     private List<String> change(Server server, String ticketId, String staffEmail, AssigneeChange change) {
         changeAuthorizer.requirePermitted(server, staffEmail, ASSIGNMENT);
-        String name = assigneeNames.of(server, staffEmail).orElseThrow(() -> new ForbiddenException(NO_STAFF_NAME));
         return unitOfWork.write(() -> {
+            ticketRepository.lock(ticketId);
             String id = requireTicket(ticketId).getId();
+            String name = assigneeNames.lock(server, staffEmail).orElseThrow(() -> new ForbiddenException(NO_STAFF_NAME));
             if (change.apply(id, name, clock.instant())) {
                 auditor.recordStaffAction(server, staffEmail, "Updated ticket " + id + " (" + TicketChange.describe(ASSIGNMENT) + ")");
                 panelInvalidation.afterCommit(server, id);

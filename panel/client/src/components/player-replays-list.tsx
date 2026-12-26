@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { LoadFailure } from '@/components/ui/load-failure';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { Notice } from '@/components/ui/notice';
 import { StatusBadge, type StatusIntent } from '@/components/ui/status-badge';
 import { ProfileEmpty } from '@/components/player/ProfileEmpty';
 import { Button } from '@/components/ui/button';
@@ -28,7 +28,7 @@ function ReplayStatusBadge({ status }: { readonly status: string }) {
 
 const PlayerReplaysList = ({ playerId }: PlayerReplaysListProps) => {
   const { t } = useTranslation();
-  const { data: replays, isLoading, error } = usePlayerReplays(playerId);
+  const { data: replays, isLoading, isLoadingError, refetch } = usePlayerReplays(playerId);
   const openReplay = useOpenReplay();
 
   if (isLoading) {
@@ -39,9 +39,9 @@ const PlayerReplaysList = ({ playerId }: PlayerReplaysListProps) => {
     );
   }
 
-  if (error) {
+  if (isLoadingError) {
     return (
-      <Notice variant="error" announce>{t('player.replaysLoadFailed')}</Notice>
+      <LoadFailure message={t('player.replaysLoadFailed')} onRetry={() => { void refetch(); }} />
     );
   }
 

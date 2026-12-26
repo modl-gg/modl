@@ -59,7 +59,7 @@ class PunishmentEvidenceServiceTest {
     private final Server server = TestServers.server("server", "admin@example.com");
     private final PunishmentEvidenceService service = new PunishmentEvidenceService(unitOfWork,
         Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), punishments, new EvidenceFileAttachments(urls, storageFiles),
-        realtime);
+        new PunishmentChangePushes(unitOfWork, punishments, realtime));
 
     @BeforeEach
     void setUp() {

@@ -1,5 +1,6 @@
 package gg.modl.backend.instance.setup;
 
+import gg.modl.backend.infrastructure.util.TextValues;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -8,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record SetupProperties(@Nullable String codeFile) {
 
     public SetupProperties {
-        codeFile = codeFile == null || codeFile.isBlank() ? null : codeFile.trim();
+        codeFile = TextValues.trimmedOrNull(codeFile);
     }
 
     public Optional<String> configuredCodeFile() {

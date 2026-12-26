@@ -39,17 +39,17 @@ class NetworkStatWipeExecutorTest {
         executor.executeStatWipe("Steve", "uuid", "p1", (outcome, server) -> outcomes.add(outcome));
 
         assertTrue(sent.isEmpty());
-        assertEquals(StatWipeOutcome.FAILED, outcomes.get(0));
+        assertEquals(StatWipeOutcome.UNREACHABLE, outcomes.get(0));
     }
 
     @Test
-    void aSendThatFailsGivesFailedSoTheWipeIsRetriedAtTheNextLogin() {
+    void aSendThatFailsReachedNoServerAlthoughTheRosterStillListsOne() {
         roster.replace(roster("lobby"));
         NetworkStatWipeExecutor executor = new NetworkStatWipeExecutor(roster, envelope -> false);
 
         executor.executeStatWipe("Steve", "uuid", "p1", (outcome, server) -> outcomes.add(outcome));
 
-        assertEquals(StatWipeOutcome.FAILED, outcomes.get(0));
+        assertEquals(StatWipeOutcome.UNREACHABLE, outcomes.get(0));
     }
 
     @Test
@@ -61,6 +61,7 @@ class NetworkStatWipeExecutorTest {
         StatWipeConditions withLobby = executor.attemptConditions();
         roster.replace(roster("Lobby"));
 
+        assertEquals(StatWipeConditions.NO_SERVERS, withoutMembers);
         assertNotEquals(withoutMembers, withLobby);
         assertEquals(withLobby, executor.attemptConditions());
         roster.clear();

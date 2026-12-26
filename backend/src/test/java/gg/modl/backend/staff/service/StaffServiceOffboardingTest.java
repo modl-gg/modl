@@ -59,8 +59,8 @@ class StaffServiceOffboardingTest {
         staffChanges = mock(StaffChanges.class);
         rankLocks = mock(RankLocks.class);
         service = new StaffService(invitationRepository, staffRepository, permissionService, mock(RoleAuthorization.class),
-            mock(EffectiveStaffRoles.class), rankLocks, accountOffboarding, mock(GeneralSettingsService.class), tickets,
-            mock(TicketPanelInvalidation.class), staffChanges, auditor,
+            mock(EffectiveStaffRoles.class), rankLocks, accountOffboarding, mock(GeneralSettingsService.class),
+            new AssignedTickets(tickets, mock(TicketPanelInvalidation.class)), staffChanges, auditor,
             new ImmediateUnitOfWork(), Clock.systemUTC());
     }
 
@@ -147,9 +147,22 @@ class StaffServiceOffboardingTest {
     }
 
     @Test
+    void anAssignmentDuringTheRemovalStartsItAgain() {
+        stored(staff("staff-1", "mod@example.com", "moderator"));
+        when(tickets.isAssignee("staff-1")).thenReturn(true).thenReturn(false);
+        when(staffRepository.deleteById("staff-1")).thenReturn(true);
+
+        assertThat(service.deleteStaff(server, "staff-1", OWNER)).isTrue();
+
+        verify(tickets, times(2)).releaseAssignee("staff-1");
+        verify(staffRepository, times(1)).deleteById("staff-1");
+    }
+
+    @Test
     void aFormerOwnerWithoutAStaffRoleLosesEveryAccessAndTheirOwnerRecord() {
-        when(staffRepository.findByEmail("old-owner@example.com"))
-            .thenReturn(Optional.of(staff("owner-record", "old-owner@example.com", RoleAuthorization.SUPER_ADMIN_ROLE_ID)));
+        Staff ownerRecord = staff("owner-record", "old-owner@example.com", RoleAuthorization.SUPER_ADMIN_ROLE_ID);
+        when(staffRepository.findByEmail("old-owner@example.com")).thenReturn(Optional.of(ownerRecord));
+        when(staffRepository.findByIdForUpdate("owner-record")).thenReturn(Optional.of(ownerRecord));
 
         service.offboardPreviousAdminEmail(server, "old-owner@example.com");
 

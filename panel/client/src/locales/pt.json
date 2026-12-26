@@ -3517,7 +3517,8 @@
       "dialogTitle": "{{action}}: {{player}}"
     },
     "transcript": {
-      "title": "Transcrição"
+      "title": "Transcrição",
+      "loadFailed": "Não foi possível carregar a transcrição."
     },
     "labels": {
       "title": "Rótulos",

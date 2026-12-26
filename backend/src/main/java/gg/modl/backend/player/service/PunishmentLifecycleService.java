@@ -84,7 +84,7 @@ public class PunishmentLifecycleService {
     private final PermissionService permissionService;
     private final RoleAuthorization roleAuthorization;
     private final MinecraftIssuerAuthorizer issuerAuthorizer;
-    private final PunishmentRealtimePublisher realtimePublisher;
+    private final PunishmentChangePushes changePushes;
     private final PunishmentPromotion promotion;
     private final PunishmentAmendments amendments;
     private final PunishmentIssuing issuing;
@@ -412,8 +412,7 @@ public class PunishmentLifecycleService {
             if (!started) {
                 return acknowledgedWithoutChange("Punishment already acknowledged");
             }
-            PunishmentRecord changed = OwnedPunishments.requireById(punishmentRepository, punishmentId);
-            unitOfWork.afterCommit(() -> realtimePublisher.punishmentDetailsChanged(server, changed));
+            changePushes.detailsChangedAfterCommit(server, punishmentId);
             return PunishmentOperationResult.success("Punishment acknowledged", 1);
         });
     }
@@ -438,7 +437,7 @@ public class PunishmentLifecycleService {
             }
 
             PunishmentRecord pardoned = applyPardon(server, found, manualPardon(issuerName, issuerId, reason), PunishmentPatch.NONE);
-            unitOfWork.afterCommit(() -> realtimePublisher.punishmentPardoned(server, pardoned));
+            changePushes.pardonedAfterCommit(server, pardoned);
             return PunishmentOperationResult.success("Punishment pardoned", 1);
         });
     }
@@ -459,7 +458,7 @@ public class PunishmentLifecycleService {
                 }
                 pardoned.add(applyPardon(server, found, manualPardon(issuerName, issuerId, reason), PunishmentPatch.NONE));
             }
-            unitOfWork.afterCommit(() -> realtimePublisher.punishmentsPardoned(server, pardoned));
+            changePushes.pardonedAfterCommit(server, pardoned);
             return pardoned.size();
         });
     }
@@ -493,8 +492,7 @@ public class PunishmentLifecycleService {
                 clock.instant(), PunishmentMapper.storedName(performer.id(), performer.name()), performer.id(), reason, null);
             amendments.append(found, modification, PunishmentPatch.NONE, List.of());
             promotion.promoteAfterCommit(server, found.playerId());
-            PunishmentRecord rolledBack = OwnedPunishments.requireById(punishmentRepository, punishmentId);
-            unitOfWork.afterCommit(() -> realtimePublisher.punishmentModified(server, rolledBack));
+            changePushes.modifiedAfterCommit(server, punishmentId);
             linkedBans.pardon(server, punishmentId, ParentEnding.ROLLED_BACK);
             return PunishmentOperationResult.success("Punishment rolled back", 1);
         });

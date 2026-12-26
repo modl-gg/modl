@@ -68,6 +68,37 @@ class PunishmentQueryServiceTest {
     }
 
     @Test
+    void anImportedPunishmentIsFoundForAnAppealByItsLowerCaseId() {
+        harness.store(ban("litebans-ban-12", NOW.minusSeconds(60)));
+
+        AppealEligibility result = service.getPublicPunishmentWithAppealEligibility(server, "litebans-ban-12").orElseThrow();
+
+        assertThat(result).isInstanceOfSatisfying(AppealEligibility.Eligible.class,
+            eligible -> assertThat(eligible.info().id()).isEqualTo("litebans-ban-12"));
+    }
+
+    @Test
+    void aGeneratedPunishmentIdTypedInLowerCaseFindsThePunishmentAndItsAppeal() {
+        harness.store(ban("PUNISHED", NOW.minusSeconds(60)));
+        TicketSummary appeal = appeal("APPEAL-111111", NOW.minusSeconds(40), AppealWorkflowStatus.OPEN);
+        when(queries.tickets.findAppealSummariesByPunishmentId("PUNISHED")).thenReturn(List.of(appeal));
+
+        AppealEligibility result = service.getPublicPunishmentWithAppealEligibility(server, "punished").orElseThrow();
+
+        assertThat(result).isInstanceOfSatisfying(AppealEligibility.Eligible.class, eligible -> {
+            assertThat(eligible.info().id()).isEqualTo("PUNISHED");
+            assertThat(eligible.info().existingAppeal()).containsEntry("id", "APPEAL-111111");
+        });
+    }
+
+    @Test
+    void anUnknownPunishmentIdFindsNothingForAnAppeal() {
+        harness.store(ban("PUNISHED", NOW.minusSeconds(60)));
+
+        assertThat(service.getPublicPunishmentWithAppealEligibility(server, "unknown1")).isEmpty();
+    }
+
+    @Test
     void theMinecraftDetailCarriesTheServerComputedAccountState() {
         Instant twoHoursAgo = NOW.minus(Duration.ofHours(2));
         Punishment expiredBan = ban("EXPIRED1", twoHoursAgo);

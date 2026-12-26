@@ -82,14 +82,15 @@ public record PunishmentServices(
         AltBlockingParents altBlockingParents =
             new AltBlockingParents(store.punishments(), statusCalculator, TestAddressSettings.defaults());
         PunishmentPromotion promotion = new PunishmentPromotion(database.unitOfWork(), database.clock(), store.punishments(),
-            store.lock(), statusCalculator, realtime, types, muteChannelRules);
+            store.lock(), statusCalculator, realtime, types, muteChannelRules, event -> { });
         PunishmentAmendments amendments = new PunishmentAmendments(store.punishments(), database.unitOfWork(), promotion, event -> { });
         PunishmentIssuing issuing =
             new PunishmentIssuing(database.unitOfWork(), store.punishments(), types, realtime, logs, webhooks);
         LinkedBans linkedBans = new LinkedBans(database.unitOfWork(), database.clock(), store.punishments(), store.lock(),
             statusCalculator, types, altBlockingParents, issuing, amendments, promotion, realtime);
+        PunishmentChangePushes changePushes = new PunishmentChangePushes(database.unitOfWork(), store.punishments(), realtime);
         RestrictionPardons restrictionPardons = new RestrictionPardons(database.unitOfWork(), database.clock(), store.punishments(),
-            store.lock(), statusCalculator, amendments, linkedBans, realtime);
+            store.lock(), statusCalculator, amendments, linkedBans, changePushes);
         PunishmentLifecycleService lifecycle = new PunishmentLifecycleService(
             database.unitOfWork(),
             database.clock(),
@@ -104,7 +105,7 @@ public record PunishmentServices(
             mock(PermissionService.class),
             roleAuthorization,
             mock(MinecraftIssuerAuthorizer.class),
-            realtime,
+            changePushes,
             promotion,
             amendments,
             issuing,
@@ -120,7 +121,7 @@ public record PunishmentServices(
             lifecycle,
             linkedBans,
             promotion,
-            realtime,
+            changePushes,
             statusCalculator,
             mock(TicketChangeAuthorizer.class),
             amendments,

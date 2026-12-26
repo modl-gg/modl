@@ -27,7 +27,7 @@ public final class NetworkStatWipeExecutor implements StatWipeExecutor {
             callback.onComplete(StatWipeOutcome.DELEGATED, NETWORK_TARGET);
             return;
         }
-        callback.onComplete(StatWipeOutcome.FAILED, null);
+        callback.onComplete(StatWipeOutcome.UNREACHABLE, null);
     }
 
     @Override

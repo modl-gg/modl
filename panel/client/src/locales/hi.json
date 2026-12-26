@@ -3509,7 +3509,8 @@
       "dialogTitle": "{{action}}: {{player}}"
     },
     "transcript": {
-      "title": "ट्रांसक्रिप्ट"
+      "title": "ट्रांसक्रिप्ट",
+      "loadFailed": "ट्रांसक्रिप्ट लोड नहीं हो सका।"
     },
     "labels": {
       "title": "लेबल",

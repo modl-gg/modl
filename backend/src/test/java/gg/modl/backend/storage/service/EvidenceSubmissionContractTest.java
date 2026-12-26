@@ -24,8 +24,8 @@ import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.EvidenceFileAttachments;
 import gg.modl.backend.player.service.IssuerNameResolver;
+import gg.modl.backend.player.service.PunishmentChangePushes;
 import gg.modl.backend.player.service.PunishmentEvidenceService;
-import gg.modl.backend.player.service.PunishmentRealtimePublisher;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageContractFixture;
@@ -181,7 +181,7 @@ class EvidenceSubmissionContractTest {
         when(objectStorage.publicUrl(KEY)).thenReturn(URL);
         PunishmentEvidenceService punishmentEvidence = new PunishmentEvidenceService(storage.database().unitOfWork(),
             storage.database().clock(), punishments, new EvidenceFileAttachments(resolver, storage.files()),
-            mock(PunishmentRealtimePublisher.class));
+            mock(PunishmentChangePushes.class));
         return new EvidenceUploadService(tokens, new EvidenceUploadAllowance(new BucketPool()),
             mock(PlayerRepository.class), new IssuerNameResolver(mock(StaffRepository.class)), instance,
             new MediaValidationService(mock(StorageLimitPolicy.class)), punishmentEvidence, storage.metadata(),

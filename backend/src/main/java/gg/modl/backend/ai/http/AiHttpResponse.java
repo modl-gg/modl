@@ -10,10 +10,6 @@ public record AiHttpResponse(int status, Map<String, String> headers, String bod
         headers = Map.copyOf(headers);
     }
 
-    public AiHttpResponse(int status, Map<String, String> headers, String body) {
-        this(status, headers, body, null);
-    }
-
     public boolean successful() {
         return status >= 200 && status < 300;
     }

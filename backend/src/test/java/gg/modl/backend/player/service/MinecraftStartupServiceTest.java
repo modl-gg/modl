@@ -42,6 +42,7 @@ class MinecraftStartupServiceTest {
         ServerStartupReport.of("3.0.0", "SPIGOT", "1.21.11", ServerRole.SERVER_ROLE_MEMBER, "lobby");
     private static final MinecraftCredential MEMBER_KEY = MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby");
 
+    private static final String CORE_ID = "8f14e45f-ceea-467f-a8b1-3c5d2e7f9a10";
     private static final String RELEASE_PAGE = "https://github.com/modl-gg/modl/releases/tag/v3.1.0";
 
     private final ConnectedServerRegistry registry = mock(ConnectedServerRegistry.class);
@@ -151,6 +152,34 @@ class MinecraftStartupServiceTest {
 
         assertNotEquals("instance-1", response.serverInstanceId());
         verify(registry, never()).recordStartup(eq("instance-1"), any());
+    }
+
+    @Test
+    void aCoreThatStartsAgainKeepsItsIdWithoutALiveSession() {
+        MinecraftCredential proxyKey = MinecraftCredential.serverKey(ServerKeyScope.FULL, "key-2", "proxy");
+
+        StartupView response = service(properties(true)).handleStartup(proxyKey, REPORT, CORE_ID);
+
+        assertEquals(CORE_ID, response.serverInstanceId());
+        verify(registry).recordStartup(CORE_ID, REPORT);
+    }
+
+    @Test
+    void aMemberCannotTakeTheIdOfACore() {
+        when(registry.isLive(CORE_ID, null, ServerRole.SERVER_ROLE_CORE)).thenReturn(true);
+
+        StartupView response = service(properties(true)).handleStartup(MEMBER_KEY, MEMBER_REPORT, CORE_ID);
+
+        assertNotEquals(CORE_ID, response.serverInstanceId());
+        verify(registry, never()).recordStartup(eq(CORE_ID), any());
+    }
+
+    @Test
+    void aCoreThatNamesNoValidIdGetsANewOne() {
+        StartupView response = service(properties(true)).handleStartup(MinecraftCredential.instanceKey(), REPORT, "instance-1");
+
+        assertNotEquals("instance-1", response.serverInstanceId());
+        verify(registry).recordStartup(response.serverInstanceId(), REPORT);
     }
 
     private MinecraftStartupService service(RealtimeProperties realtimeProperties) {

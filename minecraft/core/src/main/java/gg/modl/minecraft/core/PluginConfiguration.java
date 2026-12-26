@@ -148,11 +148,7 @@ public final class PluginConfiguration {
             logger.warning(key + " in config.yml must be a section; " + consequence + ".");
             return Collections.emptyMap();
         }
-        Map<String, Object> section = new LinkedHashMap<>();
-        for (Map.Entry<?, ?> entry : ((Map<?, ?>) configured).entrySet()) {
-            section.put(String.valueOf(entry.getKey()), entry.getValue());
-        }
-        return Collections.unmodifiableMap(section);
+        return Collections.unmodifiableMap(YamlValues.stringKeyed((Map<?, ?>) configured));
     }
 
     private static boolean switchOf(Map<String, Object> section, Map<String, Object> defaults, String sectionKey, String key,

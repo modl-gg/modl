@@ -1,9 +1,10 @@
 import type { Locator, Page } from "playwright-core";
 import { AiEndpoints } from "../lib/ai-contract";
+import { CHAT_ABUSE_ORDINAL } from "../lib/ai-moderation-settings";
 import { Endpoints } from "../lib/contract";
 import { EXAMPLE_PLAYER } from "../seed/dataset";
-import { CHAT_ABUSE_ORDINAL, expectOk } from "./flow-api";
-import { attachFile, delayRequests, eventually, expect, failRequests, INSULT_REPORT, ONE_PIXEL_PNG, requestDuring, seedPlayer, visible, type Flow, type FlowContext } from "./flow-context";
+import { expectOk } from "./flow-api";
+import { attachFile, delayRequests, eventually, expect, failRequests, INSULT_REPORT, ONE_PIXEL_PNG, requestDuring, seedPlayer, staysVisible, visible, type Flow, type FlowContext } from "./flow-context";
 
 const UPLOAD_PLAYER = seedPlayer("LapisLad");
 const RENAMED_TYPE_PLAYER = seedPlayer("JungleJim");
@@ -175,6 +176,28 @@ export const VOICE_EXEMPTION_OF_TWO_WINDOWS: Flow = {
     await visible(reason);
     await reason.getByRole("button", { name: context.t("common.cancel"), exact: true }).click();
     await reason.waitFor({ state: "hidden" });
+  },
+};
+
+export const VOICE_EXPORT_KEEPS_ITS_DIALOG: Flow = {
+  name: "the voice data dialog stays open until the export it started is done",
+  async run(context) {
+    const path = `/v1/panel/players/${EXAMPLE_PLAYER.uuid}/voice-data/export`;
+    const page = await context.page(true);
+    const window = await context.openPlayerWindow(page, EXAMPLE_PLAYER);
+    await window.getByRole("tab", { name: context.t("player.tabs.voice"), exact: true }).click();
+    const action = context.t("voiceClip.data.export");
+    await window.getByRole("button", { name: action, exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: context.t("voiceClip.data.dialogTitle", { action, player: EXAMPLE_PLAYER.name }), exact: true });
+    const reason = dialog.getByRole("textbox", { name: context.t("voiceClip.reason"), exact: true });
+    await reason.fill("Flow: data request");
+    const release = await delayRequests(page, path);
+    await requestDuring(page, path, async () => dialog.getByRole("button", { name: action, exact: true }).click());
+    await reason.press("Escape");
+    await staysVisible(dialog, "Escape closed the dialog of a running export");
+    expect(await dialog.getByRole("button", { name: context.t("common.cancel"), exact: true }).isDisabled(), "Cancel is enabled while the export runs");
+    release();
+    await dialog.waitFor({ state: "hidden" });
   },
 };
 

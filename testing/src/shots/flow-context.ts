@@ -11,6 +11,7 @@ import { VARIANTS } from "./screens";
 
 const STEP_TIMEOUT_MS = 15_000;
 const POLL_MS = 200;
+const SETTLE_MS = 1000;
 const DESKTOP_DARK = VARIANTS.find((variant) => variant.id === "dark-desktop");
 
 export const INSULT_REPORT = `${EXAMPLE_PLAYER.name} is insulting players`;
@@ -102,6 +103,11 @@ export function expect(condition: boolean, message: string): void {
 
 export async function visible(locator: Locator): Promise<void> {
   await locator.first().waitFor({ state: "visible" });
+}
+
+export async function staysVisible(locator: Locator, message: string): Promise<void> {
+  const left = await locator.first().waitFor({ state: "hidden", timeout: SETTLE_MS }).then(() => true, () => false);
+  expect(!left, message);
 }
 
 export async function eventually(check: () => Promise<boolean>, message: string): Promise<void> {

@@ -9,13 +9,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.staff.repository.StaffPorts;
+import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
@@ -25,7 +26,6 @@ import gg.modl.backend.ticket.util.TicketAssigneeUtil;
 import gg.modl.proto.modl.v1.PanelResource;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.io.TempDir;
@@ -70,12 +70,13 @@ class TicketAssignmentServiceTest {
     }
 
     @SqlContractTest
-    void theOwnerIsAssignedWithoutAStaffRecordAndAnyoneElseIsRefused(DialectTarget target) {
+    void theOwnerIsAssignedUnderTheirNewStaffRecordAndAnyoneElseIsRefused(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("A-1"));
             TicketAssignmentService service = harness.assignments(authorizer);
 
             assertEquals(List.of("admin"), service.assignSelf(server, "A-1", OWNER_EMAIL));
+            assertEquals("Admin", harness.staff().findByEmail(OWNER_EMAIL).map(Staff::getUsername).orElseThrow());
             assertThrows(ForbiddenException.class, () -> service.assignSelf(server, "A-1", "gone@example.com"));
         }
     }
@@ -110,7 +111,8 @@ class TicketAssignmentServiceTest {
 
     private TicketHarness start(DialectTarget target) {
         TicketHarness harness = TicketHarness.start(target, dataDirectory, new RetryInjection());
-        when(harness.staff().findByEmail(EMAIL)).thenReturn(Optional.of(Staff.builder().email(EMAIL).username("Amy").build()));
-        return harness;
+        StaffRepository staff = StaffPorts.on(harness.database()).staff();
+        staff.insert(StaffPorts.member(EMAIL, "Amy"));
+        return harness.withStaff(staff);
     }
 }

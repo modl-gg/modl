@@ -5,15 +5,17 @@ import { Endpoints } from "../lib/contract";
 import { HttpStatus, jsonObject, jsonString } from "../lib/http";
 import { REPO_ROOT } from "../lib/paths";
 import { EXAMPLE_PLAYER } from "../seed/dataset";
+import { VIRTUAL_NOW } from "./dataset";
 import { withTranscriptionStub } from "./flow-ai";
 import { publicStatus, reportedClipId } from "./flow-api";
-import { eventually, expect, INSULT_REPORT, visible, type Flow, type FlowContext } from "./flow-context";
+import { eventually, expect, failRequests, INSULT_REPORT, responseDuring, staysVisible, visible, type Flow, type FlowContext } from "./flow-context";
 import { hasInJson } from "./json";
 import { serveEmptyClientJar } from "./replay-assets";
 
 const REPLAY_FIXTURE = join(REPO_ROOT, "libs", "replay-format", "src", "test", "resources", "fixtures", "v5", "latest.modlreplay");
 const REPLAY_VERSION = "26.1.2";
 const REPLAY_OPEN_TIMEOUT_MS = 45_000;
+const PAST_THE_STALE_TIME_MS = 60_000;
 const SHARE_TOKEN = /\/(?:replay|voice)\/([A-Za-z0-9_-]+)$/;
 const SHARE_DIALOG_CHUNK = /\/assets\/MediaShareDialog-[^/]+\.js$/;
 
@@ -36,6 +38,22 @@ export const VOICE_EVIDENCE: Flow = {
       const access = (await context.api(`${Endpoints.voiceClip(clipId)}/access`)).json;
       return hasInJson(access, (candidate) => jsonString(candidate, "access") === "MEDIA_ACCESS_KIND_PLAY");
     }, "opening the voice clip recorded no play access");
+  },
+};
+
+export const VOICE_TRANSCRIPT_RETRY: Flow = {
+  name: "a voice clip whose transcript fails to load says so and recovers",
+  async run(context) {
+    const transcript = `${Endpoints.voiceClip(await seededClipId(context))}/transcript`;
+    const page = await context.page(true);
+    const restore = await failRequests(page, transcript, 503);
+    const dialog = await context.openReportedClip(page);
+    await visible(clipPosition(context, dialog));
+    const failure = dialog.getByRole("alert").filter({ hasText: context.t("voiceClip.transcript.loadFailed") });
+    await visible(failure);
+    await restore();
+    await responseDuring(page, transcript, async () => dialog.getByRole("button", { name: context.t("common.retry"), exact: true }).click());
+    await failure.waitFor({ state: "hidden" });
   },
 };
 
@@ -168,6 +186,29 @@ export const REPLAY_SHARE: Flow = {
     await expectShareGone(context, file, "REPLAY_SHARE_NOT_FOUND");
     await visitor.reload();
     await visible(visitor.getByText(context.t("media.share.unavailable"), { exact: true }));
+  },
+};
+
+export const PLAYER_REPLAYS_RETRY: Flow = {
+  name: "the Replays tab of a player recovers from a failed request and keeps its list through a failed refresh",
+  async run(context) {
+    const path = `/v1/panel/players/${EXAMPLE_PLAYER.uuid}/replays`;
+    await uploadReplay(context);
+    const page = await context.page(true);
+    const restore = await failRequests(page, path, 500);
+    const window = await context.openPlayerWindow(page, EXAMPLE_PLAYER);
+    await window.getByRole("tab", { name: context.t("player.tabs.replays"), exact: true }).click();
+    const tab = window.getByRole("tabpanel", { name: context.t("player.tabs.replays"), exact: true });
+    const retry = tab.getByRole("alert").getByRole("button", { name: context.t("common.retry"), exact: true });
+    await visible(retry);
+    await restore();
+    await retry.click();
+    const openReplay = tab.getByRole("button", { name: context.t("player.openReplay"), exact: true });
+    await visible(openReplay);
+    await failRequests(page, path, 400);
+    await page.clock.setFixedTime(VIRTUAL_NOW + PAST_THE_STALE_TIME_MS);
+    await responseDuring(page, path, async () => page.locator("body").dispatchEvent("visibilitychange"));
+    await staysVisible(openReplay, "a failed refresh removed the loaded replays");
   },
 };
 

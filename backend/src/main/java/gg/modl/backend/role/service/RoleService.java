@@ -5,6 +5,7 @@ import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.util.EditStamp;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.data.Permission;
@@ -20,7 +21,6 @@ import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.proto.modl.v1.PanelResource;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -46,7 +46,6 @@ public class RoleService {
     private static final int FIRST_CUSTOM_ROLE_ORDER = 4;
     private static final int LOWEST_RANKABLE_ORDER = 1;
     private static final int HIGHEST_ROLE_ORDER = 1_000_000;
-    private static final Duration SMALLEST_UPDATE_STEP = Duration.ofMillis(1);
 
     private final StaffRoleRepository staffRoleRepository;
     private final StaffRepository staffRepository;
@@ -123,7 +122,7 @@ public class RoleService {
                 performerRole, targetRole);
 
             targetRole.setPermissions(new ArrayList<>(granted));
-            targetRole.setUpdatedAt(updatedAfter(targetRole));
+            targetRole.setUpdatedAt(EditStamp.after(targetRole.getUpdatedAt(), clock.instant()));
             staffRoleRepository.save(targetRole);
             invalidatePermissionState(server, id);
             RoleChangeDescriptions.permissionsChanged(targetRole.getName(), previousPermissions, granted)
@@ -245,7 +244,7 @@ public class RoleService {
             role.setName(roleName);
             role.setDescription(request.description());
             role.setPermissions(new ArrayList<>(granted));
-            role.setUpdatedAt(updatedAfter(role));
+            role.setUpdatedAt(EditStamp.after(role.getUpdatedAt(), clock.instant()));
             staffRoleRepository.save(role);
             invalidatePermissionState(server, id);
             audit(server, performer, RoleChangeDescriptions.updated(previousName, previousPermissions, roleName, granted));
@@ -254,15 +253,9 @@ public class RoleService {
     }
 
     private static void requireUnchanged(StaffRole role, @Nullable Long expectedUpdatedAt) {
-        if (expectedUpdatedAt != null && expectedUpdatedAt != role.getUpdatedAt().toEpochMilli()) {
+        if (!EditStamp.matches(role.getUpdatedAt(), expectedUpdatedAt)) {
             throw new ConflictException("This role was changed meanwhile", RoleErrors.CHANGED);
         }
-    }
-
-    private Instant updatedAfter(StaffRole role) {
-        Instant now = clock.instant();
-        Instant earliest = role.getUpdatedAt().plus(SMALLEST_UPDATE_STEP);
-        return now.isBefore(earliest) ? earliest : now;
     }
 
     public boolean deleteRole(Server server, String id, RoleAuthorization.PerformerAuthority performer) {

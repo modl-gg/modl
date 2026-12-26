@@ -27,8 +27,6 @@ import gg.modl.backend.staff.repository.InvitationRepository;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
-import gg.modl.backend.ticket.repository.TicketRepository;
-import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
@@ -51,8 +49,7 @@ class StaffServiceRoleSecurityTest {
         mock(RankLocks.class),
         mock(AccountOffboarding.class),
         mock(GeneralSettingsService.class),
-        mock(TicketRepository.class),
-        mock(TicketPanelInvalidation.class),
+        mock(AssignedTickets.class),
         mock(StaffChanges.class),
         auditor,
         new ImmediateUnitOfWork(),

@@ -4,6 +4,7 @@ import static gg.modl.backend.database.jooq.Tables.AUTH_CODES;
 
 import gg.modl.backend.auth.data.AuthCode;
 import gg.modl.backend.auth.data.AuthCodePurpose;
+import gg.modl.backend.database.ColumnLookups;
 import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.InsertIfAbsent;
 import gg.modl.backend.database.TextLimits;
@@ -60,8 +61,9 @@ public class JooqAuthCodeRepository implements AuthCodeRepository {
                          Instant previousIssuedBefore) {
         String identity = AuthColumns.identity(AUTH_CODES.EMAIL, email);
         String storedHash = TextLimits.require(AUTH_CODES.CODE_HASH, codeHash);
+        String storedPurpose = TextLimits.require(AUTH_CODES.PURPOSE, purpose.name());
         AuthCodesRecord row =
-            new AuthCodesRecord(identity, purpose.name(), storedHash, 0, issuedAt, codeExpiresAt, 0, null, codeExpiresAt);
+            new AuthCodesRecord(identity, storedPurpose, storedHash, 0, issuedAt, codeExpiresAt, 0, null, codeExpiresAt);
         return unitOfWork.write(() -> replaceOutsideCooldown(row, issuedAt, codeExpiresAt, previousIssuedBefore)
             || insertIfAbsent.onPrimaryKey(AUTH_CODES).insert(row));
     }
@@ -148,7 +150,7 @@ public class JooqAuthCodeRepository implements AuthCodeRepository {
     }
 
     private static Condition codeOf(String email, AuthCodePurpose purpose) {
-        return identityIs(email).and(AUTH_CODES.PURPOSE.eq(purpose.name()));
+        return identityIs(email).and(ColumnLookups.matches(AUTH_CODES.PURPOSE, purpose.name()));
     }
 
     private static Condition identityIs(String email) {

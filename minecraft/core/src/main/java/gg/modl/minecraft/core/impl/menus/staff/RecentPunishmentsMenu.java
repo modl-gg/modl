@@ -24,7 +24,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -33,6 +32,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 import java.util.function.Consumer;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.punishment.PunishmentKindText;
+import gg.modl.minecraft.core.util.NewestFirst;
 import gg.modl.minecraft.core.util.Uuids;
 
 public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMenu.PunishmentWithPlayer> {
@@ -87,10 +87,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
 
     @Override
     protected Collection<PunishmentWithPlayer> items() {
-        List<PunishmentWithPlayer> sorted = new ArrayList<>(recentPunishments);
-        sorted.sort(Comparator.comparing((PunishmentWithPlayer p) -> p.getPunishment().getIssued(),
-                Comparator.nullsLast(Comparator.reverseOrder())));
-        return sorted;
+        return NewestFirst.of(recentPunishments, recent -> recent.getPunishment().getIssued());
     }
 
     @Override

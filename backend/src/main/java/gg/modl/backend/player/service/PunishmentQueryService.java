@@ -376,8 +376,8 @@ public class PunishmentQueryService {
                 PunishmentMapper.storedName(issuerId, issuerName), issuerId));
     }
 
-    public Optional<AppealEligibility> getPublicPunishmentWithAppealEligibility(Server server, String punishmentId) {
-        PunishmentRecord found = punishmentRepository.findById(punishmentId).orElse(null);
+    public Optional<AppealEligibility> getPublicPunishmentWithAppealEligibility(Server server, String typedPunishmentId) {
+        PunishmentRecord found = findAsTyped(typedPunishmentId).orElse(null);
         if (found == null) {
             return Optional.empty();
         }
@@ -386,7 +386,7 @@ public class PunishmentQueryService {
         }
 
         PunishmentResponse punishment = toPunishmentResponseWithPlayer(server, found);
-        Map<String, Object> existingAppeal = ticketRepository.findAppealSummariesByPunishmentId(punishmentId).stream()
+        Map<String, Object> existingAppeal = ticketRepository.findAppealSummariesByPunishmentId(punishment.id()).stream()
             .max(Comparator.comparing(TicketSummary::getCreatedAt))
             .map(PunishmentQueryService::describeAppeal)
             .orElse(null);
@@ -408,6 +408,11 @@ public class PunishmentQueryService {
             existingAppeal,
             appealForm
         )));
+    }
+
+    private Optional<PunishmentRecord> findAsTyped(String typedPunishmentId) {
+        return punishmentRepository.findById(typedPunishmentId)
+            .or(() -> punishmentRepository.findById(typedPunishmentId.toUpperCase(Locale.ROOT)));
     }
 
     private static Map<String, Object> describeAppeal(TicketSummary appeal) {

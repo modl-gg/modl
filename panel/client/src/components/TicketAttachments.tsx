@@ -14,6 +14,7 @@ interface TicketAttachmentsProps {
   attachments: readonly UploadedTicketAttachment[];
   onAdd: (attachment: UploadedTicketAttachment) => void;
   onRemove: (attachment: UploadedTicketAttachment) => void;
+  onUploadingChange: (uploading: boolean) => void;
 }
 
 function FileIcon({ type }: { type: string }) {
@@ -23,7 +24,7 @@ function FileIcon({ type }: { type: string }) {
   return <File className="h-4 w-4" />;
 }
 
-export function TicketAttachments({ ticketId, ticketType = 'general', attachments, onAdd, onRemove }: TicketAttachmentsProps) {
+export function TicketAttachments({ ticketId, ticketType = 'general', attachments, onAdd, onRemove, onUploadingChange }: TicketAttachmentsProps) {
   const { t } = useTranslation();
 
   const handleUploadComplete = (result: { url: string; key: string }, file?: File) => {
@@ -52,6 +53,7 @@ export function TicketAttachments({ ticketId, ticketType = 'general', attachment
         uploadType="ticket"
         attachedCount={attachments.length}
         onUploadComplete={handleUploadComplete}
+        onUploadingChange={onUploadingChange}
         metadata={{ ticketId, ticketType }}
         variant="button-only"
         maxFiles={10}

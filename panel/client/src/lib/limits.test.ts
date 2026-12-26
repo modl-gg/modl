@@ -2,10 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  CREATOR_NAME_MAX_LENGTH,
   HOMEPAGE_CARD_LIMITS,
   KNOWLEDGEBASE_LIMITS,
-  NOTE_TEXT_MAX_LENGTH,
   PASSKEY_NAME_MAX_LENGTH,
   PUNISHMENT_TYPE_LIMITS,
   REPLAY_LABEL_LIMITS,
@@ -14,6 +12,7 @@ import {
   TICKET_LABEL_LIMITS,
   WEBHOOK_LIMITS,
 } from './limits.ts';
+import { CREATOR_NAME_MAX_LENGTH, NOTE_TEXT_MAX_LENGTH } from './ticket-limits.ts';
 
 await test('replay label limits come from the replay label request rules', () => {
   assert.deepEqual(REPLAY_LABEL_LIMITS, {

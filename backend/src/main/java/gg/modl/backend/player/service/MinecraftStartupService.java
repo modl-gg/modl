@@ -1,6 +1,7 @@
 package gg.modl.backend.player.service;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.network.NetworkRolePolicy;
@@ -59,9 +60,15 @@ public class MinecraftStartupService {
     }
 
     private String instanceIdFor(MinecraftCredential credential, ServerRole role, @Nullable String requested) {
-        return requested != null && connectedServerRegistry.isLive(requested, credential.keyName(), role)
-            ? requested
-            : UUID.randomUUID().toString();
+        Optional<String> kept = role == ServerRole.SERVER_ROLE_MEMBER
+            ? liveMemberId(credential, requested)
+            : UuidUtils.parse(requested).map(UUID::toString);
+        return kept.orElseGet(() -> UUID.randomUUID().toString());
+    }
+
+    private Optional<String> liveMemberId(MinecraftCredential credential, @Nullable String requested) {
+        return Optional.ofNullable(requested)
+            .filter(id -> connectedServerRegistry.isLive(id, credential.keyName(), ServerRole.SERVER_ROLE_MEMBER));
     }
 
     private static List<String> topicNames(ServerRole role) {

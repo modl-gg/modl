@@ -1,14 +1,12 @@
 package gg.modl.backend.theme.data;
 
+import gg.modl.backend.infrastructure.util.DigestUtils;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Objects;
 
 public record CustomStylesheet(String css) {
     public static final CustomStylesheet EMPTY = new CustomStylesheet("");
-    private static final String DIGEST = "SHA-256";
     private static final int REVISION_BYTES = 8;
 
     public CustomStylesheet {
@@ -27,11 +25,6 @@ public record CustomStylesheet(String css) {
         if (empty()) {
             return "";
         }
-        try {
-            byte[] digest = MessageDigest.getInstance(DIGEST).digest(bytes());
-            return HexFormat.of().formatHex(digest, 0, REVISION_BYTES);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is not available", e);
-        }
+        return HexFormat.of().formatHex(DigestUtils.sha256().digest(bytes()), 0, REVISION_BYTES);
     }
 }

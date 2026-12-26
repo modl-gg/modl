@@ -41,8 +41,6 @@ import gg.modl.backend.staff.repository.StaffInsertOutcome;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
-import gg.modl.backend.ticket.repository.TicketRepository;
-import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -72,8 +70,7 @@ class InvitationServiceAcceptTest {
         mock(RankLocks.class),
         mock(AccountOffboarding.class),
         generalSettingsService,
-        mock(TicketRepository.class),
-        mock(TicketPanelInvalidation.class),
+        mock(AssignedTickets.class),
         staffChanges,
         panelActionAuditor,
         new ImmediateUnitOfWork(),

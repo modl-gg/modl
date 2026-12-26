@@ -83,6 +83,25 @@ class LoginStatWipesTest {
     }
 
     @Test
+    void aWipeThatReachedNoServerRunsAgainOnceTheSameServersAreBack() {
+        statWipes.use(executor);
+        executor.conditions = conditions("lobby", "survival");
+        executor.outcome = StatWipeOutcome.UNREACHABLE;
+        assertTrue(statWipes.start(Collections.singletonList(WIPE)));
+
+        executor.conditions = StatWipeConditions.NO_SERVERS;
+        assertFalse(statWipes.start(Collections.singletonList(WIPE)));
+
+        executor.conditions = conditions("lobby", "survival");
+        executor.outcome = StatWipeOutcome.DELEGATED;
+        assertTrue(statWipes.start(Collections.singletonList(WIPE)));
+
+        assertEquals(Arrays.asList("punish01", "punish01"), executor.started);
+        assertEquals(Collections.singletonList("[stat-wipe] Failed for Steve; it stays pending without keeping the player out"),
+                logger.warnings());
+    }
+
+    @Test
     void aWipeThatSucceededAfterAFailureIsRetriedAgainIfItIsStillPending() {
         statWipes.use(executor);
         executor.outcome = StatWipeOutcome.FAILED;
@@ -183,7 +202,7 @@ class LoginStatWipesTest {
         @Override
         public void executeStatWipe(String username, String uuid, String punishmentId, StatWipeCallback callback) {
             started.add(punishmentId);
-            callback.onComplete(outcome, outcome == StatWipeOutcome.FAILED ? null : "survival");
+            callback.onComplete(outcome, outcome == StatWipeOutcome.FAILED || outcome == StatWipeOutcome.UNREACHABLE ? null : "survival");
         }
 
         @Override

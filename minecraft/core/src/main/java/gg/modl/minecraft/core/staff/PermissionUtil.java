@@ -10,19 +10,6 @@ import java.util.UUID;
 public final class PermissionUtil {
     private PermissionUtil() {}
 
-    public static boolean hasPermission(CommandActor actor, Cache cache, String permission) {
-        if (CommandUtil.isConsole(actor)) return true;
-        return cache.hasPermission(actor.uniqueId(), permission);
-    }
-
-    public static boolean hasAnyPermission(CommandActor actor, Cache cache, String... permissions) {
-        if (CommandUtil.isConsole(actor)) return true;
-        for (String permission : permissions) {
-            if (hasPermission(actor, cache, permission)) return true;
-        }
-        return false;
-    }
-
     public static boolean isStaff(CommandActor actor, Cache cache) {
         if (CommandUtil.isConsole(actor)) return false;
         return isStaff(actor.uniqueId(), cache);

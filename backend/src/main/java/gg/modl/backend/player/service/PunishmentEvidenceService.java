@@ -8,7 +8,6 @@ import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.PunishmentOperationResult;
 import gg.modl.backend.player.data.punishment.UploadedEvidenceItem;
 import gg.modl.backend.player.dto.request.AddEvidenceRequest;
-import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.server.data.Server;
 import java.time.Clock;
@@ -30,7 +29,7 @@ public class PunishmentEvidenceService {
     private final Clock clock;
     private final PunishmentRepository punishmentRepository;
     private final EvidenceFileAttachments evidenceFiles;
-    private final PunishmentRealtimePublisher realtimePublisher;
+    private final PunishmentChangePushes changePushes;
 
     public PunishmentOperationResult addEvidence(Server server, String punishmentId, String evidenceUrl, @Nullable String issuerName,
                                                  @Nullable String issuerId) {
@@ -101,7 +100,7 @@ public class PunishmentEvidenceService {
                                 @Nullable PunishmentNote note, List<String> storageKeys) {
         punishmentRepository.appendEvidence(punishmentId, evidence, note);
         evidenceFiles.markAttached(storageKeys);
-        publishDetailsChanged(server, punishmentId);
+        changePushes.detailsChangedAfterCommit(server, punishmentId);
     }
 
     public PunishmentOperationResult addPunishmentNote(Server server, String punishmentId, String text, @Nullable String issuerName,
@@ -127,11 +126,6 @@ public class PunishmentEvidenceService {
                             @Nullable String issuerId) {
         punishmentRepository.appendNote(punishmentId,
             PunishmentEntries.note(text, clock.instant(), PunishmentMapper.storedName(issuerId, issuerName), issuerId));
-        publishDetailsChanged(server, punishmentId);
-    }
-
-    private void publishDetailsChanged(Server server, String punishmentId) {
-        PunishmentRecord changed = OwnedPunishments.requireById(punishmentRepository, punishmentId);
-        unitOfWork.afterCommit(() -> realtimePublisher.punishmentDetailsChanged(server, changed));
+        changePushes.detailsChangedAfterCommit(server, punishmentId);
     }
 }

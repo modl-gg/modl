@@ -1,6 +1,7 @@
 package gg.modl.backend.replay.util;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.util.UuidUtils;
 import org.jspecify.annotations.Nullable;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -16,24 +17,12 @@ public final class ReplayReferenceUtil {
     }
 
     public static String requireValidUuid(String value) {
-        String normalized = normalize(value);
-        if (normalized == null) {
-            throw new ValidationException(INVALID_UUID_MESSAGE);
-        }
-        return canonicalUuid(normalized);
+        return UuidUtils.parse(value).map(UUID::toString)
+            .orElseThrow(() -> new ValidationException(INVALID_UUID_MESSAGE));
     }
 
     public static @Nullable String validUuidIfPresent(@Nullable String value) {
-        String normalized = normalize(value);
-        return normalized == null ? null : canonicalUuid(normalized);
-    }
-
-    private static String canonicalUuid(String normalized) {
-        try {
-            return UUID.fromString(normalized).toString();
-        } catch (IllegalArgumentException exception) {
-            throw new ValidationException(INVALID_UUID_MESSAGE);
-        }
+        return value == null || value.isBlank() ? null : requireValidUuid(value);
     }
 
     public static @Nullable String extractReplayId(@Nullable String replayReference) {

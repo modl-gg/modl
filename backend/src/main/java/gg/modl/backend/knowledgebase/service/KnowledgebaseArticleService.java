@@ -5,6 +5,7 @@ import static gg.modl.backend.database.jooq.Tables.KNOWLEDGEBASE_ARTICLES;
 import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
+import gg.modl.backend.infrastructure.util.EditStamp;
 import gg.modl.backend.infrastructure.validation.RequiredText;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticlePatch;
@@ -16,7 +17,6 @@ import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.proto.modl.v1.CreateArticleRequest;
 import gg.modl.proto.modl.v1.UpdateArticleRequest;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -33,7 +33,6 @@ public class KnowledgebaseArticleService {
     public static final String ARTICLE_CHANGED_CODE = "KNOWLEDGEBASE_ARTICLE_CHANGED";
 
     private static final int MAX_SEARCH_RESULTS = 20;
-    private static final Duration SMALLEST_UPDATE_STEP = Duration.ofMillis(1);
 
     private final KnowledgebaseArticleRepository articleRepository;
     private final KnowledgebaseCategoryRepository categoryRepository;
@@ -106,7 +105,8 @@ public class KnowledgebaseArticleService {
     }
 
     private static void requireUnchanged(KnowledgebaseArticle stored, UpdateArticleRequest request) {
-        if (request.hasExpectedUpdatedAt() && request.getExpectedUpdatedAt() != stored.getUpdatedAt().toEpochMilli()) {
+        Long expected = request.hasExpectedUpdatedAt() ? request.getExpectedUpdatedAt() : null;
+        if (!EditStamp.matches(stored.getUpdatedAt(), expected)) {
             throw new ConflictException("This article was changed meanwhile", ARTICLE_CHANGED_CODE);
         }
     }
@@ -119,19 +119,13 @@ public class KnowledgebaseArticleService {
             .title(stored.getTitle().equals(title) ? null : title)
             .content(isContentOf(stored, content) ? null : content)
             .visible(sameVisibility ? null : request.getIsVisible())
-            .updatedAt(updatedAfter(stored))
+            .updatedAt(EditStamp.after(stored.getUpdatedAt(), clock.instant()))
             .build();
     }
 
     private boolean isContentOf(KnowledgebaseArticle stored, @Nullable String content) {
         return content != null
             && (content.equals(stored.getContent()) || content.equals(mediaLinks.inTextIfPresent(stored.getContent())));
-    }
-
-    private Instant updatedAfter(KnowledgebaseArticle stored) {
-        Instant now = clock.instant();
-        Instant earliest = stored.getUpdatedAt().plus(SMALLEST_UPDATE_STEP);
-        return now.isBefore(earliest) ? earliest : now;
     }
 
     public boolean deleteArticle(Server server, String categoryId, String id) {

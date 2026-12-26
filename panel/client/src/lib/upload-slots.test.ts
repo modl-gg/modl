@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { freeUploadSlots, withinSlots } from './upload-slots.ts';
+import { freeUploadSlots, withinSlots, withUploading } from './upload-slots.ts';
 
 await test('attached and in-flight files both take a slot', () => {
   assert.equal(freeUploadSlots(5, 0, 0), 5);
@@ -34,4 +34,13 @@ await test('a selection over the limit keeps the first files and counts the rest
   assert.deepEqual(withinSlots(['a', 'b', 'c', 'd'], 2), { accepted: ['a', 'b'], dropped: 2 });
   assert.deepEqual(withinSlots(['a', 'b'], 0), { accepted: [], dropped: 2 });
   assert.deepEqual(withinSlots(['a'], -1), { accepted: [], dropped: 1 });
+});
+
+await test('a form is uploading until the last of its fields has finished', () => {
+  const both = withUploading(withUploading(new Set(), 'screenshot', true), 'video', true);
+  assert.deepEqual([...both], ['screenshot', 'video']);
+
+  const videoOnly = withUploading(both, 'screenshot', false);
+  assert.deepEqual([...videoOnly], ['video']);
+  assert.equal(withUploading(videoOnly, 'video', false).size, 0);
 });

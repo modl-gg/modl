@@ -1,5 +1,7 @@
 package gg.modl.backend.database;
 
+import java.util.Collection;
+import java.util.List;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
@@ -35,9 +37,15 @@ public final class ChildRows {
     }
 
     public void lockRow(Table<?> table, Field<String> key, String value) {
+        lockRows(table, key, List.of(value));
+    }
+
+    public void lockRows(Table<?> table, Field<String> key, Collection<String> values) {
         UnitFrame.requireWrite();
         if (dialect.isExternal()) {
-            dsl.selectOne().from(table).where(key.eq(value)).forUpdate().fetch();
+            for (List<String> chunk : InClauseChunks.<String>of(values)) {
+                dsl.selectOne().from(table).where(key.in(chunk)).orderBy(key).forUpdate().fetch();
+            }
         }
     }
 }

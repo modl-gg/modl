@@ -56,9 +56,11 @@ final class LoginStatWipes {
     private void finished(SyncResponse.PendingStatWipe statWipe, StatWipeConditions conditions, StatWipeOutcome outcome,
                           @Nullable String serverName) {
         if (outcome == StatWipeOutcome.FAILED) {
-            delegated.forget(statWipe.getPunishmentId());
-            failures.recordFailure(statWipe.getPunishmentId(), conditions);
-            warnThatItStaysPending(statWipe);
+            failed(statWipe, conditions);
+            return;
+        }
+        if (outcome == StatWipeOutcome.UNREACHABLE) {
+            failed(statWipe, StatWipeConditions.NO_SERVERS);
             return;
         }
         failures.forget(statWipe.getPunishmentId());
@@ -76,6 +78,12 @@ final class LoginStatWipes {
                     logger.warning("[stat-wipe] Failed to acknowledge for " + statWipe.getPunishmentId() + ": " + throwable.getMessage());
                     return null;
                 });
+    }
+
+    private void failed(SyncResponse.PendingStatWipe statWipe, StatWipeConditions conditions) {
+        delegated.forget(statWipe.getPunishmentId());
+        failures.recordFailure(statWipe.getPunishmentId(), conditions);
+        warnThatItStaysPending(statWipe);
     }
 
     private void warnThatItStaysPending(SyncResponse.PendingStatWipe statWipe) {

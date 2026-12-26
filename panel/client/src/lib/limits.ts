@@ -16,7 +16,6 @@ import {
   WebhookEmbedTemplateRequestSchema,
 } from '@proto/modl/v1/settings_pb.ts';
 import { RoleRequestSchema } from '@proto/modl/v1/staff_panel_pb.ts';
-import { AddNoteRequestSchema, CreateTicketRequestSchema } from '@proto/modl/v1/ticket_panel_pb.ts';
 import { RenameWebAuthnCredentialRequestSchema } from '@proto/modl/v1/webauthn_pb.ts';
 import { inclusiveRangeOf, maxItemsOf, maxLengthOf } from './proto-bounds.ts';
 
@@ -78,9 +77,5 @@ export const HOMEPAGE_TEXT_LIMITS = {
 } as const;
 
 export const SERVER_NAME_MAX_LENGTH = maxLengthOf(PatchGeneralSettingsRequestSchema.field.serverDisplayName);
-
-export const NOTE_TEXT_MAX_LENGTH = maxLengthOf(AddNoteRequestSchema.field.text);
-
-export const CREATOR_NAME_MAX_LENGTH = maxLengthOf(CreateTicketRequestSchema.field.creatorName);
 
 export const PASSKEY_NAME_MAX_LENGTH = maxLengthOf(RenameWebAuthnCredentialRequestSchema.field.name);

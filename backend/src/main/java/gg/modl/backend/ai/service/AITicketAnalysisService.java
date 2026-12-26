@@ -28,6 +28,7 @@ import gg.modl.backend.ai.usage.ReportAnalysisPriority;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
@@ -276,7 +277,7 @@ public class AITicketAnalysisService {
         if (ticket.isClosed()) {
             throw new ConflictException("Ticket already closed", TICKET_CLOSED);
         }
-        UUID playerUuid = AiAnalysisWriter.playerUuid(ticket.getReportedPlayerUuid())
+        UUID playerUuid = UuidUtils.parse(ticket.getReportedPlayerUuid())
             .orElseThrow(() -> new ConflictException("No valid reported player UUID", SUGGESTION_PLAYER_INVALID));
         if (!writer.accepts(server, moderationSettings.getAIModerationSettings(server), suggestion)) {
             throw new ConflictException("The suggested punishment type is not an enabled AI punishment type with configured lengths",

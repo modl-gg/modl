@@ -3,12 +3,21 @@ package gg.modl.minecraft.core.util;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 public final class YamlValues {
     private YamlValues() {
+    }
+
+    public static Map<String, Object> stringKeyed(Map<?, ?> source) {
+        Map<String, Object> converted = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : source.entrySet()) {
+            converted.put(String.valueOf(entry.getKey()), entry.getValue());
+        }
+        return converted;
     }
 
     public static @Nullable Object nested(Map<?, ?> map, String path) {
