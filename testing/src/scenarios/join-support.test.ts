@@ -73,7 +73,7 @@ function joining(outcome: (username: string) => TestBot): JoinAttempts {
         quit.push(username);
       },
       evidence: () => undefined,
-      expectMatch: (name, actual, pattern) => {
+      expectMatch: (_name, actual, pattern) => {
         const matches = pattern.test(String(actual));
         checks.push(matches);
         return matches;

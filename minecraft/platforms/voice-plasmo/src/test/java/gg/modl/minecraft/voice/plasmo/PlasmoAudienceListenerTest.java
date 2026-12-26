@@ -123,6 +123,29 @@ class PlasmoAudienceListenerTest {
     }
 
     @Test
+    void aBroadcastWithoutAPlayerListIsHeardByEveryone() {
+        UUID near = joined(PlasmoPlayers.OVERWORLD, 1);
+        UUID far = joined(PlasmoPlayers.NETHER, 5_000);
+        Map<String, Function<Object[], Object>> answers = source();
+        answers.put("getPlayers", args -> null);
+
+        listener.onSourceAudio(spoken(Fakes.of(ServerBroadcastSource.class, answers)));
+
+        assertEquals(Collections.singletonList(new HashSet<>(Arrays.asList(near, far))), audiences);
+    }
+
+    @Test
+    void aDirectSourceWithoutAPlayerIsHeardByNobody() {
+        joined(PlasmoPlayers.OVERWORLD, 1);
+        Map<String, Function<Object[], Object>> answers = source();
+        answers.put("getPlayer", args -> null);
+
+        listener.onSourceAudio(spoken(Fakes.of(ServerDirectSource.class, answers)));
+
+        assertEquals(Collections.singletonList(Collections.<UUID>emptySet()), audiences);
+    }
+
+    @Test
     void aDirectSourceIsHeardByItsPlayer() {
         VoiceServerPlayer partner = PlasmoPlayers.at(UUID.randomUUID(), PlasmoPlayers.NETHER, 0);
         Map<String, Function<Object[], Object>> answers = source();

@@ -8,6 +8,7 @@ import gg.modl.backend.settings.data.TicketFormSettings.FormSection;
 import gg.modl.backend.settings.data.TicketFormSettings.TicketForm;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -51,7 +52,7 @@ class DefaultTicketContentTest {
         assertThat(position.getOptionSectionMapping()).containsOnlyKeys(position.getOptions());
         assertThat(applicationReplies.stream().filter(reply -> reply.getId().startsWith("accept_")))
             .extracting(Action::getName)
-            .containsExactlyElementsOf(position.getOptions().stream().map(option -> "Accept as " + option.toLowerCase()).toList());
+            .containsExactlyElementsOf(position.getOptions().stream().map(option -> "Accept as " + option.toLowerCase(Locale.ROOT)).toList());
         assertThat(forms.getApplication().getSections().stream().skip(1)).allSatisfy(section -> {
             assertThat(position.getOptionSectionMapping()).containsEntry(section.getTitle(), section.getId());
             assertThat(section.isHideByDefault()).isTrue();

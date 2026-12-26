@@ -48,7 +48,7 @@ final class RegisteredListeners {
         try {
             return (HandlerList) eventType.getMethod("getHandlerList").invoke(null);
         } catch (ReflectiveOperationException failure) {
-            throw new AssertionError(failure);
+            throw new LinkageError(failure.getMessage(), failure);
         }
     }
 
@@ -56,7 +56,7 @@ final class RegisteredListeners {
         try {
             handler.invoke(listener, event);
         } catch (ReflectiveOperationException failure) {
-            throw new AssertionError(failure);
+            throw new LinkageError(failure.getMessage(), failure);
         }
     }
 

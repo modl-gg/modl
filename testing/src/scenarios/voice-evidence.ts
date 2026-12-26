@@ -1,6 +1,7 @@
 import { ConsoleCommands, Endpoints, PlayerCommands, PlayerNotices, RECORD_EVERY_PLAYER, VOICE_STAFF_CAPTURE_AUDIT, VoiceClipLines, VoiceTrackRoles } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import { maxHeapMegabytes } from "../lib/jvm-heap";
+import { reportThroughMenus } from "../lib/report-menus";
 import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import { becomes, type VoiceClient } from "../lib/voice/client";
 import { speechThatOverfills } from "../lib/voice/crowd-speech";

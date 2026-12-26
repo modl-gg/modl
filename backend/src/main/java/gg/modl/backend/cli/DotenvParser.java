@@ -61,28 +61,27 @@ final class DotenvParser {
     }
 
     private static int closingQuote(String value, char quote) {
-        for (int index = 1; index < value.length(); index++) {
+        int index = 1;
+        while (index < value.length()) {
             char current = value.charAt(index);
             if (current == quote) {
                 return index;
             }
-            if (current == ESCAPE && quote == DOUBLE_QUOTE) {
-                index++;
-            }
+            index += current == ESCAPE && quote == DOUBLE_QUOTE ? 2 : 1;
         }
         return -1;
     }
 
     private static String unescaped(String quoted) {
         StringBuilder value = new StringBuilder(quoted.length());
-        for (int index = 0; index < quoted.length(); index++) {
-            char current = quoted.charAt(index);
-            if (current != ESCAPE || index + 1 == quoted.length()) {
+        int index = 0;
+        while (index < quoted.length()) {
+            char current = quoted.charAt(index++);
+            if (current != ESCAPE || index == quoted.length()) {
                 value.append(current);
                 continue;
             }
-            index++;
-            char escaped = quoted.charAt(index);
+            char escaped = quoted.charAt(index++);
             switch (escaped) {
                 case 'n' -> value.append('\n');
                 case 'r' -> value.append('\r');

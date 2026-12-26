@@ -90,7 +90,8 @@ class AiPunishmentEligibilityTest {
 
     @Test
     void aRenamedTypeIsOfferedAndShownUnderItsNewNameAndAMissingOneKeepsTheStoredName() {
-        PunishmentType renamed = types.getPunishmentTypeByOrdinal(server, 6).orElseThrow().toBuilder().name("Rude Chat").build();
+        PunishmentType renamed = DefaultPunishmentTypes.getAll().stream().filter(type -> type.getOrdinal() == 6).findFirst().orElseThrow()
+            .toBuilder().name("Rude Chat").build();
         when(types.getPunishmentTypeByOrdinal(server, 6)).thenReturn(Optional.of(renamed));
         Map<String, AIPunishmentConfig> configs = Map.of("6", config("6", true), "99", config("99", true));
         AIModerationSettings settings = AIModerationSettings.builder().enableAIReview(true).aiPunishmentConfigs(configs).build();

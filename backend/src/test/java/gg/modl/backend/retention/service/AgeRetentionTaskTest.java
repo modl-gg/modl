@@ -9,11 +9,11 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.retention.repository.AgeRetainedRecords;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.DataRetentionSettings;
-import gg.modl.backend.settings.service.DataRetentionSettingsService;
 import gg.modl.backend.support.TestServers;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Iterator;
+import java.util.List;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
@@ -47,11 +47,8 @@ class AgeRetentionTaskTest {
 
     @Test
     void anAgeFromTheSettingsIsReadAtEveryPurge() {
-        DataRetentionSettingsService settingsService = mock(DataRetentionSettingsService.class);
-        when(settingsService.getDataRetentionSettings(server))
-            .thenReturn(new DataRetentionSettings(30, 365, 10, 7), new DataRetentionSettings(30, 90, 10, 7));
-        AgeRetentionTask task = task(
-            current -> Duration.ofDays(settingsService.getDataRetentionSettings(current).getAuditLogDays()), 10);
+        Iterator<Duration> configured = List.of(Duration.ofDays(365), Duration.ofDays(90)).iterator();
+        AgeRetentionTask task = task(anyServer -> configured.next(), 10);
 
         task.purge(server, NOW);
         task.purge(server, NOW);

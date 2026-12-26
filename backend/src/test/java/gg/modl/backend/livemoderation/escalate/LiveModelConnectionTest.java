@@ -66,10 +66,9 @@ class LiveModelConnectionTest {
         configured(null, "http://10.0.0.5:8000/v1");
         assertThat(live.sendsToPublicProvider()).isFalse();
 
-        configured("live-model", "http://10.0.0.5:8000/v1");
+        AiProviderSettings stored = configured("live-model", "http://10.0.0.5:8000/v1");
         assertThat(live.sendsToPublicProvider()).isTrue();
 
-        AiProviderSettings stored = store.current();
         when(store.current()).thenReturn(stored.withScope(OPENAI.id(), new RecordedScope("http://10.0.0.5:8000/v1", AiResolvedScope.LOCAL)));
         assertThat(live.sendsToPublicProvider()).isFalse();
         when(store.current()).thenReturn(stored.withScope(OPENAI.id(), new RecordedScope("http://10.0.0.5:8000/v1", AiResolvedScope.PUBLIC)));
@@ -78,11 +77,13 @@ class LiveModelConnectionTest {
         assertThat(live.sendsToPublicProvider()).isTrue();
     }
 
-    private void configured(String liveModel, String baseUrl) {
+    private AiProviderSettings configured(String liveModel, String baseUrl) {
         AiConnection report = new AiConnection(OPENAI, URI.create(baseUrl), "key", "report-model", NEGOTIATED);
         when(connections.state()).thenReturn(new AiConnectionState(AiConnectionState.Readiness.READY, OPENAI, Optional.of(report),
             CapabilityEnvironment.Managed.NONE, AiUsageLimits.DEFAULTS));
-        when(store.current()).thenReturn(AiProviderSettings.EMPTY.withConnection(OPENAI.id(),
-            new StoredConnection(baseUrl, "key", "report-model", null, null, null, liveModel, null)));
+        AiProviderSettings stored = AiProviderSettings.EMPTY.withConnection(OPENAI.id(),
+            new StoredConnection(baseUrl, "key", "report-model", null, null, null, liveModel, null));
+        when(store.current()).thenReturn(stored);
+        return stored;
     }
 }

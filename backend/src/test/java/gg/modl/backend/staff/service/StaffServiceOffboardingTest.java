@@ -134,7 +134,8 @@ class StaffServiceOffboardingTest {
         Staff renamed = staff("staff-1", "mod@example.com", "moderator");
         renamed.setUsername("Renamed");
         when(staffRepository.findById("staff-1"))
-            .thenReturn(Optional.of(staff("staff-1", "mod@example.com", "moderator")), Optional.of(renamed));
+            .thenReturn(Optional.of(staff("staff-1", "mod@example.com", "moderator")))
+            .thenReturn(Optional.of(renamed));
         when(staffRepository.findByIdForUpdate("staff-1")).thenReturn(Optional.of(renamed));
         when(staffRepository.deleteById("staff-1")).thenReturn(true);
 

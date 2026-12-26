@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,7 @@ class BoundedBodyTest {
 
     @Test
     void aBodyAtTheLimitIsReadWhole() throws IOException {
-        byte[] body = "x".repeat(LIMIT).getBytes();
+        byte[] body = "x".repeat(LIMIT).getBytes(StandardCharsets.UTF_8);
 
         assertThat(read(answering(body))).isEqualTo(body);
     }

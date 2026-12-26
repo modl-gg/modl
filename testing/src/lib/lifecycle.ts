@@ -4,7 +4,7 @@ import { artifactPath, ensureArtifacts } from "./artifacts";
 import { botDaemonRunning, stopBotDaemon } from "./bots/daemon-client";
 import { foreignPorts } from "./busy-ports";
 import type { ConsoleProblem } from "./console-policy";
-import { compose, dockerAvailability, forceRemoveProject, harnessRunContainers, portHolders, projectResources, type PortHolder } from "./docker";
+import { compose, containerState, dockerAvailability, forceRemoveProject, harnessRunContainers, portHolders, projectResources, type PortHolder } from "./docker";
 import { Environment, secondsSince, type StopReport } from "./environment";
 import { lineOf } from "./lines";
 import type { Logger } from "./log";

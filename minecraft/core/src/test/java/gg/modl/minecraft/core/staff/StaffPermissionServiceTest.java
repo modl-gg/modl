@@ -49,13 +49,15 @@ class StaffPermissionServiceTest {
 
     @Test
     void answersInTheirOrderAreEachApplied() {
-        service.reload();
-        service.reload();
+        CompletableFuture<Boolean> first = service.reload();
+        CompletableFuture<Boolean> second = service.reload();
 
         client.answers.get(0).complete(staff(member(KEPT, "Helper"), member(REMOVED, "Admin")));
+        assertTrue(first.join());
         assertTrue(cache.isStaffMemberByPermissions(REMOVED));
         client.answers.get(1).complete(staff(member(KEPT, "Moderator")));
 
+        assertTrue(second.join());
         assertEquals("Moderator", cache.getStaffRole(KEPT));
         assertFalse(cache.isStaffMemberByPermissions(REMOVED));
         assertEquals(2, changes.get());
@@ -63,8 +65,9 @@ class StaffPermissionServiceTest {
 
     @Test
     void aFailedReloadKeepsTheKnownStaff() {
-        service.reload();
+        CompletableFuture<Boolean> loaded = service.reload();
         client.answers.get(0).complete(staff(member(KEPT, "Helper")));
+        assertTrue(loaded.join());
 
         CompletableFuture<Boolean> failed = service.reload();
         client.answers.get(1).completeExceptionally(new IllegalStateException("not reachable"));

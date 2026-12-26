@@ -27,29 +27,28 @@ export function navigationAllowed(target: string): boolean {
 
 export function useNavigationBlocker(active: boolean, onBlocked: (release: () => void) => void, searchParams: readonly string[] = PATH_ONLY): () => void {
   const notifyBlocked = useEffectEvent(onBlocked);
-  const releaseBlock = useRef<(() => void) | null>(null);
+  const deactivateRef = useRef<(() => void) | null>(null);
   const release = useCallback(() => {
-    releaseBlock.current?.();
-    releaseBlock.current = null;
+    deactivateRef.current?.();
+    deactivateRef.current = null;
   }, []);
 
   useLayoutEffect(() => {
     if (!active) return undefined;
-    const deactivate = navigationGuard.activate({
+    deactivateRef.current = navigationGuard.activate({
       path: `${window.location.pathname}${window.location.search}`,
       state: window.history.state,
       searchParams,
       onBlocked: () => { notifyBlocked(release); },
     });
     const confirmUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
+      if (deactivateRef.current !== null) event.preventDefault();
     };
     window.addEventListener('beforeunload', confirmUnload);
-    releaseBlock.current = () => {
-      deactivate();
+    return () => {
       window.removeEventListener('beforeunload', confirmUnload);
+      release();
     };
-    return release;
   }, [active, release, searchParams]);
 
   return release;

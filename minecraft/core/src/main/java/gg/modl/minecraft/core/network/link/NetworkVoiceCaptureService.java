@@ -28,6 +28,8 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
+import gg.modl.minecraft.core.util.Futures;
+import gg.modl.minecraft.core.util.PluginLogger;
 
 final class NetworkVoiceCaptureService implements VoiceCaptureService {
     private static final VoiceClipOutcome NO_SERVER_CONNECTED =
@@ -39,19 +41,21 @@ final class NetworkVoiceCaptureService implements VoiceCaptureService {
     private final BooleanSupplier voiceEvidence;
     private final BooleanSupplier linkAcceptsVoice;
     private final LongSupplier clock;
+    private final PluginLogger logger;
     private final PendingRequests<VoiceClipOutcome> clips;
     private final PendingRequests<Boolean> offers;
     private final PendingRequests<VoiceBufferState> buffers;
 
     NetworkVoiceCaptureService(NetworkRoster roster, RecentPlacements placements, Predicate<RealtimeEnvelope> sender,
                                BooleanSupplier voiceEvidence, BooleanSupplier linkAcceptsVoice,
-                               ScheduledExecutorService scheduler, LongSupplier clock) {
+                               ScheduledExecutorService scheduler, LongSupplier clock, PluginLogger logger) {
         this.roster = roster;
         this.placements = placements;
         this.sender = sender;
         this.voiceEvidence = voiceEvidence;
         this.linkAcceptsVoice = linkAcceptsVoice;
         this.clock = clock;
+        this.logger = logger;
         this.clips = new PendingRequests<>(scheduler);
         this.offers = new PendingRequests<>(scheduler);
         this.buffers = new PendingRequests<>(scheduler);
@@ -63,7 +67,7 @@ final class NetworkVoiceCaptureService implements VoiceCaptureService {
         List<String> shared = sharedServers(reporter, target);
         if (shared.isEmpty()) return CompletableFuture.completedFuture(false);
         Offer offer = new Offer(shared.size());
-        for (String server : shared) ask(reporter, target, server).thenAccept(offer::answered);
+        for (String server : shared) Futures.whenSucceeded(ask(reporter, target, server), offer::answered, logger);
         return offer.heard;
     }
 
@@ -73,7 +77,7 @@ final class NetworkVoiceCaptureService implements VoiceCaptureService {
         List<String> servers = accepted() ? capturingServers(target) : Collections.<String>emptyList();
         if (servers.isEmpty()) return CompletableFuture.completedFuture(VoiceBufferState.UNKNOWN);
         BufferQuery query = new BufferQuery(servers.size());
-        for (String server : servers) askBuffer(target, server).thenAccept(query::answered);
+        for (String server : servers) Futures.whenSucceeded(askBuffer(target, server), query::answered, logger);
         return query.result;
     }
 

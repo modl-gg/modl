@@ -453,7 +453,7 @@ class MemberLifecycleTest {
 
         private static void throwNext(Queue<Throwable> failures) {
             Throwable failure = failures.poll();
-            if (failure instanceof Error) throw (Error) failure;
+            if (failure instanceof Error error) throw error;
             if (failure != null) throw (RuntimeException) failure;
         }
     }

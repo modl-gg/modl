@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.service.ReplayRecordingOutcome;
 import gg.modl.minecraft.core.service.ReplayRecordingResult;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.ManualScheduledExecutor;
+import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ReplayCaptureOutcome;
 import gg.modl.proto.modl.v1.ReplayCaptureRequest;
@@ -42,7 +43,7 @@ class NetworkReplayServiceTest {
     private boolean replaysEnabled = true;
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     private final NetworkReplayService replays = new NetworkReplayService(platform, roster, envelope -> sent.add(envelope),
-            () -> replaysEnabled, scheduler);
+            () -> replaysEnabled, scheduler, new RecordingPluginLogger());
 
     @AfterEach
     void stop() {
@@ -69,7 +70,7 @@ class NetworkReplayServiceTest {
         timeouts.setRemoveOnCancelPolicy(true);
         try {
             NetworkReplayService service = new NetworkReplayService(platform, roster, envelope -> sent.add(envelope),
-                    () -> true, timeouts);
+                    () -> true, timeouts, new RecordingPluginLogger());
             roster.replace(NetworkStatWipeExecutorTest.roster("lobby"));
             assertFalse(service.captureReplayResult(target, "Steve").isDone());
             assertEquals(1, timeouts.getQueue().size());
@@ -167,7 +168,7 @@ class NetworkReplayServiceTest {
         ScheduledThreadPoolExecutor timeouts = new ScheduledThreadPoolExecutor(1);
         try {
             NetworkReplayService service = new NetworkReplayService(platform, roster, envelope -> sent.add(envelope),
-                    () -> true, timeouts);
+                    () -> true, timeouts, new RecordingPluginLogger());
             roster.replace(NetworkStatWipeExecutorTest.roster("lobby"));
 
             assertFalse(service.startRecording(target, "Steve").isDone());
@@ -188,7 +189,7 @@ class NetworkReplayServiceTest {
         ScheduledExecutorService stopped = Executors.newSingleThreadScheduledExecutor();
         stopped.shutdownNow();
         NetworkReplayService service = new NetworkReplayService(platform, roster, envelope -> sent.add(envelope),
-                () -> true, stopped);
+                () -> true, stopped, new RecordingPluginLogger());
         roster.replace(NetworkStatWipeExecutorTest.roster("lobby"));
 
         assertEquals(ReplayCaptureStatus.NO_SERVER_CONNECTED, service.captureReplayResult(target, "Steve").join().getStatus());
@@ -232,7 +233,7 @@ class NetworkReplayServiceTest {
     void aReplayIsNotOfferedWhenTheMemberDoesNotAnswerInTime() {
         ManualScheduledExecutor timeouts = new ManualScheduledExecutor();
         NetworkReplayService service = new NetworkReplayService(platform, roster, envelope -> sent.add(envelope),
-                () -> true, timeouts);
+                () -> true, timeouts, new RecordingPluginLogger());
         roster.replace(NetworkStatWipeExecutorTest.roster("lobby"));
 
         CompletableFuture<Boolean> offer = service.offersCapture(target, "Steve");

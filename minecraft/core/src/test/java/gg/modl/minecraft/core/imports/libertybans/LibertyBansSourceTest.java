@@ -264,19 +264,18 @@ class LibertyBansSourceTest {
         private Connection connection() {
             return proxy(Connection.class, (proxy, method, arguments) -> {
                 switch (method.getName()) {
-                    case "getMetaData":
+                    case "getMetaData" -> {
                         return proxy(DatabaseMetaData.class, (metadata, asked, none) -> product);
-                    case "getAutoCommit":
+                    }
+                    case "getAutoCommit" -> {
                         return autoCommit;
-                    case "isReadOnly":
+                    }
+                    case "isReadOnly" -> {
                         return false;
-                    case "prepareStatement":
-                        throw new SQLException("invalid byte sequence");
-                    case "setAutoCommit":
-                        autoCommit = (Boolean) arguments[0];
-                        break;
-                    default:
-                        break;
+                    }
+                    case "prepareStatement" -> throw new SQLException("invalid byte sequence");
+                    case "setAutoCommit" -> autoCommit = (Boolean) arguments[0];
+                    default -> { }
                 }
                 calls.add(arguments == null ? method.getName() : method.getName() + " " + arguments[0]);
                 return null;

@@ -21,7 +21,7 @@ class CheckedAddressResolverTest {
     @Test
     void oneRefusedAddressRefusesTheWholeAnswer() throws UnknownHostException {
         InetAddress good = InetAddress.getByName("192.0.2.10");
-        InetAddress bad = InetAddress.getByName("127.0.0.1");
+        InetAddress bad = InetAddress.getLoopbackAddress();
         CheckedAddressResolver mixed = new CheckedAddressResolver(host -> new InetAddress[] {good, bad, good}, NO_LOOPBACK);
 
         assertThatThrownBy(() -> mixed.resolve("example.com", 443)).isInstanceOf(UnknownHostException.class)

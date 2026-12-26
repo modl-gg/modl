@@ -126,7 +126,7 @@ class WebhookDispatcherTest {
 
     @Test
     void eventsOfATemporaryFailureAreSentAgainInTheirOrderAfterThePause() {
-        when(delivery.send(any(), any())).thenReturn(Optional.of(WebhookFailureReason.UNREACHABLE), Optional.empty());
+        when(delivery.send(any(), any())).thenReturn(Optional.of(WebhookFailureReason.UNREACHABLE)).thenReturn(Optional.empty());
         publishTickets(0, 2);
         flushAndRun();
         publishTickets(2, 1);
@@ -145,7 +145,7 @@ class WebhookDispatcherTest {
 
     @Test
     void eventsBeyondTheQueueAfterAFailureAreCountedNewestFirst() {
-        when(delivery.send(any(), any())).thenReturn(Optional.of(WebhookFailureReason.RATE_LIMITED), Optional.empty());
+        when(delivery.send(any(), any())).thenReturn(Optional.of(WebhookFailureReason.RATE_LIMITED)).thenReturn(Optional.empty());
         publishTickets(0, WebhookDispatcher.MAX_PENDING);
         dispatcher.flush();
         when(delivery.delivers(settings, WebhookEvent.NEW_TICKETS)).thenAnswer(call -> {
@@ -165,7 +165,7 @@ class WebhookDispatcherTest {
 
     @Test
     void eventsThatDiscordRejectsAreCountedInTheNextMessageAndNotSentAgain() {
-        when(delivery.send(any(), any())).thenReturn(Optional.of(WebhookFailureReason.REJECTED), Optional.empty());
+        when(delivery.send(any(), any())).thenReturn(Optional.of(WebhookFailureReason.REJECTED)).thenReturn(Optional.empty());
         publishTickets(0, 2);
         flushAndRun();
         flushAndRun();

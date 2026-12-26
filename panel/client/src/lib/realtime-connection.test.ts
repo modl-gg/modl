@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { create, fromBinary, toBinary, type MessageInitShape } from '@bufbuild/protobuf';
 import {
+  PanelInvalidatedEventSchema,
   PanelResource,
   RealtimeCloseCode,
   RealtimeEnvelopeSchema,
@@ -15,6 +16,7 @@ type Payload = NonNullable<MessageInitShape<typeof RealtimeEnvelopeSchema>['payl
 
 const HELLO: Payload = { case: 'serverHello', value: {} };
 const HEARTBEAT: Payload = { case: 'heartbeat', value: {} };
+const UNKNOWN_RESOURCE_EVENT = Uint8Array.of(0x08, 0x8f, 0x4e);
 const TICKETS_CHANGED: Payload = { case: 'panelInvalidated', value: { resource: PanelResource.TICKETS } };
 const HALF_SECOND_OF_JITTER = 500;
 
@@ -250,17 +252,17 @@ await test('a frame that cannot be read closes with a code that browsers accept'
     const world = new FakeWorld();
     const socket = world.welcome();
     socket.receiveRaw(frame);
-    assert.equal(socket.closedWith, RealtimeCloseCode.MALFORMED_FRAME);
-    assert.ok(Number(socket.closedWith) >= 3_000 && Number(socket.closedWith) <= 4_999);
+    const code = socket.closedWith;
+    assert.ok(code !== undefined && code >= 3_000 && code <= 4_999);
+    assert.equal(code, RealtimeCloseCode.MALFORMED_FRAME);
     world.assertReconnectsAfter(1_500);
   }
 });
 
 await test('a change of something this build does not know leaves the connection open', () => {
   const world = new FakeWorld();
-  const unknownResource: number = 9_999;
   const socket = world.welcome();
-  socket.receive({ case: 'panelInvalidated', value: { resource: unknownResource } });
+  socket.receive({ case: 'panelInvalidated', value: fromBinary(PanelInvalidatedEventSchema, UNKNOWN_RESOURCE_EVENT) });
   assert.equal(socket.wasClosed, false);
   assert.deepEqual(world.invalidated, [[]]);
 });

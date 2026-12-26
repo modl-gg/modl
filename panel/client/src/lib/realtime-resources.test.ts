@@ -1,22 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PanelResource, PanelResourceSchema, Topic, TopicSchema } from '@proto/modl/v1/realtime_pb.ts';
+import { fromBinary } from '@bufbuild/protobuf';
+import { PanelInvalidatedEventSchema, PanelResource, Topic, TopicSchema } from '@proto/modl/v1/realtime_pb.ts';
 
 import { linkedPlayersQueryKey, playerQueryKey } from '../hooks/data/player-query-keys.ts';
 import { PANEL_TOPICS, panelResourceTargets } from './realtime-resources.ts';
 
 const PLAYER = '11111111-1111-1111-1111-111111111111';
+const UNKNOWN_RESOURCE_EVENT = Uint8Array.of(0x08, 0x8f, 0x4e);
 
 await test('every resource of the protocol makes something load again', () => {
-  for (const { name, number } of PanelResourceSchema.values) {
-    const targets = panelResourceTargets(number);
-    assert.equal(targets.length > 0, number !== Number(PanelResource.UNSPECIFIED), name);
+  for (const resource of Object.values(PanelResource).filter((value) => typeof value === 'number')) {
+    const targets = panelResourceTargets(resource);
+    assert.equal(targets.length > 0, resource !== PanelResource.UNSPECIFIED, PanelResource[resource]);
   }
 });
 
 await test('a resource that this build does not know changes nothing', () => {
-  const unknownResource: number = 9_999;
-  assert.deepEqual(panelResourceTargets(unknownResource, 'anything'), []);
+  const event = fromBinary(PanelInvalidatedEventSchema, UNKNOWN_RESOURCE_EVENT);
+  assert.deepEqual(panelResourceTargets(event.resource, 'anything'), []);
 });
 
 await test('an event with an id reaches only that player', () => {

@@ -5,6 +5,8 @@ import gg.modl.minecraft.core.service.ReplayCaptureResult;
 import gg.modl.minecraft.core.service.ReplayCaptureStatus;
 import gg.modl.minecraft.core.service.ReplayRecordingResult;
 import gg.modl.minecraft.core.service.ReplayService;
+import gg.modl.minecraft.core.util.Futures;
+import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ReplayCaptureOutcome;
 import gg.modl.proto.modl.v1.ReplayCaptureRequest;
@@ -32,16 +34,18 @@ public final class NetworkReplayService implements ReplayService {
     private final NetworkRoster roster;
     private final Predicate<RealtimeEnvelope> sender;
     private final BooleanSupplier replaysEnabled;
+    private final PluginLogger logger;
     private final PendingRequests<gg.modl.proto.modl.v1.ReplayCaptureResult> requests;
     private final Map<UUID, CompletableFuture<ReplayCaptureResult>> capturesByTarget = new ConcurrentHashMap<>();
 
     NetworkReplayService(Platform platform, NetworkRoster roster, Predicate<RealtimeEnvelope> sender,
-                         BooleanSupplier replaysEnabled, ScheduledExecutorService scheduler) {
+                         BooleanSupplier replaysEnabled, ScheduledExecutorService scheduler, PluginLogger logger) {
         this.platform = platform;
         this.roster = roster;
         this.sender = sender;
         this.replaysEnabled = replaysEnabled;
         this.requests = new PendingRequests<>(scheduler);
+        this.logger = logger;
     }
 
     @Override
@@ -49,11 +53,11 @@ public final class NetworkReplayService implements ReplayService {
         CompletableFuture<ReplayCaptureResult> created = new CompletableFuture<>();
         CompletableFuture<ReplayCaptureResult> existing = capturesByTarget.putIfAbsent(targetUuid, created);
         if (existing != null) return existing;
-        request(targetUuid, targetName, ReplayRequestAction.REPLAY_REQUEST_ACTION_CAPTURE, CAPTURE_TIMEOUT_SECONDS)
-                .thenAccept(answer -> {
+        Futures.whenSucceeded(request(targetUuid, targetName, ReplayRequestAction.REPLAY_REQUEST_ACTION_CAPTURE,
+                CAPTURE_TIMEOUT_SECONDS), answer -> {
                     capturesByTarget.remove(targetUuid, created);
                     created.complete(resultOf(answer));
-                });
+                }, logger);
         return created;
     }
 

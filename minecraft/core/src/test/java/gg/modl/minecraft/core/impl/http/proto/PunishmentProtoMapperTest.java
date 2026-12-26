@@ -193,7 +193,7 @@ class PunishmentProtoMapperTest {
         Punishment unspecified = PunishmentProtoMapper.toDetailResponse(detail(detailEntry())).getPunishment().toPunishment();
 
         assertEquals(Arrays.asList(MuteSlot.CHAT, MuteSlot.VOICE), muted.getChannels());
-        assertEquals(Boolean.TRUE, muted.getVoiceChoice());
+        assertEquals(true, muted.getVoiceChoice());
         assertEquals(EnforcementCategory.MUTE, muted.getCategory());
         assertTrue(muted.isMuteType());
         assertNull(unspecified.getVoiceChoice());
@@ -211,7 +211,7 @@ class PunishmentProtoMapperTest {
 
         RecentPunishmentsResponse.RecentPunishment chatOnly = recent.getPunishments().get(0);
         assertEquals(Collections.singletonList(MuteSlot.CHAT), chatOnly.getChannels());
-        assertEquals(Boolean.FALSE, chatOnly.getVoiceChoice());
+        assertEquals(false, chatOnly.getVoiceChoice());
         assertEquals(EnforcementCategory.MUTE, chatOnly.getCategory());
         assertNull(recent.getPunishments().get(1).getVoiceChoice());
         assertNull(recent.getPunishments().get(1).getCategory());

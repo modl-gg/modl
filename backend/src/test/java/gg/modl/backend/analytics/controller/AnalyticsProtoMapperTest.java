@@ -39,7 +39,7 @@ class AnalyticsProtoMapperTest {
             List.of(new PunishmentAnalytics.TypeCount("Cheating", 7)),
             List.of(new PunishmentAnalytics.DailyPunishment("2026-01-08", 8)),
             kinds.stream()
-                .map(kind -> new PunishmentAnalytics.StaffPunishment(kind, "issuer " + kind.ordinal(), kind.ordinal() + 10))
+                .map(kind -> new PunishmentAnalytics.StaffPunishment(kind, "issuer " + kinds.indexOf(kind), kinds.indexOf(kind) + 10))
                 .toList()));
 
         assertThat(mapped.getByTypeList()).containsExactly(
@@ -50,9 +50,9 @@ class AnalyticsProtoMapperTest {
             .extracting(staff -> staff.getKind().name())
             .containsExactlyElementsOf(kinds.stream().map(kind -> "PUNISHMENT_ISSUER_KIND_" + kind.name()).toList());
         assertThat(mapped.getByStaffList()).extracting(PunishmentAnalyticsResponse.StaffPunishment::getUsername)
-            .containsExactlyElementsOf(kinds.stream().map(kind -> "issuer " + kind.ordinal()).toList());
+            .containsExactlyElementsOf(kinds.stream().map(kind -> "issuer " + kinds.indexOf(kind)).toList());
         assertThat(mapped.getByStaffList()).extracting(PunishmentAnalyticsResponse.StaffPunishment::getCount)
-            .containsExactlyElementsOf(kinds.stream().map(kind -> kind.ordinal() + 10).toList());
+            .containsExactlyElementsOf(kinds.stream().map(kind -> kinds.indexOf(kind) + 10).toList());
     }
 
     @Test

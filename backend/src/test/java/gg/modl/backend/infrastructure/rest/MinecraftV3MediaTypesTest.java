@@ -62,7 +62,7 @@ class MinecraftV3MediaTypesTest {
     }
 
     @RequestMapping(RESTMappingV3.PREFIX_MINECRAFT + "/media-types-test")
-    private static final class BrokenRoutes {
+    static final class BrokenRoutes {
         @PostMapping(value = "/takes-anything", produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE)
         public SimpleResponse takesAnything(@RequestBody SimpleResponse body) {
             return body;

@@ -168,11 +168,13 @@ public class LocaleManager {
 
     private String withCommandNames(String template) {
         Matcher placeholder = COMMAND_NAME_PATTERN.matcher(template);
-        StringBuffer named = new StringBuffer();
+        StringBuilder named = new StringBuilder();
+        int copied = 0;
         while (placeholder.find()) {
-            placeholder.appendReplacement(named, Matcher.quoteReplacement(commandNames.apply(placeholder.group(1))));
+            named.append(template, copied, placeholder.start()).append(commandNames.apply(placeholder.group(1)));
+            copied = placeholder.end();
         }
-        return placeholder.appendTail(named).toString();
+        return named.append(template, copied, template.length()).toString();
     }
 
     private String reportMissing(String markerPrefix, String path) {

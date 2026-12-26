@@ -116,7 +116,8 @@ class ImportRecoveryTest {
     @Test
     void anInterruptedDownloadAsksForTheLinkAgainBeforeItsFileIsDeleted() {
         ImportJob downloading = receivingJob().withStatus(ImportStatus.DOWNLOADING);
-        when(states.current()).thenReturn(Optional.of(downloading), Optional.of(downloading.withStatus(ImportStatus.FAILED)));
+        when(states.current()).thenReturn(Optional.of(downloading))
+            .thenReturn(Optional.of(downloading.withStatus(ImportStatus.FAILED)));
         when(files.archives()).thenReturn(List.of(ID));
 
         recovery.recover();

@@ -66,9 +66,12 @@ public class VoiceTranscriptService {
     }
 
     private void requireReply(Server server, String actorEmail) {
-        PanelPrincipalPermissions.identified(server, roleAuthorization.panelPerformer(server, actorEmail), permissionService)
+        boolean permitted = PanelPrincipalPermissions.identified(server, roleAuthorization.panelPerformer(server, actorEmail), permissionService)
             .filter(performer -> performer.has(PermissionService.TICKET_REPLY_ALL))
-            .orElseThrow(() -> new ForbiddenException(NOT_PERMITTED));
+            .isPresent();
+        if (!permitted) {
+            throw new ForbiddenException(NOT_PERMITTED);
+        }
     }
 
     private VoiceClip requireClip(String clipId) {

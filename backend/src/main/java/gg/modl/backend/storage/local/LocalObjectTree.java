@@ -14,6 +14,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.stream.Stream;
@@ -128,8 +129,9 @@ final class LocalObjectTree {
         }
 
         private void requireVanished(DirectoryIteratorException failure) {
-            if (!(failure.getCause() instanceof NoSuchFileException)) {
-                throw unreadable(openPath, failure.getCause());
+            IOException cause = Objects.requireNonNull(failure.getCause());
+            if (!(cause instanceof NoSuchFileException)) {
+                throw unreadable(openPath, cause);
             }
         }
 

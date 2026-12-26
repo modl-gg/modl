@@ -88,7 +88,8 @@ function splitId(id: string): { screen: string; variant: string } {
 }
 
 export type ShotResult =
-  | { id: string; kind: "failed" | "unchanged" }
+  | { id: string; kind: "failed" }
+  | { id: string; kind: "unchanged" }
   | { id: string; kind: "changed" | "new"; picture: string; changedPixels: number; ratio: number };
 
 export interface MergeOptions {

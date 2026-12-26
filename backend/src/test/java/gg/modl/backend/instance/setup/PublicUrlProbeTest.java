@@ -254,7 +254,7 @@ class PublicUrlProbeTest {
     }
 
     private static ServerSocket listening() throws IOException {
-        return new ServerSocket(0, MAX_RUNNING_CHECKS, InetAddress.getByName("127.0.0.1"));
+        return new ServerSocket(0, MAX_RUNNING_CHECKS, InetAddress.getLoopbackAddress());
     }
 
     private static String urlOf(ServerSocket server) {

@@ -96,11 +96,12 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
     public Runnable install(SyncService syncService, PluginServices services) {
         Runnable detach = attach();
         NetworkReplayService replays = new NetworkReplayService(platform, roster, connection::send, replaysEnabled,
-                scheduler);
+                scheduler, logger);
         replayService = replays;
         services.setReplayService(replays);
         NetworkVoiceCaptureService voice = new NetworkVoiceCaptureService(roster, placements, connection::send,
-                voiceEvidence, () -> connection.accepts(Topic.TOPIC_NETWORK_VOICE), scheduler, System::currentTimeMillis);
+                voiceEvidence, () -> connection.accepts(Topic.TOPIC_NETWORK_VOICE), scheduler, System::currentTimeMillis,
+                logger);
         voiceCaptures = voice;
         services.setVoiceCaptureService(voice);
         syncService.setStatWipeExecutor(new NetworkStatWipeExecutor(roster, connection::send));

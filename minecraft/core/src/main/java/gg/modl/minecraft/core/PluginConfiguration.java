@@ -152,7 +152,7 @@ public final class PluginConfiguration {
         for (Map.Entry<?, ?> entry : ((Map<?, ?>) configured).entrySet()) {
             section.put(String.valueOf(entry.getKey()), entry.getValue());
         }
-        return section;
+        return Collections.unmodifiableMap(section);
     }
 
     private static boolean switchOf(Map<String, Object> section, Map<String, Object> defaults, String sectionKey, String key,

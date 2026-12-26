@@ -19,7 +19,7 @@ public final class StoredRoles {
     }
 
     public static PermissionService permissionsWith(StaffRepository staff, StaffRole... stored) {
-        List<StaffRole> roles = Stream.of(stored).sorted(Comparator.comparing(StaffRole::getOrder)).toList();
+        List<StaffRole> roles = Stream.of(stored).sorted(Comparator.comparingInt(StaffRole::getOrder)).toList();
         StaffRoleRepository repository = mock(StaffRoleRepository.class);
         when(repository.findAllOrdered()).thenReturn(roles);
         when(repository.findById(anyString())).thenAnswer(call ->

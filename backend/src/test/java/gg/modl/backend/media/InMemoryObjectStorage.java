@@ -1,12 +1,12 @@
 package gg.modl.backend.media;
 
+import com.google.protobuf.ByteString;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.ServedObject;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.UploadTarget;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -33,7 +33,7 @@ public final class InMemoryObjectStorage implements ObjectStorage {
     }
 
     public void put(String key, byte[] content) {
-        objects.put(key, new Content(content.clone(), StoredObject.DEFAULT_CONTENT_TYPE));
+        objects.put(key, new Content(ByteString.copyFrom(content), StoredObject.DEFAULT_CONTENT_TYPE));
     }
 
     public void remove(String key) {
@@ -45,7 +45,7 @@ public final class InMemoryObjectStorage implements ObjectStorage {
     }
 
     public byte[] content(String key) {
-        return Optional.ofNullable(objects.get(key)).orElseThrow().bytes().clone();
+        return Optional.ofNullable(objects.get(key)).orElseThrow().bytes().toByteArray();
     }
 
     @Override
@@ -56,7 +56,7 @@ public final class InMemoryObjectStorage implements ObjectStorage {
     @Override
     public Optional<StoredObject> stat(String key) {
         return Optional.ofNullable(objects.get(key))
-            .map(content -> new StoredObject(key, content.bytes().length, content.contentType(), MODIFIED));
+            .map(content -> new StoredObject(key, content.bytes().size(), content.contentType(), MODIFIED));
     }
 
     @Override
@@ -65,14 +65,14 @@ public final class InMemoryObjectStorage implements ObjectStorage {
         if (content == null) {
             throw new ResourceNotFoundException("Object not found");
         }
-        return new ByteArrayInputStream(content.bytes());
+        return content.bytes().newInput();
     }
 
     @Override
     public void write(String key, InputStream data, long contentLength, String contentType) {
         beforeWrite.run();
         try {
-            objects.put(key, new Content(data.readAllBytes(), contentType));
+            objects.put(key, new Content(ByteString.readFrom(data), contentType));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -88,7 +88,7 @@ public final class InMemoryObjectStorage implements ObjectStorage {
     public Stream<ListedObject> list(String prefix) {
         return objects.entrySet().stream()
             .filter(entry -> entry.getKey().startsWith(prefix))
-            .map(entry -> new ListedObject(entry.getKey(), entry.getValue().bytes().length, MODIFIED));
+            .map(entry -> new ListedObject(entry.getKey(), entry.getValue().bytes().size(), MODIFIED));
     }
 
     @Override
@@ -131,6 +131,6 @@ public final class InMemoryObjectStorage implements ObjectStorage {
         return true;
     }
 
-    private record Content(byte[] bytes, String contentType) {
+    private record Content(ByteString bytes, String contentType) {
     }
 }

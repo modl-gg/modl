@@ -341,8 +341,9 @@ class PlayerSessionServiceTest {
         sessions.handlePlayerJoin(player, "Alex", PlayerConnection.of(new Object())).join();
         client.respondWith(new CompletableFuture<PlayerJoinResponse>());
         admit(staff, "Mod", null);
-        sessions.handlePlayerJoin(staff, "Mod", PlayerConnection.of(new Object()));
+        CompletableFuture<Void> unanswered = sessions.handlePlayerJoin(staff, "Mod", PlayerConnection.of(new Object()));
 
+        assertFalse(unanswered.isDone());
         recorder.shutdown();
 
         assertEquals(Collections.singletonList(player + "@" + SESSION_STARTED_AT), client.disconnects);

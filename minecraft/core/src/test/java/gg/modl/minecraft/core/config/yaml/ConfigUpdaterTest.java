@@ -337,8 +337,13 @@ class ConfigUpdaterTest {
 
     @Test
     void entriesTheOwnerRemovedFromAnOwnListStayRemoved() throws IOException {
-        write("config.yml", "live_moderation:\n  private_message_commands:\n    msg: 2\n"
-                + "punishment_type_items_by_ordinal:\n  0: \"minecraft:stone\"\n");
+        write("config.yml", """
+                live_moderation:
+                  private_message_commands:
+                    msg: 2
+                punishment_type_items_by_ordinal:
+                  0: "minecraft:stone"
+                """);
 
         ConfigUpdate update = ConfigUpdater.update(CoreManagedConfigs.CONFIG, dataFolder, LOGGER);
 

@@ -13,6 +13,7 @@ import { Endpoints, ReportTranscriptionModes, SettingsErrors, TranscriptStatuses
 import { execInContainer, removeSidecar, startSidecar } from "../lib/docker";
 import { HttpStatus, apiErrorCode, jsonArray, jsonField, jsonString } from "../lib/http";
 import { decodeVoiceClipUpload, encodeVoiceClipUpload, encodeVoiceEvidence } from "../lib/minecraft-api";
+import { reportThroughMenus } from "../lib/report-menus";
 import { offlineUuid, sleep } from "../lib/util";
 import { voiceClipFixture } from "../lib/voice-clip-fixture";
 import {

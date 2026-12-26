@@ -86,7 +86,7 @@ class VoiceClipStaffServiceTest {
     void anActionWhoseAuditEntryFailsIsRefused() {
         VoiceClip open = clip().build();
         VoiceClip kept = clip().preservedAt(NOW).preservedBy("Owner").preservedReason("appeal").build();
-        when(clips.findById("clip")).thenReturn(Optional.of(open), Optional.of(kept));
+        when(clips.findById("clip")).thenReturn(Optional.of(open)).thenReturn(Optional.of(kept));
         when(clips.setPreserved(eq("clip"), any(), any(), any())).thenReturn(true);
         when(clips.lockForDeletion(List.of("clip"))).thenReturn(List.of(open));
         when(deletions.delete(server, MediaKind.VOICE, List.of("clip"))).thenReturn(1L);

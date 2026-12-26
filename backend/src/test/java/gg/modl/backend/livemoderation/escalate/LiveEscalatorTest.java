@@ -67,6 +67,7 @@ class LiveEscalatorTest {
     private static final List<AIPunishmentConfig> OFFERED = List.of(mock(AIPunishmentConfig.class));
 
     private final LiveModelConnection connection = mock(LiveModelConnection.class);
+    private final AiConnection ai = mock(AiConnection.class);
     private final LiveUsage usage = mock(LiveUsage.class);
     private final AiCompleter completer = mock(AiCompleter.class);
     private final AiShapeMemory shapeMemory = mock(AiShapeMemory.class);
@@ -84,7 +85,6 @@ class LiveEscalatorTest {
     void setUp() {
         AiProviderDefinition provider = mock(AiProviderDefinition.class);
         when(provider.id()).thenReturn("openai");
-        AiConnection ai = mock(AiConnection.class);
         when(ai.provider()).thenReturn(provider);
         when(connection.ready()).thenReturn(Optional.of(ai));
         when(connection.maxOutputTokens()).thenReturn(4_096);
@@ -174,7 +174,7 @@ class LiveEscalatorTest {
         verify(shapeMemory, never()).remember(any(), any(), any());
 
         escalator.escalate(List.of(EVIDENCE), OFFERED, LiveUsageLimits.DEFAULTS);
-        verify(shapeMemory).remember(connection.ready().orElseThrow(), shape, NOW);
+        verify(shapeMemory).remember(ai, shape, NOW);
     }
 
     @Test

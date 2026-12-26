@@ -540,7 +540,7 @@ class WebAuthnServiceTest {
     private String discoverableChallenge() {
         String challengeId = webAuthnService.startDiscoverableAuthentication(server(), PANEL_ORIGIN).challengeId();
         WebAuthnChallenge stored = storedChallenge();
-        when(challengeRepository.consumeActive(eq(challengeId), any())).thenReturn(Optional.of(stored), Optional.empty());
+        when(challengeRepository.consumeActive(eq(challengeId), any())).thenReturn(Optional.of(stored)).thenReturn(Optional.empty());
         return challengeId;
     }
 

@@ -26,10 +26,10 @@ class YamlValuesTest {
     @Test
     void aSwitchIsReadFromEveryYamlSwitchWord() {
         for (Object on : Arrays.asList(true, "true", "Yes", " on ", "1", 1)) {
-            assertEquals(Boolean.TRUE, YamlValues.coerceBoolean(on), String.valueOf(on));
+            assertEquals(true, YamlValues.coerceBoolean(on), String.valueOf(on));
         }
         for (Object off : Arrays.asList(false, "false", "No", "OFF", "0", 0)) {
-            assertEquals(Boolean.FALSE, YamlValues.coerceBoolean(off), String.valueOf(off));
+            assertEquals(false, YamlValues.coerceBoolean(off), String.valueOf(off));
         }
         assertNull(YamlValues.coerceBoolean("maybe"));
         assertNull(YamlValues.coerceBoolean(null));

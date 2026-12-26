@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { QueryObserver } from '@tanstack/react-query';
 
@@ -7,16 +7,8 @@ import { GATES_ITS_OBSERVERS } from './query-retry.ts';
 import { queryClient } from './queryClient.ts';
 
 async function requestsOfTwoViews(queryKey: readonly string[], options: { readonly retryOnMount?: false }): Promise<number> {
-  let requests = 0;
-  const query = {
-    ...options,
-    queryKey,
-    retry: false,
-    queryFn: async (): Promise<string> => {
-      requests += 1;
-      return Promise.reject(new ApiHttpError(500, 'Server Error', ''));
-    },
-  };
+  const failingRequest = mock.fn(async (): Promise<string> => Promise.reject(new ApiHttpError(500, 'Server Error', '')));
+  const query = { ...options, queryKey, retry: false, queryFn: failingRequest };
   for (let view = 0; view < 2; view += 1) {
     const observer = new QueryObserver(queryClient, query);
     const settled = new Promise<void>((resolve) => {
@@ -27,7 +19,7 @@ async function requestsOfTwoViews(queryKey: readonly string[], options: { readon
     observer.destroy();
   }
   queryClient.removeQueries({ queryKey });
-  return requests;
+  return failingRequest.mock.callCount();
 }
 
 await test('a view that opens after a failure asks the server again', async () => {

@@ -122,11 +122,11 @@ class NegotiatingAiCompleterTest {
     void nothingIsSentAgainOnceTheDeadlineIsUsed() {
         AtomicLong nanoTime = new AtomicLong();
         openAi.reply(shape -> {
-            nanoTime.addAndGet(Duration.ofSeconds(120).toNanos());
+            nanoTime.addAndGet(Duration.ofMinutes(2).toNanos());
             return failed(AiFailureKind.TIMEOUT, true);
         }, shape -> completed(shape));
 
-        completer.complete(connection("openai"), REQUEST, AiDeadline.after(Duration.ofSeconds(120), nanoTime::get), () -> Optional.empty());
+        completer.complete(connection("openai"), REQUEST, AiDeadline.after(Duration.ofMinutes(2), nanoTime::get), () -> Optional.empty());
 
         assertThat(openAi.shapes()).hasSize(1);
         assertThat(sleeps).isEmpty();

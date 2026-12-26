@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.network.link;
 
 import gg.modl.minecraft.core.support.ManualScheduledExecutor;
+import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureOrder;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
@@ -53,7 +54,7 @@ class NetworkVoiceCaptureServiceTest {
     private boolean linkAcceptsVoice = true;
     private boolean sendable = true;
     private final NetworkVoiceCaptureService service = new NetworkVoiceCaptureService(roster, placements, this::send,
-            () -> voiceEvidence, () -> linkAcceptsVoice, scheduler, () -> NOW);
+            () -> voiceEvidence, () -> linkAcceptsVoice, scheduler, () -> NOW, new RecordingPluginLogger());
 
     @AfterEach
     void stop() {
@@ -261,7 +262,7 @@ class NetworkVoiceCaptureServiceTest {
     void theBufferStatusIsUnknownWhenTheAnswerComesTooLate() {
         ManualScheduledExecutor timeouts = new ManualScheduledExecutor();
         NetworkVoiceCaptureService timed = new NetworkVoiceCaptureService(roster, placements, this::send,
-                () -> true, () -> true, timeouts, () -> NOW);
+                () -> true, () -> true, timeouts, () -> NOW, new RecordingPluginLogger());
         members("lobby");
         placed(TARGET, "lobby", NOW);
 

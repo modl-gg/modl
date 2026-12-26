@@ -13,6 +13,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.LockSupport;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,7 +50,7 @@ class SerialExecutorTest {
                 executor.execute(() -> {
                     if (running.incrementAndGet() > 1) overlapped.set(true);
                     ran.add(task);
-                    Thread.yield();
+                    LockSupport.parkNanos(1);
                     running.decrementAndGet();
                     done.countDown();
                 });

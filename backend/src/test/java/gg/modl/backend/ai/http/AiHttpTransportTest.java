@@ -229,7 +229,7 @@ class AiHttpTransportTest {
     @Test
     void theResponseTimeoutIsTheRemainingDeadline() {
         AtomicLong nanoTime = new AtomicLong();
-        AiDeadline deadline = AiDeadline.after(Duration.ofSeconds(120), nanoTime::get);
+        AiDeadline deadline = AiDeadline.after(Duration.ofMinutes(2), nanoTime::get);
         nanoTime.addAndGet(Duration.ofSeconds(20).toNanos());
 
         assertThat(AiHttpTransport.within(deadline).getResponseTimeout()).isEqualTo(Timeout.ofMilliseconds(100_000));

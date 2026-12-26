@@ -5,7 +5,7 @@ export const PANEL_SIGN_IN_PATH = '/panel/auth';
 const PARSE_BASE = 'http://return-path.invalid';
 
 export function safeReturnPath(value: string | null | undefined): string | null {
-  if (!value || !value.startsWith('/')) return null;
+  if (!value?.startsWith('/')) return null;
   let parsed: URL;
   try {
     parsed = new URL(value, PARSE_BASE);

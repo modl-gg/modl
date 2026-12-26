@@ -72,7 +72,7 @@ class TranscriptionRetryPolicyTest {
     @Test
     void theWaitTheProviderAsksForIsKeptWithinAMinuteAndAnHour() {
         assertThat(delayAskedFor(Duration.ofSeconds(5))).isEqualTo(Duration.ofMinutes(1));
-        assertThat(delayAskedFor(Duration.ofSeconds(120))).isEqualTo(Duration.ofSeconds(120));
+        assertThat(delayAskedFor(Duration.ofMinutes(2))).isEqualTo(Duration.ofMinutes(2));
         assertThat(delayAskedFor(Duration.ofHours(6))).isEqualTo(Duration.ofHours(1));
     }
 

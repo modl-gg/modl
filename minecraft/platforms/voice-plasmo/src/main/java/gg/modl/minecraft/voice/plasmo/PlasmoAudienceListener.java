@@ -3,6 +3,7 @@ package gg.modl.minecraft.voice.plasmo;
 import gg.modl.minecraft.core.voice.VoiceEvidenceTap;
 import gg.modl.minecraft.core.voice.VoiceHost;
 import gg.modl.minecraft.voice.plasmo.PlasmoAudienceSampler.SourceUse;
+import org.jspecify.annotations.Nullable;
 import su.plo.slib.api.server.position.ServerPos3d;
 import su.plo.voice.api.event.EventPriority;
 import su.plo.voice.api.event.EventSubscribe;
@@ -70,9 +71,17 @@ public final class PlasmoAudienceListener {
 
     private Collection<? extends VoicePlayer> reached(ServerAudioSource<?> source, short distance) {
         if (source instanceof ServerProximitySource) return inRange(((ServerProximitySource<?>) source).getPosition(), distance);
-        if (source instanceof ServerBroadcastSource) return ((ServerBroadcastSource) source).getPlayers();
-        if (source instanceof ServerDirectSource) return Collections.singletonList(((ServerDirectSource) source).getPlayer());
+        if (source instanceof ServerBroadcastSource) return namedOrEveryone(((ServerBroadcastSource) source).getPlayers());
+        if (source instanceof ServerDirectSource) return onlyIfPresent(((ServerDirectSource) source).getPlayer());
         return Collections.emptyList();
+    }
+
+    private Collection<? extends VoicePlayer> namedOrEveryone(@Nullable Collection<? extends VoicePlayer> named) {
+        return named == null ? online.get() : named;
+    }
+
+    private static Collection<VoicePlayer> onlyIfPresent(@Nullable VoicePlayer player) {
+        return player == null ? Collections.emptyList() : Collections.singletonList(player);
     }
 
     private Collection<VoiceServerPlayer> inRange(ServerPos3d origin, short distance) {

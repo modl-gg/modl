@@ -1,6 +1,8 @@
 package gg.modl.minecraft.core.network.link;
 
 import gg.modl.minecraft.core.support.ManualScheduledExecutor;
+import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.util.Futures;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -22,7 +24,7 @@ class PendingRequestsTest {
     @Test
     void anUnansweredRequestTimesOutOnce() {
         List<String> answers = new ArrayList<>();
-        submit("r1").thenAccept(answers::add);
+        Futures.whenSucceeded(submit("r1"), answers::add, new RecordingPluginLogger());
 
         scheduler.advance(TIMEOUT - 1);
         assertTrue(answers.isEmpty());

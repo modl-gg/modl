@@ -189,7 +189,8 @@ class VoiceStoragePressureTest {
     void clipsThatAnotherCallerRemovedAreChosenAgain() {
         storageFullUntilPruned(400);
         when(clips.findOldestComplete(isNull(), eq(VoiceStoragePressure.PAGE_SIZE)))
-            .thenReturn(List.of(clip("gone", 400)), List.of(clip("next", 400)));
+            .thenReturn(List.of(clip("gone", 400)))
+            .thenReturn(List.of(clip("next", 400)));
         when(deletion.deleteUnheld(server, MediaKind.VOICE, List.of("gone"))).thenReturn(0L);
         when(deletion.deleteUnheld(server, MediaKind.VOICE, List.of("next"))).thenAnswer(call -> freed(1L));
 

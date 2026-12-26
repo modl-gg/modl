@@ -63,9 +63,12 @@ public class VoiceClipLabelService {
     }
 
     private void requireModify(Server server, @Nullable String actorEmail) {
-        PanelPrincipalPermissions.identified(server, roleAuthorization.panelPerformer(server, actorEmail), permissionService)
+        boolean permitted = PanelPrincipalPermissions.identified(server, roleAuthorization.panelPerformer(server, actorEmail), permissionService)
             .filter(performer -> performer.has(PermissionService.PUNISHMENT_MODIFY))
-            .orElseThrow(() -> new ForbiddenException(NOT_PERMITTED));
+            .isPresent();
+        if (!permitted) {
+            throw new ForbiddenException(NOT_PERMITTED);
+        }
     }
 
     public record LabelInput(int trackIndex, VoiceLabelVerdict verdict, String notes) {

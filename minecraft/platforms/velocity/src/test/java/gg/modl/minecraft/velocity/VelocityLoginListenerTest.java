@@ -107,6 +107,7 @@ class VelocityLoginListenerTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     void theLoginIsDecidedAfterOtherPlugins() throws NoSuchMethodException {
         assertEquals(PostOrder.LATE, VelocityLoginListener.class.getMethod("onLogin", LoginEvent.class)
                 .getAnnotation(Subscribe.class).order());

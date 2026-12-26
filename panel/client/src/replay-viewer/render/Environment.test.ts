@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { type EnvironmentInput, environment } from './Environment.ts';
 import type { Biome } from './world/Biomes.ts';
 
-const BRIGHT_BIOME: Biome = { temperature: 0.8, downfall: 0.4, grassColor: null, foliageColor: null, waterColor: 0x3f76e4, grassModifier: 'none', skyColor: 0x00ff00, fogColor: 0xff0000 };
+const BRIGHT_BIOME: Biome = { temperature: 0.8, downfall: 0.4, grassColor: null, foliageColor: null, dryFoliageColor: null, waterColor: 0x3f76e4, grassModifier: 'none', skyColor: 0x00ff00, fogColor: 0xff0000 };
 
 function overworld(radius: number, legacy: boolean): EnvironmentInput {
   return { dimension: 'minecraft:overworld', biome: BRIGHT_BIOME, radius, day: { timeOfDay: 6000, rain: 0, thunder: 0 }, legacy, fullBright: true };

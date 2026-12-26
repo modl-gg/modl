@@ -37,9 +37,12 @@ public class RolePanelMediaUploadAuthorizer implements PanelMediaUploadAuthorize
 
     private void requirePermitted(Server server, @Nullable String staffEmail, MediaCategory category) {
         RoleAuthorization.PerformerAuthority performer = roleAuthorization.panelPerformer(server, staffEmail);
-        PanelPrincipalPermissions.identified(server, performer, permissionService)
+        boolean permitted = PanelPrincipalPermissions.identified(server, performer, permissionService)
             .filter(permissions -> permits(permissions, category))
-            .orElseThrow(() -> new ForbiddenException(NOT_PERMITTED_MESSAGE));
+            .isPresent();
+        if (!permitted) {
+            throw new ForbiddenException(NOT_PERMITTED_MESSAGE);
+        }
     }
 
     private static boolean permits(PanelPrincipalPermissions permissions, MediaCategory category) {
