@@ -131,9 +131,9 @@ function Router() {
   }
 }
 
-function Realtime({ userId }: { userId: string }) {
+function Realtime({ identity }: { identity: string }) {
   return (
-    <ErrorBoundary resetKey={userId} onFailed={noop}>
+    <ErrorBoundary resetKey={identity} onFailed={noop}>
       <Suspense fallback={null}>
         <RealtimeProvider />
       </Suspense>
@@ -206,7 +206,7 @@ function AppContent() {
 
   return (
     <>
-      {user !== null && <Realtime userId={user.id} />}
+      {user !== null && <Realtime identity={user.identity} />}
       <Toaster />
       <Router />
     </>

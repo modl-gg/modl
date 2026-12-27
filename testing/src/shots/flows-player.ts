@@ -193,9 +193,9 @@ export const VOICE_EXPORT_KEEPS_ITS_DIALOG: Flow = {
     await reason.fill("Flow: data request");
     const release = await delayRequests(page, path);
     await requestDuring(page, path, async () => dialog.getByRole("button", { name: action, exact: true }).click());
+    await eventually(async () => dialog.getByRole("button", { name: context.t("common.cancel"), exact: true }).isDisabled(), "Cancel is enabled while the export runs");
     await reason.press("Escape");
     await staysVisible(dialog, "Escape closed the dialog of a running export");
-    expect(await dialog.getByRole("button", { name: context.t("common.cancel"), exact: true }).isDisabled(), "Cancel is enabled while the export runs");
     release();
     await dialog.waitFor({ state: "hidden" });
   },

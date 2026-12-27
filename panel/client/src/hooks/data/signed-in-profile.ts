@@ -18,7 +18,7 @@ export interface LinkedMinecraftAccount {
 }
 
 export interface SignedInUser {
-  id: string;
+  identity: string;
   email: string;
   username: string;
   role: string;
@@ -34,7 +34,7 @@ function linkedMinecraftAccountOf(profile: PanelProfileResponse): LinkedMinecraf
 
 function toSignedInUser(profile: PanelProfileResponse): SignedInUser {
   return {
-    id: profile.id ?? '',
+    identity: profile.email.toLowerCase(),
     email: profile.email,
     username: profile.username,
     role: profile.role,

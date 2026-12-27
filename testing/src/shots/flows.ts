@@ -19,7 +19,7 @@ import {
   DEFAULT_LANGUAGE, DRAFT_ACROSS_LAYOUTS, EDITOR_KEEPS_TYPED_TEXT, KEYBOARD_FOCUS, MAIL_REFUSED, PASSKEY_ASKS_AFTER_SAVE, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, SESSION_LIST_RETRY, SETTINGS_EDITS, SETTINGS_ON_A_TABLET, settingsFlow, SOURCE_LINK_IN_NAVIGATION, STORAGE_DRAFT_SURVIVES_A_FAILED_REFRESH, TRANSCRIPTION_TRAINING_PROVIDER, VOICE_REPORTS_SETTINGS,
 } from "./flows-settings";
 import { AUDIT_LOG, INVITE, MANAGE_LOWER_MEMBERS, ROLLBACK_FROM_STAFF_DETAILS, SIGN_IN } from "./flows-staff";
-import { ACCEPT_REPORT, LINKED_TICKETS, TICKET_ACCESSIBLE_NAMES, TICKET_LIST_RETURN, TICKET_REPLY } from "./flows-tickets";
+import { ACCEPT_REPORT, LINKED_TICKETS, REPLY_SURVIVES_THE_FIRST_STAFF_RECORD, TICKET_ACCESSIBLE_NAMES, TICKET_LIST_RETURN, TICKET_REPLY } from "./flows-tickets";
 
 export type { Flow } from "./flow-context";
 
@@ -36,6 +36,7 @@ const FLOWS: readonly Flow[] = [
   PLAYER_TICKETS_RETRY,
   PLAYER_REPLAYS_RETRY,
   TICKET_REPLY,
+  REPLY_SURVIVES_THE_FIRST_STAFF_RECORD,
   TICKET_ACCESSIBLE_NAMES,
   TICKET_LIST_RETURN,
   LINKED_TICKETS,
@@ -106,14 +107,15 @@ async function runFlow(flow: Flow, panel: FlowPanel, browser: ShotBrowser): Prom
     panel.logger.info(`passed: ${flow.name}`);
     return { ...ended(), ok: true };
   } catch (error) {
-    const reason = errorMessage(error).split("\n")[0] ?? "";
+    const refused = context.refused.length === 0 ? "" : `; refused requests: ${context.refused.slice(-5).join(", ")}`;
+    const reason = `${errorMessage(error).split("\n")[0] ?? ""}${refused}`;
     panel.logger.warn(`FAILED: ${flow.name}: ${reason}`);
     const page = context.pages.at(-1);
     const screenshot = join(panel.outDir, `${fileSafe(flow.name)}.${panel.backend.name}.png`);
     const pictured = await page?.screenshot({ path: screenshot }).then(() => true, () => false) ?? false;
     return { ...ended(), ok: false, error: reason, ...(pictured ? { screenshot } : {}) };
   } finally {
-    await Promise.allSettled(context.pages.map(async (page) => page.context().close()));
+    await context.close();
   }
 }
 

@@ -56,7 +56,7 @@ export default function PanelShell() {
   const isSettingsPage = isNavPathActive(SETTINGS_ROOT_PATH, location);
 
   return (
-    <PlayerWindowProvider key={user?.id ?? SIGNED_OUT_WINDOW_SCOPE}>
+    <PlayerWindowProvider key={user?.identity ?? SIGNED_OUT_WINDOW_SCOPE}>
       {user !== null && <ReplayDialogHost />}
       {user !== null && <VoiceDialogHost />}
       <div className={cn('flex min-h-dvh bg-background', isMobile && `flex-col ${mobileNavHeight(isSettingsPage)}`)}>

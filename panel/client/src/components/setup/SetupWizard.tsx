@@ -151,7 +151,7 @@ function SetupWizardRoute({ requested }: { requested: string | undefined }) {
 export function SetupWizard({ requested }: { requested: string | undefined }) {
   const { user } = useAuth();
   return (
-    <SetupChoicesProvider key={user?.id ?? ''}>
+    <SetupChoicesProvider key={user?.identity ?? ''}>
       <SetupWizardRoute requested={requested} />
     </SetupChoicesProvider>
   );

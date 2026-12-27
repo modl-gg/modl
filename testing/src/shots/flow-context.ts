@@ -6,12 +6,12 @@ import { sleep } from "../lib/util";
 import { EXAMPLE_PLAYER, seedPlayers, type SeedPlayer } from "../seed/dataset";
 import type { ShotsBackend } from "./backend";
 import type { ShotBrowser } from "./capture";
-import { findInJson } from "./json";
+import { findInJson, JSON_OBJECT } from "./json";
 import { VARIANTS } from "./screens";
 
 const STEP_TIMEOUT_MS = 15_000;
 const POLL_MS = 200;
-const SETTLE_MS = 1000;
+export const SETTLE_MS = 1000;
 const DESKTOP_DARK = VARIANTS.find((variant) => variant.id === "dark-desktop");
 
 export const INSULT_REPORT = `${EXAMPLE_PLAYER.name} is insulting players`;
@@ -27,6 +27,7 @@ export class FlowContext {
   private readonly browser: ShotBrowser;
   private readonly owner: SessionCredentials;
   readonly pages: Page[] = [];
+  readonly refused: string[] = [];
 
   constructor(backend: ShotsBackend, browser: ShotBrowser, owner: SessionCredentials) {
     this.backend = backend;
@@ -42,8 +43,18 @@ export class FlowContext {
     page.on("dialog", (dialog) => {
       dialog.accept().catch(() => undefined);
     });
+    page.on("response", (response) => {
+      if (response.status() >= HttpStatus.badRequest) this.refused.push(`${String(response.status())} ${response.request().method()} ${new URL(response.url()).pathname}`);
+    });
     this.pages.push(page);
     return page;
+  }
+
+  async close(): Promise<void> {
+    await Promise.allSettled(this.pages.map(async (page) => {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      await page.context().close();
+    }));
   }
 
   async open(page: Page, path: string): Promise<void> {
@@ -169,6 +180,14 @@ export async function failRequests(page: Page, path: string, status: number): Pr
   const matches = hasPath(path);
   await page.route(matches, async (route) => refuse(route, status));
   return async () => page.unroute(matches);
+}
+
+export async function rewriteAnswers(page: Page, path: string, edit: (answer: Record<string, unknown>) => Record<string, unknown>): Promise<void> {
+  await page.route(hasPath(path), async (route) => {
+    const response = await route.fetch().catch(() => null);
+    if (response === null) await route.abort();
+    else await route.fulfill({ response, json: edit(JSON_OBJECT.parse(await response.json())) });
+  });
 }
 
 async function holdRequests(page: Page, path: string, answer: (route: Route) => Promise<void>): Promise<() => void> {

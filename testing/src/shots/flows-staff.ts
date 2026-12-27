@@ -166,6 +166,7 @@ export const AUDIT_LOG: Flow = {
     const roleName = "Flow Analyst";
     await createRole(context, roleName, ["admin.audit.view.analytics"]);
     await fillAuditLogPastOnePage(context);
+    await context.backend.skipRateLimitWindow();
     const page = await context.page(true);
     await context.open(page, "/panel/audit");
     await page.getByRole("tab", { name: context.t("audit.tabLog"), exact: true }).click();

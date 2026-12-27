@@ -1,4 +1,7 @@
+import { z } from "zod";
 import { jsonField } from "../lib/http";
+
+export const JSON_OBJECT = z.record(z.string(), z.unknown());
 
 type Search = { found: false } | { found: true; value: unknown };
 

@@ -1,8 +1,9 @@
 import type { Page } from "playwright-core";
 import { Endpoints } from "../lib/contract";
 import { EXAMPLE_PLAYER } from "../seed/dataset";
-import { expectOk, expectTicketClosed } from "./flow-api";
-import { attachFile, eventually, expect, INSULT_REPORT, occurrences, visible, type Flow } from "./flow-context";
+import { sleep } from "../lib/util";
+import { createRole, expectOk, expectTicketClosed } from "./flow-api";
+import { attachFile, eventually, expect, INSULT_REPORT, occurrences, responseDuring, rewriteAnswers, SETTLE_MS, visible, type Flow } from "./flow-context";
 
 const LOST_ITEMS = "Lost my items";
 const PROGRESS_LABEL = "in progress";
@@ -38,6 +39,23 @@ export const TICKET_REPLY: Flow = {
     }, "the reply with its attachment is not on the ticket");
     await visible(page.getByText(reply));
     await eventually(async () => shownInScrollContainer(page, reply), "the new reply is scrolled out of the ticket's message list");
+  },
+};
+
+export const REPLY_SURVIVES_THE_FIRST_STAFF_RECORD: Flow = {
+  name: "a typed reply stays when the owner gets a staff record",
+  async run(context) {
+    const reply = "Flow: still here";
+    const page = await context.page(true);
+    let recorded = false;
+    await rewriteAnswers(page, Endpoints.profile, ({ id, ...unrecorded }) => (recorded ? { ...unrecorded, id: id ?? "flow-owner" } : unrecorded));
+    await context.openTicket(page, await context.ticketIdWithSubject(LOST_ITEMS));
+    const box = page.getByRole("textbox", { name: context.t("ticket.replyLabel") });
+    await box.fill(reply);
+    recorded = true;
+    await responseDuring(page, Endpoints.profile, async () => createRole(context, "Flow staff record", ["ticket.view.all"]));
+    await sleep(SETTLE_MS);
+    expect((await box.inputValue()) === reply, `the reply reads "${await box.inputValue()}" after the owner got a staff record`);
   },
 };
 

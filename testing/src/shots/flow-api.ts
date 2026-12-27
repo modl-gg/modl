@@ -1,12 +1,10 @@
-import { z } from "zod";
 import { Endpoints } from "../lib/contract";
 import { HttpStatus, jsonField, jsonString, type HttpMethod, type HttpResult } from "../lib/http";
 import { eventually, type FlowContext } from "./flow-context";
-import { findInJson } from "./json";
+import { findInJson, JSON_OBJECT } from "./json";
 
 const SUCCESSES: readonly number[] = [HttpStatus.ok, HttpStatus.created, HttpStatus.noContent];
 const HOMEPAGE_SETTINGS = "/v1/panel/settings/homepage";
-const JSON_OBJECT = z.record(z.string(), z.unknown());
 const WEEK_MS = 7 * 86_400_000;
 
 export const MANUAL_MUTE_ORDINAL = 1;

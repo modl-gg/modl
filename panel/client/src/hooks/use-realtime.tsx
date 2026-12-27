@@ -66,7 +66,7 @@ export function RealtimeProvider(): null {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const sessionKey = useSyncExternalStore(subscribeToSessionKeyChanges, readSessionKey, noSessionKey);
-  const authKey = user?.secondFactor === 'satisfied' && sessionKey !== null ? `${user.id}:${sessionKey}` : null;
+  const authKey = user?.secondFactor === 'satisfied' && sessionKey !== null ? `${user.identity}:${sessionKey}` : null;
 
   useEffect(() => {
     if (!REALTIME_ENABLED || authKey === null) return;

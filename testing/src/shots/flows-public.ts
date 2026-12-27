@@ -12,7 +12,7 @@ import { findInJson } from "./json";
 const APPEALING_PLAYER = seedPlayer("TNTnoob");
 const PARDONED_PLAYER = seedPlayer("OakLeaf");
 const DROPDOWN_PLAYER = seedPlayer("MossyCobble");
-const INTERRUPTED_PLAYER = seedPlayer("QuartzQuest");
+const INTERRUPTED_PLAYER = seedPlayer("EmeraldEli");
 const PHONE_PLAYER = seedPlayer("RedstoneRex");
 const APPEAL_TEXT = "Flow: I was banned by mistake.";
 const LONGEST_FOOTER_LABEL = "D".repeat(48);

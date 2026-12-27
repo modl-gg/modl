@@ -1,5 +1,4 @@
 import type { Locator, Page } from "playwright-core";
-import { z } from "zod";
 import { AiEndpoints } from "../lib/ai-contract";
 import { Endpoints } from "../lib/contract";
 import { HttpStatus, jsonField, jsonString } from "../lib/http";
@@ -7,10 +6,9 @@ import { localeLookup } from "../lib/panel-locale";
 import { MOBILE } from "./capture";
 import { TRANSCRIPTION_SETTINGS, withTranscriptionStub } from "./flow-ai";
 import { expectOk, settingsVersion } from "./flow-api";
-import { eventually, expect, failRequests, holdsFocus, requestDuring, saveSettings, visible, type Flow, type FlowContext } from "./flow-context";
+import { eventually, expect, failRequests, holdsFocus, requestDuring, rewriteAnswers, saveSettings, visible, type Flow, type FlowContext } from "./flow-context";
 import { hasInJson } from "./json";
 
-const JSON_OBJECT = z.record(z.string(), z.unknown());
 const OUTSIDE_THE_DIALOG = { x: 5, y: 5 } as const;
 
 export const MAIL_REFUSED: Flow = {
@@ -242,10 +240,7 @@ export const PASSKEY_ASKS_AFTER_SAVE: Flow = {
   async run(context) {
     const registration = "/v1/panel/auth/webauthn/register/options";
     const page = await context.page(true);
-    await page.route((url) => url.pathname === "/v1/public/settings", async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({ response, json: { ...JSON_OBJECT.parse(await response.json()), passkeyRpId: "127.0.0.1" } });
-    });
+    await rewriteAnswers(page, "/v1/public/settings", (settings) => ({ ...settings, passkeyRpId: "127.0.0.1" }));
     let registrations = 0;
     page.on("request", (request) => {
       if (new URL(request.url()).pathname === registration) registrations += 1;
@@ -308,7 +303,7 @@ export const SESSION_LIST_RETRY: Flow = {
     await visible(failure);
     await restore();
     await failure.getByRole("button", { name: context.t("common.retry"), exact: true }).click();
-    await visible(page.getByText(context.t("settings.sessions.current"), { exact: true }));
+    await visible(page.getByText(`[${context.t("settings.sessions.current")}]`, { exact: true }));
   },
 };
 
@@ -330,8 +325,8 @@ export const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "forms", role: "switch", label: "settings.tickets.requireEmailForCreation" },
   { page: "labels", role: "dialog", open: "settings.tickets.editLabel", label: "settings.tickets.name", value: "Flow label", saveBar: true },
   { page: "quick-replies", role: "dialog", open: "settings.tickets.editCategory", label: "settings.tickets.categoryName", value: "Flow category", saveBar: true },
-  { page: "ai-moderation", role: "textbox", label: "settings.ai.limits.callsPerHour", value: "50" },
-  { page: "transcription", role: "textbox", label: "settings.transcription.limits.minutesPerHour", value: "45" },
+  { page: "ai-moderation", role: "spinbutton", label: "settings.ai.limits.callsPerHour", value: "50" },
+  { page: "transcription", role: "spinbutton", label: "settings.transcription.limits.minutesPerHour", value: "45" },
   { page: "homepage", role: "textbox", label: "settings.homepage.tagline", value: "Flow tagline" },
   { page: "theme", role: "textbox", label: "settings.theme.primaryColor", value: "#1e88e5" },
   { page: "custom-css", role: "textbox", label: "settings.pages.customCss", value: ".flow{color:red}" },
