@@ -46,7 +46,7 @@ export interface MovementProbe {
 export type Walker = Pick<TestBot, "connected" | "serverSwitches" | "status" | "wander">;
 
 const FULL_WALK_MS = 2000;
-const ONE_TURN_MS = 900;
+export const ONE_TURN_MS = 900;
 
 export async function probeMovement(bot: Walker, walkMs = FULL_WALK_MS): Promise<MovementProbe> {
   await sleep(500);

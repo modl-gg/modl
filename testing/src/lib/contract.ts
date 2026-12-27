@@ -629,6 +629,8 @@ const VIA_CLASSES_GONE = "The plugin classloader for ViaVersion has thrown a zip
 
 export const ViaVersionProblems = {
   droppedAfterReload: (player: string) => new RegExp(`(?:^|: )${escapeRegExp(player)} lost connection: .*${VIA_CLASSES_GONE}`),
+  anyDropAfterReload: new RegExp(` lost connection: .*${VIA_CLASSES_GONE}`),
+  closedWithoutReason: (player: string) => new RegExp(`(?:^|: )${escapeRegExp(player)} lost connection: Disconnected$`),
   kickedAfterReload: new RegExp(VIA_CLASSES_GONE),
 } as const;
 

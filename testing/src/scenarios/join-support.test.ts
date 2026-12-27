@@ -3,7 +3,8 @@ import test from "node:test";
 import { JoinRefusedError, TestBot } from "../lib/bots/bot";
 import { cancellableDelay } from "../lib/cancellation";
 import type { Logger } from "../lib/log";
-import { awaitOnEntryAndOneMember, expectJoinRefused, leftServer, type JoinRefusalContext } from "./join-support";
+import { parseLine, type LogLine } from "../lib/log-lines";
+import { awaitOnEntryAndOneMember, expectJoinRefused, leftServer, viaDropOf, type JoinRefusalContext } from "./join-support";
 
 await test("a player leaving is read from the console of every platform", () => {
   const lines = [
@@ -45,6 +46,32 @@ await test("a player who never left the entry server or any member fails the wai
   const seen = async () => Promise.resolve();
   await assert.rejects(awaitOnEntryAndOneMember(missing("proxy"), [seen]), /proxy printed nothing/);
   await assert.rejects(awaitOnEntryAndOneMember(seen, [missing("lobby"), missing("survival")]), /lobby printed nothing; survival printed nothing/);
+});
+
+const VIA_ERROR = "Internal Exception: io.netty.handler.codec.EncoderException: java.lang.IllegalStateException: The plugin classloader for ViaVersion has thrown a zip file error.";
+
+function consoleLine(at: string, text: string): LogLine {
+  const line = parseLine(`2026-12-27T${at}Z [${at.slice(0, 8)} INFO]: ${text}`);
+  assert.ok(line !== null);
+  return line;
+}
+
+await test("a player ViaVersion dropped is recognized by its error, or by a connection that closed beside another player's error", () => {
+  const lines = [
+    consoleLine("02:18:21.118", "Muted lost connection: Disconnected"),
+    consoleLine("02:18:21.137", `Listener lost connection: ${VIA_ERROR}`),
+  ];
+  assert.match(viaDropOf("Listener", lines) ?? "", /^\[02:18:21 INFO\]: Listener lost connection: Internal Exception/);
+  assert.match(viaDropOf("Muted", lines) ?? "", /Muted lost connection: Disconnected \(beside .*Listener lost connection/);
+  assert.equal(viaDropOf("Stayed", lines), null);
+});
+
+await test("a player who left without ViaVersion's error, or long before it, was not dropped by ViaVersion", () => {
+  const quit = consoleLine("02:18:18.118", "Muted lost connection: Disconnected");
+  assert.equal(viaDropOf("Muted", [quit]), null);
+  assert.equal(viaDropOf("Muted", [quit, consoleLine("02:18:21.137", `Listener lost connection: ${VIA_ERROR}`)]), null);
+  const banned = consoleLine("02:18:21.118", "Muted lost connection: You are banned");
+  assert.equal(viaDropOf("Muted", [banned, consoleLine("02:18:21.137", `Listener lost connection: ${VIA_ERROR}`)]), null);
 });
 
 const silent: Logger = { debug: () => undefined, info: () => undefined, warn: () => undefined, error: () => undefined };

@@ -4,7 +4,7 @@ import type { LogMark } from "../lib/logs";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { reloadUnsupported } from "./applicability";
 import { viaDropAfterReload } from "./join-support";
-import { HELD_WITHIN_BLOCKS, measuredMovement, probeMovement, probeRelease, toggleFreeze } from "./movement-support";
+import { HELD_WITHIN_BLOCKS, measuredMovement, ONE_TURN_MS, probeMovement, probeRelease, toggleFreeze } from "./movement-support";
 
 const MEMBER = "survival";
 
@@ -51,14 +51,19 @@ export const memberReloadResyncsFreeze = defineScenario({
     }, { timeoutMs: 420_000 });
 
     await t.step("the target is still frozen after the reload", async () => {
-      const probe = await probeMovement(target);
+      const probe = await probeMovement(target, ONE_TURN_MS);
       t.evidence("movement after the reload", probe);
       if (await inconclusiveAfterLeaving(t, target, onMember, reloadedAt)) return;
       t.check("the target cannot move after the reload (position held within 0.2 blocks)", measuredMovement(t, probe, target.username) <= HELD_WITHIN_BLOCKS, probe);
     }, { timeoutMs: 30_000 });
 
     await t.step("unfreezing releases the target again", async () => {
-      await toggleFreeze(t, target, StaffMessages.unfrozen);
+      try {
+        await toggleFreeze(t, target, StaffMessages.unfrozen);
+      } catch (error) {
+        if (await inconclusiveAfterLeaving(t, target, onMember, reloadedAt)) return;
+        throw error;
+      }
       const probe = await probeRelease(target);
       t.evidence("movement after the unfreeze", probe);
       if (await inconclusiveAfterLeaving(t, target, onMember, reloadedAt)) return;

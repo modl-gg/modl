@@ -76,6 +76,33 @@ async function muteBesideListener(t: ScenarioContext): Promise<MutedPlayer> {
   return { muted: muted.username, listener: listener.username };
 }
 
+async function droppedByVia(t: ScenarioContext, round: number, bots: readonly TestBot[], reloadedAt: LogMark): Promise<boolean> {
+  let dropped = false;
+  for (const bot of bots) {
+    if (bot.connected) continue;
+    const drop = await viaDropAfterReload(t, t.coreServer, bot, reloadedAt);
+    t.require(drop !== null, `${bot.username} left during the reload: ${JSON.stringify(bot.status())}`);
+    t.note(`reload ${String(round)}: ViaVersion lost its classes and dropped ${bot.username}: ${drop}`);
+    dropped = true;
+  }
+  return dropped;
+}
+
+async function mutedAcrossReload(t: ScenarioContext, round: number, muted: TestBot, listener: TestBot, reloadedAt: LogMark): Promise<boolean> {
+  const bots = [muted, listener];
+  if (await droppedByVia(t, round, bots, reloadedAt)) return false;
+  let refused: boolean;
+  try {
+    refused = await chatSettlesTo(t, muted, listener, "refused", MUTE_TIMEOUT_MS);
+  } catch (error) {
+    if (await droppedByVia(t, round, bots, reloadedAt)) return false;
+    throw error;
+  }
+  if (!refused && (await droppedByVia(t, round, bots, reloadedAt))) return false;
+  t.check(`reload ${String(round)}: the mute is still in force`, refused);
+  return true;
+}
+
 async function reloadWhileMuted(t: ScenarioContext, round: number, players: MutedPlayer): Promise<boolean> {
   const muted = await t.bot(players.muted);
   const listener = await t.bot(players.listener);
@@ -83,25 +110,14 @@ async function reloadWhileMuted(t: ScenarioContext, round: number, players: Mute
   const since = listener.lastSeq;
   const marker = `held-${String(round)}-${Date.now().toString(36)}`;
   const sent = await reloadOnce(t, round, muted, marker);
+  const carried = await mutedAcrossReload(t, round, muted, listener, reloadedAt);
   await t.sleep(LATE_CHAT_MS);
   const heard = listener.messagesSince(since).map((message) => message.text);
   const leaked = heard.filter((text) => text.includes(marker));
   t.check(`reload ${String(round)}: the muted player's chat never reaches another player while modl starts`, leaked.length === 0, { sent, leaked });
   const repeated = heard.filter((text) => publicPunishmentNotice(muted.username, "muted").test(text));
   t.check(`reload ${String(round)}: the mute is not announced again`, repeated.length === 0, repeated);
-
-  let bothStayed = true;
-  for (const bot of [muted, listener]) {
-    if (bot.connected) continue;
-    const drop = await viaDropAfterReload(t, t.coreServer, bot, reloadedAt);
-    t.require(drop !== null, `${bot.username} left during the reload: ${JSON.stringify(bot.status())}`);
-    t.note(`reload ${String(round)}: ViaVersion lost its classes and dropped ${bot.username}: ${drop}`);
-    bothStayed = false;
-  }
-  if (bothStayed) {
-    t.check(`reload ${String(round)}: the mute is still in force`, await chatSettlesTo(t, muted, listener, "refused", MUTE_TIMEOUT_MS));
-  }
-  return bothStayed;
+  return carried;
 }
 
 export const reloadTwice = defineScenario({

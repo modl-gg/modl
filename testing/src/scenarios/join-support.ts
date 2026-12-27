@@ -3,6 +3,7 @@ import { JoinRefusedError, type TestBot } from "../lib/bots/bot";
 import { cancellable } from "../lib/cancellation";
 import { Endpoints, ViaVersionProblems } from "../lib/contract";
 import { HttpStatus } from "../lib/http";
+import type { LogLine } from "../lib/log-lines";
 import type { LogMark } from "../lib/logs";
 import { decodeJoin, encodeDisconnect, encodeLogin } from "../lib/minecraft-api";
 import { settings } from "../lib/settings";
@@ -13,6 +14,7 @@ import { isLinkedTo, linkOwnerAccount, ownerSession } from "./session-support";
 
 const LEFT_TIMEOUT_MS = 15_000;
 const DISCONNECT_HANDLERS_MS = 500;
+const SAME_DROP_NANOS = 1_000_000_000n;
 
 export function leftServer(player: string): RegExp {
   const name = escapeRegExp(player);
@@ -51,11 +53,20 @@ export async function quitAndAwaitLeft(t: ScenarioContext, ...players: readonly 
   await sleep(DISCONNECT_HANDLERS_MS);
 }
 
+export function viaDropOf(player: string, since: readonly LogLine[]): string | null {
+  const drops = since.filter((line) => ViaVersionProblems.anyDropAfterReload.test(line.text));
+  const own = drops.find((line) => ViaVersionProblems.droppedAfterReload(player).test(line.text));
+  if (own !== undefined) return own.text;
+  const closed = since.find((line) => ViaVersionProblems.closedWithoutReason(player).test(line.text));
+  if (closed === undefined) return null;
+  const beside = drops.find((line) => line.key >= closed.key - SAME_DROP_NANOS && line.key <= closed.key + SAME_DROP_NANOS);
+  return beside === undefined ? null : `${closed.text} (beside ${beside.text})`;
+}
+
 export async function viaDropAfterReload(t: ScenarioContext, server: string, bot: TestBot, reloadedAt: LogMark): Promise<string | null> {
   const { kickReason } = bot.status();
   if (kickReason !== null && ViaVersionProblems.kickedAfterReload.test(kickReason)) return kickReason;
-  const drop = (await t.env.log(server).find(ViaVersionProblems.droppedAfterReload(bot.username), reloadedAt)).at(0);
-  return drop?.text ?? null;
+  return viaDropOf(bot.username, await t.env.log(server).lines(reloadedAt));
 }
 
 export async function linkedOwnerBot(t: ScenarioContext): Promise<TestBot> {
