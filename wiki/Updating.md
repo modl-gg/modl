@@ -29,8 +29,8 @@ Back up before a MAJOR.MINOR update ([Backups and Restore](Backups-and-Restore))
 Moving to, from, or between release candidates (for example `3.0.0-rc.1` to `3.0.0-rc.2` or `3.0.0`) changes the exact version every side must run:
 
 1. Stop every Minecraft server that runs modl.
-2. Update the panel: Docker sets `MODL_IMAGE_TAG=<version>@sha256:<digest>` and runs `docker compose pull && docker compose up -d`; a jar uses Update now or the `update` command with `--acknowledge-plugin-update`; a built-in panel is updated by the plugin jar in step 3.
-3. Replace `modl-<version>.jar` on every server with the same version, then start them again.
+2. Update the panel: Docker sets `MODL_IMAGE_TAG=<version>@sha256:<digest>` and runs `docker compose pull && docker compose up -d`; a jar uses Update now or the `update` command with `--acknowledge-plugin-update` (`3.0.0-rc.1` cannot install a newer version by itself: replace its jar by hand); a built-in panel is updated by the plugin jar in step 3.
+3. Replace `modl-<version>.jar` on every server with the same version, update PacketEvents to the version in [Requirements](Requirements), then start them again.
 
 While you run a release candidate in Docker, keep `MODL_IMAGE_TAG` pinned to it: the default `3.0` tag follows the newest release, so `docker compose pull` without the pin moves the panel away from your plugins.
 
