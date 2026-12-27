@@ -137,8 +137,9 @@ class OldCopyRemovalTest {
 
     @Test
     void anOldCopyWhoseFilesCannotBeListedIsNotReportedAsRemoved() {
+        String owner = ownerOf(new InMemoryBucket().open());
         ObjectStorage unreadable = mock(ObjectStorage.class);
-        when(unreadable.readOwnershipMarker(StorageNamespace.NAME)).thenReturn(Optional.of(ownerOf(new InMemoryBucket().open())));
+        when(unreadable.readOwnershipMarker(StorageNamespace.NAME)).thenReturn(Optional.of(owner));
         when(unreadable.list(StorageNamespace.KEY_PREFIX))
             .thenThrow(new UncheckedIOException("The stored files in /data cannot be read", new IOException("Permission denied")));
 

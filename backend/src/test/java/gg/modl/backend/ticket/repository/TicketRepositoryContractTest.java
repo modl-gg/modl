@@ -499,12 +499,11 @@ class TicketRepositoryContractTest {
     }
 
     @SqlContractTest
-    void searchFoldsCaseAsEachDialectDocuments(DialectTarget target) {
+    void searchFoldsTheCaseOfEveryLetterOnEveryDialect(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
             harness.insert(ticket("A-1").subject("été"));
 
-            Set<String> expected = target.dialect().isMysqlFamily() ? Set.of("A-1") : Set.of();
-            assertEquals(expected, found(harness, filter("ÉTÉ", null, List.of(), null, List.of(), List.of())));
+            assertEquals(Set.of("A-1"), found(harness, filter("ÉTÉ", null, List.of(), null, List.of(), List.of())));
         }
     }
 

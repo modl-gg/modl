@@ -10,7 +10,7 @@ import gg.modl.backend.retention.service.AgeRetentionTask;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.DataRetentionSettings;
 import gg.modl.backend.settings.service.DataRetentionSettingsService;
-import gg.modl.backend.ticket.repository.TicketDraftRetention;
+import gg.modl.backend.ticket.repository.ExpiredTicketDrafts;
 import java.time.Duration;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
@@ -56,7 +56,7 @@ public class LogRetentionConfiguration {
     }
 
     @Bean
-    AgeRetentionTask ticketDraftRetention(TicketDraftRetention drafts, TimedDrain retentionDrain) {
+    AgeRetentionTask ticketDraftRetention(ExpiredTicketDrafts drafts, TimedDrain retentionDrain) {
         return new AgeRetentionTask("unfinished tickets", drafts, server -> TICKET_DRAFT_RETENTION, retentionDrain);
     }
 

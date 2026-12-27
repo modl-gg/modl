@@ -16,6 +16,7 @@ import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
+import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import gg.modl.backend.ticket.service.TicketMediaViews;
@@ -54,7 +55,7 @@ class TicketResponseAssemblerTest {
         Ticket ticket = Ticket.builder()
             .id("SUPPORT-1")
             .type(TicketCategory.SUPPORT)
-            .created(NOW)
+            .status(TicketStatus.OPEN).created(NOW)
             .replies(new ArrayList<>(List.of(TicketReply.builder()
                 .name("Steve")
                 .content("![shot](" + FORMER_LINK + ")")
@@ -81,7 +82,7 @@ class TicketResponseAssemblerTest {
 
     @Test
     void onlyATicketAPlayerCanOpenCarriesAPublicLink() {
-        Ticket ticket = Ticket.builder().id("CHAT-1").type(TicketCategory.CHAT).created(NOW).build();
+        Ticket ticket = Ticket.builder().id("CHAT-1").type(TicketCategory.CHAT).status(TicketStatus.OPEN).created(NOW).build();
         TicketPublicLinks publicLinks = mock(TicketPublicLinks.class);
         when(publicLinks.of(ticket)).thenReturn("https://panel.example.com/ticket/CHAT-1");
 
@@ -92,8 +93,8 @@ class TicketResponseAssemblerTest {
     @Test
     void automodTicketsAndTicketsAServerFiledWithoutAPlayerAreAutomated() {
         TicketPublicLinks publicLinks = mock(TicketPublicLinks.class);
-        Ticket website = Ticket.builder().id("PLAYER-1").type(TicketCategory.PLAYER).created(NOW).build();
-        Ticket anticheat = Ticket.builder().id("PLAYER-2").type(TicketCategory.PLAYER).created(NOW)
+        Ticket website = Ticket.builder().id("PLAYER-1").type(TicketCategory.PLAYER).status(TicketStatus.OPEN).created(NOW).build();
+        Ticket anticheat = Ticket.builder().id("PLAYER-2").type(TicketCategory.PLAYER).status(TicketStatus.OPEN).created(NOW)
             .data(Map.of(Ticket.AUTOMATED_SOURCE, "Anti-cheat")).build();
 
         assertThat(responseOf(website, publicLinks, Set.of()).automated()).isFalse();

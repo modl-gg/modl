@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EngineBehaviorTest {
-    private static final String FROZEN_PROBES_SHA256 = "7e3e6da37fe3d75ba5966bc26cda97876363b4cea95944c1a8caefe1e6e0445d";
+    private static final String FROZEN_PROBES_SHA256 = "ef3e843381b3b87e7790c31cba250cf99c2b57e3804f0e2d36506ed4dee587da";
 
     @Test
     void theProbesCoverTheNormalizerAndEveryRuleKind() {

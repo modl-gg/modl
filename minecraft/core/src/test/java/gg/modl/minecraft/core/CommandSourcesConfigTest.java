@@ -30,7 +30,7 @@ class CommandSourcesConfigTest {
 
     @Test
     void aValueThatIsNotABooleanWarnsAndStaysOff() {
-        assertEquals(CommandSourceSettings.NONE, load("yes", 1));
+        assertEquals(CommandSourceSettings.NONE, load("maybe", 2));
         assertEquals(2, logger.warnings().size(), logger.warnings().toString());
     }
 

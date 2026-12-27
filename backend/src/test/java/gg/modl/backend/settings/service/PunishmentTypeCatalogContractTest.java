@@ -27,6 +27,7 @@ import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.repository.SettingsRepository;
+import gg.modl.backend.support.PunishmentTypeSamples;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
@@ -283,12 +284,12 @@ class PunishmentTypeCatalogContractTest {
     }
 
     private static PunishmentType custom(String name) {
-        return PunishmentTypeEditorTest.withEveryLength(PunishmentType.builder().name(name).category("Gameplay").build());
+        return PunishmentTypeSamples.withEveryLength(PunishmentType.builder().name(name).category("Gameplay").build());
     }
 
     private static PunishmentTypeEditor editor(InstanceTestKit kit, PunishmentTypeCatalog catalog) {
         return new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(),
-            new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class), mock(PanelActionAuditor.class),
+            new AIModerationSettingsService(kit.documents(), new AiPunishmentEligibility(new PunishmentTypeService(catalog)), mock(PanelActionAuditor.class),
                 ReadyVoiceReports.INSTANCE),
             mock(MuteRuleChangePublisher.class), mock(PermissionService.class), mock(PanelActionAuditor.class));
     }

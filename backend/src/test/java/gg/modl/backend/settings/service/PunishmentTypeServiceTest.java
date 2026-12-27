@@ -9,6 +9,7 @@ import gg.modl.backend.player.service.MuteRuleChangePublisher;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.backend.support.PunishmentTypeSamples;
 import java.nio.file.Path;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,7 +52,7 @@ class PunishmentTypeServiceTest {
         PunishmentTypeEditor editor =
             new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(), mock(AIModerationSettingsService.class),
                 mock(MuteRuleChangePublisher.class), mock(PermissionService.class), mock(PanelActionAuditor.class));
-        PunishmentType created = editor.createPunishmentType(kit.server(), null, PunishmentTypeEditorTest.withEveryLength(PunishmentType.builder()
+        PunishmentType created = editor.createPunishmentType(kit.server(), null, PunishmentTypeSamples.withEveryLength(PunishmentType.builder()
             .name("Griefing").category("Gameplay").appealable(true).build()));
         assertThat(service.getPunishmentTypeByOrdinal(kit.server(), created.getOrdinal())).contains(created);
 

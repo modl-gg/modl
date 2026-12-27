@@ -16,6 +16,7 @@ import gg.modl.backend.support.TestDataProvider.PlayerInfo;
 import gg.modl.backend.support.TestDataProvider;
 import gg.modl.backend.support.TestPunishment;
 import gg.modl.proto.modl.v1.PlayerLoginRequest;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
@@ -42,7 +43,7 @@ class MinecraftPunishmentApiTest {
     void aPunishmentIsStoredWithItsIssuerAndPardonedOnce() throws Exception {
         try (TestPunishment punishment = punish(player, typeOrdinal)) {
             JsonObject created = stored(punishment);
-            assertEquals("TestBot", created.get("issuerName").getAsString());
+            assertEquals("Console", created.get("issuerName").getAsString());
             assertEquals(typeOrdinal, created.get("typeOrdinal").getAsInt());
             assertEquals(player.uuid(), created.get("playerUuid").getAsString());
 
@@ -57,23 +58,25 @@ class MinecraftPunishmentApiTest {
 
     @Test
     void theLegacyCreateRouteStoresThePunishmentAndAnswersNothing() throws Exception {
-        String issuer = "Bot" + UUID.randomUUID().toString().substring(0, 8);
+        String reason = "Backend test " + UUID.randomUUID();
 
         var response = api.minecraftPost(PUNISHMENTS + "/create", Map.of(
             "targetUuid", player.uuid(),
             "console", true,
-            "issuerName", issuer,
+            "issuerName", "TestBot",
             "type_ordinal", typeOrdinal,
-            "reason", "Backend test punishment",
+            "reason", reason,
             "duration", 60));
 
         JsonHelper.assertStatus(response, 200);
         assertThat(response.body()).isEmpty();
-        JsonObject created = JsonLists.named(
-            JsonLists.listed(api.minecraftGet(PUNISHMENTS + "/recent?hours=48"), "punishments"), "issuerName", issuer);
+        JsonObject created = JsonLists.listed(api.minecraftGet(PUNISHMENTS + "/recent?hours=48"), "punishments").stream()
+            .filter(listed -> JsonLists.texts(List.of(listed.getAsJsonObject("data")), "reason").contains(reason))
+            .findFirst().orElseThrow();
+        assertEquals("Console", created.get("issuerName").getAsString());
         assertEquals(player.uuid(), created.get("playerUuid").getAsString());
         JsonHelper.assertStatus(api.minecraftPost(PUNISHMENTS + "/" + created.get("id").getAsString() + "/pardon",
-            Map.of("console", true, "issuerName", issuer, "reason", "Backend test cleanup")), 200);
+            Map.of("console", true, "issuerName", "TestBot", "reason", "Backend test cleanup")), 200);
     }
 
     @Test

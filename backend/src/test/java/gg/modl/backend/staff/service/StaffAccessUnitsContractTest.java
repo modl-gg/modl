@@ -84,6 +84,7 @@ import gg.modl.backend.staff.repository.JooqStaffRepository;
 import gg.modl.backend.staff.repository.StaffPorts;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.CommittedAudits;
+import gg.modl.backend.support.PunishmentTypeSamples;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
@@ -615,7 +616,8 @@ class StaffAccessUnitsContractTest {
             Fixture access = fixture(database);
             PunishmentTypeEditor types = access.storedPunishmentTypes(database);
             int ordinal = types.createPunishmentType(server, OWNER_EMAIL,
-                PunishmentType.builder().name("Lag machines").category("Gameplay").build()).getOrdinal();
+                PunishmentTypeSamples.withEveryLength(PunishmentType.builder().name("Lag machines").category("Gameplay").build()))
+                .getOrdinal();
             access.setPermissions("helper", PermissionService.punishmentApplyPermissionId(ordinal));
             assertThat(access.permissionService.hasAnyPermissionWithPrefix(server, "helper", PermissionService.PUNISHMENT_APPLY_PREFIX))
                 .isTrue();
@@ -1265,7 +1267,7 @@ class StaffAccessUnitsContractTest {
         when(fixture.punishmentTypes.getPunishmentTypes(server)).thenReturn(List.of(
             PunishmentType.builder().name("Old Name").ordinal(20).build(),
             PunishmentType.builder().name("New Name").ordinal(21).build()));
-        when(fixture.generalSettings.getGeneralSettings(eq(server)))
+        when(fixture.generalSettings.getGeneralSettings(any()))
             .thenReturn(GeneralSettings.builder().defaultLanguage("de").build());
         return fixture;
     }

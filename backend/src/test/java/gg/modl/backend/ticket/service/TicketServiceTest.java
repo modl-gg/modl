@@ -835,7 +835,7 @@ class TicketServiceTest {
 
     @SqlContractTest
     void everyPanelStatusChangeAsksTheChangeAuthorizer(DialectTarget target) {
-        try (TicketHarness harness = start(target)) {
+        try (TicketHarness harness = withStaff(start(target), "bob")) {
             harness.insert(ticket("SUPPORT-1"));
             TicketChangeAuthorizer authorizer = mock(TicketChangeAuthorizer.class);
             TicketService service = harness.ticketService(authorizer);

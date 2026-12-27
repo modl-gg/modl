@@ -154,8 +154,9 @@ class ModlHelpCommandTest {
         loadCommands();
 
         String help = consoleHelp("moderation");
+        String playerHelp = everyPage(player(), "moderation");
 
-        assertTrue(help.contains("/tell <player> "), help);
+        assertTrue(playerHelp.contains("/tell <player> "), playerHelp);
         assertTrue(help.contains("/clip capture <player> <reason> "), help);
         assertTrue(help.contains("/moderation reload "), help);
         assertTrue(help.contains("/moderation help 2"), help);

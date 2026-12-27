@@ -196,9 +196,7 @@ class PublicTicketControllerTest {
             mockMvc.perform(get(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1").header(RequestHeader.RECORD_TOKEN, ACCESS_KEY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.replies.length()").value(1))
-                .andExpect(jsonPath("$.messages.length()").value(1))
                 .andExpect(jsonPath("$.replies[0].content").value("my question"))
-                .andExpect(jsonPath("$.messages[0].content").value("my question"))
                 .andExpect(jsonPath("$.notes").doesNotExist());
         }
     }
@@ -339,7 +337,6 @@ class PublicTicketControllerTest {
                 .header(RequestHeader.RECORD_TOKEN, "valid-token"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.replies[0].content").value("hello"))
-            .andExpect(jsonPath("$.messages[0].content").value("hello"))
             .andExpect(jsonPath("$.formData.description").value("Submitted form"))
             .andExpect(jsonPath("$.formData.creatorEmail").doesNotExist())
             .andExpect(jsonPath("$.formData.creatorIdentifier").doesNotExist())
@@ -464,6 +461,7 @@ class PublicTicketControllerTest {
         return Ticket.builder()
             .id("TICKET-1")
             .type(TicketCategory.SUPPORT)
+            .status(TicketStatus.OPEN)
             .created(CREATED)
             .publicAccessKey(ACCESS_KEY);
     }

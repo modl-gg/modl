@@ -2,14 +2,12 @@ package gg.modl.chat.rules;
 
 import gg.modl.address.IpLiteral;
 
-import java.util.regex.Pattern;
-
 final class AddressScanner {
     private static final char DOT = '.';
     private static final char COLON = ':';
     private static final String SINGLE_COLON = ":";
     private static final String IPV6_COMPRESSION = "::";
-    private static final Pattern REPEATED_DOTS = Pattern.compile("\\.{2,}");
+    private static final String REPEATED_DOTS = "..";
     private static final int MIN_IPV6_COLONS = 2;
     private static final int MIN_IPV6_GROUPS = 2;
 
@@ -57,12 +55,16 @@ final class AddressScanner {
     }
 
     private static boolean containsIpv4(String candidate) {
-        for (String part : REPEATED_DOTS.split(candidate)) {
-            if (IpLiteral.isIpv4Literal(trimDots(part))) {
+        int start = 0;
+        int gap = candidate.indexOf(REPEATED_DOTS);
+        while (gap >= 0) {
+            if (IpLiteral.isIpv4Literal(trimDots(candidate.substring(start, gap)))) {
                 return true;
             }
+            start = gap + REPEATED_DOTS.length();
+            gap = candidate.indexOf(REPEATED_DOTS, start);
         }
-        return false;
+        return IpLiteral.isIpv4Literal(trimDots(candidate.substring(start)));
     }
 
     private static boolean isIpv6(String run) {

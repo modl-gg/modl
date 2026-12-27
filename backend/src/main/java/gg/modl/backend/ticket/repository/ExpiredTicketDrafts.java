@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class TicketDraftRetention implements AgeRetainedRecords {
+public class ExpiredTicketDrafts implements AgeRetainedRecords {
     private final TicketRepository tickets;
 
     @Override

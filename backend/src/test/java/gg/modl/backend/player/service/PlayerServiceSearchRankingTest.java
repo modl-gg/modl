@@ -195,13 +195,13 @@ class PlayerServiceSearchRankingTest {
     }
 
     @Test
-    void looseUuidTextIsLookedUpInCanonicalForm() {
-        UUID playerUuid = UUID.fromString("1-2-3-4-5");
+    void undashedUuidTextIsLookedUpInCanonicalForm() {
+        UUID playerUuid = UUID.fromString("a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d");
         Player player = player(playerUuid, List.of("SomePlayer"), NOW);
-        when(playerRepository.findByMinecraftUuid("00000001-0002-0003-0004-000000000005", PlayerParts.USERNAMES))
+        when(playerRepository.findByMinecraftUuid("a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d", PlayerParts.USERNAMES))
             .thenReturn(Optional.of(player));
 
-        List<PlayerSearchResult> results = playerService.searchPlayers("1-2-3-4-5");
+        List<PlayerSearchResult> results = playerService.searchPlayers("A1B2C3D4E5F64A7B8C9D0E1F2A3B4C5D");
 
         assertEquals(List.of(playerUuid.toString()), results.stream().map(PlayerSearchResult::uuid).toList());
     }

@@ -131,6 +131,7 @@ class NetworkHubOverloadTest {
         assertThat(hub.admit(socket, state, principal)).isEqualTo(NetworkHub.Admission.ADMITTED);
         state.authenticate(principal);
         state.subscribe(Topic.TOPIC_NETWORK_VOICE);
+        state.subscribe(Topic.TOPIC_NETWORK_MEMBER_ACTIONS);
         hub.welcome(state);
         return state;
     }

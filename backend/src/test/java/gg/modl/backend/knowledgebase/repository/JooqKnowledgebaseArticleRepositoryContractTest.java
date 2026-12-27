@@ -248,7 +248,7 @@ class JooqKnowledgebaseArticleRepositoryContractTest {
     }
 
     @SqlContractTest
-    void searchFoldsUnicodeOnlyOnTheMysqlFamily(DialectTarget target) {
+    void searchFoldsTheCaseOfEveryLetterOnEveryDialect(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqKnowledgebaseArticleRepository repository = repository(database);
             insertCategory(database, "category");
@@ -256,8 +256,7 @@ class JooqKnowledgebaseArticleRepositoryContractTest {
                 () -> repository.insert(withContent(article("accent", "category", 0, NOW, true), "École")));
 
             assertThat(ids(repository.searchPublic("ÉCOLE", 20))).containsExactly("accent");
-            List<String> folded = target.dialect().isMysqlFamily() ? List.of("accent") : List.of();
-            assertThat(ids(repository.searchPublic("école", 20))).isEqualTo(folded);
+            assertThat(ids(repository.searchPublic("école", 20))).containsExactly("accent");
         }
     }
 

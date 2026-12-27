@@ -21,6 +21,7 @@ backend/src/main/java/gg/modl/backend/storage/service/MediaAccessService.java
 backend/src/main/java/gg/modl/backend/storage/service/UploadOrchestrationService.java
 backend/src/main/java/gg/modl/backend/theme/service/CustomCssPolicy.java
 backend/src/main/java/gg/modl/backend/ticket/data/TicketCategory.java
+backend/src/main/java/gg/modl/backend/ticket/service/TicketAssigneeReplacement.java
 backend/src/main/java/gg/modl/backend/ticket/service/TicketEmailVerificationService.java
 backend/src/main/java/gg/modl/backend/ticket/service/TicketInputLimits.java
 backend/src/main/java/gg/modl/backend/ticket/service/TicketService.java

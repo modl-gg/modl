@@ -1,5 +1,6 @@
 package gg.modl.backend.settings.service;
 
+import static gg.modl.backend.support.PunishmentTypeSamples.withEveryLength;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -390,12 +391,6 @@ class PunishmentTypeEditorTest {
 
     private static PunishmentType custom(String name) {
         return withEveryLength(PunishmentType.builder().name(name).category("Gameplay").build());
-    }
-
-    static PunishmentType withEveryLength(PunishmentType type) {
-        DurationDetail sevenDays = new DurationDetail(7, "days", "ban");
-        OffenseLevelDurations lengths = new OffenseLevelDurations(sevenDays, sevenDays, sevenDays);
-        return type.toBuilder().durations(new PunishmentDurations(lengths, lengths, lengths)).build();
     }
 
     private static PunishmentType configured(String name) {
