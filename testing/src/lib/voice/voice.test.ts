@@ -4,7 +4,7 @@ import test from "node:test";
 import { lineOf, lineTopologies } from "../lines";
 import { DEFAULT_LINE, LINE_NAMES, TOPOLOGY_NAMES, VOICE_HOSTS, type LineName, type TopologyName, type UpOptions, type VoiceHost } from "../state";
 import { nativeMuteMissing, versionAtLeast, voiceEnvironment, voiceHostUnavailable, voicePluginVersion, voiceProxyArtifacts, voiceServerArtifacts } from "./hosts";
-import { configEncryption, encryptAudio, parseConnection, playerAudioBody, playerOfSourceInfo, PROXIMITY_ACTIVATION_ID, udpDatagram, unwrapAesKey } from "./plasmo-client";
+import { configEncryption, encryptAudio, parseConnection, PlasmoClient, PlasmoTcpType, playerAudioBody, playerOfSourceInfo, PROXIMITY_ACTIVATION_ID, udpDatagram, unwrapAesKey } from "./plasmo-client";
 import { opusSample, splitLengthPrefixed, VOICE_SAMPLE_NAMES } from "./samples";
 import { clientDatagram, decryptSvc, encryptSvc, micBody, parseSecret, readServerDatagram, requestSecretPayload, SvcClient, svcChannel, svcVoiceAddress, SvcPacketType, SVC_PROTOCOL_VERSION, SVC_SECRET_CHANNEL, SVC_UNREAD_CLIENT_CHANNELS } from "./svc-client";
 import type { PluginChannelLink } from "../bots/bot";
@@ -224,6 +224,61 @@ await test("a Plasmo Voice connection on every address points at the game host",
   assert.deepEqual(parseConnection(new ByteReader(packet), "127.0.0.1"), { secret: PLAYER, host: "127.0.0.1", port: 25760 });
   const named = new ByteWriter().uuid(PLAYER).javaUtf("voice.example").int(4000).bytes();
   assert.equal(parseConnection(new ByteReader(named), "127.0.0.1").host, "voice.example");
+});
+
+interface PlasmoServerStub {
+  client: PlasmoClient;
+  infosReceived: () => number;
+  receive: (packet: ByteWriter) => void;
+}
+
+function plasmoServerStub(): PlasmoServerStub {
+  const listeners: ((data: Buffer) => void)[] = [];
+  let infos = 0;
+  const link: PluginChannelLink = {
+    username: "PlasmoJoin",
+    uuid: PLAYER,
+    minecraftVersion: "26.1",
+    host: "127.0.0.1",
+    namespacedChannels: true,
+    listen: (_channel, onMessage) => listeners.push(onMessage),
+    send: (_channel, data) => {
+      if (data[0] === PlasmoTcpType.playerInfo) infos += 1;
+    },
+  };
+  return {
+    client: new PlasmoClient(link, "2.2.1", createLogger("plasmo-join-test")),
+    infosReceived: () => infos,
+    receive: (packet) => listeners.forEach((listener) => listener(packet.bytes())),
+  };
+}
+
+const plasmoInfoRequest = (): ByteWriter => new ByteWriter().byte(PlasmoTcpType.playerInfoRequest);
+const plasmoConnection = (secret: string): ByteWriter => new ByteWriter().byte(PlasmoTcpType.connection).uuid(secret).javaUtf("127.0.0.1").int(9);
+const plasmoConfig = (): ByteWriter => new ByteWriter().byte(PlasmoTcpType.config).uuid(PLAYER).int(48_000).int(1024).boolean(false).boolean(false);
+
+await test("the Plasmo Voice client introduces itself once, when the server asks", async () => {
+  const { client, infosReceived, receive } = plasmoServerStub();
+  const joined = client.rejoin(0, 2000);
+  assert.equal(infosReceived(), 0);
+  receive(plasmoInfoRequest());
+  receive(plasmoConnection(PLAYER));
+  receive(plasmoConfig());
+  await joined;
+  client.close();
+  assert.equal(infosReceived(), 1);
+});
+
+await test("a repeated Plasmo Voice connection keeps the client connected, and a new secret needs a new config", async () => {
+  const { client, receive } = plasmoServerStub();
+  const joined = client.rejoin(0, 2000);
+  receive(plasmoConnection(PLAYER));
+  receive(plasmoConfig());
+  receive(plasmoConnection(PLAYER));
+  await joined;
+  receive(plasmoConnection(nameUuid("another secret")));
+  await assert.rejects(client.rejoin(0, 1), /got no Plasmo Voice config/);
+  client.close();
 });
 
 await test("a Plasmo Voice player source names the player behind the source", () => {

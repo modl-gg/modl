@@ -10,7 +10,6 @@ gamerule mob_griefing false
 gamerule natural_regeneration false
 gamerule natural_health_regeneration false
 gamerule show_advancement_messages false
-gamerule send_command_feedback false
 time set 6000
 weather clear
 kill @e[type=!player]

@@ -5,7 +5,6 @@ gamerule randomTickSpeed 0
 gamerule doDaylightCycle false
 gamerule mobGriefing false
 gamerule naturalRegeneration false
-gamerule sendCommandFeedback false
 time set 6000
 weather clear 1000000
 kill @e[type=!Player]

@@ -13,7 +13,8 @@ export const PLASMO_FLAG_CHANNEL = "plasmo:voice/v2/installed";
 const UDP_MAGIC = 0x4e9004e9;
 const RSA_BITS = 2048;
 const PROXIMITY_DISTANCE = 16;
-const RETRY_MS = 1000;
+const SETTLE_CHECK_MS = 1000;
+const UNPROMPTED_INFO_MS = 3000;
 const PING_MS = 1000;
 const PLAYER_SOURCE = "PLAYER";
 const AES_IV_BYTES = 16;
@@ -148,6 +149,7 @@ export class PlasmoClient implements VoiceClient {
   private listening = false;
   private connectionAt = 0;
   private configAt = 0;
+  private infoDueAt = 0;
 
   constructor(link: PluginChannelLink, modVersion: string, logger: Logger) {
     this.link = link;
@@ -178,14 +180,15 @@ export class PlasmoClient implements VoiceClient {
       this.link.listen(PLASMO_CHANNEL, (data) => this.onTcp(data));
       this.listening = true;
     }
+    this.infoDueAt = Math.max(this.infoDueAt, Date.now() + UNPROMPTED_INFO_MS);
     const deadline = Date.now() + timeoutMs;
     const fresh = (): boolean => this.phase === "connected" && this.configAt >= since;
     while (!fresh() && Date.now() < deadline) {
-      if (this.connectionAt < since || this.phase === "waiting-connection") this.sendPlayerInfo();
-      await becomes(fresh, RETRY_MS);
+      if (this.lacksConnection(since) && Date.now() >= this.infoDueAt) this.sendPlayerInfo();
+      await becomes(fresh, Math.min(SETTLE_CHECK_MS, Math.max(1, deadline - Date.now())));
     }
     if (fresh()) return;
-    if (this.connectionAt < since || this.phase === "waiting-connection") throw new Error(`Plasmo Voice sent ${this.username} no connection packet for mod version ${this.modVersion}`);
+    if (this.lacksConnection(since)) throw new Error(`Plasmo Voice sent ${this.username} no connection packet for mod version ${this.modVersion}`);
     const where = this.connection === null ? "" : ` at ${this.connection.host}:${String(this.connection.port)}/udp through the voice relay`;
     throw new Error(`${this.username} got no Plasmo Voice config after pinging${where}${this.lastProblem === null ? "" : ` (${this.lastProblem})`}`);
   }
@@ -214,7 +217,12 @@ export class PlasmoClient implements VoiceClient {
     this.datagrams.close();
   }
 
+  private lacksConnection(since: number): boolean {
+    return this.connectionAt < since || this.phase === "waiting-connection";
+  }
+
   private sendPlayerInfo(): void {
+    this.infoDueAt = Date.now() + UNPROMPTED_INFO_MS;
     this.link.send(PLASMO_CHANNEL, playerInfoPayload(this.link.minecraftVersion, this.modVersion, this.publicKey));
   }
 
@@ -224,7 +232,7 @@ export class PlasmoClient implements VoiceClient {
       const type = reader.unsignedByte();
       if (type === PlasmoTcpType.playerInfoRequest) this.sendPlayerInfo();
       if (type === PlasmoTcpType.connection) this.onConnection(parseConnection(reader, this.link.host));
-      if (type === PlasmoTcpType.config && this.phase === "pinging") this.onConfig(reader);
+      if (type === PlasmoTcpType.config && this.connection !== null) this.onConfig(reader);
       if (type === PlasmoTcpType.sourceInfo) this.onSourceInfo(reader);
     } catch (error) {
       this.lastProblem = `unreadable Plasmo Voice packet: ${errorMessage(error)}`;
@@ -232,6 +240,7 @@ export class PlasmoClient implements VoiceClient {
   }
 
   private onConfig(reader: ByteReader): void {
+    if (this.phase === "closed") return;
     const encryption = configEncryption(reader);
     this.audioKey = encryption === null ? null : unwrapAesKey(encryption, this.privateKey);
     this.phase = "connected";
@@ -240,9 +249,10 @@ export class PlasmoClient implements VoiceClient {
 
   private onConnection(connection: PlasmoConnection): void {
     if (this.phase === "closed") return;
+    this.connectionAt = Date.now();
+    if (this.phase === "connected" && connection.secret === this.connection?.secret) return;
     this.datagrams.retarget({ host: connection.host, port: connection.port });
     this.connection = connection;
-    this.connectionAt = Date.now();
     this.phase = "pinging";
     if (this.pinger !== null) return;
     this.ping();

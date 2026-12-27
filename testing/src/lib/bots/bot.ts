@@ -399,8 +399,12 @@ export class TestBot {
       const received = this.messagesSince(since);
       if (received.some((message) => pattern.test(message.text))) return received;
     }
+    throw new Error(`no reply to ${command} matched ${String(pattern)} within ${String(timeoutMs)} ms; ${this.receivedSince(since)}`);
+  }
+
+  private receivedSince(since: number): string {
     const received = this.messagesSince(since).map((message) => message.text).join(" | ");
-    throw new Error(`no reply to ${command} matched ${String(pattern)} within ${String(timeoutMs)} ms; received: ${received === "" ? "nothing" : truncate(received)}${this.closedBecause()}`);
+    return `received: ${received === "" ? "nothing" : truncate(received)}${this.closedBecause()}`;
   }
 
   async awaitMessage(pattern: RegExp, timeoutMs = 8000, since = 0): Promise<CapturedMessage> {
@@ -410,7 +414,7 @@ export class TestBot {
       if (hit) return hit;
       await sleep(100);
     }
-    throw new Error(`bot ${this.username} saw no message matching ${pattern.toString()} within ${timeoutMs}ms`);
+    throw new Error(`bot ${this.username} saw no message matching ${pattern.toString()} within ${timeoutMs}ms; ${this.receivedSince(since)}`);
   }
 
   messagesSince(seq: number): CapturedMessage[] {

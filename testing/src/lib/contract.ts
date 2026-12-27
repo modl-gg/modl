@@ -533,7 +533,8 @@ export const VoiceClipLines = {
   ticketCreated: (player: string) => new RegExp(`Voice of ${player} saved to ticket ([A-Za-z0-9_-]+)\\.`),
   attached: (player: string, ticket: string) => new RegExp(`Voice of ${player} attached to ticket ${ticket}\\.`),
   nothingCaptured: (player: string) => new RegExp(`No voice of ${player} was captured\\.`),
-  outcome: (player: string) => new RegExp(`(?:Voice of ${player} (?:saved to|attached to) ticket|No voice of ${player} was captured|Could not capture voice: )`),
+  panelUnreachable: /The panel cannot be reached right now/,
+  outcome: (player: string) => new RegExp(`(?:Voice of ${player} (?:saved to|attached to) ticket|No voice of ${player} was captured|Could not capture voice: |The panel cannot be reached right now)`),
 } as const;
 
 export const VoiceTrackRoles = {

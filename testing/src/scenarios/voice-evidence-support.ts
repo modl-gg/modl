@@ -22,6 +22,7 @@ const NOTICE_TIMEOUT_MS = 15_000;
 const CLIP_TIMEOUT_MS = 90_000;
 const CLIP_POLL_MS = 500;
 const TELEPORT_TIMEOUT_MS = 15_000;
+const EXEMPTION_ANSWER_MS = 20_000;
 const SPEECH_FRAMES = 150;
 export const HEARD_TIMEOUT_MS = 5000;
 
@@ -126,6 +127,18 @@ export async function speakTo(t: ScenarioContext, speaker: Speaker, listener: Sp
 export async function bufferState(t: ScenarioContext, player: string): Promise<string> {
   const result = await t.consoleExpect(ConsoleCommands.voiceClipStatus(player), VoiceClipLines.state(player));
   return result.matched ?? "";
+}
+
+export async function speakBuffered(t: ScenarioContext, speaker: Speaker, frames: number): Promise<void> {
+  const buffered = VoiceClipLines.buffered(speaker.bot.username);
+  const deadline = Date.now() + EXEMPTION_ANSWER_MS;
+  let state = "";
+  while (!buffered.test(state) && Date.now() < deadline) {
+    await speaker.voice.speak("pangram", frames);
+    state = await bufferState(t, speaker.bot.username);
+  }
+  t.expectMatch(`${speaker.bot.username} is buffered once the panel answered that they are not exempt`, state, buffered);
+  await speaker.voice.speak("pangram", frames);
 }
 
 export async function teleportAway(t: ScenarioContext, bot: TestBot): Promise<void> {

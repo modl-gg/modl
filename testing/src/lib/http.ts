@@ -1,3 +1,5 @@
+import { fromBinary } from "@bufbuild/protobuf";
+import { ApiErrorSchema } from "@proto/modl/v1/errors_pb";
 import { z } from "zod";
 import { requestSignal } from "./cancellation";
 import { productVersion } from "./product";
@@ -242,8 +244,10 @@ export function jsonArray(value: unknown, field: string): unknown[] {
   return Array.isArray(raw) ? raw : [];
 }
 
-export function apiErrorCode(result: HttpResult): string | null {
-  return jsonString(result.json, "code");
+export function apiErrorCode(result: Pick<HttpResult, "status" | "contentType" | "json" | "bytes">): string | null {
+  if (result.status < HttpStatus.badRequest || !result.contentType.startsWith(PROTOBUF)) return jsonString(result.json, "code");
+  const { code } = fromBinary(ApiErrorSchema, result.bytes);
+  return code === "" ? null : code;
 }
 
 export function retryAfterSeconds(result: HttpResult): number | null {

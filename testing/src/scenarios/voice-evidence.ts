@@ -24,6 +24,7 @@ import {
   joinSpeaker,
   setExempt,
   setVoiceEvidence,
+  speakBuffered,
   type Speaker,
   speakTo,
   teleportAway,
@@ -128,10 +129,7 @@ export const voiceNotice = defineScenario({
       await t.step("the player already in voice is told once evidence turns on", async () => {
         await early.bot.awaitMessage(PlayerNotices.voiceProcessingNotice, NOTICE_TIMEOUT_MS, early.since);
       });
-      await t.step("their speech is buffered after the notice", async () => {
-        await early.voice.speak("pangram", 100);
-        t.expectMatch("the player is buffered", await bufferState(t, early.bot.username), VoiceClipLines.buffered(early.bot.username));
-      });
+      await t.step("their speech is buffered after the notice", async () => speakBuffered(t, early, STAFF_CAPTURE_FRAMES));
       const late = await t.step("a player who joins voice now is told at once", async () => joinSpeaker(t, "VnL"));
       const spokeAt = await t.step("the player who was told at once talks", async () => {
         await late.voice.speak("probe", 50);
@@ -161,6 +159,7 @@ export const voiceNotice = defineScenario({
         const since = staff.lastSeq;
         staff.chat(PlayerCommands.voiceClipCapture(exemptName, "harness exempt capture"));
         const line = await staff.awaitMessage(VoiceClipLines.outcome(exemptName), 120_000, since);
+        t.require(!VoiceClipLines.panelUnreachable.test(line.text), `the capture answered "${line.text}"`);
         t.check("no clip of the exempt player is saved", !VoiceClipLines.ticketCreated(exemptName).test(line.text), line.text);
         await setExempt(t, voice.uuid, false);
       }, { timeoutMs: 240_000 });
@@ -351,7 +350,7 @@ export const voiceStaffCapture = defineScenario({
     await withEvidence(t, async () => {
       const staff = await t.step("a linked staff member is online", async () => linkedOwnerBot(t));
       const target = await t.step("the player joins voice", async () => joinSpeaker(t, "VsT"));
-      await t.step("the player talks", async () => target.voice.speak("pangram", STAFF_CAPTURE_FRAMES));
+      await t.step("the player talks", async () => speakBuffered(t, target, STAFF_CAPTURE_FRAMES));
       const ticketId = await t.step("staff capture the voice into a new ticket", async () => {
         const since = staff.lastSeq;
         staff.chat(PlayerCommands.voiceClipCapture(target.bot.username, "harness staff capture"));

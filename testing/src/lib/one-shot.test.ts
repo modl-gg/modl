@@ -6,7 +6,7 @@ import test, { type TestContext } from "node:test";
 import { cancellable, CancelledError } from "./cancellation";
 import { runOneShot, type OneShotRun } from "./docker";
 import { ProcessTimeoutError } from "./process";
-import { readTextFile, removePath } from "./util";
+import { readTextFile, removePath, sleep } from "./util";
 
 const RUN: OneShotRun = { image: "example:1", user: "1000:1000", workdir: "/", volumes: [], command: ["true"], timeoutMs: 1_000 };
 
@@ -34,17 +34,19 @@ function containerOf(calls: readonly string[]): string {
 await test("a container that does not end in time is removed and is an error, whatever its exit code may mean", async (t) => {
   for (const allowFailure of [false, true]) {
     const calls = dockerThat(t, "exec sleep 30");
-    await assert.rejects(runOneShot({ ...RUN, allowFailure }), ProcessTimeoutError);
+    await assert.rejects(runOneShot({ ...RUN, timeoutMs: 2_000, allowFailure }), ProcessTimeoutError);
     assert.deepEqual(calls().slice(1), [`rm -f ${containerOf(calls())}`]);
   }
 });
 
-await test("a cancelled run removes its container", async (t) => {
+await test("a cancelled run removes its container", { timeout: 30_000 }, async (t) => {
   const calls = dockerThat(t, "exec sleep 30");
   const interruption = new AbortController();
   const run = cancellable(interruption.signal, async () => runOneShot({ ...RUN, timeoutMs: 30_000 }));
-  setTimeout(() => interruption.abort(new CancelledError("stop")), 500);
-  await assert.rejects(run, CancelledError);
+  const cancelled = assert.rejects(run, CancelledError);
+  while (calls().length === 0) await sleep(20);
+  interruption.abort(new CancelledError("stop"));
+  await cancelled;
   assert.deepEqual(calls().slice(1), [`rm -f ${containerOf(calls())}`]);
 });
 
