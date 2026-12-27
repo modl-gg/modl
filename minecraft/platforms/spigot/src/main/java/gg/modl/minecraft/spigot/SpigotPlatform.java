@@ -74,7 +74,7 @@ public class SpigotPlatform implements Platform {
         this.pluginLogger = PluginLogger.fromJul(logger);
         this.foliaScheduler = new FoliaScheduler(plugin);
         this.mainThread = new SpigotMainThread(plugin, foliaScheduler, FoliaScheduler.isFolia());
-        this.playerTasks = new SpigotPlayerTasks(plugin, foliaScheduler, FoliaScheduler.isFolia());
+        this.playerTasks = new SpigotPlayerTasks(plugin, mainThread, foliaScheduler, FoliaScheduler.isFolia());
         this.skinTextures = NativeSkinTextures.detect(Player.class, pluginLogger);
         this.commandNames = SpigotCommandNames.detect(plugin.getServer(), pluginLogger);
     }

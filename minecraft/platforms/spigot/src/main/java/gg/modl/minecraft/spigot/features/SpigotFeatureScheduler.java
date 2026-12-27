@@ -36,7 +36,7 @@ public class SpigotFeatureScheduler implements FeatureScheduler {
         this.folia = folia;
         this.foliaScheduler = new FoliaScheduler(plugin);
         this.mainThread = new SpigotMainThread(plugin, foliaScheduler, folia);
-        this.playerTasks = new SpigotPlayerTasks(plugin, foliaScheduler, folia);
+        this.playerTasks = new SpigotPlayerTasks(plugin, mainThread, foliaScheduler, folia);
         if (!folia) {
             this.delayExecutor = null;
         } else {

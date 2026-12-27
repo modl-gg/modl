@@ -7,13 +7,20 @@ import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -57,8 +64,23 @@ class SpigotMainThreadTest {
         mainThread(false).run(task);
 
         assertEquals(0, runs.get());
-        verify(scheduler).runTask(plugin, task);
+        scheduled(1).get(0).run();
+        assertEquals(1, runs.get());
         verifyNoMoreInteractions(scheduler);
+    }
+
+    @Test
+    void tasksOfOneTickKeepTheirOrderOnAServerThatRunsThemInAnother() {
+        onPrimaryThread(false);
+        SpigotMainThread mainThread = mainThread(false);
+        List<String> order = new ArrayList<>();
+        for (String step : Arrays.asList("first", "second", "third", "fourth")) mainThread.run(() -> order.add(step));
+
+        List<Runnable> tick = new ArrayList<>(scheduled(4));
+        Collections.reverse(tick);
+        tick.forEach(Runnable::run);
+
+        assertEquals(Arrays.asList("first", "second", "third", "fourth"), order);
     }
 
     @Test
@@ -68,7 +90,8 @@ class SpigotMainThreadTest {
         mainThread(false).runNextTick(task);
 
         assertEquals(0, runs.get());
-        verify(scheduler).runTask(plugin, task);
+        scheduled(1).get(0).run();
+        assertEquals(1, runs.get());
     }
 
     @Test
@@ -93,6 +116,12 @@ class SpigotMainThreadTest {
         assertEquals(0, runs.get());
         verify(foliaScheduler).runGlobal(task);
         verifyNoInteractions(scheduler);
+    }
+
+    private List<Runnable> scheduled(int count) {
+        ArgumentCaptor<Runnable> tasks = ArgumentCaptor.forClass(Runnable.class);
+        verify(scheduler, times(count)).runTask(eq(plugin), tasks.capture());
+        return tasks.getAllValues();
     }
 
     private void onPrimaryThread(boolean primary) {

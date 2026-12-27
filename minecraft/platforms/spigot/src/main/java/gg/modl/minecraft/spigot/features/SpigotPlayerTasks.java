@@ -1,5 +1,6 @@
 package gg.modl.minecraft.spigot.features;
 
+import gg.modl.minecraft.spigot.SpigotMainThread;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -9,11 +10,13 @@ import java.util.UUID;
 
 public final class SpigotPlayerTasks {
     private final JavaPlugin plugin;
+    private final SpigotMainThread mainThread;
     private final FoliaScheduler foliaScheduler;
     private final boolean folia;
 
-    public SpigotPlayerTasks(JavaPlugin plugin, FoliaScheduler foliaScheduler, boolean folia) {
+    public SpigotPlayerTasks(JavaPlugin plugin, SpigotMainThread mainThread, FoliaScheduler foliaScheduler, boolean folia) {
         this.plugin = plugin;
+        this.mainThread = mainThread;
         this.foliaScheduler = foliaScheduler;
         this.folia = folia;
     }
@@ -40,7 +43,7 @@ public final class SpigotPlayerTasks {
             task.run();
             return;
         }
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        mainThread.runNextTick(() -> {
             if (player.isOnline()) task.run();
             else gone.run();
         });
