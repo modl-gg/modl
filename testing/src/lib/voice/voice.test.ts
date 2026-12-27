@@ -127,7 +127,7 @@ await test("the Simple Voice Chat client registers every client-bound channel be
     send: (channel) => events.push(`send ${channel}`),
   };
   const client = new SvcClient(link, createLogger("svc-register-test"));
-  await assert.rejects(client.rejoin(0, 1));
+  await assert.rejects(client.rejoin(0, 0));
   client.close();
   const firstSend = events.findIndex((event) => event.startsWith("send "));
   const registered = new Set(events.slice(0, firstSend));

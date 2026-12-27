@@ -154,11 +154,12 @@ export class SvcClient implements VoiceClient {
     }
     const deadline = Date.now() + timeoutMs;
     const fresh = (): boolean => this.phase === "connected" && this.connectedAt >= since;
-    while (!fresh() && Date.now() < deadline) {
+    if (fresh()) return;
+    do {
       if (this.secretAt < since || this.phase === "waiting-secret") this.link.send(svcChannel("request_secret", this.link.namespacedChannels), requestSecretPayload());
       else this.sendHandshake();
       await becomes(fresh, RETRY_MS);
-    }
+    } while (!fresh() && Date.now() < deadline);
     if (fresh()) return;
     if (this.secretAt < since || this.phase === "waiting-secret") {
       throw new Error(`Simple Voice Chat sent ${this.username} no secret; the server may not speak compatibility version ${String(SVC_PROTOCOL_VERSION)} (SVC_PROTOCOL_VERSION)`);
