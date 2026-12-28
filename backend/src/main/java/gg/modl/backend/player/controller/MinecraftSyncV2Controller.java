@@ -8,6 +8,7 @@ import gg.modl.backend.infrastructure.validation.ValidIpAddress;
 import gg.modl.backend.player.dto.response.SyncResult;
 import gg.modl.backend.player.service.MinecraftSyncService;
 import gg.modl.backend.server.connection.ConnectedServerRegistry;
+import gg.modl.backend.server.connection.ServerIdentity;
 import gg.modl.backend.server.data.Server;
 import gg.modl.update.CompatibilityHeaders;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,7 +38,7 @@ public class MinecraftSyncV2Controller {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        connectedServerRegistry.recordHeartbeat(SyncRequestMapper.toHeartbeat(syncRequest,
+        connectedServerRegistry.recordHeartbeat(ServerIdentity.of(httpRequest), SyncRequestMapper.toHeartbeat(syncRequest,
             httpRequest.getHeader(CompatibilityHeaders.PLUGIN_VERSION)));
         return ResponseEntity.ok(minecraftSyncService.sync(
             server,

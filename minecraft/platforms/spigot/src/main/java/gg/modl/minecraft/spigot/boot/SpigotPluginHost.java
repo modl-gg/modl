@@ -6,6 +6,7 @@ import gg.modl.minecraft.core.boot.StartupFailure;
 import gg.modl.minecraft.core.connection.ServerPropertiesFile;
 import gg.modl.minecraft.core.packet.PacketEventsRequirement;
 import gg.modl.minecraft.core.packet.PacketInterceptionPolicy;
+import gg.modl.minecraft.core.selfupdate.UpdateSite;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.spigot.SpigotMainThread;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
@@ -13,19 +14,23 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
 
+import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 
 public final class SpigotPluginHost implements PluginHost {
     private final JavaPlugin plugin;
     private final PluginLogger logger;
     private final SpigotMainThread mainThread;
+    private final Supplier<File> pluginFile;
 
-    public SpigotPluginHost(JavaPlugin plugin, PluginLogger logger) {
+    public SpigotPluginHost(JavaPlugin plugin, Supplier<File> pluginFile, PluginLogger logger) {
         this.plugin = plugin;
+        this.pluginFile = pluginFile;
         this.logger = logger;
         this.mainThread = new SpigotMainThread(plugin, new FoliaScheduler(plugin), FoliaScheduler.isFolia());
     }
@@ -63,6 +68,11 @@ public final class SpigotPluginHost implements PluginHost {
     @Override
     public Set<Integer> rconPorts() {
         return ServerPropertiesFile.in(Paths.get("")).rconPorts();
+    }
+
+    @Override
+    public UpdateSite updateSite() {
+        return new SpigotUpdateSite(plugin.getServer(), pluginFile, this::installedPacketEventsVersion);
     }
 
     public Optional<StartupFailure> failedPacketEvents() {

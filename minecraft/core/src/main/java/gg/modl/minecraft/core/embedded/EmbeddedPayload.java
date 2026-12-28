@@ -43,6 +43,15 @@ public final class EmbeddedPayload {
         return readText(EmbeddedPayloadLayout.VERSION_FILE).trim();
     }
 
+    boolean hasReadableIndex() {
+        try {
+            index();
+            return true;
+        } catch (IOException | IllegalArgumentException laterFormat) {
+            return false;
+        }
+    }
+
     InstalledPayload install(DownloadProgress progress, BooleanSupplier cancelled, LibraryRetention retention) throws IOException {
         String version = version();
         ServerLibraryIndex index = index();

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -56,6 +57,17 @@ class RealtimeTopicsTest {
 
         assertEquals(Arrays.asList(Topic.TOPIC_MINECRAFT_STAFF_2FA, Topic.TOPIC_MINECRAFT_PERMISSIONS),
                 new ArrayList<>(RealtimeTopics.syncTopicsGrantedBy(response)));
+    }
+
+    @Test
+    void theUpdateTopicIsAskedForOnlyWhereAHubRuns() {
+        List<String> granted = Collections.singletonList(Topic.TOPIC_MINECRAFT_SERVER_UPDATE.name());
+        StartupResponse withHub = new StartupResponse(null, null, null, true, 1, granted, true);
+        StartupResponse withoutHub = new StartupResponse(null, null, null, true, 1, granted, false);
+
+        assertEquals(Collections.singleton(Topic.TOPIC_MINECRAFT_SERVER_UPDATE), RealtimeTopics.serverUpdateTopicsGrantedBy(withHub));
+        assertTrue(RealtimeTopics.serverUpdateTopicsGrantedBy(withoutHub).isEmpty());
+        assertTrue(RealtimeTopics.syncTopicsGrantedBy(withHub).isEmpty());
     }
 
     @Test

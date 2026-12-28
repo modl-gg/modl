@@ -12,7 +12,9 @@ import gg.modl.build.modlArtifact
 import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModRelocations
+import gg.modl.build.mods.ModRequirements
 import gg.modl.build.mods.ModTargets
+import gg.modl.build.requirements.WritePluginRequirements
 
 plugins {
     id("modl.java")
@@ -87,6 +89,13 @@ val embeddedPayloadPin = tasks.register<WriteEmbeddedPayloadPin>("embeddedPayloa
     outputDirectory = layout.buildDirectory.dir("embedded-payload-pin")
 }
 
+val pluginRequirements = tasks.register<WritePluginRequirements>("pluginRequirements") {
+    group = "build"
+    description = "Writes what each server this jar supports must have, which a running modl checks before it installs this version"
+    requirements = libs.versions.fabric.loader.map { ModRequirements.of(fabricTargets, FabricModLayout.LOADER_MOD, it) }
+    outputDirectory = layout.buildDirectory.dir("plugin-requirements")
+}
+
 tasks.shadowJar {
     archiveBaseName = ModLoader.FABRIC.archiveName
     archiveClassifier = ""
@@ -95,6 +104,7 @@ tasks.shadowJar {
         layout.settingsDirectory,
         ModRelocations.ALL,
         embeddedPayloadPin.flatMap { it.outputDirectory },
+        pluginRequirements.flatMap { it.outputDirectory },
         project.configurations.runtimeClasspath.get(),
         runtimeLoadedLibraryFiles.get(),
     )

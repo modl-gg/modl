@@ -10,16 +10,14 @@ import org.objectweb.asm.Opcodes
 object VoiceChatPluginCheck {
     val OPTIONAL_DEPENDENCIES = listOf(ModdedLayout.SIMPLE_VOICE_CHAT_MOD, ModdedLayout.PLASMO_VOICE_MOD)
 
-    const val ANY_VERSION = "*"
-
     fun dependencies(): List<ModsTomlDependency> =
-        OPTIONAL_DEPENDENCIES.map { ModsTomlDependency(it, required = false, versionRange = ANY_VERSION) }
+        OPTIONAL_DEPENDENCIES.map { ModsTomlDependency(it, required = false, versionRange = ModsToml.ANY_VERSION) }
 
     fun problems(
         label: String,
         jar: ArchiveEntries,
         dependencies: Map<String?, Map<String, String>>,
-        isOptional: (Map<String, String>) -> Boolean,
+        dialect: ModsTomlDialect,
     ): List<String> = buildList {
         val plugin = ModdedLayout.SIMPLE_VOICE_CHAT_PLUGIN
         val bytes = jar.bytes(ClassPaths.classEntry(plugin))
@@ -30,7 +28,7 @@ object VoiceChatPluginCheck {
         }
         OPTIONAL_DEPENDENCIES.forEach { modId ->
             val dependency = dependencies[modId]
-            if (dependency == null || !isOptional(dependency)) add("$label must list $modId as an optional dependency")
+            if (dependency == null || !dialect.isOptional(dependency)) add("$label must list $modId as an optional dependency")
         }
     }
 

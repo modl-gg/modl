@@ -181,17 +181,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int REQUIRES_PLUGIN_UPDATE_FIELD_NUMBER = 6;
-  private boolean requiresPluginUpdate_ = false;
-  /**
-   * <code>bool requires_plugin_update = 6 [json_name = "requiresPluginUpdate"];</code>
-   * @return The requiresPluginUpdate.
-   */
-  @java.lang.Override
-  public boolean getRequiresPluginUpdate() {
-    return requiresPluginUpdate_;
-  }
-
   public static final int INSTALL_AVAILABILITY_FIELD_NUMBER = 7;
   private int installAvailability_ = 0;
   /**
@@ -375,9 +364,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(releaseUrl_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 5, releaseUrl_);
     }
-    if (requiresPluginUpdate_ != false) {
-      output.writeBool(6, requiresPluginUpdate_);
-    }
     if (installAvailability_ != gg.modl.proto.modl.v1.InstallAvailability.INSTALL_AVAILABILITY_UNSPECIFIED.getNumber()) {
       output.writeEnum(7, installAvailability_);
     }
@@ -414,10 +400,6 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(releaseUrl_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(5, releaseUrl_);
-    }
-    if (requiresPluginUpdate_ != false) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(6, requiresPluginUpdate_);
     }
     if (installAvailability_ != gg.modl.proto.modl.v1.InstallAvailability.INSTALL_AVAILABILITY_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
@@ -473,8 +455,6 @@ private static final long serialVersionUID = 0L;
     }
     if (!getReleaseUrl()
         .equals(other.getReleaseUrl())) return false;
-    if (getRequiresPluginUpdate()
-        != other.getRequiresPluginUpdate()) return false;
     if (installAvailability_ != other.installAvailability_) return false;
     if (!getMinUpgradeFrom()
         .equals(other.getMinUpgradeFrom())) return false;
@@ -512,9 +492,6 @@ private static final long serialVersionUID = 0L;
     }
     hash = (37 * hash) + RELEASE_URL_FIELD_NUMBER;
     hash = (53 * hash) + getReleaseUrl().hashCode();
-    hash = (37 * hash) + REQUIRES_PLUGIN_UPDATE_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getRequiresPluginUpdate());
     hash = (37 * hash) + INSTALL_AVAILABILITY_FIELD_NUMBER;
     hash = (53 * hash) + installAvailability_;
     hash = (37 * hash) + MIN_UPGRADE_FROM_FIELD_NUMBER;
@@ -673,7 +650,6 @@ private static final long serialVersionUID = 0L;
         publishedAtBuilder_ = null;
       }
       releaseUrl_ = "";
-      requiresPluginUpdate_ = false;
       installAvailability_ = 0;
       minUpgradeFrom_ = "";
       minJava_ = 0;
@@ -732,21 +708,18 @@ private static final long serialVersionUID = 0L;
         result.releaseUrl_ = releaseUrl_;
       }
       if (((from_bitField0_ & 0x00000020) != 0)) {
-        result.requiresPluginUpdate_ = requiresPluginUpdate_;
-      }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.installAvailability_ = installAvailability_;
       }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
+      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.minUpgradeFrom_ = minUpgradeFrom_;
       }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
+      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.minJava_ = minJava_;
       }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
+      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.imageReference_ = imageReference_;
       }
-      if (((from_bitField0_ & 0x00000400) != 0)) {
+      if (((from_bitField0_ & 0x00000200) != 0)) {
         result.requiredVersion_ = requiredVersion_;
         to_bitField0_ |= 0x00000002;
       }
@@ -784,15 +757,12 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000010;
         onChanged();
       }
-      if (other.getRequiresPluginUpdate() != false) {
-        setRequiresPluginUpdate(other.getRequiresPluginUpdate());
-      }
       if (other.installAvailability_ != 0) {
         setInstallAvailabilityValue(other.getInstallAvailabilityValue());
       }
       if (!other.getMinUpgradeFrom().isEmpty()) {
         minUpgradeFrom_ = other.minUpgradeFrom_;
-        bitField0_ |= 0x00000080;
+        bitField0_ |= 0x00000040;
         onChanged();
       }
       if (other.getMinJava() != 0) {
@@ -800,12 +770,12 @@ private static final long serialVersionUID = 0L;
       }
       if (!other.getImageReference().isEmpty()) {
         imageReference_ = other.imageReference_;
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000100;
         onChanged();
       }
       if (other.hasRequiredVersion()) {
         requiredVersion_ = other.requiredVersion_;
-        bitField0_ |= 0x00000400;
+        bitField0_ |= 0x00000200;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -859,34 +829,29 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000010;
               break;
             } // case 42
-            case 48: {
-              requiresPluginUpdate_ = input.readBool();
-              bitField0_ |= 0x00000020;
-              break;
-            } // case 48
             case 56: {
               installAvailability_ = input.readEnum();
-              bitField0_ |= 0x00000040;
+              bitField0_ |= 0x00000020;
               break;
             } // case 56
             case 82: {
               minUpgradeFrom_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000040;
               break;
             } // case 82
             case 88: {
               minJava_ = input.readInt32();
-              bitField0_ |= 0x00000100;
+              bitField0_ |= 0x00000080;
               break;
             } // case 88
             case 98: {
               imageReference_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000200;
+              bitField0_ |= 0x00000100;
               break;
             } // case 98
             case 106: {
               requiredVersion_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000400;
+              bitField0_ |= 0x00000200;
               break;
             } // case 106
             default: {
@@ -1233,38 +1198,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private boolean requiresPluginUpdate_ ;
-    /**
-     * <code>bool requires_plugin_update = 6 [json_name = "requiresPluginUpdate"];</code>
-     * @return The requiresPluginUpdate.
-     */
-    @java.lang.Override
-    public boolean getRequiresPluginUpdate() {
-      return requiresPluginUpdate_;
-    }
-    /**
-     * <code>bool requires_plugin_update = 6 [json_name = "requiresPluginUpdate"];</code>
-     * @param value The requiresPluginUpdate to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRequiresPluginUpdate(boolean value) {
-
-      requiresPluginUpdate_ = value;
-      bitField0_ |= 0x00000020;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>bool requires_plugin_update = 6 [json_name = "requiresPluginUpdate"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRequiresPluginUpdate() {
-      bitField0_ = (bitField0_ & ~0x00000020);
-      requiresPluginUpdate_ = false;
-      onChanged();
-      return this;
-    }
-
     private int installAvailability_ = 0;
     /**
      * <code>.modl.v1.InstallAvailability install_availability = 7 [json_name = "installAvailability"];</code>
@@ -1280,7 +1213,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setInstallAvailabilityValue(int value) {
       installAvailability_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1301,7 +1234,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setInstallAvailability(gg.modl.proto.modl.v1.InstallAvailability value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       installAvailability_ = value.getNumber();
       onChanged();
       return this;
@@ -1311,7 +1244,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearInstallAvailability() {
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000020);
       installAvailability_ = 0;
       onChanged();
       return this;
@@ -1360,7 +1293,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       minUpgradeFrom_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -1370,7 +1303,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearMinUpgradeFrom() {
       minUpgradeFrom_ = getDefaultInstance().getMinUpgradeFrom();
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000040);
       onChanged();
       return this;
     }
@@ -1384,7 +1317,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       minUpgradeFrom_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -1406,7 +1339,7 @@ private static final long serialVersionUID = 0L;
     public Builder setMinJava(int value) {
 
       minJava_ = value;
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -1415,7 +1348,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearMinJava() {
-      bitField0_ = (bitField0_ & ~0x00000100);
+      bitField0_ = (bitField0_ & ~0x00000080);
       minJava_ = 0;
       onChanged();
       return this;
@@ -1464,7 +1397,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       imageReference_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -1474,7 +1407,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearImageReference() {
       imageReference_ = getDefaultInstance().getImageReference();
-      bitField0_ = (bitField0_ & ~0x00000200);
+      bitField0_ = (bitField0_ & ~0x00000100);
       onChanged();
       return this;
     }
@@ -1488,7 +1421,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       imageReference_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -1499,7 +1432,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the requiredVersion field is set.
      */
     public boolean hasRequiredVersion() {
-      return ((bitField0_ & 0x00000400) != 0);
+      return ((bitField0_ & 0x00000200) != 0);
     }
     /**
      * <code>optional string required_version = 13 [json_name = "requiredVersion"];</code>
@@ -1543,7 +1476,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       requiredVersion_ = value;
-      bitField0_ |= 0x00000400;
+      bitField0_ |= 0x00000200;
       onChanged();
       return this;
     }
@@ -1553,7 +1486,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearRequiredVersion() {
       requiredVersion_ = getDefaultInstance().getRequiredVersion();
-      bitField0_ = (bitField0_ & ~0x00000400);
+      bitField0_ = (bitField0_ & ~0x00000200);
       onChanged();
       return this;
     }
@@ -1567,7 +1500,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       requiredVersion_ = value;
-      bitField0_ |= 0x00000400;
+      bitField0_ |= 0x00000200;
       onChanged();
       return this;
     }

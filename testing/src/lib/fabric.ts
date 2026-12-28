@@ -13,7 +13,7 @@ import { modReloadRefusal, VanillaTraits, type OneShotStart } from "./mod-server
 import { baseJvmOptions, jarEntry, PEACEFUL_FLAT_WORLD, type ForwardingKind, type GameServerBuild, type PaperLaunch, type ServerInstall } from "./paper";
 import { ARTIFACT_DIR } from "./paths";
 import { packetEventsVersion } from "./packetevents-artifacts";
-import { catalogVersion, requireModJar } from "./product";
+import { catalogVersion } from "./product";
 import { hostUser, settings } from "./settings";
 import { publishServerInstall, serverInstallDir } from "./server-installs";
 import { installMods, writeServerProperties } from "./topologies/server-files";
@@ -202,7 +202,7 @@ export class FabricBuild implements GameServerBuild {
     writeText(join(install.dir, LAUNCHER_PROPERTIES), `serverJar=${CONTAINER_INSTALL_DIR}/${MINECRAFT_SERVER_JAR}\n`);
     if (install.forwarding.kind === "velocity") writeText(join(install.dir, PROXY_LITE_CONFIG), proxyLiteConfig(install.forwarding.secret));
     const mods = this.modArtifacts(install.forwarding.kind).map(artifactPath);
-    await installMods(install.dir, [...mods, ...install.extraJars, requireModJar("fabric")]);
+    await installMods(install.dir, [...mods, ...install.extraJars, install.modlJar]);
   }
 
   worldRules(): readonly string[] {

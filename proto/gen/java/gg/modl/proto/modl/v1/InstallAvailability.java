@@ -59,6 +59,10 @@ public enum InstallAvailability
    * <code>INSTALL_AVAILABILITY_REQUIREMENT_UNKNOWN = 12;</code>
    */
   INSTALL_AVAILABILITY_REQUIREMENT_UNKNOWN(12),
+  /**
+   * <code>INSTALL_AVAILABILITY_WITH_SERVERS = 13;</code>
+   */
+  INSTALL_AVAILABILITY_WITH_SERVERS(13),
   UNRECOGNIZED(-1),
   ;
 
@@ -119,6 +123,10 @@ public enum InstallAvailability
    * <code>INSTALL_AVAILABILITY_REQUIREMENT_UNKNOWN = 12;</code>
    */
   public static final int INSTALL_AVAILABILITY_REQUIREMENT_UNKNOWN_VALUE = 12;
+  /**
+   * <code>INSTALL_AVAILABILITY_WITH_SERVERS = 13;</code>
+   */
+  public static final int INSTALL_AVAILABILITY_WITH_SERVERS_VALUE = 13;
 
 
   public final int getNumber() {
@@ -157,6 +165,7 @@ public enum InstallAvailability
       case 10: return INSTALL_AVAILABILITY_ARTIFACT_MISSING;
       case 11: return INSTALL_AVAILABILITY_SIGNING_KEY_UNKNOWN_TO_HOST;
       case 12: return INSTALL_AVAILABILITY_REQUIREMENT_UNKNOWN;
+      case 13: return INSTALL_AVAILABILITY_WITH_SERVERS;
       default: return null;
     }
   }

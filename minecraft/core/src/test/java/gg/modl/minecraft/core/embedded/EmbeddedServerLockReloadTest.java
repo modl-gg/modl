@@ -1,9 +1,15 @@
 package gg.modl.minecraft.core.embedded;
 
+import gg.modl.update.HostLocks;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import javax.management.JMException;
+import javax.management.MBeanServer;
+import javax.management.ObjectName;
 import java.io.File;
+import java.lang.management.ManagementFactory;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -32,6 +38,13 @@ class EmbeddedServerLockReloadTest {
 
     @TempDir
     Path folder;
+
+    @BeforeEach
+    void theFirstPluginOfThisServerCreatesTheRegistry() throws JMException {
+        MBeanServer server = ManagementFactory.getPlatformMBeanServer();
+        ObjectName registry = new ObjectName(HostLocks.REGISTRY_NAME);
+        if (server.isRegistered(registry)) server.unregisterMBean(registry);
+    }
 
     @Test
     void aReloadedPluginWaitsForThePreviousPluginsStartAndNeitherLoaderLeaks() throws Exception {

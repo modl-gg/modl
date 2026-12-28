@@ -83,7 +83,7 @@ A fresh Paper, Folia, or Spigot server with proxy forwarding enabled, or a fresh
 
 `MODL_API_URL` or `-Dmodl.api.url` on a server overrides `remote.url`.
 
-`embedded.download-url` is a mirror with the GitHub release layout (`download/v<version>/<file>` and `latest/download/modl-release.json`) for the first panel download, Update now, and update checks. `MODL_UPDATE_BASE_URL` wins over it. Plain `http` works only for a mirror you set; files are checked against the plugin jar either way.
+`embedded.download-url` is a mirror with the GitHub release layout (`download/v<version>/<file>` and `latest/download/modl-release.json`) for the first panel download, Update now, update checks, and the plugin or mod updates of this server, in every mode ([Updating](Updating#servers-without-github-access)). `MODL_UPDATE_BASE_URL` wins over it. Plain `http` works only for a mirror you set; files are checked against the plugin jar or the signed release either way.
 
 ## Environment variables
 
@@ -146,14 +146,14 @@ For `modl-server.jar` and Docker, in `.env` in the working directory or in the e
 | `MODL_UPDATE_CHECK` | panel setting | `false` sends no update request. |
 | `MODL_PRE_UPDATE_BACKUP` | `true` | `false` skips the backup before an update. |
 | `MODL_ALLOW_DOWNGRADE` | `false` | Let an older modl start on a database a newer one used, when the schema did not change. |
-| `MODL_UPDATE_BASE_URL` | GitHub releases | Release mirror with the GitHub release layout. |
+| `MODL_UPDATE_BASE_URL` | GitHub releases | Release mirror with the GitHub release layout. A Minecraft server reads it from its own environment ([Updating](Updating#servers-without-github-access)). |
 | `MODL_UPDATE_API_URL` | GitHub API | Release list mirror. |
 | `MODL_SERVER_JAVA_OPTIONS` | | Extra Java options for the server JVM of a jar start ([Updating](Updating)). Read from the process environment, not from `.env`. With Docker use `JAVA_TOOL_OPTIONS`. |
 | `MODL_IMAGE_TAG` | `3.0` | Docker only: image tag. To update, set the `<version>@sha256:<digest>` the panel shows ([Updating](Updating)). |
 | `MODL_MEMORY_LIMIT` | no limit | Docker only: container memory limit, such as `2g`. |
 | `TZ` | `UTC` | Docker only: container time zone. |
 
-The switches `MODL_UPDATE_CHECK`, `MODL_PRE_UPDATE_BACKUP`, `MODL_ALLOW_DOWNGRADE`, `MODL_UPDATE_BASE_URL`, `MODL_UPDATE_API_URL`, and `MODL_DATABASE_REOPEN` also reach the built-in panel as environment variables or `-D` properties of the Minecraft server. `update_checker.enabled: false` in `config.yml` turns checks off there.
+The switches `MODL_UPDATE_CHECK`, `MODL_PRE_UPDATE_BACKUP`, `MODL_ALLOW_DOWNGRADE`, `MODL_UPDATE_BASE_URL`, `MODL_UPDATE_API_URL`, and `MODL_DATABASE_REOPEN` also reach the built-in panel as environment variables or `-D` properties of the Minecraft server. `update_checker.enabled: false` in `config.yml` turns checks and the server's own updates off there.
 
 The plugin and Docker set `MODL_LOG_DIR`, `MODL_INTERNAL_API_KEY`, and `MODL_DEPLOYMENT` themselves; do not set them.
 

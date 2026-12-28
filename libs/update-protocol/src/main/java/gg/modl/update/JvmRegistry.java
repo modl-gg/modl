@@ -4,12 +4,10 @@ import javax.management.InstanceAlreadyExistsException;
 import javax.management.JMException;
 import javax.management.MBeanServer;
 import javax.management.ObjectName;
-import javax.management.modelmbean.InvalidTargetObjectTypeException;
-import javax.management.modelmbean.ModelMBeanInfoSupport;
-import javax.management.modelmbean.ModelMBeanOperationInfo;
-import javax.management.modelmbean.RequiredModelMBean;
+import javax.management.StandardMBean;
 import java.lang.management.ManagementFactory;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 public final class JvmRegistry {
     public static final String OPERATION = "putIfAbsent";
@@ -42,21 +40,7 @@ public final class JvmRegistry {
     }
 
     private void register(MBeanServer server) throws JMException {
-        ConcurrentHashMap<String, Object> entries = new ConcurrentHashMap<String, Object>();
-        ModelMBeanOperationInfo putIfAbsent;
-        try {
-            putIfAbsent = new ModelMBeanOperationInfo(OPERATION, ConcurrentHashMap.class.getMethod(OPERATION, Object.class, Object.class));
-        } catch (NoSuchMethodException e) {
-            throw new IllegalStateException("ConcurrentHashMap has no putIfAbsent", e);
-        }
-        ModelMBeanInfoSupport info = new ModelMBeanInfoSupport(ConcurrentHashMap.class.getName(), description, null, null,
-            new ModelMBeanOperationInfo[] {putIfAbsent}, null);
-        RequiredModelMBean registry = new RequiredModelMBean(info);
-        try {
-            registry.setManagedResource(entries, "ObjectReference");
-        } catch (InvalidTargetObjectTypeException e) {
-            throw new IllegalStateException("The " + description + " registry could not manage its entries", e);
-        }
+        StandardMBean registry = new StandardMBean(new ConcurrentHashMap<String, Object>(), ConcurrentMap.class, false);
         try {
             server.registerMBean(registry, name);
         } catch (InstanceAlreadyExistsException registeredByAnotherStart) {

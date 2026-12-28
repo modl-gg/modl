@@ -124,6 +124,6 @@ class NeoForgeModJarCheckTest {
         const val MOD_ID = "modl"
         const val VERSION = "3.0.0"
         const val JAVA = 21
-        val ADAPTERS = listOf(ModAdapter("v1_21_1", "1.21.1"), ModAdapter("v26_4", "26.4"))
+        val ADAPTERS = listOf(ModAdapter("v1_21_1", "1.21.1", 21), ModAdapter("v26_4", "26.4", 25))
     }
 }

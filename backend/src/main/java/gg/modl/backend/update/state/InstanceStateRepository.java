@@ -10,11 +10,21 @@ public interface InstanceStateRepository {
 
     void recordCheck(CheckRecord check);
 
-    void updateSettings(boolean checksEnabled, boolean includePrereleases);
+    void updateSettings(boolean checksEnabled, boolean includePrereleases, boolean automaticPatches);
 
     boolean markNotified(String version);
 
     void dismiss(String version, String email);
 
     boolean confirmRunningVersion(String version, Instant at);
+
+    void startRollout(String version, String envelope, Instant startedAt);
+
+    boolean moveRolloutToRestarting(String version, Instant startedAt);
+
+    boolean continueRollout(String version, Instant startedAt);
+
+    boolean endRollout(String version, Instant startedAt);
+
+    void raiseServerUpdateAttempt(Instant at);
 }

@@ -1,5 +1,7 @@
 package gg.modl.build
 
+import gg.modl.build.requirements.PluginRequirement
+import gg.modl.build.requirements.PluginRequirementsCheck
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.artifacts.Configuration
@@ -79,6 +81,8 @@ abstract class VerifyDistributionJar : DefaultTask() {
 
     protected abstract fun inspect(jar: ArchiveEntries, payloadArchive: File): Findings
 
+    protected abstract fun demandedBy(jar: ArchiveEntries): List<PluginRequirement>
+
     protected open fun ownEntry(entry: String): Boolean = false
 
     @TaskAction
@@ -103,7 +107,7 @@ abstract class VerifyDistributionJar : DefaultTask() {
             )
         )
         val findings = inspect(jar, payloadArchive)
-        val problems = check.check(jar, ::ownEntry) + findings.problems
+        val problems = check.check(jar, ::ownEntry) + PluginRequirementsCheck.problems(jar, ::demandedBy) + findings.problems
         if (problems.isNotEmpty()) {
             throw GradleException("${jarFile.name} failed verification:\n" + problems.joinToString("\n") { "  $it" })
         }

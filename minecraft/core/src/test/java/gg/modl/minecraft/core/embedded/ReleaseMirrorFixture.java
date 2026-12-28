@@ -13,7 +13,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
-final class ReleaseMirrorFixture implements AutoCloseable {
+public final class ReleaseMirrorFixture implements AutoCloseable {
     private static final String ROOT = "/releases/";
     private static final int OK = 200;
     private static final int NOT_FOUND = 404;
@@ -28,7 +28,7 @@ final class ReleaseMirrorFixture implements AutoCloseable {
         this.handlers = handlers;
     }
 
-    static ReleaseMirrorFixture start() throws IOException {
+    public static ReleaseMirrorFixture start() throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         ExecutorService handlers = Executors.newCachedThreadPool();
         server.setExecutor(handlers);
@@ -38,22 +38,22 @@ final class ReleaseMirrorFixture implements AutoCloseable {
         return fixture;
     }
 
-    void publish(String version, String file, byte[] content) {
+    public void publish(String version, String file, byte[] content) {
         files.put(path(version, file), content);
     }
 
-    int requests(String version, String file) {
+    public int requests(String version, String file) {
         AtomicInteger count = requests.get(path(version, file));
         return count == null ? 0 : count.get();
     }
 
-    int totalRequests() {
+    public int totalRequests() {
         int total = 0;
         for (AtomicInteger count : requests.values()) total += count.get();
         return total;
     }
 
-    String baseUrl() {
+    public String baseUrl() {
         return "http://" + server.getAddress().getHostString() + ":" + server.getAddress().getPort() + "/releases";
     }
 

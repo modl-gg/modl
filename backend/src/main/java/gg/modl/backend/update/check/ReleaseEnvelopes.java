@@ -45,7 +45,7 @@ public class ReleaseEnvelopes {
         }
     }
 
-    static String text(byte[] envelope) {
+    public static String text(byte[] envelope) {
         return new String(envelope, StandardCharsets.UTF_8);
     }
 }

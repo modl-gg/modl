@@ -10,6 +10,7 @@ import {
   ImportMessages,
   LiveModerationMessages,
   ProxyCommandMessages,
+  ServerUpdateMessages,
   StartupFailurePatterns,
   TranscriptionMessages,
   UpdateMessages,
@@ -247,6 +248,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
     ),
   },
   { id: "update-notice", pattern: /modl \S+ is available \(this plugin is \S+\)\.|Release notes: https?:\/\/\S+/ },
+  { id: "server-updates", pattern: new RegExp(Object.values(ServerUpdateMessages).map((pattern) => pattern.source).join("|")) },
   { id: "updates", pattern: new RegExp(Object.values(UpdateMessages).map((pattern) => pattern.source).join("|")) },
   {
     id: "version-compatibility",

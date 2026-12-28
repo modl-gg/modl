@@ -15,6 +15,7 @@ public class StartupFailure {
     String remedy;
     String loginMessageKey;
     Map<String, String> loginMessagePlaceholders;
+    boolean causedByTheHost;
 
     public static StartupFailure of(String reason, String remedy) {
         return withLoginMessage(reason, remedy, CoreState.UNAVAILABLE.refusalMessageKey(),
@@ -24,6 +25,10 @@ public class StartupFailure {
     public static StartupFailure withLoginMessage(String reason, String remedy, String loginMessageKey,
                                                   Map<String, String> loginMessagePlaceholders) {
         return new StartupFailure(reason, remedy, loginMessageKey,
-                Collections.unmodifiableMap(new HashMap<>(loginMessagePlaceholders)));
+                Collections.unmodifiableMap(new HashMap<>(loginMessagePlaceholders)), false);
+    }
+
+    public StartupFailure blamingTheHost() {
+        return new StartupFailure(reason, remedy, loginMessageKey, loginMessagePlaceholders, true);
     }
 }

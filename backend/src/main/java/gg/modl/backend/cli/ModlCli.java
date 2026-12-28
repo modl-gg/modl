@@ -14,7 +14,7 @@ public final class ModlCli {
     private static final int SUCCESS = 0;
     private static final int FAILURE = 1;
     private static final int USAGE_ERROR = 2;
-    private static final String LAUNCHER = "java -jar modl-server.jar ";
+    static final String LAUNCHER = "java -jar modl-server.jar ";
     private static final String SERVER_OPTION_PREFIX = "--";
     private static final String HELP_COMMAND = "help";
     private static final Set<String> HELP_OPTIONS = Set.of("--help", "-h");

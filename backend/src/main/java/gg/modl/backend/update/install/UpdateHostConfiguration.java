@@ -2,8 +2,6 @@ package gg.modl.backend.update.install;
 
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.backup.UpgradeBackups;
-import gg.modl.backend.instance.InstanceContext;
-import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.maintenance.MaintenanceOperations;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateProperties;
@@ -43,8 +41,7 @@ public class UpdateHostConfiguration {
     @Bean
     UpdateStager updateStager(DeploymentProfile profile, ReleaseBuild build, UpdateFiles files, ReleaseTrust trust,
                               ArtifactDownloader downloader, InstallPreflight preflight, UpdateProperties properties,
-                              PanelActionAuditor auditor, InstanceContext instance, Clock clock) {
-        UpdateAudit audit = (description, requestedBy) -> auditor.recordStaffAction(instance.instance(), requestedBy, description);
+                              UpdateAudit audit, Clock clock) {
         return new UpdateStager(profile, build, files, trust, downloader, preflight, properties.backsUpBeforeUpdating(), audit, clock);
     }
 

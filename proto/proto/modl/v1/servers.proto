@@ -30,3 +30,61 @@ message ProxiedServer {
   string name = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_.-]{1,64}$"];
   string address = 2 [(buf.validate.field).string.max_bytes = 128];
 }
+
+enum ServerUpdateStatus {
+  SERVER_UPDATE_STATUS_UNSPECIFIED = 0;
+  SERVER_UPDATE_STATUS_CURRENT = 1;
+  SERVER_UPDATE_STATUS_DOWNLOADING = 2;
+  SERVER_UPDATE_STATUS_READY = 3;
+  SERVER_UPDATE_STATUS_RESTART = 4;
+  SERVER_UPDATE_STATUS_BLOCKED = 5;
+  SERVER_UPDATE_STATUS_FAILED = 6;
+}
+
+enum ServerUpdateProblem {
+  SERVER_UPDATE_PROBLEM_UNSPECIFIED = 0;
+  SERVER_UPDATE_PROBLEM_TURNED_OFF = 1;
+  SERVER_UPDATE_PROBLEM_UNSIGNED_BUILD = 2;
+  SERVER_UPDATE_PROBLEM_DOWNLOAD_FAILED = 3;
+  SERVER_UPDATE_PROBLEM_RELEASE_REJECTED = 4;
+  SERVER_UPDATE_PROBLEM_UPGRADE_PATH = 5;
+  SERVER_UPDATE_PROBLEM_REQUIREMENT_UNMET = 6;
+  SERVER_UPDATE_PROBLEM_REQUIREMENT_UNKNOWN = 7;
+  SERVER_UPDATE_PROBLEM_SERVER_UNSUPPORTED = 8;
+  SERVER_UPDATE_PROBLEM_DISK_FULL = 9;
+  SERVER_UPDATE_PROBLEM_NOT_WRITABLE = 10;
+  SERVER_UPDATE_PROBLEM_JAR_NOT_FOUND = 11;
+  SERVER_UPDATE_PROBLEM_JAR_CHANGED = 12;
+  SERVER_UPDATE_PROBLEM_JAR_LINKED = 13;
+  SERVER_UPDATE_PROBLEM_JAR_DUPLICATED = 14;
+  SERVER_UPDATE_PROBLEM_JAR_LOCKED = 15;
+  SERVER_UPDATE_PROBLEM_UPDATE_FOLDER_OFF = 16;
+  SERVER_UPDATE_PROBLEM_JAR_PUT_BACK = 17;
+  SERVER_UPDATE_PROBLEM_START_FAILED = 18;
+  SERVER_UPDATE_PROBLEM_WITHDRAWN = 19;
+}
+
+message ServerUpdateRequirement {
+  string name = 1 [(buf.validate.field).string.max_len = 64];
+  string needed = 2 [(buf.validate.field).string.max_len = 64];
+  optional string installed = 3 [(buf.validate.field).string.max_len = 64];
+}
+
+message ServerUpdateReport {
+  ServerUpdateStatus status = 1;
+  string version = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  optional ServerUpdateProblem problem = 3;
+  optional ServerUpdateRequirement requirement = 4;
+}
+
+message ServerUpdateTarget {
+  string version = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  bool install = 2;
+  uint64 attempt = 3;
+}

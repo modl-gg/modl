@@ -184,7 +184,7 @@ export class ForgeFamilyBuild implements GameServerBuild {
     });
     if (install.forwarding.kind === "velocity") writeText(join(install.dir, PROXY_COMPATIBLE_FORGE_CONFIG), proxyCompatibleForgeConfig(install.forwarding.secret));
     const mods = this.modArtifacts(install.forwarding.kind).map(artifactPath);
-    await installMods(install.dir, [...mods, ...install.extraJars, requireModJar(this.target.loader)]);
+    await installMods(install.dir, [...mods, ...install.extraJars, install.modlJar]);
   }
 
   async startOnce(serverDir: string, timeoutMs: number): Promise<OneShotStart> {

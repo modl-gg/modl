@@ -10,12 +10,14 @@ import gg.modl.build.forgefamily.VerifyForgeFamilyMod
 import gg.modl.build.modlArtifact
 import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModRelocations
+import gg.modl.build.mods.ModRequirements
 import gg.modl.build.mods.ModTargets
 import gg.modl.build.mods.ModlClasspath
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlDependency
 import gg.modl.build.mods.VoiceChatPluginCheck
 import gg.modl.build.mods.WriteModsToml
+import gg.modl.build.requirements.WritePluginRequirements
 import gg.modl.build.version
 import gg.modl.build.versionCatalog
 
@@ -36,9 +38,9 @@ java {
 }
 
 val targets = ModTargets.read(providers, layout.settingsDirectory, modLoader)
-val modAdapters = targets.map { ModAdapter(it.projectName, it.minecraft) }
+val modAdapters = targets.map { ModAdapter(it.projectName, it.minecraft, it.java) }
 val lowestJava = targets.minOf { it.java }
-val lowestLoaderBuild = catalog.version(modLoader.targetCatalogKey(targets.first()))
+val loaderMinimum = mod.loaderMinimum(catalog.version(modLoader.targetCatalogKey(targets.first())))
 
 val adapterProjects = configurations.dependencyScope("adapters")
 val adapterJarFiles = configurations.resolvable("adapterJarFiles") {
@@ -85,7 +87,7 @@ val modsToml = tasks.register<WriteModsToml>("${modLoader.id}ModsToml") {
     url = providers.gradleProperty("plugin.url")
     mixinConfigs = mod.mixinConfigs(modAdapters)
     dependencies = listOf(
-        ModsTomlDependency(mod.loaderMod, required = true, versionRange = mod.loaderDependencyRange(lowestLoaderBuild)),
+        ModsTomlDependency(mod.loaderMod, required = true, versionRange = ModsToml.atLeast(loaderMinimum)),
         ModsTomlDependency(mod.minecraftMod, required = true, versionRange = ModsToml.exactVersions(modAdapters.map(ModAdapter::minecraft))),
     ) + VoiceChatPluginCheck.dependencies()
     outputDirectory = layout.buildDirectory.dir("generated/${modLoader.id}-mods-toml")
@@ -99,6 +101,13 @@ val embeddedPayloadPin = tasks.register<WriteEmbeddedPayloadPin>("embeddedPayloa
     outputDirectory = layout.buildDirectory.dir("embedded-payload-pin")
 }
 
+val pluginRequirements = tasks.register<WritePluginRequirements>("pluginRequirements") {
+    group = "build"
+    description = "Writes what each server this jar supports must have, which a running modl checks before it installs this version"
+    requirements = ModRequirements.of(targets, mod.loaderMod, loaderMinimum)
+    outputDirectory = layout.buildDirectory.dir("plugin-requirements")
+}
+
 tasks.shadowJar {
     archiveBaseName = modLoader.archiveName
     archiveClassifier = ""
@@ -108,6 +117,7 @@ tasks.shadowJar {
         layout.settingsDirectory,
         ModRelocations.ALL,
         embeddedPayloadPin.flatMap { it.outputDirectory },
+        pluginRequirements.flatMap { it.outputDirectory },
         project.configurations.runtimeClasspath.get(),
         noRuntimeLoadedLibraries.get(),
     )

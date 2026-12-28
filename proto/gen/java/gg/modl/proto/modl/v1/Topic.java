@@ -115,6 +115,10 @@ public enum Topic
    * <code>TOPIC_NETWORK_MODERATION_PAGES = 31;</code>
    */
   TOPIC_NETWORK_MODERATION_PAGES(31),
+  /**
+   * <code>TOPIC_MINECRAFT_SERVER_UPDATE = 32;</code>
+   */
+  TOPIC_MINECRAFT_SERVER_UPDATE(32),
   UNRECOGNIZED(-1),
   ;
 
@@ -231,6 +235,10 @@ public enum Topic
    * <code>TOPIC_NETWORK_MODERATION_PAGES = 31;</code>
    */
   public static final int TOPIC_NETWORK_MODERATION_PAGES_VALUE = 31;
+  /**
+   * <code>TOPIC_MINECRAFT_SERVER_UPDATE = 32;</code>
+   */
+  public static final int TOPIC_MINECRAFT_SERVER_UPDATE_VALUE = 32;
 
 
   public final int getNumber() {
@@ -283,6 +291,7 @@ public enum Topic
       case 29: return TOPIC_MINECRAFT_FEATURE_SETTINGS;
       case 30: return TOPIC_NETWORK_VOICE;
       case 31: return TOPIC_NETWORK_MODERATION_PAGES;
+      case 32: return TOPIC_MINECRAFT_SERVER_UPDATE;
       default: return null;
     }
   }

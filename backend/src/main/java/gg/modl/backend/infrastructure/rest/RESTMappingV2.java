@@ -6,6 +6,7 @@ public final class RESTMappingV2 {
     private static final String PLAYERS = "/players";
     public static final String MINECRAFT_PLAYERS = PREFIX_MINECRAFT + PLAYERS;
     public static final String MINECRAFT_COMPATIBILITY = PREFIX_MINECRAFT + "/compatibility";
+    public static final String MINECRAFT_STARTUP = PREFIX_MINECRAFT + "/startup";
 
     private RESTMappingV2() {
     }

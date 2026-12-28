@@ -5,13 +5,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.security.InvalidKeyException;
-import java.security.KeyFactory;
-import java.security.NoSuchAlgorithmException;
-import java.security.PublicKey;
-import java.security.Signature;
 import java.security.SignatureException;
-import java.security.spec.InvalidKeySpecException;
-import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -26,7 +20,7 @@ public final class SignedRelease {
     public static final String ENVELOPE_FILE = "modl-release.json";
     public static final int MAX_ENVELOPE_BYTES = 16 * 1024;
     public static final int ENVELOPE_FORMAT = 1;
-    public static final String ED25519 = "Ed25519";
+    public static final String ED25519 = Ed25519Signatures.ALGORITHM;
 
     private static final int SIGNATURE_BYTES = 64;
     private static final String SIGNATURE_NOT_VALID = "The release signature is not valid";
@@ -165,15 +159,8 @@ public final class SignedRelease {
         }
         boolean valid;
         try {
-            PublicKey key = KeyFactory.getInstance(ED25519).generatePublic(new X509EncodedKeySpec(publicKey));
-            Signature verifier = Signature.getInstance(ED25519);
-            verifier.initVerify(key);
-            verifier.update(payload);
-            valid = verifier.verify(signature);
-        } catch (NoSuchAlgorithmException e) {
-            throw new ReleaseVerificationException(Reason.INVALID_SIGNATURE,
-                "The release signature could not be checked (Ed25519 needs Java 15 or newer)", e);
-        } catch (InvalidKeySpecException | InvalidKeyException e) {
+            valid = Ed25519Signatures.valid(publicKey, payload, signature);
+        } catch (InvalidKeyException e) {
             throw new ReleaseVerificationException(Reason.INVALID_SIGNATURE, "The release key is not an Ed25519 public key", e);
         } catch (SignatureException e) {
             throw new ReleaseVerificationException(Reason.INVALID_SIGNATURE, SIGNATURE_NOT_VALID, e);

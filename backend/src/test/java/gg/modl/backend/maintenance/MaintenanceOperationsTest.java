@@ -19,12 +19,14 @@ class MaintenanceOperationsTest {
 
     @ParameterizedTest
     @EnumSource(MaintenanceKind.class)
-    void everyPairConflictsExceptARunningKindStartingAgainWhereItsServiceDecides(MaintenanceKind starting) {
+    void everyPairConflictsExceptWhereTheServiceDecidesAndTheUpdateOfARollout(MaintenanceKind starting) {
         for (MaintenanceKind running : MaintenanceKind.values()) {
             Optional<MaintenanceConflict> conflict = MaintenanceConflicts.between(starting, running);
             boolean decidedByTheService = starting == running && OWNED_BY_THEIR_SERVICE.contains(starting);
+            boolean partOfTheRollout = running == MaintenanceKind.SERVER_ROLLOUT
+                && (starting == MaintenanceKind.UPDATE || starting == MaintenanceKind.SERVER_ROLLOUT);
 
-            assertThat(conflict.isEmpty()).as(starting + " while " + running).isEqualTo(decidedByTheService);
+            assertThat(conflict.isEmpty()).as(starting + " while " + running).isEqualTo(decidedByTheService || partOfTheRollout);
             conflict.ifPresent(found -> {
                 assertThat(found.starting()).isEqualTo(starting);
                 assertThat(found.running()).isEqualTo(running);
@@ -56,6 +58,26 @@ class MaintenanceOperationsTest {
         expected.forEach((starting, row) -> row.forEach((running, code) ->
             assertThat(MaintenanceConflicts.between(starting, running)).as(starting + " while " + running)
                 .hasValueSatisfying(conflict -> assertThat(conflict.code()).isEqualTo(code))));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = MaintenanceKind.class, names = {"DATABASE_MOVE", "STORAGE_MOVE", "PLUGIN_IMPORT", "HOSTED_IMPORT"})
+    void aRolloutRefusesAndIsRefusedLikeAnUpdate(MaintenanceKind other) {
+        assertThat(MaintenanceConflicts.between(other, MaintenanceKind.SERVER_ROLLOUT)).map(MaintenanceConflict::code)
+            .isEqualTo(MaintenanceConflicts.between(other, MaintenanceKind.UPDATE).map(MaintenanceConflict::code));
+        assertThat(MaintenanceConflicts.between(MaintenanceKind.SERVER_ROLLOUT, other)).map(MaintenanceConflict::code)
+            .isEqualTo(MaintenanceConflicts.between(MaintenanceKind.UPDATE, other).map(MaintenanceConflict::code));
+    }
+
+    @Test
+    void thePanelInstallsItsUpdateUnderARollout() {
+        MaintenanceOperations maintenance = TestMaintenance.none();
+
+        try (MaintenanceLease rollout = maintenance.acquire(MaintenanceKind.SERVER_ROLLOUT);
+             MaintenanceLease update = maintenance.acquire(MaintenanceKind.UPDATE)) {
+            assertThat(rollout.held()).isTrue();
+            assertThat(update.held()).isTrue();
+        }
     }
 
     @ParameterizedTest

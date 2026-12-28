@@ -39,6 +39,8 @@ public final class UpdateFiles {
     public static final String COMMITTED = "committed.json";
     public static final String LAST_FAILURE = "last-failure.json";
     public static final String REVOKED_KEYS = "revoked-keys.json";
+    public static final String PLUGIN_UPDATE = "plugin-update.json";
+    public static final String PLUGIN_UPDATE_LOCK = "plugin-update.lock";
     public static final String STATE_LOCK = "state.lock";
     public static final int REVOKED_KEYS_FORMAT = 1;
     public static final int MAX_STATE_BYTES = 64 * 1024;
@@ -70,6 +72,14 @@ public final class UpdateFiles {
 
     public Path lastFailureFile() {
         return root.resolve(LAST_FAILURE);
+    }
+
+    public Path pluginUpdateFile() {
+        return root.resolve(PLUGIN_UPDATE);
+    }
+
+    public Path pluginUpdateLock() {
+        return root.resolve(PLUGIN_UPDATE_LOCK);
     }
 
     public Path versionDirectory(ReleaseVersion version) {
@@ -184,7 +194,7 @@ public final class UpdateFiles {
         });
     }
 
-    private <T extends @Nullable Object> T locked(HostLocks.LockedAction<T> action) throws IOException {
+    <T extends @Nullable Object> T locked(HostLocks.LockedAction<T> action) throws IOException {
         Files.createDirectories(root);
         return HostLocks.exclusively(root.resolve(STATE_LOCK), action);
     }
@@ -426,7 +436,7 @@ public final class UpdateFiles {
         }
     }
 
-    private @Nullable JsonFields read(Path file) throws UpdateStateException {
+    @Nullable JsonFields read(Path file) throws UpdateStateException {
         byte[] content;
         try (InputStream input = Files.newInputStream(file)) {
             content = readAtMost(input, file);
@@ -465,7 +475,7 @@ public final class UpdateFiles {
         }
     }
 
-    private static void deleteDurably(Path file) throws IOException {
+    static void deleteDurably(Path file) throws IOException {
         if (Files.deleteIfExists(file)) {
             syncDirectory(parentOf(file));
         }

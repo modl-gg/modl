@@ -34,8 +34,16 @@ public record MinecraftCredential(ServerKeyScope scope, @Nullable String keyId, 
         return keyName != null ? keyName : claimedName;
     }
 
-    public String rateLimitIdentity() {
+    public String keyIdentity() {
         return source == Source.SERVER_KEY ? "key:" + keyId : source.name();
+    }
+
+    public boolean isSameKeyAs(MinecraftCredential other) {
+        return keyIdentity().equals(other.keyIdentity());
+    }
+
+    public boolean isPanelHost() {
+        return source == Source.INTERNAL_KEY;
     }
 
     public enum Source {

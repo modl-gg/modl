@@ -11,7 +11,7 @@ import type { Logger } from "./log";
 import { forgetLogStreams } from "./log-stream";
 import { busyPorts, hostPortText, type HostPort } from "./ports";
 import { activeReleaseDir, HARNESS_LANE, HARNESS_ROOT, MARKS_FILE, RELEASE_MIRROR_DIR, RUNTIME_DIR, serverDataDir, topologyRuntimeDir } from "./paths";
-import { requirePluginJar, requireServerJar } from "./product";
+import { requireModJar, requirePluginJar, requireServerJar } from "./product";
 import { activateBaseRelease, prepareReleaseFixtures } from "./release-fixtures";
 import { settings } from "./settings";
 import {
@@ -41,11 +41,16 @@ import { loadPluginResources, removeInstalledJars } from "./topologies/server-fi
 import type { BootStep, PrepareContext, TopologyDefinition } from "./topologies/types";
 import { errorMessage, randomSecret, removePath, sleep, writeText } from "./util";
 
+interface ProductJars {
+  plugin: string;
+  mod: string | null;
+  server: string | null;
+}
+
 function buildState(
   definition: TopologyDefinition,
   options: UpOptions,
-  pluginJar: string,
-  serverJar: string | null,
+  jars: ProductJars,
   reuse: EnvironmentState | null,
   credentials: InstanceCredentials,
 ): EnvironmentState {
@@ -84,8 +89,9 @@ function buildState(
     dataServer: definition.roles.data,
     rconPassword: reuse?.rconPassword ?? randomSecret(12),
     forwardingSecret: reuse?.forwardingSecret ?? randomSecret(24),
-    pluginJar,
-    serverJar,
+    pluginJar: jars.plugin,
+    modJar: jars.mod,
+    serverJar: jars.server,
     servers,
     instance: {
       baseUrl: `http://127.0.0.1:${definition.panelPort}`,
@@ -109,18 +115,14 @@ async function bootSteps(definition: TopologyDefinition, environment: Environmen
   return options.deferSetup ? booted : [...booted, ...(await environment.connectServers())];
 }
 
-interface ProductJars {
-  plugin: string;
-  server: string | null;
-}
-
 async function productJars(definition: TopologyDefinition, options: UpOptions, logger: Logger): Promise<ProductJars> {
+  const { loader } = lineOf(options);
   if (!options.updateFixture) {
-    return { plugin: requirePluginJar(), server: definition.needsServerJar(options) ? requireServerJar() : null };
+    return { plugin: requirePluginJar(), mod: loader === null ? null : requireModJar(loader), server: definition.needsServerJar(options) ? requireServerJar() : null };
   }
   await prepareReleaseFixtures(logger);
   mkdirSync(RELEASE_MIRROR_DIR, { recursive: true });
-  return activateBaseRelease(activeReleaseDir(options.topology, options.line));
+  return activateBaseRelease(activeReleaseDir(options.topology, options.line), loader);
 }
 
 export interface UpReport {
@@ -180,9 +182,9 @@ export async function up(options: UpOptions, logger: Logger): Promise<UpReport> 
   if (foreign.length > 0) throw new Error(busyPortsProblem(foreign, holders));
   await ensureArtifacts(definition.artifacts(options), logger);
   await lineOf(options).paper.prepare(logger);
-  const { plugin: pluginJar, server: serverJar } = await productJars(definition, options, logger);
-  const state = buildState(definition, options, pluginJar, serverJar, reuse, credentials);
-  const context: PrepareContext = { state, resources: await loadPluginResources(pluginJar), artifactPath, logger };
+  const jars = await productJars(definition, options, logger);
+  const state = buildState(definition, options, jars, reuse, credentials);
+  const context: PrepareContext = { state, resources: await loadPluginResources(jars.plugin), artifactPath, logger };
   for (const server of Object.values(state.servers)) removeInstalledJars(server.dataDir);
   await definition.prepare(context);
   writeContainerIdentity(state);

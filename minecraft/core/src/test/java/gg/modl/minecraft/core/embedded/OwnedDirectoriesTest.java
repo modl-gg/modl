@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.update.ReleaseVersion;
 import gg.modl.update.UpdateFiles;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.util.Collections;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
@@ -29,12 +31,13 @@ class OwnedDirectoriesTest {
     private EmbeddedServerPaths paths;
     private UpdateFiles files;
     private OwnedDirectories directories;
+    private Set<ReleaseVersion> held = Set.of();
 
     @BeforeEach
     void useAPluginFolder() {
         paths = EmbeddedServerPaths.forPluginDataFolder(temp.resolve("modl"));
         files = new UpdateFiles(paths.getDataDirectory());
-        directories = OwnedDirectories.forPaths(paths, files, new RecordingPluginLogger());
+        directories = OwnedDirectories.forPaths(paths, files, () -> held, new RecordingPluginLogger());
     }
 
     @Test
@@ -46,6 +49,31 @@ class OwnedDirectoriesTest {
 
         assertTrue(Files.exists(pinned));
         assertFalse(Files.exists(other));
+    }
+
+    @Test
+    void whatAnOpenUpdateOfThePluginStillNeedsStays() throws Exception {
+        Path next = file(paths.getServerDirectory(), EmbeddedReleases.archiveName(NEXT_PATCH));
+        Path unused = file(paths.getServerDirectory(), EmbeddedReleases.archiveName(PATCH));
+        Path nextFiles = Files.createDirectories(files.versionDirectory(NEXT_PATCH));
+        Path library = file(paths.getLibraryDirectory(), "next.jar");
+        held = Set.of(PLUGIN, NEXT_PATCH);
+
+        directories.sweepForStart(PLUGIN, Set.of());
+        directories.removeStaleLibraries(Set.of());
+
+        assertTrue(Files.exists(next));
+        assertFalse(Files.exists(unused));
+        assertTrue(Files.isDirectory(nextFiles));
+        assertTrue(Files.exists(library));
+
+        held = Set.of();
+        directories.sweepForStart(PLUGIN, Set.of());
+        directories.removeStaleLibraries(Set.of());
+
+        assertFalse(Files.exists(next));
+        assertFalse(Files.exists(nextFiles));
+        assertFalse(Files.exists(library));
     }
 
     @Test

@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.member.MemberSession;
+import gg.modl.minecraft.core.selfupdate.SelfUpdate;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.text.TextRun;
@@ -70,7 +71,7 @@ class MemberLinkSessionsTest {
 
     private static MemberSession session(String panelUrl) {
         BackendConnections connections = new BackendConnections(BackendEndpoint.of("http://127.0.0.1:8080", "modl_key"),
-                BackendClientIdentity.newBoot(PlatformType.SPIGOT), new VersionMismatchReports());
+                BackendClientIdentity.newBoot(PlatformType.SPIGOT), new VersionMismatchReports(), SelfUpdate.NONE);
         return MemberSession.of(connections, startup(panelUrl), unusedClient());
     }
 

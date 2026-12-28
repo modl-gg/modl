@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.RuntimeLibraryLoader;
 import gg.modl.minecraft.core.connection.DetectedForwarding;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
+import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.modded.ModdedRuntimeLibraries;
 import gg.modl.minecraft.modded.adapter.ModdedLoader;
@@ -11,6 +12,7 @@ import gg.modl.minecraft.modded.adapter.ServerEvents;
 import gg.modl.minecraft.modded.adapter.compat.VerdictPayload;
 import gg.modl.minecraft.neoforge.NeoForgeModIds;
 import gg.modl.minecraft.neoforge.adapter.features.NeoForgeWorldGuards;
+import gg.modl.update.ArtifactKind;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -25,6 +27,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 import java.nio.file.Path;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 final class NeoForgeModdedLoader implements ModdedLoader {
@@ -40,6 +43,21 @@ final class NeoForgeModdedLoader implements ModdedLoader {
     @Override
     public PlatformType platformType() {
         return PlatformType.NEOFORGE;
+    }
+
+    @Override
+    public ArtifactKind artifact() {
+        return ArtifactKind.NEOFORGE;
+    }
+
+    @Override
+    public String loaderModId() {
+        return NeoForgeModIds.LOADER;
+    }
+
+    @Override
+    public Optional<Path> modJar() {
+        return Optional.ofNullable(ModList.get().getModFileById(PluginInfo.ID)).map(modl -> modl.getFile().getFilePath());
     }
 
     @Override

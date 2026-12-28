@@ -41,11 +41,20 @@ public final class MaintenanceConflicts {
         String importRunning = "Wait until the import finishes";
         table.put(MaintenanceKind.UPDATE, row(
             new Entry(UPDATE_IN_PROGRESS, "An update is already being installed"),
+            null,
+            new Entry(UPDATE_DATABASE_MOVING, "Wait until the database is moved before updating modl"),
+            new Entry(UPDATE_STORAGE_MOVING, "Wait until the uploaded files are moved before updating modl"),
+            new Entry(UPDATE_IMPORT_RUNNING, importRunning + " before updating modl"),
+            new Entry(UPDATE_IMPORT_RUNNING, importRunning + " before updating modl")));
+        table.put(MaintenanceKind.SERVER_ROLLOUT, row(
+            new Entry(UPDATE_IN_PROGRESS, "An update is already being installed"),
+            null,
             new Entry(UPDATE_DATABASE_MOVING, "Wait until the database is moved before updating modl"),
             new Entry(UPDATE_STORAGE_MOVING, "Wait until the uploaded files are moved before updating modl"),
             new Entry(UPDATE_IMPORT_RUNNING, importRunning + " before updating modl"),
             new Entry(UPDATE_IMPORT_RUNNING, importRunning + " before updating modl")));
         table.put(MaintenanceKind.DATABASE_MOVE, row(
+            new Entry(DATABASE_UPDATE_INSTALLING, "Wait until the update is installed before moving the database"),
             new Entry(DATABASE_UPDATE_INSTALLING, "Wait until the update is installed before moving the database"),
             new Entry(DATABASE_MOVE_RUNNING, "The database is already being moved"),
             new Entry(DATABASE_STORAGE_MOVING, "Wait until the uploaded files are moved before moving the database"),
@@ -53,17 +62,20 @@ public final class MaintenanceConflicts {
             new Entry(DATABASE_IMPORT_RUNNING, importRunning + " before moving the database")));
         table.put(MaintenanceKind.STORAGE_MOVE, row(
             new Entry(STORAGE_UPDATE_INSTALLING, "Wait until the update is installed before changing the uploaded files"),
+            new Entry(STORAGE_UPDATE_INSTALLING, "Wait until the update is installed before changing the uploaded files"),
             new Entry(STORAGE_DATABASE_MOVING, "Wait until the database is moved before changing the uploaded files"),
             null,
             new Entry(STORAGE_IMPORT_RUNNING, importRunning + " before moving the uploaded files"),
             new Entry(STORAGE_IMPORT_RUNNING, importRunning + " before moving the uploaded files")));
         table.put(MaintenanceKind.PLUGIN_IMPORT, row(
             new Entry(IMPORT_UPDATE_INSTALLING, "modl is installing an update. Try again when it has restarted."),
+            new Entry(IMPORT_UPDATE_INSTALLING, "modl is installing an update. Try again when it has restarted."),
             new Entry(IMPORT_DATABASE_MOVING, "modl is moving to another database. Try again when the move finishes."),
             new Entry(IMPORT_STORAGE_MOVING, "Uploaded files are being moved to another storage. Try again when the move finishes."),
             null,
             new Entry(IMPORT_ACTIVE, "An import is already running")));
         table.put(MaintenanceKind.HOSTED_IMPORT, row(
+            new Entry(HOSTED_UPDATE_INSTALLING, "modl is installing an update"),
             new Entry(HOSTED_UPDATE_INSTALLING, "modl is installing an update"),
             new Entry(HOSTED_DATABASE_MOVING, "modl is moving to another database"),
             new Entry(HOSTED_STORAGE_MOVING, "Uploaded files are being moved to another storage"),
@@ -72,10 +84,11 @@ public final class MaintenanceConflicts {
         return table;
     }
 
-    private static Map<MaintenanceKind, Entry> row(@Nullable Entry update, @Nullable Entry databaseMove, @Nullable Entry storageMove,
-                                                   @Nullable Entry pluginImport, @Nullable Entry hostedImport) {
+    private static Map<MaintenanceKind, Entry> row(@Nullable Entry update, @Nullable Entry serverRollout, @Nullable Entry databaseMove,
+                                                   @Nullable Entry storageMove, @Nullable Entry pluginImport, @Nullable Entry hostedImport) {
         Map<MaintenanceKind, Entry> row = new EnumMap<>(MaintenanceKind.class);
         put(row, MaintenanceKind.UPDATE, update);
+        put(row, MaintenanceKind.SERVER_ROLLOUT, serverRollout);
         put(row, MaintenanceKind.DATABASE_MOVE, databaseMove);
         put(row, MaintenanceKind.STORAGE_MOVE, storageMove);
         put(row, MaintenanceKind.PLUGIN_IMPORT, pluginImport);

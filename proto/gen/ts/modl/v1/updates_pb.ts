@@ -7,15 +7,15 @@ import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { ServerCompatibility } from "./servers_panel_pb";
-import { file_modl_v1_servers_panel } from "./servers_panel_pb";
+import type { ServerUpdateReport } from "./servers_pb";
+import { file_modl_v1_servers } from "./servers_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file modl/v1/updates.proto.
  */
 export const file_modl_v1_updates: GenFile = /*@__PURE__*/
-  fileDesc("ChVtb2RsL3YxL3VwZGF0ZXMucHJvdG8SB21vZGwudjEijgMKEEF2YWlsYWJsZVJlbGVhc2USDwoHdmVyc2lvbhgBIAEoCRISCgpwcmVyZWxlYXNlGAIgASgIEhAKCGNyaXRpY2FsGAMgASgIEjAKDHB1Ymxpc2hlZF9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLcmVsZWFzZV91cmwYBSABKAkSHgoWcmVxdWlyZXNfcGx1Z2luX3VwZGF0ZRgGIAEoCBI6ChRpbnN0YWxsX2F2YWlsYWJpbGl0eRgHIAEoDjIcLm1vZGwudjEuSW5zdGFsbEF2YWlsYWJpbGl0eRIYChBtaW5fdXBncmFkZV9mcm9tGAogASgJEhAKCG1pbl9qYXZhGAsgASgFEhcKD2ltYWdlX3JlZmVyZW5jZRgMIAEoCRIdChByZXF1aXJlZF92ZXJzaW9uGA0gASgJSACIAQFCEwoRX3JlcXVpcmVkX3ZlcnNpb25KBAgIEAlKBAgJEApSCWltYWdlX3RhZ1IQaW1hZ2VfdGFnX2NoYW5nZSJnCg5VcGRhdGVTZXR0aW5ncxIWCg5jaGVja3NfZW5hYmxlZBgBIAEoCBIgChhjaGVja3NfbWFuYWdlZF9ieV9jb25maWcYAiABKAgSGwoTaW5jbHVkZV9wcmVyZWxlYXNlcxgDIAEoCCKuAQoSVXBkYXRlSW5zdGFsbFN0YXRlEiQKBXBoYXNlGAEgASgOMhUubW9kbC52MS5JbnN0YWxsUGhhc2USGwoOdGFyZ2V0X3ZlcnNpb24YAiABKAlIAIgBARIoCgdmYWlsdXJlGAMgASgOMhcubW9kbC52MS5JbnN0YWxsRmFpbHVyZRIYChBkb3dubG9hZF9wZXJjZW50GAQgASgFQhEKD190YXJnZXRfdmVyc2lvbiKCAQoMRmFpbGVkVXBkYXRlEhQKDGZyb21fdmVyc2lvbhgBIAEoCRISCgp0b192ZXJzaW9uGAIgASgJEi0KCWZhaWxlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGQoRZGF0YWJhc2VfcmVzdG9yZWQYBCABKAgipAEKE1JlZnVzZWRQbHVnaW5TZXJ2ZXISEAoIcGxhdGZvcm0YASABKAkSFgoOcGx1Z2luX3ZlcnNpb24YAiABKAkSMwoNY29tcGF0aWJpbGl0eRgDIAEoDjIcLm1vZGwudjEuU2VydmVyQ29tcGF0aWJpbGl0eRIuCgpyZWZ1c2VkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCKDBQoUVXBkYXRlU3RhdHVzUmVzcG9uc2USFwoPY3VycmVudF92ZXJzaW9uGAEgASgJEisKCmRlcGxveW1lbnQYAiABKA4yFy5tb2RsLnYxLkRlcGxveW1lbnRLaW5kEi8KB3JlbGVhc2UYAyABKAsyGS5tb2RsLnYxLkF2YWlsYWJsZVJlbGVhc2VIAIgBARIRCglkaXNtaXNzZWQYBCABKAgSKQoIc2V0dGluZ3MYBSABKAsyFy5tb2RsLnYxLlVwZGF0ZVNldHRpbmdzEjgKD2xhc3RfY2hlY2tlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIAYgBARI2Cg1uZXh0X2NoZWNrX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgCiAEBEjEKDGxhc3Rfb3V0Y29tZRgIIAEoDjIbLm1vZGwudjEuVXBkYXRlQ2hlY2tPdXRjb21lEiwKB2luc3RhbGwYCSABKAsyGy5tb2RsLnYxLlVwZGF0ZUluc3RhbGxTdGF0ZRIwCgxsYXN0X2ZhaWx1cmUYCiABKAsyFS5tb2RsLnYxLkZhaWxlZFVwZGF0ZUgDiAEBEhwKFGluY29tcGF0aWJsZV9zZXJ2ZXJzGAsgASgFEhkKEXByZV91cGRhdGVfYmFja3VwGAwgASgIEjUKD3JlZnVzZWRfc2VydmVycxgNIAMoCzIcLm1vZGwudjEuUmVmdXNlZFBsdWdpblNlcnZlckIKCghfcmVsZWFzZUISChBfbGFzdF9jaGVja2VkX2F0QhAKDl9uZXh0X2NoZWNrX2F0Qg8KDV9sYXN0X2ZhaWx1cmUiMgoURGlzbWlzc1VwZGF0ZVJlcXVlc3QSGgoHdmVyc2lvbhgBIAEoCUIJukgGcgQQARhAIkwKFVVwZGF0ZVNldHRpbmdzUmVxdWVzdBIWCg5jaGVja3NfZW5hYmxlZBgBIAEoCBIbChNpbmNsdWRlX3ByZXJlbGVhc2VzGAIgASgIIlUKFEluc3RhbGxVcGRhdGVSZXF1ZXN0EhoKB3ZlcnNpb24YASABKAlCCbpIBnIEEAEYQBIhChlhY2tub3dsZWRnZV9wbHVnaW5fdXBkYXRlGAIgASgIKqMBCg5EZXBsb3ltZW50S2luZBIfChtERVBMT1lNRU5UX0tJTkRfVU5TUEVDSUZJRUQQABIXChNERVBMT1lNRU5UX0tJTkRfSkFSEAESHAoYREVQTE9ZTUVOVF9LSU5EX0VNQkVEREVEEAISGgoWREVQTE9ZTUVOVF9LSU5EX0RPQ0tFUhADEh0KGURFUExPWU1FTlRfS0lORF9VTk1BTkFHRUQQBCrWAgoSVXBkYXRlQ2hlY2tPdXRjb21lEiQKIFVQREFURV9DSEVDS19PVVRDT01FX1VOU1BFQ0lGSUVEEAASIgoeVVBEQVRFX0NIRUNLX09VVENPTUVfU1VDQ0VFREVEEAESIwofVVBEQVRFX0NIRUNLX09VVENPTUVfTk9fUkVMRUFTRRACEiYKIlVQREFURV9DSEVDS19PVVRDT01FX05FVFdPUktfRVJST1IQAxIlCiFVUERBVEVfQ0hFQ0tfT1VUQ09NRV9SQVRFX0xJTUlURUQQBBIqCiZVUERBVEVfQ0hFQ0tfT1VUQ09NRV9JTlZBTElEX1NJR05BVFVSRRAFEikKJVVQREFURV9DSEVDS19PVVRDT01FX0lOVkFMSURfTUFOSUZFU1QQBhIrCidVUERBVEVfQ0hFQ0tfT1VUQ09NRV9VTlNVUFBPUlRFRF9GT1JNQVQQByrEBAoTSW5zdGFsbEF2YWlsYWJpbGl0eRIkCiBJTlNUQUxMX0FWQUlMQUJJTElUWV9VTlNQRUNJRklFRBAAEiIKHklOU1RBTExfQVZBSUxBQklMSVRZX0FWQUlMQUJMRRABEh8KG0lOU1RBTExfQVZBSUxBQklMSVRZX0RPQ0tFUhACEiIKHklOU1RBTExfQVZBSUxBQklMSVRZX1VOTUFOQUdFRBADEiwKKElOU1RBTExfQVZBSUxBQklMSVRZX1BMVUdJTl9KQVJfUkVRVUlSRUQQBBIxCi1JTlNUQUxMX0FWQUlMQUJJTElUWV9VUEdSQURFX1BBVEhfVU5TVVBQT1JURUQQBRIlCiFJTlNUQUxMX0FWQUlMQUJJTElUWV9KQVZBX1RPT19PTEQQBhIpCiVJTlNUQUxMX0FWQUlMQUJJTElUWV9MQVVOQ0hFUl9UT09fT0xEEAcSJQohSU5TVEFMTF9BVkFJTEFCSUxJVFlfSE9TVF9UT09fT0xEEAkSKQolSU5TVEFMTF9BVkFJTEFCSUxJVFlfQVJUSUZBQ1RfTUlTU0lORxAKEjQKMElOU1RBTExfQVZBSUxBQklMSVRZX1NJR05JTkdfS0VZX1VOS05PV05fVE9fSE9TVBALEiwKKElOU1RBTExfQVZBSUxBQklMSVRZX1JFUVVJUkVNRU5UX1VOS05PV04QDCIECAgQCCovSU5TVEFMTF9BVkFJTEFCSUxJVFlfREFUQV9ESVJFQ1RPUllfVU5TVVBQT1JURUQquQEKDEluc3RhbGxQaGFzZRIdChlJTlNUQUxMX1BIQVNFX1VOU1BFQ0lGSUVEEAASFgoSSU5TVEFMTF9QSEFTRV9JRExFEAESHQoZSU5TVEFMTF9QSEFTRV9ET1dOTE9BRElORxACEhsKF0lOU1RBTExfUEhBU0VfUFJFUEFSSU5HEAMSHAoYSU5TVEFMTF9QSEFTRV9SRVNUQVJUSU5HEAQSGAoUSU5TVEFMTF9QSEFTRV9GQUlMRUQQBSqUAgoOSW5zdGFsbEZhaWx1cmUSHwobSU5TVEFMTF9GQUlMVVJFX1VOU1BFQ0lGSUVEEAASHAoYSU5TVEFMTF9GQUlMVVJFX0RPV05MT0FEEAESIAocSU5TVEFMTF9GQUlMVVJFX1ZFUklGSUNBVElPThACEh4KGklOU1RBTExfRkFJTFVSRV9ESVNLX1NQQUNFEAMSJAogSU5TVEFMTF9GQUlMVVJFX0JBQ0tVUF9ESVJFQ1RPUlkQBBIcChhJTlNUQUxMX0ZBSUxVUkVfREFUQUJBU0UQBRIfChtJTlNUQUxMX0ZBSUxVUkVfUFJFUEFSQVRJT04QBhIcChhJTlNUQUxMX0ZBSUxVUkVfSU5URVJOQUwQB0JiChVnZy5tb2RsLnByb3RvLm1vZGwudjFCDFVwZGF0ZXNQcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_timestamp, file_modl_v1_servers_panel]);
+  fileDesc("ChVtb2RsL3YxL3VwZGF0ZXMucHJvdG8SB21vZGwudjEijAMKEEF2YWlsYWJsZVJlbGVhc2USDwoHdmVyc2lvbhgBIAEoCRISCgpwcmVyZWxlYXNlGAIgASgIEhAKCGNyaXRpY2FsGAMgASgIEjAKDHB1Ymxpc2hlZF9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLcmVsZWFzZV91cmwYBSABKAkSOgoUaW5zdGFsbF9hdmFpbGFiaWxpdHkYByABKA4yHC5tb2RsLnYxLkluc3RhbGxBdmFpbGFiaWxpdHkSGAoQbWluX3VwZ3JhZGVfZnJvbRgKIAEoCRIQCghtaW5famF2YRgLIAEoBRIXCg9pbWFnZV9yZWZlcmVuY2UYDCABKAkSHQoQcmVxdWlyZWRfdmVyc2lvbhgNIAEoCUgAiAEBQhMKEV9yZXF1aXJlZF92ZXJzaW9uSgQIBhAHSgQICBAJSgQICRAKUhZyZXF1aXJlc19wbHVnaW5fdXBkYXRlUglpbWFnZV90YWdSEGltYWdlX3RhZ19jaGFuZ2UipwEKDlVwZGF0ZVNldHRpbmdzEhYKDmNoZWNrc19lbmFibGVkGAEgASgIEiAKGGNoZWNrc19tYW5hZ2VkX2J5X2NvbmZpZxgCIAEoCBIbChNpbmNsdWRlX3ByZXJlbGVhc2VzGAMgASgIEhkKEWF1dG9tYXRpY19wYXRjaGVzGAQgASgIEiMKG2F1dG9tYXRpY19wYXRjaGVzX3N1cHBvcnRlZBgFIAEoCCKuAQoSVXBkYXRlSW5zdGFsbFN0YXRlEiQKBXBoYXNlGAEgASgOMhUubW9kbC52MS5JbnN0YWxsUGhhc2USGwoOdGFyZ2V0X3ZlcnNpb24YAiABKAlIAIgBARIoCgdmYWlsdXJlGAMgASgOMhcubW9kbC52MS5JbnN0YWxsRmFpbHVyZRIYChBkb3dubG9hZF9wZXJjZW50GAQgASgFQhEKD190YXJnZXRfdmVyc2lvbiKCAQoMRmFpbGVkVXBkYXRlEhQKDGZyb21fdmVyc2lvbhgBIAEoCRISCgp0b192ZXJzaW9uGAIgASgJEi0KCWZhaWxlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGQoRZGF0YWJhc2VfcmVzdG9yZWQYBCABKAgilgEKDFNlcnZlclVwZGF0ZRIMCgRuYW1lGAEgASgJEhAKCHBsYXRmb3JtGAIgASgJEhYKDnBsdWdpbl92ZXJzaW9uGAMgASgJEhEKCWNvbm5lY3RlZBgEIAEoCBIwCgZ1cGRhdGUYBSABKAsyGy5tb2RsLnYxLlNlcnZlclVwZGF0ZVJlcG9ydEgAiAEBQgkKB191cGRhdGUipAEKDVNlcnZlclJvbGxvdXQSDwoHdmVyc2lvbhgBIAEoCRIqCgVwaGFzZRgCIAEoDjIbLm1vZGwudjEuU2VydmVyUm9sbG91dFBoYXNlEi4KCnN0YXJ0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhMKC3BhbmVsX3JlYWR5GAQgASgIEhEKCWNvbnRpbnVlZBgFIAEoCCLFBQoUVXBkYXRlU3RhdHVzUmVzcG9uc2USFwoPY3VycmVudF92ZXJzaW9uGAEgASgJEisKCmRlcGxveW1lbnQYAiABKA4yFy5tb2RsLnYxLkRlcGxveW1lbnRLaW5kEi8KB3JlbGVhc2UYAyABKAsyGS5tb2RsLnYxLkF2YWlsYWJsZVJlbGVhc2VIAIgBARIRCglkaXNtaXNzZWQYBCABKAgSKQoIc2V0dGluZ3MYBSABKAsyFy5tb2RsLnYxLlVwZGF0ZVNldHRpbmdzEjgKD2xhc3RfY2hlY2tlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIAYgBARI2Cg1uZXh0X2NoZWNrX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgCiAEBEjEKDGxhc3Rfb3V0Y29tZRgIIAEoDjIbLm1vZGwudjEuVXBkYXRlQ2hlY2tPdXRjb21lEiwKB2luc3RhbGwYCSABKAsyGy5tb2RsLnYxLlVwZGF0ZUluc3RhbGxTdGF0ZRIwCgxsYXN0X2ZhaWx1cmUYCiABKAsyFS5tb2RsLnYxLkZhaWxlZFVwZGF0ZUgDiAEBEhwKFGluY29tcGF0aWJsZV9zZXJ2ZXJzGAsgASgFEhkKEXByZV91cGRhdGVfYmFja3VwGAwgASgIEiYKB3NlcnZlcnMYDiADKAsyFS5tb2RsLnYxLlNlcnZlclVwZGF0ZRIsCgdyb2xsb3V0GA8gASgLMhYubW9kbC52MS5TZXJ2ZXJSb2xsb3V0SASIAQFCCgoIX3JlbGVhc2VCEgoQX2xhc3RfY2hlY2tlZF9hdEIQCg5fbmV4dF9jaGVja19hdEIPCg1fbGFzdF9mYWlsdXJlQgoKCF9yb2xsb3V0SgQIDRAOUg9yZWZ1c2VkX3NlcnZlcnMiMgoURGlzbWlzc1VwZGF0ZVJlcXVlc3QSGgoHdmVyc2lvbhgBIAEoCUIJukgGcgQQARhAImcKFVVwZGF0ZVNldHRpbmdzUmVxdWVzdBIWCg5jaGVja3NfZW5hYmxlZBgBIAEoCBIbChNpbmNsdWRlX3ByZXJlbGVhc2VzGAIgASgIEhkKEWF1dG9tYXRpY19wYXRjaGVzGAMgASgIIlMKFEluc3RhbGxVcGRhdGVSZXF1ZXN0EhoKB3ZlcnNpb24YASABKAlCCbpIBnIEEAEYQEoECAIQA1IZYWNrbm93bGVkZ2VfcGx1Z2luX3VwZGF0ZSqjAQoORGVwbG95bWVudEtpbmQSHwobREVQTE9ZTUVOVF9LSU5EX1VOU1BFQ0lGSUVEEAASFwoTREVQTE9ZTUVOVF9LSU5EX0pBUhABEhwKGERFUExPWU1FTlRfS0lORF9FTUJFRERFRBACEhoKFkRFUExPWU1FTlRfS0lORF9ET0NLRVIQAxIdChlERVBMT1lNRU5UX0tJTkRfVU5NQU5BR0VEEAQq1gIKElVwZGF0ZUNoZWNrT3V0Y29tZRIkCiBVUERBVEVfQ0hFQ0tfT1VUQ09NRV9VTlNQRUNJRklFRBAAEiIKHlVQREFURV9DSEVDS19PVVRDT01FX1NVQ0NFRURFRBABEiMKH1VQREFURV9DSEVDS19PVVRDT01FX05PX1JFTEVBU0UQAhImCiJVUERBVEVfQ0hFQ0tfT1VUQ09NRV9ORVRXT1JLX0VSUk9SEAMSJQohVVBEQVRFX0NIRUNLX09VVENPTUVfUkFURV9MSU1JVEVEEAQSKgomVVBEQVRFX0NIRUNLX09VVENPTUVfSU5WQUxJRF9TSUdOQVRVUkUQBRIpCiVVUERBVEVfQ0hFQ0tfT1VUQ09NRV9JTlZBTElEX01BTklGRVNUEAYSKwonVVBEQVRFX0NIRUNLX09VVENPTUVfVU5TVVBQT1JURURfRk9STUFUEAcq6wQKE0luc3RhbGxBdmFpbGFiaWxpdHkSJAogSU5TVEFMTF9BVkFJTEFCSUxJVFlfVU5TUEVDSUZJRUQQABIiCh5JTlNUQUxMX0FWQUlMQUJJTElUWV9BVkFJTEFCTEUQARIfChtJTlNUQUxMX0FWQUlMQUJJTElUWV9ET0NLRVIQAhIiCh5JTlNUQUxMX0FWQUlMQUJJTElUWV9VTk1BTkFHRUQQAxIsCihJTlNUQUxMX0FWQUlMQUJJTElUWV9QTFVHSU5fSkFSX1JFUVVJUkVEEAQSMQotSU5TVEFMTF9BVkFJTEFCSUxJVFlfVVBHUkFERV9QQVRIX1VOU1VQUE9SVEVEEAUSJQohSU5TVEFMTF9BVkFJTEFCSUxJVFlfSkFWQV9UT09fT0xEEAYSKQolSU5TVEFMTF9BVkFJTEFCSUxJVFlfTEFVTkNIRVJfVE9PX09MRBAHEiUKIUlOU1RBTExfQVZBSUxBQklMSVRZX0hPU1RfVE9PX09MRBAJEikKJUlOU1RBTExfQVZBSUxBQklMSVRZX0FSVElGQUNUX01JU1NJTkcQChI0CjBJTlNUQUxMX0FWQUlMQUJJTElUWV9TSUdOSU5HX0tFWV9VTktOT1dOX1RPX0hPU1QQCxIsCihJTlNUQUxMX0FWQUlMQUJJTElUWV9SRVFVSVJFTUVOVF9VTktOT1dOEAwSJQohSU5TVEFMTF9BVkFJTEFCSUxJVFlfV0lUSF9TRVJWRVJTEA0iBAgIEAgqL0lOU1RBTExfQVZBSUxBQklMSVRZX0RBVEFfRElSRUNUT1JZX1VOU1VQUE9SVEVEKrkBCgxJbnN0YWxsUGhhc2USHQoZSU5TVEFMTF9QSEFTRV9VTlNQRUNJRklFRBAAEhYKEklOU1RBTExfUEhBU0VfSURMRRABEh0KGUlOU1RBTExfUEhBU0VfRE9XTkxPQURJTkcQAhIbChdJTlNUQUxMX1BIQVNFX1BSRVBBUklORxADEhwKGElOU1RBTExfUEhBU0VfUkVTVEFSVElORxAEEhgKFElOU1RBTExfUEhBU0VfRkFJTEVEEAUqlAIKDkluc3RhbGxGYWlsdXJlEh8KG0lOU1RBTExfRkFJTFVSRV9VTlNQRUNJRklFRBAAEhwKGElOU1RBTExfRkFJTFVSRV9ET1dOTE9BRBABEiAKHElOU1RBTExfRkFJTFVSRV9WRVJJRklDQVRJT04QAhIeChpJTlNUQUxMX0ZBSUxVUkVfRElTS19TUEFDRRADEiQKIElOU1RBTExfRkFJTFVSRV9CQUNLVVBfRElSRUNUT1JZEAQSHAoYSU5TVEFMTF9GQUlMVVJFX0RBVEFCQVNFEAUSHwobSU5TVEFMTF9GQUlMVVJFX1BSRVBBUkFUSU9OEAYSHAoYSU5TVEFMTF9GQUlMVVJFX0lOVEVSTkFMEAcqgwEKElNlcnZlclJvbGxvdXRQaGFzZRIkCiBTRVJWRVJfUk9MTE9VVF9QSEFTRV9VTlNQRUNJRklFRBAAEiIKHlNFUlZFUl9ST0xMT1VUX1BIQVNFX1BSRVBBUklORxABEiMKH1NFUlZFUl9ST0xMT1VUX1BIQVNFX1JFU1RBUlRJTkcQAkJiChVnZy5tb2RsLnByb3RvLm1vZGwudjFCDFVwZGF0ZXNQcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_timestamp, file_modl_v1_servers]);
 
 /**
  * @generated from message modl.v1.AvailableRelease
@@ -45,11 +45,6 @@ export type AvailableRelease = Message<"modl.v1.AvailableRelease"> & {
    * @generated from field: string release_url = 5;
    */
   releaseUrl: string;
-
-  /**
-   * @generated from field: bool requires_plugin_update = 6;
-   */
-  requiresPluginUpdate: boolean;
 
   /**
    * @generated from field: modl.v1.InstallAvailability install_availability = 7;
@@ -102,6 +97,16 @@ export type UpdateSettings = Message<"modl.v1.UpdateSettings"> & {
    * @generated from field: bool include_prereleases = 3;
    */
   includePrereleases: boolean;
+
+  /**
+   * @generated from field: bool automatic_patches = 4;
+   */
+  automaticPatches: boolean;
+
+  /**
+   * @generated from field: bool automatic_patches_supported = 5;
+   */
+  automaticPatchesSupported: boolean;
 };
 
 /**
@@ -176,36 +181,78 @@ export const FailedUpdateSchema: GenMessage<FailedUpdate> = /*@__PURE__*/
   messageDesc(file_modl_v1_updates, 3);
 
 /**
- * @generated from message modl.v1.RefusedPluginServer
+ * @generated from message modl.v1.ServerUpdate
  */
-export type RefusedPluginServer = Message<"modl.v1.RefusedPluginServer"> & {
+export type ServerUpdate = Message<"modl.v1.ServerUpdate"> & {
   /**
-   * @generated from field: string platform = 1;
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string platform = 2;
    */
   platform: string;
 
   /**
-   * @generated from field: string plugin_version = 2;
+   * @generated from field: string plugin_version = 3;
    */
   pluginVersion: string;
 
   /**
-   * @generated from field: modl.v1.ServerCompatibility compatibility = 3;
+   * @generated from field: bool connected = 4;
    */
-  compatibility: ServerCompatibility;
+  connected: boolean;
 
   /**
-   * @generated from field: google.protobuf.Timestamp refused_at = 4;
+   * @generated from field: optional modl.v1.ServerUpdateReport update = 5;
    */
-  refusedAt?: Timestamp | undefined;
+  update?: ServerUpdateReport | undefined;
 };
 
 /**
- * Describes the message modl.v1.RefusedPluginServer.
- * Use `create(RefusedPluginServerSchema)` to create a new message.
+ * Describes the message modl.v1.ServerUpdate.
+ * Use `create(ServerUpdateSchema)` to create a new message.
  */
-export const RefusedPluginServerSchema: GenMessage<RefusedPluginServer> = /*@__PURE__*/
+export const ServerUpdateSchema: GenMessage<ServerUpdate> = /*@__PURE__*/
   messageDesc(file_modl_v1_updates, 4);
+
+/**
+ * @generated from message modl.v1.ServerRollout
+ */
+export type ServerRollout = Message<"modl.v1.ServerRollout"> & {
+  /**
+   * @generated from field: string version = 1;
+   */
+  version: string;
+
+  /**
+   * @generated from field: modl.v1.ServerRolloutPhase phase = 2;
+   */
+  phase: ServerRolloutPhase;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp started_at = 3;
+   */
+  startedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: bool panel_ready = 4;
+   */
+  panelReady: boolean;
+
+  /**
+   * @generated from field: bool continued = 5;
+   */
+  continued: boolean;
+};
+
+/**
+ * Describes the message modl.v1.ServerRollout.
+ * Use `create(ServerRolloutSchema)` to create a new message.
+ */
+export const ServerRolloutSchema: GenMessage<ServerRollout> = /*@__PURE__*/
+  messageDesc(file_modl_v1_updates, 5);
 
 /**
  * @generated from message modl.v1.UpdateStatusResponse
@@ -272,9 +319,14 @@ export type UpdateStatusResponse = Message<"modl.v1.UpdateStatusResponse"> & {
   preUpdateBackup: boolean;
 
   /**
-   * @generated from field: repeated modl.v1.RefusedPluginServer refused_servers = 13;
+   * @generated from field: repeated modl.v1.ServerUpdate servers = 14;
    */
-  refusedServers: RefusedPluginServer[];
+  servers: ServerUpdate[];
+
+  /**
+   * @generated from field: optional modl.v1.ServerRollout rollout = 15;
+   */
+  rollout?: ServerRollout | undefined;
 };
 
 /**
@@ -282,7 +334,7 @@ export type UpdateStatusResponse = Message<"modl.v1.UpdateStatusResponse"> & {
  * Use `create(UpdateStatusResponseSchema)` to create a new message.
  */
 export const UpdateStatusResponseSchema: GenMessage<UpdateStatusResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_updates, 5);
+  messageDesc(file_modl_v1_updates, 6);
 
 /**
  * @generated from message modl.v1.DismissUpdateRequest
@@ -299,7 +351,7 @@ export type DismissUpdateRequest = Message<"modl.v1.DismissUpdateRequest"> & {
  * Use `create(DismissUpdateRequestSchema)` to create a new message.
  */
 export const DismissUpdateRequestSchema: GenMessage<DismissUpdateRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_updates, 6);
+  messageDesc(file_modl_v1_updates, 7);
 
 /**
  * @generated from message modl.v1.UpdateSettingsRequest
@@ -314,6 +366,11 @@ export type UpdateSettingsRequest = Message<"modl.v1.UpdateSettingsRequest"> & {
    * @generated from field: bool include_prereleases = 2;
    */
   includePrereleases: boolean;
+
+  /**
+   * @generated from field: bool automatic_patches = 3;
+   */
+  automaticPatches: boolean;
 };
 
 /**
@@ -321,7 +378,7 @@ export type UpdateSettingsRequest = Message<"modl.v1.UpdateSettingsRequest"> & {
  * Use `create(UpdateSettingsRequestSchema)` to create a new message.
  */
 export const UpdateSettingsRequestSchema: GenMessage<UpdateSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_updates, 7);
+  messageDesc(file_modl_v1_updates, 8);
 
 /**
  * @generated from message modl.v1.InstallUpdateRequest
@@ -331,11 +388,6 @@ export type InstallUpdateRequest = Message<"modl.v1.InstallUpdateRequest"> & {
    * @generated from field: string version = 1;
    */
   version: string;
-
-  /**
-   * @generated from field: bool acknowledge_plugin_update = 2;
-   */
-  acknowledgePluginUpdate: boolean;
 };
 
 /**
@@ -343,7 +395,7 @@ export type InstallUpdateRequest = Message<"modl.v1.InstallUpdateRequest"> & {
  * Use `create(InstallUpdateRequestSchema)` to create a new message.
  */
 export const InstallUpdateRequestSchema: GenMessage<InstallUpdateRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_updates, 8);
+  messageDesc(file_modl_v1_updates, 9);
 
 /**
  * @generated from enum modl.v1.DeploymentKind
@@ -495,6 +547,11 @@ export enum InstallAvailability {
    * @generated from enum value: INSTALL_AVAILABILITY_REQUIREMENT_UNKNOWN = 12;
    */
   REQUIREMENT_UNKNOWN = 12,
+
+  /**
+   * @generated from enum value: INSTALL_AVAILABILITY_WITH_SERVERS = 13;
+   */
+  WITH_SERVERS = 13,
 }
 
 /**
@@ -594,4 +651,30 @@ export enum InstallFailure {
  */
 export const InstallFailureSchema: GenEnum<InstallFailure> = /*@__PURE__*/
   enumDesc(file_modl_v1_updates, 4);
+
+/**
+ * @generated from enum modl.v1.ServerRolloutPhase
+ */
+export enum ServerRolloutPhase {
+  /**
+   * @generated from enum value: SERVER_ROLLOUT_PHASE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: SERVER_ROLLOUT_PHASE_PREPARING = 1;
+   */
+  PREPARING = 1,
+
+  /**
+   * @generated from enum value: SERVER_ROLLOUT_PHASE_RESTARTING = 2;
+   */
+  RESTARTING = 2,
+}
+
+/**
+ * Describes the enum modl.v1.ServerRolloutPhase.
+ */
+export const ServerRolloutPhaseSchema: GenEnum<ServerRolloutPhase> = /*@__PURE__*/
+  enumDesc(file_modl_v1_updates, 5);
 

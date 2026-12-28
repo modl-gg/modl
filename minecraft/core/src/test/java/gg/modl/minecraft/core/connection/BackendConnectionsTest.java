@@ -4,7 +4,13 @@ import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.VersionMismatchFailure;
 import gg.modl.minecraft.core.boot.VersionMismatchReports;
 import gg.modl.minecraft.core.plugin.PluginInfo;
+import gg.modl.minecraft.core.selfupdate.SelfUpdate;
+import gg.modl.minecraft.core.support.RecordingSelfUpdate;
 import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.PluginUpdateReport;
+import gg.modl.update.PluginUpdateStatus;
+import gg.modl.update.PluginUpdateTarget;
+import gg.modl.update.ReleaseVersion;
 import gg.modl.update.VersionCompatibility;
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +19,7 @@ import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -28,7 +35,7 @@ class BackendConnectionsTest {
 
     private final VersionMismatchReports mismatches = new VersionMismatchReports();
     private final BackendConnections connections = new BackendConnections(BackendEndpoint.of(BASE_URL, "modl_key"),
-            BackendClientIdentity.newBoot(PlatformType.VELOCITY), mismatches);
+            BackendClientIdentity.newBoot(PlatformType.VELOCITY), mismatches, SelfUpdate.NONE);
 
     @Test
     void everyRequestCarriesTheKeyAndThisBootsCompatibilityHeaders() {
@@ -44,7 +51,7 @@ class BackendConnectionsTest {
     @Test
     void everyBootHasItsOwnBootId() {
         BackendConnections otherBoot = new BackendConnections(BackendEndpoint.of(BASE_URL, "modl_key"),
-                BackendClientIdentity.newBoot(PlatformType.VELOCITY), mismatches);
+                BackendClientIdentity.newBoot(PlatformType.VELOCITY), mismatches, SelfUpdate.NONE);
 
         assertNotEquals(connections.requestHeaders().get(CompatibilityHeaders.BOOT_ID),
                 otherBoot.requestHeaders().get(CompatibilityHeaders.BOOT_ID));
@@ -91,6 +98,23 @@ class BackendConnectionsTest {
         assertEquals(1, own.size());
         assertEquals(VersionCompatibility.SERVER_OLDER, own.get(0).compatibility());
         assertTrue(other.isEmpty());
+    }
+
+    @Test
+    void everyRequestSendsTheUpdateReportAndEveryAnswerMayNameTheVersionToRun() throws MalformedURLException {
+        RecordingSelfUpdate updates = new RecordingSelfUpdate();
+        PluginUpdateReport ready = PluginUpdateReport.of(PluginUpdateStatus.RESTART, ReleaseVersion.parse("3.1.0"));
+        updates.reports(ready, null);
+        BackendConnections following = new BackendConnections(BackendEndpoint.of(BASE_URL, "modl_key"),
+                BackendClientIdentity.newBoot(PlatformType.VELOCITY), mismatches, updates);
+
+        following.answered(answer(200, Collections.singletonMap(CompatibilityHeaders.PLUGIN_TARGET, "version=3.1.0;install=false;attempt=2")));
+        following.answered(answer(409, Collections.singletonMap(CompatibilityHeaders.SERVER_VERSION, "3.1.4")));
+        following.answered(answer(200, Collections.<String, String>emptyMap()));
+
+        assertEquals(ready.toHeader(), following.requestHeaders().get(CompatibilityHeaders.PLUGIN_UPDATE));
+        assertEquals(Arrays.asList(new PluginUpdateTarget(ReleaseVersion.parse("3.1.0"), false, 2),
+                new PluginUpdateTarget(ReleaseVersion.parse("3.1.4"), true, 0)), updates.targets());
     }
 
     @Test

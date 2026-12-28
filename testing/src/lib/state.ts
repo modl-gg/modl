@@ -126,6 +126,7 @@ export interface EnvironmentState {
   rconPassword: string;
   forwardingSecret: string;
   pluginJar: string;
+  modJar: string | null;
   serverJar: string | null;
   servers: Record<string, ServerState>;
   instance: InstanceState;
@@ -185,6 +186,7 @@ const environmentStateSchema: z.ZodType<EnvironmentState> = z.object({
   rconPassword: z.string(),
   forwardingSecret: z.string(),
   pluginJar: z.string(),
+  modJar: z.string().nullable().default(null),
   serverJar: z.string().nullable(),
   servers: z.record(z.string(), serverStateSchema),
   instance: instanceStateSchema,
@@ -230,6 +232,10 @@ export function requireServer(state: EnvironmentState, name: string): ServerStat
     throw new Error(`Unknown server '${name}' in topology ${state.topology} (servers: ${Object.keys(state.servers).join(", ")})`);
   }
   return server;
+}
+
+export function gameServerJar(state: Pick<EnvironmentState, "pluginJar" | "modJar">): string {
+  return state.modJar ?? state.pluginJar;
 }
 
 export function entryGamePort(state: EnvironmentState): number {

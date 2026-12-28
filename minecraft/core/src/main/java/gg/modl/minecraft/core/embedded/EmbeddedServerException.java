@@ -24,8 +24,16 @@ public final class EmbeddedServerException extends RuntimeException {
         return new EmbeddedServerException(FailureClass.ACQUISITION, message, cause);
     }
 
+    static EmbeddedServerException host(String message, @Nullable Throwable cause) {
+        return new EmbeddedServerException(FailureClass.HOST, message, cause);
+    }
+
     static EmbeddedServerException integrity(String message, @Nullable Throwable cause) {
         return new EmbeddedServerException(FailureClass.INTEGRITY, message, cause);
+    }
+
+    public boolean causedByTheHost() {
+        return failureClass == FailureClass.HOST || failureClass == FailureClass.ACQUISITION || HostFault.isBehind(getCause());
     }
 
     FailureClass failureClass() {

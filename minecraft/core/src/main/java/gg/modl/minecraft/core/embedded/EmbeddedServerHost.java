@@ -243,8 +243,8 @@ public final class EmbeddedServerHost {
 
     private void requireSupportedJava() {
         if (JavaRuntime.currentFeatureVersion() < BuildContract.MIN_JAVA) {
-            throw new EmbeddedServerException("The built-in panel needs Java " + BuildContract.MIN_JAVA
-                    + " or newer. Update Java or use mode: remote.");
+            throw EmbeddedServerException.host("The built-in panel needs Java " + BuildContract.MIN_JAVA
+                    + " or newer. Update Java or use mode: remote.", null);
         }
     }
 

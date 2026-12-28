@@ -2,7 +2,7 @@ package gg.modl.minecraft.core.impl.commands.staff;
 
 import gg.modl.minecraft.api.TextCut;
 import gg.modl.minecraft.api.http.response.StatusReportResponse;
-import gg.modl.minecraft.core.boot.CoreState;
+import gg.modl.minecraft.core.boot.CoreAvailability;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,13 +14,14 @@ final class PluginStatusReport {
 
     private final List<String> lines = new ArrayList<>();
 
-    PluginStatusReport(String pluginVersion, String platform, String serverVersion, String javaVersion, CoreState state,
+    PluginStatusReport(String pluginVersion, String platform, String serverVersion, String javaVersion, CoreAvailability core,
                        String panelUrl) {
         lines.add(TITLE);
         line("Plugin", pluginVersion);
         line("Platform", platform + " " + serverVersion);
         line("Java", javaVersion);
-        line("State", state.name().toLowerCase(Locale.ROOT));
+        line("State", core.state().name().toLowerCase(Locale.ROOT));
+        line("Update", core.updateStatus());
         line("Panel URL", panelUrl);
     }
 

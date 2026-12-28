@@ -7,11 +7,12 @@ import { patchConnection } from "../lib/topologies/server-files";
 import { sleep } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused } from "./join-support";
+import { awaitCoreStarted, restartWithInstalls } from "./server-update-support";
 import {
   awaitConsole,
   needsFixtureAndJarBackend,
   needsUpdateFixture,
-  replacePluginJar,
+  replaceModlFile,
   replaceServerJar,
   RESTART_TIMEOUT_MS,
   RUNS_BY_HAND,
@@ -29,7 +30,7 @@ const REFUSED_BACKGROUND_WINDOW_MS = 75_000;
 async function startWithPlugin(t: ScenarioContext, server: string, plugin: "base" | "minor"): Promise<string> {
   t.quitAllBots();
   await t.env.stopGracefully(server);
-  await replacePluginJar(t, server, plugin);
+  await replaceModlFile(t, server, plugin);
   const since = await t.env.log(server).mark();
   await t.env.startExisting(server);
   await t.env.waitForMinecraft(server, since, "none");
@@ -45,6 +46,11 @@ export const versionMismatch = defineScenario({
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, [BACKEND, PAPER], async (lab) => {
+      await t.step(
+        "the plugin leaves its updates to the owner",
+        async () => awaitCoreStarted(t, await restartWithInstalls(t, PAPER, false)),
+        STEP_OPTIONS,
+      );
       const since = await t.env.log(PAPER).mark();
       const stay = t.playerName("Stay");
 

@@ -7,6 +7,7 @@ import java.time.Duration;
 
 public final class NetworkLimits {
     public static final int MAX_MEMBERS = 256;
+    public static final int MAX_REMEMBERED_SERVERS = 2 * MAX_MEMBERS;
     public static final int MEMBER_ACTIONS_PER_SECOND = 20;
     public static final int PROXY_COMMANDS_PER_SECOND = 1;
     public static final int FORWARDED_ACTIONS_PER_CORE_PER_SECOND = 200;

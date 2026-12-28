@@ -22,7 +22,7 @@ interface PrintedWithoutPattern {
 const WIKI = join(REPO_ROOT, "wiki");
 const SHORTEST_PRINTED_PIECE = 3;
 const NUMBER = /\d+/g;
-const BUILD_CONSTANTS = "gradle.properties";
+const BUILD_CONSTANTS = ["gradle.properties", "gradle/libs.versions.toml"] as const;
 const CONFIGURATION_FILES = ["docker-compose.yml", "Dockerfile"] as const;
 const YAML_PROBLEM_PIECES = ["not valid YAML", "at line", ", column"] as const;
 const MACHINE_CODE = /`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)`/g;
@@ -31,7 +31,8 @@ const ENVIRONMENT_VARIABLE_PREFIX = "MODL_";
 const PRINTED_WITHOUT_PATTERN: readonly PrintedWithoutPattern[] = [
   {
     quote: "PacketEvents is not installed, but modl needs PacketEvents 2.15.1 or newer",
-    printedBy: [["PacketEvents is not installed, but modl needs PacketEvents", "2.15.1", "or newer"]],
+    printedBy: [["PacketEvents is not installed, but modl needs PacketEvents", "or newer"]],
+    constants: [{ value: "2.15.1", definition: 'packetevents-minimum = "2.15.1"' }],
   },
   {
     quote: "connection.yml: mode must be one of embedded, remote, behind-proxy",
@@ -188,7 +189,10 @@ function located(quote: WikiQuote): string {
   return `wiki/${quote.page}:${quote.line}: ${quote.text}`;
 }
 
-const CONSTANT_SOURCES: readonly string[] = [...PRODUCT_SOURCES.values(), readFileSync(join(REPO_ROOT, BUILD_CONSTANTS), "utf8")];
+const CONSTANT_SOURCES: readonly string[] = [
+  ...PRODUCT_SOURCES.values(),
+  ...BUILD_CONSTANTS.map((file) => readFileSync(join(REPO_ROOT, file), "utf8")),
+];
 
 function printedGroups(entry: PrintedWithoutPattern): readonly (readonly string[])[] {
   return entry.printedBy ?? [quoteFragments(entry.quote).filter((piece) => piece.length >= SHORTEST_PRINTED_PIECE)];

@@ -81,24 +81,47 @@ public final class EmbeddedUpdateSupervisor {
             throw new IOException("modl " + versionText + " is not a newer patch release of modl " + host.compatibleVersions()
                     + ". Replace the modl plugin jar instead.");
         }
-        InstalledPayload installed;
-        Path versionDirectory = artifacts.versionDirectory(target);
-        HostLocks.markHeld(versionDirectory);
-        preparing.incrementAndGet();
-        try {
+        InstalledPayload installed = whileHolding(target, () -> {
             SignedRelease release = artifacts.signedRelease(target, false, stopping);
             UpdateEligibility eligibility = EmbeddedEligibility.decide(release, host, journal.running(host),
                     artifacts.trust().keys().keyIds());
             if (!eligibility.installable()) throw new IOException(EmbeddedEligibility.refusal(eligibility, target, host));
             try (VerifiedArchive archive = artifacts.release(release, stopping)) {
-                installed = archive.payload().install(new DownloadProgress(logger, nanoClock, () -> { }), stopping,
-                        LibraryRetention.KEEP_OTHERS);
+                return install(archive, stopping);
             }
+        });
+        logger.info("Prepared modl " + installed.getVersion() + ". The built-in panel restarts to finish the update.");
+    }
+
+    void fetch(ReleaseVersion target, BooleanSupplier cancelled) throws IOException {
+        BooleanSupplier stoppingOrCancelled = () -> stopped || cancelled.getAsBoolean();
+        whileHolding(target, () -> {
+            SignedRelease release = artifacts.signedRelease(target, false, stoppingOrCancelled);
+            try (VerifiedArchive archive = artifacts.release(release, stoppingOrCancelled)) {
+                if (archive.payload().hasReadableIndex()) {
+                    install(archive, stoppingOrCancelled);
+                } else {
+                    logger.debug("modl " + target + " lists its libraries in a later format, so its first start downloads them");
+                }
+            }
+            return target;
+        });
+    }
+
+    private InstalledPayload install(VerifiedArchive archive, BooleanSupplier cancelled) throws IOException {
+        return archive.payload().install(new DownloadProgress(logger, nanoClock, () -> { }), cancelled, LibraryRetention.KEEP_OTHERS);
+    }
+
+    private <T> T whileHolding(ReleaseVersion target, Preparation<T> preparation) throws IOException {
+        Path versionDirectory = artifacts.versionDirectory(target);
+        HostLocks.markHeld(versionDirectory);
+        preparing.incrementAndGet();
+        try {
+            return preparation.run();
         } finally {
             preparing.decrementAndGet();
             HostLocks.releaseHeld(versionDirectory);
         }
-        logger.info("Prepared modl " + installed.getVersion() + ". The built-in panel restarts to finish the update.");
     }
 
     private void restartIfStaged(PanelRestarts restarts) {
@@ -130,5 +153,10 @@ public final class EmbeddedUpdateSupervisor {
                 });
         executor.prestartAllCoreThreads();
         return executor;
+    }
+
+    @FunctionalInterface
+    private interface Preparation<T> {
+        T run() throws IOException;
     }
 }

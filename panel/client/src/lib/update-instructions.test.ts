@@ -51,12 +51,14 @@ await test('a release this installation cannot install points at the download', 
   }
 });
 
-await test('the plugin needs its jar replaced for another line', () => {
-  const steps = updateInstructions('embedded', { ...patch, version: '3.1.0', availability: 'pluginJarRequired' });
-  assert.deepEqual(steps.map((step) => step.key), ['plugin']);
+await test('an update that waits for the servers has the button and no file to replace by hand', () => {
+  const release: InstructionRelease = { ...patch, version: '3.1.0', availability: 'withServers' };
+  assert.equal(canUpdateNow(release), true);
+  assert.deepEqual(updateInstructions('embedded', release), []);
+  assert.deepEqual(updateInstructions('jar', release), []);
 });
 
-await test('an installable embedded update needs no plugin jar, only a jar install keeps the manual alternative', () => {
+await test('an installable embedded update needs no instructions, only a jar install keeps the manual alternative', () => {
   assert.equal(canUpdateNow(patch), true);
   assert.equal(updateInstructions('jar', patch)[0]?.key, 'jar');
   assert.deepEqual(updateInstructions('embedded', patch), []);

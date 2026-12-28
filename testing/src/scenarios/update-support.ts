@@ -2,12 +2,12 @@ import { cpSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { AuthErrors, ConsoleCommands, Endpoints, PlayerNotices, punishmentIssued, UpdateEnums } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonField, jsonString, type HttpResult } from "../lib/http";
-import { isModLine, lineOf } from "../lib/lines";
+import { lineOf } from "../lib/lines";
 import { activeReleaseDir, snapshotDir } from "../lib/paths";
-import { activeRelease, releaseFixture, releaseVersion, type ReleaseName } from "../lib/release-fixtures";
-import type { UpOptions } from "../lib/state";
+import { activeServerJar, releaseFixture, releaseVersion, type ReleaseName } from "../lib/release-fixtures";
+import { gameServerJar, type UpOptions } from "../lib/state";
 import { ReleaseMirror } from "../lib/topologies/release-mirror";
-import { modlDir } from "../lib/topologies/server-files";
+import { isModServer, modlDir, modlJarFile } from "../lib/topologies/server-files";
 import { errorMessage, readTextFile, removePath, sleep, type Awaitable } from "../lib/util";
 import { awaitVisibleToContainers, contentFilesUnder, replaceSharedFile } from "../lib/shared-files";
 import type { ScenarioContext } from "./framework";
@@ -18,12 +18,9 @@ export const UPDATE_TIMEOUT_MS = 600_000;
 export const RESTART_TIMEOUT_MS = 600_000;
 const POLL_MS = 1000;
 
-const MODS_NOT_RELEASED = "the test releases carry the plugin, the embedded payload, and the server jar but no mod, so a mod server has no older build to update from";
-
 export const RUNS_BY_HAND = "it needs the test releases, whose build rewrites build/; run it by hand before a release with --update-fixture";
 
 export function needsUpdateFixture(options: UpOptions): string | null {
-  if (isModLine(lineOf(options))) return MODS_NOT_RELEASED;
   return options.updateFixture ? null : "needs the test releases (boot with up --update-fixture)";
 }
 
@@ -45,11 +42,22 @@ export function upgradeBackups(t: ScenarioContext): string[] {
 }
 
 export async function replaceServerJar(t: ScenarioContext, name: ReleaseName): Promise<void> {
-  await replaceSharedFile(releaseFixture(name).server, activeRelease(activeReleaseDir(t.topology, t.env.state.options.line)).server);
+  await replaceSharedFile(releaseFixture(name).server, activeServerJar(activeReleaseDir(t.topology, t.env.state.options.line)));
 }
 
-export async function replacePluginJar(t: ScenarioContext, server: string, name: ReleaseName): Promise<void> {
-  await replaceSharedFile(releaseFixture(name).plugin, join(t.env.server(server).dataDir, "plugins", "modl.jar"));
+export function installedModlFile(t: ScenarioContext, server: string): string {
+  const { dataDir } = t.env.server(server);
+  return modlJarFile(dataDir, isModServer(dataDir) ? gameServerJar(t.env.state) : t.env.state.pluginJar);
+}
+
+export function releasedModlFile(t: ScenarioContext, server: string, name: ReleaseName): string {
+  const { plugin, mods } = releaseFixture(name);
+  const { loader } = lineOf(t.env.state.options);
+  return loader !== null && isModServer(t.env.server(server).dataDir) ? mods[loader] : plugin;
+}
+
+export async function replaceModlFile(t: ScenarioContext, server: string, name: ReleaseName): Promise<void> {
+  await replaceSharedFile(releasedModlFile(t, server, name), installedModlFile(t, server));
 }
 
 export class UpdateLab {
@@ -187,15 +195,23 @@ export async function offer(t: ScenarioContext, mirror: ReleaseMirror, name: Rel
 export async function install(t: ScenarioContext, name: ReleaseName): Promise<HttpResult> {
   const result = await t.instance.api(Endpoints.updatesInstall, {
     method: "POST",
-    json: { version: releaseVersion(name), acknowledgePluginUpdate: false },
+    json: { version: releaseVersion(name) },
   });
   t.evidence("install", { status: result.status, code: apiErrorCode(result) });
   return result;
 }
 
 export async function installOffered(t: ScenarioContext, mirror: ReleaseMirror, name: ReleaseName): Promise<void> {
+  await installWhen(t, mirror, name, UpdateEnums.available);
+}
+
+export async function installWithServers(t: ScenarioContext, mirror: ReleaseMirror, name: ReleaseName): Promise<void> {
+  await installWhen(t, mirror, name, UpdateEnums.withServers);
+}
+
+async function installWhen(t: ScenarioContext, mirror: ReleaseMirror, name: ReleaseName, availability: string): Promise<void> {
   const release = await offer(t, mirror, name);
-  t.check("the update can be installed", jsonString(release, "installAvailability") === UpdateEnums.available, release);
+  t.check("the update can be installed", jsonString(release, "installAvailability") === availability, release);
   const started = await install(t, name);
   t.require(started.status === HttpStatus.accepted, `the install was refused with ${started.status}: ${started.text}`);
 }

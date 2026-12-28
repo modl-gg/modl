@@ -8,7 +8,7 @@ import gg.modl.update.ReleaseVersion;
 
 import java.util.Map;
 
-final class ReleaseSource {
+public final class ReleaseSource {
     static final String DEFAULT_BASE_URL = PluginInfo.URL + "/releases";
 
     private final ReleaseLayout layout;
@@ -19,18 +19,18 @@ final class ReleaseSource {
         this.host = host;
     }
 
-    static ReleaseSource of(Map<String, String> forwardedSwitches) {
+    public static ReleaseSource of(Map<String, String> forwardedSwitches) {
         String configured = forwardedSwitches.get(ForwardedSwitches.BASE_URL);
         String baseUrl = configured == null ? DEFAULT_BASE_URL : configured;
         try {
             return new ReleaseSource(new ReleaseLayout(baseUrl), HttpUrl.parseBase(baseUrl).getAddress().getHost());
         } catch (IllegalArgumentException invalid) {
-            throw new EmbeddedServerException("The modl release address '" + baseUrl + "' " + invalid.getMessage() + ". Fix "
-                    + ConnectionYaml.EMBEDDED_DOWNLOAD_URL + " or " + ForwardedSwitches.BASE_URL + ".");
+            throw EmbeddedServerException.host("The modl release address '" + baseUrl + "' " + invalid.getMessage() + ". Fix "
+                    + ConnectionYaml.EMBEDDED_DOWNLOAD_URL + " or " + ForwardedSwitches.BASE_URL + ".", invalid);
         }
     }
 
-    String fileUrl(ReleaseVersion version, String file) {
+    public String fileUrl(ReleaseVersion version, String file) {
         return layout.file(version, file);
     }
 

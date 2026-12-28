@@ -9,12 +9,17 @@ import gg.modl.minecraft.core.connection.ConnectionConfigException;
 import gg.modl.minecraft.core.connection.ConnectionConfigLoader;
 import gg.modl.minecraft.core.connection.DetectedForwarding;
 import gg.modl.minecraft.core.connection.GamePortGuard;
+import gg.modl.minecraft.core.embedded.EmbeddedServerException;
+import gg.modl.minecraft.core.selfupdate.HostedPanel;
+import gg.modl.minecraft.core.selfupdate.SelfUpdate;
+import gg.modl.minecraft.core.selfupdate.SelfUpdateAgent;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Throwables;
 import org.jspecify.annotations.Nullable;
 
+import java.io.IOException;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
@@ -32,9 +37,20 @@ public final class PluginLifecycle {
     private final IntToLongFunction retryDelaysMillis;
     private final long mismatchRetryMillis;
     private final BackendClientIdentity identity;
+    private final SelfUpdate selfUpdate;
     private final VersionMismatchReports mismatches = new VersionMismatchReports();
     private final LoginEntrance entrance = new LoginEntrance();
-    private final CoreAvailability availability = () -> this.state;
+    private final CoreAvailability availability = new CoreAvailability() {
+        @Override
+        public CoreState state() {
+            return state;
+        }
+
+        @Override
+        public String updateStatus() {
+            return selfUpdate.describe();
+        }
+    };
     private final BackendAvailability backendAvailability = new BackendAvailability() {
         @Override
         public void restarting() {
@@ -65,6 +81,7 @@ public final class PluginLifecycle {
     private @Nullable StartupFailureAnnouncer failureAnnouncer;
     private boolean stopped;
     private @Nullable VersionMismatchFailure shownMismatch;
+    private @Nullable String shownRemedy;
     private @Nullable BackendSession runningSession;
     private Runnable stopListeningForRefusals = PluginLifecycle::nothingToStop;
 
@@ -76,16 +93,17 @@ public final class PluginLifecycle {
         this(host, configLoader,
                 loaded -> BackendSource.forConfig(loaded, host.dataFolder(), configLoader.displayPath(), host.logger(),
                         () -> configuredRemoteApiKey(configLoader)),
-                BackendConnector.DEFAULT_RETRY_DELAYS_MILLIS);
+                BackendConnector.DEFAULT_RETRY_DELAYS_MILLIS, BackendConnector.MISMATCH_RETRY_MILLIS,
+                SelfUpdateAgent.forPlugin(host));
     }
 
     PluginLifecycle(PluginHost host, ConnectionConfigLoader configLoader, Function<ConnectionConfig, BackendSource> sources,
                     IntToLongFunction retryDelaysMillis) {
-        this(host, configLoader, sources, retryDelaysMillis, BackendConnector.MISMATCH_RETRY_MILLIS);
+        this(host, configLoader, sources, retryDelaysMillis, BackendConnector.MISMATCH_RETRY_MILLIS, SelfUpdate.NONE);
     }
 
     PluginLifecycle(PluginHost host, ConnectionConfigLoader configLoader, Function<ConnectionConfig, BackendSource> sources,
-                    IntToLongFunction retryDelaysMillis, long mismatchRetryMillis) {
+                    IntToLongFunction retryDelaysMillis, long mismatchRetryMillis, SelfUpdate selfUpdate) {
         this.host = host;
         this.logger = host.logger();
         this.configLoader = configLoader;
@@ -93,11 +111,18 @@ public final class PluginLifecycle {
         this.retryDelaysMillis = retryDelaysMillis;
         this.mismatchRetryMillis = mismatchRetryMillis;
         this.identity = BackendClientIdentity.newBoot(host.platformType());
+        this.selfUpdate = selfUpdate;
+        selfUpdate.onReportChanged(this::onUpdateReportChanged);
     }
 
     public synchronized @Nullable ConnectionConfig load(Runnable prerequisites) {
         if (loaded) return config;
         loaded = true;
+        Optional<StartupFailure> returning = beginSelfUpdate();
+        if (returning.isPresent()) {
+            recordLoadFailure(returning.get());
+            return config;
+        }
         try {
             prerequisites.run();
             prerequisitesMet = true;
@@ -114,15 +139,32 @@ public final class PluginLifecycle {
                 started.start(backendAvailability);
             }
             config = loadedConfig;
+            BackendSource running = source;
+            selfUpdate.configure(loadedConfig, running == null ? HostedPanel.NONE : running.hostedPanel());
         } catch (UnmetPrerequisiteException unmet) {
             recordLoadFailure(unmet.failure());
         } catch (ConnectionConfigException invalid) {
-            recordLoadFailure(invalid.getMessage(), "Edit " + configPath() + " and restart the " + serverNoun() + ".");
+            recordLoadFailure(StartupFailure.of(String.valueOf(invalid.getMessage()),
+                    "Edit " + configPath() + " and restart the " + serverNoun() + ".").blamingTheHost());
         } catch (RuntimeException | LinkageError failure) {
             logger.warning("modl failed to load", failure);
-            recordLoadFailure("modl failed to load (" + Throwables.describe(failure) + ").", checkErrorsRemedy());
+            StartupFailure failed = StartupFailure.of("modl failed to load (" + Throwables.describe(failure) + ").", checkErrorsRemedy());
+            recordLoadFailure(prerequisitesMet || !(failure.getCause() instanceof IOException) ? failed : failed.blamingTheHost());
         }
         return config;
+    }
+
+    private Optional<StartupFailure> beginSelfUpdate() {
+        try {
+            return selfUpdate.begin();
+        } catch (RuntimeException | LinkageError failure) {
+            logger.warning("modl could not check its last update", failure);
+            return Optional.empty();
+        }
+    }
+
+    public SelfUpdate selfUpdate() {
+        return selfUpdate;
     }
 
     public synchronized @Nullable ConnectionConfig config() {
@@ -177,6 +219,7 @@ public final class PluginLifecycle {
         denyLogins(failure.getLoginMessageKey(), failure.getLoginMessagePlaceholders());
         stopFailureAnnouncer();
         failureAnnouncer = StartupFailureAnnouncer.start(logger, failure.getReason(), failure.getRemedy());
+        selfUpdate.startFailed(failure);
     }
 
     public void shutdown() {
@@ -198,6 +241,7 @@ public final class PluginLifecycle {
             denyLogins(CoreState.UNAVAILABLE.refusalMessageKey(), Collections.<String, String>emptyMap());
         }
         if (running != null) running.shutdown();
+        selfUpdate.shutdown();
     }
 
     private void prepareAndConnect(StartupRequest request, CoreBootstrap coreBootstrap) {
@@ -239,7 +283,8 @@ public final class PluginLifecycle {
         try {
             Optional<BackendEndpoint> available = availableEndpoint(endpoint);
             if (!available.isPresent()) return;
-            BackendConnections connections = new BackendConnections(available.get(), identity, mismatches);
+            BackendConnections connections = new BackendConnections(available.get(), identity, mismatches,
+                    selfUpdate);
             BackendConnector started = startupConnector(configuredKeyCall(connecting, connections, request), connections,
                     connecting);
             connector = started;
@@ -255,10 +300,15 @@ public final class PluginLifecycle {
         } catch (CompletionException | CancellationException unavailable) {
             Throwable wrapped = unavailable.getCause();
             Throwable cause = wrapped != null ? wrapped : unavailable;
-            failClosed(Throwables.describe(cause), "Fix the problem and restart the " + serverNoun()
+            StartupFailure failed = StartupFailure.of(Throwables.describe(cause), "Fix the problem and restart the " + serverNoun()
                     + ", or connect to a separately hosted modl server with mode: remote in " + configPath() + ".");
+            failClosed(causedByTheHost(cause) ? failed.blamingTheHost() : failed);
             return Optional.empty();
         }
+    }
+
+    private static boolean causedByTheHost(Throwable cause) {
+        return cause instanceof EmbeddedServerException && ((EmbeddedServerException) cause).causedByTheHost();
     }
 
     private static StartupCall configuredKeyCall(BackendSource connecting, BackendConnections connections,
@@ -306,6 +356,7 @@ public final class PluginLifecycle {
             stopListeningForMismatches.run();
             stopListeningForRejectedKeys.run();
         };
+        selfUpdate.connected();
     }
 
     private boolean awaitingFirstStart() {
@@ -315,8 +366,11 @@ public final class PluginLifecycle {
     private synchronized void onStartupAttemptFailed(Throwable failure) {
         if (stopped || !awaitingFirstStart()) return;
         if (failure instanceof VersionMismatchFailure) {
-            showStartupMismatch((VersionMismatchFailure) failure);
+            VersionMismatchFailure mismatch = (VersionMismatchFailure) failure;
+            selfUpdate.refused(mismatch.compatibility());
+            showStartupMismatch(mismatch);
         } else {
+            selfUpdate.unreachable();
             showStartupUnreachable();
         }
     }
@@ -339,6 +393,7 @@ public final class PluginLifecycle {
 
     private synchronized void onRefused(VersionMismatchFailure mismatch) {
         if (stopped || runningSession == null || !(state == CoreState.RUNNING || isReconnecting())) return;
+        selfUpdate.refused(mismatch.compatibility());
         state = CoreState.INCOMPATIBLE;
         denyLogins(state.refusalMessageKey(), Collections.<String, String>emptyMap());
         if (!mismatch.sameAs(shownMismatch)) {
@@ -416,6 +471,7 @@ public final class PluginLifecycle {
         stopFailureAnnouncer();
         allowLogins();
         if (refusedThisVersion) logger.info("The modl server accepts this plugin again.");
+        selfUpdate.connected();
         session.getConnections().reportKeyAccepted();
     }
 
@@ -429,7 +485,19 @@ public final class PluginLifecycle {
 
     private void announce(VersionMismatchFailure mismatch) {
         stopFailureAnnouncer();
-        failureAnnouncer = StartupFailureAnnouncer.start(logger, mismatch.reason(), mismatch.remedy());
+        String remedy = remedyFor(mismatch);
+        shownRemedy = remedy;
+        failureAnnouncer = StartupFailureAnnouncer.start(logger, mismatch.reason(), remedy);
+    }
+
+    private String remedyFor(VersionMismatchFailure mismatch) {
+        return selfUpdate.remedyFor(mismatch.compatibility()).orElseGet(mismatch::remedy);
+    }
+
+    private synchronized void onUpdateReportChanged() {
+        VersionMismatchFailure shown = shownMismatch;
+        if (stopped || state != CoreState.INCOMPATIBLE || shown == null || remedyFor(shown).equals(shownRemedy)) return;
+        announce(shown);
     }
 
     private void failToStart(Throwable failure) {
@@ -446,10 +514,6 @@ public final class PluginLifecycle {
         } catch (RuntimeException | LinkageError failure) {
             logger.warning("modl did not stop cleanly", failure);
         }
-    }
-
-    private void recordLoadFailure(String reason, String remedy) {
-        recordLoadFailure(StartupFailure.of(reason, remedy));
     }
 
     private void recordLoadFailure(StartupFailure failure) {

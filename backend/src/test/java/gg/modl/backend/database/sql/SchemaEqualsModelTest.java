@@ -70,7 +70,7 @@ class SchemaEqualsModelTest {
         "modl_ticket_tags", "modl_ticket_assignees", "modl_staff_role_permissions", "modl_staff_ticket_subscriptions",
         "modl_punishment_tickets", "modl_setup_steps", "modl_staff_credentials", "modl_staff_totp", "modl_staff_recovery_codes");
     private static final Set<String> NON_TIME_BIGINT_COLUMNS = Set.of(
-        "modl_settings.version", "modl_players.total_playtime_seconds", "modl_player_ips.login_count",
+        "modl_settings.version", "modl_instance_state.server_update_attempt", "modl_players.total_playtime_seconds", "modl_player_ips.login_count",
         "modl_punishments.duration_ms", "modl_punishment_modifications.effective_duration_ms", "modl_punishment_evidence.file_size",
         "modl_webauthn_credentials.signature_count", "modl_replays.file_size", "modl_media_shares.view_count",
         "modl_voice_clips.file_size", "modl_transcription_jobs.submitted_ms",

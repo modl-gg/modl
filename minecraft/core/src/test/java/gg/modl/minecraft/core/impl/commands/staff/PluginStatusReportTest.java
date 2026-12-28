@@ -23,14 +23,15 @@ class PluginStatusReportTest {
                 .setReport(BACKEND_REPORT)
                 .addEntries(StatusEntry.newBuilder().setKey("storage.used").setLevel(StatusLevel.STATUS_LEVEL_OK))
                 .build());
-        PluginStatusReport report = new PluginStatusReport("3.0.0", "Paper", "1.21.11", "21", CoreState.RUNNING, "");
+        PluginStatusReport report = new PluginStatusReport("3.0.0", "Paper", "1.21.11", "21", () -> CoreState.RUNNING, "");
 
         List<String> lines = report.withBackend(backend);
 
         assertFalse(lines.contains("-"));
         assertEquals("", lines.get(lines.indexOf("Engine: sqlite") + 1));
         assertEquals("Used: 1 MB", lines.get(lines.size() - 1));
-        assertEquals("Panel URL: -", lines.get(5));
+        assertEquals("Update: up to date", lines.get(5));
+        assertEquals("Panel URL: -", lines.get(6));
     }
 
     @Test

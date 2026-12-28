@@ -27,7 +27,7 @@ export function UpdateProgress({ status, unreachable }: { status: UpdateStatus; 
   const { t } = useTranslation();
   const downloadId = useId();
   const { stage, downloadPercent, problem, targetVersion } = status.install;
-  const restarting = stage === 'restarting' || (unreachable && targetVersion !== null);
+  const restarting = stage === 'restarting' || (unreachable && (targetVersion !== null || status.rollout?.phase === 'restarting'));
   const waited = useMillisecondsWaited(restarting);
   if (restarting) {
     return (

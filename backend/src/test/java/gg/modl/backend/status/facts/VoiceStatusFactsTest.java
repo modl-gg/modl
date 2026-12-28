@@ -2,6 +2,7 @@ package gg.modl.backend.status.facts;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import gg.modl.backend.support.TestCredentials;
 import gg.modl.backend.network.FeatureStatus;
 import gg.modl.backend.network.LiveNetworkSession;
 import gg.modl.backend.network.LiveNetworkView;
@@ -97,8 +98,8 @@ class VoiceStatusFactsTest {
     }
 
     private static LiveNetworkSession session(String name, @Nullable VoiceFeatureStatus voice) {
-        return new LiveNetworkSession(name + "-instance", name, ServerRole.SERVER_ROLE_MEMBER, name, "3.0.0", 0, Instant.EPOCH,
-            List.of(), new FeatureStatus(null, voice, false));
+        return new LiveNetworkSession(name + "-instance", name, ServerRole.SERVER_ROLE_MEMBER, TestCredentials.member(name), "3.0.0", 0, Instant.EPOCH,
+            List.of(), new FeatureStatus(null, voice, false), null);
     }
 
     private static VoiceFeatureStatus voice(boolean mutes, boolean evidence, VoicePlugin... plugins) {

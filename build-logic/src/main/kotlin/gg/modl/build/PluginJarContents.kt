@@ -1,6 +1,8 @@
 package gg.modl.build
 
 import gg.modl.build.release.ReleaseKeysResource
+import gg.modl.build.requirements.PluginRequirements
+
 object PluginJarContents {
     const val UPLOAD_BUDGET_BYTES = 15_300_000L
     const val MANIFEST = "META-INF/MANIFEST.MF"
@@ -37,5 +39,5 @@ object PluginJarContents {
             EXCLUDED_META_INF_SUFFIXES.any { entry.endsWith(it) && entry.substringBeforeLast('/') == LegalNotices.META_INF }
 
     fun isLayoutEntry(entry: String): Boolean =
-        entry == MANIFEST || entry in REQUIRED_ENTRIES || LAYOUT_DIRECTORIES.any { entry.startsWith("$it/") }
+        entry == MANIFEST || entry == PluginRequirements.ENTRY || entry in REQUIRED_ENTRIES || LAYOUT_DIRECTORIES.any { entry.startsWith("$it/") }
 }

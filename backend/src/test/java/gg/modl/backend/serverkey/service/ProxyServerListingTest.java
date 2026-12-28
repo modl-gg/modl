@@ -2,6 +2,8 @@ package gg.modl.backend.serverkey.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import gg.modl.backend.support.TestCredentials;
+import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.network.LiveNetworkSession;
 import gg.modl.backend.network.LiveNetworkView;
 import gg.modl.backend.network.NetworkLimits;
@@ -56,8 +58,8 @@ class ProxyServerListingTest {
 
     @Test
     void membersReportNoServersAndTheListingIsBounded() {
-        live.add(new LiveNetworkSession("member", "lobby", ServerRole.SERVER_ROLE_MEMBER, "lobby", "3.0.0", 0, START,
-            List.of(new ProxyServer("spoofed", "1.2.3.4:25565")), null));
+        live.add(new LiveNetworkSession("member", "lobby", ServerRole.SERVER_ROLE_MEMBER, TestCredentials.member("lobby"), "3.0.0", 0, START,
+            List.of(new ProxyServer("spoofed", "1.2.3.4:25565")), null, null));
         assertThat(listing.list(List.of(), Set.of())).isEmpty();
 
         live.add(core("a", START, IntStream.range(0, NetworkLimits.MAX_MEMBERS)
@@ -68,7 +70,7 @@ class ProxyServerListingTest {
     }
 
     private static LiveNetworkSession core(String instanceId, Instant connectedAt, ProxyServer... servers) {
-        return new LiveNetworkSession(instanceId, "Proxy", ServerRole.SERVER_ROLE_CORE, null, "3.0.0", 0, connectedAt, List.of(servers), null);
+        return new LiveNetworkSession(instanceId, "Proxy", ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "3.0.0", 0, connectedAt, List.of(servers), null, null);
     }
 
     private static ServerKey key(String id, String name) {

@@ -175,6 +175,7 @@ final class ModdedModl implements ServerEvents {
                     .platformType(start.loader().platformType())
                     .config(config)
                     .configPath(start.lifecycle().configPath())
+                    .selfUpdate(start.lifecycle().selfUpdate())
                     .request(start.startupRequest())
                     .logger(start.logger())
                     .debug(YamlValues.nestedBool(configuration, "debug", false))
@@ -185,8 +186,10 @@ final class ModdedModl implements ServerEvents {
             start.logger().info(RunningNotice.behindProxy(start.loader().displayName()));
         } catch (ConnectionConfigException invalid) {
             start.logger().severe(invalid.getMessage());
+            start.lifecycle().selfUpdate().startFailed(MemberMode.failedToStart(invalid));
         } catch (RuntimeException | LinkageError failure) {
             start.logger().warning("modl failed to start in behind-proxy mode", failure);
+            start.lifecycle().selfUpdate().startFailed(MemberMode.failedToStart(failure));
         }
     }
 

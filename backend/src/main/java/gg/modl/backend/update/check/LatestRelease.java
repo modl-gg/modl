@@ -2,6 +2,7 @@ package gg.modl.backend.update.check;
 
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.instance.ProjectLinks;
+import gg.modl.backend.update.compat.PluginTargets;
 import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.state.InstanceStateRepository;
@@ -20,17 +21,23 @@ public class LatestRelease {
     private final OfferedRelease offered;
     private final ReleaseBuild build;
     private final DeploymentProfile deployment;
+    private final PluginTargets targets;
 
     public Optional<PluginReleaseNotice> pluginNotice(@Nullable String reportedPluginVersion) {
         if (deployment.sharesPluginConsole()) {
             return Optional.empty();
         }
-        ReleaseVersion pluginVersion = pluginVersion(reportedPluginVersion);
+        ReleaseVersion followed = versionToFollow(pluginVersion(reportedPluginVersion));
         return unitOfWork.read(repository::find)
-            .flatMap(state -> offered.newerThan(pluginVersion, state))
+            .flatMap(state -> offered.newerThan(followed, state))
             .map(SignedRelease::version)
             .map(Object::toString)
             .map(version -> new PluginReleaseNotice(version, ProjectLinks.releasePage(version)));
+    }
+
+    private ReleaseVersion versionToFollow(ReleaseVersion pluginVersion) {
+        ReleaseVersion target = targets.current().version();
+        return target.isNewerThan(pluginVersion) ? target : pluginVersion;
     }
 
     private ReleaseVersion pluginVersion(@Nullable String reported) {

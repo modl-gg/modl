@@ -9,7 +9,7 @@ import { lineOf, requireVelocity, type PlatformLine } from "../lines";
 import { jarEntry, type ForwardingKind } from "../paper";
 import { LOG_START, type LogMark } from "../logs";
 import { settings } from "../settings";
-import { requireServer, type MemberDetection, type MinecraftKind, type TopologyName, type UpOptions } from "../state";
+import { gameServerJar, requireServer, type MemberDetection, type MinecraftKind, type TopologyName, type UpOptions } from "../state";
 import { readTextFile, sleep, type Awaitable } from "../util";
 import { bungeecordJvmOptions, cappedMemory, CONTAINER_DATA_DIR, CONTAINER_PORTS, heapMegabytes, javaService, paperService, renderCompose, velocityJvmOptions } from "./compose";
 import { replaceServerKey, ServerKeyScopes } from "../server-keys";
@@ -267,7 +267,7 @@ function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
           rconPassword: context.state.rconPassword,
           forwarding: flavor.forwarding(context),
           motd: `modl ${name}`,
-          pluginJar: context.state.pluginJar,
+          modlJar: gameServerJar(context.state),
           realClient: false,
           extraJars: voiceServerJars(context.state.options),
         });

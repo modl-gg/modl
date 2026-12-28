@@ -11,6 +11,8 @@ import gg.modl.build.VerifyPlatformLinkage
 import gg.modl.build.VerifyPluginJar
 import gg.modl.build.WriteEmbeddedPayloadPin
 import gg.modl.build.modlArtifact
+import gg.modl.build.requirements.PluginHostRequirements
+import gg.modl.build.requirements.WritePluginRequirements
 
 plugins {
     id("modl.java")
@@ -23,7 +25,12 @@ java {
     disableAutoTargetJvm()
 }
 
-val servedHosts = setOf(ModuleHost.SPIGOT, ModuleHost.VELOCITY, ModuleHost.BUNGEECORD)
+val oldestPluginJava = ModlJavaExtension.minecraftJava(providers).get()
+val platformJavaVersions = mapOf(
+    ModuleHost.SPIGOT to oldestPluginJava,
+    ModuleHost.VELOCITY to 17,
+    ModuleHost.BUNGEECORD to oldestPluginJava,
+)
 
 fun serverLibraryFiles(name: String) = configurations.dependencyScope(name).let { scope ->
     scope to configurations.resolvable("${name}Files") {
@@ -86,6 +93,13 @@ val embeddedPayloadPin = tasks.register<WriteEmbeddedPayloadPin>("embeddedPayloa
     outputDirectory = layout.buildDirectory.dir("embedded-payload-pin")
 }
 
+val pluginRequirements = tasks.register<WritePluginRequirements>("pluginRequirements") {
+    group = "build"
+    description = "Writes what each server this jar supports must have, which a running modl checks before it installs this version"
+    requirements = libs.versions.packetevents.minimum.map { PluginHostRequirements.of(platformJavaVersions, it) }
+    outputDirectory = layout.buildDirectory.dir("plugin-requirements")
+}
+
 tasks.shadowJar {
     archiveBaseName.set("modl")
     archiveClassifier.set("")
@@ -94,6 +108,7 @@ tasks.shadowJar {
         layout.settingsDirectory,
         PluginRelocations.ALL,
         embeddedPayloadPin.flatMap { it.outputDirectory },
+        pluginRequirements.flatMap { it.outputDirectory },
         project.configurations.runtimeClasspath.get(),
         runtimeLoadedLibraryFiles.get(),
     )
@@ -107,7 +122,8 @@ val verifyDistribution = tasks.register<VerifyPluginJar>("verifyDistribution") {
     payload.from(embeddedServerPayload)
     packs(configurations.runtimeClasspath.get())
     bundles(runtimeLoadedLibraryFiles.get())
-    hosts = servedHosts
+    hosts = platformJavaVersions.keys
+    platformJava = platformJavaVersions
     expectedVersion = project.version.toString()
     runtimeLoaded = PluginRelocations.ALL
     shaded = emptyList()
@@ -124,8 +140,6 @@ val verifyPluginJarSize = tasks.register<VerifyArchiveSize>("verifyPluginJarSize
 
 PayloadPinNormalization.ignoreIn(project)
 
-val oldestPluginJava = ModlJavaExtension.minecraftJava(providers).get()
-
 val verifyPlatformLinkage = tasks.register<VerifyPlatformLinkage>("verifyPlatformLinkage") {
     group = "verification"
     description = "Verifies that every plugin class reachable on a platform loads on its oldest supported Java and " +
@@ -134,20 +148,20 @@ val verifyPlatformLinkage = tasks.register<VerifyPlatformLinkage>("verifyPlatfor
     runtimeLoadedLibraries.from(runtimeLoadedLibraryFiles)
     report = layout.buildDirectory.file("verify-platform-linkage/report.txt")
     runtimeLoadedPackages.addAll(PluginRelocations.ALL.map(PackageRelocation::destination))
-    platform(ModuleHost.SPIGOT.requiredDescriptor(), javaVersion = oldestPluginJava) {
+    platform(ModuleHost.SPIGOT.requiredDescriptor(), javaVersion = platformJavaVersions.getValue(ModuleHost.SPIGOT)) {
         runtimeGates.add("gg.modl.minecraft.spigot.boot.SignedVelocityBootstrap")
         serverLibraryPackages.addAll("com.google.gson", "com.google.common", "org.yaml.snakeyaml", "io.netty")
         serverLibraryPackages.addAll(adventurePackages)
         unavailableServerPackages.addAll(adventurePackagesPacketEventsRelocates)
         serverLibraries.from(legacySpigotServerLibraryFiles, legacyAdventureLibraryFiles)
     }
-    platform(ModuleHost.BUNGEECORD.requiredDescriptor(), javaVersion = oldestPluginJava) {
+    platform(ModuleHost.BUNGEECORD.requiredDescriptor(), javaVersion = platformJavaVersions.getValue(ModuleHost.BUNGEECORD)) {
         serverLibraryPackages.add("com.google.common")
         serverLibraryPackages.addAll(adventurePackages)
         unavailableServerPackages.addAll(adventurePackagesPacketEventsRelocates)
         serverLibraries.from(legacyBungeeServerLibraryFiles, legacyAdventureLibraryFiles)
     }
-    platform(ModuleHost.VELOCITY.requiredDescriptor(), javaVersion = 17) {
+    platform(ModuleHost.VELOCITY.requiredDescriptor(), javaVersion = platformJavaVersions.getValue(ModuleHost.VELOCITY)) {
         serverLibraryPackages.add("com.google.common")
         serverLibraries.from(legacyVelocityServerLibraryFiles)
     }

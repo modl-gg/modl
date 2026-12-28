@@ -31,6 +31,12 @@ class ModsTomlTest {
     }
 
     @Test
+    fun aMinimumIsReadBackOnlyFromAnOpenRange() {
+        assertEquals("21.1.268", ModsToml.minimumOf(ModsToml.atLeast("21.1.268")))
+        listOf("[21.1.268]", "(21.1.268,)", "[21.1,22)", "[21.1,),[26,)", ModsToml.ANY_VERSION).forEach { assertNull(ModsToml.minimumOf(it), it) }
+    }
+
+    @Test
     fun forgeRefusesMixinsInTheModsToml() {
         assertThrows<IllegalArgumentException> { toml(ModsTomlDialect.FORGE, listOf("a.mixins.json")) }
     }

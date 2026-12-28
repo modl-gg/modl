@@ -34,6 +34,7 @@ final class JsonPostSupport {
             output.flush();
 
             int status = responseCode(connection, urlString);
+            connections.answered(connection);
             if (status < FIRST_SUCCESS_STATUS || status >= FIRST_ERROR_STATUS) {
                 Optional<VersionMismatchFailure> refusal = connections.refusal(connection, status);
                 if (refusal.isPresent()) throw refusal.get();

@@ -18,11 +18,11 @@ public final class PacketEventsRequirement {
                 PacketEventsVersion.unsupportedReason(installedVersion) + ".",
                 "Install PacketEvents " + PacketEventsVersion.MINIMUM + " or newer and restart the server.",
                 LOGIN_MESSAGE_KEY,
-                Collections.singletonMap("version", PacketEventsVersion.MINIMUM)));
+                Collections.singletonMap("version", PacketEventsVersion.MINIMUM)).blamingTheHost());
     }
 
     public static StartupFailure failedToStart(String installedVersion) {
         return StartupFailure.of("PacketEvents " + installedVersion + " is installed but did not start.",
-                "Check the errors above and restart the server.");
+                "Check the errors above and restart the server.").blamingTheHost();
     }
 }

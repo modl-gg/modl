@@ -2,8 +2,10 @@ package gg.modl.minecraft.core.connection;
 
 import gg.modl.minecraft.core.boot.VersionMismatchFailure;
 import gg.modl.minecraft.core.boot.VersionMismatchReports;
+import gg.modl.minecraft.core.selfupdate.UpdateExchange;
 import gg.modl.minecraft.core.util.HttpConnectionOpener;
 import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.PluginUpdateTarget;
 import gg.modl.update.VersionCompatibility;
 
 import java.io.IOException;
@@ -23,17 +25,24 @@ public final class BackendConnections {
     private volatile BackendEndpoint endpoint;
     private final BackendClientIdentity identity;
     private final VersionMismatchReports mismatches;
+    private final UpdateExchange updates;
     private final List<Runnable> keyRejectedListeners = new CopyOnWriteArrayList<>();
     private final List<Runnable> keyAcceptedListeners = new CopyOnWriteArrayList<>();
 
-    public BackendConnections(BackendEndpoint endpoint, BackendClientIdentity identity, VersionMismatchReports mismatches) {
+    public BackendConnections(BackendEndpoint endpoint, BackendClientIdentity identity, VersionMismatchReports mismatches,
+                              UpdateExchange updates) {
         this.endpoint = endpoint;
         this.identity = identity;
         this.mismatches = mismatches;
+        this.updates = updates;
     }
 
     public BackendEndpoint endpoint() {
         return endpoint;
+    }
+
+    public UpdateExchange updates() {
+        return updates;
     }
 
     public String baseUrl() {
@@ -58,7 +67,14 @@ public final class BackendConnections {
         headers.put(API_KEY_HEADER, endpoint.getApiKey());
         headers.put(USER_AGENT_HEADER, "modl-minecraft/" + identity.getPluginVersion());
         headers.putAll(identity.compatibilityHeaders());
+        headers.put(CompatibilityHeaders.PLUGIN_UPDATE, updates.report().toHeader());
         return headers;
+    }
+
+    public void answered(HttpURLConnection connection) {
+        PluginUpdateTarget target = PluginUpdateTarget.fromHeaders(connection.getHeaderField(CompatibilityHeaders.PLUGIN_TARGET),
+                connection.getHeaderField(CompatibilityHeaders.SERVER_VERSION));
+        if (target != null) updates.answered(target);
     }
 
     public Optional<VersionMismatchFailure> refusal(HttpURLConnection connection, int statusCode) {

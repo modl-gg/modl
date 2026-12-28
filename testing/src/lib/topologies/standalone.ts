@@ -1,7 +1,7 @@
 import { lineOf } from "../lines";
 import { slotPort, TOPOLOGY_BASE_PORTS } from "../host-slot";
 import { settings } from "../settings";
-import { requireServer } from "../state";
+import { gameServerJar, requireServer } from "../state";
 import { paperService, renderCompose } from "./compose";
 import { embeddedConnectionPatches, modlConfigPatches, serverFeaturesPatches } from "./modl-config";
 import { installEmbeddedServer, writeConnection, writeModlConfig, writeServerFeatures } from "./server-files";
@@ -46,7 +46,7 @@ export const standalone: TopologyDefinition = {
       rconPassword: context.state.rconPassword,
       forwarding: { kind: "none" },
       motd: "modl standalone",
-      pluginJar: context.state.pluginJar,
+      modlJar: gameServerJar(context.state),
       realClient: context.state.options.realClient,
       extraJars: voiceServerJars(context.state.options),
     });

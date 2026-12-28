@@ -33,13 +33,22 @@ function SuperAdminUpdateBanner() {
   if (current === undefined) return null;
   const release = current.release;
   const busy = isInstalling(current);
-  const showRelease = release !== null && (!current.dismissed || busy);
+  const { rollout } = current;
+  const showRelease = release !== null && rollout === null && (!current.dismissed || busy);
 
   return (
     <>
       {current.incompatibleServers > 0 && (
         <StatusBanner variant="warning" title={t('updates.banner.incompatible', { servers: current.incompatibleServers })}>
-          <Link href={UPDATES_SETTINGS_PATH} className="underline">{t('updates.banner.howTo')}</Link>
+          <Link href={UPDATES_SETTINGS_PATH} className="underline">{t('updates.banner.showServers')}</Link>
+        </StatusBanner>
+      )}
+      {rollout !== null && (
+        <StatusBanner variant="info" title={t(`updates.rollout.${rollout.phase}`, { version: rollout.version })}>
+          <div className="space-y-2">
+            <Link href={UPDATES_SETTINGS_PATH} className="underline">{t('updates.banner.showServers')}</Link>
+            <UpdateProgress status={current} unreachable={status.isError} />
+          </div>
         </StatusBanner>
       )}
       {showRelease && (
@@ -86,7 +95,7 @@ function SuperAdminUpdateBanner() {
           </div>
         </StatusBanner>
       )}
-      {showRelease && (
+      {release !== null && (
         <UpdateNowDialog key={release.version} status={current} release={release} open={dialogOpen} onOpenChange={setDialogOpen} />
       )}
     </>

@@ -71,6 +71,7 @@ import { suiteVerdict, type KnownBreakageNote, type SuiteObservations, type Suit
 import { smoke } from "./smoke";
 import { updateCheck, updateDocker } from "./update-check";
 import { updateEmbedded, updateEmbeddedRollback } from "./update-embedded";
+import { updateServersCancel, updateServersFailedStart, updateServersHold, updateServersLine, updateServersPatch, updateServersRollback, updateServersRollbackJar } from "./update-servers";
 import { updateBackupFailure, updateJar, updateJarInterrupted, updateJarRollback, updateManualGuard } from "./update-jar";
 import { targetSelector } from "./target-selector";
 import { vanishQuit } from "./vanish-quit";
@@ -158,6 +159,13 @@ export const SCENARIOS: readonly Scenario[] = [
   updateManualGuard,
   updateEmbedded,
   updateEmbeddedRollback,
+  updateServersPatch,
+  updateServersLine,
+  updateServersHold,
+  updateServersCancel,
+  updateServersRollback,
+  updateServersRollbackJar,
+  updateServersFailedStart,
   versionMismatch,
   memberVersionMismatch,
   updateDocker,

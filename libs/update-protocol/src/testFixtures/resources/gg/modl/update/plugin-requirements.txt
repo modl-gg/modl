@@ -1,0 +1,5 @@
+modl-plugin-requirements 1
+needs SPIGOT java 8
+needs SPIGOT packetevents 2.15.1
+needs FABRIC/1.21.1 fabricloader 0.20.1
+breaks FABRIC/1.21.1 packetevents 2.14.0 2.15.1

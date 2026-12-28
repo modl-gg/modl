@@ -16,7 +16,10 @@ public record InstanceState(
     ReleaseChannelState prerelease,
     @Nullable String notifiedVersion,
     @Nullable String dismissedVersion,
-    @Nullable String dismissedBy
+    @Nullable String dismissedBy,
+    @Nullable StoredRollout rollout,
+    long serverUpdateAttempt,
+    boolean automaticPatches
 ) {
     public boolean dismissed(String version, @Nullable String ownerEmail) {
         return version.equals(dismissedVersion) && ownerEmail != null && ownerEmail.equalsIgnoreCase(dismissedBy);

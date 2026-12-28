@@ -37,6 +37,12 @@ val serverLibraryIndexFixture =
 val embeddedPayloadPinFixture =
     layout.projectDirectory.file("../minecraft/core/src/test/resources/gg/modl/minecraft/core/embedded/payload-pin.txt")
 
+val updateProtocolSources = layout.projectDirectory.dir("../libs/update-protocol/src")
+
+val pluginRequirementsFixture = updateProtocolSources.file("testFixtures/resources/gg/modl/update/plugin-requirements.txt")
+
+val pluginRequirementsReader = updateProtocolSources.file("main/java/gg/modl/update/PluginRequirements.java")
+
 val platformsDirectory = layout.projectDirectory.dir("../minecraft/platforms")
 
 val versionCatalogFile = layout.projectDirectory.file("../gradle/libs.versions.toml")
@@ -54,6 +60,10 @@ tasks.test {
     systemProperty("modl.serverLibraryIndexFixture", serverLibraryIndexFixture.asFile.absolutePath)
     inputs.file(embeddedPayloadPinFixture).withPropertyName("embeddedPayloadPinFixture").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("modl.embeddedPayloadPinFixture", embeddedPayloadPinFixture.asFile.absolutePath)
+    inputs.file(pluginRequirementsFixture).withPropertyName("pluginRequirementsFixture").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("modl.pluginRequirementsFixture", pluginRequirementsFixture.asFile.absolutePath)
+    inputs.file(pluginRequirementsReader).withPropertyName("pluginRequirementsReader").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("modl.pluginRequirementsReader", pluginRequirementsReader.asFile.absolutePath)
     inputs.files(fileTree(platformsDirectory) { include("targets.schema.json", "*/targets.json", "*/families/**") })
         .withPropertyName("modTargets").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("modl.platformsDirectory", platformsDirectory.asFile.absolutePath)

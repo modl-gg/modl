@@ -3,13 +3,17 @@ package gg.modl.minecraft.features.member;
 import gg.modl.minecraft.api.http.request.StartupRequest;
 import gg.modl.minecraft.core.boot.MemberConnection;
 import gg.modl.minecraft.core.boot.PlatformType;
+import gg.modl.minecraft.core.boot.StartupFailure;
 import gg.modl.minecraft.core.connection.BackendClientIdentity;
 import gg.modl.minecraft.core.connection.ConnectionConfig;
+import gg.modl.minecraft.core.connection.ConnectionConfigException;
 import gg.modl.minecraft.core.connection.RemoteSettings;
 import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
 import gg.modl.minecraft.core.network.link.NetworkMemberLink;
+import gg.modl.minecraft.core.selfupdate.SelfUpdate;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.TeardownStack;
+import gg.modl.minecraft.core.util.Throwables;
 import gg.modl.minecraft.features.AbstractServerFeatures;
 import gg.modl.minecraft.features.FeaturesReloadStep;
 import gg.modl.minecraft.features.config.ServerFeaturesConfig;
@@ -43,6 +47,7 @@ public final class MemberMode {
     @Builder(builderMethodName = "starting", buildMethodName = "enable")
     private static <F extends AbstractServerFeatures> MemberMode start(F features, PlatformType platformType,
                                                                        ConnectionConfig config, String configPath,
+                                                                       SelfUpdate selfUpdate,
                                                                        StartupRequest request, PluginLogger logger,
                                                                        boolean debug, FeaturesLifecycle<F> lifecycle,
                                                                        Supplier<RemoteSettings> reloadedRemoteSettings,
@@ -51,7 +56,7 @@ public final class MemberMode {
         MemberLinkSessions sessions = new MemberLinkSessions(features::uploadEvidenceTo, features::stopEvidenceUploads);
         FeatureSettingsChannel featureSettings = new FeatureSettingsChannel(logger);
         MemberConnection connection = MemberConnection.create(config.getRemote(), configPath, apiKeyOnDisk,
-                request, BackendClientIdentity.newBoot(platformType), debug, logger, sessions);
+                request, BackendClientIdentity.newBoot(platformType), selfUpdate, debug, logger, sessions);
         MemberMode mode = new MemberMode(features, lifecycle, featureSettings::unbind, sessions::shutdown,
                 connection::shutdown, logger);
         try {
@@ -84,6 +89,12 @@ public final class MemberMode {
             throw failure;
         }
         return mode;
+    }
+
+    public static StartupFailure failedToStart(Throwable failure) {
+        StartupFailure failed = StartupFailure.of("modl failed to start in behind-proxy mode (" + Throwables.describe(failure) + ").",
+                "Check the errors above and restart the server.");
+        return failure instanceof ConnectionConfigException ? failed.blamingTheHost() : failed;
     }
 
     public void disable() {

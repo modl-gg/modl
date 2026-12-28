@@ -74,6 +74,10 @@ public final class LockedDatabase implements AutoCloseable {
         return OfflineAuditEntry.record(database.access(), source, description, at);
     }
 
+    public Optional<String> endServerRollout() {
+        return OfflineRollout.end(database.access());
+    }
+
     @Override
     public void close() {
         try {

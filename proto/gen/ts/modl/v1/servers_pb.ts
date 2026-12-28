@@ -2,8 +2,8 @@
 // @generated from file modl/v1/servers.proto (package modl.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
 import type { VoiceFeatureStatus } from "./voice_pb";
 import { file_modl_v1_voice } from "./voice_pb";
@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/servers.proto.
  */
 export const file_modl_v1_servers: GenFile = /*@__PURE__*/
-  fileDesc("ChVtb2RsL3YxL3NlcnZlcnMucHJvdG8SB21vZGwudjEiwQIKE1NlcnZlckZlYXR1cmVTdGF0dXMSGQoRcmVwbGF5c19zdXBwb3J0ZWQYASABKAgSFgoOcmVwbGF5c19hY3RpdmUYAiABKAgSJAocYW50aWNoZWF0X2ludGVncmF0aW9uX2FjdGl2ZRgDIAEoCBItChNkZXRlY3RlZF9hbnRpY2hlYXRzGAQgAygJQhC6SA2SAQoQCCIGcgQQARggEikKF3JlcGxheV9tZW1vcnlfYnVkZ2V0X21iGAUgASgNQgi6SAUqAxiACBIvCgV2b2ljZRgGIAEoCzIbLm1vZGwudjEuVm9pY2VGZWF0dXJlU3RhdHVzSACIAQESHAoUY2hhdF9sb2dnaW5nX2VuYWJsZWQYByABKAgSHgoWc2VydmVyX2ZlYXR1cmVzX2Fic2VudBgIIAEoCEIICgZfdm9pY2UiVwoNUHJveGllZFNlcnZlchIrCgRuYW1lGAEgASgJQh26SBpyGDIWXltBLVphLXowLTlfLi1dezEsNjR9JBIZCgdhZGRyZXNzGAIgASgJQgi6SAVyAyiAAUJiChVnZy5tb2RsLnByb3RvLm1vZGwudjFCDFNlcnZlcnNQcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw", [file_buf_validate_validate, file_modl_v1_voice]);
+  fileDesc("ChVtb2RsL3YxL3NlcnZlcnMucHJvdG8SB21vZGwudjEiwQIKE1NlcnZlckZlYXR1cmVTdGF0dXMSGQoRcmVwbGF5c19zdXBwb3J0ZWQYASABKAgSFgoOcmVwbGF5c19hY3RpdmUYAiABKAgSJAocYW50aWNoZWF0X2ludGVncmF0aW9uX2FjdGl2ZRgDIAEoCBItChNkZXRlY3RlZF9hbnRpY2hlYXRzGAQgAygJQhC6SA2SAQoQCCIGcgQQARggEikKF3JlcGxheV9tZW1vcnlfYnVkZ2V0X21iGAUgASgNQgi6SAUqAxiACBIvCgV2b2ljZRgGIAEoCzIbLm1vZGwudjEuVm9pY2VGZWF0dXJlU3RhdHVzSACIAQESHAoUY2hhdF9sb2dnaW5nX2VuYWJsZWQYByABKAgSHgoWc2VydmVyX2ZlYXR1cmVzX2Fic2VudBgIIAEoCEIICgZfdm9pY2UiVwoNUHJveGllZFNlcnZlchIrCgRuYW1lGAEgASgJQh26SBpyGDIWXltBLVphLXowLTlfLi1dezEsNjR9JBIZCgdhZGRyZXNzGAIgASgJQgi6SAVyAyiAASJ4ChdTZXJ2ZXJVcGRhdGVSZXF1aXJlbWVudBIVCgRuYW1lGAEgASgJQge6SARyAhhAEhcKBm5lZWRlZBgCIAEoCUIHukgEcgIYQBIfCglpbnN0YWxsZWQYAyABKAlCB7pIBHICGEBIAIgBAUIMCgpfaW5zdGFsbGVkIukBChJTZXJ2ZXJVcGRhdGVSZXBvcnQSKwoGc3RhdHVzGAEgASgOMhsubW9kbC52MS5TZXJ2ZXJVcGRhdGVTdGF0dXMSGgoHdmVyc2lvbhgCIAEoCUIJukgGcgQQARhAEjIKB3Byb2JsZW0YAyABKA4yHC5tb2RsLnYxLlNlcnZlclVwZGF0ZVByb2JsZW1IAIgBARI6CgtyZXF1aXJlbWVudBgEIAEoCzIgLm1vZGwudjEuU2VydmVyVXBkYXRlUmVxdWlyZW1lbnRIAYgBAUIKCghfcHJvYmxlbUIOCgxfcmVxdWlyZW1lbnQiUgoSU2VydmVyVXBkYXRlVGFyZ2V0EhoKB3ZlcnNpb24YASABKAlCCbpIBnIEEAEYQBIPCgdpbnN0YWxsGAIgASgIEg8KB2F0dGVtcHQYAyABKAQqhwIKElNlcnZlclVwZGF0ZVN0YXR1cxIkCiBTRVJWRVJfVVBEQVRFX1NUQVRVU19VTlNQRUNJRklFRBAAEiAKHFNFUlZFUl9VUERBVEVfU1RBVFVTX0NVUlJFTlQQARIkCiBTRVJWRVJfVVBEQVRFX1NUQVRVU19ET1dOTE9BRElORxACEh4KGlNFUlZFUl9VUERBVEVfU1RBVFVTX1JFQURZEAMSIAocU0VSVkVSX1VQREFURV9TVEFUVVNfUkVTVEFSVBAEEiAKHFNFUlZFUl9VUERBVEVfU1RBVFVTX0JMT0NLRUQQBRIfChtTRVJWRVJfVVBEQVRFX1NUQVRVU19GQUlMRUQQBirKBgoTU2VydmVyVXBkYXRlUHJvYmxlbRIlCiFTRVJWRVJfVVBEQVRFX1BST0JMRU1fVU5TUEVDSUZJRUQQABIkCiBTRVJWRVJfVVBEQVRFX1BST0JMRU1fVFVSTkVEX09GRhABEigKJFNFUlZFUl9VUERBVEVfUFJPQkxFTV9VTlNJR05FRF9CVUlMRBACEikKJVNFUlZFUl9VUERBVEVfUFJPQkxFTV9ET1dOTE9BRF9GQUlMRUQQAxIqCiZTRVJWRVJfVVBEQVRFX1BST0JMRU1fUkVMRUFTRV9SRUpFQ1RFRBAEEiYKIlNFUlZFUl9VUERBVEVfUFJPQkxFTV9VUEdSQURFX1BBVEgQBRIrCidTRVJWRVJfVVBEQVRFX1BST0JMRU1fUkVRVUlSRU1FTlRfVU5NRVQQBhItCilTRVJWRVJfVVBEQVRFX1BST0JMRU1fUkVRVUlSRU1FTlRfVU5LTk9XThAHEiwKKFNFUlZFUl9VUERBVEVfUFJPQkxFTV9TRVJWRVJfVU5TVVBQT1JURUQQCBIjCh9TRVJWRVJfVVBEQVRFX1BST0JMRU1fRElTS19GVUxMEAkSJgoiU0VSVkVSX1VQREFURV9QUk9CTEVNX05PVF9XUklUQUJMRRAKEicKI1NFUlZFUl9VUERBVEVfUFJPQkxFTV9KQVJfTk9UX0ZPVU5EEAsSJQohU0VSVkVSX1VQREFURV9QUk9CTEVNX0pBUl9DSEFOR0VEEAwSJAogU0VSVkVSX1VQREFURV9QUk9CTEVNX0pBUl9MSU5LRUQQDRIoCiRTRVJWRVJfVVBEQVRFX1BST0JMRU1fSkFSX0RVUExJQ0FURUQQDhIkCiBTRVJWRVJfVVBEQVRFX1BST0JMRU1fSkFSX0xPQ0tFRBAPEisKJ1NFUlZFUl9VUERBVEVfUFJPQkxFTV9VUERBVEVfRk9MREVSX09GRhAQEiYKIlNFUlZFUl9VUERBVEVfUFJPQkxFTV9KQVJfUFVUX0JBQ0sQERImCiJTRVJWRVJfVVBEQVRFX1BST0JMRU1fU1RBUlRfRkFJTEVEEBISIwofU0VSVkVSX1VQREFURV9QUk9CTEVNX1dJVEhEUkFXThATQmIKFWdnLm1vZGwucHJvdG8ubW9kbC52MUIMU2VydmVyc1Byb3RvUAGiAgNNWFiqAgdNb2RsLlYxygIHTW9kbFxWMeICE01vZGxcVjFcR1BCTWV0YWRhdGHqAghNb2RsOjpWMWIGcHJvdG8z", [file_buf_validate_validate, file_modl_v1_voice]);
 
 /**
  * @generated from message modl.v1.ServerFeatureStatus
@@ -88,4 +88,247 @@ export type ProxiedServer = Message<"modl.v1.ProxiedServer"> & {
  */
 export const ProxiedServerSchema: GenMessage<ProxiedServer> = /*@__PURE__*/
   messageDesc(file_modl_v1_servers, 1);
+
+/**
+ * @generated from message modl.v1.ServerUpdateRequirement
+ */
+export type ServerUpdateRequirement = Message<"modl.v1.ServerUpdateRequirement"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string needed = 2;
+   */
+  needed: string;
+
+  /**
+   * @generated from field: optional string installed = 3;
+   */
+  installed?: string | undefined;
+};
+
+/**
+ * Describes the message modl.v1.ServerUpdateRequirement.
+ * Use `create(ServerUpdateRequirementSchema)` to create a new message.
+ */
+export const ServerUpdateRequirementSchema: GenMessage<ServerUpdateRequirement> = /*@__PURE__*/
+  messageDesc(file_modl_v1_servers, 2);
+
+/**
+ * @generated from message modl.v1.ServerUpdateReport
+ */
+export type ServerUpdateReport = Message<"modl.v1.ServerUpdateReport"> & {
+  /**
+   * @generated from field: modl.v1.ServerUpdateStatus status = 1;
+   */
+  status: ServerUpdateStatus;
+
+  /**
+   * @generated from field: string version = 2;
+   */
+  version: string;
+
+  /**
+   * @generated from field: optional modl.v1.ServerUpdateProblem problem = 3;
+   */
+  problem?: ServerUpdateProblem | undefined;
+
+  /**
+   * @generated from field: optional modl.v1.ServerUpdateRequirement requirement = 4;
+   */
+  requirement?: ServerUpdateRequirement | undefined;
+};
+
+/**
+ * Describes the message modl.v1.ServerUpdateReport.
+ * Use `create(ServerUpdateReportSchema)` to create a new message.
+ */
+export const ServerUpdateReportSchema: GenMessage<ServerUpdateReport> = /*@__PURE__*/
+  messageDesc(file_modl_v1_servers, 3);
+
+/**
+ * @generated from message modl.v1.ServerUpdateTarget
+ */
+export type ServerUpdateTarget = Message<"modl.v1.ServerUpdateTarget"> & {
+  /**
+   * @generated from field: string version = 1;
+   */
+  version: string;
+
+  /**
+   * @generated from field: bool install = 2;
+   */
+  install: boolean;
+
+  /**
+   * @generated from field: uint64 attempt = 3;
+   */
+  attempt: bigint;
+};
+
+/**
+ * Describes the message modl.v1.ServerUpdateTarget.
+ * Use `create(ServerUpdateTargetSchema)` to create a new message.
+ */
+export const ServerUpdateTargetSchema: GenMessage<ServerUpdateTarget> = /*@__PURE__*/
+  messageDesc(file_modl_v1_servers, 4);
+
+/**
+ * @generated from enum modl.v1.ServerUpdateStatus
+ */
+export enum ServerUpdateStatus {
+  /**
+   * @generated from enum value: SERVER_UPDATE_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_STATUS_CURRENT = 1;
+   */
+  CURRENT = 1,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_STATUS_DOWNLOADING = 2;
+   */
+  DOWNLOADING = 2,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_STATUS_READY = 3;
+   */
+  READY = 3,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_STATUS_RESTART = 4;
+   */
+  RESTART = 4,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_STATUS_BLOCKED = 5;
+   */
+  BLOCKED = 5,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_STATUS_FAILED = 6;
+   */
+  FAILED = 6,
+}
+
+/**
+ * Describes the enum modl.v1.ServerUpdateStatus.
+ */
+export const ServerUpdateStatusSchema: GenEnum<ServerUpdateStatus> = /*@__PURE__*/
+  enumDesc(file_modl_v1_servers, 0);
+
+/**
+ * @generated from enum modl.v1.ServerUpdateProblem
+ */
+export enum ServerUpdateProblem {
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_TURNED_OFF = 1;
+   */
+  TURNED_OFF = 1,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_UNSIGNED_BUILD = 2;
+   */
+  UNSIGNED_BUILD = 2,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_DOWNLOAD_FAILED = 3;
+   */
+  DOWNLOAD_FAILED = 3,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_RELEASE_REJECTED = 4;
+   */
+  RELEASE_REJECTED = 4,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_UPGRADE_PATH = 5;
+   */
+  UPGRADE_PATH = 5,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_REQUIREMENT_UNMET = 6;
+   */
+  REQUIREMENT_UNMET = 6,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_REQUIREMENT_UNKNOWN = 7;
+   */
+  REQUIREMENT_UNKNOWN = 7,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_SERVER_UNSUPPORTED = 8;
+   */
+  SERVER_UNSUPPORTED = 8,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_DISK_FULL = 9;
+   */
+  DISK_FULL = 9,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_NOT_WRITABLE = 10;
+   */
+  NOT_WRITABLE = 10,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_JAR_NOT_FOUND = 11;
+   */
+  JAR_NOT_FOUND = 11,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_JAR_CHANGED = 12;
+   */
+  JAR_CHANGED = 12,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_JAR_LINKED = 13;
+   */
+  JAR_LINKED = 13,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_JAR_DUPLICATED = 14;
+   */
+  JAR_DUPLICATED = 14,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_JAR_LOCKED = 15;
+   */
+  JAR_LOCKED = 15,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_UPDATE_FOLDER_OFF = 16;
+   */
+  UPDATE_FOLDER_OFF = 16,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_JAR_PUT_BACK = 17;
+   */
+  JAR_PUT_BACK = 17,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_START_FAILED = 18;
+   */
+  START_FAILED = 18,
+
+  /**
+   * @generated from enum value: SERVER_UPDATE_PROBLEM_WITHDRAWN = 19;
+   */
+  WITHDRAWN = 19,
+}
+
+/**
+ * Describes the enum modl.v1.ServerUpdateProblem.
+ */
+export const ServerUpdateProblemSchema: GenEnum<ServerUpdateProblem> = /*@__PURE__*/
+  enumDesc(file_modl_v1_servers, 1);
 

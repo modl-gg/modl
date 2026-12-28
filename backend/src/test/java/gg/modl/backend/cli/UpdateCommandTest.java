@@ -116,11 +116,20 @@ class UpdateCommandTest {
     }
 
     @Test
-    void anotherMinorVersionNeedsThePluginUpdateAcknowledged() {
+    void anotherMinorVersionIsOnlyStagedWhenItIsNamed() throws Exception {
         offer("3.1.0");
+        SqlTestDatabase.start(TestDialects.SQLITE, dataDirectory).close();
+        String consequence = "With modl 3.1.0, players cannot join until each Minecraft server has downloaded the new version and restarted.";
 
         assertThatThrownBy(() -> run(true)).isInstanceOf(CliFailureException.class)
-            .hasMessageContaining("--acknowledge-plugin-update");
+            .hasMessageEndingWith("run: java -jar modl-server.jar update --version 3.1.0");
+        assertThat(printed()).contains(consequence).doesNotContain("Downloading");
+        assertThat(new UpdateFiles(dataDirectory).readPending()).isNull();
+
+        out.reset();
+        run(true, "--version", "3.1.0");
+        assertThat(new UpdateFiles(dataDirectory).readPending().to()).isEqualTo(ReleaseVersion.parse("3.1.0"));
+        assertThat(printed()).startsWith(consequence).contains("Downloaded modl 3.1.0");
     }
 
     @Test
@@ -182,8 +191,9 @@ class UpdateCommandTest {
 
     private byte[] offer(String version) {
         byte[] jar = ("modl " + version).getBytes(StandardCharsets.UTF_8);
-        served.put("/releases/latest/download/modl-release.json",
-            signer.envelope(TestReleases.manifest(version, Map.of(ArtifactKind.SERVER, jar))));
+        byte[] envelope = signer.envelope(TestReleases.manifest(version, Map.of(ArtifactKind.SERVER, jar)));
+        served.put("/releases/latest/download/modl-release.json", envelope);
+        served.put("/releases/download/v" + version + "/modl-release.json", envelope);
         served.put("/releases/download/v" + version + "/" + ArtifactKind.SERVER.fileName(ReleaseVersion.parse(version)), jar);
         return jar;
     }

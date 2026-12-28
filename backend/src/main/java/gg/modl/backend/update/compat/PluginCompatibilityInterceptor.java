@@ -16,6 +16,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 @RequiredArgsConstructor
 public class PluginCompatibilityInterceptor implements HandlerInterceptor {
     private final PluginCompatibilityPolicy policy;
+    private final PluginTargets targets;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
@@ -23,9 +24,10 @@ public class PluginCompatibilityInterceptor implements HandlerInterceptor {
         if (!route.isMinecraftApi()) {
             return true;
         }
+        response.setHeader(CompatibilityHeaders.PLUGIN_TARGET, targets.current().toHeader());
         PluginIdentity identity = identityOf(route, request);
         if (identity != null && !route.path().equals(RESTMappingV2.MINECRAFT_COMPATIBILITY)) {
-            policy.requireCompatible(identity);
+            policy.requireCompatible(PluginCaller.requesting(identity, request));
             response.setHeader(CompatibilityHeaders.SERVER_VERSION, policy.serverVersion());
         }
         return true;

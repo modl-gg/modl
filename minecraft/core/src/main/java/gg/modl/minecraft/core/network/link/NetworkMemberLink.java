@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.network.link;
 
+import gg.modl.minecraft.core.selfupdate.SelfUpdateChannel;
 import gg.modl.minecraft.core.util.Uuids;
 import gg.modl.minecraft.api.http.response.StartupResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
@@ -125,7 +126,8 @@ public final class NetworkMemberLink implements MemberActionSender {
         if (closed) return;
         StartupResponse startup = session.getStartup();
         Set<Topic> topics = RealtimeTopics.union(RealtimeTopics.memberNetworkTopicsGrantedBy(startup),
-                RealtimeTopics.featureTopicsGrantedBy(startup));
+                RealtimeTopics.union(RealtimeTopics.featureTopicsGrantedBy(startup),
+                        RealtimeTopics.serverUpdateTopicsGrantedBy(startup)));
         if (topics.isEmpty()) {
             moderation.ended();
             return;
@@ -155,6 +157,7 @@ public final class NetworkMemberLink implements MemberActionSender {
         connection.register(PayloadCase.SYNC_REQUESTED, envelope -> startupOutdated.run());
         connection.register(PayloadCase.NETWORK_RESEND, envelope -> created.onResend(envelope.getNetworkResend()));
         featureSettings.attachTo(connection);
+        created.stopReportingUpdates = SelfUpdateChannel.attach(session.getConnections().updates(), connection);
         connection.addListener(created);
         current = created;
         created.start();
@@ -321,6 +324,7 @@ public final class NetworkMemberLink implements MemberActionSender {
         private final MemberLinkNotices notices;
         private final HostedPlayerCountReporter hosted;
         private Runnable stopHostedFlush = () -> { };
+        private Runnable stopReportingUpdates = () -> { };
         private volatile boolean stopped;
 
         private Connection(RealtimeConnection realtime, String url, @Nullable String keyName) {
@@ -338,6 +342,7 @@ public final class NetworkMemberLink implements MemberActionSender {
         private void stop() {
             stopped = true;
             stopReporting();
+            stopReportingUpdates.run();
             realtime.stop();
         }
 

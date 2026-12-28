@@ -12,6 +12,7 @@ import java.util.function.Function;
 public final class ForwardedSwitches {
     static final String UPDATE_CHECK = "MODL_UPDATE_CHECK";
     static final String BASE_URL = "MODL_UPDATE_BASE_URL";
+    private static final String DISABLED = "false";
     static final List<String> FORWARDED = Collections.unmodifiableList(Arrays.asList(
             UPDATE_CHECK, "MODL_PRE_UPDATE_BACKUP", "MODL_ALLOW_DOWNGRADE", BASE_URL, "MODL_UPDATE_API_URL",
             "MODL_DATABASE_REOPEN"));
@@ -23,6 +24,10 @@ public final class ForwardedSwitches {
         return forwarded(System::getProperty, System::getenv, updateChecksEnabled, downloadUrl);
     }
 
+    public static boolean updateChecks(Map<String, String> switches) {
+        return !DISABLED.equalsIgnoreCase(switches.get(UPDATE_CHECK));
+    }
+
     static Map<String, String> forwarded(Function<String, String> systemProperties, Function<String, String> environment,
                                          boolean updateChecksEnabled, String downloadUrl) {
         Map<String, String> switches = new LinkedHashMap<>();
@@ -32,7 +37,7 @@ public final class ForwardedSwitches {
             if (!StringUtil.isBlank(value)) switches.put(name, value.trim());
         }
         if (!switches.containsKey(BASE_URL) && !StringUtil.isBlank(downloadUrl)) switches.put(BASE_URL, downloadUrl.trim());
-        if (!updateChecksEnabled) switches.put(UPDATE_CHECK, "false");
+        if (!updateChecksEnabled) switches.put(UPDATE_CHECK, DISABLED);
         return Collections.unmodifiableMap(switches);
     }
 }

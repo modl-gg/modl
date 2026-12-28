@@ -4,6 +4,7 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.PluginHost;
 import gg.modl.minecraft.core.boot.StartupFailure;
+import gg.modl.minecraft.core.selfupdate.UpdateSite;
 import gg.modl.minecraft.core.util.PluginLogger;
 
 import java.nio.file.Path;
@@ -45,6 +46,11 @@ final class VelocityPluginHost implements PluginHost {
     @Override
     public Optional<StartupFailure> unmetRequirement() {
         return Optional.empty();
+    }
+
+    @Override
+    public UpdateSite updateSite() {
+        return new VelocityUpdateSite(server.getPluginManager());
     }
 
     @Override

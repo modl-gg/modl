@@ -2,8 +2,10 @@ package gg.modl.backend.update.api;
 
 import gg.modl.backend.update.check.CheckOutcome;
 import gg.modl.backend.update.deployment.DeploymentProfile;
-import gg.modl.backend.update.compat.RefusedServers.RefusedServer;
 import gg.modl.backend.update.install.InstallState;
+import gg.modl.backend.server.connection.KnownServer;
+import gg.modl.backend.update.install.UpdateRoute;
+import gg.modl.backend.update.rollout.RolloutProgress;
 import gg.modl.update.UpdateEligibility;
 import gg.modl.update.FailedUpdate;
 import gg.modl.update.ReleaseVersion;
@@ -20,15 +22,19 @@ public record UpdateStatus(
     boolean checksEnabled,
     boolean checksManagedByConfig,
     boolean includePrereleases,
+    boolean automaticPatches,
+    boolean automaticPatchesSupported,
     @Nullable Instant lastCheckedAt,
     @Nullable Instant nextCheckAt,
     @Nullable CheckOutcome lastOutcome,
     InstallState install,
     @Nullable FailedUpdate lastFailure,
-    List<RefusedServer> refusedServers,
-    boolean preUpdateBackup
+    int refusedServers,
+    boolean preUpdateBackup,
+    List<KnownServer> servers,
+    @Nullable RolloutProgress rollout
 ) {
-    public record OfferedUpdate(SignedRelease release, String releaseUrl, UpdateEligibility availability, boolean requiresPluginUpdate,
+    public record OfferedUpdate(SignedRelease release, String releaseUrl, UpdateEligibility availability, UpdateRoute route,
                                 @Nullable String imageReference) {
     }
 }

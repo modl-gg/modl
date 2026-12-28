@@ -23,7 +23,7 @@ final class PortProbe {
 
     static void requireAvailable(NetworkAddress bind, String configPath) {
         Outcome outcome = probe(bind);
-        if (outcome != Outcome.AVAILABLE) throw new EmbeddedServerException(outcome.describe(bind, configPath));
+        if (outcome != Outcome.AVAILABLE) throw EmbeddedServerException.host(outcome.describe(bind, configPath), null);
     }
 
     static void awaitAvailable(NetworkAddress bind, String configPath, long waitMillis) {

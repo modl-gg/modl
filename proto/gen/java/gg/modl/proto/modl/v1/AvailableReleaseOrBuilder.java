@@ -62,12 +62,6 @@ public interface AvailableReleaseOrBuilder extends
       getReleaseUrlBytes();
 
   /**
-   * <code>bool requires_plugin_update = 6 [json_name = "requiresPluginUpdate"];</code>
-   * @return The requiresPluginUpdate.
-   */
-  boolean getRequiresPluginUpdate();
-
-  /**
    * <code>.modl.v1.InstallAvailability install_availability = 7 [json_name = "installAvailability"];</code>
    * @return The enum numeric value on the wire for installAvailability.
    */

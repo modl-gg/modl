@@ -36,6 +36,21 @@ public final class ServersProto extends com.google.protobuf.GeneratedFile {
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_ProxiedServer_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_modl_v1_ServerUpdateRequirement_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_modl_v1_ServerUpdateRequirement_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_modl_v1_ServerUpdateReport_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_modl_v1_ServerUpdateReport_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_modl_v1_ServerUpdateTarget_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_modl_v1_ServerUpdateTarget_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -61,10 +76,51 @@ public final class ServersProto extends com.google.protobuf.GeneratedFile {
       "\030\010 \001(\010R\024serverFeaturesAbsentB\010\n\006_voice\"f" +
       "\n\rProxiedServer\0221\n\004name\030\001 \001(\tB\035\272H\032r\0302\026^[" +
       "A-Za-z0-9_.-]{1,64}$R\004name\022\"\n\007address\030\002 " +
-      "\001(\tB\010\272H\005r\003(\200\001R\007addressBb\n\025gg.modl.proto." +
-      "modl.v1B\014ServersProtoP\001\242\002\003MXX\252\002\007Modl.V1\312" +
-      "\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::" +
-      "V1b\006proto3"
+      "\001(\tB\010\272H\005r\003(\200\001R\007address\"\221\001\n\027ServerUpdateR" +
+      "equirement\022\033\n\004name\030\001 \001(\tB\007\272H\004r\002\030@R\004name\022" +
+      "\037\n\006needed\030\002 \001(\tB\007\272H\004r\002\030@R\006needed\022*\n\tinst" +
+      "alled\030\003 \001(\tB\007\272H\004r\002\030@H\000R\tinstalled\210\001\001B\014\n\n" +
+      "_installed\"\220\002\n\022ServerUpdateReport\0223\n\006sta" +
+      "tus\030\001 \001(\0162\033.modl.v1.ServerUpdateStatusR\006" +
+      "status\022#\n\007version\030\002 \001(\tB\t\272H\006r\004\020\001\030@R\007vers" +
+      "ion\022;\n\007problem\030\003 \001(\0162\034.modl.v1.ServerUpd" +
+      "ateProblemH\000R\007problem\210\001\001\022G\n\013requirement\030" +
+      "\004 \001(\0132 .modl.v1.ServerUpdateRequirementH" +
+      "\001R\013requirement\210\001\001B\n\n\010_problemB\016\n\014_requir" +
+      "ement\"m\n\022ServerUpdateTarget\022#\n\007version\030\001" +
+      " \001(\tB\t\272H\006r\004\020\001\030@R\007version\022\030\n\007install\030\002 \001(" +
+      "\010R\007install\022\030\n\007attempt\030\003 \001(\004R\007attempt*\207\002\n" +
+      "\022ServerUpdateStatus\022$\n SERVER_UPDATE_STA" +
+      "TUS_UNSPECIFIED\020\000\022 \n\034SERVER_UPDATE_STATU" +
+      "S_CURRENT\020\001\022$\n SERVER_UPDATE_STATUS_DOWN" +
+      "LOADING\020\002\022\036\n\032SERVER_UPDATE_STATUS_READY\020" +
+      "\003\022 \n\034SERVER_UPDATE_STATUS_RESTART\020\004\022 \n\034S" +
+      "ERVER_UPDATE_STATUS_BLOCKED\020\005\022\037\n\033SERVER_" +
+      "UPDATE_STATUS_FAILED\020\006*\312\006\n\023ServerUpdateP" +
+      "roblem\022%\n!SERVER_UPDATE_PROBLEM_UNSPECIF" +
+      "IED\020\000\022$\n SERVER_UPDATE_PROBLEM_TURNED_OF" +
+      "F\020\001\022(\n$SERVER_UPDATE_PROBLEM_UNSIGNED_BU" +
+      "ILD\020\002\022)\n%SERVER_UPDATE_PROBLEM_DOWNLOAD_" +
+      "FAILED\020\003\022*\n&SERVER_UPDATE_PROBLEM_RELEAS" +
+      "E_REJECTED\020\004\022&\n\"SERVER_UPDATE_PROBLEM_UP" +
+      "GRADE_PATH\020\005\022+\n\'SERVER_UPDATE_PROBLEM_RE" +
+      "QUIREMENT_UNMET\020\006\022-\n)SERVER_UPDATE_PROBL" +
+      "EM_REQUIREMENT_UNKNOWN\020\007\022,\n(SERVER_UPDAT" +
+      "E_PROBLEM_SERVER_UNSUPPORTED\020\010\022#\n\037SERVER" +
+      "_UPDATE_PROBLEM_DISK_FULL\020\t\022&\n\"SERVER_UP" +
+      "DATE_PROBLEM_NOT_WRITABLE\020\n\022\'\n#SERVER_UP" +
+      "DATE_PROBLEM_JAR_NOT_FOUND\020\013\022%\n!SERVER_U" +
+      "PDATE_PROBLEM_JAR_CHANGED\020\014\022$\n SERVER_UP" +
+      "DATE_PROBLEM_JAR_LINKED\020\r\022(\n$SERVER_UPDA" +
+      "TE_PROBLEM_JAR_DUPLICATED\020\016\022$\n SERVER_UP" +
+      "DATE_PROBLEM_JAR_LOCKED\020\017\022+\n\'SERVER_UPDA" +
+      "TE_PROBLEM_UPDATE_FOLDER_OFF\020\020\022&\n\"SERVER" +
+      "_UPDATE_PROBLEM_JAR_PUT_BACK\020\021\022&\n\"SERVER" +
+      "_UPDATE_PROBLEM_START_FAILED\020\022\022#\n\037SERVER" +
+      "_UPDATE_PROBLEM_WITHDRAWN\020\023Bb\n\025gg.modl.p" +
+      "roto.modl.v1B\014ServersProtoP\001\242\002\003MXX\252\002\007Mod" +
+      "l.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010M" +
+      "odl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -84,6 +140,24 @@ public final class ServersProto extends com.google.protobuf.GeneratedFile {
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_ProxiedServer_descriptor,
         new java.lang.String[] { "Name", "Address", });
+    internal_static_modl_v1_ServerUpdateRequirement_descriptor =
+      getDescriptor().getMessageType(2);
+    internal_static_modl_v1_ServerUpdateRequirement_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_modl_v1_ServerUpdateRequirement_descriptor,
+        new java.lang.String[] { "Name", "Needed", "Installed", });
+    internal_static_modl_v1_ServerUpdateReport_descriptor =
+      getDescriptor().getMessageType(3);
+    internal_static_modl_v1_ServerUpdateReport_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_modl_v1_ServerUpdateReport_descriptor,
+        new java.lang.String[] { "Status", "Version", "Problem", "Requirement", });
+    internal_static_modl_v1_ServerUpdateTarget_descriptor =
+      getDescriptor().getMessageType(4);
+    internal_static_modl_v1_ServerUpdateTarget_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_modl_v1_ServerUpdateTarget_descriptor,
+        new java.lang.String[] { "Version", "Install", "Attempt", });
     descriptor.resolveAllFeaturesImmutable();
     com.buf.validate.ValidateProto.getDescriptor();
     gg.modl.proto.modl.v1.VoiceProto.getDescriptor();

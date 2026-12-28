@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.embedded;
 
+import gg.modl.minecraft.core.selfupdate.HostedPanel;
+
 import java.util.concurrent.CompletableFuture;
 
 public interface PanelLauncher {
@@ -8,4 +10,8 @@ public interface PanelLauncher {
     void recordStall(String reason);
 
     void shutdown();
+
+    default HostedPanel hostedPanel() {
+        return HostedPanel.NONE;
+    }
 }

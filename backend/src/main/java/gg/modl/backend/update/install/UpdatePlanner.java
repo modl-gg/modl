@@ -38,11 +38,28 @@ public final class UpdatePlanner {
         return !release.version().compatibleWith(build.version());
     }
 
-    public String howToUpdate(SignedRelease release) {
-        return howToUpdate(release, installability(release));
+    public boolean installsUpdates() {
+        return profile.updateKind().isPresent();
     }
 
-    public String howToUpdate(SignedRelease release, UpdateEligibility installability) {
+    public UpdateRoute route(SignedRelease release) {
+        return route(release, installability(release));
+    }
+
+    private UpdateRoute route(SignedRelease release, UpdateEligibility installability) {
+        return switch (installability.reason()) {
+            case AVAILABLE -> requiresPluginUpdate(release) ? UpdateRoute.WITH_SERVERS : UpdateRoute.PANEL;
+            case PLUGIN_JAR_REQUIRED -> requiresPluginUpdate(release) ? UpdateRoute.WITH_SERVERS : UpdateRoute.NOT_HERE;
+            case UPGRADE_PATH_UNSUPPORTED, UNMANAGED, DOCKER_PULL, HOST_TOO_OLD, LAUNCHER_TOO_OLD, JAVA_TOO_OLD, ARTIFACT_MISSING,
+                 SIGNING_KEY_UNKNOWN_TO_HOST, REQUIREMENT_UNKNOWN -> UpdateRoute.NOT_HERE;
+        };
+    }
+
+    public String howToUpdate(SignedRelease release) {
+        UpdateEligibility installability = installability(release);
+        if (route(release, installability) != UpdateRoute.NOT_HERE) {
+            return PANEL_INSTRUCTIONS;
+        }
         ReleaseVersion target = release.version();
         return switch (installability.reason()) {
             case AVAILABLE -> PANEL_INSTRUCTIONS;

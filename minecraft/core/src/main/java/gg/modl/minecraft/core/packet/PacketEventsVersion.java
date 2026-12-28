@@ -3,7 +3,7 @@ package gg.modl.minecraft.core.packet;
 import org.jspecify.annotations.Nullable;
 
 public final class PacketEventsVersion {
-    public static final String MINIMUM = "2.15.1";
+    public static final String MINIMUM = PacketEventsMinimum.VERSION;
     private static final int UNREADABLE_PART = -1;
 
     private PacketEventsVersion() {

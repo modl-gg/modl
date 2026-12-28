@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.connection.RemoteSettings;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.support.RecordingSelfUpdate;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ class MemberConnectionTest {
     private static final RemoteSettings WITH_KEY = RemoteSettings.builder().url("https://modl.example.com").apiKey("msk_abc").build();
 
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
+    private final RecordingSelfUpdate selfUpdate = new RecordingSelfUpdate();
     private final List<RemoteSettings> created = new ArrayList<>();
     private final List<MemberLifecycle> lifecycles = new ArrayList<>();
     private final List<Runnable> timers = new ArrayList<>();
@@ -43,6 +45,7 @@ class MemberConnectionTest {
         assertTrue(logger.warnings().get(0).contains("Panel > Settings > General > Minecraft servers > Add server"));
         assertTrue(logger.warnings().get(0).contains("/modlserver reload"));
         assertEquals(1, timers.size());
+        assertEquals(List.of(RecordingSelfUpdate.UNREACHABLE), selfUpdate.steps());
         assertThrows(IllegalStateException.class, connection::httpClient);
     }
 
@@ -117,6 +120,6 @@ class MemberConnectionTest {
         }, (periodMillis, task) -> {
             timers.add(task);
             return () -> timers.remove(task);
-        });
+        }, selfUpdate);
     }
 }

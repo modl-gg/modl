@@ -1,5 +1,6 @@
 package gg.modl.backend.minecraft;
 
+import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.support.TestServers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -60,7 +61,8 @@ class MinecraftSyncV3ControllerTest {
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()), new ProtoValidationAdvice())
             .setMessageConverters(new ProtoBinaryHttpMessageConverter(), new ProtoJsonHttpMessageConverter())
             .defaultRequest(post("/")
-                .requestAttr(RequestAttribute.SERVER, server))
+                .requestAttr(RequestAttribute.SERVER, server)
+                .requestAttr(RequestAttribute.MINECRAFT_CREDENTIAL, MinecraftCredential.instanceKey()))
             .build();
     }
 

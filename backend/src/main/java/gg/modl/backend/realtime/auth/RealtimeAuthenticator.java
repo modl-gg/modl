@@ -20,8 +20,10 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
+import gg.modl.backend.update.compat.PluginCaller;
 import gg.modl.backend.update.compat.PluginCompatibilityPolicy;
 import gg.modl.backend.update.compat.PluginIdentity;
+import gg.modl.update.CompatibilityHeaders;
 
 @Component
 @RequiredArgsConstructor
@@ -74,7 +76,7 @@ public class RealtimeAuthenticator {
         MinecraftCredential credential = credentialVerifier.verify(headers.getFirst(RequestHeader.API_KEY))
             .orElseThrow(() -> new RealtimeAuthenticationException(ErrorCode.ERROR_CODE_UNAUTHORIZED, "Invalid API key"));
 
-        PluginIdentity plugin = compatiblePlugin(headers);
+        PluginIdentity plugin = compatiblePlugin(headers, credential, hello);
         Server server = instanceContext.instance();
         ServerRole role = roleFor(credential, hello.getServerRole());
         return RealtimePrincipal.minecraft(server,
@@ -82,12 +84,15 @@ public class RealtimeAuthenticator {
             credential, role, serverNameOf(credential, hello), plugin.pluginVersion());
     }
 
-    private PluginIdentity compatiblePlugin(HttpHeaders headers) throws RealtimeAuthenticationException {
+    private PluginIdentity compatiblePlugin(HttpHeaders headers, MinecraftCredential credential, ClientHello hello)
+        throws RealtimeAuthenticationException {
         PluginIdentity plugin = PluginIdentity.fromHeaders(headers::getFirst);
         if (plugin == null) {
             throw RealtimeAuthenticationException.pluginVersionRequired();
         }
-        if (!compatibility.judge(plugin).isCompatible()) {
+        PluginCaller caller = PluginCaller.connecting(plugin, credential, NetworkRolePolicy.requestedRole(hello.getServerRole()),
+            headers.getFirst(CompatibilityHeaders.PLUGIN_UPDATE));
+        if (!compatibility.judge(caller).isCompatible()) {
             throw RealtimeAuthenticationException.versionMismatch(
                 VERSION_MISMATCH_REASON + compatibility.serverVersion(), compatibility.serverVersion());
         }

@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.embedded;
 
 public enum FailureClass {
     ACQUISITION,
+    HOST,
     INTEGRITY,
     START;
 

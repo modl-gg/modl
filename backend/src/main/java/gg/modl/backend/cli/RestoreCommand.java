@@ -88,7 +88,7 @@ final class RestoreCommand implements CliCommand {
     private static Restored restoreDatabase(Path input, RestorableArchive archive, LockedDatabase database, CliContext context)
         throws IOException {
         saveCurrentData(input, database, context);
-        return new Restored(replaceDatabase(archive, context).describe(), false);
+        return new Restored(replaceDatabase(archive, database, context).describe(), false);
     }
 
     private static Optional<Path> saveCurrentData(Path input, LockedDatabase database, CliContext context) throws IOException {
@@ -97,10 +97,12 @@ final class RestoreCommand implements CliCommand {
         return context.writeSafetyBackup(database, SAFETY_BACKUP_PREFIX, stillNeeded);
     }
 
-    private static TransferReport replaceDatabase(RestorableArchive archive, CliContext context) throws IOException {
+    private static TransferReport replaceDatabase(RestorableArchive archive, LockedDatabase database, CliContext context)
+        throws IOException {
         context.restoredDatabaseMarker().begin(context.clock().instant());
         TransferReport report = archive.restore();
         cancelUnfinishedUpdate(context);
+        endServerRollout(database, context);
         return report;
     }
 
@@ -117,7 +119,7 @@ final class RestoreCommand implements CliCommand {
                 + " are replaced with the ones in the backup");
             UploadsRestoreMarker marker = context.uploadsRestoreMarker();
             marker.begin(input, safetyBackup);
-            TransferReport report = replaceDatabase(archive, context);
+            TransferReport report = replaceDatabase(archive, database, context);
             InstalledStorage installed = installUploads(staged);
             installed.commit().forEach(leftover -> context.out().println("Could not remove the temporary folder " + leftover
                 + "; delete it by hand"));
@@ -142,6 +144,11 @@ final class RestoreCommand implements CliCommand {
         files.deletePending();
         unfinished.ifPresent(update -> context.out().println("Cancelled the unfinished update from modl " + update.from() + " to "
             + update.to() + "; run update again to install it"));
+    }
+
+    private static void endServerRollout(LockedDatabase database, CliContext context) {
+        database.endServerRollout().ifPresent(version -> context.out().println("Cancelled the update of this modl server and its Minecraft"
+            + " servers to modl " + version + "; start it again in the panel to install it"));
     }
 
     private static Optional<UpdateTransaction> readableUpdate(UpdateFiles files) {

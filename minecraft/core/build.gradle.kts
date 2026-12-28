@@ -8,6 +8,7 @@ import gg.modl.build.VendoredComponent
 import gg.modl.build.VerifyLocaleParity
 import gg.modl.build.expandPluginDescriptor
 import gg.modl.build.pluginDescriptorProperties
+import gg.modl.build.requirements.PacketEventsMinimum
 import gg.modl.build.testing.TestForks
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 
@@ -29,9 +30,9 @@ val protoLibraryFile = configurations.resolvable("protoLibraryFile") {
 
 dependencies {
     api(project(":minecraft:api"))
+    api(project(":libs:update-protocol"))
     implementation(project(":libs:address-scope"))
     implementation(project(":libs:command-redaction"))
-    implementation(project(":libs:update-protocol"))
     implementation(project(":libs:replay-format"))
     implementation(project(":libs:chat-rules"))
     implementation(project(":libs:voice-format"))
@@ -139,11 +140,18 @@ val generateEmbeddedPayloadLayout = tasks.register<GenerateJavaConstants>("gener
     outputDirectory = layout.buildDirectory.dir("generated/sources/embeddedPayloadLayout/java/main")
 }
 
+val generatePacketEventsMinimum = tasks.register<GenerateJavaConstants>("generatePacketEventsMinimum") {
+    className = PacketEventsMinimum.RUNTIME_CLASS
+    constants = libs.versions.packetevents.minimum.map(PacketEventsMinimum::runtimeConstants)
+    outputDirectory = layout.buildDirectory.dir("generated/sources/packetEventsMinimum/java/main")
+}
+
 sourceSets.main {
     java.srcDir(generateTemplates)
     java.srcDir(generateLibraryVersions)
     java.srcDir(generatePluginJarLayout)
     java.srcDir(generateEmbeddedPayloadLayout)
+    java.srcDir(generatePacketEventsMinimum)
 }
 
 val verifyLocaleParity = tasks.register<VerifyLocaleParity>("verifyLocaleParity") {

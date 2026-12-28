@@ -4,12 +4,14 @@ import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.RuntimeLibraryLoader;
 import gg.modl.minecraft.core.connection.DetectedForwarding;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
+import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.fabric.compat.VerdictPayloads;
 import gg.modl.minecraft.fabric.features.FabricWorldGuards;
 import gg.modl.minecraft.modded.adapter.ModdedLoader;
 import gg.modl.minecraft.modded.adapter.ServerEvents;
 import gg.modl.minecraft.modded.adapter.compat.Ids;
+import gg.modl.update.ArtifactKind;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -19,6 +21,9 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Optional;
+import net.fabricmc.loader.api.ModContainer;
+import net.fabricmc.loader.api.metadata.ModOrigin;
 import org.jspecify.annotations.Nullable;
 
 final class FabricModdedLoader implements ModdedLoader {
@@ -28,6 +33,23 @@ final class FabricModdedLoader implements ModdedLoader {
     @Override
     public PlatformType platformType() {
         return PlatformType.FABRIC;
+    }
+
+    @Override
+    public ArtifactKind artifact() {
+        return ArtifactKind.FABRIC;
+    }
+
+    @Override
+    public String loaderModId() {
+        return FabricModIds.LOADER;
+    }
+
+    @Override
+    public Optional<Path> modJar() {
+        return FabricLoader.getInstance().getModContainer(PluginInfo.ID).map(ModContainer::getOrigin)
+                .filter(origin -> origin.getKind() == ModOrigin.Kind.PATH)
+                .flatMap(origin -> origin.getPaths().stream().findFirst());
     }
 
     @Override

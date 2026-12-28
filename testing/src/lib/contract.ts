@@ -339,6 +339,22 @@ export const UpdateMessages = {
   restartRemedy: /Restart the Minecraft server to finish or roll back the update\./,
 } as const;
 
+export const ServerUpdateMessages = {
+  ready: /modl \S+ is ready\. Restart this (?:server|proxy) to finish the update\./,
+  downloading: /modl \S+ is being downloaded for this server\. Restart this (?:server|proxy) once it is ready\./,
+  updated: /This server now runs modl \S+ \(before: \S+\)\./,
+  cannotInstall: /modl \S+ cannot be installed on this server: .+/,
+  didNotStart: /modl \S+ did not start \(.+\)\. Restart this (?:server|proxy) to return to modl \S+\./,
+  keptStopping: /modl is not running: modl \S+ stopped \d+ times before it was ready\./,
+  returned: /modl \S+ did not start on this server, so modl \S+ is back\. Reason: .+/,
+  cancelled: /The update to modl \S+ was cancelled\. Restart this (?:server|proxy) to return to modl \S+\./,
+  notPutBack: /modl \S+ could not be put back: .+/,
+  notWritten: /modl could not write .+ \(.+\), so it may lose track of its last update\./,
+  panelFollows: /The modl server is updated next\. modl reconnects on its own afterwards\./,
+  putBack:
+    /modl \S+ was put back on this server, so modl \S+ is not installed again until you press Try again in Panel > Settings > System > Updates\./,
+} as const;
+
 export const DatabaseMoveMessages = {
   restartingPanel: /Restarting the built-in panel to finish moving the database\.\.\./,
   restartRemedy: /Restart the Minecraft server to finish moving the database\./,
@@ -388,9 +404,27 @@ export const UpdateEnums = {
   docker: "DEPLOYMENT_KIND_DOCKER",
   available: "INSTALL_AVAILABILITY_AVAILABLE",
   dockerInstall: "INSTALL_AVAILABILITY_DOCKER",
-  pluginJarRequired: "INSTALL_AVAILABILITY_PLUGIN_JAR_REQUIRED",
+  withServers: "INSTALL_AVAILABILITY_WITH_SERVERS",
   installFailed: "INSTALL_PHASE_FAILED",
   backupDirectory: "INSTALL_FAILURE_BACKUP_DIRECTORY",
+} as const;
+
+export const ServerUpdateStatuses = {
+  current: "SERVER_UPDATE_STATUS_CURRENT",
+  ready: "SERVER_UPDATE_STATUS_READY",
+  restart: "SERVER_UPDATE_STATUS_RESTART",
+  blocked: "SERVER_UPDATE_STATUS_BLOCKED",
+  failed: "SERVER_UPDATE_STATUS_FAILED",
+} as const;
+
+export const ServerUpdateProblems = {
+  turnedOff: "SERVER_UPDATE_PROBLEM_TURNED_OFF",
+  startFailed: "SERVER_UPDATE_PROBLEM_START_FAILED",
+} as const;
+
+export const ServerRolloutPhases = {
+  preparing: "SERVER_ROLLOUT_PHASE_PREPARING",
+  restarting: "SERVER_ROLLOUT_PHASE_RESTARTING",
 } as const;
 
 export const PANEL_STALL_TIMEOUT_MS = 180_000;
@@ -699,6 +733,9 @@ export const Endpoints = {
   updatesCheck: "/v1/panel/updates/check",
   updatesDismiss: "/v1/panel/updates/dismiss",
   updatesInstall: "/v1/panel/updates/install",
+  updatesRolloutCancel: "/v1/panel/updates/rollout/cancel",
+  updatesRolloutContinue: "/v1/panel/updates/rollout/continue",
+  updatesRolloutRetry: "/v1/panel/updates/rollout/retry",
   serverKeys: "/v1/panel/settings/server-keys",
   serverKey: (id: string) => `/v1/panel/settings/server-keys/${encodeURIComponent(id)}`,
   minecraftStartup: "/v2/minecraft/startup",

@@ -35,6 +35,9 @@ public final class RealtimeTopics {
     private static final Set<Topic> FEATURE_TOPICS = Collections.unmodifiableSet(EnumSet.of(
         Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS));
 
+    private static final Set<Topic> SERVER_UPDATE_TOPICS = Collections.unmodifiableSet(EnumSet.of(
+        Topic.TOPIC_MINECRAFT_SERVER_UPDATE));
+
     private RealtimeTopics() {
     }
 
@@ -57,6 +60,10 @@ public final class RealtimeTopics {
 
     public static Set<Topic> featureTopicsGrantedBy(StartupResponse startup) {
         return networkTopicsGrantedBy(startup, FEATURE_TOPICS);
+    }
+
+    public static Set<Topic> serverUpdateTopicsGrantedBy(StartupResponse startup) {
+        return networkTopicsGrantedBy(startup, SERVER_UPDATE_TOPICS);
     }
 
     public static Set<Topic> union(Set<Topic> first, Set<Topic> second) {

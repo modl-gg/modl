@@ -2,8 +2,10 @@ modl-compatibility-handshake 1
 request-header plugin-version X-Modl-Plugin-Version
 request-header boot-id X-Modl-Boot-Id max 36
 request-header platform X-Modl-Platform max 16
+request-header plugin-update X-Modl-Plugin-Update max 512
 response-header compatibility X-Modl-Compatibility
 response-header server-version X-Modl-Server-Version
+response-header plugin-target X-Modl-Plugin-Target max 256
 refusal 409 VERSION_MISMATCH
 missing-version 400 PLUGIN_VERSION_REQUIRED
 compatibility COMPATIBLE
@@ -11,3 +13,31 @@ compatibility PLUGIN_OLDER
 compatibility SERVER_OLDER
 compatibility UNKNOWN
 realtime-close version-mismatch 4014
+plugin-target version=3.0.1;install=true;attempt=1
+plugin-update status=READY;version=3.0.1
+plugin-update status=BLOCKED;version=3.0.1;problem=REQUIREMENT_UNMET;requirement=java;needed=21;installed=17
+plugin-update status value CURRENT
+plugin-update status value DOWNLOADING
+plugin-update status value READY
+plugin-update status value RESTART
+plugin-update status value BLOCKED
+plugin-update status value FAILED
+plugin-update problem value TURNED_OFF
+plugin-update problem value UNSIGNED_BUILD
+plugin-update problem value DOWNLOAD_FAILED
+plugin-update problem value RELEASE_REJECTED
+plugin-update problem value UPGRADE_PATH
+plugin-update problem value REQUIREMENT_UNMET
+plugin-update problem value REQUIREMENT_UNKNOWN
+plugin-update problem value SERVER_UNSUPPORTED
+plugin-update problem value DISK_FULL
+plugin-update problem value NOT_WRITABLE
+plugin-update problem value JAR_NOT_FOUND
+plugin-update problem value JAR_CHANGED
+plugin-update problem value JAR_LINKED
+plugin-update problem value JAR_DUPLICATED
+plugin-update problem value JAR_LOCKED
+plugin-update problem value UPDATE_FOLDER_OFF
+plugin-update problem value JAR_PUT_BACK
+plugin-update problem value START_FAILED
+plugin-update problem value WITHDRAWN

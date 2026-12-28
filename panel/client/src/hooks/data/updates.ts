@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { create } from '@bufbuild/protobuf';
-import { ServerCompatibility } from '@proto/modl/v1/servers_panel_pb.ts';
+import {
+  ServerUpdateProblem as ProblemMessage,
+  ServerUpdateStatus as StageMessage,
+  type ServerUpdateReport as ReportMessage,
+} from '@proto/modl/v1/servers_pb.ts';
 import {
   DeploymentKind,
   DismissUpdateRequestSchema,
@@ -8,15 +12,25 @@ import {
   InstallFailure,
   InstallPhase,
   InstallUpdateRequestSchema,
+  ServerRolloutPhase,
   UpdateCheckOutcome,
   UpdateSettingsRequestSchema,
   UpdateStatusResponseSchema,
   type AvailableRelease,
-  type RefusedPluginServer,
+  type ServerRollout as RolloutMessage,
+  type ServerUpdate as ServerMessage,
   type UpdateStatusResponse,
 } from '@proto/modl/v1/updates_pb.ts';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { tsToIso } from '@/lib/proto-ui';
+import {
+  isServerDownloading,
+  type ServerRollout,
+  type ServerUpdate,
+  type ServerUpdateProblem,
+  type ServerUpdateReport,
+  type ServerUpdateStage,
+} from '@/lib/server-updates';
 import { canCheckNow } from '@/lib/update-checks';
 import type { InstructionAvailability } from '@/lib/update-instructions';
 import type { QueryGate } from './query-gate';
@@ -24,6 +38,7 @@ import type { QueryGate } from './query-gate';
 const UPDATES_PATH = '/v1/panel/updates';
 const IDLE_REFRESH_MS = 5 * 60 * 1000;
 const INSTALLING_REFRESH_MS = 2_000;
+const ROLLOUT_REFRESH_MS = 15_000;
 
 export type UpdateDeployment = 'jar' | 'embedded' | 'docker' | 'unmanaged';
 export type UpdateAvailability = InstructionAvailability;
@@ -44,7 +59,6 @@ export type UpdateCheckResult =
   | 'invalidSignature'
   | 'invalidManifest'
   | 'unsupportedFormat';
-export type RefusedCompatibility = 'pluginOlder' | 'serverOlder' | 'unknown';
 
 export interface AvailableUpdate {
   version: string;
@@ -52,19 +66,11 @@ export interface AvailableUpdate {
   critical: boolean;
   publishedAt: string | null;
   releaseUrl: string;
-  requiresPluginUpdate: boolean;
   availability: UpdateAvailability;
   imageReference: string;
   minUpgradeFrom: string;
   minJava: number;
   requiredVersion: string | null;
-}
-
-export interface RefusedServer {
-  platform: string;
-  pluginVersion: string;
-  compatibility: RefusedCompatibility;
-  refusedAt: string | null;
 }
 
 export interface UpdateStatus {
@@ -76,6 +82,8 @@ export interface UpdateStatus {
   checksManagedByConfig: boolean;
   canCheckNow: boolean;
   includePrereleases: boolean;
+  automaticPatches: boolean;
+  automaticPatchesSupported: boolean;
   lastCheckedAt: string | null;
   nextCheckAt: string | null;
   lastOutcome: UpdateCheckResult | null;
@@ -88,8 +96,46 @@ export interface UpdateStatus {
   lastFailure: { fromVersion: string; toVersion: string; failedAt: string | null; databaseRestored: boolean } | null;
   incompatibleServers: number;
   preUpdateBackup: boolean;
-  refusedServers: RefusedServer[];
+  servers: ServerUpdate[];
+  rollout: ServerRollout | null;
 }
+
+export interface UpdatePreferences {
+  checksEnabled: boolean;
+  includePrereleases: boolean;
+  automaticPatches: boolean;
+}
+
+const SERVER_STAGES: ReadonlyMap<StageMessage, ServerUpdateStage> = new Map([
+  [StageMessage.CURRENT, 'current'],
+  [StageMessage.DOWNLOADING, 'downloading'],
+  [StageMessage.READY, 'ready'],
+  [StageMessage.RESTART, 'restart'],
+  [StageMessage.BLOCKED, 'blocked'],
+  [StageMessage.FAILED, 'failed'],
+]);
+
+const SERVER_PROBLEMS: ReadonlyMap<ProblemMessage, ServerUpdateProblem> = new Map([
+  [ProblemMessage.TURNED_OFF, 'turnedOff'],
+  [ProblemMessage.UNSIGNED_BUILD, 'unsignedBuild'],
+  [ProblemMessage.DOWNLOAD_FAILED, 'downloadFailed'],
+  [ProblemMessage.RELEASE_REJECTED, 'releaseRejected'],
+  [ProblemMessage.UPGRADE_PATH, 'upgradePath'],
+  [ProblemMessage.REQUIREMENT_UNMET, 'requirementUnmet'],
+  [ProblemMessage.REQUIREMENT_UNKNOWN, 'requirementUnknown'],
+  [ProblemMessage.SERVER_UNSUPPORTED, 'serverUnsupported'],
+  [ProblemMessage.DISK_FULL, 'diskFull'],
+  [ProblemMessage.NOT_WRITABLE, 'notWritable'],
+  [ProblemMessage.JAR_NOT_FOUND, 'jarNotFound'],
+  [ProblemMessage.JAR_CHANGED, 'jarChanged'],
+  [ProblemMessage.JAR_LINKED, 'jarLinked'],
+  [ProblemMessage.JAR_DUPLICATED, 'jarDuplicated'],
+  [ProblemMessage.JAR_LOCKED, 'jarLocked'],
+  [ProblemMessage.UPDATE_FOLDER_OFF, 'updateFolderOff'],
+  [ProblemMessage.JAR_PUT_BACK, 'jarPutBack'],
+  [ProblemMessage.START_FAILED, 'startFailed'],
+  [ProblemMessage.WITHDRAWN, 'withdrawn'],
+]);
 
 function deployment(kind: DeploymentKind): UpdateDeployment {
   switch (kind) {
@@ -111,8 +157,8 @@ function availability(value: InstallAvailability): UpdateAvailability {
       return 'available';
     case InstallAvailability.DOCKER:
       return 'docker';
-    case InstallAvailability.PLUGIN_JAR_REQUIRED:
-      return 'pluginJarRequired';
+    case InstallAvailability.WITH_SERVERS:
+      return 'withServers';
     case InstallAvailability.UPGRADE_PATH_UNSUPPORTED:
       return 'upgradePath';
     case InstallAvailability.JAVA_TOO_OLD:
@@ -126,6 +172,7 @@ function availability(value: InstallAvailability): UpdateAvailability {
     case InstallAvailability.SIGNING_KEY_UNKNOWN_TO_HOST:
       return 'signingKey';
     case InstallAvailability.REQUIREMENT_UNKNOWN:
+    case InstallAvailability.PLUGIN_JAR_REQUIRED:
       return 'requirement';
     case InstallAvailability.UNMANAGED:
     case InstallAvailability.UNSPECIFIED:
@@ -191,19 +238,6 @@ function outcome(value: UpdateCheckOutcome): UpdateCheckResult | null {
   }
 }
 
-function compatibility(value: ServerCompatibility): RefusedCompatibility {
-  switch (value) {
-    case ServerCompatibility.PLUGIN_OLDER:
-      return 'pluginOlder';
-    case ServerCompatibility.SERVER_OLDER:
-      return 'serverOlder';
-    case ServerCompatibility.COMPATIBLE:
-    case ServerCompatibility.UNKNOWN:
-    case ServerCompatibility.UNSPECIFIED:
-      return 'unknown';
-  }
-}
-
 function toRelease(release: AvailableRelease): AvailableUpdate {
   return {
     version: release.version,
@@ -211,7 +245,6 @@ function toRelease(release: AvailableRelease): AvailableUpdate {
     critical: release.critical,
     publishedAt: tsToIso(release.publishedAt),
     releaseUrl: release.releaseUrl,
-    requiresPluginUpdate: release.requiresPluginUpdate,
     availability: availability(release.installAvailability),
     imageReference: release.imageReference,
     minUpgradeFrom: release.minUpgradeFrom,
@@ -220,13 +253,23 @@ function toRelease(release: AvailableRelease): AvailableUpdate {
   };
 }
 
-function toRefused(server: RefusedPluginServer): RefusedServer {
+function toReport({ status, version, problem: reported, requirement }: ReportMessage): ServerUpdateReport {
   return {
-    platform: server.platform,
-    pluginVersion: server.pluginVersion,
-    compatibility: compatibility(server.compatibility),
-    refusedAt: tsToIso(server.refusedAt),
+    stage: SERVER_STAGES.get(status) ?? 'unknown',
+    version,
+    problem: SERVER_PROBLEMS.get(reported ?? ProblemMessage.UNSPECIFIED) ?? 'other',
+    requirement: requirement === undefined
+      ? null
+      : { name: requirement.name, needed: requirement.needed, installed: requirement.installed ?? null },
   };
+}
+
+function toServer({ name, platform, pluginVersion, connected, update }: ServerMessage): ServerUpdate {
+  return { name, platform, pluginVersion, connected, report: update === undefined ? null : toReport(update) };
+}
+
+function toRollout({ version, phase, panelReady, continued }: RolloutMessage): ServerRollout {
+  return { version, phase: phase === ServerRolloutPhase.RESTARTING ? 'restarting' : 'preparing', panelReady, continued };
 }
 
 export function toUpdateStatus(response: UpdateStatusResponse): UpdateStatus {
@@ -239,6 +282,8 @@ export function toUpdateStatus(response: UpdateStatusResponse): UpdateStatus {
     checksManagedByConfig: response.settings?.checksManagedByConfig ?? false,
     canCheckNow: response.settings !== undefined && canCheckNow(response.settings),
     includePrereleases: response.settings?.includePrereleases ?? false,
+    automaticPatches: response.settings?.automaticPatches ?? false,
+    automaticPatchesSupported: response.settings?.automaticPatchesSupported ?? false,
     lastCheckedAt: tsToIso(response.lastCheckedAt),
     nextCheckAt: tsToIso(response.nextCheckAt),
     lastOutcome: outcome(response.lastOutcome),
@@ -258,7 +303,8 @@ export function toUpdateStatus(response: UpdateStatusResponse): UpdateStatus {
       : null,
     incompatibleServers: response.incompatibleServers,
     preUpdateBackup: response.preUpdateBackup,
-    refusedServers: response.refusedServers.map(toRefused),
+    servers: response.servers.map(toServer),
+    rollout: response.rollout === undefined ? null : toRollout(response.rollout),
   };
 }
 
@@ -267,12 +313,18 @@ export function isInstalling(status: UpdateStatus | undefined): boolean {
   return current === 'downloading' || current === 'preparing' || current === 'restarting';
 }
 
+export function updateRefreshInterval(status: UpdateStatus | undefined): number {
+  if (status === undefined) return IDLE_REFRESH_MS;
+  if (isInstalling(status) || isServerDownloading(status.servers)) return INSTALLING_REFRESH_MS;
+  return status.rollout === null ? IDLE_REFRESH_MS : ROLLOUT_REFRESH_MS;
+}
+
 export function useUpdateStatus({ enabled = true }: QueryGate = {}) {
   return useQuery({
     queryKey: [UPDATES_PATH],
     enabled,
     queryFn: async () => toUpdateStatus(await protoFetch(UpdateStatusResponseSchema, UPDATES_PATH)),
-    refetchInterval: (query) => (isInstalling(query.state.data) ? INSTALLING_REFRESH_MS : IDLE_REFRESH_MS),
+    refetchInterval: (query) => updateRefreshInterval(query.state.data),
     refetchIntervalInBackground: false,
     retry: false,
   });
@@ -288,10 +340,26 @@ function useUpdatesMutation<T>(send: (input: T) => Promise<UpdateStatusResponse>
   });
 }
 
-export function useCheckForUpdates() {
+function useUpdatesAction(action: string) {
   return useUpdatesMutation(async () =>
-    protoFetch(UpdateStatusResponseSchema, `${UPDATES_PATH}/check`, { method: 'POST' }),
+    protoFetch(UpdateStatusResponseSchema, `${UPDATES_PATH}/${action}`, { method: 'POST' }),
   );
+}
+
+export function useCheckForUpdates() {
+  return useUpdatesAction('check');
+}
+
+export function useCancelRollout() {
+  return useUpdatesAction('rollout/cancel');
+}
+
+export function useContinueRollout() {
+  return useUpdatesAction('rollout/continue');
+}
+
+export function useRetryServerUpdates() {
+  return useUpdatesAction('rollout/retry');
 }
 
 export function useDismissUpdate() {
@@ -302,14 +370,14 @@ export function useDismissUpdate() {
 }
 
 export function useSaveUpdateSettings() {
-  return useUpdatesMutation(async (settings: { checksEnabled: boolean; includePrereleases: boolean }) =>
+  return useUpdatesMutation(async (settings: UpdatePreferences) =>
     protoSend('PUT', `${UPDATES_PATH}/settings`, UpdateSettingsRequestSchema, create(UpdateSettingsRequestSchema, settings),
       UpdateStatusResponseSchema),
   );
 }
 
 export function useInstallUpdate() {
-  return useUpdatesMutation(async (request: { version: string; acknowledgePluginUpdate: boolean }) =>
+  return useUpdatesMutation(async (request: { version: string }) =>
     protoSend('POST', `${UPDATES_PATH}/install`, InstallUpdateRequestSchema, create(InstallUpdateRequestSchema, request),
       UpdateStatusResponseSchema),
   );

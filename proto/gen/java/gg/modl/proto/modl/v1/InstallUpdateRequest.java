@@ -88,17 +88,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int ACKNOWLEDGE_PLUGIN_UPDATE_FIELD_NUMBER = 2;
-  private boolean acknowledgePluginUpdate_ = false;
-  /**
-   * <code>bool acknowledge_plugin_update = 2 [json_name = "acknowledgePluginUpdate"];</code>
-   * @return The acknowledgePluginUpdate.
-   */
-  @java.lang.Override
-  public boolean getAcknowledgePluginUpdate() {
-    return acknowledgePluginUpdate_;
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -116,19 +105,12 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(version_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, version_);
     }
-    if (acknowledgePluginUpdate_ != false) {
-      output.writeBool(2, acknowledgePluginUpdate_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
     int size = 0;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(version_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(1, version_);
-    }
-    if (acknowledgePluginUpdate_ != false) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(2, acknowledgePluginUpdate_);
     }
     return size;
   }
@@ -156,8 +138,6 @@ private static final long serialVersionUID = 0L;
 
     if (!getVersion()
         .equals(other.getVersion())) return false;
-    if (getAcknowledgePluginUpdate()
-        != other.getAcknowledgePluginUpdate()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -171,9 +151,6 @@ private static final long serialVersionUID = 0L;
     hash = (19 * hash) + getDescriptor().hashCode();
     hash = (37 * hash) + VERSION_FIELD_NUMBER;
     hash = (53 * hash) + getVersion().hashCode();
-    hash = (37 * hash) + ACKNOWLEDGE_PLUGIN_UPDATE_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getAcknowledgePluginUpdate());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -306,7 +283,6 @@ private static final long serialVersionUID = 0L;
       super.clear();
       bitField0_ = 0;
       version_ = "";
-      acknowledgePluginUpdate_ = false;
       return this;
     }
 
@@ -343,9 +319,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000001) != 0)) {
         result.version_ = version_;
       }
-      if (((from_bitField0_ & 0x00000002) != 0)) {
-        result.acknowledgePluginUpdate_ = acknowledgePluginUpdate_;
-      }
     }
 
     @java.lang.Override
@@ -364,9 +337,6 @@ private static final long serialVersionUID = 0L;
         version_ = other.version_;
         bitField0_ |= 0x00000001;
         onChanged();
-      }
-      if (other.getAcknowledgePluginUpdate() != false) {
-        setAcknowledgePluginUpdate(other.getAcknowledgePluginUpdate());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -397,11 +367,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000001;
               break;
             } // case 10
-            case 16: {
-              acknowledgePluginUpdate_ = input.readBool();
-              bitField0_ |= 0x00000002;
-              break;
-            } // case 16
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -487,38 +452,6 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       version_ = value;
       bitField0_ |= 0x00000001;
-      onChanged();
-      return this;
-    }
-
-    private boolean acknowledgePluginUpdate_ ;
-    /**
-     * <code>bool acknowledge_plugin_update = 2 [json_name = "acknowledgePluginUpdate"];</code>
-     * @return The acknowledgePluginUpdate.
-     */
-    @java.lang.Override
-    public boolean getAcknowledgePluginUpdate() {
-      return acknowledgePluginUpdate_;
-    }
-    /**
-     * <code>bool acknowledge_plugin_update = 2 [json_name = "acknowledgePluginUpdate"];</code>
-     * @param value The acknowledgePluginUpdate to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAcknowledgePluginUpdate(boolean value) {
-
-      acknowledgePluginUpdate_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>bool acknowledge_plugin_update = 2 [json_name = "acknowledgePluginUpdate"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAcknowledgePluginUpdate() {
-      bitField0_ = (bitField0_ & ~0x00000002);
-      acknowledgePluginUpdate_ = false;
       onChanged();
       return this;
     }

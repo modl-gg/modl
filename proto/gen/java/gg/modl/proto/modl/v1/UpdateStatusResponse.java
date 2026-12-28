@@ -31,7 +31,7 @@ private static final long serialVersionUID = 0L;
     currentVersion_ = "";
     deployment_ = 0;
     lastOutcome_ = 0;
-    refusedServers_ = java.util.Collections.emptyList();
+    servers_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -317,45 +317,71 @@ private static final long serialVersionUID = 0L;
     return preUpdateBackup_;
   }
 
-  public static final int REFUSED_SERVERS_FIELD_NUMBER = 13;
+  public static final int SERVERS_FIELD_NUMBER = 14;
   @SuppressWarnings("serial")
-  private java.util.List<gg.modl.proto.modl.v1.RefusedPluginServer> refusedServers_;
+  private java.util.List<gg.modl.proto.modl.v1.ServerUpdate> servers_;
   /**
-   * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+   * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
    */
   @java.lang.Override
-  public java.util.List<gg.modl.proto.modl.v1.RefusedPluginServer> getRefusedServersList() {
-    return refusedServers_;
+  public java.util.List<gg.modl.proto.modl.v1.ServerUpdate> getServersList() {
+    return servers_;
   }
   /**
-   * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+   * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
    */
   @java.lang.Override
-  public java.util.List<? extends gg.modl.proto.modl.v1.RefusedPluginServerOrBuilder> 
-      getRefusedServersOrBuilderList() {
-    return refusedServers_;
+  public java.util.List<? extends gg.modl.proto.modl.v1.ServerUpdateOrBuilder> 
+      getServersOrBuilderList() {
+    return servers_;
   }
   /**
-   * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+   * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
    */
   @java.lang.Override
-  public int getRefusedServersCount() {
-    return refusedServers_.size();
+  public int getServersCount() {
+    return servers_.size();
   }
   /**
-   * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+   * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
    */
   @java.lang.Override
-  public gg.modl.proto.modl.v1.RefusedPluginServer getRefusedServers(int index) {
-    return refusedServers_.get(index);
+  public gg.modl.proto.modl.v1.ServerUpdate getServers(int index) {
+    return servers_.get(index);
   }
   /**
-   * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+   * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
    */
   @java.lang.Override
-  public gg.modl.proto.modl.v1.RefusedPluginServerOrBuilder getRefusedServersOrBuilder(
+  public gg.modl.proto.modl.v1.ServerUpdateOrBuilder getServersOrBuilder(
       int index) {
-    return refusedServers_.get(index);
+    return servers_.get(index);
+  }
+
+  public static final int ROLLOUT_FIELD_NUMBER = 15;
+  private gg.modl.proto.modl.v1.ServerRollout rollout_;
+  /**
+   * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+   * @return Whether the rollout field is set.
+   */
+  @java.lang.Override
+  public boolean hasRollout() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+   * @return The rollout.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.ServerRollout getRollout() {
+    return rollout_ == null ? gg.modl.proto.modl.v1.ServerRollout.getDefaultInstance() : rollout_;
+  }
+  /**
+   * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.ServerRolloutOrBuilder getRolloutOrBuilder() {
+    return rollout_ == null ? gg.modl.proto.modl.v1.ServerRollout.getDefaultInstance() : rollout_;
   }
 
   private byte memoizedIsInitialized = -1;
@@ -408,8 +434,11 @@ private static final long serialVersionUID = 0L;
     if (preUpdateBackup_ != false) {
       output.writeBool(12, preUpdateBackup_);
     }
-    for (int i = 0; i < refusedServers_.size(); i++) {
-      output.writeMessage(13, refusedServers_.get(i));
+    for (int i = 0; i < servers_.size(); i++) {
+      output.writeMessage(14, servers_.get(i));
+    }
+    if (((bitField0_ & 0x00000040) != 0)) {
+      output.writeMessage(15, getRollout());
     }
     getUnknownFields().writeTo(output);
   }
@@ -464,13 +493,17 @@ private static final long serialVersionUID = 0L;
     }
 
         {
-          final int count = refusedServers_.size();
+          final int count = servers_.size();
           for (int i = 0; i < count; i++) {
             size += com.google.protobuf.CodedOutputStream
-              .computeMessageSizeNoTag(refusedServers_.get(i));
+              .computeMessageSizeNoTag(servers_.get(i));
           }
           size += 1 * count;
         }
+    if (((bitField0_ & 0x00000040) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(15, getRollout());
+    }
     return size;
   }
   @java.lang.Override
@@ -535,8 +568,13 @@ private static final long serialVersionUID = 0L;
         != other.getIncompatibleServers()) return false;
     if (getPreUpdateBackup()
         != other.getPreUpdateBackup()) return false;
-    if (!getRefusedServersList()
-        .equals(other.getRefusedServersList())) return false;
+    if (!getServersList()
+        .equals(other.getServersList())) return false;
+    if (hasRollout() != other.hasRollout()) return false;
+    if (hasRollout()) {
+      if (!getRollout()
+          .equals(other.getRollout())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -586,9 +624,13 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + PRE_UPDATE_BACKUP_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getPreUpdateBackup());
-    if (getRefusedServersCount() > 0) {
-      hash = (37 * hash) + REFUSED_SERVERS_FIELD_NUMBER;
-      hash = (53 * hash) + getRefusedServersList().hashCode();
+    if (getServersCount() > 0) {
+      hash = (37 * hash) + SERVERS_FIELD_NUMBER;
+      hash = (53 * hash) + getServersList().hashCode();
+    }
+    if (hasRollout()) {
+      hash = (37 * hash) + ROLLOUT_FIELD_NUMBER;
+      hash = (53 * hash) + getRollout().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -726,7 +768,8 @@ private static final long serialVersionUID = 0L;
         internalGetNextCheckAtFieldBuilder();
         internalGetInstallFieldBuilder();
         internalGetLastFailureFieldBuilder();
-        internalGetRefusedServersFieldBuilder();
+        internalGetServersFieldBuilder();
+        internalGetRolloutFieldBuilder();
       }
     }
     @java.lang.Override
@@ -769,13 +812,18 @@ private static final long serialVersionUID = 0L;
       }
       incompatibleServers_ = 0;
       preUpdateBackup_ = false;
-      if (refusedServersBuilder_ == null) {
-        refusedServers_ = java.util.Collections.emptyList();
+      if (serversBuilder_ == null) {
+        servers_ = java.util.Collections.emptyList();
       } else {
-        refusedServers_ = null;
-        refusedServersBuilder_.clear();
+        servers_ = null;
+        serversBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00001000);
+      rollout_ = null;
+      if (rolloutBuilder_ != null) {
+        rolloutBuilder_.dispose();
+        rolloutBuilder_ = null;
+      }
       return this;
     }
 
@@ -809,14 +857,14 @@ private static final long serialVersionUID = 0L;
     }
 
     private void buildPartialRepeatedFields(gg.modl.proto.modl.v1.UpdateStatusResponse result) {
-      if (refusedServersBuilder_ == null) {
+      if (serversBuilder_ == null) {
         if (((bitField0_ & 0x00001000) != 0)) {
-          refusedServers_ = java.util.Collections.unmodifiableList(refusedServers_);
+          servers_ = java.util.Collections.unmodifiableList(servers_);
           bitField0_ = (bitField0_ & ~0x00001000);
         }
-        result.refusedServers_ = refusedServers_;
+        result.servers_ = servers_;
       } else {
-        result.refusedServers_ = refusedServersBuilder_.build();
+        result.servers_ = serversBuilder_.build();
       }
     }
 
@@ -877,6 +925,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000800) != 0)) {
         result.preUpdateBackup_ = preUpdateBackup_;
       }
+      if (((from_bitField0_ & 0x00002000) != 0)) {
+        result.rollout_ = rolloutBuilder_ == null
+            ? rollout_
+            : rolloutBuilder_.build();
+        to_bitField0_ |= 0x00000040;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -930,31 +984,34 @@ private static final long serialVersionUID = 0L;
       if (other.getPreUpdateBackup() != false) {
         setPreUpdateBackup(other.getPreUpdateBackup());
       }
-      if (refusedServersBuilder_ == null) {
-        if (!other.refusedServers_.isEmpty()) {
-          if (refusedServers_.isEmpty()) {
-            refusedServers_ = other.refusedServers_;
+      if (serversBuilder_ == null) {
+        if (!other.servers_.isEmpty()) {
+          if (servers_.isEmpty()) {
+            servers_ = other.servers_;
             bitField0_ = (bitField0_ & ~0x00001000);
           } else {
-            ensureRefusedServersIsMutable();
-            refusedServers_.addAll(other.refusedServers_);
+            ensureServersIsMutable();
+            servers_.addAll(other.servers_);
           }
           onChanged();
         }
       } else {
-        if (!other.refusedServers_.isEmpty()) {
-          if (refusedServersBuilder_.isEmpty()) {
-            refusedServersBuilder_.dispose();
-            refusedServersBuilder_ = null;
-            refusedServers_ = other.refusedServers_;
+        if (!other.servers_.isEmpty()) {
+          if (serversBuilder_.isEmpty()) {
+            serversBuilder_.dispose();
+            serversBuilder_ = null;
+            servers_ = other.servers_;
             bitField0_ = (bitField0_ & ~0x00001000);
-            refusedServersBuilder_ = 
+            serversBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
-                 internalGetRefusedServersFieldBuilder() : null;
+                 internalGetServersFieldBuilder() : null;
           } else {
-            refusedServersBuilder_.addAllMessages(other.refusedServers_);
+            serversBuilder_.addAllMessages(other.servers_);
           }
         }
+      }
+      if (other.hasRollout()) {
+        mergeRollout(other.getRollout());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1052,19 +1109,26 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000800;
               break;
             } // case 96
-            case 106: {
-              gg.modl.proto.modl.v1.RefusedPluginServer m =
+            case 114: {
+              gg.modl.proto.modl.v1.ServerUpdate m =
                   input.readMessage(
-                      gg.modl.proto.modl.v1.RefusedPluginServer.parser(),
+                      gg.modl.proto.modl.v1.ServerUpdate.parser(),
                       extensionRegistry);
-              if (refusedServersBuilder_ == null) {
-                ensureRefusedServersIsMutable();
-                refusedServers_.add(m);
+              if (serversBuilder_ == null) {
+                ensureServersIsMutable();
+                servers_.add(m);
               } else {
-                refusedServersBuilder_.addMessage(m);
+                serversBuilder_.addMessage(m);
               }
               break;
-            } // case 106
+            } // case 114
+            case 122: {
+              input.readMessage(
+                  internalGetRolloutFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00002000;
+              break;
+            } // case 122
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2068,238 +2132,357 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.util.List<gg.modl.proto.modl.v1.RefusedPluginServer> refusedServers_ =
+    private java.util.List<gg.modl.proto.modl.v1.ServerUpdate> servers_ =
       java.util.Collections.emptyList();
-    private void ensureRefusedServersIsMutable() {
+    private void ensureServersIsMutable() {
       if (!((bitField0_ & 0x00001000) != 0)) {
-        refusedServers_ = new java.util.ArrayList<gg.modl.proto.modl.v1.RefusedPluginServer>(refusedServers_);
+        servers_ = new java.util.ArrayList<gg.modl.proto.modl.v1.ServerUpdate>(servers_);
         bitField0_ |= 0x00001000;
        }
     }
 
     private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.RefusedPluginServer, gg.modl.proto.modl.v1.RefusedPluginServer.Builder, gg.modl.proto.modl.v1.RefusedPluginServerOrBuilder> refusedServersBuilder_;
+        gg.modl.proto.modl.v1.ServerUpdate, gg.modl.proto.modl.v1.ServerUpdate.Builder, gg.modl.proto.modl.v1.ServerUpdateOrBuilder> serversBuilder_;
 
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public java.util.List<gg.modl.proto.modl.v1.RefusedPluginServer> getRefusedServersList() {
-      if (refusedServersBuilder_ == null) {
-        return java.util.Collections.unmodifiableList(refusedServers_);
+    public java.util.List<gg.modl.proto.modl.v1.ServerUpdate> getServersList() {
+      if (serversBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(servers_);
       } else {
-        return refusedServersBuilder_.getMessageList();
+        return serversBuilder_.getMessageList();
       }
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public int getRefusedServersCount() {
-      if (refusedServersBuilder_ == null) {
-        return refusedServers_.size();
+    public int getServersCount() {
+      if (serversBuilder_ == null) {
+        return servers_.size();
       } else {
-        return refusedServersBuilder_.getCount();
+        return serversBuilder_.getCount();
       }
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public gg.modl.proto.modl.v1.RefusedPluginServer getRefusedServers(int index) {
-      if (refusedServersBuilder_ == null) {
-        return refusedServers_.get(index);
+    public gg.modl.proto.modl.v1.ServerUpdate getServers(int index) {
+      if (serversBuilder_ == null) {
+        return servers_.get(index);
       } else {
-        return refusedServersBuilder_.getMessage(index);
+        return serversBuilder_.getMessage(index);
       }
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public Builder setRefusedServers(
-        int index, gg.modl.proto.modl.v1.RefusedPluginServer value) {
-      if (refusedServersBuilder_ == null) {
+    public Builder setServers(
+        int index, gg.modl.proto.modl.v1.ServerUpdate value) {
+      if (serversBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
-        ensureRefusedServersIsMutable();
-        refusedServers_.set(index, value);
+        ensureServersIsMutable();
+        servers_.set(index, value);
         onChanged();
       } else {
-        refusedServersBuilder_.setMessage(index, value);
+        serversBuilder_.setMessage(index, value);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public Builder setRefusedServers(
-        int index, gg.modl.proto.modl.v1.RefusedPluginServer.Builder builderForValue) {
-      if (refusedServersBuilder_ == null) {
-        ensureRefusedServersIsMutable();
-        refusedServers_.set(index, builderForValue.build());
+    public Builder setServers(
+        int index, gg.modl.proto.modl.v1.ServerUpdate.Builder builderForValue) {
+      if (serversBuilder_ == null) {
+        ensureServersIsMutable();
+        servers_.set(index, builderForValue.build());
         onChanged();
       } else {
-        refusedServersBuilder_.setMessage(index, builderForValue.build());
+        serversBuilder_.setMessage(index, builderForValue.build());
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public Builder addRefusedServers(gg.modl.proto.modl.v1.RefusedPluginServer value) {
-      if (refusedServersBuilder_ == null) {
+    public Builder addServers(gg.modl.proto.modl.v1.ServerUpdate value) {
+      if (serversBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
-        ensureRefusedServersIsMutable();
-        refusedServers_.add(value);
+        ensureServersIsMutable();
+        servers_.add(value);
         onChanged();
       } else {
-        refusedServersBuilder_.addMessage(value);
+        serversBuilder_.addMessage(value);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public Builder addRefusedServers(
-        int index, gg.modl.proto.modl.v1.RefusedPluginServer value) {
-      if (refusedServersBuilder_ == null) {
+    public Builder addServers(
+        int index, gg.modl.proto.modl.v1.ServerUpdate value) {
+      if (serversBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
-        ensureRefusedServersIsMutable();
-        refusedServers_.add(index, value);
+        ensureServersIsMutable();
+        servers_.add(index, value);
         onChanged();
       } else {
-        refusedServersBuilder_.addMessage(index, value);
+        serversBuilder_.addMessage(index, value);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public Builder addRefusedServers(
-        gg.modl.proto.modl.v1.RefusedPluginServer.Builder builderForValue) {
-      if (refusedServersBuilder_ == null) {
-        ensureRefusedServersIsMutable();
-        refusedServers_.add(builderForValue.build());
+    public Builder addServers(
+        gg.modl.proto.modl.v1.ServerUpdate.Builder builderForValue) {
+      if (serversBuilder_ == null) {
+        ensureServersIsMutable();
+        servers_.add(builderForValue.build());
         onChanged();
       } else {
-        refusedServersBuilder_.addMessage(builderForValue.build());
+        serversBuilder_.addMessage(builderForValue.build());
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public Builder addRefusedServers(
-        int index, gg.modl.proto.modl.v1.RefusedPluginServer.Builder builderForValue) {
-      if (refusedServersBuilder_ == null) {
-        ensureRefusedServersIsMutable();
-        refusedServers_.add(index, builderForValue.build());
+    public Builder addServers(
+        int index, gg.modl.proto.modl.v1.ServerUpdate.Builder builderForValue) {
+      if (serversBuilder_ == null) {
+        ensureServersIsMutable();
+        servers_.add(index, builderForValue.build());
         onChanged();
       } else {
-        refusedServersBuilder_.addMessage(index, builderForValue.build());
+        serversBuilder_.addMessage(index, builderForValue.build());
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public Builder addAllRefusedServers(
-        java.lang.Iterable<? extends gg.modl.proto.modl.v1.RefusedPluginServer> values) {
-      if (refusedServersBuilder_ == null) {
-        ensureRefusedServersIsMutable();
+    public Builder addAllServers(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.ServerUpdate> values) {
+      if (serversBuilder_ == null) {
+        ensureServersIsMutable();
         com.google.protobuf.AbstractMessageLite.Builder.addAll(
-            values, refusedServers_);
+            values, servers_);
         onChanged();
       } else {
-        refusedServersBuilder_.addAllMessages(values);
+        serversBuilder_.addAllMessages(values);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public Builder clearRefusedServers() {
-      if (refusedServersBuilder_ == null) {
-        refusedServers_ = java.util.Collections.emptyList();
+    public Builder clearServers() {
+      if (serversBuilder_ == null) {
+        servers_ = java.util.Collections.emptyList();
         bitField0_ = (bitField0_ & ~0x00001000);
         onChanged();
       } else {
-        refusedServersBuilder_.clear();
+        serversBuilder_.clear();
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public Builder removeRefusedServers(int index) {
-      if (refusedServersBuilder_ == null) {
-        ensureRefusedServersIsMutable();
-        refusedServers_.remove(index);
+    public Builder removeServers(int index) {
+      if (serversBuilder_ == null) {
+        ensureServersIsMutable();
+        servers_.remove(index);
         onChanged();
       } else {
-        refusedServersBuilder_.remove(index);
+        serversBuilder_.remove(index);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public gg.modl.proto.modl.v1.RefusedPluginServer.Builder getRefusedServersBuilder(
+    public gg.modl.proto.modl.v1.ServerUpdate.Builder getServersBuilder(
         int index) {
-      return internalGetRefusedServersFieldBuilder().getBuilder(index);
+      return internalGetServersFieldBuilder().getBuilder(index);
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public gg.modl.proto.modl.v1.RefusedPluginServerOrBuilder getRefusedServersOrBuilder(
+    public gg.modl.proto.modl.v1.ServerUpdateOrBuilder getServersOrBuilder(
         int index) {
-      if (refusedServersBuilder_ == null) {
-        return refusedServers_.get(index);  } else {
-        return refusedServersBuilder_.getMessageOrBuilder(index);
+      if (serversBuilder_ == null) {
+        return servers_.get(index);  } else {
+        return serversBuilder_.getMessageOrBuilder(index);
       }
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public java.util.List<? extends gg.modl.proto.modl.v1.RefusedPluginServerOrBuilder> 
-         getRefusedServersOrBuilderList() {
-      if (refusedServersBuilder_ != null) {
-        return refusedServersBuilder_.getMessageOrBuilderList();
+    public java.util.List<? extends gg.modl.proto.modl.v1.ServerUpdateOrBuilder> 
+         getServersOrBuilderList() {
+      if (serversBuilder_ != null) {
+        return serversBuilder_.getMessageOrBuilderList();
       } else {
-        return java.util.Collections.unmodifiableList(refusedServers_);
+        return java.util.Collections.unmodifiableList(servers_);
       }
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public gg.modl.proto.modl.v1.RefusedPluginServer.Builder addRefusedServersBuilder() {
-      return internalGetRefusedServersFieldBuilder().addBuilder(
-          gg.modl.proto.modl.v1.RefusedPluginServer.getDefaultInstance());
+    public gg.modl.proto.modl.v1.ServerUpdate.Builder addServersBuilder() {
+      return internalGetServersFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.ServerUpdate.getDefaultInstance());
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public gg.modl.proto.modl.v1.RefusedPluginServer.Builder addRefusedServersBuilder(
+    public gg.modl.proto.modl.v1.ServerUpdate.Builder addServersBuilder(
         int index) {
-      return internalGetRefusedServersFieldBuilder().addBuilder(
-          index, gg.modl.proto.modl.v1.RefusedPluginServer.getDefaultInstance());
+      return internalGetServersFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.ServerUpdate.getDefaultInstance());
     }
     /**
-     * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+     * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
      */
-    public java.util.List<gg.modl.proto.modl.v1.RefusedPluginServer.Builder> 
-         getRefusedServersBuilderList() {
-      return internalGetRefusedServersFieldBuilder().getBuilderList();
+    public java.util.List<gg.modl.proto.modl.v1.ServerUpdate.Builder> 
+         getServersBuilderList() {
+      return internalGetServersFieldBuilder().getBuilderList();
     }
     private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.RefusedPluginServer, gg.modl.proto.modl.v1.RefusedPluginServer.Builder, gg.modl.proto.modl.v1.RefusedPluginServerOrBuilder> 
-        internalGetRefusedServersFieldBuilder() {
-      if (refusedServersBuilder_ == null) {
-        refusedServersBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
-            gg.modl.proto.modl.v1.RefusedPluginServer, gg.modl.proto.modl.v1.RefusedPluginServer.Builder, gg.modl.proto.modl.v1.RefusedPluginServerOrBuilder>(
-                refusedServers_,
+        gg.modl.proto.modl.v1.ServerUpdate, gg.modl.proto.modl.v1.ServerUpdate.Builder, gg.modl.proto.modl.v1.ServerUpdateOrBuilder> 
+        internalGetServersFieldBuilder() {
+      if (serversBuilder_ == null) {
+        serversBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.ServerUpdate, gg.modl.proto.modl.v1.ServerUpdate.Builder, gg.modl.proto.modl.v1.ServerUpdateOrBuilder>(
+                servers_,
                 ((bitField0_ & 0x00001000) != 0),
                 getParentForChildren(),
                 isClean());
-        refusedServers_ = null;
+        servers_ = null;
       }
-      return refusedServersBuilder_;
+      return serversBuilder_;
+    }
+
+    private gg.modl.proto.modl.v1.ServerRollout rollout_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.ServerRollout, gg.modl.proto.modl.v1.ServerRollout.Builder, gg.modl.proto.modl.v1.ServerRolloutOrBuilder> rolloutBuilder_;
+    /**
+     * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+     * @return Whether the rollout field is set.
+     */
+    public boolean hasRollout() {
+      return ((bitField0_ & 0x00002000) != 0);
+    }
+    /**
+     * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+     * @return The rollout.
+     */
+    public gg.modl.proto.modl.v1.ServerRollout getRollout() {
+      if (rolloutBuilder_ == null) {
+        return rollout_ == null ? gg.modl.proto.modl.v1.ServerRollout.getDefaultInstance() : rollout_;
+      } else {
+        return rolloutBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+     */
+    public Builder setRollout(gg.modl.proto.modl.v1.ServerRollout value) {
+      if (rolloutBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        rollout_ = value;
+      } else {
+        rolloutBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00002000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+     */
+    public Builder setRollout(
+        gg.modl.proto.modl.v1.ServerRollout.Builder builderForValue) {
+      if (rolloutBuilder_ == null) {
+        rollout_ = builderForValue.build();
+      } else {
+        rolloutBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00002000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+     */
+    public Builder mergeRollout(gg.modl.proto.modl.v1.ServerRollout value) {
+      if (rolloutBuilder_ == null) {
+        if (((bitField0_ & 0x00002000) != 0) &&
+          rollout_ != null &&
+          rollout_ != gg.modl.proto.modl.v1.ServerRollout.getDefaultInstance()) {
+          getRolloutBuilder().mergeFrom(value);
+        } else {
+          rollout_ = value;
+        }
+      } else {
+        rolloutBuilder_.mergeFrom(value);
+      }
+      if (rollout_ != null) {
+        bitField0_ |= 0x00002000;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+     */
+    public Builder clearRollout() {
+      bitField0_ = (bitField0_ & ~0x00002000);
+      rollout_ = null;
+      if (rolloutBuilder_ != null) {
+        rolloutBuilder_.dispose();
+        rolloutBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+     */
+    public gg.modl.proto.modl.v1.ServerRollout.Builder getRolloutBuilder() {
+      bitField0_ |= 0x00002000;
+      onChanged();
+      return internalGetRolloutFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+     */
+    public gg.modl.proto.modl.v1.ServerRolloutOrBuilder getRolloutOrBuilder() {
+      if (rolloutBuilder_ != null) {
+        return rolloutBuilder_.getMessageOrBuilder();
+      } else {
+        return rollout_ == null ?
+            gg.modl.proto.modl.v1.ServerRollout.getDefaultInstance() : rollout_;
+      }
+    }
+    /**
+     * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.ServerRollout, gg.modl.proto.modl.v1.ServerRollout.Builder, gg.modl.proto.modl.v1.ServerRolloutOrBuilder> 
+        internalGetRolloutFieldBuilder() {
+      if (rolloutBuilder_ == null) {
+        rolloutBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.ServerRollout, gg.modl.proto.modl.v1.ServerRollout.Builder, gg.modl.proto.modl.v1.ServerRolloutOrBuilder>(
+                getRollout(),
+                getParentForChildren(),
+                isClean());
+        rollout_ = null;
+      }
+      return rolloutBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.UpdateStatusResponse)

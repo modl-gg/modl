@@ -153,26 +153,41 @@ public interface UpdateStatusResponseOrBuilder extends
   boolean getPreUpdateBackup();
 
   /**
-   * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+   * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
    */
-  java.util.List<gg.modl.proto.modl.v1.RefusedPluginServer> 
-      getRefusedServersList();
+  java.util.List<gg.modl.proto.modl.v1.ServerUpdate> 
+      getServersList();
   /**
-   * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+   * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
    */
-  gg.modl.proto.modl.v1.RefusedPluginServer getRefusedServers(int index);
+  gg.modl.proto.modl.v1.ServerUpdate getServers(int index);
   /**
-   * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+   * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
    */
-  int getRefusedServersCount();
+  int getServersCount();
   /**
-   * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+   * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
    */
-  java.util.List<? extends gg.modl.proto.modl.v1.RefusedPluginServerOrBuilder> 
-      getRefusedServersOrBuilderList();
+  java.util.List<? extends gg.modl.proto.modl.v1.ServerUpdateOrBuilder> 
+      getServersOrBuilderList();
   /**
-   * <code>repeated .modl.v1.RefusedPluginServer refused_servers = 13 [json_name = "refusedServers"];</code>
+   * <code>repeated .modl.v1.ServerUpdate servers = 14 [json_name = "servers"];</code>
    */
-  gg.modl.proto.modl.v1.RefusedPluginServerOrBuilder getRefusedServersOrBuilder(
+  gg.modl.proto.modl.v1.ServerUpdateOrBuilder getServersOrBuilder(
       int index);
+
+  /**
+   * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+   * @return Whether the rollout field is set.
+   */
+  boolean hasRollout();
+  /**
+   * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+   * @return The rollout.
+   */
+  gg.modl.proto.modl.v1.ServerRollout getRollout();
+  /**
+   * <code>optional .modl.v1.ServerRollout rollout = 15 [json_name = "rollout"];</code>
+   */
+  gg.modl.proto.modl.v1.ServerRolloutOrBuilder getRolloutOrBuilder();
 }

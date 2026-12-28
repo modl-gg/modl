@@ -31,6 +31,7 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
@@ -44,7 +45,6 @@ final class UpdateCommand implements CliCommand {
     private static final String FILES = "files";
     private static final String CHECK = "check";
     private static final String PRERELEASE = "prerelease";
-    private static final String ACKNOWLEDGE = "acknowledge-plugin-update";
 
     private final ReleaseKeys keys;
     private final ReleaseBuild build;
@@ -67,7 +67,7 @@ final class UpdateCommand implements CliCommand {
 
     @Override
     public String usage() {
-        return "update [--check] [--version <v>] [--prerelease] [--acknowledge-plugin-update] | update --verify <modl-release.json>"
+        return "update [--check] [--version <v>] [--prerelease] | update --verify <modl-release.json>"
             + " --files <dir>";
     }
 
@@ -78,7 +78,7 @@ final class UpdateCommand implements CliCommand {
 
     @Override
     public Set<String> flags() {
-        return Set.of(CHECK, PRERELEASE, ACKNOWLEDGE);
+        return Set.of(CHECK, PRERELEASE);
     }
 
     @Override
@@ -110,22 +110,27 @@ final class UpdateCommand implements CliCommand {
             context.out().println("modl " + release.version() + " is available (this is modl " + build.version() + "): "
                 + ProjectLinks.releasePage(release.version().toString()));
             if (!installability.installable()) {
-                context.out().println(planner.howToUpdate(release, installability));
+                context.out().println(planner.howToUpdate(release));
             }
             return;
         }
         if (!installability.installable()) {
             throw new CliFailureException("modl " + release.version() + " cannot be installed by this command. "
-                + planner.howToUpdate(release, installability));
+                + planner.howToUpdate(release));
         }
-        if (planner.requiresPluginUpdate(release) && !arguments.flag(ACKNOWLEDGE)) {
-            throw new CliFailureException("modl " + release.version() + " needs the modl plugin on every server updated to "
-                + release.version().compatibleVersions() + ". Run again with --" + ACKNOWLEDGE + " once you have planned that.");
+        if (planner.requiresPluginUpdate(release)) {
+            context.out().println("With modl " + release.version() + ", players cannot join until each Minecraft server has"
+                + " downloaded the new version and restarted.");
+            if (arguments.optional(VERSION).isEmpty()) {
+                throw new CliFailureException("nothing was installed. To install modl " + release.version() + " anyway, run: "
+                    + ModlCli.LAUNCHER + name() + " --" + VERSION + " " + release.version());
+            }
         }
         try (LockedDatabase database = context.lockConfiguredDatabase()) {
             UpdateStager stager = new UpdateStager(profile, build, files, trust, new ArtifactDownloader(lookup.http(), properties),
                 preflight(context, database), properties.backsUpBeforeUpdating(),
-                (description, requestedBy) -> database.recordAuditEntry(requestedBy, description, context.clock().instant()),
+                (description, requestedBy) -> database.recordAuditEntry(Objects.requireNonNullElse(requestedBy, REQUESTED_BY), description,
+                    context.clock().instant()),
                 context.clock());
             stager.stage(release, REQUESTED_BY, ReleasePreparation.NONE, new PrintedProgress(context.out(), release.version()));
         } catch (InstallFailedException e) {

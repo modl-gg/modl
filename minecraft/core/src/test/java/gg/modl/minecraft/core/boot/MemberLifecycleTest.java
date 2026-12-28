@@ -12,6 +12,7 @@ import gg.modl.minecraft.core.member.MemberSession;
 import gg.modl.minecraft.core.member.MemberSessionListener;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.support.RecordingSelfUpdate;
 import gg.modl.update.VersionCompatibility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -44,6 +45,7 @@ class MemberLifecycleTest {
             + "; create a server key in Panel > Settings > General > Minecraft servers > Add server.";
 
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
+    private final RecordingSelfUpdate selfUpdate = new RecordingSelfUpdate();
     private final Queue<Attempt> attempts = new ConcurrentLinkedQueue<>();
     private final RecordingListener listener = new RecordingListener();
     private final ManualTimer timer = new ManualTimer();
@@ -173,6 +175,26 @@ class MemberLifecycleTest {
         assertEquals(Arrays.asList(MemberLifecycle.degradedNotice(mismatch.reason()), mismatch.remedy(),
                 MemberLifecycle.PLAYERS_CAN_JOIN), network);
         assertEquals(Collections.singletonList(mismatch.reason()), listener.degraded);
+    }
+
+    @Test
+    void aRefusedServerThatUpdatesItselfSaysSoAndTheUpdaterLearnsHowItConnects() {
+        attempts.add(rejected());
+        attempts.add(() -> {
+            throw new VersionMismatchFailure(VersionCompatibility.PLUGIN_OLDER, "3.1.0", "3.0.0", SERVER_URL);
+        });
+        selfUpdate.reports(selfUpdate.report(), "modl 3.1.0 is ready.");
+        lifecycle = lifecycle();
+
+        lifecycle.start();
+        await(() -> logger.warnings().contains("modl 3.1.0 is ready."));
+        assertEquals(Arrays.asList(RecordingSelfUpdate.UNREACHABLE, RecordingSelfUpdate.REFUSED), selfUpdate.steps());
+        lifecycle.shutdown();
+
+        attempts.add(answering(startup(true, true)));
+        lifecycle = connected();
+        await(() -> selfUpdate.steps().size() == 3);
+        assertEquals(RecordingSelfUpdate.CONNECTED, selfUpdate.steps().get(2));
     }
 
     @Test
@@ -356,7 +378,7 @@ class MemberLifecycleTest {
                 RemoteSettings.builder().url(SERVER_URL).apiKey("server_key").build(),
                 BackendEndpointResolver.fromEnvironment(), RemoteBackendSource.memberRemedy(CONFIG_PATH), logger,
                 new PlainHttpNotice(InetAddress::getAllByName), Runnable::run, () -> Optional.ofNullable(keyOnDisk));
-        return new MemberLifecycle(source, BackendClientIdentity.newBoot(PlatformType.SPIGOT), this::startupCall,
+        return new MemberLifecycle(source, BackendClientIdentity.newBoot(PlatformType.SPIGOT), selfUpdate, this::startupCall,
                 this::session, listener, logger, failures -> 0, 0, timer);
     }
 

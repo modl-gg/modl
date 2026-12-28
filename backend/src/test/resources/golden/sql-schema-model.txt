@@ -168,6 +168,13 @@ table modl_instance_state
   column notified_version VARCHAR(64) String null
   column dismissed_version VARCHAR(64) String null
   column dismissed_by VARCHAR(254) String null
+  column rollout_version VARCHAR(64) String null
+  column rollout_release_json CLOB String null
+  column rollout_started_at BIGINT Instant null
+  column rollout_restarting BOOLEAN Boolean not null default FALSE
+  column rollout_continued BOOLEAN Boolean not null default FALSE
+  column server_update_attempt BIGINT Long not null default 0
+  column automatic_patches BOOLEAN Boolean not null default FALSE
   primary key pk_modl_instance_state (id)
   check (id = 1)
 table modl_invitations

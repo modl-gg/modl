@@ -25,6 +25,7 @@ public final class SurfaceFixtures {
     public static final String RELEASE_FILE_HEADER = "modl-release-file 1";
     public static final String STATE_FILES = "state-files.txt";
     public static final String STATE_FILES_HEADER = "modl-update-state-files 1";
+    public static final String PLUGIN_REQUIREMENTS = "plugin-requirements.txt";
     public static final String HOST_LOCKS = "host-locks.txt";
     public static final String HOST_LOCKS_HEADER = "modl-host-locks 1";
 
@@ -76,15 +77,39 @@ public final class SurfaceFixtures {
         lines.add("request-header plugin-version " + CompatibilityHeaders.PLUGIN_VERSION);
         lines.add("request-header boot-id " + CompatibilityHeaders.BOOT_ID + " max " + CompatibilityHeaders.MAX_BOOT_ID_LENGTH);
         lines.add("request-header platform " + CompatibilityHeaders.PLATFORM + " max " + CompatibilityHeaders.MAX_PLATFORM_LENGTH);
+        lines.add("request-header plugin-update " + CompatibilityHeaders.PLUGIN_UPDATE + " max " + CompatibilityHeaders.MAX_PLUGIN_UPDATE_LENGTH);
         lines.add("response-header compatibility " + CompatibilityHeaders.COMPATIBILITY);
         lines.add("response-header server-version " + CompatibilityHeaders.SERVER_VERSION);
+        lines.add("response-header plugin-target " + CompatibilityHeaders.PLUGIN_TARGET + " max " + CompatibilityHeaders.MAX_PLUGIN_TARGET_LENGTH);
         lines.add("refusal " + CompatibilityHeaders.REFUSAL_STATUS + " " + CompatibilityHeaders.VERSION_MISMATCH_CODE);
         lines.add("missing-version " + CompatibilityHeaders.REQUIRED_STATUS + " " + CompatibilityHeaders.PLUGIN_VERSION_REQUIRED_CODE);
         for (VersionCompatibility compatibility : VersionCompatibility.values()) {
             lines.add("compatibility " + compatibility.name());
         }
         lines.add("realtime-close version-mismatch " + CompatibilityHeaders.VERSION_MISMATCH_CLOSE_CODE);
+        lines.add("plugin-target " + new PluginUpdateTarget(TO, true, 1).toHeader());
+        lines.add("plugin-update " + PluginUpdateReport.of(PluginUpdateStatus.READY, TO).toHeader());
+        lines.add("plugin-update " + PluginUpdateReport.blocked(TO, new UnmetRequirement(PluginRequirements.JAVA, "21", "17")).toHeader());
+        headerValues("status", PluginUpdateStatus.class, PluginUpdateStatus.OTHER, lines);
+        headerValues("problem", PluginUpdateProblem.class, PluginUpdateProblem.OTHER, lines);
         return lines;
+    }
+
+    private static <E extends Enum<E>> void headerValues(String field, Class<E> type, E fallback, List<String> lines) {
+        for (E value : type.getEnumConstants()) {
+            if (value != fallback) {
+                lines.add("plugin-update " + field + " value " + value.name());
+            }
+        }
+    }
+
+    public static List<String> pluginRequirements() {
+        return Arrays.asList(
+            PluginRequirements.HEADER,
+            "needs SPIGOT java 8",
+            "needs SPIGOT packetevents 2.15.1",
+            "needs FABRIC/1.21.1 fabricloader 0.20.1",
+            "breaks FABRIC/1.21.1 packetevents 2.14.0 2.15.1");
     }
 
     public static List<String> releaseFile() {
@@ -132,6 +157,16 @@ public final class SurfaceFixtures {
         openValues(UpdateFiles.COMMITTED, "kind", TransactionKind.class, TransactionKind.OTHER, lines);
         stateFile(files.lastFailureFile(), FailedUpdate.FORMAT, files::readLastFailure, lines);
         stateFile(files.root().resolve(UpdateFiles.REVOKED_KEYS), UpdateFiles.REVOKED_KEYS_FORMAT, files::readRevokedKeys, lines);
+        PluginUpdateFiles pluginFiles = new PluginUpdateFiles(files);
+        PluginUpdate update = PluginUpdate.staged(FROM, new PluginUpdateTarget(TO, true, 1), SAMPLE_TIME).placed()
+            .returning(PluginUpdateProblem.START_FAILED, "sample failure");
+        pluginFiles.change(empty -> empty.with(update));
+        pluginFiles.recordStart(FROM, SAMPLE_TIME);
+        pluginFiles.change(refused -> refused.accepting(update, SAMPLE_TIME).with(update));
+        stateFile(files.pluginUpdateFile(), PluginUpdateRecord.FORMAT, pluginFiles::read, lines);
+        openValues(UpdateFiles.PLUGIN_UPDATE, "current.stage", PluginUpdateStage.class, PluginUpdateStage.UNKNOWN, lines);
+        openValues(UpdateFiles.PLUGIN_UPDATE, "current.problem", PluginUpdateProblem.class, PluginUpdateProblem.OTHER, lines);
+        openValues(UpdateFiles.PLUGIN_UPDATE, "refused.problem", PluginUpdateProblem.class, PluginUpdateProblem.OTHER, lines);
         return lines;
     }
 

@@ -1,7 +1,6 @@
 package gg.modl.backend.update.api;
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
-import gg.modl.backend.infrastructure.proto.ServerCompatibilityProto;
 import gg.modl.backend.update.api.UpdateStatus.OfferedUpdate;
 import gg.modl.backend.update.check.CheckOutcome;
 import gg.modl.backend.update.deployment.DeploymentProfile;
@@ -14,11 +13,19 @@ import gg.modl.proto.modl.v1.FailedUpdate;
 import gg.modl.proto.modl.v1.InstallAvailability;
 import gg.modl.proto.modl.v1.InstallFailure;
 import gg.modl.proto.modl.v1.InstallPhase;
-import gg.modl.proto.modl.v1.RefusedPluginServer;
+import gg.modl.proto.modl.v1.ServerRollout;
+import gg.modl.proto.modl.v1.ServerRolloutPhase;
+import gg.modl.proto.modl.v1.ServerUpdate;
 import gg.modl.proto.modl.v1.UpdateCheckOutcome;
 import gg.modl.proto.modl.v1.UpdateInstallState;
 import gg.modl.proto.modl.v1.UpdateSettings;
 import gg.modl.proto.modl.v1.UpdateStatusResponse;
+import gg.modl.backend.network.ServerUpdateProtos;
+import gg.modl.backend.server.connection.KnownServer;
+import gg.modl.backend.update.install.UpdateRoute;
+import gg.modl.backend.update.rollout.RolloutProgress;
+import gg.modl.backend.update.state.StoredRollout;
+import gg.modl.update.PluginUpdateReport;
 import gg.modl.update.ReleaseManifest;
 import gg.modl.update.ReleaseVersion;
 import java.time.Instant;
@@ -36,10 +43,12 @@ final class UpdateProtoMapper {
             .setSettings(UpdateSettings.newBuilder()
                 .setChecksEnabled(status.checksEnabled())
                 .setChecksManagedByConfig(status.checksManagedByConfig())
-                .setIncludePrereleases(status.includePrereleases()))
+                .setIncludePrereleases(status.includePrereleases())
+                .setAutomaticPatches(status.automaticPatches())
+                .setAutomaticPatchesSupported(status.automaticPatchesSupported()))
             .setLastOutcome(outcome(status.lastOutcome()))
             .setInstall(install(status))
-            .setIncompatibleServers(status.refusedServers().size())
+            .setIncompatibleServers(status.refusedServers())
             .setPreUpdateBackup(status.preUpdateBackup());
         if (status.release() != null) {
             response.setRelease(release(status.release()));
@@ -57,12 +66,36 @@ final class UpdateProtoMapper {
                 .setFailedAt(ProtoMapperSupport.toTimestamp(status.lastFailure().failedAt().toEpochMilli()))
                 .setDatabaseRestored(status.lastFailure().restored()));
         }
-        status.refusedServers().forEach(refused -> response.addRefusedServers(RefusedPluginServer.newBuilder()
-            .setPlatform(refused.platform())
-            .setPluginVersion(refused.pluginVersion())
-            .setCompatibility(ServerCompatibilityProto.of(refused.compatibility()))
-            .setRefusedAt(ProtoMapperSupport.toTimestamp(refused.refusedAt().toEpochMilli()))));
+        status.servers().forEach(server -> response.addServers(server(server)));
+        if (status.rollout() != null) {
+            response.setRollout(rollout(status.rollout()));
+        }
         return response.build();
+    }
+
+    private static ServerUpdate server(KnownServer server) {
+        ServerUpdate.Builder proto = ServerUpdate.newBuilder()
+            .setName(server.name())
+            .setPlatform(server.platform())
+            .setPluginVersion(server.pluginVersion())
+            .setConnected(server.connected());
+        PluginUpdateReport update = server.update();
+        if (update != null) {
+            proto.setUpdate(ServerUpdateProtos.report(update));
+        }
+        return proto.build();
+    }
+
+    private static ServerRollout rollout(RolloutProgress progress) {
+        StoredRollout rollout = progress.rollout();
+        return ServerRollout.newBuilder()
+            .setVersion(rollout.version())
+            .setPhase(rollout.restarting() ? ServerRolloutPhase.SERVER_ROLLOUT_PHASE_RESTARTING
+                : ServerRolloutPhase.SERVER_ROLLOUT_PHASE_PREPARING)
+            .setStartedAt(ProtoMapperSupport.toTimestamp(rollout.startedAt().toEpochMilli()))
+            .setPanelReady(progress.panelReady())
+            .setContinued(rollout.continued())
+            .build();
     }
 
     private static AvailableRelease release(OfferedUpdate offered) {
@@ -73,8 +106,8 @@ final class UpdateProtoMapper {
             .setPrerelease(manifest.version().isPrerelease())
             .setCritical(manifest.critical())
             .setReleaseUrl(offered.releaseUrl())
-            .setRequiresPluginUpdate(offered.requiresPluginUpdate())
-            .setInstallAvailability(availability(availability.reason()))
+            .setInstallAvailability(offered.route() == UpdateRoute.WITH_SERVERS
+                ? InstallAvailability.INSTALL_AVAILABILITY_WITH_SERVERS : availability(availability.reason()))
             .setMinJava(manifest.minJava());
         Instant publishedAt = manifest.publishedAt();
         if (publishedAt != null) {

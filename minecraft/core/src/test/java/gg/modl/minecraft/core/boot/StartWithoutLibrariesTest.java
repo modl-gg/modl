@@ -3,7 +3,9 @@ package gg.modl.minecraft.core.boot;
 import gg.modl.minecraft.api.LibraryRecord;
 import gg.modl.minecraft.core.Libraries;
 import gg.modl.minecraft.core.connection.DetectedForwarding;
+import gg.modl.minecraft.core.selfupdate.UpdateSite;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.support.TestUpdateSite;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -119,6 +121,11 @@ class StartWithoutLibrariesTest {
         @Override
         public Optional<StartupFailure> unmetRequirement() {
             return Optional.empty();
+        }
+
+        @Override
+        public UpdateSite updateSite() {
+            return TestUpdateSite.swappedAtStop(dataFolder.resolve("modl.jar"));
         }
 
         @Override

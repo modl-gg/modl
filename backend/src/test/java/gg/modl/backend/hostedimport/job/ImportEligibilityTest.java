@@ -46,6 +46,14 @@ class ImportEligibilityTest {
     }
 
     @Test
+    void aRolloutThatInstallsItsUpdateBlocksAnImportOnce() {
+        try (MaintenanceLease rollout = maintenance.acquire(MaintenanceKind.SERVER_ROLLOUT);
+             MaintenanceLease update = maintenance.acquire(MaintenanceKind.UPDATE)) {
+            assertThat(eligibility.dataBlockers(server)).containsOnlyOnce(ImportBlocker.UPDATE_INSTALLING);
+        }
+    }
+
+    @Test
     void anImportCannotStartWhileUploadedFilesAreMovingToAnotherStorage() {
         movingFiles.set(true);
 

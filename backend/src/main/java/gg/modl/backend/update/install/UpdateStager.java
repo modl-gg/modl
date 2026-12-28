@@ -16,6 +16,7 @@ import gg.modl.update.UpdateTransaction;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public final class UpdateStager {
     private final DeploymentProfile profile;
@@ -53,13 +54,12 @@ public final class UpdateStager {
         }
     }
 
-    public UpdateTransaction stage(SignedRelease release, String requestedBy, ReleasePreparation preparation, StagingProgress progress)
+    public UpdateTransaction stage(SignedRelease release, @Nullable String requestedBy, ReleasePreparation preparation, StagingProgress progress)
         throws InstallFailedException, UnfinishedUpdateException {
         TransactionKind kind = profile.updateKind().orElseThrow(() -> new InstallFailedException(InstallProblem.INTERNAL,
             "This installation cannot install updates"));
         ArtifactKind artifactKind = profile.artifactKind().orElseThrow();
-        ReleaseArtifact artifact = release.manifest().artifact(artifactKind).orElseThrow(() -> new InstallFailedException(
-            InstallProblem.VERIFICATION, "modl " + release.version() + " lists no " + artifactKind + " artifact"));
+        ReleaseArtifact artifact = artifact(release, artifactKind);
         requireNoUnfinishedUpdate();
         preflight.check(files, artifact.size(), backsUp);
         reverify(release);
@@ -75,6 +75,20 @@ public final class UpdateStager {
             throw new InstallFailedException(InstallProblem.PREPARATION, "The update state could not be written: " + e.getMessage(), e);
         }
         return staged;
+    }
+
+    void fetch(SignedRelease release) throws InstallFailedException {
+        ArtifactKind artifactKind = profile.artifactKind().orElseThrow(() -> new InstallFailedException(InstallProblem.INTERNAL,
+            "This installation cannot install updates"));
+        ReleaseArtifact artifact = artifact(release, artifactKind);
+        preflight.check(files, artifact.size(), false);
+        reverify(release);
+        download(release, artifact, StagingProgress.SILENT);
+    }
+
+    private static ReleaseArtifact artifact(SignedRelease release, ArtifactKind kind) throws InstallFailedException {
+        return release.manifest().artifact(kind).orElseThrow(() -> new InstallFailedException(InstallProblem.VERIFICATION,
+            "modl " + release.version() + " lists no " + kind + " artifact"));
     }
 
     private void reverify(SignedRelease release) throws InstallFailedException {

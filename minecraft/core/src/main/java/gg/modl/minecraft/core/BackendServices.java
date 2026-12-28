@@ -16,6 +16,7 @@ import gg.modl.minecraft.core.realtime.RealtimeConnection;
 import gg.modl.minecraft.core.realtime.RealtimeEndNotice;
 import gg.modl.minecraft.core.realtime.RealtimeTopics;
 import gg.modl.minecraft.core.realtime.SyncPushHandler;
+import gg.modl.minecraft.core.selfupdate.SelfUpdateChannel;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.service.sync.SyncServiceContext;
 import gg.modl.minecraft.core.session.PlayerSessionService;
@@ -117,9 +118,14 @@ public final class BackendServices {
         Set<Topic> featureTopics = RealtimeTopics.featureTopicsGrantedBy(session.getStartup());
         this.featureSettings = new FeatureSettingsChannel(logger, core.getChatCommandLogService()::logsChat);
         this.realtimeConnection = createRealtimeConnection(httpManager, session.getStartup(), syncTopics,
-                RealtimeTopics.union(networkTopics, featureTopics));
+                RealtimeTopics.union(RealtimeTopics.union(networkTopics, featureTopics),
+                        RealtimeTopics.serverUpdateTopicsGrantedBy(session.getStartup())));
         if (realtimeConnection != null) realtimeConnection.addListener(linkWatch);
         if (realtimeConnection != null && !featureTopics.isEmpty()) featureSettings.attachTo(realtimeConnection);
+        if (realtimeConnection != null) {
+            teardown.push("stop reporting the update state",
+                    SelfUpdateChannel.attach(session.getConnections().updates(), realtimeConnection));
+        }
         teardown.push("stop reporting chat logging changes",
                 core.getChatCommandLogService().onChatLoggingChanged(featureSettings::statusChanged));
         if (realtimeConnection != null) teardown.push("stop the realtime client", realtimeConnection::stop);

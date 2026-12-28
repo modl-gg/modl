@@ -16,7 +16,7 @@ interface ForgeFamilyMod {
 
     fun loaderVersionRange(catalog: VersionCatalog): String
 
-    fun loaderDependencyRange(lowestLoaderBuild: String): String
+    fun loaderMinimum(lowestLoaderBuild: String): String
 
     fun mixinConfigs(adapters: List<ModAdapter>): List<String>
 
@@ -31,7 +31,7 @@ interface ForgeFamilyJarCheck {
     fun ownEntry(entry: String, adapters: List<ModAdapter>): Boolean
 }
 
-data class ModAdapter(val id: String, val minecraft: String) : Serializable
+data class ModAdapter(val id: String, val minecraft: String, val java: Int) : Serializable
 
 data class ForgeFamilyExpectations(
     val modId: String,

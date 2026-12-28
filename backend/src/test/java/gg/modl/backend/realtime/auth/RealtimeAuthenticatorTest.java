@@ -12,6 +12,10 @@ import static org.mockito.Mockito.when;
 
 import com.google.protobuf.ByteString;
 import com.google.protobuf.UnknownFieldSet;
+import gg.modl.update.PluginUpdateStatus;
+import gg.modl.update.PluginUpdateReport;
+import gg.modl.backend.update.compat.PluginTargets;
+import gg.modl.backend.update.compat.PluginReports;
 import gg.modl.backend.auth.AuthConfiguration;
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.auth.session.AuthSessionData;
@@ -57,7 +61,7 @@ class RealtimeAuthenticatorTest {
     private final RealtimeOriginValidator originValidator = mock(RealtimeOriginValidator.class);
     private final PluginCompatibilityPolicy compatibility = new PluginCompatibilityPolicy(
         ReleaseBuild.of(ReleaseVersion.parse("3.0.2"), ReleaseVersion.parse("3.0.0")), mock(RefusedServers.class),
-        mock(OperatorNotice.class));
+        mock(PluginReports.class), targets(), mock(OperatorNotice.class));
     private final RealtimeAuthenticator authenticator = new RealtimeAuthenticator(
         apiKeyVerifier, instanceContext, sessionService, new CookieUtil(authConfiguration), originValidator, compatibility);
 
@@ -165,11 +169,13 @@ class RealtimeAuthenticatorTest {
         OperatorNotice notice = mock(OperatorNotice.class);
         RealtimeAuthenticator recording = new RealtimeAuthenticator(apiKeyVerifier, instanceContext, sessionService,
             new CookieUtil(authConfiguration), originValidator, new PluginCompatibilityPolicy(
-                ReleaseBuild.of(ReleaseVersion.parse("3.0.2"), ReleaseVersion.parse("3.0.0")), refusedServers, notice));
+                ReleaseBuild.of(ReleaseVersion.parse("3.0.2"), ReleaseVersion.parse("3.0.0")), refusedServers, mock(PluginReports.class),
+                targets(), notice));
         ClientHello hello = minecraftHello(ServerRole.SERVER_ROLE_CORE, "Proxy");
         HttpHeaders older = keyed("api-key", "2.9.0");
         older.set(CompatibilityHeaders.BOOT_ID, BOOT_ID);
         older.set(CompatibilityHeaders.PLATFORM, "velocity");
+        older.set(CompatibilityHeaders.PLUGIN_UPDATE, "status=READY;version=3.0.2");
 
         assertThrows(RealtimeAuthenticationException.class, () -> recording.authenticate(older, null, hello));
 
@@ -177,6 +183,8 @@ class RealtimeAuthenticatorTest {
         RefusedServers.RefusedServer refused = refusedServers.current().get(0);
         assertEquals(BOOT_ID, refused.bootId());
         assertEquals("VELOCITY", refused.platform());
+        assertEquals(ServerRole.SERVER_ROLE_CORE, refused.role());
+        assertEquals(PluginUpdateReport.of(PluginUpdateStatus.READY, ReleaseVersion.parse("3.0.2")), refused.update());
         assertEquals(VersionCompatibility.PLUGIN_OLDER, refused.compatibility());
         verify(notice).publish(anyString(), any(Object[].class));
 
@@ -334,5 +342,10 @@ class RealtimeAuthenticatorTest {
     private static AuthSessionData session(String id) {
         return new AuthSessionData(id, "staff@example.com", Instant.now(), Instant.ofEpochMilli(System.currentTimeMillis() + 1000),
             AuthMethod.EMAIL_CODE, true);
+    }
+
+    private static PluginTargets targets() {
+        return new PluginTargets(ReleaseBuild.of(ReleaseVersion.parse("3.0.2"), ReleaseVersion.parse("3.0.0")), event -> {
+        });
     }
 }

@@ -31,7 +31,7 @@ final class EmbeddedServerLock implements AutoCloseable {
             if (cancelled.getAsBoolean() || Thread.currentThread().isInterrupted()) {
                 throw new CancellationException("The built-in panel start was cancelled");
             }
-            throw new EmbeddedServerException("The built-in panel cannot start: " + refused.getMessage(), refused);
+            throw EmbeddedServerException.host("The built-in panel cannot start: " + refused.getMessage(), refused);
         } catch (FileSystemException notCreated) {
             throw EmbeddedServerException.acquisition("Could not create " + file + " (" + notCreated + "). Free disk space or fix"
                     + " the permissions of " + file.getParent() + "; modl tries again on the next start.", notCreated);

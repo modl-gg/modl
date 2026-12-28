@@ -21,4 +21,10 @@ public interface UpdateSettingsRequestOrBuilder extends
    * @return The includePrereleases.
    */
   boolean getIncludePrereleases();
+
+  /**
+   * <code>bool automatic_patches = 3 [json_name = "automaticPatches"];</code>
+   * @return The automaticPatches.
+   */
+  boolean getAutomaticPatches();
 }

@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
 @RequiredArgsConstructor
-final class DebugLogAdapter implements LogAdapter {
+public final class DebugLogAdapter implements LogAdapter {
     private final PluginLogger logger;
 
     @Override

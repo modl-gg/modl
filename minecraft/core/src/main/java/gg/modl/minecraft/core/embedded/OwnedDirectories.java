@@ -13,9 +13,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 final class OwnedDirectories {
     static final List<String> PARTIAL_SUFFIXES = Collections.unmodifiableList(Arrays.asList(".part", ".partial",
@@ -25,17 +28,21 @@ final class OwnedDirectories {
     private final Path serverDirectory;
     private final Path libraryDirectory;
     private final UpdateFiles files;
+    private final Supplier<Set<ReleaseVersion>> held;
     private final PluginLogger logger;
 
-    OwnedDirectories(Path serverDirectory, Path libraryDirectory, UpdateFiles files, PluginLogger logger) {
+    OwnedDirectories(Path serverDirectory, Path libraryDirectory, UpdateFiles files, Supplier<Set<ReleaseVersion>> held,
+                     PluginLogger logger) {
         this.serverDirectory = serverDirectory;
         this.libraryDirectory = libraryDirectory;
         this.files = files;
+        this.held = held;
         this.logger = logger;
     }
 
-    static OwnedDirectories forPaths(EmbeddedServerPaths paths, UpdateFiles files, PluginLogger logger) {
-        return new OwnedDirectories(paths.getServerDirectory(), paths.getLibraryDirectory(), files, logger);
+    static OwnedDirectories forPaths(EmbeddedServerPaths paths, UpdateFiles files, Supplier<Set<ReleaseVersion>> held,
+                                     PluginLogger logger) {
+        return new OwnedDirectories(paths.getServerDirectory(), paths.getLibraryDirectory(), files, held, logger);
     }
 
     Path libraryDirectory() {
@@ -43,20 +50,30 @@ final class OwnedDirectories {
     }
 
     void sweepForStart(ReleaseVersion base, Set<ReleaseVersion> versionsInUse) {
-        String pinnedArchive = ArtifactKind.EMBEDDED.fileName(base);
+        Set<ReleaseVersion> heldVersions = held.get();
+        Set<String> keptArchives = archivesOf(base, heldVersions);
+        Set<ReleaseVersion> keptVersions = new LinkedHashSet<>(versionsInUse);
+        keptVersions.addAll(heldVersions);
         long partialsBefore = System.currentTimeMillis() - PARTIAL_GRACE_MILLIS;
         for (Path entry : entries(serverDirectory)) {
             String name = entry.getFileName().toString();
-            boolean otherArchive = ArtifactKind.EMBEDDED.namesSomeVersion(name) && !name.equals(pinnedArchive);
+            boolean otherArchive = ArtifactKind.EMBEDDED.namesSomeVersion(name) && !keptArchives.contains(name);
             if (Files.isRegularFile(entry) && (otherArchive || (isPartial(name) && olderThan(entry, partialsBefore)))) delete(entry);
         }
-        List<Path> remaining = files.deleteVersionsExcept(versionsInUse);
+        List<Path> remaining = files.deleteVersionsExcept(keptVersions);
         if (!remaining.isEmpty()) logger.debug("Could not remove the update files in " + remaining);
-        for (ReleaseVersion version : versionsInUse) removePartials(files.versionDirectory(version), partialsBefore);
+        for (ReleaseVersion version : keptVersions) removePartials(files.versionDirectory(version), partialsBefore);
+    }
+
+    private static Set<String> archivesOf(ReleaseVersion base, Set<ReleaseVersion> heldVersions) {
+        Set<String> names = new HashSet<>();
+        names.add(ArtifactKind.EMBEDDED.fileName(base));
+        for (ReleaseVersion version : heldVersions) names.add(ArtifactKind.EMBEDDED.fileName(version));
+        return names;
     }
 
     void removeStaleLibraries(Set<String> expectedFileNames) throws IOException {
-        if (!Files.isDirectory(libraryDirectory)) return;
+        if (!Files.isDirectory(libraryDirectory) || !held.get().isEmpty()) return;
         try (DirectoryStream<Path> libraries = Files.newDirectoryStream(libraryDirectory)) {
             for (Path library : libraries) {
                 if (Files.isRegularFile(library) && !expectedFileNames.contains(library.getFileName().toString())) delete(library);

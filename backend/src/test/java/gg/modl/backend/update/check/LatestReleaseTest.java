@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.update.compat.PluginTargets;
 import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.deployment.DeploymentProfile;
@@ -48,10 +49,15 @@ class LatestReleaseTest {
     }
 
     @Test
-    void anOlderPluginIsToldEvenWhenTheBackendIsCurrent() {
-        LatestRelease latest = latestRelease("3.0.2", new DeploymentProfile.Docker());
+    void aVersionThePluginGetsFromThisServerIsNotAnnounced() {
+        assertThat(latestRelease("3.0.2", new DeploymentProfile.Docker()).pluginNotice("3.0.1")).isEmpty();
+    }
 
-        assertThat(latest.pluginNotice("3.0.1")).contains(new PluginReleaseNotice(OFFERED,
+    @Test
+    void aReleaseTheServerItselfDoesNotRunYetIsAnnounced() {
+        LatestRelease latest = latestRelease("3.0.1", new DeploymentProfile.Docker());
+
+        assertThat(latest.pluginNotice("3.0.0")).contains(new PluginReleaseNotice(OFFERED,
             "https://github.com/modl-gg/modl/releases/tag/v" + OFFERED));
     }
 
@@ -71,7 +77,8 @@ class LatestReleaseTest {
         ReleaseBuild build = ReleaseBuild.of(ReleaseVersion.parse(backendVersion), ReleaseVersion.parse("3.0.0"));
         return new LatestRelease(repository, new ImmediateUnitOfWork(),
             new OfferedRelease(new ReleaseEnvelopes(ReleaseTrust.of(signer.keys(), new UpdateFiles(data)))), build,
-            deployment);
+            deployment, new PluginTargets(build, event -> {
+            }));
     }
 
     private static DeploymentProfile embedded() {
@@ -82,6 +89,6 @@ class LatestReleaseTest {
 
     private static InstanceState state(String stableEnvelope) {
         return new InstanceState("3.0.0", Instant.EPOCH, true, false, null, null, 0, null,
-            new ReleaseChannelState(stableEnvelope, null), ReleaseChannelState.EMPTY, null, null, null);
+            new ReleaseChannelState(stableEnvelope, null), ReleaseChannelState.EMPTY, null, null, null, null, 0, false);
     }
 }

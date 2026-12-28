@@ -8,6 +8,7 @@ import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlChecks
+import gg.modl.build.mods.ModsTomlDialect
 import gg.modl.build.mods.VoiceChatPluginCheck
 import gg.modl.build.mods.ModuleJarRules
 import gg.modl.build.mods.ParsedModsToml
@@ -40,9 +41,7 @@ class NeoForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
     }
 
     private fun voiceProblems(toml: ParsedModsToml, jar: ArchiveEntries): List<String> =
-        VoiceChatPluginCheck.problems(NeoForgeModLayout.MOD_METADATA, jar, ModsTomlChecks.dependencies(toml, expected.modId)) {
-            it["type"] == OPTIONAL
-        }
+        VoiceChatPluginCheck.problems(NeoForgeModLayout.MOD_METADATA, jar, ModsTomlChecks.dependencies(toml, expected.modId), ModsTomlDialect.NEOFORGE)
 
     private fun entryProblems(jar: ArchiveEntries): List<String> {
         val problems = mutableListOf<String>()
@@ -84,7 +83,6 @@ class NeoForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
 
     private companion object {
         const val REQUIRED = "required"
-        const val OPTIONAL = "optional"
         val ADAPTER_INTERFACE_NAME = ClassPaths.internalName(NeoForgeModLayout.ADAPTER_INTERFACE)
         val UNRELOCATED_ADAPTER_PATHS = NeoForgeModLayout.ADAPTER_SOURCE_PACKAGES.map(ClassPaths::packagePath)
         val GAME_PACKAGES = listOf("net/minecraft/", "net/neoforged/neoforge/", "org/spongepowered/asm/mixin/injection/")

@@ -9,7 +9,9 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.update.ArtifactKind;
 import gg.modl.update.KeyRevocations;
 import gg.modl.update.ReleaseKeys;
+import gg.modl.update.ReleaseManifestWriter;
 import gg.modl.update.ReleaseTrust;
+import gg.modl.update.ReleaseVerificationException;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.SignedRelease;
 import gg.modl.update.TestReleases;
@@ -122,6 +124,10 @@ final class EmbeddedReleases implements AutoCloseable {
         return signer.envelope(TestReleases.manifest(version.toString(), contents));
     }
 
+    SignedRelease signed(ReleaseManifestWriter manifest) throws ReleaseVerificationException {
+        return SignedRelease.verify(signer.envelope(manifest), keys());
+    }
+
     void mirror(ReleaseMirrorFixture mirror, ReleaseVersion version) throws IOException {
         Path zip = files.versionDirectory(version).resolve(archiveName(version));
         mirror.publish(version.toString(), archiveName(version), Files.readAllBytes(zip));
@@ -129,7 +135,7 @@ final class EmbeddedReleases implements AutoCloseable {
     }
 
     ReleaseArtifacts artifacts(ReleaseKeys keys, Map<String, String> forwardedSwitches) {
-        OwnedDirectories directories = OwnedDirectories.forPaths(paths, files, logger);
+        OwnedDirectories directories = OwnedDirectories.forPaths(paths, files, Collections::emptySet, logger);
         return artifacts(keys, forwardedSwitches, directories, new StartupProgress(System::nanoTime, () -> { }));
     }
 
@@ -153,8 +159,8 @@ final class EmbeddedReleases implements AutoCloseable {
 
     EmbeddedBackendAssembly assembly(EmbeddedSettings settings, Map<String, String> forwardedSwitches, ReleaseKeys keys,
                                      ServerLibraryDownloader libraries) {
-        return new EmbeddedBackendAssembly(settings, paths, pluginJar, forwardedSwitches, keys, libraries, System::nanoTime, CONFIG_PATH,
-                logger);
+        return new EmbeddedBackendAssembly(settings, paths, pluginJar, forwardedSwitches, keys, libraries, Collections::emptySet,
+                System::nanoTime, CONFIG_PATH, logger);
     }
 
     @Override

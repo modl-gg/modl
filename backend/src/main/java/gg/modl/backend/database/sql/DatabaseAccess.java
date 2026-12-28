@@ -88,6 +88,13 @@ final class DatabaseAccess {
         return tracker.track(connections, ConnectionRole.SNAPSHOT);
     }
 
+    DataSource toolConnections() {
+        if (database.dialect().isExternal()) {
+            return tracked(ExternalSessions.migration(DriverDataSource.of(database), database.dialect()));
+        }
+        return tracker.track(sqliteConnections(databaseFile()).migration(), ConnectionRole.MIGRATION);
+    }
+
     SqlStatements statements() {
         return new SqlStatements(running);
     }

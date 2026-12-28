@@ -6,6 +6,9 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.update.ReleaseVersion;
+import gg.modl.backend.update.ReleaseBuild;
+import gg.modl.backend.update.compat.PluginTargets;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.config.RealtimeProperties;
@@ -66,7 +69,9 @@ class NetworkHubOverloadTest {
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), hostedPlayers,
             new CaptureRequests(clock), new StatWipeDeliveries(clock), serverKeys,
             FeatureSettingsEvent::getDefaultInstance, voiceRoster,
-            new NetworkWatchLists(registry, outbound, voiceRoster, hostedPlayers), clock);
+            new NetworkWatchLists(registry, outbound, voiceRoster, hostedPlayers), new PluginTargets(ReleaseBuild.of(ReleaseVersion.parse("3.0.0"),
+                ReleaseVersion.parse("3.0.0")), event -> {
+            }), clock);
     }
 
     @Test

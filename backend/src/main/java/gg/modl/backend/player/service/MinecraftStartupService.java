@@ -8,6 +8,7 @@ import gg.modl.backend.network.NetworkRolePolicy;
 import gg.modl.backend.player.dto.response.StartupView;
 import gg.modl.backend.realtime.config.RealtimeProperties;
 import gg.modl.backend.server.connection.ConnectedServerRegistry;
+import gg.modl.backend.server.connection.ServerIdentity;
 import gg.modl.backend.server.connection.ServerStartupReport;
 import gg.modl.backend.serverkey.ServerKeyErrors;
 import gg.modl.backend.update.ReleaseBuild;
@@ -35,12 +36,12 @@ public class MinecraftStartupService {
     private final LatestRelease latestRelease;
     private final Clock clock;
 
-    public StartupView handleStartup(MinecraftCredential credential, ServerStartupReport report,
-                                     @Nullable String requestedInstanceId) {
+    public StartupView handleStartup(ServerIdentity identity, ServerStartupReport report, @Nullable String requestedInstanceId) {
+        MinecraftCredential credential = identity.credential();
         ServerRole role = NetworkRolePolicy.admittedRole(credential, report.role())
             .orElseThrow(() -> new ForbiddenException(NetworkRolePolicy.MEMBER_KEY_AS_CORE, ServerKeyErrors.SCOPE));
         String serverInstanceId = instanceIdFor(credential, role, requestedInstanceId);
-        connectedServerRegistry.recordStartup(serverInstanceId, report);
+        connectedServerRegistry.recordStartup(serverInstanceId, identity, report.admittedAs(role));
 
         boolean realtimeEnabled = realtimeProperties.isEnabled();
         Optional<PluginReleaseNotice> release = latestRelease.pluginNotice(report.pluginVersion());
@@ -68,7 +69,7 @@ public class MinecraftStartupService {
 
     private Optional<String> liveMemberId(MinecraftCredential credential, @Nullable String requested) {
         return Optional.ofNullable(requested)
-            .filter(id -> connectedServerRegistry.isLive(id, credential.keyName(), ServerRole.SERVER_ROLE_MEMBER));
+            .filter(id -> connectedServerRegistry.isLive(id, credential, ServerRole.SERVER_ROLE_MEMBER));
     }
 
     private static List<String> topicNames(ServerRole role) {

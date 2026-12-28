@@ -126,7 +126,7 @@ public class RateLimitConfig {
         if (!tier.isCredentialScoped() || credential == null) {
             return Optional.empty();
         }
-        return Optional.of(resolveBucket(CREDENTIAL_KEY_PREFIX + credential.rateLimitIdentity(), tier));
+        return Optional.of(resolveBucket(CREDENTIAL_KEY_PREFIX + credential.keyIdentity(), tier));
     }
 
     public Optional<Bucket> accountBucket(RateLimitTier tier, @Nullable String accountEmail, String clientIp) {

@@ -198,15 +198,46 @@ The `setup-*` scenarios need a fresh instance in a given setup phase (`setup-wiz
 | `update-jar-interrupted` | remote | a SIGKILL during an update is finished or rolled back by the next start, never both |
 | `update-backup-failure` | remote | an unwritable backups folder refuses Update now and aborts a manual upgrade without changing anything |
 | `update-manual-guard` | remote | a manual upgrade backs up, refuses a downgrade, and the old jar undoes a failed upgrade by itself |
-| `update-embedded` | standalone, network | Update now swaps a patch of the built-in panel in place; another line needs the plugin jar |
+| `update-embedded` | standalone, network | Update now swaps a patch of the built-in panel in place; another line is offered together with the servers |
 | `update-embedded-rollback` | standalone | a broken payload returns the built-in panel to the packed version with its data and without a stuck lock |
+| `update-servers-patch` | standalone, network, network-bungee, remote | every server follows a patch of the panel with its next restart, also after a kill and after being offline during the update |
+| `update-servers-line` | standalone, network, network-bungee, remote | one Update now moves the panel and every server to another version line, and nothing switches before every server is ready |
+| `update-servers-hold` | network | a server with `update_checker.install` off holds the update until Continue, and follows once it is switched on again |
+| `update-servers-cancel` | network | Cancel stops an update before the restart and returns a server that already runs the new version |
+| `update-servers-rollback` | standalone, network, network-bungee | a new version whose panel does not start returns to the previous file and database with the next restart |
+| `update-servers-rollback-jar` | remote | a server jar that does not start on the new version returns by itself and takes the updated server back with it |
+| `update-servers-failed-start` | standalone, remote | a plugin or mod that does not start returns to the previous file, stays there, and is offered again by Try again |
 | `version-mismatch` | remote | older and newer plugins are denied with the remedy, a refused running plugin stays quiet, and a backend rollback heals it without a restart |
 | `member-version-mismatch` | network | a server behind the proxy with another line degrades while players still join, and recovers after the jar fix |
 | `update-docker` | remote | the compose deployment reports Docker, refuses Update now, and names the image tag of the offered release |
 
 Every other plugin import seeds the real plugin (a pinned jar) with its own console commands, runs `/modl import <source>` with its preview and confirm, checks punishments, pardons, notes, and history through the API, and then lets modl alone refuse the banned player; `npm run cli -- lines` names the reason where a line or proxy has no such import. On a proxy, the proxy version of the plugin runs on the proxy (BanManager's Velocity or BungeeCord jar; BanSystem with Floodgate, which it needs there), and modl's commands with the same names are switched off in the proxy's `config.yml` while it is seeded and restored afterwards; vanilla is seeded on `lobby` and copied to the proxy as the wiki describes.
 
-`--update-fixture` builds and signs four test releases from the working tree into `.cache/updates/` and starts the servers on the base one: base `<major>.<minor>.<patch>` (`modl.version` without a pre-release suffix, because a pre-release is compatible only with itself and could never take a patch), patch and broken `<major>.<minor>.<patch+1>`, and minor `<major>.<minor+1>.0`.
+`--update-fixture` builds and signs six test releases from the working tree into `.cache/updates/` and starts the servers on the base one (the mod lines on its mod jar):
+
+| Release | Version | What it is |
+|---|---|---|
+| `base` | `<major>.<minor>.<patch>` | `modl.version` without a pre-release suffix, because a pre-release is compatible only with itself and could never take a patch |
+| `patch` | `<major>.<minor>.<patch+1>` | a working patch |
+| `broken` | `<major>.<minor>.<patch+1>` | the patch with a migration that fails in the server jar and the embedded archive |
+| `broken-plugin` | `<major>.<minor>.<patch+1>` | the patch with a default locale file that is not a locale in the plugin and mod jars, so modl fails to start on the server |
+| `minor` | `<major>.<minor+1>.0` | a working release of another line |
+| `broken-minor` | `<major>.<minor+1>.0` | `minor` with the failing migration |
+
+The `update-servers-*` scenarios check that the servers follow the panel. No tier runs them; these starts cover every way a server replaces its own file (rerun `./gradlew dist` afterwards):
+
+```bash
+update_servers() { local topology="$1" line="$2"; shift 2; npm run scenario -- "$@" --up "$topology" --line "$line" --update-fixture --down; }
+update_servers standalone latest update-servers-patch update-servers-line update-servers-rollback update-servers-failed-start
+update_servers standalone 1.21 update-servers-patch update-servers-line
+update_servers standalone folia update-servers-patch update-servers-line
+update_servers network latest update-servers-patch update-servers-line update-servers-hold update-servers-cancel update-servers-rollback
+update_servers network-bungee legacy update-servers-patch update-servers-line update-servers-rollback
+update_servers remote legacy update-servers-patch update-servers-line update-servers-rollback-jar update-servers-failed-start
+for line in fabric-1.21.11 neoforge-1.21.11 forge-1.20.1; do
+  update_servers standalone "$line" update-servers-patch update-servers-line update-servers-failed-start
+done
+```
 
 Every scenario on every line and topology, one at a time (each command boots, runs, and tears down; the matrix runs the same jobs in parallel and repeats a scenario only where its coverage asks for it):
 

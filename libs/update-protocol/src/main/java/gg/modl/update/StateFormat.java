@@ -4,6 +4,14 @@ final class StateFormat {
     private StateFormat() {
     }
 
+    static boolean isLater(JsonFields fields, int known) {
+        try {
+            return fields.integer("format") > known;
+        } catch (InvalidJsonFieldException damaged) {
+            return false;
+        }
+    }
+
     static void require(JsonFields fields, int expected) throws InvalidJsonFieldException {
         int format = fields.integer("format");
         if (format > expected) {

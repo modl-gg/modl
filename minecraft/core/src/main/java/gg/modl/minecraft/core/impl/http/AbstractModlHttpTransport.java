@@ -186,6 +186,7 @@ abstract class AbstractModlHttpTransport {
             try {
                 connection = open(request, deadline);
                 int statusCode = connection.getResponseCode();
+                connections.answered(connection);
                 ResponseBody received = ResponseBody.read(connection, statusCode);
                 reusable = received.complete;
                 byte[] responseBody = received.bytes;

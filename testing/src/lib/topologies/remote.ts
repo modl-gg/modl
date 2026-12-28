@@ -7,7 +7,7 @@ import { lineOf } from "../lines";
 import { ConsolePatterns } from "../contract";
 import { REPO_ROOT, ROOT_COMPOSE_BUILD_FILE, ROOT_COMPOSE_FILE } from "../paths";
 import { settings } from "../settings";
-import { requireServer, type EnvironmentState, type UpOptions } from "../state";
+import { gameServerJar, requireServer, type EnvironmentState, type UpOptions } from "../state";
 import { writeText } from "../util";
 import { backendJvmOptions, CONTAINER_DATA_DIR, javaService, paperService, renderCompose } from "./compose";
 import { modlConfigPatches, remoteConnectionPatches, serverFeaturesPatches } from "./modl-config";
@@ -120,7 +120,7 @@ export const remote: TopologyDefinition = {
       rconPassword: context.state.rconPassword,
       forwarding: { kind: "none" },
       motd: "modl remote",
-      pluginJar: context.state.pluginJar,
+      modlJar: gameServerJar(context.state),
       realClient: false,
       extraJars: voiceServerJars(context.state.options),
     });

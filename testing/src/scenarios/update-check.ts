@@ -60,7 +60,7 @@ export const updateCheck = defineScenario({
 
       await t.step("a newer version is shown again", async () => {
         const release = await offer(t, lab.mirror, "minor");
-        t.check("it needs the plugins updated", jsonField(release, "requiresPluginUpdate") === true, release);
+        t.check("it is installed together with the servers", jsonString(release, "installAvailability") === UpdateEnums.withServers, release);
         t.check("the new version is not dismissed", jsonField(await updateStatus(t), "dismissed") !== true);
       });
 

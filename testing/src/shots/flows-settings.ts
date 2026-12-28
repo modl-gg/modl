@@ -7,7 +7,7 @@ import { MOBILE } from "./capture";
 import { TRANSCRIPTION_SETTINGS, withTranscriptionStub } from "./flow-ai";
 import { expectOk, settingsVersion } from "./flow-api";
 import { eventually, expect, failRequests, holdsFocus, requestDuring, rewriteAnswers, saveSettings, visible, type Flow, type FlowContext } from "./flow-context";
-import { hasInJson } from "./json";
+import { hasInJson, JSON_OBJECT } from "./json";
 
 const OUTSIDE_THE_DIALOG = { x: 5, y: 5 } as const;
 
@@ -304,6 +304,71 @@ export const SESSION_LIST_RETRY: Flow = {
     await restore();
     await failure.getByRole("button", { name: context.t("common.retry"), exact: true }).click();
     await visible(page.getByText(`[${context.t("settings.sessions.current")}]`, { exact: true }));
+  },
+};
+
+const UPDATES = "/v1/panel/updates";
+const ROLLOUT_VERSION = "99.1.0";
+
+type RolloutStep = "preparing" | "restarting" | "none";
+
+function rolloutAnswer(status: Record<string, unknown>, step: RolloutStep): Record<string, unknown> {
+  const pluginVersion = jsonString(status, "currentVersion");
+  const server = (name: string, update: object) => ({ name, platform: "SPIGOT", pluginVersion, connected: true, ...update });
+  const servers = [
+    server("lobby", step === "restarting"
+      ? { pluginVersion: ROLLOUT_VERSION, update: { status: "SERVER_UPDATE_STATUS_CURRENT", version: ROLLOUT_VERSION } }
+      : { update: { status: "SERVER_UPDATE_STATUS_READY", version: ROLLOUT_VERSION } }),
+    server("survival", {
+      update: {
+        status: "SERVER_UPDATE_STATUS_BLOCKED",
+        version: ROLLOUT_VERSION,
+        problem: "SERVER_UPDATE_PROBLEM_REQUIREMENT_UNMET",
+        requirement: { name: "java", needed: "25", installed: "21" },
+      },
+    }),
+    server("events", { connected: false }),
+  ];
+  return step === "none"
+    ? { ...status, servers: [] }
+    : { ...status, servers, rollout: { version: ROLLOUT_VERSION, phase: `SERVER_ROLLOUT_PHASE_${step.toUpperCase()}`, panelReady: true, continued: step === "restarting" } };
+}
+
+export const SERVER_ROLLOUT: Flow = {
+  name: "settings/updates: a rollout names the servers that hold it back, continues without them, and is cancelled",
+  async run(context) {
+    const page = await context.page(true);
+    const status = JSON_OBJECT.parse((await expectOk(context, "GET", UPDATES)).json);
+    let step: RolloutStep = "preparing";
+    await rewriteAnswers(page, UPDATES, (answer) => rolloutAnswer(answer, step));
+    const moveTo = async (action: string, next: RolloutStep): Promise<void> => {
+      await page.route((url) => url.pathname === `${UPDATES}/rollout/${action}`, async (route) => {
+        step = next;
+        await route.fulfill({ json: rolloutAnswer(status, next) });
+      });
+    };
+    await moveTo("continue", "restarting");
+    await moveTo("cancel", "none");
+    const version = { version: ROLLOUT_VERSION };
+    const heading = (key: string) => page.getByRole("heading", { name: context.t(key, version), exact: true });
+    const button = (key: string) => page.getByRole("button", { name: context.t(key), exact: true });
+    const confirmation = page.getByRole("alertdialog");
+    const confirm = async (key: string, servers: string): Promise<void> => {
+      await button(key).click();
+      await visible(confirmation.filter({ hasText: servers }));
+      await confirmation.getByRole("button", { name: context.t(key), exact: true }).click();
+    };
+
+    await context.open(page, "/panel/settings/updates");
+    await visible(heading("updates.rollout.preparing"));
+    await visible(page.getByRole("listitem").filter({ hasText: "survival" })
+      .getByText(context.t("settings.updates.requirement.older", { name: "Java", needed: "25", installed: "21" }), { exact: true }));
+    await visible(button("common.tryAgain"));
+    await confirm("updates.rollout.continue", "survival and events");
+    await visible(heading("updates.rollout.restarting"));
+    await button("updates.rollout.continue").waitFor({ state: "detached" });
+    await confirm("updates.rollout.cancel", "lobby");
+    await heading("updates.rollout.restarting").waitFor({ state: "detached" });
   },
 };
 

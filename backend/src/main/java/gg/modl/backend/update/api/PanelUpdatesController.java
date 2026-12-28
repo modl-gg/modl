@@ -44,13 +44,27 @@ public class PanelUpdatesController {
     @PutMapping("/settings")
     public UpdateStatusResponse settings(@RequestBody UpdateSettingsRequest body, HttpServletRequest request) {
         return UpdateProtoMapper.toResponse(updates.saveSettings(body.getChecksEnabled(), body.getIncludePrereleases(),
-            RequestUtil.requireSessionEmail(request)));
+            body.getAutomaticPatches(), RequestUtil.requireSessionEmail(request)));
     }
 
     @PostMapping("/install")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public UpdateStatusResponse install(@RequestBody InstallUpdateRequest body, HttpServletRequest request) {
-        return UpdateProtoMapper.toResponse(updates.install(body.getVersion(), body.getAcknowledgePluginUpdate(),
-            RequestUtil.requireSessionEmail(request)));
+        return UpdateProtoMapper.toResponse(updates.install(body.getVersion(), RequestUtil.requireSessionEmail(request)));
+    }
+
+    @PostMapping("/rollout/cancel")
+    public UpdateStatusResponse cancelRollout(HttpServletRequest request) {
+        return UpdateProtoMapper.toResponse(updates.cancelRollout(RequestUtil.requireSessionEmail(request)));
+    }
+
+    @PostMapping("/rollout/continue")
+    public UpdateStatusResponse continueRollout(HttpServletRequest request) {
+        return UpdateProtoMapper.toResponse(updates.continueRollout(RequestUtil.requireSessionEmail(request)));
+    }
+
+    @PostMapping("/rollout/retry")
+    public UpdateStatusResponse retryServers(HttpServletRequest request) {
+        return UpdateProtoMapper.toResponse(updates.retryServers(RequestUtil.requireSessionEmail(request)));
     }
 }

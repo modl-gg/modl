@@ -76,7 +76,7 @@ public class VoiceSegmentIntake {
     }
 
     private void requireBytes(MinecraftCredential credential, int bytes) {
-        ConsumptionProbe probe = buckets.resolveBucket(BYTES, credential.rateLimitIdentity()).tryConsumeAndReturnRemaining(Math.max(1, bytes));
+        ConsumptionProbe probe = buckets.resolveBucket(BYTES, credential.keyIdentity()).tryConsumeAndReturnRemaining(Math.max(1, bytes));
         if (!probe.isConsumed()) {
             throw new TooManyRequestsException("At most 8 MB of live voice segments per minute", BYTES_LIMITED,
                 Duration.ofNanos(probe.getNanosToWaitForRefill()));

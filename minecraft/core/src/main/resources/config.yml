@@ -46,6 +46,8 @@ proxy:
 update_checker:
   # One notice at startup when a newer release is out.
   enabled: true
+  # Get the panel's version of modl for this server. The next restart finishes the update.
+  install: true
 
 # Commands muted players cannot use, without the slash. Plugin prefixes (essentials:msg) and aliases are blocked too.
 muted_commands:

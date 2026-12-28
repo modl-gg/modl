@@ -1,9 +1,9 @@
 export type InstructionDeployment = 'jar' | 'embedded' | 'docker' | 'unmanaged';
 export type InstructionAvailability =
   | 'available'
+  | 'withServers'
   | 'docker'
   | 'unmanaged'
-  | 'pluginJarRequired'
   | 'upgradePath'
   | 'java'
   | 'launcher'
@@ -28,7 +28,6 @@ export type InstructionKey =
   | 'dockerTag'
   | 'dockerSource'
   | 'jar'
-  | 'plugin'
   | 'unmanaged'
   | 'upgradePath'
   | 'java'
@@ -73,9 +72,8 @@ function blockedInstructions(release: InstructionRelease): UpdateInstruction[] {
     case 'signingKey':
     case 'requirement':
       return [instruction(release.availability, null, { version: release.version, url: release.releaseUrl })];
-    case 'pluginJarRequired':
-      return [instruction('plugin', null, { version: release.version, url: release.releaseUrl })];
     case 'available':
+    case 'withServers':
     case 'docker':
     case 'unmanaged':
       return [];
@@ -96,9 +94,9 @@ export function updateInstructions(deployment: InstructionDeployment, release: I
   if (blocked.length > 0) {
     return blocked;
   }
-  return deployment === 'embedded' ? [] : [instruction('jar', null, { version: release.version, url: release.releaseUrl })];
+  return deployment === 'embedded' || release.availability === 'withServers' ? [] : [instruction('jar', null, { version: release.version, url: release.releaseUrl })];
 }
 
 export function canUpdateNow(release: InstructionRelease): boolean {
-  return release.availability === 'available';
+  return release.availability === 'available' || release.availability === 'withServers';
 }

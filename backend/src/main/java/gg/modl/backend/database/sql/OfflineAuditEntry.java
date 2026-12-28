@@ -9,7 +9,6 @@ import gg.modl.backend.database.jooq.tables.records.AuditLogsRecord;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
-import javax.sql.DataSource;
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 
@@ -23,7 +22,7 @@ final class OfflineAuditEntry {
         if (!access.backupSource().exists()) {
             return false;
         }
-        try (Connection connection = writeConnections(access).getConnection()) {
+        try (Connection connection = access.toolConnections().getConnection()) {
             DSLContext dsl = JooqConfiguration.unlistened(connection, access.database().dialect());
             Long highest = dsl.select(DSL.max(AUDIT_LOGS.ID)).from(AUDIT_LOGS).fetchOne(0, Long.class);
             long id = Math.max(Sequencer.floorAt(at), highest == null ? 0L : highest + 1);
@@ -38,13 +37,5 @@ final class OfflineAuditEntry {
         } catch (SQLException e) {
             throw DatabaseToolException.failedTo("record the audit entry", e);
         }
-    }
-
-    private static DataSource writeConnections(DatabaseAccess access) {
-        SqlDatabaseProperties database = access.database();
-        if (database.dialect().isExternal()) {
-            return access.tracked(ExternalSessions.migration(DriverDataSource.of(database), database.dialect()));
-        }
-        return access.tracker().track(access.sqliteConnections(access.databaseFile()).migration(), ConnectionRole.MIGRATION);
     }
 }

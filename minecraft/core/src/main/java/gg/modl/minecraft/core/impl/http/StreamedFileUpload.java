@@ -42,6 +42,7 @@ public final class StreamedFileUpload implements ImportFileUpload {
             request.setRequestProperty(AbstractModlHttpTransport.HEADER_CONTENT_TYPE, "application/octet-stream");
             write(request, file);
             int status = request.getResponseCode();
+            connections.answered(request);
             connections.reportIfRefused(request, status);
             return status;
         } finally {

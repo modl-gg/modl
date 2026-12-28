@@ -12,7 +12,7 @@ public class VersionMismatchException extends BaseApplicationException {
     private final String serverVersion;
 
     public VersionMismatchException(VersionCompatibility compatibility, String serverVersion) {
-        super("This modl server runs " + serverVersion + "; the plugin must run the same MAJOR.MINOR version", HttpStatus.CONFLICT,
+        super("This modl server runs " + serverVersion + "; servers connect once they run the same MAJOR.MINOR version", HttpStatus.CONFLICT,
             CompatibilityHeaders.VERSION_MISMATCH_CODE);
         this.compatibility = compatibility;
         this.serverVersion = serverVersion;

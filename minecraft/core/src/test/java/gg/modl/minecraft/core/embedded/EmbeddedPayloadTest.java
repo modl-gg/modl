@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
@@ -237,7 +238,7 @@ class EmbeddedPayloadTest {
 
     private OwnedDirectories directories() {
         EmbeddedServerPaths paths = EmbeddedServerPaths.forPluginDataFolder(temp.resolve("plugins/modl"));
-        return OwnedDirectories.forPaths(paths, new UpdateFiles(paths.getDataDirectory()), logger);
+        return OwnedDirectories.forPaths(paths, new UpdateFiles(paths.getDataDirectory()), Collections::emptySet, logger);
     }
 
     private void awaitNoPartialFiles() throws Exception {

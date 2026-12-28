@@ -7,6 +7,7 @@ import gg.modl.backend.player.service.MinecraftSyncService;
 import gg.modl.backend.player.service.SyncProtoFactory;
 import gg.modl.backend.player.dto.response.SyncResult;
 import gg.modl.backend.server.connection.ConnectedServerRegistry;
+import gg.modl.backend.server.connection.ServerIdentity;
 import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.SyncRequest;
 import gg.modl.proto.modl.v1.SyncResponse;
@@ -38,7 +39,7 @@ public class MinecraftSyncV3Controller {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        connectedServerRegistry.recordHeartbeat(MinecraftSyncProtoMapper.toHeartbeat(request,
+        connectedServerRegistry.recordHeartbeat(ServerIdentity.of(httpRequest), MinecraftSyncProtoMapper.toHeartbeat(request,
             httpRequest.getHeader(CompatibilityHeaders.PLUGIN_VERSION)));
         SyncResult response = minecraftSyncService.sync(
             server,

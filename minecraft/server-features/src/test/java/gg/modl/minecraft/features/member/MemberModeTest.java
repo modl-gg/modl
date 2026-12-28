@@ -7,10 +7,12 @@ import gg.modl.minecraft.core.connection.BackendClientIdentity;
 import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.connection.ConnectionConfig;
+import gg.modl.minecraft.core.connection.ConnectionConfigException;
 import gg.modl.minecraft.core.connection.ConnectionMode;
 import gg.modl.minecraft.core.connection.RemoteSettings;
 import gg.modl.minecraft.core.feature.FeatureSettings;
 import gg.modl.minecraft.core.network.MemberActionSender;
+import gg.modl.minecraft.core.selfupdate.SelfUpdate;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.AbstractServerFeatures;
 import gg.modl.minecraft.features.FakeFeatureScheduler;
@@ -39,8 +41,10 @@ import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MemberModeTest {
     private static final PluginLogger LOGGER = PluginLogger.fromJul(Logger.getLogger("MemberModeTest"));
@@ -51,10 +55,16 @@ class MemberModeTest {
     private final List<String> steps = new ArrayList<>();
 
     @Test
+    void aMistakeInTheConfigurationIsNotTheFaultOfTheVersion() {
+        assertTrue(MemberMode.failedToStart(new ConnectionConfigException("connection.yml: remote.url is missing")).isCausedByTheHost());
+        assertFalse(MemberMode.failedToStart(new IllegalStateException("broken")).isCausedByTheHost());
+    }
+
+    @Test
     void theFeaturesStopWhileTheirUploadsAndTheConnectionStillWork() {
         RecordingFeatures features = new RecordingFeatures();
         features.uploadEvidenceTo(new BackendConnections(BackendEndpoint.of("http://127.0.0.1:9", "key"),
-                BackendClientIdentity.newBoot(PlatformType.SPIGOT), new VersionMismatchReports()));
+                BackendClientIdentity.newBoot(PlatformType.SPIGOT), new VersionMismatchReports(), SelfUpdate.NONE));
         MemberMode mode = new MemberMode(features, new RecordingLifecycle(), () -> steps.add("settings unbound"),
                 () -> steps.add("hub link ended"), () -> {
                     steps.add("connection ended");
@@ -92,6 +102,7 @@ class MemberModeTest {
                         .platformType(PlatformType.SPIGOT)
                         .config(ConnectionConfig.builder().mode(ConnectionMode.BEHIND_PROXY).build())
                         .configPath("plugins/modl/connection.yml")
+                        .selfUpdate(SelfUpdate.NONE)
                         .request(new StartupRequest("3.0.0", "SPIGOT", "1.21", 20))
                         .logger(LOGGER)
                         .debug(false)

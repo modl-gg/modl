@@ -34,6 +34,7 @@ function composeState(cpus: number | null): EnvironmentState {
     rconPassword: "",
     forwardingSecret: "",
     pluginJar: "",
+    modJar: null,
     serverJar: null,
     servers: {
       backend: {

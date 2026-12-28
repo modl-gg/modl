@@ -4,7 +4,7 @@ import { harnessLabels } from "../docker";
 import { PANEL_JAVA_VERSION, temurinJre } from "../java-runtime";
 import { ContainerLog, type LogMark } from "../logs";
 import { RELEASE_MIRROR_DIR } from "../paths";
-import { ENVELOPE_FILE, releaseFixture, type ReleaseName } from "../release-fixtures";
+import { ENVELOPE_FILE, releaseFiles, releaseFixture, type ReleaseName } from "../release-fixtures";
 import { hostUser } from "../settings";
 import { replaceSharedFiles } from "../shared-files";
 import { removePath } from "../util";
@@ -61,8 +61,7 @@ export class ReleaseMirror {
     const fixture = releaseFixture(name);
     const versioned = join(RELEASE_MIRROR_DIR, "download", `v${fixture.version}`);
     mkdirSync(versioned, { recursive: true });
-    const files = [fixture.server, fixture.embedded, fixture.plugin, fixture.envelope];
-    await replaceSharedFiles(versioned, files.map((file) => [file, basename(file)] as const));
+    await replaceSharedFiles(versioned, releaseFiles(fixture).map((file) => [file, basename(file)] as const));
   }
 
   async publish(name: ReleaseName): Promise<void> {

@@ -1,6 +1,7 @@
 package gg.modl.build
 
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import gg.modl.build.requirements.PluginRequirements
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.file.Directory
 import org.gradle.api.file.RegularFile
@@ -12,6 +13,7 @@ object DistributionJarLayout {
         repositoryRoot: Directory,
         relocations: List<PackageRelocation>,
         payloadPin: Provider<Directory>,
+        requirements: Provider<Directory>,
         runtimeClasspath: Configuration,
         bundledLibraries: Configuration,
     ) {
@@ -23,6 +25,9 @@ object DistributionJarLayout {
         }
         jar.from(payloadPin) {
             into(PluginJarContents.EMBEDDED_PAYLOAD_DIRECTORY)
+        }
+        jar.from(requirements) {
+            into(PluginRequirements.DIRECTORY)
         }
         jar.from(bundledLibraries) {
             into(PluginJarContents.BUNDLED_LIBRARIES_DIRECTORY)

@@ -21,10 +21,4 @@ public interface InstallUpdateRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getVersionBytes();
-
-  /**
-   * <code>bool acknowledge_plugin_update = 2 [json_name = "acknowledgePluginUpdate"];</code>
-   * @return The acknowledgePluginUpdate.
-   */
-  boolean getAcknowledgePluginUpdate();
 }

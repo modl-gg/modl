@@ -34,9 +34,9 @@ class MinecraftCredentialVerifierTest {
 
     @Test
     void eachCredentialHasItsOwnRateLimitIdentity() {
-        assertThat(MinecraftCredential.instanceKey().rateLimitIdentity()).isEqualTo("INSTANCE_KEY");
-        assertThat(MinecraftCredential.internalKey().rateLimitIdentity()).isEqualTo("INTERNAL_KEY");
-        assertThat(MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby").rateLimitIdentity())
+        assertThat(MinecraftCredential.instanceKey().keyIdentity()).isEqualTo("INSTANCE_KEY");
+        assertThat(MinecraftCredential.internalKey().keyIdentity()).isEqualTo("INTERNAL_KEY");
+        assertThat(MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby").keyIdentity())
             .isEqualTo("key:lobby-key");
     }
 

@@ -41,7 +41,7 @@ public class ModlStatusCommand {
     @Description("Show a support report that is safe to share")
     public void status(CommandActor actor) {
         PluginStatusReport plugin = new PluginStatusReport(PluginInfo.VERSION, platform.getPlatformType(),
-                platform.getServerVersion(), System.getProperty("java.version"), availability.state(),
+                platform.getServerVersion(), System.getProperty("java.version"), availability,
                 panelUrl.known().orElse("not known yet"));
         Optional<ModlHttpClient> client = httpClientHolder.connected();
         if (!client.isPresent()) {

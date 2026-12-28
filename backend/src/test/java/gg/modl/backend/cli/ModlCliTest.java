@@ -1,5 +1,6 @@
 package gg.modl.backend.cli;
 
+import static gg.modl.backend.database.jooq.Tables.INSTANCE_STATE;
 import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 import static gg.modl.backend.database.jooq.Tables.SETTINGS;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,6 +18,9 @@ import gg.modl.backend.database.DataDirectoryProperties;
 import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.database.backup.BackupTestData;
+import gg.modl.backend.database.sql.LockedDatabase;
+import gg.modl.backend.database.jooq.tables.records.InstanceStateRecord;
+import gg.modl.backend.database.backup.UpgradeBackups;
 import gg.modl.backend.database.selection.DatabaseChoiceFile;
 import gg.modl.backend.database.selection.DatabaseConnection;
 import gg.modl.backend.database.selection.PanelDatabaseChoice;
@@ -371,6 +375,35 @@ class ModlCliTest {
     }
 
     @Test
+    void aRestoreEndsTheUpdateOfTheServersThatTheBackupHolds() throws IOException {
+        startRestartingRollout();
+        Path nightly = archive();
+        assertThat(run("backup", "--output", nightly.toString())).isZero();
+        Path beforeUpdate = writePreUpdateBackup();
+
+        for (Path archive : List.of(nightly, beforeUpdate)) {
+            assertThat(printedBy("restore", "--input", archive.toString())).contains("Cancelled the update of this modl server and its"
+                + " Minecraft servers to modl 3.1.0; start it again in the panel to install it");
+            try (SqlTestDatabase database = startDatabase()) {
+                InstanceStateRecord state = database.dsl().selectFrom(INSTANCE_STATE).fetchSingle();
+                assertThat(state.getRolloutVersion()).isNull();
+                assertThat(state.getRolloutReleaseJson()).isNull();
+                assertThat(state.getRolloutStartedAt()).isNull();
+                assertThat(state.getRolloutRestarting()).isFalse();
+                assertThat(state.getRolloutContinued()).isFalse();
+            }
+        }
+    }
+
+    @Test
+    void aRestoreWithoutAnUpdateOfTheServersSaysNothingAboutIt() throws IOException {
+        addPlayers("a");
+        assertThat(run("backup", "--output", archive().toString())).isZero();
+
+        assertThat(printedBy("restore", "--input", archive().toString())).doesNotContain("Cancelled");
+    }
+
+    @Test
     void anUnfinishedUpdateIsAlsoCancelledWhenOnlyTheUploadsCouldNotBeReplaced() throws IOException {
         addPlayers("a");
         Path storage = dataDirectory.resolve("storage");
@@ -613,6 +646,32 @@ class ModlCliTest {
                 new CliContext(CliSettings.resolve(environment), blockingUploads, clock));
         } finally {
             Files.setPosixFilePermissions(storage, writable);
+        }
+    }
+
+    private Path writePreUpdateBackup() throws IOException {
+        CliContext context = new CliContext(CliSettings.resolve(environment), System.out, Clock.systemUTC());
+        try (LockedDatabase database = context.lockConfiguredDatabase()) {
+            return new UpgradeBackups(context.backupOf(database.source()), database.source(), context.settings().dataDirectory(),
+                context.clock()).write("3.0.0", "3.1.0").path();
+        }
+    }
+
+    private void startRestartingRollout() {
+        try (SqlTestDatabase database = startDatabase()) {
+            database.unitOfWork().write(() -> database.dsl().insertInto(INSTANCE_STATE)
+                .set(INSTANCE_STATE.ID, 1)
+                .set(INSTANCE_STATE.LAST_RUN_VERSION, "3.0.0")
+                .set(INSTANCE_STATE.VERSION_CHANGED_AT, Instant.EPOCH)
+                .set(INSTANCE_STATE.CHECKS_ENABLED, true)
+                .set(INSTANCE_STATE.INCLUDE_PRERELEASES, false)
+                .set(INSTANCE_STATE.CHECK_FAILURES, 0)
+                .set(INSTANCE_STATE.ROLLOUT_VERSION, "3.1.0")
+                .set(INSTANCE_STATE.ROLLOUT_RELEASE_JSON, "{}")
+                .set(INSTANCE_STATE.ROLLOUT_STARTED_AT, Instant.EPOCH)
+                .set(INSTANCE_STATE.ROLLOUT_RESTARTING, true)
+                .set(INSTANCE_STATE.ROLLOUT_CONTINUED, true)
+                .execute());
         }
     }
 

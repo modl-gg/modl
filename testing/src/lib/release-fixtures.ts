@@ -1,15 +1,17 @@
 import { createPrivateKey, createPublicKey, createHash, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, posix } from "node:path";
+import { basename, join, posix } from "node:path";
+import { readJarEntry } from "./jar";
 import { runInJdkContainer } from "./jdk-container";
 import type { Logger } from "./log";
+import { MOD_LOADERS, type ModLoaderId } from "./mod-targets";
 import { GRADLE_WRAPPER, REPO_ROOT, SOURCE_DIR, UPDATE_FIXTURE_DIR } from "./paths";
 import { runProcess } from "./process";
-import { productVersion, requirePluginJar, requireServerJar } from "./product";
+import { productVersion, requireModJar, requirePluginJar, requireServerJar } from "./product";
 import { replaceSharedFile } from "./shared-files";
 import { filesBelow, readTextFile, removePath, sha256OfFile, sourceDigest, writeText } from "./util";
 
-export const RELEASE_NAMES = ["base", "patch", "broken", "minor"] as const;
+export const RELEASE_NAMES = ["base", "patch", "broken", "broken-plugin", "minor", "broken-minor"] as const;
 export type ReleaseName = (typeof RELEASE_NAMES)[number];
 
 export const ENVELOPE_FILE = "modl-release.json";
@@ -20,6 +22,7 @@ export interface ReleaseFixture {
   server: string;
   embedded: string;
   plugin: string;
+  mods: Readonly<Record<ModLoaderId, string>>;
   envelope: string;
 }
 
@@ -40,6 +43,9 @@ const FIXTURE_PUBLISHED_AT = "2026-01-01T00:00:00Z";
 const FIXTURE_IMAGE = "ghcr.io/modl-gg/modl";
 const DIALECTS = ["sqlite", "mysql", "postgresql"] as const;
 const BROKEN_MIGRATION = "V9000__broken_release.sql";
+const PAYLOAD_PIN = "modl-server/payload.txt";
+const DEFAULT_LOCALE = "gg/modl/minecraft/core/locale/en_US.yml";
+const NOT_A_LOCALE = "broken test release\n";
 const FAILS_ONLY_ON_AN_EXISTING_INSTANCE = [
   "CREATE TABLE modl_broken_release (id INTEGER NOT NULL CHECK (id > 0));",
   "INSERT INTO modl_broken_release SELECT 0 FROM modl_instance;",
@@ -55,8 +61,10 @@ export function releaseVersion(name: ReleaseName): string {
       return `${major}.${minor}.${patch}`;
     case "patch":
     case "broken":
+    case "broken-plugin":
       return `${major}.${minor}.${patch + 1}`;
     case "minor":
+    case "broken-minor":
       return `${major}.${minor + 1}.0`;
   }
 }
@@ -74,8 +82,21 @@ export function releaseFixture(name: ReleaseName): ReleaseFixture {
     server: join(directory, `modl-server-${version}.jar`),
     embedded: join(directory, `modl-embedded-${version}.zip`),
     plugin: join(directory, `modl-${version}.jar`),
+    mods: {
+      fabric: join(directory, `modl-fabric-${version}.jar`),
+      neoforge: join(directory, `modl-neoforge-${version}.jar`),
+      forge: join(directory, `modl-forge-${version}.jar`),
+    },
     envelope: join(directory, ENVELOPE_FILE),
   };
+}
+
+export function serverSoftwareFiles(fixture: ReleaseFixture): string[] {
+  return [fixture.plugin, ...Object.values(fixture.mods)];
+}
+
+export function releaseFiles(fixture: ReleaseFixture): string[] {
+  return [fixture.server, fixture.embedded, ...serverSoftwareFiles(fixture), fixture.envelope];
 }
 
 function signingKey(): KeyObject {
@@ -104,7 +125,7 @@ export function fixtureSources(): string[] {
 }
 
 async function fixtureInputs(keysFile: string): Promise<string> {
-  const jars = await Promise.all([sha256OfFile(requirePluginJar()), sha256OfFile(requireServerJar())]);
+  const jars = await Promise.all([requirePluginJar(), requireServerJar(), ...MOD_LOADERS.map(requireModJar)].map(sha256OfFile));
   return [productVersion(), ...RELEASE_NAMES.map((name) => releaseVersion(name)), keysFile.trim(), ...jars, sourceDigest(fixtureSources())].join("\n");
 }
 
@@ -145,27 +166,54 @@ async function reindex(payload: string, library: string): Promise<void> {
   writeText(indexFile, lines.join("\n"));
 }
 
-async function breakRelease(): Promise<void> {
-  const patch = releaseFixture("patch");
-  const broken = releaseFixture("broken");
+async function replaceInServerSoftware(work: string, release: ReleaseFixture, entry: string, content: string): Promise<void> {
+  writeText(join(work, "replacement", entry), content);
+  for (const file of serverSoftwareFiles(release)) {
+    const copy = basename(file);
+    copyFileSync(file, join(work, copy));
+    await jarTool(work, ["--update", "--file", copy, "-C", "replacement", entry]);
+    copyFileSync(join(work, copy), file);
+  }
+}
+
+async function pinOf(release: ReleaseFixture): Promise<string> {
+  const pin = await readJarEntry(release.plugin, PAYLOAD_PIN);
+  if (pin === null) throw new Error(`${release.plugin} has no ${PAYLOAD_PIN}`);
+  return pin
+    .replace(/^sha256 .*$/m, `sha256 ${await sha256OfFile(release.embedded)}`)
+    .replace(/^size .*$/m, `size ${String(statSync(release.embedded).size)}`);
+}
+
+async function deriveRelease(name: ReleaseName, source: ReleaseName, change: (work: string, release: ReleaseFixture) => Promise<void>): Promise<void> {
+  const release = releaseFixture(name);
   const work = join(UPDATE_FIXTURE_DIR, "breaking");
   removePath(work);
-  removePath(broken.directory);
+  removePath(release.directory);
+  mkdirSync(work, { recursive: true });
+  cpSync(releaseFixture(source).directory, release.directory, { recursive: true });
+  await change(work, release);
+  removePath(work);
+}
+
+async function breakPlugin(work: string, release: ReleaseFixture): Promise<void> {
+  await replaceInServerSoftware(work, release, DEFAULT_LOCALE, NOT_A_LOCALE);
+}
+
+async function breakPanel(work: string, release: ReleaseFixture): Promise<void> {
   mkdirSync(join(work, "payload"), { recursive: true });
-  cpSync(patch.directory, broken.directory, { recursive: true });
-  copyFileSync(patch.server, join(work, "server.jar"));
-  copyFileSync(patch.embedded, join(work, "embedded.zip"));
+  copyFileSync(release.server, join(work, "server.jar"));
+  copyFileSync(release.embedded, join(work, "embedded.zip"));
   writeBrokenMigration(join(work, "boot", "BOOT-INF", "classes"));
   writeBrokenMigration(join(work, "plain"));
   await jarTool(work, ["--update", "--file", "server.jar", "-C", "boot", "BOOT-INF"]);
   await jarTool(work, ["--extract", "--file", "../embedded.zip"], "payload");
-  const library = `modl-server-${patch.version}-plain.jar`;
+  const library = `modl-server-${release.version}-plain.jar`;
   await jarTool(work, ["--update", "--file", `payload/lib/${library}`, "-C", "plain", "db"]);
   await reindex(join(work, "payload"), library);
   await jarTool(work, ["--create", "--no-manifest", "--file", "rebuilt.zip", "-C", "payload", "."]);
-  copyFileSync(join(work, "server.jar"), broken.server);
-  copyFileSync(join(work, "rebuilt.zip"), broken.embedded);
-  removePath(work);
+  copyFileSync(join(work, "server.jar"), release.server);
+  copyFileSync(join(work, "rebuilt.zip"), release.embedded);
+  await replaceInServerSoftware(work, release, PAYLOAD_PIN, await pinOf(release));
 }
 
 async function writeManifest(name: ReleaseName): Promise<Buffer> {
@@ -206,7 +254,9 @@ export async function prepareReleaseFixtures(logger: Logger): Promise<void> {
   writeText(PUBLIC_KEYS_FILE, keysFile);
   writeText(POLICY_FILE, `critical=false\nminUpgradeFrom=${releaseVersion("base")}\n`);
   for (const name of ["minor", "patch", "base"] as const) await buildRelease(name, logger);
-  await breakRelease();
+  await deriveRelease("broken", "patch", breakPanel);
+  await deriveRelease("broken-plugin", "patch", breakPlugin);
+  await deriveRelease("broken-minor", "minor", breakPanel);
   for (const name of RELEASE_NAMES) await signRelease(name, privateKey);
   writeText(READY_FILE, inputs);
 }
@@ -214,17 +264,23 @@ export async function prepareReleaseFixtures(logger: Logger): Promise<void> {
 export interface ActiveRelease {
   server: string;
   plugin: string;
+  mod: string | null;
 }
 
-export function activeRelease(directory: string): ActiveRelease {
-  return { server: join(directory, "modl-server.jar"), plugin: join(directory, "modl.jar") };
+export function activeServerJar(directory: string): string {
+  return join(directory, "modl-server.jar");
 }
 
-export async function activateBaseRelease(directory: string): Promise<ActiveRelease> {
-  const active = activeRelease(directory);
+export async function activateBaseRelease(directory: string, loader: ModLoaderId | null): Promise<ActiveRelease> {
+  const active: ActiveRelease = {
+    server: activeServerJar(directory),
+    plugin: join(directory, "modl.jar"),
+    mod: loader === null ? null : join(directory, `modl-${loader}.jar`),
+  };
   const base = releaseFixture("base");
   mkdirSync(directory, { recursive: true });
   await replaceSharedFile(base.server, active.server);
   await replaceSharedFile(base.plugin, active.plugin);
+  if (loader !== null && active.mod !== null) await replaceSharedFile(base.mods[loader], active.mod);
   return active;
 }

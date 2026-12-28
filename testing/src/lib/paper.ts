@@ -35,7 +35,7 @@ export interface ServerInstall {
   rconPassword: string;
   forwarding: ProxyForwarding;
   motd: string;
-  pluginJar: string;
+  modlJar: string;
   realClient: boolean;
   extraJars: readonly string[];
 }
@@ -178,7 +178,7 @@ export abstract class PaperBuild implements GameServerBuild {
       world: this.worldProperties(),
     });
     const plugins = this.serverPlugins(install.realClient);
-    await installPlugins(install.dir, [...plugins.map(artifactPath), ...install.extraJars, install.pluginJar]);
+    await installPlugins(install.dir, [...plugins.map(artifactPath), ...install.extraJars, install.modlJar]);
     if (plugins.includes("viaversion")) patchYamlFile(join(install.dir, "plugins", "ViaVersion", "config.yml"), { "check-for-updates": false });
   }
 

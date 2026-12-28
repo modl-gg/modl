@@ -19,12 +19,13 @@ Everything under `plugins/modl/` on every platform (`config/modl/` on Fabric, Ne
 | `server/lib/` | panel host | Panel libraries (downloaded) | |
 | `server/logs/server.log` | panel host | Full panel log, 10 MB, 4 older files | |
 | `data/` | panel host | Database, uploads, backups, updates; the panel modl downloads itself is kept in `data/updates/versions/<version>/` ([Database and Storage](Database-and-Storage)) | |
+| `updates/` | all | The downloaded update, the previous plugin or mod file, and `plugin-update.json` ([Updating](Updating)). Do not delete it during an update | |
 | `replays/` | Paper, Folia, Spigot | Replays being written or uploaded, owner-only ([Replays](Replays#recording)) | |
 | `voice/` | Minecraft servers with a voice chat plugin, not proxies | Voice clips being written or uploaded, owner-only, deleted after every upload; leftovers go after 24 hours or above 128 MB ([Voice Chat](Voice-Chat#reports)) | |
 | `import/` | servers running the core | Working files of a running `/modl import`, owner-only, deleted when it ends ([Migrating from Other Plugins](Migrating-from-Other-Plugins)) | |
 | `staff-custody/`, `staff-mode-returns.txt` | Minecraft servers, not proxies | Inventories and return points saved during staff mode, owner-only. Do not delete them; `.kept` files are copies modl did not restore, left for you to check | |
 
-Servers running the core: standalone servers and proxies (`embedded`, `remote`). A `behind-proxy` server uses `connection.yml`, `server-features.yml`, and `staff_mode.yml`, plus `locale` from a `config.yml` you add and `locale/<locale>.yml` overrides for its own messages (`/modlserver reload` applies them); its commands come from the proxy.
+Servers running the core: standalone servers and proxies (`embedded`, `remote`). A `behind-proxy` server uses `connection.yml`, `server-features.yml`, and `staff_mode.yml`, plus `locale` and `update_checker` from a `config.yml` you add and `locale/<locale>.yml` overrides for its own messages (`/modlserver reload` applies them); its commands come from the proxy.
 
 ## config.yml
 
@@ -42,7 +43,8 @@ Servers running the core: standalone servers and proxies (`embedded`, `remote`).
 | `staff_mode.vanish_on_enable` | `true` | Vanish on entering staff mode. |
 | `panel_login.allow_offline_mode` | `false` | Allow `/modl panel` on servers that do not verify accounts. Only if players are authenticated another way. |
 | `proxy.packet_interception` | `auto` | Proxies: `auto`, `enabled`, `disabled`. Needs PacketEvents on the proxy. `auto` turns off next to plugins that rewrite packets, such as LimboAPI. Another value prints a warning and counts as `auto`; `on` and `off` work too. |
-| `update_checker.enabled` | `true` | One update notice at start; `false` also stops a built-in panel's checks. |
+| `update_checker.enabled` | `true` | One update notice at start; `false` also stops a built-in panel's checks and turns `update_checker.install` off. |
+| `update_checker.install` | `true` | This server installs the panel's version by itself with its next restart. `false`: replace the file by hand ([Updating](Updating#keep-a-server-from-updating)). Restart. |
 | `command_sources.command_blocks` | `false` | Paper, Folia, Spigot, Fabric, NeoForge, and Forge: command blocks and command block minecarts run modl commands as the console ([Commands](Commands#command-blocks-and-execute-as)). |
 | `command_sources.execute_as` | `false` | `/execute as <player>` runs modl commands as that player, with their staff role and `/verify` state. Anyone who can use `/execute` can then act as any online player, staff included. Fabric, NeoForge, Forge, and 1.8 to 1.12 from every sender, Paper and Folia 1.13 and newer only in command blocks, Spigot 1.13 and newer never ([Commands](Commands#command-blocks-and-execute-as)). |
 | `muted_commands` | `msg tell w whisper m pm message r reply me teammsg tm` | Commands muted players cannot use, without the slash. Plugin prefixes (`essentials:msg`) and every alias the server knows for a listed command are blocked too; a proxy cannot see a backend server's aliases. |

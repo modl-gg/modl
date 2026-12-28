@@ -53,7 +53,7 @@ A NeoForge or Forge server that stops at start with `Missing or unsupported mand
 | `Failed to connect to the modl server at <url>, retrying in <n>s (<cause>)` | Panel down or unreachable from this server; check `remote.url`, firewall, DNS. |
 | `Lost the connection to the modl server at <url>; reconnecting.` | The panel stopped answering a running server. Players online stay, new logins are refused until it answers again, and `Connected to the modl server at <url>.` follows once it is back. If it does not, check that the panel runs, then `remote.url`, firewall, and DNS. |
 | `The modl server at <url> rejected the API key` | The key was regenerated or revoked, at startup or while running. Paste the current key into `remote.api-key`; modl reads it on its next retry and connects without a restart. New logins are refused until then. |
-| `This plugin is modl <a>, but the modl server at <url> runs <b>.` | Run the same MAJOR.MINOR on both, or the same release candidate exactly ([Updating](Updating)). |
+| `This plugin is modl <a>, but the modl server at <url> runs <b>.` | The server prepares the panel's version by itself; restart it when it says so. If it does not, look at its row in Settings > System > Updates ([Updating](Updating#problems)). A plugin newer than the panel waits for the panel's update. |
 | `remote.url <url> sends the API key without encryption to a public address` | Use `https://` ([HTTPS and Reverse Proxy](HTTPS-and-Reverse-Proxy)). |
 | `[network] This server has no server key yet` | Create a Behind a proxy key, paste it into `remote.api-key`, and run `/modlserver reload`. Players can join meanwhile. |
 | `[network] The modl server rejected the server key; retrying` | The key was revoked or belongs to another panel. Create a new one and paste it into `remote.api-key`; modl reads it on its next retry. Players can join meanwhile. |
@@ -135,7 +135,17 @@ A separate panel that refuses to start prints `APPLICATION FAILED TO START` with
 | `The update to modl <b> cannot be prepared (<reason>). Starting modl <a>; modl tries the update again on the next start.` | The built-in panel could not download or verify the update, or a jar could not read or copy it. Fix the reason (network, mirror, disk) and restart, or for a built-in panel put the file it names into `plugins/modl/server/`. |
 | `<file> is damaged (<reason>). modl downloads it again.` | Nothing; a file modl downloaded was incomplete. |
 | `modl <b>, installed with Update now, runs in place of this modl <a>.` | Expected after Update now. To return to `<a>`, see [Going back](Updating#going-back-after-a-completed-update). |
-| `The installed update cannot run on this plugin` | Replace the plugin jar with the version the line names. |
+| `modl <b> is ready. Restart this server to finish the update.` | Restart the server or proxy with a normal stop, not with `/reload`. |
+| `This server now runs modl <b> (before: <a>).` | Nothing; the update is done. |
+| `modl <b> cannot be installed on this server: <reason>` | Fix the reason, then press Try again in Settings > System > Updates ([Updating](Updating#problems)). |
+| `modl <b> did not start (<reason>). Restart this server to return to modl <a>.` | Restart the server. |
+| `modl is not running: modl <b> stopped 3 times before it was ready.` | modl put the old file back. Restart the server, read its console for the reason of the stops, then press Try again. |
+| `modl <b> did not start on this server, so modl <a> is back. Reason: <reason>` | Fix the reason, then press Try again or Update now. |
+| `The update to modl <b> was cancelled. Restart this server to return to modl <a>.` | Restart the server. |
+| `modl <a> was put back on this server, so modl <b> is not installed again until you press Try again in Panel > Settings > System > Updates.` | Your host or someone restored the old file ([Updating](Updating#hosts-that-put-the-old-file-back)). |
+| `modl <a> could not be put back: <reason>` | The server stays on the newer version. Fix the reason, or replace the file by hand. |
+| `modl could not write <file> (<reason>), so it may lose track of its last update.` | Free disk space and give the server's user write access to `plugins/modl/updates/`. |
+| `The installed update cannot run on this plugin` | Replace the plugin or mod file with the version the line names. |
 | `The update to modl <b> did not start; returning to modl <a>` | The supervisor rolled back. Read `last-failure.json` and the server log, fix the cause, then update again. |
 | `The update from modl <a> to <b> did not finish and may have changed the database, and no pre-update backup exists, so modl cannot return to <a> by itself` | Pre-update backups were off. Fix the cause, then replace this modl with `<b>` (the server jar, the plugin, or the image tag) to finish the update, or restore your own backup, move the `pending.json` the line names away, and start `<a>`. |
 | `modl lost the connection to its launcher` | The supervisor process was killed. Start modl again. |

@@ -4,6 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.update.UnmetRequirement;
+import gg.modl.update.PluginUpdateProblem;
+import gg.modl.update.PluginUpdateStatus;
+import gg.modl.update.PluginUpdateReport;
+import gg.modl.update.PluginUpdateTarget;
+import gg.modl.proto.modl.v1.ServerUpdateRequirement;
+import gg.modl.proto.modl.v1.ServerUpdateStatus;
+import gg.modl.proto.modl.v1.ServerUpdateReport;
+import gg.modl.proto.modl.v1.ServerUpdateTarget;
+import gg.modl.update.ReleaseVersion;
+import gg.modl.backend.update.compat.PluginTargets;
+import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
@@ -73,6 +85,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.web.socket.WebSocketSession;
 
 class NetworkHubTest {
+    private final PluginTargets pluginTargets = new PluginTargets(ReleaseBuild.of(ReleaseVersion.parse("3.0.0"),
+        ReleaseVersion.parse("3.0.0")), event -> announceTarget());
     private static final String STAFF = "0f8fad5b-d9cb-469f-a165-70867728950e";
     private static final String TARGET = "1f8fad5b-d9cb-469f-a165-70867728950e";
 
@@ -898,6 +912,68 @@ class NetworkHubTest {
     }
 
     @Test
+    void everyPluginSubscribedToServerUpdatesGetsTheTargetAtWelcomeAndOnEachChange() {
+        RealtimeConnectionState core = join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "paper", "Paper"),
+            Topic.TOPIC_MINECRAFT_SERVER_UPDATE);
+        RealtimeConnectionState member = memberFollowingUpdates();
+        RealtimeConnectionState older = core("old-plugin");
+        assertThat(only(core, PayloadCase.SERVER_UPDATE_TARGET).getServerUpdateTarget())
+            .isEqualTo(ServerUpdateTarget.newBuilder().setVersion("3.0.0").setInstall(true).build());
+        assertThat(only(member, PayloadCase.SERVER_UPDATE_TARGET).getServerUpdateTarget().getVersion()).isEqualTo("3.0.0");
+        outbound.sent.clear();
+
+        pluginTargets.publish(new PluginUpdateTarget(ReleaseVersion.parse("3.1.0"), false, 4));
+        pluginTargets.publish(new PluginUpdateTarget(ReleaseVersion.parse("3.1.0"), false, 4));
+
+        ServerUpdateTarget preparing = ServerUpdateTarget.newBuilder().setVersion("3.1.0").setAttempt(4).build();
+        assertThat(only(core, PayloadCase.SERVER_UPDATE_TARGET).getServerUpdateTarget()).isEqualTo(preparing);
+        assertThat(only(member, PayloadCase.SERVER_UPDATE_TARGET).getServerUpdateTarget()).isEqualTo(preparing);
+        assertThat(outbound.sent).extracting(RecordingOutbound.Sent::slot).containsOnly("server-update-target");
+        assertThat(outbound.to(older.getConnectionId())).isEmpty();
+    }
+
+    @Test
+    void anUpdateReportStaysWithItsSessionAndLeavesWithIt() {
+        RealtimeConnectionState member = memberFollowingUpdates();
+
+        assertThat(hub.accept(member, updateReport(ServerUpdateReport.newBuilder()
+            .setStatus(ServerUpdateStatus.SERVER_UPDATE_STATUS_READY).setVersion("3.1.0")))).isEqualTo(NetworkHub.Disposition.HANDLED);
+
+        assertThat(registry.sessions()).singleElement().extracting(LiveNetworkSession::update)
+            .isEqualTo(PluginUpdateReport.of(PluginUpdateStatus.READY, ReleaseVersion.parse("3.1.0")));
+        hub.onClosed(new RealtimeConnectionClosedEvent(member));
+        assertThat(memberFollowingUpdates()).isNotNull();
+        assertThat(registry.sessions()).singleElement().extracting(LiveNetworkSession::update).isNull();
+    }
+
+    @Test
+    void anUpdateReportIsNeverTrusted() {
+        RealtimeConnectionState member = memberFollowingUpdates();
+
+        hub.accept(member, updateReport(ServerUpdateReport.newBuilder().setStatus(ServerUpdateStatus.SERVER_UPDATE_STATUS_READY)
+            .setVersion("not a version")));
+        hub.accept(member, updateReport(ServerUpdateReport.newBuilder().setStatus(ServerUpdateStatus.SERVER_UPDATE_STATUS_READY)
+            .setVersion("3".repeat(65))));
+        assertThat(registry.sessions()).singleElement().extracting(LiveNetworkSession::update).isNull();
+
+        hub.accept(member, updateReport(ServerUpdateReport.newBuilder().setStatusValue(77).setVersion("3.1.0").setProblemValue(99)
+            .setRequirement(ServerUpdateRequirement.newBuilder().setName("<b>java</b>").setNeeded("25 or\nnewer"))));
+
+        assertThat(registry.sessions()).singleElement().extracting(LiveNetworkSession::update).isEqualTo(new PluginUpdateReport(
+            PluginUpdateStatus.OTHER, ReleaseVersion.parse("3.1.0"), PluginUpdateProblem.OTHER,
+            new UnmetRequirement("_b>java__b>", "25_or_newer", null)));
+    }
+
+    private RealtimeConnectionState memberFollowingUpdates() {
+        return join(principal(ServerRole.SERVER_ROLE_MEMBER, MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key",
+            "lobby"), "lobby-instance", "lobby"), Topic.TOPIC_MINECRAFT_SERVER_UPDATE);
+    }
+
+    private static RealtimeEnvelope updateReport(ServerUpdateReport.Builder report) {
+        return RealtimeEnvelope.newBuilder().setServerUpdateReport(report).build();
+    }
+
+    @Test
     void aServerWelcomedAfterAChangeNeverGetsOlderSettingsThanTheChange() {
         hub.onFeatureSettingsChanged(new FeatureSettingsChanged(replaySettingsAt(4)));
 
@@ -1102,6 +1178,10 @@ class NetworkHubTest {
         return RealtimeEnvelope.newBuilder().setStatWipePush(push).build();
     }
 
+    private void announceTarget() {
+        hub.onPluginTargetChanged();
+    }
+
     private NetworkHub hubOver(NetworkSessionRegistry sessions) {
         return hubOver(sessions, new CaptureRequests(clock), FeatureSettingsEvent::getDefaultInstance);
     }
@@ -1111,7 +1191,7 @@ class NetworkHubTest {
         NetworkVoiceRoster voiceRoster = new NetworkVoiceRoster(sessions, outbound, clock);
         watchLists = new NetworkWatchLists(sessions, outbound, voiceRoster, hostedPlayers);
         return new NetworkHub(sessions, outbound, new ModerationStateCache(clock), hostedPlayers, captureRequests,
-            statWipeDeliveries, serverKeys, featureSettings, voiceRoster, watchLists, clock);
+            statWipeDeliveries, serverKeys, featureSettings, voiceRoster, watchLists, pluginTargets, clock);
     }
 
     private static final class ClosingOnLookup extends NetworkSessionRegistry {

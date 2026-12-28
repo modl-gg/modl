@@ -182,6 +182,21 @@ const OPERATOR_LINES: readonly { id: string; line: string }[] = [
   { id: "server-features-value-ignored", line: "server-name in server-features.yml must be a name; using an empty name." },
   { id: "server-features-value-ignored", line: "stat-wipe-commands in server-features.yml has a blank entry; it is ignored." },
   { id: "replay-delivery-failures", line: "[replay] Could not attach a late replay to ticket 482913: timeout" },
+  { id: "server-updates", line: "modl 3.1.0 is ready. Restart this proxy to finish the update." },
+  { id: "server-updates", line: "modl 3.1.0 is being downloaded for this server. Restart this server once it is ready." },
+  { id: "server-updates", line: "The modl server is updated next. modl reconnects on its own afterwards." },
+  { id: "server-updates", line: "modl 3.0.0 could not be put back: modl could not write /server/plugins/modl.jar (Read-only file system)." },
+  { id: "server-updates", line: "modl 3.0.0 could not be put back: the data of the panel on this server already belongs to modl 3.1.0." },
+  { id: "server-updates", line: "modl could not write /server/plugins/modl/updates/plugin-update.json (No space left on device), so it may lose track of its last update." },
+  { id: "server-updates", line: "This server now runs modl 3.1.0 (before: 3.0.0)." },
+  { id: "server-updates", line: "modl 3.1.0 cannot be installed on this server: it needs Java 21, but this server runs Java 17." },
+  { id: "server-updates", line: "modl 3.1.0 did not start (modl failed to start). Restart this server to return to modl 3.0.0." },
+  { id: "server-updates", line: "modl 3.1.0 did not start on this server, so modl 3.0.0 is back. Reason: modl failed to start" },
+  { id: "server-updates", line: "The update to modl 3.1.0 was cancelled. Restart this server to return to modl 3.0.0." },
+  {
+    id: "server-updates",
+    line: "modl 3.0.0 was put back on this server, so modl 3.1.0 is not installed again until you press Try again in Panel > Settings > System > Updates.",
+  },
   { id: "updates", line: "modl 3.0.2, installed with Update now, runs in place of this modl 3.0.0. To go back to 3.0.0, stop modl and move plugins/modl/server/updates/committed.json away." },
 ];
 

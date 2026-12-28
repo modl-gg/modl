@@ -17,9 +17,10 @@ class PluginJarContentsTest {
     }
 
     @Test
-    fun theLayoutHoldsTheNoticesTheLicenseTextsThePinAndTheBundledLibraries() {
+    fun theLayoutHoldsTheNoticesTheLicenseTextsThePinTheRequirementsAndTheBundledLibraries() {
         listOf(PluginJarContents.MANIFEST, "LICENSE", "THIRD_PARTY_NOTICES.md", "META-INF/licenses/libby-MIT.txt",
-            "modl-server/payload.txt", "modl-libs/proto-3.0.0.jar").forEach { assertTrue(PluginJarContents.isLayoutEntry(it), it) }
+            "modl-server/payload.txt", "modl-update/requirements.txt", "modl-libs/proto-3.0.0.jar").forEach { assertTrue(PluginJarContents.isLayoutEntry(it), it) }
         assertFalse(PluginJarContents.isLayoutEntry("gg/modl/Module.class"))
+        assertFalse(PluginJarContents.isLayoutEntry("modl-update/other.txt"))
     }
 }

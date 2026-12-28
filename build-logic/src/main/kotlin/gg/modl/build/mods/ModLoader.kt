@@ -31,6 +31,8 @@ enum class ModLoader(
 
     fun modulePath(module: String): String = "$path:$module"
 
+    fun serverName(minecraft: String): String = "$name/$minecraft"
+
     fun targetCatalogKey(target: ModTargetSpec): String = targetCatalogPrefix + target.catalogKey
 
     fun targetCatalogKeys(catalog: String): Set<String> =

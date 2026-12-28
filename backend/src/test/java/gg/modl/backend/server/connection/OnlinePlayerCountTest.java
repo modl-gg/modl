@@ -6,6 +6,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.update.VersionCompatibility;
@@ -68,6 +69,6 @@ class OnlinePlayerCountTest {
     }
 
     private static ConnectedServer server(String name, ServerRole role, int players, boolean live) {
-        return new ConnectedServer(name, name, "", "3.0.0", "", players, START, role, null, live, VersionCompatibility.COMPATIBLE, null);
+        return new ConnectedServer(name, new ServerIdentity(MinecraftCredential.instanceKey(), null), name, "", "3.0.0", "", players, START, START, role, live, false, VersionCompatibility.COMPATIBLE, null);
     }
 }

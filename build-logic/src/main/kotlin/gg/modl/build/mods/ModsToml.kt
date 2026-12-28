@@ -3,9 +3,11 @@ package gg.modl.build.mods
 import org.gradle.api.GradleException
 import java.io.Serializable
 
-enum class ModsTomlDialect(val packFormat: Int?) {
-    NEOFORGE(null),
-    FORGE(15),
+enum class ModsTomlDialect(val packFormat: Int?, private val dependencyKey: String, private val optionalValue: String) {
+    NEOFORGE(null, "type", "optional"),
+    FORGE(15, "mandatory", "false");
+
+    fun isOptional(dependency: Map<String, String>): Boolean = dependency[dependencyKey] == optionalValue
 }
 
 data class ModsTomlDependency(val modId: String, val required: Boolean, val versionRange: String) : Serializable
@@ -72,6 +74,8 @@ data class ModsToml(
         const val MOD_LOADER = "javafml"
         const val DISPLAY_TEST = "IGNORE_SERVER_VERSION"
         const val PACK_METADATA = "pack.mcmeta"
+        const val ANY_VERSION = "*"
+        private val AT_LEAST = Regex("\\[([^,\\[\\]()]+),\\)")
 
         fun quoted(text: String): String = buildString {
             append('"')
@@ -87,6 +91,10 @@ data class ModsToml(
         }
 
         fun exactVersions(versions: List<String>): String = versions.joinToString(",") { "[$it]" }
+
+        fun atLeast(minimum: String): String = "[$minimum,)"
+
+        fun minimumOf(versionRange: String): String? = AT_LEAST.matchEntire(versionRange)?.groupValues?.get(1)
     }
 }
 

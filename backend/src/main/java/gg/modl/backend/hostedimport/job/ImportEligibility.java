@@ -47,7 +47,7 @@ public class ImportEligibility {
         if (targets.hasArticlesBesidesStarters()) {
             blockers.add(ImportBlocker.HAS_ARTICLES);
         }
-        maintenance.conflicts(MaintenanceKind.HOSTED_IMPORT).stream().map(ImportBlocker::of).forEach(blockers::add);
+        maintenance.conflicts(MaintenanceKind.HOSTED_IMPORT).stream().map(ImportBlocker::of).distinct().forEach(blockers::add);
         return blockers;
     }
 }

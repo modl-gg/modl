@@ -32,6 +32,7 @@ class ReleaseSourceTest {
         EmbeddedServerException refused = assertThrows(EmbeddedServerException.class,
                 () -> ReleaseSource.of(Collections.singletonMap(ForwardedSwitches.BASE_URL, "ftp://mirror.example.com")));
 
+        assertTrue(refused.causedByTheHost());
         assertTrue(refused.getMessage().contains("embedded.download-url"), refused.getMessage());
         assertTrue(refused.getMessage().contains(ForwardedSwitches.BASE_URL), refused.getMessage());
     }

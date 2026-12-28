@@ -6,6 +6,8 @@ import gg.modl.backend.realtime.state.RealtimeConnectionState;
 import gg.modl.backend.realtime.transport.RealtimeCloseStatuses;
 import gg.modl.backend.serverkey.ServerKey;
 import gg.modl.backend.serverkey.service.ServerKeyCache;
+import gg.modl.backend.update.compat.PluginTargetChanged;
+import gg.modl.backend.update.compat.PluginTargets;
 import gg.modl.proto.modl.v1.ErrorCode;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.HostedPlayersEvent;
@@ -18,6 +20,7 @@ import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
 import gg.modl.proto.modl.v1.ServerFeatureStatus;
+import gg.modl.proto.modl.v1.ServerUpdateReport;
 import gg.modl.proto.modl.v1.StatWipePushEvent;
 import gg.modl.proto.modl.v1.Topic;
 import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
@@ -57,8 +60,10 @@ public class NetworkHub {
         PayloadCase.VOICE_OFFER_ANSWER,
         PayloadCase.VOICE_BUFFER_RANK,
         PayloadCase.VOICE_BUFFER_QUERY,
-        PayloadCase.VOICE_BUFFER_ANSWER);
+        PayloadCase.VOICE_BUFFER_ANSWER,
+        PayloadCase.SERVER_UPDATE_REPORT);
     private static final String FEATURE_SETTINGS_SLOT = "feature-settings";
+    private static final String UPDATE_TARGET_SLOT = "server-update-target";
 
     public enum Admission { ADMITTED, NETWORK_FULL, KEY_REVOKED, CLOSED }
 
@@ -77,15 +82,17 @@ public class NetworkHub {
     private final FeatureSettingsSource featureSettings;
     private final NetworkVoiceRoster voiceRoster;
     private final NetworkWatchLists watchLists;
+    private final PluginTargets pluginTargets;
     private final Clock clock;
     private final AtomicBoolean rosterChanged = new AtomicBoolean();
     private final Object featureSettingsLock = new Object();
+    private final Object updateTargetLock = new Object();
     private volatile @Nullable FeatureSettingsEvent latestFeatureSettings;
 
     public NetworkHub(NetworkSessionRegistry registry, NetworkOutbound outbound, ModerationStateCache moderationStates,
                       HostedPlayerIndex hostedPlayers, CaptureRequests captureRequests, StatWipeDeliveries statWipeDeliveries,
                       ServerKeyCache serverKeys, FeatureSettingsSource featureSettings, NetworkVoiceRoster voiceRoster,
-                      NetworkWatchLists watchLists, Clock clock) {
+                      NetworkWatchLists watchLists, PluginTargets pluginTargets, Clock clock) {
         this.registry = registry;
         this.outbound = outbound;
         this.moderation = new ModerationRelay(registry, outbound, moderationStates);
@@ -98,6 +105,7 @@ public class NetworkHub {
         this.featureSettings = featureSettings;
         this.voiceRoster = voiceRoster;
         this.watchLists = watchLists;
+        this.pluginTargets = pluginTargets;
         this.clock = clock;
     }
 
@@ -136,6 +144,7 @@ public class NetworkHub {
         registry.get(state.getConnectionId()).ifPresent(session -> {
             session.welcome();
             publishFeatureSettings(currentFeatureSettings(), () -> List.of(session));
+            publishUpdateTarget(() -> List.of(session));
             registry.whileRegistered(session.connectionId(), () -> {
                 watchLists.welcomed(session);
                 return true;
@@ -188,14 +197,23 @@ public class NetworkHub {
             case VOICE_BUFFER_RANK -> fromCore(from, () -> voiceQueries.bufferRank(from, envelope.getVoiceBufferRank()));
             case VOICE_BUFFER_QUERY -> fromCore(from, () -> voiceQueries.bufferQuery(from, envelope.getVoiceBufferQuery()));
             case VOICE_BUFFER_ANSWER -> fromMember(from, () -> voiceQueries.bufferAnswer(from, envelope.getVoiceBufferAnswer()));
+            case SERVER_UPDATE_REPORT -> acceptUpdateReport(from, envelope.getServerUpdateReport());
             default -> Disposition.FORBIDDEN;
         };
     }
 
     @EventListener
     public void onFeatureSettingsChanged(FeatureSettingsChanged changed) {
-        publishFeatureSettings(withUnpublishedSections(changed.settings()),
-            () -> Stream.concat(registry.cores().stream(), registry.members().stream()).toList());
+        publishFeatureSettings(withUnpublishedSections(changed.settings()), this::everySession);
+    }
+
+    @EventListener(PluginTargetChanged.class)
+    public void onPluginTargetChanged() {
+        publishUpdateTarget(this::everySession);
+    }
+
+    private List<NetworkSession> everySession() {
+        return Stream.concat(registry.cores().stream(), registry.members().stream()).toList();
     }
 
     public void revoke(ServerKey key) {
@@ -229,7 +247,7 @@ public class NetworkHub {
 
     @Scheduled(initialDelayString = "PT1S", fixedDelayString = "PT1S")
     public void requestLostReports() {
-        Stream.concat(registry.cores().stream(), registry.members().stream()).forEach(session -> session.lostReports().takeDue()
+        everySession().forEach(session -> session.lostReports().takeDue()
             .ifPresent(request -> outbound.send(session, RealtimeEnvelope.newBuilder().setNetworkResend(request).build())));
     }
 
@@ -417,6 +435,23 @@ public class NetworkHub {
         if (session.subscribedTo(Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS)) {
             outbound.sendLatest(session, FEATURE_SETTINGS_SLOT, payload);
         }
+    }
+
+    private void publishUpdateTarget(Supplier<List<NetworkSession>> sessions) {
+        synchronized (updateTargetLock) {
+            byte[] payload = outbound.prepare(RealtimeEnvelope.newBuilder()
+                .setServerUpdateTarget(ServerUpdateProtos.target(pluginTargets.current())).build());
+            sessions.get().stream()
+                .filter(session -> session.subscribedTo(Topic.TOPIC_MINECRAFT_SERVER_UPDATE))
+                .forEach(session -> outbound.sendLatest(session, UPDATE_TARGET_SLOT, payload));
+        }
+    }
+
+    private Disposition acceptUpdateReport(NetworkSession from, ServerUpdateReport reported) {
+        if (rules.accepts(reported)) {
+            ServerUpdateProtos.reported(reported).ifPresent(from::reportUpdate);
+        }
+        return Disposition.HANDLED;
     }
 
     private void forgetSession(NetworkSession session) {

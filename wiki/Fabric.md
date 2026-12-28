@@ -65,9 +65,10 @@ BungeeCord forwarding is not supported on Fabric.
 | `config/modl/lib/` | The mod's libraries, downloaded from Maven Central on the first start and checked against pinned checksums |
 | `config/modl/config.yml`, `server-features.yml`, `staff_mode.yml`, `punish_gui.yml`, `report_gui.yml` | As in [Plugin Files](Plugin-Files) |
 | `config/modl/data/` | Database, uploads, backups (`embedded`) |
+| `config/modl/updates/` | The downloaded update and the previous mod file |
 | `config/modl/server/` | The built-in panel and its libraries (`embedded`) |
 | `config/modl/setup-code.txt` | Current setup code, until it is used |
 
 ## Updating
 
-Replace the modl jar in `mods/` with the same version as the panel and restart ([Updating](Updating#version-rule)).
+The mod follows the panel's version by itself and finishes with the next normal stop and start; the file in `mods/` keeps its name ([Updating](Updating)). On Windows, replace the modl jar in `mods/` by hand while the server is stopped.

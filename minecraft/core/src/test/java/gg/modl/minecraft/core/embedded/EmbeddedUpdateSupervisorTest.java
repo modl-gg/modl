@@ -1,7 +1,11 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.selfupdate.SelfUpdateException;
+import gg.modl.update.HostLocks;
+import gg.modl.update.PluginUpdateProblem;
 import gg.modl.update.ReleaseVersion;
+import gg.modl.update.TestReleases;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +25,8 @@ import static gg.modl.minecraft.core.embedded.EmbeddedReleases.MINOR;
 import static gg.modl.minecraft.core.embedded.EmbeddedReleases.PATCH;
 import static gg.modl.minecraft.core.embedded.EmbeddedReleases.PLUGIN;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -38,6 +44,7 @@ class EmbeddedUpdateSupervisorTest {
     private EmbeddedReleases releases;
     private ReleaseMirrorFixture mirror;
     private EmbeddedUpdateSupervisor supervisor;
+    private EmbeddedHostedPanel hostedPanel;
 
     @BeforeEach
     void startSupervisor() throws Exception {
@@ -45,15 +52,16 @@ class EmbeddedUpdateSupervisorTest {
         releases = new EmbeddedReleases(temp.resolve("work"), paths, logger);
         releases.dropInBase();
         mirror = ReleaseMirrorFixture.start();
-        OwnedDirectories directories = OwnedDirectories.forPaths(paths, releases.files(), logger);
+        OwnedDirectories directories = OwnedDirectories.forPaths(paths, releases.files(), Collections::emptySet, logger);
         ReleaseArtifacts artifacts = releases.artifacts(releases.keys(),
                 Collections.singletonMap(ForwardedSwitches.BASE_URL, mirror.baseUrl()), directories,
                 new StartupProgress(System::nanoTime, () -> { }));
         try (VerifiedArchive running = artifacts.pinned(() -> false)) {
             running.payload().install(new DownloadProgress(logger, System::nanoTime, () -> { }), () -> false, LibraryRetention.REMOVE_STALE);
         }
-        supervisor = new EmbeddedUpdateSupervisor(artifacts, new StartJournal(releases.files(), Clock.systemUTC(), logger), System::nanoTime,
-                logger);
+        StartJournal journal = new StartJournal(releases.files(), Clock.systemUTC(), logger);
+        supervisor = new EmbeddedUpdateSupervisor(artifacts, journal, System::nanoTime, logger);
+        hostedPanel = new EmbeddedHostedPanel(artifacts, journal, supervisor);
     }
 
     @AfterEach
@@ -111,6 +119,51 @@ class EmbeddedUpdateSupervisorTest {
     void aReleaseThatIsNotNewerThanThePluginIsRefused() {
         assertThrows(IOException.class, () -> supervisor.prepare(PLUGIN.toString()));
         assertThrows(IOException.class, () -> supervisor.prepare("../../3.0.1"));
+    }
+
+    @Test
+    void thePanelOfANewLineIsReadyBeforeThePluginIsReplacedAndNothingIsStaged() throws Exception {
+        releases.publish(MINOR);
+        releases.mirror(mirror, MINOR);
+        Files.delete(releases.files().versionDirectory(MINOR).resolve(EmbeddedReleases.archiveName(MINOR)));
+        Files.delete(releases.files().envelope(MINOR));
+
+        hostedPanel.prepare(MINOR, () -> false);
+        hostedPanel.prepare(MINOR, () -> false);
+
+        assertTrue(Files.exists(paths.getLibraryDirectory().resolve(EmbeddedReleases.patchLibrary(MINOR))));
+        assertTrue(Files.exists(paths.getLibraryDirectory().resolve(EmbeddedReleases.patchLibrary(PLUGIN))));
+        assertTrue(Files.isRegularFile(releases.files().versionDirectory(MINOR).resolve(EmbeddedReleases.archiveName(MINOR))));
+        assertEquals(1, mirror.requests(MINOR.toString(), EmbeddedReleases.archiveName(MINOR)));
+        assertNull(releases.files().readState().pending());
+        assertFalse(HostLocks.heldInThisProcess(releases.files().versionDirectory(MINOR)));
+    }
+
+    @Test
+    void aPanelThatCannotBeFetchedNamesWhy() throws Exception {
+        SelfUpdateException missing = assertThrows(SelfUpdateException.class, () -> hostedPanel.prepare(MINOR, () -> false));
+        assertEquals(PluginUpdateProblem.DOWNLOAD_FAILED, missing.problem());
+
+        releases.publish(MINOR);
+        releases.mirror(mirror, MINOR);
+        Files.delete(releases.files().versionDirectory(MINOR).resolve(EmbeddedReleases.archiveName(MINOR)));
+        mirror.publish(MINOR.toString(), EmbeddedReleases.archiveName(MINOR), new byte[] {1});
+        SelfUpdateException damaged = assertThrows(SelfUpdateException.class, () -> hostedPanel.prepare(MINOR, () -> false));
+        assertEquals(PluginUpdateProblem.RELEASE_REJECTED, damaged.problem());
+    }
+
+    @Test
+    void aReleaseTheBuiltInPanelCannotRunIsRefusedBeforeAnythingIsDownloaded() throws Exception {
+        hostedPanel.requireUpdatable(releases.signed(TestReleases.manifest(MINOR.toString())));
+
+        SelfUpdateException java = assertThrows(SelfUpdateException.class,
+                () -> hostedPanel.requireUpdatable(releases.signed(TestReleases.manifest(MINOR.toString()).minJava(99))));
+        SelfUpdateException path = assertThrows(SelfUpdateException.class,
+                () -> hostedPanel.requireUpdatable(releases.signed(TestReleases.manifest(MINOR.toString()).minUpgradeFrom(PATCH))));
+
+        assertEquals(PluginUpdateProblem.REQUIREMENT_UNMET, java.problem());
+        assertEquals(PluginUpdateProblem.UPGRADE_PATH, path.problem());
+        assertEquals("it needs modl 3.0.1 first", path.getMessage());
     }
 
     @Test

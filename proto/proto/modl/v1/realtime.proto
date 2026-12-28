@@ -64,6 +64,8 @@ message RealtimeEnvelope {
     VoiceBufferQuery voice_buffer_query = 88;
     VoiceBufferAnswer voice_buffer_answer = 89;
     NetworkResendRequest network_resend = 90;
+    ServerUpdateTarget server_update_target = 91;
+    ServerUpdateReport server_update_report = 92;
   }
 }
 
@@ -551,4 +553,5 @@ enum Topic {
   TOPIC_MINECRAFT_FEATURE_SETTINGS = 29;
   TOPIC_NETWORK_VOICE = 30;
   TOPIC_NETWORK_MODERATION_PAGES = 31;
+  TOPIC_MINECRAFT_SERVER_UPDATE = 32;
 }

@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import {
-  CommandSourceMessages, CompatibilityMessages, ConsolePatterns, DatabaseMoveMessages, HostedImportMessages, ImportMessages, LiveModerationMessages, ProxyCommandMessages, StartupFailurePatterns,
-  TranscriptionMessages, UpdateMessages,
+  CommandSourceMessages, CompatibilityMessages, ConsolePatterns, DatabaseMoveMessages, HostedImportMessages, ImportMessages, LiveModerationMessages, ProxyCommandMessages, ServerUpdateMessages,
+  StartupFailurePatterns, TranscriptionMessages, UpdateMessages,
 } from "./contract";
 import { REPO_ROOT } from "./paths";
 import { PRODUCT_SOURCES } from "./product-sources";
@@ -19,6 +19,7 @@ const PRODUCT_PATTERNS: Readonly<Record<string, Readonly<Record<string, RegExp>>
   HostedImportMessages,
   ProxyCommandMessages,
   UpdateMessages,
+  ServerUpdateMessages,
   DatabaseMoveMessages,
   CompatibilityMessages,
   StartupFailurePatterns,
@@ -44,6 +45,9 @@ const ASSEMBLED_FROM: readonly (readonly string[])[] = [
   ["). Returning to ", "modl"],
   [").", " Starting modl"],
   ["must be a section; ", "command blocks and /execute as stay off"],
+  ["is ready. ", "Restart this"],
+  ["is being downloaded for this server. ", "Restart this"],
+  ["was cancelled. ", "Restart this"],
 ];
 
 const PANEL_LOCATIONS = [

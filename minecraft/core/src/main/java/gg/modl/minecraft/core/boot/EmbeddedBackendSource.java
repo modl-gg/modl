@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.embedded.EmbeddedServerException;
 import gg.modl.minecraft.core.embedded.EmbeddedServerHandle;
 import gg.modl.minecraft.core.embedded.PanelLauncher;
 import gg.modl.minecraft.core.embedded.PanelRestartReason;
+import gg.modl.minecraft.core.selfupdate.HostedPanel;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Throwables;
@@ -77,6 +78,11 @@ final class EmbeddedBackendSource implements BackendSource {
     public @Nullable String currentPanelUrl() {
         EmbeddedServerHandle current = handle;
         return current == null ? null : current.publicUrl();
+    }
+
+    @Override
+    public HostedPanel hostedPanel() {
+        return launcher.hostedPanel();
     }
 
     @Override

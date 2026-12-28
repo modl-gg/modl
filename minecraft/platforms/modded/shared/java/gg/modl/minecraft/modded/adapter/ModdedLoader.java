@@ -4,12 +4,20 @@ import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.RuntimeLibraryLoader;
 import gg.modl.minecraft.core.connection.DetectedForwarding;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.update.ArtifactKind;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
+import java.util.Optional;
 
 public interface ModdedLoader {
     PlatformType platformType();
+
+    ArtifactKind artifact();
+
+    String loaderModId();
+
+    Optional<Path> modJar();
 
     String displayName();
 

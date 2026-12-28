@@ -9,6 +9,9 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
+import org.jooq.Field;
+import org.jooq.impl.DSL;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -46,10 +49,11 @@ public class JooqInstanceStateRepository implements InstanceStateRepository {
     }
 
     @Override
-    public void updateSettings(boolean checksEnabled, boolean includePrereleases) {
+    public void updateSettings(boolean checksEnabled, boolean includePrereleases, boolean automaticPatches) {
         dsl.update(INSTANCE_STATE)
             .set(INSTANCE_STATE.CHECKS_ENABLED, checksEnabled)
             .set(INSTANCE_STATE.INCLUDE_PRERELEASES, includePrereleases)
+            .set(INSTANCE_STATE.AUTOMATIC_PATCHES, automaticPatches)
             .where(IS_INSTANCE)
             .execute();
     }
@@ -80,12 +84,83 @@ public class JooqInstanceStateRepository implements InstanceStateRepository {
             .execute() == 1;
     }
 
+    @Override
+    public void startRollout(String version, String envelope, Instant startedAt) {
+        dsl.update(INSTANCE_STATE)
+            .set(INSTANCE_STATE.ROLLOUT_VERSION, TextLimits.require(INSTANCE_STATE.ROLLOUT_VERSION, version))
+            .set(INSTANCE_STATE.ROLLOUT_RELEASE_JSON, envelope)
+            .set(INSTANCE_STATE.ROLLOUT_STARTED_AT, startedAt)
+            .set(INSTANCE_STATE.ROLLOUT_RESTARTING, false)
+            .set(INSTANCE_STATE.ROLLOUT_CONTINUED, false)
+            .set(INSTANCE_STATE.SERVER_UPDATE_ATTEMPT, attemptAt(startedAt))
+            .where(IS_INSTANCE)
+            .execute();
+    }
+
+    @Override
+    public boolean moveRolloutToRestarting(String version, Instant startedAt) {
+        return dsl.update(INSTANCE_STATE)
+            .set(INSTANCE_STATE.ROLLOUT_RESTARTING, true)
+            .where(isRollout(version, startedAt).and(INSTANCE_STATE.ROLLOUT_RESTARTING.isFalse()))
+            .execute() == 1;
+    }
+
+    @Override
+    public boolean continueRollout(String version, Instant startedAt) {
+        return dsl.update(INSTANCE_STATE)
+            .set(INSTANCE_STATE.ROLLOUT_RESTARTING, true)
+            .set(INSTANCE_STATE.ROLLOUT_CONTINUED, true)
+            .where(isRollout(version, startedAt).and(INSTANCE_STATE.ROLLOUT_CONTINUED.isFalse()))
+            .execute() == 1;
+    }
+
+    @Override
+    public boolean endRollout(String version, Instant startedAt) {
+        return dsl.update(INSTANCE_STATE)
+            .setNull(INSTANCE_STATE.ROLLOUT_VERSION)
+            .setNull(INSTANCE_STATE.ROLLOUT_RELEASE_JSON)
+            .setNull(INSTANCE_STATE.ROLLOUT_STARTED_AT)
+            .set(INSTANCE_STATE.ROLLOUT_RESTARTING, false)
+            .set(INSTANCE_STATE.ROLLOUT_CONTINUED, false)
+            .where(isRollout(version, startedAt))
+            .execute() == 1;
+    }
+
+    @Override
+    public void raiseServerUpdateAttempt(Instant at) {
+        dsl.update(INSTANCE_STATE)
+            .set(INSTANCE_STATE.SERVER_UPDATE_ATTEMPT, attemptAt(at))
+            .where(IS_INSTANCE)
+            .execute();
+    }
+
+    private static Field<Long> attemptAt(Instant at) {
+        return DSL.greatest(INSTANCE_STATE.SERVER_UPDATE_ATTEMPT.plus(1), DSL.val(at.toEpochMilli()));
+    }
+
+    private static Condition isRollout(String version, Instant startedAt) {
+        return IS_INSTANCE
+            .and(INSTANCE_STATE.ROLLOUT_VERSION.eq(TextLimits.require(INSTANCE_STATE.ROLLOUT_VERSION, version)))
+            .and(INSTANCE_STATE.ROLLOUT_STARTED_AT.eq(startedAt));
+    }
+
+    @Nullable
+    private static StoredRollout toRollout(InstanceStateRecord row) {
+        String version = row.getRolloutVersion();
+        String envelope = row.getRolloutReleaseJson();
+        Instant startedAt = row.getRolloutStartedAt();
+        return version == null || envelope == null || startedAt == null ? null
+            : new StoredRollout(version, envelope, startedAt, Boolean.TRUE.equals(row.getRolloutRestarting()),
+                Boolean.TRUE.equals(row.getRolloutContinued()));
+    }
+
     private static InstanceState toState(InstanceStateRecord row) {
         return new InstanceState(row.getLastRunVersion(), row.getVersionChangedAt(), Boolean.TRUE.equals(row.getChecksEnabled()),
             Boolean.TRUE.equals(row.getIncludePrereleases()), row.getLastCheckAt(), row.getLastCheckOutcome(),
             row.getCheckFailures() == null ? 0 : row.getCheckFailures(), row.getNextCheckAt(),
             new ReleaseChannelState(row.getStableReleaseJson(), row.getStableEtag()),
             new ReleaseChannelState(row.getPrereleaseReleaseJson(), row.getPrereleaseEtag()),
-            row.getNotifiedVersion(), row.getDismissedVersion(), row.getDismissedBy());
+            row.getNotifiedVersion(), row.getDismissedVersion(), row.getDismissedBy(), toRollout(row),
+            row.getServerUpdateAttempt() == null ? 0 : row.getServerUpdateAttempt(), Boolean.TRUE.equals(row.getAutomaticPatches()));
     }
 }

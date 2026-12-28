@@ -1,6 +1,7 @@
 package gg.modl.backend.update.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -11,6 +12,19 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
+import gg.modl.backend.update.rollout.RolloutProgress;
+import gg.modl.backend.support.TestCredentials;
+import gg.modl.backend.instance.MinecraftCredential;
+import gg.modl.update.PluginUpdateStatus;
+import gg.modl.update.PluginUpdateReport;
+import gg.modl.proto.modl.v1.UpdateStatusResponse;
+import gg.modl.proto.modl.v1.InstallAvailability;
+import gg.modl.proto.modl.v1.ServerRolloutPhase;
+import gg.modl.proto.modl.v1.ServerUpdate;
+import gg.modl.proto.modl.v1.ServerRole;
+import gg.modl.backend.server.connection.KnownServer;
+import gg.modl.backend.update.state.StoredRollout;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.instance.InstanceContext;
@@ -28,7 +42,8 @@ import gg.modl.backend.update.compat.RefusedServers;
 import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.deployment.LauncherProtocol;
 import gg.modl.backend.update.install.InstallState;
-import gg.modl.backend.update.install.UpdateInstaller;
+import gg.modl.backend.update.rollout.ServerRollouts;
+import gg.modl.backend.server.connection.KnownServers;
 import gg.modl.backend.update.install.UpdatePlanner;
 import gg.modl.backend.update.state.InstanceState;
 import gg.modl.backend.update.state.InstanceStateRepository;
@@ -49,42 +64,77 @@ class UpdateStatusServiceTest {
 
     private final UnitOfWork unitOfWork = mock(UnitOfWork.class);
     private final OfferedRelease offered = mock(OfferedRelease.class);
-    private final UpdateInstaller installer = mock(UpdateInstaller.class);
+    private final ServerRollouts rollouts = mock(ServerRollouts.class);
+    private final KnownServers servers = mock(KnownServers.class);
     private final TestReleases signer = TestReleases.create();
 
     @Test
     void aReleaseThisInstallationCannotInstallIsRefusedWithTheWayToUpdate() {
         SignedRelease release = offer("3.0.1");
 
-        assertThatThrownBy(() -> service(new DeploymentProfile.Unmanaged()).install("3.0.1", true, OWNER))
+        assertThatThrownBy(() -> service(new DeploymentProfile.Unmanaged()).install("3.0.1", OWNER))
             .isInstanceOfSatisfying(ConflictException.class, refused -> {
                 assertThat(refused.getMachineCode()).isEqualTo(UpdateErrors.NOT_INSTALLABLE);
                 assertThat(refused.getMessage()).contains("Replace modl with modl " + release.version());
             });
-        verify(installer, never()).install(any());
+        verify(rollouts, never()).installPanelOnly(any(), any());
     }
 
     @Test
-    void anotherMinorVersionNeedsThePluginUpdateConfirmed() {
+    void anotherMinorVersionIsInstalledTogetherWithTheServers() {
+        SignedRelease release = offer("3.1.0");
+
+        service(jar()).install("3.1.0", OWNER);
+
+        verify(rollouts).start(release, OWNER);
+        verify(rollouts, never()).installPanelOnly(any(), any());
+    }
+
+    @Test
+    void theAnswerListsRefusedServersAndTheRunningRollout() {
+        offer("3.1.0");
+        Instant startedAt = Instant.parse("2026-12-20T10:00:00Z");
+        when(rollouts.progress()).thenReturn(Optional.of(new RolloutProgress(new StoredRollout("3.1.0", "{}", startedAt, true, true), true)));
+        when(servers.current()).thenReturn(List.of(
+            new KnownServer("Proxy", "VELOCITY", "3.1.0", ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(),
+                KnownServer.Contact.REFUSED, null,
+                startedAt, startedAt),
+            new KnownServer("lobby", "PAPER", "3.0.0", ServerRole.SERVER_ROLE_MEMBER, TestCredentials.member("lobby"),
+                KnownServer.Contact.GONE,
+                PluginUpdateReport.of(PluginUpdateStatus.READY, ReleaseVersion.parse("3.1.0")), startedAt, startedAt)));
+
+        UpdateStatusResponse response = UpdateProtoMapper.toResponse(service(jar()).status());
+
+        assertThat(response.getRelease().getInstallAvailability()).isEqualTo(InstallAvailability.INSTALL_AVAILABILITY_WITH_SERVERS);
+        assertThat(response.getRollout().getVersion()).isEqualTo("3.1.0");
+        assertThat(response.getRollout().getPanelReady()).isTrue();
+        assertThat(response.getRollout().getContinued()).isTrue();
+        assertThat(response.getRollout().getPhase()).isEqualTo(ServerRolloutPhase.SERVER_ROLLOUT_PHASE_RESTARTING);
+        assertThat(response.getServersList()).extracting(ServerUpdate::getName, ServerUpdate::getConnected, ServerUpdate::hasUpdate)
+            .containsExactly(tuple("Proxy", true, false), tuple("lobby", false, true));
+    }
+
+    @Test
+    void theRolloutActionsNameTheOwner() {
         offer("3.1.0");
         UpdateStatusService service = service(jar());
 
-        assertThatThrownBy(() -> service.install("3.1.0", false, OWNER))
-            .isInstanceOfSatisfying(ConflictException.class,
-                refused -> assertThat(refused.getMachineCode()).isEqualTo(UpdateErrors.PLUGIN_ACK_REQUIRED));
-        verify(installer, never()).install(any());
+        service.cancelRollout(OWNER);
+        service.continueRollout(OWNER);
+        service.retryServers(OWNER);
 
-        service.install("3.1.0", true, OWNER);
-        verify(installer).install(any());
+        verify(rollouts).cancel(OWNER);
+        verify(rollouts).continueWithoutWaiting(OWNER);
+        verify(rollouts).retry(OWNER);
     }
 
     @Test
     void anInstallableReleaseIsHandedToTheInstaller() {
         offer("3.0.1");
 
-        service(jar()).install("3.0.1", false, OWNER);
+        service(jar()).install("3.0.1", OWNER);
 
-        verify(installer).install(any());
+        verify(rollouts).installPanelOnly(any(), eq(OWNER));
     }
 
     private SignedRelease offer(String version) {
@@ -96,7 +146,7 @@ class UpdateStatusServiceTest {
         }
         when(unitOfWork.<Optional<InstanceState>>read(any())).thenReturn(Optional.of(mock(InstanceState.class)));
         when(offered.newerThan(any(), any())).thenReturn(Optional.of(release));
-        when(installer.state()).thenReturn(InstallState.IDLE);
+        when(rollouts.installState()).thenReturn(InstallState.IDLE);
         return release;
     }
 
@@ -107,7 +157,7 @@ class UpdateStatusServiceTest {
 
     private UpdateStatusService service(DeploymentProfile profile) {
         return new UpdateStatusService(mock(InstanceStateRepository.class), unitOfWork, mock(ReleaseChecker.class),
-            mock(CheckPolicy.class), offered, installer, mock(UpdateFiles.class), mock(UpdateProperties.class), profile,
+            mock(CheckPolicy.class), offered, rollouts, servers, mock(UpdateFiles.class), mock(UpdateProperties.class), profile,
             new UpdatePlanner(profile, BUILD, () -> 21), BUILD, instance(), mock(RefusedServers.class),
             mock(PanelActionAuditor.class));
     }
@@ -124,9 +174,9 @@ class UpdateStatusServiceTest {
         PanelActionAuditor auditor = mock(PanelActionAuditor.class);
         when(repository.find()).thenReturn(Optional.of(state(true, false)));
 
-        settingsService(repository, auditor).saveSettings(true, false, OWNER);
+        settingsService(repository, auditor).saveSettings(true, false, true, OWNER);
 
-        verify(repository, never()).updateSettings(anyBoolean(), anyBoolean());
+        verify(repository, never()).updateSettings(anyBoolean(), anyBoolean(), anyBoolean());
         verify(auditor, never()).recordStaffAction(any(), any(), anyString());
     }
 
@@ -136,11 +186,11 @@ class UpdateStatusServiceTest {
         PanelActionAuditor auditor = mock(PanelActionAuditor.class);
         when(repository.find()).thenReturn(Optional.of(state(true, false)));
 
-        settingsService(repository, auditor).saveSettings(true, true, OWNER);
+        settingsService(repository, auditor).saveSettings(true, true, true, OWNER);
 
-        verify(repository).updateSettings(true, true);
+        verify(repository).updateSettings(true, true, false);
         verify(auditor).recordStaffAction(any(), eq(OWNER),
-            eq("Changed update settings: automatic checks on to on, pre-releases off to on"));
+            eq("Changed update settings: automatic checks on to on, pre-releases off to on, automatic patch releases off to off"));
     }
 
     @Test
@@ -170,6 +220,19 @@ class UpdateStatusServiceTest {
             .isEqualTo("https://github.com/modl-gg/modl/releases/tag/v3.0.1");
     }
 
+    @Test
+    void automaticPatchesAreStoredOnlyWhereThePanelInstallsUpdates() {
+        InstanceStateRepository repository = mock(InstanceStateRepository.class);
+        PanelActionAuditor auditor = mock(PanelActionAuditor.class);
+        when(repository.find()).thenReturn(Optional.of(state(true, false)));
+
+        settingsService(repository, auditor, jar()).saveSettings(true, false, true, OWNER);
+
+        verify(repository).updateSettings(true, false, true);
+        verify(auditor).recordStaffAction(any(), eq(OWNER), eq("Changed update settings: automatic checks on to on, pre-releases off to off,"
+            + " automatic patch releases off to on"));
+    }
+
     private static CheckPolicy checkPolicy(@Nullable Boolean configured, boolean keys) {
         ReleaseEnvelopes envelopes = mock(ReleaseEnvelopes.class);
         when(envelopes.hasKeys()).thenReturn(keys);
@@ -185,24 +248,27 @@ class UpdateStatusServiceTest {
         InstanceStateRepository repository = mock(InstanceStateRepository.class);
         when(repository.find()).thenReturn(Optional.of(state(storedChecks, false)));
         when(offered.newerThan(any(), any())).thenReturn(release);
-        when(installer.state()).thenReturn(InstallState.IDLE);
+        when(rollouts.installState()).thenReturn(InstallState.IDLE);
         DeploymentProfile profile = new DeploymentProfile.Docker();
         return new UpdateStatusService(repository, new ImmediateUnitOfWork(), mock(ReleaseChecker.class), policy,
-            offered, installer, mock(UpdateFiles.class), properties, profile,
+            offered, rollouts, servers, mock(UpdateFiles.class), properties, profile,
             new UpdatePlanner(profile, BUILD, () -> 21), BUILD, instance(),
             mock(RefusedServers.class), mock(PanelActionAuditor.class));
     }
 
     private UpdateStatusService settingsService(InstanceStateRepository repository, PanelActionAuditor auditor) {
-        DeploymentProfile profile = new DeploymentProfile.Docker();
+        return settingsService(repository, auditor, new DeploymentProfile.Docker());
+    }
+
+    private UpdateStatusService settingsService(InstanceStateRepository repository, PanelActionAuditor auditor, DeploymentProfile profile) {
         return new UpdateStatusService(repository, new ImmediateUnitOfWork(), mock(ReleaseChecker.class), mock(CheckPolicy.class),
-            offered, installer, mock(UpdateFiles.class), mock(UpdateProperties.class), profile,
+            offered, rollouts, servers, mock(UpdateFiles.class), mock(UpdateProperties.class), profile,
             new UpdatePlanner(profile, BUILD, () -> 21), BUILD, mock(InstanceContext.class),
             mock(RefusedServers.class), auditor);
     }
 
     private static InstanceState state(boolean checksEnabled, boolean includePrereleases) {
         return new InstanceState("3.0.0", Instant.EPOCH, checksEnabled, includePrereleases, null, null, 0, null,
-            ReleaseChannelState.EMPTY, ReleaseChannelState.EMPTY, null, null, null);
+            ReleaseChannelState.EMPTY, ReleaseChannelState.EMPTY, null, null, null, null, 0, false);
     }
 }

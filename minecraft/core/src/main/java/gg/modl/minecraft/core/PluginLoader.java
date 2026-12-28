@@ -564,7 +564,7 @@ public class PluginLoader {
         teardown.push("disconnect from the modl server", services::shutdown);
         teardown.push("stop the import", imports::shutdown);
         imports.resumeInterrupted();
-        updateNotice.announceOnce(session.getStartup(), updateCheckerConfig.enabled);
+        updateNotice.announceOnce(session.getStartup(), updateCheckerConfig.enabled, updateCheckerConfig.install);
         return services;
     }
 

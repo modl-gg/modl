@@ -23,6 +23,7 @@ public final class PluginConfiguration {
     private static final String DEFAULTS_APPLY = "the defaults apply";
     private static final String UPDATE_CHECKER = "update_checker";
     private static final String ENABLED = "enabled";
+    private static final String INSTALL = "install";
     private static final String COMMANDS = "commands";
     private static final String MUTED_COMMANDS = "muted_commands";
     private static final String REDACTED_COMMANDS = "redacted_commands";
@@ -63,6 +64,11 @@ public final class PluginConfiguration {
 
     public static boolean updateChecksEnabled(Path dataDirectory, PluginLogger logger) {
         return loadUpdateCheckerConfig(RuntimeConfigSource.readOrEmpty(dataDirectory).root(), logger).enabled;
+    }
+
+    public static boolean installsUpdates(Path dataDirectory, PluginLogger logger) {
+        UpdateCheckerConfig config = loadUpdateCheckerConfig(RuntimeConfigSource.readOrEmpty(dataDirectory).root(), logger);
+        return config.enabled && config.install;
     }
 
     static String readLocaleFromConfig(Map<String, Object> config, PluginLogger logger) {
@@ -200,8 +206,10 @@ public final class PluginConfiguration {
     }
 
     static UpdateCheckerConfig loadUpdateCheckerConfig(Map<String, Object> config, PluginLogger logger) {
-        return new UpdateCheckerConfig(switchOf(sectionOf(config, UPDATE_CHECKER, DEFAULTS_APPLY, logger),
-                PackagedConfig.section(UPDATE_CHECKER), UPDATE_CHECKER, ENABLED, logger));
+        Map<String, Object> configured = sectionOf(config, UPDATE_CHECKER, DEFAULTS_APPLY, logger);
+        Map<String, Object> shipped = PackagedConfig.section(UPDATE_CHECKER);
+        return new UpdateCheckerConfig(switchOf(configured, shipped, UPDATE_CHECKER, ENABLED, logger),
+                switchOf(configured, shipped, UPDATE_CHECKER, INSTALL, logger));
     }
 
     static final class LoggingConfig {
@@ -218,9 +226,11 @@ public final class PluginConfiguration {
 
     static final class UpdateCheckerConfig {
         final boolean enabled;
+        final boolean install;
 
-        private UpdateCheckerConfig(boolean enabled) {
+        private UpdateCheckerConfig(boolean enabled, boolean install) {
             this.enabled = enabled;
+            this.install = install;
         }
     }
 }

@@ -4,11 +4,13 @@ import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.RuntimeLibraryLoader;
 import gg.modl.minecraft.core.connection.DetectedForwarding;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
+import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.forge.features.ForgeWorldGuards;
 import gg.modl.minecraft.modded.ModdedRuntimeLibraries;
 import gg.modl.minecraft.modded.adapter.ModdedLoader;
 import gg.modl.minecraft.modded.adapter.ServerEvents;
+import gg.modl.update.ArtifactKind;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
@@ -21,6 +23,7 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
 
 import java.nio.file.Path;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 final class ForgeModdedLoader implements ModdedLoader {
@@ -29,6 +32,21 @@ final class ForgeModdedLoader implements ModdedLoader {
     @Override
     public PlatformType platformType() {
         return PlatformType.FORGE;
+    }
+
+    @Override
+    public ArtifactKind artifact() {
+        return ArtifactKind.FORGE;
+    }
+
+    @Override
+    public String loaderModId() {
+        return ForgeModIds.LOADER;
+    }
+
+    @Override
+    public Optional<Path> modJar() {
+        return Optional.ofNullable(ModList.get().getModFileById(PluginInfo.ID)).map(modl -> modl.getFile().getFilePath());
     }
 
     @Override

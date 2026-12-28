@@ -1,8 +1,9 @@
-import { ConsolePatterns, UpdateEnums, UpdateErrors, UpdateMessages } from "../lib/contract";
-import { apiErrorCode, HttpStatus, jsonString } from "../lib/http";
+import { ConsolePatterns, UpdateEnums, UpdateMessages } from "../lib/contract";
+import { jsonString } from "../lib/http";
 import { releaseVersion } from "../lib/release-fixtures";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { serverReloads } from "./applicability";
+import { panelHostFirst } from "./server-update-support";
 import {
   awaitConsole,
   awaitRolledBack,
@@ -10,7 +11,6 @@ import {
   expectDataIntact,
   expectSessionKept,
   expectRolledBackWithRestore,
-  install,
   installOffered,
   needsUpdateFixture,
   offer,
@@ -24,11 +24,6 @@ import {
 } from "./update-support";
 
 const STEP_OPTIONS = { timeoutMs: UPDATE_TIMEOUT_MS + RESTART_TIMEOUT_MS, allowConsoleErrors: true } as const;
-
-function panelHostFirst(t: ScenarioContext): string[] {
-  const host = t.coreServer;
-  return [host, ...t.env.serverNames().filter((name) => name !== host)];
-}
 
 async function reloadOrRestart(t: ScenarioContext, host: string): Promise<void> {
   if (t.topology !== "standalone" || !serverReloads(t)) {
@@ -45,7 +40,7 @@ async function reloadOrRestart(t: ScenarioContext, host: string): Promise<void> 
 
 export const updateEmbedded = defineScenario({
   name: "update-embedded",
-  description: "Update now swaps a patch of the built-in panel in place; another line needs the plugin jar",
+  description: "Update now swaps a patch of the built-in panel in place; another line is offered together with the servers",
   topologies: ["standalone", "network"],
   coverage: COVERAGE.everywhere,
   outsideTiers: RUNS_BY_HAND,
@@ -53,16 +48,10 @@ export const updateEmbedded = defineScenario({
   async run(t: ScenarioContext) {
     const host = t.coreServer;
     await withUpdateLab(t, panelHostFirst(t), async (lab) => {
-      await t.step("another line needs the plugin jar", async () => {
+      await t.step("another line is offered together with the servers", async () => {
         const release = await offer(t, lab.mirror, "minor");
-        t.check("the plugin jar is required", jsonString(release, "installAvailability") === UpdateEnums.pluginJarRequired, release);
+        t.check("the servers move with the panel", jsonString(release, "installAvailability") === UpdateEnums.withServers, release);
         t.check("the deployment is embedded", jsonString(await updateStatus(t), "deployment") === UpdateEnums.embedded);
-        const refused = await install(t, "minor");
-        t.check(
-          "Update now is refused",
-          refused.status === HttpStatus.conflict && apiErrorCode(refused) === UpdateErrors.notInstallable,
-          refused.json,
-        );
       });
 
       const banned = await t.step("a ban is written before the update", async () => seedBan(t));

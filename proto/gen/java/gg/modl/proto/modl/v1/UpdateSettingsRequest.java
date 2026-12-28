@@ -70,6 +70,17 @@ private static final long serialVersionUID = 0L;
     return includePrereleases_;
   }
 
+  public static final int AUTOMATIC_PATCHES_FIELD_NUMBER = 3;
+  private boolean automaticPatches_ = false;
+  /**
+   * <code>bool automatic_patches = 3 [json_name = "automaticPatches"];</code>
+   * @return The automaticPatches.
+   */
+  @java.lang.Override
+  public boolean getAutomaticPatches() {
+    return automaticPatches_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -90,6 +101,9 @@ private static final long serialVersionUID = 0L;
     if (includePrereleases_ != false) {
       output.writeBool(2, includePrereleases_);
     }
+    if (automaticPatches_ != false) {
+      output.writeBool(3, automaticPatches_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -101,6 +115,10 @@ private static final long serialVersionUID = 0L;
     if (includePrereleases_ != false) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(2, includePrereleases_);
+    }
+    if (automaticPatches_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(3, automaticPatches_);
     }
     return size;
   }
@@ -130,6 +148,8 @@ private static final long serialVersionUID = 0L;
         != other.getChecksEnabled()) return false;
     if (getIncludePrereleases()
         != other.getIncludePrereleases()) return false;
+    if (getAutomaticPatches()
+        != other.getAutomaticPatches()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -147,6 +167,9 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + INCLUDE_PRERELEASES_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getIncludePrereleases());
+    hash = (37 * hash) + AUTOMATIC_PATCHES_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getAutomaticPatches());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -280,6 +303,7 @@ private static final long serialVersionUID = 0L;
       bitField0_ = 0;
       checksEnabled_ = false;
       includePrereleases_ = false;
+      automaticPatches_ = false;
       return this;
     }
 
@@ -319,6 +343,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000002) != 0)) {
         result.includePrereleases_ = includePrereleases_;
       }
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.automaticPatches_ = automaticPatches_;
+      }
     }
 
     @java.lang.Override
@@ -338,6 +365,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getIncludePrereleases() != false) {
         setIncludePrereleases(other.getIncludePrereleases());
+      }
+      if (other.getAutomaticPatches() != false) {
+        setAutomaticPatches(other.getAutomaticPatches());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -373,6 +403,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 16
+            case 24: {
+              automaticPatches_ = input.readBool();
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 24
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -450,6 +485,38 @@ private static final long serialVersionUID = 0L;
     public Builder clearIncludePrereleases() {
       bitField0_ = (bitField0_ & ~0x00000002);
       includePrereleases_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean automaticPatches_ ;
+    /**
+     * <code>bool automatic_patches = 3 [json_name = "automaticPatches"];</code>
+     * @return The automaticPatches.
+     */
+    @java.lang.Override
+    public boolean getAutomaticPatches() {
+      return automaticPatches_;
+    }
+    /**
+     * <code>bool automatic_patches = 3 [json_name = "automaticPatches"];</code>
+     * @param value The automaticPatches to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAutomaticPatches(boolean value) {
+
+      automaticPatches_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool automatic_patches = 3 [json_name = "automaticPatches"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAutomaticPatches() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      automaticPatches_ = false;
       onChanged();
       return this;
     }

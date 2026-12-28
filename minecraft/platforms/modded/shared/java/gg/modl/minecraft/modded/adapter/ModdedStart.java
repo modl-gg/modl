@@ -34,7 +34,7 @@ public final class ModdedStart {
         this.serverDirectory = loader.serverDirectory();
         this.dataFolder = loader.configDirectory().resolve(DATA_FOLDER);
         this.forwarding = loader.forwarding().kind();
-        this.lifecycle = new PluginLifecycle(new ModdedPluginHost(loader.platformType(), server, dataFolder, serverDirectory, logger),
+        this.lifecycle = new PluginLifecycle(new ModdedPluginHost(loader, server, dataFolder, serverDirectory, logger),
                 loader.forwarding());
     }
 

@@ -2,6 +2,7 @@ package gg.modl.build.fabric
 
 import gg.modl.build.ArchiveEntries
 import gg.modl.build.VerifyDistributionJar
+import gg.modl.build.requirements.PluginRequirement
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.CacheableTask
@@ -27,6 +28,8 @@ abstract class VerifyFabricMod : VerifyDistributionJar() {
         ).check(jar)
         return Findings(result.problems, result.adapters.joinToString("") { "  ${it.id}: Minecraft ${it.minecraft}, Java ${it.java}\n" })
     }
+
+    override fun demandedBy(jar: ArchiveEntries): List<PluginRequirement> = FabricRequirements.demandedBy(jar)
 
     override fun ownEntry(entry: String): Boolean = FabricModJarCheck.isNestedJar(entry)
 }

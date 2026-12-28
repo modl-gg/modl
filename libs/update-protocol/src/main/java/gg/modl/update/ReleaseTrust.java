@@ -1,23 +1,35 @@
 package gg.modl.update;
 
 import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 
 public final class ReleaseTrust {
     private final ReleaseKeys bundled;
     private final UpdateFiles files;
+    private final List<UpdateFiles> alsoRevokedIn;
 
-    private ReleaseTrust(ReleaseKeys bundled, UpdateFiles files) {
+    private ReleaseTrust(ReleaseKeys bundled, UpdateFiles files, List<UpdateFiles> alsoRevokedIn) {
         this.bundled = bundled;
         this.files = files;
+        this.alsoRevokedIn = alsoRevokedIn;
     }
 
     public static ReleaseTrust of(ReleaseKeys bundled, UpdateFiles files) {
-        return new ReleaseTrust(bundled, files);
+        return new ReleaseTrust(bundled, files, Collections.<UpdateFiles>emptyList());
+    }
+
+    public ReleaseTrust alsoRevokedIn(UpdateFiles others) {
+        return new ReleaseTrust(bundled, files, Collections.singletonList(others));
     }
 
     public ReleaseKeys keys() throws UpdateStateException {
-        return bundled.without(files.readRevokedKeys());
+        ReleaseKeys trusted = bundled.without(files.readRevokedKeys());
+        for (UpdateFiles others : alsoRevokedIn) {
+            trusted = trusted.without(others.readRevokedKeys());
+        }
+        return trusted;
     }
 
     public SignedRelease verify(byte[] envelope) throws ReleaseVerificationException, IOException {

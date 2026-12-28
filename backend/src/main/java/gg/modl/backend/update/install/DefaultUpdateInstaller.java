@@ -9,6 +9,7 @@ import gg.modl.update.SignedRelease;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import lombok.extern.slf4j.Slf4j;
@@ -61,6 +62,21 @@ public class DefaultUpdateInstaller implements UpdateInstaller {
             lease.close();
             throw e;
         }
+    }
+
+    @Override
+    public CompletableFuture<Void> prepare(SignedRelease release) {
+        CompletableFuture<Void> prepared = new CompletableFuture<>();
+        worker.execute(() -> {
+            try {
+                stager.fetch(release);
+                prepared.complete(null);
+            } catch (InstallFailedException | RuntimeException e) {
+                log.warn("modl {} could not be prepared: {}", release.version(), e.getMessage(), e);
+                prepared.completeExceptionally(e);
+            }
+        });
+        return prepared;
     }
 
     private void run(InstallCommand command, UpdateHost target, MaintenanceLease lease) {

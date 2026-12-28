@@ -8,6 +8,7 @@ import gg.modl.minecraft.core.boot.VersionMismatchReports;
 import gg.modl.minecraft.core.connection.BackendClientIdentity;
 import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.connection.BackendEndpoint;
+import gg.modl.minecraft.core.selfupdate.SelfUpdate;
 import gg.modl.minecraft.replay.format.ReplayLimits;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -732,7 +733,7 @@ class ModlBackendReplayUploaderTest {
 
     private static BackendConnections connections(String baseUrl, String apiKey) {
         return new BackendConnections(BackendEndpoint.of(baseUrl, apiKey), BackendClientIdentity.newBoot(PlatformType.SPIGOT),
-                new VersionMismatchReports());
+                new VersionMismatchReports(), SelfUpdate.NONE);
     }
 
     private static void awaitExecutorDrained(ExecutorService executor) throws Exception {

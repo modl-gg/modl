@@ -116,6 +116,23 @@ async function installJars(folder: string, jars: readonly string[]): Promise<voi
   await replaceSharedFiles(folder, jars.map((jar) => [jar, basename(jar)] as const));
 }
 
+const MODL_JAR_ENTRY = "gg/modl/update/release-keys.txt";
+
+function jarFolder(serverDir: string): string {
+  return join(serverDir, isModServer(serverDir) ? MODS_FOLDER : PLUGINS_FOLDER);
+}
+
+export async function installedModlJars(serverDir: string): Promise<string[]> {
+  const folder = jarFolder(serverDir);
+  const jars = readdirSync(folder).filter((file) => file.endsWith(".jar")).sort();
+  const owned = await Promise.all(jars.map(async (file) => (await readJarEntry(join(folder, file), MODL_JAR_ENTRY)) !== null));
+  return jars.filter((_, index) => owned[index] === true).map((file) => join(folder, file));
+}
+
+export function modlJarFile(serverDir: string, installedFrom: string): string {
+  return join(jarFolder(serverDir), basename(installedFrom));
+}
+
 export async function installPlugins(serverDir: string, jars: readonly string[]): Promise<void> {
   await installJars(join(serverDir, PLUGINS_FOLDER), jars);
 }

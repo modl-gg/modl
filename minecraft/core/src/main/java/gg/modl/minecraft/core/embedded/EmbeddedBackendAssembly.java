@@ -4,16 +4,21 @@ import com.alessiodp.libby.download.ArtifactDownloader;
 import com.alessiodp.libby.logging.Logger;
 import gg.modl.minecraft.core.PluginConfiguration;
 import gg.modl.minecraft.core.connection.EmbeddedSettings;
+import gg.modl.minecraft.core.selfupdate.HostedPanel;
+import gg.modl.minecraft.core.selfupdate.OpenSelfUpdate;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.update.ReleaseKeys;
 import gg.modl.update.ReleaseTrust;
+import gg.modl.update.ReleaseVersion;
 import gg.modl.update.UpdateFiles;
 
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 public final class EmbeddedBackendAssembly implements PanelLauncher {
     private final EmbeddedSettings settings;
@@ -32,7 +37,7 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
 
     EmbeddedBackendAssembly(EmbeddedSettings settings, EmbeddedServerPaths paths, ClassLoader pluginLoader,
                             Map<String, String> forwardedSwitches, ReleaseKeys keys, ServerLibraryDownloader libraries,
-                            LongSupplier nanoClock, String configPath, PluginLogger logger) {
+                            Supplier<Set<ReleaseVersion>> heldVersions, LongSupplier nanoClock, String configPath, PluginLogger logger) {
         this.settings = settings;
         this.paths = paths;
         this.forwardedSwitches = forwardedSwitches;
@@ -41,7 +46,7 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
         this.configPath = configPath;
         this.logger = logger;
         UpdateFiles files = new UpdateFiles(paths.getDataDirectory());
-        this.directories = OwnedDirectories.forPaths(paths, files, logger);
+        this.directories = OwnedDirectories.forPaths(paths, files, heldVersions, logger);
         PayloadArchives archives = new PayloadArchives(directories, libraries, files.runDirectory(), logger);
         ReleaseDownloads downloads = new ReleaseDownloads(paths.getServerDirectory(), forwardedSwitches,
                 new ArtifactDownloader(new Logger(new DebugLogAdapter(logger))), nanoClock, progress::advance, configPath, logger);
@@ -56,7 +61,7 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
                 settings.getDownloadUrl());
         return new EmbeddedBackendAssembly(settings, EmbeddedServerPaths.forPluginDataFolder(dataFolder),
                 EmbeddedBackendAssembly.class.getClassLoader(), forwardedSwitches, ReleaseKeys.bundled(),
-                MavenCentralDownloader.create(logger), System::nanoTime, configPath, logger);
+                MavenCentralDownloader.create(logger), () -> OpenSelfUpdate.versionsIn(dataFolder), System::nanoTime, configPath, logger);
     }
 
     @Override
@@ -72,6 +77,11 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
     @Override
     public void shutdown() {
         updates.shutdown();
+    }
+
+    @Override
+    public HostedPanel hostedPanel() {
+        return new EmbeddedHostedPanel(artifacts, journal, updates);
     }
 
     public StartupProgress progress() {

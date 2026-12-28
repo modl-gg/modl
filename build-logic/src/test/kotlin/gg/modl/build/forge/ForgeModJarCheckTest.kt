@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ForgeModJarCheckTest {
-    private val check = ForgeModJarCheck(ForgeFamilyExpectations(MOD_ID, VERSION, listOf(ModAdapter("v1_20_1", MINECRAFT)), JAVA, setOf(MIXIN_EXTRAS)))
+    private val check = ForgeModJarCheck(ForgeFamilyExpectations(MOD_ID, VERSION, listOf(ModAdapter("v1_20_1", MINECRAFT, JAVA)), JAVA, setOf(MIXIN_EXTRAS)))
 
     @Test
     fun theLayoutForgeLoadsPasses() {

@@ -111,6 +111,7 @@ public final class BackendMediaUploadAuthority<R> implements MediaUploadAuthorit
 
     private void requireOk(HttpURLConnection connection, String failure, String subject) throws IOException {
         int statusCode = connection.getResponseCode();
+        connections.answered(connection);
         connections.reportIfRefused(connection, statusCode);
         if (statusCode == HttpURLConnection.HTTP_OK) return;
         String message = failure + " (HTTP " + statusCode + ")" + subject + ": " + HttpBodies.readQuietly(connection, statusCode);

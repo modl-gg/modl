@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.boot;
 
+import gg.modl.minecraft.core.selfupdate.UpdateSite;
 import gg.modl.minecraft.core.util.PluginLogger;
 
 import java.nio.file.Path;
@@ -19,6 +20,8 @@ public interface PluginHost {
     Optional<StartupFailure> unmetRequirement();
 
     Set<Integer> gamePorts();
+
+    UpdateSite updateSite();
 
     default Set<Integer> rconPorts() {
         return Collections.emptySet();

@@ -4,6 +4,7 @@ import com.alessiodp.libby.BukkitLibraryManager;
 import dev.simplix.cirrus.common.CirrusRegistration;
 import dev.simplix.cirrus.spigot.CirrusSpigot;
 import gg.modl.minecraft.api.http.request.StartupRequest;
+import gg.modl.minecraft.core.boot.StartupFailure;
 import gg.modl.minecraft.features.AbstractServerFeatures;
 import gg.modl.minecraft.features.config.ServerFeaturesConfig;
 import gg.modl.minecraft.features.member.MemberMode;
@@ -54,13 +55,14 @@ import org.jspecify.annotations.Nullable;
 import top.polar.api.loader.LoaderApi;
 
 import java.nio.file.Paths;
+import java.util.Optional;
 
 public class SpigotPlugin extends JavaPlugin {
     private final CoreBootstrap core = CoreBootstrap.of(this::prepareCore, this::connectCore, this::stopCore);
     private final PolarHookLatch polarHooks = new PolarHookLatch();
     private final LoadedDriverLibraries driverLibraries = new LoadedDriverLibraries();
     private final PluginLogger pluginLogger = PluginLogger.fromJul(getLogger());
-    private final SpigotPluginHost host = new SpigotPluginHost(this, pluginLogger);
+    private final SpigotPluginHost host = new SpigotPluginHost(this, this::getFile, pluginLogger);
     private final SpigotChat chat = SpigotChat.detect(pluginLogger);
     private final SpigotDisconnects disconnects = SpigotDisconnects.detect(pluginLogger);
     private final SignedVelocityBootstrap signedVelocityBootstrap = new SignedVelocityBootstrap(this, pluginLogger);
@@ -161,6 +163,7 @@ public class SpigotPlugin extends JavaPlugin {
                     .platformType(PlatformType.SPIGOT)
                     .config(connectionConfig)
                     .configPath(connectionSource.configPath())
+                    .selfUpdate(connectionSource.selfUpdate())
                     .request(startupRequest())
                     .logger(pluginLogger)
                     .debug(getConfig().getBoolean("debug", false))
@@ -171,9 +174,12 @@ public class SpigotPlugin extends JavaPlugin {
             getLogger().info(RunningNotice.behindProxy("Spigot"));
         } catch (ConnectionConfigException invalid) {
             pluginLogger.severe(invalid.getMessage());
+            connectionSource.selfUpdate().startFailed(MemberMode.failedToStart(invalid));
         } catch (RuntimeException | LinkageError failure) {
             pluginLogger.warning("modl failed to start in behind-proxy mode", failure);
-            host.failedPacketEvents().ifPresent(cause -> pluginLogger.severe(cause.getReason() + " " + cause.getRemedy()));
+            Optional<StartupFailure> packetEvents = host.failedPacketEvents();
+            packetEvents.ifPresent(cause -> pluginLogger.severe(cause.getReason() + " " + cause.getRemedy()));
+            connectionSource.selfUpdate().startFailed(packetEvents.orElseGet(() -> MemberMode.failedToStart(failure)));
         }
     }
 

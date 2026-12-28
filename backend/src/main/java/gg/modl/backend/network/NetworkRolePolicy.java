@@ -24,13 +24,15 @@ public final class NetworkRolePolicy {
         Topic.TOPIC_NETWORK_ROSTER,
         Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS,
         Topic.TOPIC_NETWORK_VOICE,
-        Topic.TOPIC_NETWORK_MODERATION_PAGES);
+        Topic.TOPIC_NETWORK_MODERATION_PAGES,
+        Topic.TOPIC_MINECRAFT_SERVER_UPDATE);
     private static final List<Topic> MEMBER_TOPICS = List.of(
         Topic.TOPIC_NETWORK_MODERATION,
         Topic.TOPIC_NETWORK_REPLAY_CAPTURE,
         Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS,
         Topic.TOPIC_NETWORK_VOICE,
-        Topic.TOPIC_NETWORK_MODERATION_PAGES);
+        Topic.TOPIC_NETWORK_MODERATION_PAGES,
+        Topic.TOPIC_MINECRAFT_SERVER_UPDATE);
 
     private NetworkRolePolicy() {
     }
@@ -43,6 +45,10 @@ public final class NetworkRolePolicy {
 
     public static ServerRole requestedRole(ServerRole requested) {
         return requested == ServerRole.SERVER_ROLE_MEMBER ? ServerRole.SERVER_ROLE_MEMBER : ServerRole.SERVER_ROLE_CORE;
+    }
+
+    public static ServerRole roleOf(MinecraftCredential credential, ServerRole claimed) {
+        return credential.isMemberOnly() ? ServerRole.SERVER_ROLE_MEMBER : claimed;
     }
 
     public static Optional<ServerRole> admittedRole(MinecraftCredential credential, ServerRole requested) {

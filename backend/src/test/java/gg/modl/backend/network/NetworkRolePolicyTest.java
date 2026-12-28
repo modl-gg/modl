@@ -34,6 +34,6 @@ class NetworkRolePolicyTest {
             .doesNotContain(Topic.TOPIC_NETWORK_MODERATION);
         assertThat(NetworkRolePolicy.topicsFor(ServerRole.SERVER_ROLE_MEMBER))
             .containsExactly(Topic.TOPIC_NETWORK_MODERATION, Topic.TOPIC_NETWORK_REPLAY_CAPTURE, Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS,
-                Topic.TOPIC_NETWORK_VOICE, Topic.TOPIC_NETWORK_MODERATION_PAGES);
+                Topic.TOPIC_NETWORK_VOICE, Topic.TOPIC_NETWORK_MODERATION_PAGES, Topic.TOPIC_MINECRAFT_SERVER_UPDATE);
     }
 }

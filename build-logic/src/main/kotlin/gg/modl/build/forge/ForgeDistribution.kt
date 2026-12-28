@@ -28,7 +28,7 @@ object ForgeDistribution : ForgeFamilyMod, ForgeFamilyJarCheck {
 
     override fun loaderVersionRange(catalog: VersionCatalog): String = ForgeModLayout.LOADER_VERSION_RANGE
 
-    override fun loaderDependencyRange(lowestLoaderBuild: String): String = "[${lowestLoaderBuild.substringAfter('-')},)"
+    override fun loaderMinimum(lowestLoaderBuild: String): String = lowestLoaderBuild.substringAfter('-')
 
     override fun mixinConfigs(adapters: List<ModAdapter>): List<String> = emptyList()
 

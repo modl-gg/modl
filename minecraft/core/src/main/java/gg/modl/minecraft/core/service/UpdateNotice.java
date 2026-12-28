@@ -24,9 +24,10 @@ public final class UpdateNotice {
         this.ownVersion = ownVersion;
     }
 
-    public void announceOnce(StartupResponse startup, boolean enabled) {
+    public void announceOnce(StartupResponse startup, boolean enabled, boolean followsThePanel) {
         if (!enabled || startup == null) return;
         ReleaseVersion latest = ReleaseVersion.tryParse(startup.getLatestVersion());
+        if (followsThePanel && latest != null && latest.toString().equals(startup.getModlVersion())) return;
         if (latest == null || !newerThanThisPlugin(latest) || !announced.compareAndSet(false, true)) return;
         logger.warning("modl " + latest + " is available (this plugin is " + ownVersion + ").");
         String page = startup.getLatestReleaseUrl();

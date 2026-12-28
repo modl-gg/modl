@@ -591,5 +591,35 @@ public interface RealtimeEnvelopeOrBuilder extends
    */
   gg.modl.proto.modl.v1.NetworkResendRequestOrBuilder getNetworkResendOrBuilder();
 
+  /**
+   * <code>.modl.v1.ServerUpdateTarget server_update_target = 91 [json_name = "serverUpdateTarget"];</code>
+   * @return Whether the serverUpdateTarget field is set.
+   */
+  boolean hasServerUpdateTarget();
+  /**
+   * <code>.modl.v1.ServerUpdateTarget server_update_target = 91 [json_name = "serverUpdateTarget"];</code>
+   * @return The serverUpdateTarget.
+   */
+  gg.modl.proto.modl.v1.ServerUpdateTarget getServerUpdateTarget();
+  /**
+   * <code>.modl.v1.ServerUpdateTarget server_update_target = 91 [json_name = "serverUpdateTarget"];</code>
+   */
+  gg.modl.proto.modl.v1.ServerUpdateTargetOrBuilder getServerUpdateTargetOrBuilder();
+
+  /**
+   * <code>.modl.v1.ServerUpdateReport server_update_report = 92 [json_name = "serverUpdateReport"];</code>
+   * @return Whether the serverUpdateReport field is set.
+   */
+  boolean hasServerUpdateReport();
+  /**
+   * <code>.modl.v1.ServerUpdateReport server_update_report = 92 [json_name = "serverUpdateReport"];</code>
+   * @return The serverUpdateReport.
+   */
+  gg.modl.proto.modl.v1.ServerUpdateReport getServerUpdateReport();
+  /**
+   * <code>.modl.v1.ServerUpdateReport server_update_report = 92 [json_name = "serverUpdateReport"];</code>
+   */
+  gg.modl.proto.modl.v1.ServerUpdateReportOrBuilder getServerUpdateReportOrBuilder();
+
   gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase getPayloadCase();
 }

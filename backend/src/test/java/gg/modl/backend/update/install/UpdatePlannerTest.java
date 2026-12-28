@@ -12,6 +12,7 @@ import gg.modl.update.SignedRelease;
 import gg.modl.update.TestReleases;
 import gg.modl.update.UpdateEligibility;
 import gg.modl.update.UpdateEligibility.Reason;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -70,7 +71,7 @@ class UpdatePlannerTest {
 
         assertThat(installability.reason()).isEqualTo(Reason.LAUNCHER_TOO_OLD);
         assertThat(installability.requiredVersion()).isEqualTo(ReleaseVersion.parse("3.0.5"));
-        assertThat(planner.howToUpdate(release, installability)).contains("3.0.5").doesNotContain("Panel");
+        assertThat(planner.howToUpdate(release)).contains("3.0.5").doesNotContain("Panel");
     }
 
     @Test
@@ -84,6 +85,36 @@ class UpdatePlannerTest {
     }
 
     @Test
+    void anotherLineIsInstalledTogetherWithTheServersWhereverThePanelUpdatesItself() throws Exception {
+        SignedRelease patch = release(TestReleases.manifest("3.0.1"));
+        SignedRelease nextLine = release(TestReleases.manifest("3.1.0"));
+        UpdatePlanner jar = planner(TestProfiles.jar("3.0.0", Set.of(signer.keyId())));
+        UpdatePlanner plugin = planner(TestProfiles.embedded("3.0.0", Set.of(signer.keyId()), () -> {
+        }));
+
+        for (UpdatePlanner planner : List.of(jar, plugin)) {
+            assertThat(planner.installsUpdates()).isTrue();
+            assertThat(planner.route(patch)).isEqualTo(UpdateRoute.PANEL);
+            assertThat(planner.route(nextLine)).isEqualTo(UpdateRoute.WITH_SERVERS);
+            assertThat(planner.howToUpdate(nextLine)).isEqualTo("Update in Panel > Settings > System > Updates.");
+        }
+        assertThat(planner(new DeploymentProfile.Docker()).route(nextLine)).isEqualTo(UpdateRoute.NOT_HERE);
+        assertThat(planner(new DeploymentProfile.Unmanaged()).route(nextLine)).isEqualTo(UpdateRoute.NOT_HERE);
+        assertThat(planner(new DeploymentProfile.Docker()).installsUpdates()).isFalse();
+    }
+
+    @Test
+    void everyOtherRefusalWinsOverTheRouteWithTheServers() throws Exception {
+        UpdatePlanner jar = planner(TestProfiles.jar("3.0.0", Set.of(signer.keyId())));
+        UpdatePlanner plugin = planner(TestProfiles.embedded("3.0.0", Set.of(signer.keyId()), () -> {
+        }));
+
+        assertThat(jar.route(release(TestReleases.manifest("3.1.0").minJava(JAVA + 4)))).isEqualTo(UpdateRoute.NOT_HERE);
+        assertThat(plugin.route(release(TestReleases.manifest("3.2.0").minUpgradeFrom(ReleaseVersion.parse("3.1.0")))))
+            .isEqualTo(UpdateRoute.NOT_HERE);
+    }
+
+    @Test
     void anOldJavaIsNamed() throws Exception {
         SignedRelease release = release(TestReleases.manifest("3.0.1").minJava(JAVA + 4));
         UpdatePlanner planner = new UpdatePlanner(TestProfiles.jar("3.0.0", Set.of(signer.keyId())), BUILD, () -> JAVA);
@@ -91,11 +122,11 @@ class UpdatePlannerTest {
         UpdateEligibility installability = planner.installability(release);
 
         assertThat(installability.reason()).isEqualTo(Reason.JAVA_TOO_OLD);
-        assertThat(planner.howToUpdate(release, installability)).contains("Java " + (JAVA + 4));
+        assertThat(planner.howToUpdate(release)).contains("Java " + (JAVA + 4));
     }
 
     @Test
-    void anotherMinorVersionNeedsThePluginAcknowledged() throws Exception {
+    void anotherMinorVersionNeedsAnotherPlugin() throws Exception {
         UpdatePlanner planner = planner(new DeploymentProfile.Unmanaged());
 
         assertThat(planner.requiresPluginUpdate(release(TestReleases.manifest("3.1.0")))).isTrue();

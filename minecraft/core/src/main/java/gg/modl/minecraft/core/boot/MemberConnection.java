@@ -6,6 +6,7 @@ import gg.modl.minecraft.core.connection.BackendClientIdentity;
 import gg.modl.minecraft.core.connection.PanelLocations;
 import gg.modl.minecraft.core.connection.RemoteSettings;
 import gg.modl.minecraft.core.member.MemberSessionListener;
+import gg.modl.minecraft.core.selfupdate.SelfUpdate;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.jspecify.annotations.Nullable;
 
@@ -17,6 +18,7 @@ public final class MemberConnection {
     private final PluginLogger logger;
     private final LifecycleFactory lifecycles;
     private final MemberLifecycle.StatusTimer statusTimer;
+    private final SelfUpdate selfUpdate;
     private RemoteSettings settings;
     private volatile @Nullable MemberLifecycle lifecycle;
     private Runnable stopMissingKeyNotice = MemberConnection::nothingScheduled;
@@ -24,22 +26,23 @@ public final class MemberConnection {
     private boolean stopped;
 
     MemberConnection(RemoteSettings settings, String configPath, PluginLogger logger, LifecycleFactory lifecycles,
-                     MemberLifecycle.StatusTimer statusTimer) {
+                     MemberLifecycle.StatusTimer statusTimer, SelfUpdate selfUpdate) {
         this.settings = settings;
         this.configPath = configPath;
         this.logger = logger;
         this.lifecycles = lifecycles;
         this.statusTimer = statusTimer;
+        this.selfUpdate = selfUpdate;
     }
 
     public static MemberConnection create(RemoteSettings settings, String configPath,
                                           Supplier<Optional<String>> apiKeyOnDisk, StartupRequest request,
-                                          BackendClientIdentity identity, boolean debugHttp, PluginLogger logger,
-                                          MemberSessionListener listener) {
+                                          BackendClientIdentity identity, SelfUpdate selfUpdate, boolean debugHttp,
+                                          PluginLogger logger, MemberSessionListener listener) {
         return new MemberConnection(settings, configPath, logger,
-                remote -> MemberLifecycle.create(remote, configPath, apiKeyOnDisk, request, identity, debugHttp, logger,
-                        listener),
-                MemberLifecycle.StatusTimer.daemon(logger));
+                remote -> MemberLifecycle.create(remote, configPath, apiKeyOnDisk, request, identity, selfUpdate, debugHttp,
+                        logger, listener),
+                MemberLifecycle.StatusTimer.daemon(logger), selfUpdate);
     }
 
     static String missingKeyNotice(String configPath) {
@@ -92,6 +95,7 @@ public final class MemberConnection {
 
     private void connectOrWait() {
         if (!settings.hasApiKey()) {
+            selfUpdate.unreachable();
             String notice = missingKeyNotice(configPath);
             logger.warning(notice);
             stopMissingKeyNotice = statusTimer.every(MemberLifecycle.STATUS_INTERVAL_MILLIS, () -> logger.warning(notice));

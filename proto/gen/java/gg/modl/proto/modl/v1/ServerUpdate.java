@@ -6,13 +6,13 @@
 package gg.modl.proto.modl.v1;
 
 /**
- * Protobuf type {@code modl.v1.RefusedPluginServer}
+ * Protobuf type {@code modl.v1.ServerUpdate}
  */
 @com.google.protobuf.Generated
-public final class RefusedPluginServer extends
+public final class ServerUpdate extends
     com.google.protobuf.GeneratedMessage implements
-    // @@protoc_insertion_point(message_implements:modl.v1.RefusedPluginServer)
-    RefusedPluginServerOrBuilder {
+    // @@protoc_insertion_point(message_implements:modl.v1.ServerUpdate)
+    ServerUpdateOrBuilder {
 private static final long serialVersionUID = 0L;
   static {
     com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
@@ -21,42 +21,81 @@ private static final long serialVersionUID = 0L;
       /* minor= */ 36,
       /* patch= */ 2,
       /* suffix= */ "",
-      "RefusedPluginServer");
+      "ServerUpdate");
   }
-  // Use RefusedPluginServer.newBuilder() to construct.
-  private RefusedPluginServer(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+  // Use ServerUpdate.newBuilder() to construct.
+  private ServerUpdate(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
     super(builder);
   }
-  private RefusedPluginServer() {
+  private ServerUpdate() {
+    name_ = "";
     platform_ = "";
     pluginVersion_ = "";
-    compatibility_ = 0;
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.UpdatesProto.internal_static_modl_v1_RefusedPluginServer_descriptor;
+    return gg.modl.proto.modl.v1.UpdatesProto.internal_static_modl_v1_ServerUpdate_descriptor;
   }
 
   @java.lang.Override
   public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
-    return gg.modl.proto.modl.v1.UpdatesProto.internal_static_modl_v1_RefusedPluginServer_descriptor;
+    return gg.modl.proto.modl.v1.UpdatesProto.internal_static_modl_v1_ServerUpdate_descriptor;
   }
 
   @java.lang.Override
   protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internalGetFieldAccessorTable() {
-    return gg.modl.proto.modl.v1.UpdatesProto.internal_static_modl_v1_RefusedPluginServer_fieldAccessorTable
+    return gg.modl.proto.modl.v1.UpdatesProto.internal_static_modl_v1_ServerUpdate_fieldAccessorTable
         .ensureFieldAccessorsInitialized(
-            gg.modl.proto.modl.v1.RefusedPluginServer.class, gg.modl.proto.modl.v1.RefusedPluginServer.Builder.class);
+            gg.modl.proto.modl.v1.ServerUpdate.class, gg.modl.proto.modl.v1.ServerUpdate.Builder.class);
   }
 
   private int bitField0_;
-  public static final int PLATFORM_FIELD_NUMBER = 1;
+  public static final int NAME_FIELD_NUMBER = 1;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object name_ = "";
+  /**
+   * <code>string name = 1 [json_name = "name"];</code>
+   * @return The name.
+   */
+  @java.lang.Override
+  public java.lang.String getName() {
+    java.lang.Object ref = name_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      name_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string name = 1 [json_name = "name"];</code>
+   * @return The bytes for name.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getNameBytes() {
+    java.lang.Object ref = name_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      name_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int PLATFORM_FIELD_NUMBER = 2;
   @SuppressWarnings("serial")
   private volatile java.lang.Object platform_ = "";
   /**
-   * <code>string platform = 1 [json_name = "platform"];</code>
+   * <code>string platform = 2 [json_name = "platform"];</code>
    * @return The platform.
    */
   @java.lang.Override
@@ -73,7 +112,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string platform = 1 [json_name = "platform"];</code>
+   * <code>string platform = 2 [json_name = "platform"];</code>
    * @return The bytes for platform.
    */
   @java.lang.Override
@@ -91,11 +130,11 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int PLUGIN_VERSION_FIELD_NUMBER = 2;
+  public static final int PLUGIN_VERSION_FIELD_NUMBER = 3;
   @SuppressWarnings("serial")
   private volatile java.lang.Object pluginVersion_ = "";
   /**
-   * <code>string plugin_version = 2 [json_name = "pluginVersion"];</code>
+   * <code>string plugin_version = 3 [json_name = "pluginVersion"];</code>
    * @return The pluginVersion.
    */
   @java.lang.Override
@@ -112,7 +151,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string plugin_version = 2 [json_name = "pluginVersion"];</code>
+   * <code>string plugin_version = 3 [json_name = "pluginVersion"];</code>
    * @return The bytes for pluginVersion.
    */
   @java.lang.Override
@@ -130,48 +169,41 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int COMPATIBILITY_FIELD_NUMBER = 3;
-  private int compatibility_ = 0;
+  public static final int CONNECTED_FIELD_NUMBER = 4;
+  private boolean connected_ = false;
   /**
-   * <code>.modl.v1.ServerCompatibility compatibility = 3 [json_name = "compatibility"];</code>
-   * @return The enum numeric value on the wire for compatibility.
-   */
-  @java.lang.Override public int getCompatibilityValue() {
-    return compatibility_;
-  }
-  /**
-   * <code>.modl.v1.ServerCompatibility compatibility = 3 [json_name = "compatibility"];</code>
-   * @return The compatibility.
-   */
-  @java.lang.Override public gg.modl.proto.modl.v1.ServerCompatibility getCompatibility() {
-    gg.modl.proto.modl.v1.ServerCompatibility result = gg.modl.proto.modl.v1.ServerCompatibility.forNumber(compatibility_);
-    return result == null ? gg.modl.proto.modl.v1.ServerCompatibility.UNRECOGNIZED : result;
-  }
-
-  public static final int REFUSED_AT_FIELD_NUMBER = 4;
-  private com.google.protobuf.Timestamp refusedAt_;
-  /**
-   * <code>.google.protobuf.Timestamp refused_at = 4 [json_name = "refusedAt"];</code>
-   * @return Whether the refusedAt field is set.
+   * <code>bool connected = 4 [json_name = "connected"];</code>
+   * @return The connected.
    */
   @java.lang.Override
-  public boolean hasRefusedAt() {
+  public boolean getConnected() {
+    return connected_;
+  }
+
+  public static final int UPDATE_FIELD_NUMBER = 5;
+  private gg.modl.proto.modl.v1.ServerUpdateReport update_;
+  /**
+   * <code>optional .modl.v1.ServerUpdateReport update = 5 [json_name = "update"];</code>
+   * @return Whether the update field is set.
+   */
+  @java.lang.Override
+  public boolean hasUpdate() {
     return ((bitField0_ & 0x00000001) != 0);
   }
   /**
-   * <code>.google.protobuf.Timestamp refused_at = 4 [json_name = "refusedAt"];</code>
-   * @return The refusedAt.
+   * <code>optional .modl.v1.ServerUpdateReport update = 5 [json_name = "update"];</code>
+   * @return The update.
    */
   @java.lang.Override
-  public com.google.protobuf.Timestamp getRefusedAt() {
-    return refusedAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : refusedAt_;
+  public gg.modl.proto.modl.v1.ServerUpdateReport getUpdate() {
+    return update_ == null ? gg.modl.proto.modl.v1.ServerUpdateReport.getDefaultInstance() : update_;
   }
   /**
-   * <code>.google.protobuf.Timestamp refused_at = 4 [json_name = "refusedAt"];</code>
+   * <code>optional .modl.v1.ServerUpdateReport update = 5 [json_name = "update"];</code>
    */
   @java.lang.Override
-  public com.google.protobuf.TimestampOrBuilder getRefusedAtOrBuilder() {
-    return refusedAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : refusedAt_;
+  public gg.modl.proto.modl.v1.ServerUpdateReportOrBuilder getUpdateOrBuilder() {
+    return update_ == null ? gg.modl.proto.modl.v1.ServerUpdateReport.getDefaultInstance() : update_;
   }
 
   private byte memoizedIsInitialized = -1;
@@ -188,35 +220,41 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(name_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 1, name_);
+    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(platform_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 1, platform_);
+      com.google.protobuf.GeneratedMessage.writeString(output, 2, platform_);
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(pluginVersion_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 2, pluginVersion_);
+      com.google.protobuf.GeneratedMessage.writeString(output, 3, pluginVersion_);
     }
-    if (compatibility_ != gg.modl.proto.modl.v1.ServerCompatibility.SERVER_COMPATIBILITY_UNSPECIFIED.getNumber()) {
-      output.writeEnum(3, compatibility_);
+    if (connected_ != false) {
+      output.writeBool(4, connected_);
     }
     if (((bitField0_ & 0x00000001) != 0)) {
-      output.writeMessage(4, getRefusedAt());
+      output.writeMessage(5, getUpdate());
     }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
     int size = 0;
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(name_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(1, name_);
+    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(platform_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(1, platform_);
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(2, platform_);
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(pluginVersion_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(2, pluginVersion_);
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(3, pluginVersion_);
     }
-    if (compatibility_ != gg.modl.proto.modl.v1.ServerCompatibility.SERVER_COMPATIBILITY_UNSPECIFIED.getNumber()) {
+    if (connected_ != false) {
       size += com.google.protobuf.CodedOutputStream
-        .computeEnumSize(3, compatibility_);
+        .computeBoolSize(4, connected_);
     }
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(4, getRefusedAt());
+        .computeMessageSize(5, getUpdate());
     }
     return size;
   }
@@ -237,20 +275,23 @@ private static final long serialVersionUID = 0L;
     if (obj == this) {
      return true;
     }
-    if (!(obj instanceof gg.modl.proto.modl.v1.RefusedPluginServer)) {
+    if (!(obj instanceof gg.modl.proto.modl.v1.ServerUpdate)) {
       return super.equals(obj);
     }
-    gg.modl.proto.modl.v1.RefusedPluginServer other = (gg.modl.proto.modl.v1.RefusedPluginServer) obj;
+    gg.modl.proto.modl.v1.ServerUpdate other = (gg.modl.proto.modl.v1.ServerUpdate) obj;
 
+    if (!getName()
+        .equals(other.getName())) return false;
     if (!getPlatform()
         .equals(other.getPlatform())) return false;
     if (!getPluginVersion()
         .equals(other.getPluginVersion())) return false;
-    if (compatibility_ != other.compatibility_) return false;
-    if (hasRefusedAt() != other.hasRefusedAt()) return false;
-    if (hasRefusedAt()) {
-      if (!getRefusedAt()
-          .equals(other.getRefusedAt())) return false;
+    if (getConnected()
+        != other.getConnected()) return false;
+    if (hasUpdate() != other.hasUpdate()) return false;
+    if (hasUpdate()) {
+      if (!getUpdate()
+          .equals(other.getUpdate())) return false;
     }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
@@ -263,59 +304,62 @@ private static final long serialVersionUID = 0L;
     }
     int hash = 41;
     hash = (19 * hash) + getDescriptor().hashCode();
+    hash = (37 * hash) + NAME_FIELD_NUMBER;
+    hash = (53 * hash) + getName().hashCode();
     hash = (37 * hash) + PLATFORM_FIELD_NUMBER;
     hash = (53 * hash) + getPlatform().hashCode();
     hash = (37 * hash) + PLUGIN_VERSION_FIELD_NUMBER;
     hash = (53 * hash) + getPluginVersion().hashCode();
-    hash = (37 * hash) + COMPATIBILITY_FIELD_NUMBER;
-    hash = (53 * hash) + compatibility_;
-    if (hasRefusedAt()) {
-      hash = (37 * hash) + REFUSED_AT_FIELD_NUMBER;
-      hash = (53 * hash) + getRefusedAt().hashCode();
+    hash = (37 * hash) + CONNECTED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getConnected());
+    if (hasUpdate()) {
+      hash = (37 * hash) + UPDATE_FIELD_NUMBER;
+      hash = (53 * hash) + getUpdate().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
   }
 
-  public static gg.modl.proto.modl.v1.RefusedPluginServer parseFrom(
+  public static gg.modl.proto.modl.v1.ServerUpdate parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return PARSER.parseFrom(data);
   }
-  public static gg.modl.proto.modl.v1.RefusedPluginServer parseFrom(
+  public static gg.modl.proto.modl.v1.ServerUpdate parseFrom(
       java.nio.ByteBuffer data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return PARSER.parseFrom(data, extensionRegistry);
   }
-  public static gg.modl.proto.modl.v1.RefusedPluginServer parseFrom(
+  public static gg.modl.proto.modl.v1.ServerUpdate parseFrom(
       com.google.protobuf.ByteString data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return PARSER.parseFrom(data);
   }
-  public static gg.modl.proto.modl.v1.RefusedPluginServer parseFrom(
+  public static gg.modl.proto.modl.v1.ServerUpdate parseFrom(
       com.google.protobuf.ByteString data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return PARSER.parseFrom(data, extensionRegistry);
   }
-  public static gg.modl.proto.modl.v1.RefusedPluginServer parseFrom(byte[] data)
+  public static gg.modl.proto.modl.v1.ServerUpdate parseFrom(byte[] data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return PARSER.parseFrom(data);
   }
-  public static gg.modl.proto.modl.v1.RefusedPluginServer parseFrom(
+  public static gg.modl.proto.modl.v1.ServerUpdate parseFrom(
       byte[] data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return PARSER.parseFrom(data, extensionRegistry);
   }
-  public static gg.modl.proto.modl.v1.RefusedPluginServer parseFrom(java.io.InputStream input)
+  public static gg.modl.proto.modl.v1.ServerUpdate parseFrom(java.io.InputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessage
         .parseWithIOException(PARSER, input);
   }
-  public static gg.modl.proto.modl.v1.RefusedPluginServer parseFrom(
+  public static gg.modl.proto.modl.v1.ServerUpdate parseFrom(
       java.io.InputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
@@ -323,26 +367,26 @@ private static final long serialVersionUID = 0L;
         .parseWithIOException(PARSER, input, extensionRegistry);
   }
 
-  public static gg.modl.proto.modl.v1.RefusedPluginServer parseDelimitedFrom(java.io.InputStream input)
+  public static gg.modl.proto.modl.v1.ServerUpdate parseDelimitedFrom(java.io.InputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessage
         .parseDelimitedWithIOException(PARSER, input);
   }
 
-  public static gg.modl.proto.modl.v1.RefusedPluginServer parseDelimitedFrom(
+  public static gg.modl.proto.modl.v1.ServerUpdate parseDelimitedFrom(
       java.io.InputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessage
         .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
   }
-  public static gg.modl.proto.modl.v1.RefusedPluginServer parseFrom(
+  public static gg.modl.proto.modl.v1.ServerUpdate parseFrom(
       com.google.protobuf.CodedInputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessage
         .parseWithIOException(PARSER, input);
   }
-  public static gg.modl.proto.modl.v1.RefusedPluginServer parseFrom(
+  public static gg.modl.proto.modl.v1.ServerUpdate parseFrom(
       com.google.protobuf.CodedInputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
@@ -355,7 +399,7 @@ private static final long serialVersionUID = 0L;
   public static Builder newBuilder() {
     return DEFAULT_INSTANCE.toBuilder();
   }
-  public static Builder newBuilder(gg.modl.proto.modl.v1.RefusedPluginServer prototype) {
+  public static Builder newBuilder(gg.modl.proto.modl.v1.ServerUpdate prototype) {
     return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
   }
   @java.lang.Override
@@ -371,26 +415,26 @@ private static final long serialVersionUID = 0L;
     return builder;
   }
   /**
-   * Protobuf type {@code modl.v1.RefusedPluginServer}
+   * Protobuf type {@code modl.v1.ServerUpdate}
    */
   public static final class Builder extends
       com.google.protobuf.GeneratedMessage.Builder<Builder> implements
-      // @@protoc_insertion_point(builder_implements:modl.v1.RefusedPluginServer)
-      gg.modl.proto.modl.v1.RefusedPluginServerOrBuilder {
+      // @@protoc_insertion_point(builder_implements:modl.v1.ServerUpdate)
+      gg.modl.proto.modl.v1.ServerUpdateOrBuilder {
     public static final com.google.protobuf.Descriptors.Descriptor
         getDescriptor() {
-      return gg.modl.proto.modl.v1.UpdatesProto.internal_static_modl_v1_RefusedPluginServer_descriptor;
+      return gg.modl.proto.modl.v1.UpdatesProto.internal_static_modl_v1_ServerUpdate_descriptor;
     }
 
     @java.lang.Override
     protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
         internalGetFieldAccessorTable() {
-      return gg.modl.proto.modl.v1.UpdatesProto.internal_static_modl_v1_RefusedPluginServer_fieldAccessorTable
+      return gg.modl.proto.modl.v1.UpdatesProto.internal_static_modl_v1_ServerUpdate_fieldAccessorTable
           .ensureFieldAccessorsInitialized(
-              gg.modl.proto.modl.v1.RefusedPluginServer.class, gg.modl.proto.modl.v1.RefusedPluginServer.Builder.class);
+              gg.modl.proto.modl.v1.ServerUpdate.class, gg.modl.proto.modl.v1.ServerUpdate.Builder.class);
     }
 
-    // Construct using gg.modl.proto.modl.v1.RefusedPluginServer.newBuilder()
+    // Construct using gg.modl.proto.modl.v1.ServerUpdate.newBuilder()
     private Builder() {
       maybeForceBuilderInitialization();
     }
@@ -403,20 +447,21 @@ private static final long serialVersionUID = 0L;
     private void maybeForceBuilderInitialization() {
       if (com.google.protobuf.GeneratedMessage
               .alwaysUseFieldBuilders) {
-        internalGetRefusedAtFieldBuilder();
+        internalGetUpdateFieldBuilder();
       }
     }
     @java.lang.Override
     public Builder clear() {
       super.clear();
       bitField0_ = 0;
+      name_ = "";
       platform_ = "";
       pluginVersion_ = "";
-      compatibility_ = 0;
-      refusedAt_ = null;
-      if (refusedAtBuilder_ != null) {
-        refusedAtBuilder_.dispose();
-        refusedAtBuilder_ = null;
+      connected_ = false;
+      update_ = null;
+      if (updateBuilder_ != null) {
+        updateBuilder_.dispose();
+        updateBuilder_ = null;
       }
       return this;
     }
@@ -424,17 +469,17 @@ private static final long serialVersionUID = 0L;
     @java.lang.Override
     public com.google.protobuf.Descriptors.Descriptor
         getDescriptorForType() {
-      return gg.modl.proto.modl.v1.UpdatesProto.internal_static_modl_v1_RefusedPluginServer_descriptor;
+      return gg.modl.proto.modl.v1.UpdatesProto.internal_static_modl_v1_ServerUpdate_descriptor;
     }
 
     @java.lang.Override
-    public gg.modl.proto.modl.v1.RefusedPluginServer getDefaultInstanceForType() {
-      return gg.modl.proto.modl.v1.RefusedPluginServer.getDefaultInstance();
+    public gg.modl.proto.modl.v1.ServerUpdate getDefaultInstanceForType() {
+      return gg.modl.proto.modl.v1.ServerUpdate.getDefaultInstance();
     }
 
     @java.lang.Override
-    public gg.modl.proto.modl.v1.RefusedPluginServer build() {
-      gg.modl.proto.modl.v1.RefusedPluginServer result = buildPartial();
+    public gg.modl.proto.modl.v1.ServerUpdate build() {
+      gg.modl.proto.modl.v1.ServerUpdate result = buildPartial();
       if (!result.isInitialized()) {
         throw newUninitializedMessageException(result);
       }
@@ -442,29 +487,32 @@ private static final long serialVersionUID = 0L;
     }
 
     @java.lang.Override
-    public gg.modl.proto.modl.v1.RefusedPluginServer buildPartial() {
-      gg.modl.proto.modl.v1.RefusedPluginServer result = new gg.modl.proto.modl.v1.RefusedPluginServer(this);
+    public gg.modl.proto.modl.v1.ServerUpdate buildPartial() {
+      gg.modl.proto.modl.v1.ServerUpdate result = new gg.modl.proto.modl.v1.ServerUpdate(this);
       if (bitField0_ != 0) { buildPartial0(result); }
       onBuilt();
       return result;
     }
 
-    private void buildPartial0(gg.modl.proto.modl.v1.RefusedPluginServer result) {
+    private void buildPartial0(gg.modl.proto.modl.v1.ServerUpdate result) {
       int from_bitField0_ = bitField0_;
       if (((from_bitField0_ & 0x00000001) != 0)) {
-        result.platform_ = platform_;
+        result.name_ = name_;
       }
       if (((from_bitField0_ & 0x00000002) != 0)) {
-        result.pluginVersion_ = pluginVersion_;
+        result.platform_ = platform_;
       }
       if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.compatibility_ = compatibility_;
+        result.pluginVersion_ = pluginVersion_;
+      }
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.connected_ = connected_;
       }
       int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.refusedAt_ = refusedAtBuilder_ == null
-            ? refusedAt_
-            : refusedAtBuilder_.build();
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.update_ = updateBuilder_ == null
+            ? update_
+            : updateBuilder_.build();
         to_bitField0_ |= 0x00000001;
       }
       result.bitField0_ |= to_bitField0_;
@@ -472,31 +520,36 @@ private static final long serialVersionUID = 0L;
 
     @java.lang.Override
     public Builder mergeFrom(com.google.protobuf.Message other) {
-      if (other instanceof gg.modl.proto.modl.v1.RefusedPluginServer) {
-        return mergeFrom((gg.modl.proto.modl.v1.RefusedPluginServer)other);
+      if (other instanceof gg.modl.proto.modl.v1.ServerUpdate) {
+        return mergeFrom((gg.modl.proto.modl.v1.ServerUpdate)other);
       } else {
         super.mergeFrom(other);
         return this;
       }
     }
 
-    public Builder mergeFrom(gg.modl.proto.modl.v1.RefusedPluginServer other) {
-      if (other == gg.modl.proto.modl.v1.RefusedPluginServer.getDefaultInstance()) return this;
+    public Builder mergeFrom(gg.modl.proto.modl.v1.ServerUpdate other) {
+      if (other == gg.modl.proto.modl.v1.ServerUpdate.getDefaultInstance()) return this;
+      if (!other.getName().isEmpty()) {
+        name_ = other.name_;
+        bitField0_ |= 0x00000001;
+        onChanged();
+      }
       if (!other.getPlatform().isEmpty()) {
         platform_ = other.platform_;
-        bitField0_ |= 0x00000001;
+        bitField0_ |= 0x00000002;
         onChanged();
       }
       if (!other.getPluginVersion().isEmpty()) {
         pluginVersion_ = other.pluginVersion_;
-        bitField0_ |= 0x00000002;
+        bitField0_ |= 0x00000004;
         onChanged();
       }
-      if (other.compatibility_ != 0) {
-        setCompatibilityValue(other.getCompatibilityValue());
+      if (other.getConnected() != false) {
+        setConnected(other.getConnected());
       }
-      if (other.hasRefusedAt()) {
-        mergeRefusedAt(other.getRefusedAt());
+      if (other.hasUpdate()) {
+        mergeUpdate(other.getUpdate());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -523,27 +576,32 @@ private static final long serialVersionUID = 0L;
               done = true;
               break;
             case 10: {
-              platform_ = input.readStringRequireUtf8();
+              name_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000001;
               break;
             } // case 10
             case 18: {
-              pluginVersion_ = input.readStringRequireUtf8();
+              platform_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000002;
               break;
             } // case 18
-            case 24: {
-              compatibility_ = input.readEnum();
+            case 26: {
+              pluginVersion_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000004;
               break;
-            } // case 24
-            case 34: {
-              input.readMessage(
-                  internalGetRefusedAtFieldBuilder().getBuilder(),
-                  extensionRegistry);
+            } // case 26
+            case 32: {
+              connected_ = input.readBool();
               bitField0_ |= 0x00000008;
               break;
-            } // case 34
+            } // case 32
+            case 42: {
+              input.readMessage(
+                  internalGetUpdateFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 42
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -561,9 +619,81 @@ private static final long serialVersionUID = 0L;
     }
     private int bitField0_;
 
+    private java.lang.Object name_ = "";
+    /**
+     * <code>string name = 1 [json_name = "name"];</code>
+     * @return The name.
+     */
+    public java.lang.String getName() {
+      java.lang.Object ref = name_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        name_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string name = 1 [json_name = "name"];</code>
+     * @return The bytes for name.
+     */
+    public com.google.protobuf.ByteString
+        getNameBytes() {
+      java.lang.Object ref = name_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        name_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string name = 1 [json_name = "name"];</code>
+     * @param value The name to set.
+     * @return This builder for chaining.
+     */
+    public Builder setName(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      name_ = value;
+      bitField0_ |= 0x00000001;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string name = 1 [json_name = "name"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearName() {
+      name_ = getDefaultInstance().getName();
+      bitField0_ = (bitField0_ & ~0x00000001);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string name = 1 [json_name = "name"];</code>
+     * @param value The bytes for name to set.
+     * @return This builder for chaining.
+     */
+    public Builder setNameBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      name_ = value;
+      bitField0_ |= 0x00000001;
+      onChanged();
+      return this;
+    }
+
     private java.lang.Object platform_ = "";
     /**
-     * <code>string platform = 1 [json_name = "platform"];</code>
+     * <code>string platform = 2 [json_name = "platform"];</code>
      * @return The platform.
      */
     public java.lang.String getPlatform() {
@@ -579,7 +709,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string platform = 1 [json_name = "platform"];</code>
+     * <code>string platform = 2 [json_name = "platform"];</code>
      * @return The bytes for platform.
      */
     public com.google.protobuf.ByteString
@@ -596,7 +726,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string platform = 1 [json_name = "platform"];</code>
+     * <code>string platform = 2 [json_name = "platform"];</code>
      * @param value The platform to set.
      * @return This builder for chaining.
      */
@@ -604,22 +734,22 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       platform_ = value;
-      bitField0_ |= 0x00000001;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
     /**
-     * <code>string platform = 1 [json_name = "platform"];</code>
+     * <code>string platform = 2 [json_name = "platform"];</code>
      * @return This builder for chaining.
      */
     public Builder clearPlatform() {
       platform_ = getDefaultInstance().getPlatform();
-      bitField0_ = (bitField0_ & ~0x00000001);
+      bitField0_ = (bitField0_ & ~0x00000002);
       onChanged();
       return this;
     }
     /**
-     * <code>string platform = 1 [json_name = "platform"];</code>
+     * <code>string platform = 2 [json_name = "platform"];</code>
      * @param value The bytes for platform to set.
      * @return This builder for chaining.
      */
@@ -628,14 +758,14 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       platform_ = value;
-      bitField0_ |= 0x00000001;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
 
     private java.lang.Object pluginVersion_ = "";
     /**
-     * <code>string plugin_version = 2 [json_name = "pluginVersion"];</code>
+     * <code>string plugin_version = 3 [json_name = "pluginVersion"];</code>
      * @return The pluginVersion.
      */
     public java.lang.String getPluginVersion() {
@@ -651,7 +781,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string plugin_version = 2 [json_name = "pluginVersion"];</code>
+     * <code>string plugin_version = 3 [json_name = "pluginVersion"];</code>
      * @return The bytes for pluginVersion.
      */
     public com.google.protobuf.ByteString
@@ -668,7 +798,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string plugin_version = 2 [json_name = "pluginVersion"];</code>
+     * <code>string plugin_version = 3 [json_name = "pluginVersion"];</code>
      * @param value The pluginVersion to set.
      * @return This builder for chaining.
      */
@@ -676,22 +806,22 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       pluginVersion_ = value;
-      bitField0_ |= 0x00000002;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
     /**
-     * <code>string plugin_version = 2 [json_name = "pluginVersion"];</code>
+     * <code>string plugin_version = 3 [json_name = "pluginVersion"];</code>
      * @return This builder for chaining.
      */
     public Builder clearPluginVersion() {
       pluginVersion_ = getDefaultInstance().getPluginVersion();
-      bitField0_ = (bitField0_ & ~0x00000002);
+      bitField0_ = (bitField0_ & ~0x00000004);
       onChanged();
       return this;
     }
     /**
-     * <code>string plugin_version = 2 [json_name = "pluginVersion"];</code>
+     * <code>string plugin_version = 3 [json_name = "pluginVersion"];</code>
      * @param value The bytes for pluginVersion to set.
      * @return This builder for chaining.
      */
@@ -700,199 +830,179 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       pluginVersion_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-
-    private int compatibility_ = 0;
-    /**
-     * <code>.modl.v1.ServerCompatibility compatibility = 3 [json_name = "compatibility"];</code>
-     * @return The enum numeric value on the wire for compatibility.
-     */
-    @java.lang.Override public int getCompatibilityValue() {
-      return compatibility_;
-    }
-    /**
-     * <code>.modl.v1.ServerCompatibility compatibility = 3 [json_name = "compatibility"];</code>
-     * @param value The enum numeric value on the wire for compatibility to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCompatibilityValue(int value) {
-      compatibility_ = value;
       bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
+
+    private boolean connected_ ;
     /**
-     * <code>.modl.v1.ServerCompatibility compatibility = 3 [json_name = "compatibility"];</code>
-     * @return The compatibility.
+     * <code>bool connected = 4 [json_name = "connected"];</code>
+     * @return The connected.
      */
     @java.lang.Override
-    public gg.modl.proto.modl.v1.ServerCompatibility getCompatibility() {
-      gg.modl.proto.modl.v1.ServerCompatibility result = gg.modl.proto.modl.v1.ServerCompatibility.forNumber(compatibility_);
-      return result == null ? gg.modl.proto.modl.v1.ServerCompatibility.UNRECOGNIZED : result;
+    public boolean getConnected() {
+      return connected_;
     }
     /**
-     * <code>.modl.v1.ServerCompatibility compatibility = 3 [json_name = "compatibility"];</code>
-     * @param value The compatibility to set.
-     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * <code>bool connected = 4 [json_name = "connected"];</code>
+     * @param value The connected to set.
      * @return This builder for chaining.
      */
-    public Builder setCompatibility(gg.modl.proto.modl.v1.ServerCompatibility value) {
-      java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00000004;
-      compatibility_ = value.getNumber();
+    public Builder setConnected(boolean value) {
+
+      connected_ = value;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
     /**
-     * <code>.modl.v1.ServerCompatibility compatibility = 3 [json_name = "compatibility"];</code>
+     * <code>bool connected = 4 [json_name = "connected"];</code>
      * @return This builder for chaining.
      */
-    public Builder clearCompatibility() {
-      bitField0_ = (bitField0_ & ~0x00000004);
-      compatibility_ = 0;
+    public Builder clearConnected() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      connected_ = false;
       onChanged();
       return this;
     }
 
-    private com.google.protobuf.Timestamp refusedAt_;
+    private gg.modl.proto.modl.v1.ServerUpdateReport update_;
     private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> refusedAtBuilder_;
+        gg.modl.proto.modl.v1.ServerUpdateReport, gg.modl.proto.modl.v1.ServerUpdateReport.Builder, gg.modl.proto.modl.v1.ServerUpdateReportOrBuilder> updateBuilder_;
     /**
-     * <code>.google.protobuf.Timestamp refused_at = 4 [json_name = "refusedAt"];</code>
-     * @return Whether the refusedAt field is set.
+     * <code>optional .modl.v1.ServerUpdateReport update = 5 [json_name = "update"];</code>
+     * @return Whether the update field is set.
      */
-    public boolean hasRefusedAt() {
-      return ((bitField0_ & 0x00000008) != 0);
+    public boolean hasUpdate() {
+      return ((bitField0_ & 0x00000010) != 0);
     }
     /**
-     * <code>.google.protobuf.Timestamp refused_at = 4 [json_name = "refusedAt"];</code>
-     * @return The refusedAt.
+     * <code>optional .modl.v1.ServerUpdateReport update = 5 [json_name = "update"];</code>
+     * @return The update.
      */
-    public com.google.protobuf.Timestamp getRefusedAt() {
-      if (refusedAtBuilder_ == null) {
-        return refusedAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : refusedAt_;
+    public gg.modl.proto.modl.v1.ServerUpdateReport getUpdate() {
+      if (updateBuilder_ == null) {
+        return update_ == null ? gg.modl.proto.modl.v1.ServerUpdateReport.getDefaultInstance() : update_;
       } else {
-        return refusedAtBuilder_.getMessage();
+        return updateBuilder_.getMessage();
       }
     }
     /**
-     * <code>.google.protobuf.Timestamp refused_at = 4 [json_name = "refusedAt"];</code>
+     * <code>optional .modl.v1.ServerUpdateReport update = 5 [json_name = "update"];</code>
      */
-    public Builder setRefusedAt(com.google.protobuf.Timestamp value) {
-      if (refusedAtBuilder_ == null) {
+    public Builder setUpdate(gg.modl.proto.modl.v1.ServerUpdateReport value) {
+      if (updateBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
-        refusedAt_ = value;
+        update_ = value;
       } else {
-        refusedAtBuilder_.setMessage(value);
+        updateBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
     /**
-     * <code>.google.protobuf.Timestamp refused_at = 4 [json_name = "refusedAt"];</code>
+     * <code>optional .modl.v1.ServerUpdateReport update = 5 [json_name = "update"];</code>
      */
-    public Builder setRefusedAt(
-        com.google.protobuf.Timestamp.Builder builderForValue) {
-      if (refusedAtBuilder_ == null) {
-        refusedAt_ = builderForValue.build();
+    public Builder setUpdate(
+        gg.modl.proto.modl.v1.ServerUpdateReport.Builder builderForValue) {
+      if (updateBuilder_ == null) {
+        update_ = builderForValue.build();
       } else {
-        refusedAtBuilder_.setMessage(builderForValue.build());
+        updateBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
     /**
-     * <code>.google.protobuf.Timestamp refused_at = 4 [json_name = "refusedAt"];</code>
+     * <code>optional .modl.v1.ServerUpdateReport update = 5 [json_name = "update"];</code>
      */
-    public Builder mergeRefusedAt(com.google.protobuf.Timestamp value) {
-      if (refusedAtBuilder_ == null) {
-        if (((bitField0_ & 0x00000008) != 0) &&
-          refusedAt_ != null &&
-          refusedAt_ != com.google.protobuf.Timestamp.getDefaultInstance()) {
-          getRefusedAtBuilder().mergeFrom(value);
+    public Builder mergeUpdate(gg.modl.proto.modl.v1.ServerUpdateReport value) {
+      if (updateBuilder_ == null) {
+        if (((bitField0_ & 0x00000010) != 0) &&
+          update_ != null &&
+          update_ != gg.modl.proto.modl.v1.ServerUpdateReport.getDefaultInstance()) {
+          getUpdateBuilder().mergeFrom(value);
         } else {
-          refusedAt_ = value;
+          update_ = value;
         }
       } else {
-        refusedAtBuilder_.mergeFrom(value);
+        updateBuilder_.mergeFrom(value);
       }
-      if (refusedAt_ != null) {
-        bitField0_ |= 0x00000008;
+      if (update_ != null) {
+        bitField0_ |= 0x00000010;
         onChanged();
       }
       return this;
     }
     /**
-     * <code>.google.protobuf.Timestamp refused_at = 4 [json_name = "refusedAt"];</code>
+     * <code>optional .modl.v1.ServerUpdateReport update = 5 [json_name = "update"];</code>
      */
-    public Builder clearRefusedAt() {
-      bitField0_ = (bitField0_ & ~0x00000008);
-      refusedAt_ = null;
-      if (refusedAtBuilder_ != null) {
-        refusedAtBuilder_.dispose();
-        refusedAtBuilder_ = null;
+    public Builder clearUpdate() {
+      bitField0_ = (bitField0_ & ~0x00000010);
+      update_ = null;
+      if (updateBuilder_ != null) {
+        updateBuilder_.dispose();
+        updateBuilder_ = null;
       }
       onChanged();
       return this;
     }
     /**
-     * <code>.google.protobuf.Timestamp refused_at = 4 [json_name = "refusedAt"];</code>
+     * <code>optional .modl.v1.ServerUpdateReport update = 5 [json_name = "update"];</code>
      */
-    public com.google.protobuf.Timestamp.Builder getRefusedAtBuilder() {
-      bitField0_ |= 0x00000008;
+    public gg.modl.proto.modl.v1.ServerUpdateReport.Builder getUpdateBuilder() {
+      bitField0_ |= 0x00000010;
       onChanged();
-      return internalGetRefusedAtFieldBuilder().getBuilder();
+      return internalGetUpdateFieldBuilder().getBuilder();
     }
     /**
-     * <code>.google.protobuf.Timestamp refused_at = 4 [json_name = "refusedAt"];</code>
+     * <code>optional .modl.v1.ServerUpdateReport update = 5 [json_name = "update"];</code>
      */
-    public com.google.protobuf.TimestampOrBuilder getRefusedAtOrBuilder() {
-      if (refusedAtBuilder_ != null) {
-        return refusedAtBuilder_.getMessageOrBuilder();
+    public gg.modl.proto.modl.v1.ServerUpdateReportOrBuilder getUpdateOrBuilder() {
+      if (updateBuilder_ != null) {
+        return updateBuilder_.getMessageOrBuilder();
       } else {
-        return refusedAt_ == null ?
-            com.google.protobuf.Timestamp.getDefaultInstance() : refusedAt_;
+        return update_ == null ?
+            gg.modl.proto.modl.v1.ServerUpdateReport.getDefaultInstance() : update_;
       }
     }
     /**
-     * <code>.google.protobuf.Timestamp refused_at = 4 [json_name = "refusedAt"];</code>
+     * <code>optional .modl.v1.ServerUpdateReport update = 5 [json_name = "update"];</code>
      */
     private com.google.protobuf.SingleFieldBuilder<
-        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> 
-        internalGetRefusedAtFieldBuilder() {
-      if (refusedAtBuilder_ == null) {
-        refusedAtBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder>(
-                getRefusedAt(),
+        gg.modl.proto.modl.v1.ServerUpdateReport, gg.modl.proto.modl.v1.ServerUpdateReport.Builder, gg.modl.proto.modl.v1.ServerUpdateReportOrBuilder> 
+        internalGetUpdateFieldBuilder() {
+      if (updateBuilder_ == null) {
+        updateBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.ServerUpdateReport, gg.modl.proto.modl.v1.ServerUpdateReport.Builder, gg.modl.proto.modl.v1.ServerUpdateReportOrBuilder>(
+                getUpdate(),
                 getParentForChildren(),
                 isClean());
-        refusedAt_ = null;
+        update_ = null;
       }
-      return refusedAtBuilder_;
+      return updateBuilder_;
     }
 
-    // @@protoc_insertion_point(builder_scope:modl.v1.RefusedPluginServer)
+    // @@protoc_insertion_point(builder_scope:modl.v1.ServerUpdate)
   }
 
-  // @@protoc_insertion_point(class_scope:modl.v1.RefusedPluginServer)
-  private static final gg.modl.proto.modl.v1.RefusedPluginServer DEFAULT_INSTANCE;
+  // @@protoc_insertion_point(class_scope:modl.v1.ServerUpdate)
+  private static final gg.modl.proto.modl.v1.ServerUpdate DEFAULT_INSTANCE;
   static {
-    DEFAULT_INSTANCE = new gg.modl.proto.modl.v1.RefusedPluginServer();
+    DEFAULT_INSTANCE = new gg.modl.proto.modl.v1.ServerUpdate();
   }
 
-  public static gg.modl.proto.modl.v1.RefusedPluginServer getDefaultInstance() {
+  public static gg.modl.proto.modl.v1.ServerUpdate getDefaultInstance() {
     return DEFAULT_INSTANCE;
   }
 
-  private static final com.google.protobuf.Parser<RefusedPluginServer>
-      PARSER = new com.google.protobuf.AbstractParser<RefusedPluginServer>() {
+  private static final com.google.protobuf.Parser<ServerUpdate>
+      PARSER = new com.google.protobuf.AbstractParser<ServerUpdate>() {
     @java.lang.Override
-    public RefusedPluginServer parsePartialFrom(
+    public ServerUpdate parsePartialFrom(
         com.google.protobuf.CodedInputStream input,
         com.google.protobuf.ExtensionRegistryLite extensionRegistry)
         throws com.google.protobuf.InvalidProtocolBufferException {
@@ -911,17 +1021,17 @@ private static final long serialVersionUID = 0L;
     }
   };
 
-  public static com.google.protobuf.Parser<RefusedPluginServer> parser() {
+  public static com.google.protobuf.Parser<ServerUpdate> parser() {
     return PARSER;
   }
 
   @java.lang.Override
-  public com.google.protobuf.Parser<RefusedPluginServer> getParserForType() {
+  public com.google.protobuf.Parser<ServerUpdate> getParserForType() {
     return PARSER;
   }
 
   @java.lang.Override
-  public gg.modl.proto.modl.v1.RefusedPluginServer getDefaultInstanceForType() {
+  public gg.modl.proto.modl.v1.ServerUpdate getDefaultInstanceForType() {
     return DEFAULT_INSTANCE;
   }
 

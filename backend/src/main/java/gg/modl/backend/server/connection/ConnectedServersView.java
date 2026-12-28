@@ -7,6 +7,7 @@ import gg.modl.backend.update.compat.RefusedServers;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,22 +29,25 @@ public class ConnectedServersView {
     public List<ConnectedServer> connected() {
         Instant now = clock.instant();
         Instant pollingSince = now.minus(POLLING_WINDOW);
-        Map<String, LiveNetworkSession> live = liveNetwork.sessions().stream()
-            .collect(Collectors.toMap(LiveNetworkSession::instanceId, session -> session, (first, second) -> second, LinkedHashMap::new));
-        Map<String, ConnectedServer> byInstance = new LinkedHashMap<>();
+        Map<ServerId, LiveNetworkSession> live = liveNetwork.sessions().stream()
+            .collect(Collectors.toMap(ServerId::of, session -> session, (first, second) -> second, LinkedHashMap::new));
+        List<ConnectedServer> connected = new ArrayList<>();
         for (ConnectedServer reported : registry.reported()) {
-            LiveNetworkSession session = live.remove(reported.instanceId());
+            LiveNetworkSession session = live.remove(ServerId.of(reported));
             if (session != null) {
-                byInstance.put(reported.instanceId(), reported.withHub(session, now));
+                connected.add(reported.withHub(session, now));
             } else if (reported.pollsSince(pollingSince)) {
-                byInstance.put(reported.instanceId(), reported);
+                connected.add(reported);
             }
         }
-        live.values().forEach(session -> byInstance.put(session.instanceId(), ConnectedServer.fromHub(session, now)));
-        byInstance.replaceAll((instanceId, server) -> server.judgedBy(compatibility));
-        refusedServers.current()
-            .forEach(refused -> byInstance.putIfAbsent(refused.bootId(), ConnectedServer.refused(refused)));
-        return List.copyOf(byInstance.values());
+        live.values().forEach(session -> connected.add(ConnectedServer.fromHub(session, now)));
+        connected.replaceAll(server -> server.judgedBy(compatibility));
+        refusedServers.current().stream()
+            .filter(refused -> connected.stream().noneMatch(server -> server.identity().isBoot(refused.credential(), refused.bootId())))
+            .map(ConnectedServer::refused)
+            .toList()
+            .forEach(connected::add);
+        return List.copyOf(connected);
     }
 
     public String modlVersion() {
