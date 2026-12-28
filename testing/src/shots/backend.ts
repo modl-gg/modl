@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { AiStub } from "../lib/ai-stub";
 import { yamlText } from "../lib/config-files";
-import { DataDirectories, SetupCodeFiles } from "../lib/contract";
+import { DataDirectories, Endpoints, SetupCodeFiles } from "../lib/contract";
 import { compose, containerLogs, containerState, harnessLabels, runDocker } from "../lib/docker";
 import { HttpStatus, jsonField, type HttpResult, type SessionCredentials } from "../lib/http";
 import { InstanceClient, InstanceError } from "../lib/instance";
@@ -27,7 +27,10 @@ const PREFERRED_PORT = 18130;
 const CONTAINER_DATA = "/data";
 const CLOCK_FILE = "offset";
 const CLOCK_CACHE_SECONDS = 1;
-const CLOCK_SETTLE_MS = 1100;
+const CLOCK_POLL_MS = 100;
+const CLOCK_LIMIT_MS = 30_000;
+const CLOCK_REQUEST_MS = 5000;
+const SECOND_MS = 1000;
 const HEALTH_TIMEOUT_MS = 180_000;
 const BUILD_TIMEOUT_MS = 600_000;
 const HEAP_MB = 1024;
@@ -218,7 +221,27 @@ export class ShotsBackend {
   async setClock(virtualNow: number): Promise<void> {
     if (virtualNow < this.virtualNow()) throw new Error(`the screenshot clock only moves forward; ${new Date(virtualNow).toISOString()} is in its past`);
     this.writeClock(virtualNow);
-    await sleep(CLOCK_SETTLE_MS);
+    await this.awaitClock(virtualNow);
+  }
+
+  private async awaitClock(virtualNow: number): Promise<void> {
+    const second = Math.floor(virtualNow / SECOND_MS) * SECOND_MS;
+    const deadline = Date.now() + CLOCK_LIMIT_MS;
+    for (let time = await this.backendTime(); time === null || time < second; time = await this.backendTime()) {
+      if (Date.now() > deadline) throw new Error(`the backend did not reach ${new Date(virtualNow).toISOString()} within ${CLOCK_LIMIT_MS}ms`);
+      await sleep(CLOCK_POLL_MS);
+    }
+  }
+
+  private async backendTime(): Promise<number | null> {
+    try {
+      const response = await fetch(`${this.baseUrl}${Endpoints.health}`, { signal: AbortSignal.timeout(CLOCK_REQUEST_MS) });
+      await response.arrayBuffer();
+      const time = Date.parse(response.headers.get("date") ?? "");
+      return Number.isNaN(time) ? null : time;
+    } catch {
+      return null;
+    }
   }
 
   async skipRateLimitWindow(waitMs = RATE_LIMIT_WINDOW_MS): Promise<void> {

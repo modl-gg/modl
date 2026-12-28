@@ -4,6 +4,7 @@ public final class CompatibilityHeaders {
     public static final String PLUGIN_VERSION = "X-Modl-Plugin-Version";
     public static final String BOOT_ID = "X-Modl-Boot-Id";
     public static final String PLATFORM = "X-Modl-Platform";
+    public static final String SERVER_ROLE = "X-Modl-Server-Role";
     public static final String COMPATIBILITY = "X-Modl-Compatibility";
     public static final String SERVER_VERSION = "X-Modl-Server-Version";
     public static final String PLUGIN_TARGET = "X-Modl-Plugin-Target";

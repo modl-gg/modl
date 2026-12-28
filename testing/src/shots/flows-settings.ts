@@ -314,7 +314,7 @@ type RolloutStep = "preparing" | "restarting" | "none";
 
 function rolloutAnswer(status: Record<string, unknown>, step: RolloutStep): Record<string, unknown> {
   const pluginVersion = jsonString(status, "currentVersion");
-  const server = (name: string, update: object) => ({ name, platform: "SPIGOT", pluginVersion, connected: true, ...update });
+  const server = (name: string, update: object) => ({ id: name, name, platform: "SPIGOT", pluginVersion, connected: true, ...update });
   const servers = [
     server("lobby", step === "restarting"
       ? { pluginVersion: ROLLOUT_VERSION, update: { status: "SERVER_UPDATE_STATUS_CURRENT", version: ROLLOUT_VERSION } }
@@ -326,6 +326,7 @@ function rolloutAnswer(status: Record<string, unknown>, step: RolloutStep): Reco
         problem: "SERVER_UPDATE_PROBLEM_REQUIREMENT_UNMET",
         requirement: { name: "java", needed: "25", installed: "21" },
       },
+      requirementLabel: "Java",
     }),
     server("events", { connected: false }),
   ];

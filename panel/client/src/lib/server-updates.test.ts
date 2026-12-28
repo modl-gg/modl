@@ -26,6 +26,7 @@ const report = (overrides: Partial<ServerUpdateReport> = {}): ServerUpdateReport
 });
 
 const server = (overrides: Partial<ServerUpdate> = {}): ServerUpdate => ({
+  id: 'lobby-id',
   name: 'lobby',
   platform: 'SPIGOT',
   pluginVersion: '3.0.0',
@@ -156,8 +157,8 @@ await test('only a connected server downloads', () => {
 await test('an unmet requirement names what the server needs and has', () => {
   const needs = (name: string, needed: string, installed: string | null) =>
     serverUpdateText(at('blocked', { report: report({ stage: 'blocked', problem: 'requirementUnmet', requirement: { name, needed, installed } }) }), 'problem');
-  assert.deepEqual(needs('java', '21', '17'), { key: 'settings.updates.requirement.older', values: { name: 'Java', needed: '21', installed: '17' } });
-  assert.deepEqual(needs('packetevents', '>2.15.1', '2.15.0'),
+  assert.deepEqual(needs('Java', '21', '17'), { key: 'settings.updates.requirement.older', values: { name: 'Java', needed: '21', installed: '17' } });
+  assert.deepEqual(needs('PacketEvents', '>2.15.1', '2.15.0'),
     { key: 'settings.updates.requirement.newer', values: { name: 'PacketEvents', needed: '2.15.1', installed: '2.15.0' } });
   assert.deepEqual(needs('someday', '4', null), { key: 'settings.updates.requirement.missing', values: { name: 'someday', needed: '4' } });
 });

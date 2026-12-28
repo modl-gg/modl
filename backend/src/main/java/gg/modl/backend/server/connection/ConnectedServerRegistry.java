@@ -1,9 +1,8 @@
 package gg.modl.backend.server.connection;
 
 import gg.modl.backend.instance.MinecraftCredential;
+import gg.modl.backend.instance.ServerLimits;
 import gg.modl.backend.network.LiveNetworkView;
-import gg.modl.backend.network.NetworkLimits;
-import gg.modl.backend.network.NetworkRolePolicy;
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.lifecycle.RealtimeConnectionClosedEvent;
 import gg.modl.proto.modl.v1.ServerRole;
@@ -26,7 +25,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ConnectedServerRegistry {
     static final Duration EXPIRY = Duration.ofMinutes(10);
-    static final int CAPACITY = NetworkLimits.MAX_REMEMBERED_SERVERS;
+    static final int CAPACITY = ServerLimits.MAX_REMEMBERED_SERVERS;
 
     private final Clock clock;
     private final LiveNetworkView liveNetwork;
@@ -63,7 +62,7 @@ public class ConnectedServerRegistry {
         }
         Instant now = clock.instant();
         ServerId id = ServerId.of(identity.credential(),
-            NetworkRolePolicy.roleOf(identity.credential(), ServerRole.SERVER_ROLE_CORE), heartbeat.instanceId());
+            identity.credential().roleClaimedAs(ServerRole.SERVER_ROLE_CORE), heartbeat.instanceId());
         ConnectedServer known = servers.get(id);
         if (known != null) {
             servers.put(id, known.withHeartbeat(identity, heartbeat, now));
@@ -79,7 +78,7 @@ public class ConnectedServerRegistry {
         MinecraftCredential credential = principal == null ? null : principal.credential();
         String instanceId = principal == null ? "" : ReportedText.clean(principal.serverInstanceId());
         if (principal != null && credential != null && !instanceId.isEmpty()) {
-            ServerId id = ServerId.of(credential, NetworkRolePolicy.roleOf(credential, principal.role()), instanceId);
+            ServerId id = ServerId.of(credential, credential.roleClaimedAs(principal.role()), instanceId);
             recordDisconnect(id, credential, principal, event.state().getConnectedAt());
         }
     }

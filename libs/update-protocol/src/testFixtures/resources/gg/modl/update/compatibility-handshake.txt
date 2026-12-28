@@ -2,6 +2,9 @@ modl-compatibility-handshake 1
 request-header plugin-version X-Modl-Plugin-Version
 request-header boot-id X-Modl-Boot-Id max 36
 request-header platform X-Modl-Platform max 16
+request-header server-role X-Modl-Server-Role
+server-role value CORE
+server-role value MEMBER
 request-header plugin-update X-Modl-Plugin-Update max 512
 response-header compatibility X-Modl-Compatibility
 response-header server-version X-Modl-Server-Version

@@ -51,7 +51,8 @@ class PluginRequirementsTest {
     fun refusesWhatARunningModlCouldNotRead() {
         assertThrows<IllegalArgumentException> { PluginRequirements(emptyList()) }
         assertThrows<IllegalArgumentException> { PluginRequirement.Needs("SPIGOT 1", "java", "8") }
-        assertThrows<IllegalArgumentException> { PluginRequirement.Needs("NEOFORGE/26.4", "neoforge", "26.4.0.34-beta") }
+        assertEquals("needs NEOFORGE/26.4 neoforge 26.4.0.34-beta", PluginRequirement.Needs("NEOFORGE/26.4", "neoforge", "26.4.0.34-beta").line)
+        assertThrows<IllegalArgumentException> { PluginRequirement.Breaks("NEOFORGE/26.4", "neoforge", "26.4.0.33", "26.4.0.34-beta") }
         val tooLong = PluginRequirements((1..1000).map { PluginRequirement.Needs("FABRIC/1.$it", "java", "21") })
         assertThrows<IllegalArgumentException> { tooLong.write() }
     }

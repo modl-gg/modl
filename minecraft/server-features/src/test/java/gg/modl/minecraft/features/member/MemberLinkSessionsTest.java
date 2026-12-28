@@ -14,6 +14,7 @@ import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.text.TextRun;
 import gg.modl.minecraft.core.voice.LocaleVoiceTexts;
+import gg.modl.update.PluginServerRole;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
@@ -71,7 +72,7 @@ class MemberLinkSessionsTest {
 
     private static MemberSession session(String panelUrl) {
         BackendConnections connections = new BackendConnections(BackendEndpoint.of("http://127.0.0.1:8080", "modl_key"),
-                BackendClientIdentity.newBoot(PlatformType.SPIGOT), new VersionMismatchReports(), SelfUpdate.NONE);
+                BackendClientIdentity.newBoot(PlatformType.SPIGOT, PluginServerRole.MEMBER), new VersionMismatchReports(), SelfUpdate.NONE);
         return MemberSession.of(connections, startup(panelUrl), unusedClient());
     }
 

@@ -253,19 +253,19 @@ function toRelease(release: AvailableRelease): AvailableUpdate {
   };
 }
 
-function toReport({ status, version, problem: reported, requirement }: ReportMessage): ServerUpdateReport {
+function toReport({ status, version, problem: reported, requirement }: ReportMessage, requirementLabel: string): ServerUpdateReport {
   return {
     stage: SERVER_STAGES.get(status) ?? 'unknown',
     version,
     problem: SERVER_PROBLEMS.get(reported ?? ProblemMessage.UNSPECIFIED) ?? 'other',
     requirement: requirement === undefined
       ? null
-      : { name: requirement.name, needed: requirement.needed, installed: requirement.installed ?? null },
+      : { name: requirementLabel, needed: requirement.needed, installed: requirement.installed ?? null },
   };
 }
 
-function toServer({ name, platform, pluginVersion, connected, update }: ServerMessage): ServerUpdate {
-  return { name, platform, pluginVersion, connected, report: update === undefined ? null : toReport(update) };
+function toServer({ id, name, platform, pluginVersion, connected, update, requirementLabel }: ServerMessage): ServerUpdate {
+  return { id, name, platform, pluginVersion, connected, report: update === undefined ? null : toReport(update, requirementLabel) };
 }
 
 function toRollout({ version, phase, panelReady, continued }: RolloutMessage): ServerRollout {

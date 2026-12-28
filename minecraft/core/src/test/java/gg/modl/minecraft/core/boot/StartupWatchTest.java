@@ -7,12 +7,16 @@ import gg.modl.update.AttemptClock;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -165,6 +169,22 @@ class StartupWatchTest {
 
         assertInstanceOf(EmbeddedServerException.class, stalled.getCause());
         assertTrue(stalled.getCause().getMessage().contains("no startup progress"), stalled.getCause().getMessage());
+    }
+
+    @Test
+    void aStallIsRecordedBeforeAnyoneLearnsOfItAndALateStartNoLongerCounts() {
+        CompletableFuture<String> launch = new CompletableFuture<>();
+        AtomicReference<StartupWatch.Watch<String>> stalled = new AtomicReference<>();
+        List<Boolean> knownWhileRecording = new ArrayList<>();
+        stalled.set(watch.begin(launch, reason -> {
+            launch.complete("started");
+            knownWhileRecording.add(stalled.get().result().isDone());
+        }));
+
+        checkUntilSettled(stalled.get());
+
+        assertEquals(Collections.singletonList(false), knownWhileRecording);
+        assertTrue(failureOf(stalled.get().result()).getMessage().contains("no startup progress"));
     }
 
     @Test

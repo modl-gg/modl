@@ -19,6 +19,7 @@ import gg.modl.minecraft.features.FeaturesReloadStep;
 import gg.modl.minecraft.features.config.ServerFeaturesConfig;
 import gg.modl.minecraft.features.link.LinkedCoreLink;
 import gg.modl.minecraft.features.reporter.BackendTicketCreator;
+import gg.modl.update.PluginServerRole;
 import lombok.Builder;
 
 import java.util.Optional;
@@ -56,7 +57,7 @@ public final class MemberMode {
         MemberLinkSessions sessions = new MemberLinkSessions(features::uploadEvidenceTo, features::stopEvidenceUploads);
         FeatureSettingsChannel featureSettings = new FeatureSettingsChannel(logger);
         MemberConnection connection = MemberConnection.create(config.getRemote(), configPath, apiKeyOnDisk,
-                request, BackendClientIdentity.newBoot(platformType), selfUpdate, debug, logger, sessions);
+                request, BackendClientIdentity.newBoot(platformType, PluginServerRole.MEMBER), selfUpdate, debug, logger, sessions);
         MemberMode mode = new MemberMode(features, lifecycle, featureSettings::unbind, sessions::shutdown,
                 connection::shutdown, logger);
         try {

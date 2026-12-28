@@ -17,6 +17,7 @@ import gg.modl.update.ReleaseVersion;
 import gg.modl.backend.update.compat.PluginTargets;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.instance.MinecraftCredential;
+import gg.modl.backend.instance.ServerLimits;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.lifecycle.RealtimeConnectionClosedEvent;
@@ -523,7 +524,7 @@ class NetworkHubTest {
 
     @Test
     void aReplacementIsAdmittedOnAFullNetworkAndANewNameIsNot() {
-        for (int index = 0; index < NetworkLimits.MAX_MEMBERS; index++) {
+        for (int index = 0; index < ServerLimits.MAX_MEMBERS; index++) {
             member(MinecraftCredential.instanceKey(), "instance-" + index, "server-" + index);
         }
 

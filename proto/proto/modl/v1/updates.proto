@@ -105,6 +105,8 @@ message ServerUpdate {
   string plugin_version = 3 [json_name = "pluginVersion"];
   bool connected = 4;
   optional ServerUpdateReport update = 5;
+  string id = 6;
+  string requirement_label = 7 [json_name = "requirementLabel"];
 }
 
 enum ServerRolloutPhase {

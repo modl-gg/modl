@@ -17,8 +17,8 @@ class ModRequirementsTest {
                 target("26.3", 25, PacketEventsSupport.SUPPORTED, null),
                 target("26.4", 25, PacketEventsSupport.BROKEN, "<=2.15.1"),
             ),
-            "fabricloader", "0.20.1",
-        )
+            "fabricloader",
+        ) { if (it.minecraft == "26.4") "0.20.3" else "0.20.1" }
 
         assertEquals(
             """
@@ -29,7 +29,7 @@ class ModRequirementsTest {
             needs FABRIC/26.3 java 25
             needs FABRIC/26.3 fabricloader 0.20.1
             needs FABRIC/26.4 java 25
-            needs FABRIC/26.4 fabricloader 0.20.1
+            needs FABRIC/26.4 fabricloader 0.20.3
             breaks FABRIC/26.4 packetevents 0 2.15.1
 
             """.trimIndent(),
@@ -40,7 +40,7 @@ class ModRequirementsTest {
     @Test
     fun aBrokenRangeTheFileCannotHoldFailsTheBuild() {
         val refusal = assertThrows<IllegalArgumentException> {
-            ModRequirements.of(listOf(target("26.4", 25, PacketEventsSupport.BROKEN, "<2.16.0")), "fabricloader", "0.20.1")
+            ModRequirements.of(listOf(target("26.4", 25, PacketEventsSupport.BROKEN, "<2.16.0")), "fabricloader") { "0.20.1" }
         }
 
         assertTrue(refusal.message.orEmpty().contains("FABRIC/26.4 breaks packetevents '<2.16.0'"), refusal.message)
@@ -51,7 +51,7 @@ class ModRequirementsTest {
         ModLoader.entries.forEach { loader ->
             val targets = ModTargets.parse(loader, PLATFORMS.resolve(loader.id).resolve(ModLoader.TARGETS_FILE_NAME).readText(), SCHEMA)
 
-            val servers = ModRequirements.of(targets, loader.id, "1").map(PluginRequirement::server).distinct()
+            val servers = ModRequirements.of(targets, loader.id) { "1" }.map(PluginRequirement::server).distinct()
 
             assertEquals(targets.map { "${loader.name}/${it.minecraft}" }, servers)
         }

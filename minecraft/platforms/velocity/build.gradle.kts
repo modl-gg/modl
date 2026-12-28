@@ -1,3 +1,4 @@
+import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModuleHost
 import gg.modl.build.VendoredComponent
 import gg.modl.build.VerifyVersionLine
@@ -10,7 +11,7 @@ plugins {
 modlJava {
     vendored.add(VendoredComponent.SIGNED_VELOCITY)
     host = ModuleHost.VELOCITY
-    release = 17
+    release = ModlJavaExtension.velocityJava(providers)
 }
 
 dependencies {

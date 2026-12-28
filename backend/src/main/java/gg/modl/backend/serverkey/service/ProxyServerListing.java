@@ -1,8 +1,8 @@
 package gg.modl.backend.serverkey.service;
 
+import gg.modl.backend.instance.ServerLimits;
 import gg.modl.backend.network.LiveNetworkSession;
 import gg.modl.backend.network.LiveNetworkView;
-import gg.modl.backend.network.NetworkLimits;
 import gg.modl.backend.network.ProxyServer;
 import gg.modl.backend.serverkey.ServerKey;
 import gg.modl.proto.modl.v1.ServerRole;
@@ -29,7 +29,7 @@ public class ProxyServerListing {
         Map<String, ServerKey> keysByName = new HashMap<>();
         keys.forEach(key -> keysByName.putIfAbsent(lowerCase(key.name()), key));
         return reported(liveNetwork.sessions()).entrySet().stream()
-            .limit(NetworkLimits.MAX_MEMBERS)
+            .limit(ServerLimits.MAX_MEMBERS)
             .map(entry -> listed(entry.getValue(), keysByName.get(entry.getKey()), connectedKeyIds))
             .toList();
     }

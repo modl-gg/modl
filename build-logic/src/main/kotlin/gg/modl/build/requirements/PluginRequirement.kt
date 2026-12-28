@@ -11,7 +11,7 @@ sealed interface PluginRequirement : Serializable {
         init {
             requireToken(server)
             requireToken(name)
-            requireNumeric(name, minimum)
+            requireComparable(name, minimum, MINIMUM_VERSION)
         }
 
         override val line: String
@@ -26,8 +26,8 @@ sealed interface PluginRequirement : Serializable {
         init {
             requireToken(server)
             requireToken(name)
-            requireNumeric(name, from)
-            requireNumeric(name, to)
+            requireComparable(name, from, NUMERIC_VERSION)
+            requireComparable(name, to, NUMERIC_VERSION)
         }
 
         override val line: String
@@ -50,14 +50,15 @@ sealed interface PluginRequirement : Serializable {
     companion object {
         private val TOKEN = Regex("\\S+")
         private val NUMERIC_VERSION = Regex("[0-9]+(?:\\.[0-9]+)*")
+        private val MINIMUM_VERSION = Regex("${NUMERIC_VERSION.pattern}(?:-beta)?")
 
         private fun requireToken(text: String) {
             require(TOKEN.matches(text)) { "'$text' does not fit in ${PluginRequirements.FILE_NAME}, which separates its fields by spaces" }
         }
 
-        private fun requireNumeric(name: String, version: String) {
-            require(NUMERIC_VERSION.matches(version)) {
-                "$name '$version' does not fit in ${PluginRequirements.FILE_NAME}; a running modl compares only the numbers of a version"
+        private fun requireComparable(name: String, version: String, format: Regex) {
+            require(format.matches(version)) {
+                "$name '$version' does not fit in ${PluginRequirements.FILE_NAME}; a running modl compares only the numbers of a version and whether it is a beta"
             }
         }
 

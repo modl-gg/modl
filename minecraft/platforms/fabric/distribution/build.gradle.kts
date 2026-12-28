@@ -92,7 +92,7 @@ val embeddedPayloadPin = tasks.register<WriteEmbeddedPayloadPin>("embeddedPayloa
 val pluginRequirements = tasks.register<WritePluginRequirements>("pluginRequirements") {
     group = "build"
     description = "Writes what each server this jar supports must have, which a running modl checks before it installs this version"
-    requirements = libs.versions.fabric.loader.map { ModRequirements.of(fabricTargets, FabricModLayout.LOADER_MOD, it) }
+    requirements = libs.versions.fabric.loader.map { minimum -> ModRequirements.of(fabricTargets, FabricModLayout.LOADER_MOD) { minimum } }
     outputDirectory = layout.buildDirectory.dir("plugin-requirements")
 }
 

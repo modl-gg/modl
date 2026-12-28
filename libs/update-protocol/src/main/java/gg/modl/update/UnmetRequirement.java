@@ -19,6 +19,10 @@ public final class UnmetRequirement {
         return name;
     }
 
+    public String displayName() {
+        return RequirementNames.displayed(name);
+    }
+
     public String needed() {
         return needed;
     }

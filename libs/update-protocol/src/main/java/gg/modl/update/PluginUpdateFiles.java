@@ -24,7 +24,7 @@ public final class PluginUpdateFiles {
         try {
             return PluginUpdateRecord.fromJson(fields);
         } catch (InvalidJsonFieldException | RuntimeException e) {
-            throw new UpdateStateException(file, "is damaged (" + e.getMessage() + ")", e);
+            throw files.damaged(file, e);
         }
     }
 

@@ -2,6 +2,7 @@ package gg.modl.backend.update.state;
 
 import static gg.modl.backend.database.jooq.Tables.INSTANCE_STATE;
 
+import gg.modl.backend.database.StoredRolloutRow;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.InstanceStateRecord;
 import java.time.Instant;
@@ -116,14 +117,7 @@ public class JooqInstanceStateRepository implements InstanceStateRepository {
 
     @Override
     public boolean endRollout(String version, Instant startedAt) {
-        return dsl.update(INSTANCE_STATE)
-            .setNull(INSTANCE_STATE.ROLLOUT_VERSION)
-            .setNull(INSTANCE_STATE.ROLLOUT_RELEASE_JSON)
-            .setNull(INSTANCE_STATE.ROLLOUT_STARTED_AT)
-            .set(INSTANCE_STATE.ROLLOUT_RESTARTING, false)
-            .set(INSTANCE_STATE.ROLLOUT_CONTINUED, false)
-            .where(isRollout(version, startedAt))
-            .execute() == 1;
+        return StoredRolloutRow.clear(dsl, isRollout(version, startedAt));
     }
 
     @Override

@@ -6,6 +6,7 @@ import gg.modl.minecraft.core.connection.BackendClientIdentity;
 import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.selfupdate.SelfUpdate;
+import gg.modl.update.PluginServerRole;
 
 public final class TestConnections {
     private TestConnections() {
@@ -20,6 +21,6 @@ public final class TestConnections {
     }
 
     public static BackendConnections reportingTo(BackendEndpoint endpoint, VersionMismatchReports mismatches) {
-        return new BackendConnections(endpoint, BackendClientIdentity.newBoot(PlatformType.SPIGOT), mismatches, SelfUpdate.NONE);
+        return new BackendConnections(endpoint, BackendClientIdentity.newBoot(PlatformType.SPIGOT, PluginServerRole.CORE), mismatches, SelfUpdate.NONE);
     }
 }

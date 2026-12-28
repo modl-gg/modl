@@ -26,7 +26,7 @@ object NeoForgeDistribution : ForgeFamilyMod, ForgeFamilyJarCheck {
     override fun loaderVersionRange(catalog: VersionCatalog): String =
         "[${catalog.version(OLDEST_FML).substringBefore('.')},)"
 
-    override fun loaderMinimum(lowestLoaderBuild: String): String = lowestLoaderBuild
+    override fun loaderMinimum(loaderBuild: String): String = loaderBuild
 
     override fun mixinConfigs(adapters: List<ModAdapter>): List<String> = adapters.map { NeoForgeModLayout.mixinConfig(it.id) }
 

@@ -2,21 +2,20 @@ package gg.modl.backend.update.compat;
 
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.instance.MinecraftCredential;
-import gg.modl.backend.network.NetworkRolePolicy;
 import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.PluginServerRole;
 import gg.modl.update.PluginUpdateReport;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 public final class PluginCaller {
     private final PluginIdentity identity;
     private final MinecraftCredential credential;
-    private final Supplier<ServerRole> claimedRole;
+    private final ServerRole claimedRole;
     private final @Nullable String updateHeader;
 
-    private PluginCaller(PluginIdentity identity, MinecraftCredential credential, Supplier<ServerRole> claimedRole,
+    private PluginCaller(PluginIdentity identity, MinecraftCredential credential, ServerRole claimedRole,
                          @Nullable String updateHeader) {
         this.identity = identity;
         this.credential = credential;
@@ -26,11 +25,11 @@ public final class PluginCaller {
 
     public static PluginCaller connecting(PluginIdentity identity, MinecraftCredential credential, ServerRole claimedRole,
                                           @Nullable String updateHeader) {
-        return new PluginCaller(identity, credential, () -> claimedRole, updateHeader);
+        return new PluginCaller(identity, credential, claimedRole, updateHeader);
     }
 
     public static PluginCaller requesting(PluginIdentity identity, HttpServletRequest request) {
-        return new PluginCaller(identity, RequestUtil.requireMinecraftCredential(request), () -> StartupRole.claimedIn(request),
+        return new PluginCaller(identity, RequestUtil.requireMinecraftCredential(request), claimedIn(request),
             request.getHeader(CompatibilityHeaders.PLUGIN_UPDATE));
     }
 
@@ -43,10 +42,19 @@ public final class PluginCaller {
     }
 
     public ServerRole role() {
-        return NetworkRolePolicy.roleOf(credential, claimedRole.get());
+        return credential.roleClaimedAs(claimedRole);
     }
 
     public @Nullable PluginUpdateReport update() {
         return PluginUpdateReport.fromHeader(updateHeader);
+    }
+
+    private static ServerRole claimedIn(HttpServletRequest request) {
+        PluginServerRole role = PluginServerRole.fromHeader(request.getHeader(CompatibilityHeaders.SERVER_ROLE));
+        return switch (role) {
+            case CORE -> ServerRole.SERVER_ROLE_CORE;
+            case MEMBER -> ServerRole.SERVER_ROLE_MEMBER;
+            case null -> ServerRole.SERVER_ROLE_UNSPECIFIED;
+        };
     }
 }

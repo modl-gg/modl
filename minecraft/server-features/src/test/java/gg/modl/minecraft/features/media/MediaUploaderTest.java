@@ -10,6 +10,7 @@ import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.media.MediaUploadGrant;
 import gg.modl.minecraft.core.media.MediaUploadKind;
 import gg.modl.minecraft.core.selfupdate.SelfUpdate;
+import gg.modl.update.PluginServerRole;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,7 +57,7 @@ class MediaUploaderTest {
         server.start();
         BackendConnections connections = new BackendConnections(
                 BackendEndpoint.of("http://127.0.0.1:" + server.getAddress().getPort(), "key"),
-                BackendClientIdentity.newBoot(PlatformType.SPIGOT), new VersionMismatchReports(), SelfUpdate.NONE);
+                BackendClientIdentity.newBoot(PlatformType.SPIGOT, PluginServerRole.CORE), new VersionMismatchReports(), SelfUpdate.NONE);
         uploader = MediaUploader.direct(connections, new ClipKind(), executor);
     }
 

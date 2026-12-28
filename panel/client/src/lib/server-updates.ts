@@ -36,6 +36,7 @@ export interface ServerUpdateReport {
 }
 
 export interface ServerUpdate {
+  id: string;
   name: string;
   platform: string;
   pluginVersion: string;
@@ -74,16 +75,6 @@ export interface ServerUpdateText {
 
 const CANNOT_GET_READY: ReadonlySet<ServerCondition> = new Set(['problem', 'disconnected', 'unknown']);
 const NEWER_THAN = '>';
-
-const REQUIREMENT_NAMES: ReadonlyMap<string, string> = new Map([
-  ['java', 'Java'],
-  ['packetevents', 'PacketEvents'],
-  ['minecraft', 'Minecraft'],
-  ['fabricloader', 'Fabric Loader'],
-  ['fabric-api', 'Fabric API'],
-  ['neoforge', 'NeoForge'],
-  ['forge', 'Forge'],
-]);
 
 export function serverCondition(server: ServerUpdate, { currentVersion, rollout }: ServersFollowingPanel): ServerCondition {
   const stage = server.report?.stage ?? null;
@@ -140,13 +131,12 @@ export function isServerDownloading(servers: readonly ServerUpdate[]): boolean {
 }
 
 function requirementText({ name, needed, installed }: UnmetRequirement): ServerUpdateText {
-  const requirement = REQUIREMENT_NAMES.get(name) ?? name;
   if (installed === null) {
-    return { key: 'settings.updates.requirement.missing', values: { name: requirement, needed } };
+    return { key: 'settings.updates.requirement.missing', values: { name, needed } };
   }
   return needed.startsWith(NEWER_THAN)
-    ? { key: 'settings.updates.requirement.newer', values: { name: requirement, needed: needed.slice(NEWER_THAN.length), installed } }
-    : { key: 'settings.updates.requirement.older', values: { name: requirement, needed, installed } };
+    ? { key: 'settings.updates.requirement.newer', values: { name, needed: needed.slice(NEWER_THAN.length), installed } }
+    : { key: 'settings.updates.requirement.older', values: { name, needed, installed } };
 }
 
 function problemText(report: ServerUpdateReport | null): ServerUpdateText {

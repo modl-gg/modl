@@ -6,6 +6,7 @@ import gg.modl.backend.update.check.CheckOutcome;
 import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.install.InstallProblem;
 import gg.modl.backend.update.install.InstallStage;
+import gg.modl.update.UnmetRequirement;
 import gg.modl.update.UpdateEligibility;
 import gg.modl.proto.modl.v1.AvailableRelease;
 import gg.modl.proto.modl.v1.DeploymentKind;
@@ -75,6 +76,7 @@ final class UpdateProtoMapper {
 
     private static ServerUpdate server(KnownServer server) {
         ServerUpdate.Builder proto = ServerUpdate.newBuilder()
+            .setId(server.id())
             .setName(server.name())
             .setPlatform(server.platform())
             .setPluginVersion(server.pluginVersion())
@@ -82,6 +84,10 @@ final class UpdateProtoMapper {
         PluginUpdateReport update = server.update();
         if (update != null) {
             proto.setUpdate(ServerUpdateProtos.report(update));
+            UnmetRequirement unmet = update.requirement();
+            if (unmet != null) {
+                proto.setRequirementLabel(unmet.displayName());
+            }
         }
         return proto.build();
     }

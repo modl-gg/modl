@@ -10,6 +10,7 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 public record KnownServer(
+    String id,
     String name,
     String platform,
     String pluginVersion,
@@ -30,17 +31,17 @@ public record KnownServer(
     static KnownServer live(LiveNetworkSession live, @Nullable ConnectedServer reported, @Nullable PluginUpdateReport update, Instant now) {
         String name = live.name().isEmpty() && reported != null ? reported.name() : live.name();
         Instant firstSeen = reported != null && reported.firstSeen().isBefore(live.connectedAt()) ? reported.firstSeen() : live.connectedAt();
-        return new KnownServer(name, reported == null ? "" : reported.platform(), live.pluginVersion(), live.role(),
+        return new KnownServer(ServerId.of(live).fingerprint(), name, reported == null ? "" : reported.platform(), live.pluginVersion(), live.role(),
             live.credential(), Contact.HUB, update, firstSeen, now);
     }
 
     static KnownServer reported(ConnectedServer server, boolean polling, @Nullable PluginUpdateReport update) {
-        return new KnownServer(server.name(), server.platform(), server.pluginVersion(), server.role(),
+        return new KnownServer(ServerId.of(server).fingerprint(), server.name(), server.platform(), server.pluginVersion(), server.role(),
             server.identity().credential(), polling ? Contact.POLLING : Contact.GONE, polling ? update : null, server.firstSeen(), server.lastSeen());
     }
 
     static KnownServer refused(RefusedServer server, boolean calling) {
-        return new KnownServer(Objects.requireNonNullElse(server.keyName(), ""), server.platform(), server.pluginVersion(), server.role(),
+        return new KnownServer(ServerId.of(server).fingerprint(), Objects.requireNonNullElse(server.keyName(), ""), server.platform(), server.pluginVersion(), server.role(),
             server.credential(), calling ? Contact.REFUSED : Contact.GONE, server.update(), server.firstRefusedAt(), server.refusedAt());
     }
 
@@ -57,7 +58,7 @@ public record KnownServer(
     }
 
     KnownServer named(String known) {
-        return new KnownServer(known, platform, pluginVersion, role, credential, contact, update, firstSeen, lastSeen);
+        return new KnownServer(id, known, platform, pluginVersion, role, credential, contact, update, firstSeen, lastSeen);
     }
 
     boolean replaces(KnownServer earlier) {

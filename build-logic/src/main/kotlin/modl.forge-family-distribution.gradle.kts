@@ -40,7 +40,7 @@ java {
 val targets = ModTargets.read(providers, layout.settingsDirectory, modLoader)
 val modAdapters = targets.map { ModAdapter(it.projectName, it.minecraft, it.java) }
 val lowestJava = targets.minOf { it.java }
-val loaderMinimum = mod.loaderMinimum(catalog.version(modLoader.targetCatalogKey(targets.first())))
+val loaderMinimums = targets.associateWith { mod.loaderMinimum(catalog.version(modLoader.targetCatalogKey(it))) }
 
 val adapterProjects = configurations.dependencyScope("adapters")
 val adapterJarFiles = configurations.resolvable("adapterJarFiles") {
@@ -87,7 +87,7 @@ val modsToml = tasks.register<WriteModsToml>("${modLoader.id}ModsToml") {
     url = providers.gradleProperty("plugin.url")
     mixinConfigs = mod.mixinConfigs(modAdapters)
     dependencies = listOf(
-        ModsTomlDependency(mod.loaderMod, required = true, versionRange = ModsToml.atLeast(loaderMinimum)),
+        ModsTomlDependency(mod.loaderMod, required = true, versionRange = ModsToml.fromEachMinimum(loaderMinimums.values.toList())),
         ModsTomlDependency(mod.minecraftMod, required = true, versionRange = ModsToml.exactVersions(modAdapters.map(ModAdapter::minecraft))),
     ) + VoiceChatPluginCheck.dependencies()
     outputDirectory = layout.buildDirectory.dir("generated/${modLoader.id}-mods-toml")
@@ -104,7 +104,7 @@ val embeddedPayloadPin = tasks.register<WriteEmbeddedPayloadPin>("embeddedPayloa
 val pluginRequirements = tasks.register<WritePluginRequirements>("pluginRequirements") {
     group = "build"
     description = "Writes what each server this jar supports must have, which a running modl checks before it installs this version"
-    requirements = ModRequirements.of(targets, mod.loaderMod, loaderMinimum)
+    requirements = ModRequirements.of(targets, mod.loaderMod, loaderMinimums::getValue)
     outputDirectory = layout.buildDirectory.dir("plugin-requirements")
 }
 

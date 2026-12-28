@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.connection;
 import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.PluginServerRole;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Value;
@@ -17,9 +18,10 @@ public class BackendClientIdentity {
     String pluginVersion;
     String bootId;
     PlatformType platform;
+    PluginServerRole role;
 
-    public static BackendClientIdentity newBoot(PlatformType platform) {
-        return new BackendClientIdentity(PluginInfo.VERSION, UUID.randomUUID().toString(), platform);
+    public static BackendClientIdentity newBoot(PlatformType platform, PluginServerRole role) {
+        return new BackendClientIdentity(PluginInfo.VERSION, UUID.randomUUID().toString(), platform, role);
     }
 
     Map<String, String> compatibilityHeaders() {
@@ -27,6 +29,7 @@ public class BackendClientIdentity {
         headers.put(CompatibilityHeaders.PLUGIN_VERSION, pluginVersion);
         headers.put(CompatibilityHeaders.BOOT_ID, bootId);
         headers.put(CompatibilityHeaders.PLATFORM, platform.name());
+        headers.put(CompatibilityHeaders.SERVER_ROLE, role.name());
         return headers;
     }
 }

@@ -47,10 +47,6 @@ public final class NetworkRolePolicy {
         return requested == ServerRole.SERVER_ROLE_MEMBER ? ServerRole.SERVER_ROLE_MEMBER : ServerRole.SERVER_ROLE_CORE;
     }
 
-    public static ServerRole roleOf(MinecraftCredential credential, ServerRole claimed) {
-        return credential.isMemberOnly() ? ServerRole.SERVER_ROLE_MEMBER : claimed;
-    }
-
     public static Optional<ServerRole> admittedRole(MinecraftCredential credential, ServerRole requested) {
         ServerRole role = requestedRole(requested);
         return credential.isMemberOnly() && role != ServerRole.SERVER_ROLE_MEMBER ? Optional.empty() : Optional.of(role);

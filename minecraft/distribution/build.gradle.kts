@@ -28,7 +28,7 @@ java {
 val oldestPluginJava = ModlJavaExtension.minecraftJava(providers).get()
 val platformJavaVersions = mapOf(
     ModuleHost.SPIGOT to oldestPluginJava,
-    ModuleHost.VELOCITY to 17,
+    ModuleHost.VELOCITY to ModlJavaExtension.velocityJava(providers).get(),
     ModuleHost.BUNGEECORD to oldestPluginJava,
 )
 

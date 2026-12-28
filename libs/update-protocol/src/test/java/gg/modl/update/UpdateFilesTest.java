@@ -17,6 +17,7 @@ import java.nio.file.attribute.PosixFilePermission;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -26,12 +27,31 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.function.Executable;
 
 class UpdateFilesTest {
     private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
 
     @TempDir
     Path dataDirectory;
+
+    @Test
+    void onlyAFileThatStopsTheStartIsNamedAsTheWayToStartAgain() throws IOException {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        Files.createDirectories(files.pendingFile().getParent());
+        for (Path file : Arrays.asList(files.pendingFile(), files.committedFile(), files.lastFailureFile(), files.pluginUpdateFile())) {
+            Files.write(file, "{".getBytes(StandardCharsets.UTF_8));
+        }
+
+        assertTrue(messageOf(files::readPending).endsWith("Move it away or restore it to start modl."));
+        assertTrue(messageOf(files::readCommitted).endsWith("Move it away or restore it to start modl."));
+        assertFalse(messageOf(files::readLastFailure).contains("start modl"));
+        assertFalse(messageOf(new PluginUpdateFiles(files)::read).contains("start modl"));
+    }
+
+    private static String messageOf(Executable read) {
+        return String.valueOf(assertThrows(UpdateStateException.class, read).getMessage());
+    }
 
     @Test
     void writesAndReadsStateAtomically() throws Exception {

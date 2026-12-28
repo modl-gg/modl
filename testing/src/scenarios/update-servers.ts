@@ -41,15 +41,13 @@ import {
   installOffered,
   installWithServers,
   needsFixtureAndJarBackend,
-  RESTART_TIMEOUT_MS,
   RUNS_BY_HAND,
   seedBan,
-  UPDATE_TIMEOUT_MS,
+  UPDATE_STEP,
   updateStatus,
   withUpdateLab,
 } from "./update-support";
 
-const STEP_OPTIONS = { timeoutMs: UPDATE_TIMEOUT_MS + RESTART_TIMEOUT_MS, allowConsoleErrors: true } as const;
 const EVERY_TOPOLOGY: readonly TopologyName[] = ["standalone", "network", "network-bungee", "remote"];
 
 interface Network {
@@ -112,7 +110,7 @@ export const updateServersPatch = defineScenario({
           await awaitRestartRequest(t, online, "patch", marks);
           for (const server of online) await expectModlFile(t, server, "base");
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -122,7 +120,7 @@ export const updateServersPatch = defineScenario({
           await expectModlFile(t, t.coreServer, "patch");
           await awaitConsole(t, t.coreServer, ServerUpdateMessages.updated, since);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -133,7 +131,7 @@ export const updateServersPatch = defineScenario({
             await awaitConsole(t, server, ServerUpdateMessages.updated, since);
           }
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       if (offline !== null) {
@@ -146,7 +144,7 @@ export const updateServersPatch = defineScenario({
             const since = await restartInto(t, offline, "patch", "ready");
             await awaitConsole(t, offline, ServerUpdateMessages.updated, since);
           },
-          STEP_OPTIONS,
+          UPDATE_STEP,
         );
       }
 
@@ -157,7 +155,7 @@ export const updateServersPatch = defineScenario({
           await expectSessionKept(t);
           await expectDataIntact(t, banned);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },
@@ -200,7 +198,7 @@ export const updateServersLine = defineScenario({
             await expectNothingSwitched(t, servers);
             await t.start(network.late);
           },
-          STEP_OPTIONS,
+          UPDATE_STEP,
         );
       }
 
@@ -221,7 +219,7 @@ export const updateServersLine = defineScenario({
           await awaitRestartRequest(t, servers, "minor", marks);
           await expectNothingSwitched(t, servers);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       const early = network === null ? null : await t.step(
@@ -233,7 +231,7 @@ export const updateServersLine = defineScenario({
           await expectNoLine(t, network.early, ConsolePatterns.memberNetworkConnected, since);
           return { server: network.early, since };
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -242,7 +240,7 @@ export const updateServersLine = defineScenario({
           const since = await restartCoreIntoNewLine(t);
           await awaitConsole(t, t.coreServer, ServerUpdateMessages.updated, since);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       if (early !== null && network !== null) {
@@ -255,7 +253,7 @@ export const updateServersLine = defineScenario({
             const since = await restartInto(t, network.late, "minor", "ready");
             await awaitConsole(t, network.late, ServerUpdateMessages.updated, since);
           },
-          STEP_OPTIONS,
+          UPDATE_STEP,
         );
       }
 
@@ -266,7 +264,7 @@ export const updateServersLine = defineScenario({
           await expectSessionKept(t);
           await expectDataIntact(t, banned);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },
@@ -294,7 +292,7 @@ export const updateServersHold = defineScenario({
           await awaitReports(t, [held], { status: ServerUpdateStatuses.blocked, version: minor, problem: ServerUpdateProblems.turnedOff });
           await awaitPreparedWithout(t, held, marks);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -304,7 +302,7 @@ export const updateServersHold = defineScenario({
           const updates = await awaitReports(t, [early], { status: ServerUpdateStatuses.ready, version: minor });
           t.check("the update still waits", updates.rollout?.phase === ServerRolloutPhases.preparing, updates.rollout);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -317,7 +315,7 @@ export const updateServersHold = defineScenario({
           await restartInto(t, early, "minor", "ready");
           await expectModlFile(t, held, "base");
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -328,7 +326,7 @@ export const updateServersHold = defineScenario({
           await restartInto(t, held, "minor", "ready");
           await awaitEveryServerOn(t, "minor");
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },
@@ -356,7 +354,7 @@ export const updateServersCancel = defineScenario({
           await awaitPluginVersion(t, early, "minor");
           return restarted;
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -367,7 +365,7 @@ export const updateServersCancel = defineScenario({
           await awaitConsole(t, early, ServerUpdateMessages.cancelled, since);
           await awaitReports(t, [t.coreServer, late], { status: ServerUpdateStatuses.current, version: releaseVersion("base") });
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -378,7 +376,7 @@ export const updateServersCancel = defineScenario({
           await expectSessionKept(t);
           await expectDataIntact(t, banned);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -388,7 +386,7 @@ export const updateServersCancel = defineScenario({
           await installWithServers(t, lab.mirror, "minor");
           await awaitRestartRequest(t, minecraftServers(t), "minor", again);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },
@@ -414,7 +412,7 @@ export const updateServersRollback = defineScenario({
           const since = await restartInto(t, t.coreServer, "broken-minor", "answering");
           await awaitConsole(t, t.coreServer, ServerUpdateMessages.didNotStart, since);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       const returned = await t.step(
@@ -426,7 +424,7 @@ export const updateServersRollback = defineScenario({
           await expectDataIntact(t, banned);
           return since;
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -437,7 +435,7 @@ export const updateServersRollback = defineScenario({
           await installWithServers(t, lab.mirror, "broken-minor");
           await awaitConsole(t, t.coreServer, ServerUpdateMessages.ready, returned);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },
@@ -464,7 +462,7 @@ export const updateServersRollbackJar = defineScenario({
           expectRolledBackWithRestore(t, await awaitRolledBack(t));
           return restarted;
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -475,7 +473,7 @@ export const updateServersRollbackJar = defineScenario({
           await awaitEveryServerOn(t, "base");
           await expectDataIntact(t, banned);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },
@@ -503,7 +501,7 @@ export const updateServersFailedStart = defineScenario({
           const since = await restartInto(t, server, "broken-plugin", "answering");
           await awaitConsole(t, server, ServerUpdateMessages.didNotStart, since);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       const returned = await t.step(
@@ -520,7 +518,7 @@ export const updateServersFailedStart = defineScenario({
           await expectDataIntact(t, banned);
           return since;
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -530,7 +528,7 @@ export const updateServersFailedStart = defineScenario({
           await awaitReports(t, [server], { status: ServerUpdateStatuses.restart, version: releaseVersion("broken-plugin") });
           await awaitConsole(t, server, ServerUpdateMessages.ready, returned);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },

@@ -66,4 +66,28 @@ public interface ServerUpdateOrBuilder extends
    * <code>optional .modl.v1.ServerUpdateReport update = 5 [json_name = "update"];</code>
    */
   gg.modl.proto.modl.v1.ServerUpdateReportOrBuilder getUpdateOrBuilder();
+
+  /**
+   * <code>string id = 6 [json_name = "id"];</code>
+   * @return The id.
+   */
+  java.lang.String getId();
+  /**
+   * <code>string id = 6 [json_name = "id"];</code>
+   * @return The bytes for id.
+   */
+  com.google.protobuf.ByteString
+      getIdBytes();
+
+  /**
+   * <code>string requirement_label = 7 [json_name = "requirementLabel"];</code>
+   * @return The requirementLabel.
+   */
+  java.lang.String getRequirementLabel();
+  /**
+   * <code>string requirement_label = 7 [json_name = "requirementLabel"];</code>
+   * @return The bytes for requirementLabel.
+   */
+  com.google.protobuf.ByteString
+      getRequirementLabelBytes();
 }

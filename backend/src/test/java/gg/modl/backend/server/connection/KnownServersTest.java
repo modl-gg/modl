@@ -58,6 +58,20 @@ class KnownServersTest {
     }
 
     @Test
+    void everyServerHasItsOwnIdThatNamesNoKeyAndStaysTheSame() {
+        when(network.sessions()).thenReturn(List.of(
+            live("lobby-1", "lobby", ServerRole.SERVER_ROLE_MEMBER, null),
+            live("proxy-1", "Proxy", ServerRole.SERVER_ROLE_CORE, null),
+            live("proxy-1", "Proxy", ServerRole.SERVER_ROLE_CORE, READY)));
+
+        List<String> ids = servers.current().stream().map(KnownServer::id).toList();
+
+        assertThat(ids).hasSize(2).doesNotHaveDuplicates().allMatch(id -> id.matches("[0-9a-f]{64}"));
+        clock.advance(Duration.ofMinutes(1));
+        assertThat(servers.current()).extracting(KnownServer::id).isEqualTo(ids);
+    }
+
+    @Test
     void aRestartingProxyIsStillKnownUntilItComesBack() {
         ConnectedServer stopped = reported("proxy-1", "Proxy", ServerRole.SERVER_ROLE_CORE, NOW.minusSeconds(20), true);
         when(registry.reported()).thenReturn(List.of(stopped));

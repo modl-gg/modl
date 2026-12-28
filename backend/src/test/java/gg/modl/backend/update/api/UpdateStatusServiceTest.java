@@ -50,6 +50,7 @@ import gg.modl.backend.update.state.InstanceStateRepository;
 import gg.modl.backend.update.state.ReleaseChannelState;
 import gg.modl.update.ReleaseVerificationException;
 import gg.modl.update.ReleaseVersion;
+import gg.modl.update.UnmetRequirement;
 import gg.modl.update.SignedRelease;
 import gg.modl.update.TestReleases;
 import gg.modl.update.UpdateFiles;
@@ -96,12 +97,12 @@ class UpdateStatusServiceTest {
         Instant startedAt = Instant.parse("2026-12-20T10:00:00Z");
         when(rollouts.progress()).thenReturn(Optional.of(new RolloutProgress(new StoredRollout("3.1.0", "{}", startedAt, true, true), true)));
         when(servers.current()).thenReturn(List.of(
-            new KnownServer("Proxy", "VELOCITY", "3.1.0", ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(),
+            new KnownServer("proxy-id", "Proxy", "VELOCITY", "3.1.0", ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(),
                 KnownServer.Contact.REFUSED, null,
                 startedAt, startedAt),
-            new KnownServer("lobby", "PAPER", "3.0.0", ServerRole.SERVER_ROLE_MEMBER, TestCredentials.member("lobby"),
+            new KnownServer("lobby-id", "lobby", "PAPER", "3.0.0", ServerRole.SERVER_ROLE_MEMBER, TestCredentials.member("lobby"),
                 KnownServer.Contact.GONE,
-                PluginUpdateReport.of(PluginUpdateStatus.READY, ReleaseVersion.parse("3.1.0")), startedAt, startedAt)));
+                PluginUpdateReport.blocked(ReleaseVersion.parse("3.1.0"), new UnmetRequirement("java", "25", "21")), startedAt, startedAt)));
 
         UpdateStatusResponse response = UpdateProtoMapper.toResponse(service(jar()).status());
 
@@ -112,6 +113,8 @@ class UpdateStatusServiceTest {
         assertThat(response.getRollout().getPhase()).isEqualTo(ServerRolloutPhase.SERVER_ROLLOUT_PHASE_RESTARTING);
         assertThat(response.getServersList()).extracting(ServerUpdate::getName, ServerUpdate::getConnected, ServerUpdate::hasUpdate)
             .containsExactly(tuple("Proxy", true, false), tuple("lobby", false, true));
+        assertThat(response.getServersList()).extracting(ServerUpdate::getId, ServerUpdate::getRequirementLabel)
+            .containsExactly(tuple("proxy-id", ""), tuple("lobby-id", "Java"));
     }
 
     @Test

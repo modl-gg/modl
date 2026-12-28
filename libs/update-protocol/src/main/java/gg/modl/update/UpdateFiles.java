@@ -105,7 +105,7 @@ public final class UpdateFiles {
     public Path resolve(String relativeArtifact) throws UpdateStateException {
         Path resolved = root.resolve(relativeArtifact).normalize();
         if (!resolved.startsWith(root.resolve(VERSIONS)) || resolved.equals(root.resolve(VERSIONS))) {
-            throw new UpdateStateException(root, "names an artifact outside " + root.resolve(VERSIONS) + ": " + relativeArtifact);
+            throw unusable(root, "names an artifact outside " + root.resolve(VERSIONS) + ": " + relativeArtifact, null);
         }
         return resolved;
     }
@@ -114,7 +114,7 @@ public final class UpdateFiles {
         Path relative = root.resolve(VERSIONS).relativize(resolve(relativeArtifact));
         ReleaseVersion version = relative.getNameCount() == 2 ? ReleaseVersion.tryParse(relative.getName(0).toString()) : null;
         if (version == null) {
-            throw new UpdateStateException(root, "names an artifact without a version folder: " + relativeArtifact);
+            throw unusable(root, "names an artifact without a version folder: " + relativeArtifact, null);
         }
         return version;
     }
@@ -131,7 +131,7 @@ public final class UpdateFiles {
         try {
             return UpdateTransaction.fromJson(fields);
         } catch (InvalidJsonFieldException | RuntimeException e) {
-            throw new UpdateStateException(pendingFile(), "is damaged (" + e.getMessage() + ")", e);
+            throw damaged(pendingFile(), e);
         }
     }
 
@@ -244,7 +244,7 @@ public final class UpdateFiles {
             }
             return KeyRevocations.of(revokers);
         } catch (InvalidJsonFieldException | RuntimeException e) {
-            throw new UpdateStateException(revokedKeysFile(), "is damaged (" + e.getMessage() + ")", e);
+            throw damaged(revokedKeysFile(), e);
         }
     }
 
@@ -257,7 +257,7 @@ public final class UpdateFiles {
                     entries.add(entry.except(Collections.<String>emptySet()));
                 }
             } catch (InvalidJsonFieldException e) {
-                throw new UpdateStateException(revokedKeysFile(), "is damaged (" + e.getMessage() + ")", e);
+                throw damaged(revokedKeysFile(), e);
             }
         }
         for (String key : added.keys()) {
@@ -285,7 +285,7 @@ public final class UpdateFiles {
         try {
             return CommittedUpdate.fromJson(fields);
         } catch (InvalidJsonFieldException | RuntimeException e) {
-            throw new UpdateStateException(committedFile(), "is damaged (" + e.getMessage() + ")", e);
+            throw damaged(committedFile(), e);
         }
     }
 
@@ -304,7 +304,7 @@ public final class UpdateFiles {
         try {
             return FailedUpdate.fromJson(fields);
         } catch (InvalidJsonFieldException | RuntimeException e) {
-            throw new UpdateStateException(lastFailureFile(), "is damaged (" + e.getMessage() + ")", e);
+            throw damaged(lastFailureFile(), e);
         }
     }
 
@@ -445,23 +445,33 @@ public final class UpdateFiles {
         } catch (UpdateStateException e) {
             throw e;
         } catch (IOException e) {
-            throw new UpdateStateException(file, "could not be read (" + e.getMessage() + ")", e);
+            throw unusable(file, "could not be read (" + e.getMessage() + ")", e);
         }
         try {
             return new JsonFields(Json.readObject(content), file.getFileName().toString());
         } catch (IOException e) {
-            throw new UpdateStateException(file, "is not valid JSON (" + e.getMessage() + ")", e);
+            throw unusable(file, "is not valid JSON (" + e.getMessage() + ")", e);
         }
     }
 
-    private static byte[] readAtMost(InputStream input, Path file) throws IOException {
+    UpdateStateException damaged(Path file, Exception problem) {
+        return unusable(file, "is damaged (" + problem.getMessage() + ")", problem);
+    }
+
+    private UpdateStateException unusable(Path file, String problem, @Nullable Throwable cause) {
+        return file.equals(pluginUpdateFile()) || file.equals(lastFailureFile())
+            ? UpdateStateException.besideTheStart(file, problem, cause)
+            : UpdateStateException.stoppingTheStart(file, problem, cause);
+    }
+
+    private byte[] readAtMost(InputStream input, Path file) throws IOException {
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         byte[] chunk = new byte[8192];
         int read;
         while ((read = input.read(chunk)) >= 0) {
             buffer.write(chunk, 0, read);
             if (buffer.size() > MAX_STATE_BYTES) {
-                throw new UpdateStateException(file, "is larger than " + MAX_STATE_BYTES + " bytes");
+                throw unusable(file, "is larger than " + MAX_STATE_BYTES + " bytes", null);
             }
         }
         return buffer.toByteArray();

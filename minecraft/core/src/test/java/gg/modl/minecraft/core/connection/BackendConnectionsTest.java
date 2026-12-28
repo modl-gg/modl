@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.selfupdate.SelfUpdate;
 import gg.modl.minecraft.core.support.RecordingSelfUpdate;
 import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.PluginServerRole;
 import gg.modl.update.PluginUpdateReport;
 import gg.modl.update.PluginUpdateStatus;
 import gg.modl.update.PluginUpdateTarget;
@@ -35,7 +36,7 @@ class BackendConnectionsTest {
 
     private final VersionMismatchReports mismatches = new VersionMismatchReports();
     private final BackendConnections connections = new BackendConnections(BackendEndpoint.of(BASE_URL, "modl_key"),
-            BackendClientIdentity.newBoot(PlatformType.VELOCITY), mismatches, SelfUpdate.NONE);
+            BackendClientIdentity.newBoot(PlatformType.VELOCITY, PluginServerRole.CORE), mismatches, SelfUpdate.NONE);
 
     @Test
     void everyRequestCarriesTheKeyAndThisBootsCompatibilityHeaders() {
@@ -45,13 +46,14 @@ class BackendConnectionsTest {
         assertEquals("modl-minecraft/" + PluginInfo.VERSION, headers.get("User-Agent"));
         assertEquals(PluginInfo.VERSION, headers.get(CompatibilityHeaders.PLUGIN_VERSION));
         assertEquals("VELOCITY", headers.get(CompatibilityHeaders.PLATFORM));
+        assertEquals("CORE", headers.get(CompatibilityHeaders.SERVER_ROLE));
         assertEquals(headers.get(CompatibilityHeaders.BOOT_ID), connections.requestHeaders().get(CompatibilityHeaders.BOOT_ID));
     }
 
     @Test
     void everyBootHasItsOwnBootId() {
         BackendConnections otherBoot = new BackendConnections(BackendEndpoint.of(BASE_URL, "modl_key"),
-                BackendClientIdentity.newBoot(PlatformType.VELOCITY), mismatches, SelfUpdate.NONE);
+                BackendClientIdentity.newBoot(PlatformType.VELOCITY, PluginServerRole.CORE), mismatches, SelfUpdate.NONE);
 
         assertNotEquals(connections.requestHeaders().get(CompatibilityHeaders.BOOT_ID),
                 otherBoot.requestHeaders().get(CompatibilityHeaders.BOOT_ID));
@@ -106,7 +108,7 @@ class BackendConnectionsTest {
         PluginUpdateReport ready = PluginUpdateReport.of(PluginUpdateStatus.RESTART, ReleaseVersion.parse("3.1.0"));
         updates.reports(ready, null);
         BackendConnections following = new BackendConnections(BackendEndpoint.of(BASE_URL, "modl_key"),
-                BackendClientIdentity.newBoot(PlatformType.VELOCITY), mismatches, updates);
+                BackendClientIdentity.newBoot(PlatformType.VELOCITY, PluginServerRole.CORE), mismatches, updates);
 
         following.answered(answer(200, Collections.singletonMap(CompatibilityHeaders.PLUGIN_TARGET, "version=3.1.0;install=false;attempt=2")));
         following.answered(answer(409, Collections.singletonMap(CompatibilityHeaders.SERVER_VERSION, "3.1.4")));

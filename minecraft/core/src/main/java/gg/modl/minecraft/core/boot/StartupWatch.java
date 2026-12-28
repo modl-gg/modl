@@ -13,6 +13,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -66,6 +67,7 @@ final class StartupWatch {
 
     final class Watch<T> {
         private final CompletableFuture<T> result = new CompletableFuture<>();
+        private final AtomicBoolean decided = new AtomicBoolean();
         private final long startNanos;
         private final Consumer<String> onStall;
         private long noticedSteps;
@@ -83,13 +85,7 @@ final class StartupWatch {
             if (result.isDone()) return;
             StartupProgress.Reading reading = progress.since(startNanos);
             if (reading.stalled()) {
-                String reason = stalled(reading);
-                result.completeExceptionally(new EmbeddedServerException(reason));
-                try {
-                    onStall.accept(reason);
-                } catch (RuntimeException failure) {
-                    logger.warning("Could not abandon the stalled start of the built-in panel", failure);
-                }
+                stall(stalled(reading));
                 return;
             }
             long steps = reading.panelStartSeconds() / NOTICE_INTERVAL_SECONDS;
@@ -97,6 +93,16 @@ final class StartupWatch {
                 logger.info("Waiting for the built-in panel to start (" + steps * NOTICE_INTERVAL_SECONDS + "s)...");
             }
             noticedSteps = steps;
+        }
+
+        private void stall(String reason) {
+            if (!decided.compareAndSet(false, true)) return;
+            try {
+                onStall.accept(reason);
+            } catch (RuntimeException failure) {
+                logger.warning("Could not record the stalled start of the built-in panel", failure);
+            }
+            result.completeExceptionally(new EmbeddedServerException(reason));
         }
 
         private String stalled(StartupProgress.Reading reading) {
@@ -110,6 +116,7 @@ final class StartupWatch {
         }
 
         private void settle(T value, Throwable failure) {
+            if (!decided.compareAndSet(false, true)) return;
             if (failure == null) result.complete(value);
             else result.completeExceptionally(startupFailure(failure));
         }

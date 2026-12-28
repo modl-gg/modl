@@ -31,6 +31,8 @@ private static final long serialVersionUID = 0L;
     name_ = "";
     platform_ = "";
     pluginVersion_ = "";
+    id_ = "";
+    requirementLabel_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -206,6 +208,84 @@ private static final long serialVersionUID = 0L;
     return update_ == null ? gg.modl.proto.modl.v1.ServerUpdateReport.getDefaultInstance() : update_;
   }
 
+  public static final int ID_FIELD_NUMBER = 6;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object id_ = "";
+  /**
+   * <code>string id = 6 [json_name = "id"];</code>
+   * @return The id.
+   */
+  @java.lang.Override
+  public java.lang.String getId() {
+    java.lang.Object ref = id_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      id_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string id = 6 [json_name = "id"];</code>
+   * @return The bytes for id.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getIdBytes() {
+    java.lang.Object ref = id_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      id_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int REQUIREMENT_LABEL_FIELD_NUMBER = 7;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object requirementLabel_ = "";
+  /**
+   * <code>string requirement_label = 7 [json_name = "requirementLabel"];</code>
+   * @return The requirementLabel.
+   */
+  @java.lang.Override
+  public java.lang.String getRequirementLabel() {
+    java.lang.Object ref = requirementLabel_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      requirementLabel_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string requirement_label = 7 [json_name = "requirementLabel"];</code>
+   * @return The bytes for requirementLabel.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getRequirementLabelBytes() {
+    java.lang.Object ref = requirementLabel_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      requirementLabel_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -235,6 +315,12 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeMessage(5, getUpdate());
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(id_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 6, id_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(requirementLabel_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 7, requirementLabel_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -255,6 +341,12 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(5, getUpdate());
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(id_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(6, id_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(requirementLabel_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(7, requirementLabel_);
     }
     return size;
   }
@@ -293,6 +385,10 @@ private static final long serialVersionUID = 0L;
       if (!getUpdate()
           .equals(other.getUpdate())) return false;
     }
+    if (!getId()
+        .equals(other.getId())) return false;
+    if (!getRequirementLabel()
+        .equals(other.getRequirementLabel())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -317,6 +413,10 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + UPDATE_FIELD_NUMBER;
       hash = (53 * hash) + getUpdate().hashCode();
     }
+    hash = (37 * hash) + ID_FIELD_NUMBER;
+    hash = (53 * hash) + getId().hashCode();
+    hash = (37 * hash) + REQUIREMENT_LABEL_FIELD_NUMBER;
+    hash = (53 * hash) + getRequirementLabel().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -463,6 +563,8 @@ private static final long serialVersionUID = 0L;
         updateBuilder_.dispose();
         updateBuilder_ = null;
       }
+      id_ = "";
+      requirementLabel_ = "";
       return this;
     }
 
@@ -515,6 +617,12 @@ private static final long serialVersionUID = 0L;
             : updateBuilder_.build();
         to_bitField0_ |= 0x00000001;
       }
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.id_ = id_;
+      }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.requirementLabel_ = requirementLabel_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -550,6 +658,16 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasUpdate()) {
         mergeUpdate(other.getUpdate());
+      }
+      if (!other.getId().isEmpty()) {
+        id_ = other.id_;
+        bitField0_ |= 0x00000020;
+        onChanged();
+      }
+      if (!other.getRequirementLabel().isEmpty()) {
+        requirementLabel_ = other.requirementLabel_;
+        bitField0_ |= 0x00000040;
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -602,6 +720,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000010;
               break;
             } // case 42
+            case 50: {
+              id_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 50
+            case 58: {
+              requirementLabel_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 58
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -984,6 +1112,150 @@ private static final long serialVersionUID = 0L;
         update_ = null;
       }
       return updateBuilder_;
+    }
+
+    private java.lang.Object id_ = "";
+    /**
+     * <code>string id = 6 [json_name = "id"];</code>
+     * @return The id.
+     */
+    public java.lang.String getId() {
+      java.lang.Object ref = id_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        id_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string id = 6 [json_name = "id"];</code>
+     * @return The bytes for id.
+     */
+    public com.google.protobuf.ByteString
+        getIdBytes() {
+      java.lang.Object ref = id_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        id_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string id = 6 [json_name = "id"];</code>
+     * @param value The id to set.
+     * @return This builder for chaining.
+     */
+    public Builder setId(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      id_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string id = 6 [json_name = "id"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearId() {
+      id_ = getDefaultInstance().getId();
+      bitField0_ = (bitField0_ & ~0x00000020);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string id = 6 [json_name = "id"];</code>
+     * @param value The bytes for id to set.
+     * @return This builder for chaining.
+     */
+    public Builder setIdBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      id_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object requirementLabel_ = "";
+    /**
+     * <code>string requirement_label = 7 [json_name = "requirementLabel"];</code>
+     * @return The requirementLabel.
+     */
+    public java.lang.String getRequirementLabel() {
+      java.lang.Object ref = requirementLabel_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        requirementLabel_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string requirement_label = 7 [json_name = "requirementLabel"];</code>
+     * @return The bytes for requirementLabel.
+     */
+    public com.google.protobuf.ByteString
+        getRequirementLabelBytes() {
+      java.lang.Object ref = requirementLabel_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        requirementLabel_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string requirement_label = 7 [json_name = "requirementLabel"];</code>
+     * @param value The requirementLabel to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRequirementLabel(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      requirementLabel_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string requirement_label = 7 [json_name = "requirementLabel"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRequirementLabel() {
+      requirementLabel_ = getDefaultInstance().getRequirementLabel();
+      bitField0_ = (bitField0_ & ~0x00000040);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string requirement_label = 7 [json_name = "requirementLabel"];</code>
+     * @param value The bytes for requirementLabel to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRequirementLabelBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      requirementLabel_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.ServerUpdate)

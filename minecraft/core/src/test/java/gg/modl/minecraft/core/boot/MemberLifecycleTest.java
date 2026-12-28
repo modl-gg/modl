@@ -13,6 +13,7 @@ import gg.modl.minecraft.core.member.MemberSessionListener;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.support.RecordingSelfUpdate;
+import gg.modl.update.PluginServerRole;
 import gg.modl.update.VersionCompatibility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -378,7 +379,7 @@ class MemberLifecycleTest {
                 RemoteSettings.builder().url(SERVER_URL).apiKey("server_key").build(),
                 BackendEndpointResolver.fromEnvironment(), RemoteBackendSource.memberRemedy(CONFIG_PATH), logger,
                 new PlainHttpNotice(InetAddress::getAllByName), Runnable::run, () -> Optional.ofNullable(keyOnDisk));
-        return new MemberLifecycle(source, BackendClientIdentity.newBoot(PlatformType.SPIGOT), selfUpdate, this::startupCall,
+        return new MemberLifecycle(source, BackendClientIdentity.newBoot(PlatformType.SPIGOT, PluginServerRole.MEMBER), selfUpdate, this::startupCall,
                 this::session, listener, logger, failures -> 0, 0, timer);
     }
 

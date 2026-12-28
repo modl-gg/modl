@@ -1,3 +1,4 @@
+import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModuleHost
 
 plugins {
@@ -6,7 +7,7 @@ plugins {
 
 modlJava {
     host = ModuleHost.VELOCITY
-    release = 17
+    release = ModlJavaExtension.velocityJava(providers)
 }
 
 dependencies {

@@ -19,11 +19,14 @@ interface ModlJavaExtension {
     companion object {
         const val TOOLCHAIN_PROPERTY = ReleaseProperties.SERVER_JAVA
         const val MINECRAFT_JAVA_PROPERTY = "modl.minecraftJava"
+        const val VELOCITY_JAVA_PROPERTY = "modl.velocityJava"
         const val NULL_MARKED_PACKAGES = ModlPackages.ROOT
 
         fun serverJava(providers: ProviderFactory): Provider<Int> = javaRelease(providers, TOOLCHAIN_PROPERTY)
 
         fun minecraftJava(providers: ProviderFactory): Provider<Int> = javaRelease(providers, MINECRAFT_JAVA_PROPERTY)
+
+        fun velocityJava(providers: ProviderFactory): Provider<Int> = javaRelease(providers, VELOCITY_JAVA_PROPERTY)
 
         private fun javaRelease(providers: ProviderFactory, property: String): Provider<Int> {
             val value = providers.gradleProperty(property)

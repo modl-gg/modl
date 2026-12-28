@@ -11,10 +11,10 @@ import org.junit.jupiter.api.Test
 
 class ForgeFamilyRequirementsTest {
     @Test
-    fun aNeoForgeModDemandsItsJavaAndTheLoaderOnEveryMinecraftVersion() {
-        val stated = needs("NEOFORGE/1.21.1", 21, "neoforge", "21.1.268") + needs("NEOFORGE/26.4", 25, "neoforge", "21.1.268")
+    fun aNeoForgeModDemandsItsJavaAndTheLoaderBuildOfEachMinecraftVersion() {
+        val stated = needs("NEOFORGE/1.21.1", 21, "neoforge", "21.1.268") + needs("NEOFORGE/26.4", 25, "neoforge", "26.4.0.34-beta")
 
-        assertEquals(emptyList<String>(), problems(ForgeFamilyLoader.NEOFORGE, NEOFORGE_ADAPTERS, stated, "[21.1.268,)"))
+        assertEquals(emptyList<String>(), problems(ForgeFamilyLoader.NEOFORGE, NEOFORGE_ADAPTERS, stated, NEOFORGE_RANGE))
     }
 
     @Test
@@ -22,15 +22,15 @@ class ForgeFamilyRequirementsTest {
         val minimum = ForgeFamilyLoader.FORGE.mod.loaderMinimum("1.20.1-47.4.29")
 
         assertEquals("47.4.29", minimum)
-        assertEquals(emptyList<String>(), problems(ForgeFamilyLoader.FORGE, FORGE_ADAPTERS, needs("FORGE/1.20.1", 17, "forge", minimum), ModsToml.atLeast(minimum)))
+        assertEquals(emptyList<String>(), problems(ForgeFamilyLoader.FORGE, FORGE_ADAPTERS, needs("FORGE/1.20.1", 17, "forge", minimum), ModsToml.fromEachMinimum(listOf(minimum))))
     }
 
     @Test
     fun aMinecraftVersionTheFileLeavesOutIsRefused() {
-        val problems = problems(ForgeFamilyLoader.NEOFORGE, NEOFORGE_ADAPTERS, needs("NEOFORGE/1.21.1", 21, "neoforge", "21.1.268"), "[21.1.268,)")
+        val problems = problems(ForgeFamilyLoader.NEOFORGE, NEOFORGE_ADAPTERS, needs("NEOFORGE/1.21.1", 21, "neoforge", "21.1.268"), NEOFORGE_RANGE)
 
         assertContains(problems, "does not state 'needs NEOFORGE/26.4 java 25'")
-        assertContains(problems, "does not state 'needs NEOFORGE/26.4 neoforge 21.1.268'")
+        assertContains(problems, "does not state 'needs NEOFORGE/26.4 neoforge 26.4.0.34-beta'")
     }
 
     @Test
@@ -45,19 +45,28 @@ class ForgeFamilyRequirementsTest {
     fun aLoaderRangeTheFileCannotHoldIsRefused() {
         val stated = needs("FORGE/1.20.1", 17, "forge", "47.4.29")
 
-        assertContains(problems(ForgeFamilyLoader.FORGE, FORGE_ADAPTERS, stated, "[47.4.29,48)"), "must depend once on forge from one version on, not on [47.4.29,48)")
+        assertContains(problems(ForgeFamilyLoader.FORGE, FORGE_ADAPTERS, stated, "[47.4.29,48)"), "must depend once on forge from one version on for each of the 1 Minecraft versions, not on [47.4.29,48)")
+    }
+
+    @Test
+    fun oneLoaderMinimumForSeveralMinecraftVersionsIsRefused() {
+        val stated = needs("NEOFORGE/1.21.1", 21, "neoforge", "21.1.268") + needs("NEOFORGE/26.4", 25, "neoforge", "21.1.268")
+
+        assertContains(problems(ForgeFamilyLoader.NEOFORGE, NEOFORGE_ADAPTERS, stated, "[21.1.268,)"), "for each of the 2 Minecraft versions, not on [21.1.268,)")
     }
 
     @Test
     fun aRequiredModOrAnOptionalModWithAVersionIsRefused() {
         ForgeFamilyLoader.entries.forEach { family ->
             val adapters = if (family == ForgeFamilyLoader.FORGE) FORGE_ADAPTERS else NEOFORGE_ADAPTERS
-            val stated = adapters.flatMap { needs(family.loader.serverName(it.minecraft), it.java, family.mod.loaderMod, "1") }
+            val minimums = adapters.indices.map { "${it + 1}.0.0" }
+            val range = ModsToml.fromEachMinimum(minimums)
+            val stated = adapters.zip(minimums).flatMap { (adapter, minimum) -> needs(family.loader.serverName(adapter.minecraft), adapter.java, family.mod.loaderMod, minimum) }
 
-            assertContains(problems(family, adapters, stated, "[1,)", ModsTomlDependency("geckolib", required = true, versionRange = "*")), "depends on [geckolib *]")
-            assertContains(problems(family, adapters, stated, "[1,)", ModsTomlDependency("voicechat", required = false, versionRange = "[2.6,)")),
+            assertContains(problems(family, adapters, stated, range, ModsTomlDependency("geckolib", required = true, versionRange = "*")), "depends on [geckolib *]")
+            assertContains(problems(family, adapters, stated, range, ModsTomlDependency("voicechat", required = false, versionRange = "[2.6,)")),
                 "depends on [voicechat [2.6,)]")
-            assertEquals(emptyList<String>(), problems(family, adapters, stated, "[1,)", ModsTomlDependency("voicechat", required = false, versionRange = "*")))
+            assertEquals(emptyList<String>(), problems(family, adapters, stated, range, ModsTomlDependency("voicechat", required = false, versionRange = "*")))
         }
     }
 
@@ -101,6 +110,7 @@ class ForgeFamilyRequirementsTest {
 
     private companion object {
         const val MOD_ID = "modl"
+        const val NEOFORGE_RANGE = "[21.1.268,26.4.0-alpha),[26.4.0.34-beta,)"
         val NEOFORGE_ADAPTERS = listOf(ModAdapter("v1_21_1", "1.21.1", 21), ModAdapter("v26_4", "26.4", 25))
         val FORGE_ADAPTERS = listOf(ModAdapter("v1_20_1", "1.20.1", 17))
     }

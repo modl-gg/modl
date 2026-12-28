@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
-import { keyByContent } from '@/components/ui/stable-keys';
 import { SettingsSection } from '@/components/settings/layout/SettingsSections';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { toast } from '@/hooks/use-toast';
@@ -20,7 +19,7 @@ import {
 } from '@/lib/server-updates';
 import { cn } from '@/lib/utils';
 import { ServerName } from './ServerName';
-import { serverContentKey, serverLabel } from './server-label';
+import { serverLabel } from './server-label';
 import { updateErrorKey } from './update-errors';
 
 function ServerRow({ server, status }: { server: ServerUpdate; status: UpdateStatus }) {
@@ -108,7 +107,7 @@ export function ServerUpdates({ status }: { status: UpdateStatus }) {
     <SettingsSection title={sectionTitle(status.rollout, t)}>
       {servers.length > 0 && (
         <ul className="divide-y text-sm">
-          {keyByContent(servers, serverContentKey).map(({ key, item }) => <ServerRow key={key} server={item} status={status} />)}
+          {servers.map((server) => <ServerRow key={server.id} server={server} status={status} />)}
         </ul>
       )}
       <ServerActions status={status} rollout={status.rollout} />

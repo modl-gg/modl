@@ -31,9 +31,15 @@ class ModsTomlTest {
     }
 
     @Test
-    fun aMinimumIsReadBackOnlyFromAnOpenRange() {
-        assertEquals("21.1.268", ModsToml.minimumOf(ModsToml.atLeast("21.1.268")))
-        listOf("[21.1.268]", "(21.1.268,)", "[21.1,22)", "[21.1,),[26,)", ModsToml.ANY_VERSION).forEach { assertNull(ModsToml.minimumOf(it), it) }
+    fun everyReleaseLineStatesItsOwnMinimumAndOnlySuchARangeIsReadBack() {
+        val minimums = listOf("21.1.268", "21.11.48", "26.4.0.34-beta")
+
+        assertEquals("[21.1.268,21.11-alpha),[21.11.48,26.4.0-alpha),[26.4.0.34-beta,)", ModsToml.fromEachMinimum(minimums))
+        assertEquals(minimums, ModsToml.minimumsOf(ModsToml.fromEachMinimum(minimums)))
+        assertEquals("[26.4.0.34-beta,26.4.1-alpha),[26.4.1.7,)", ModsToml.fromEachMinimum(listOf("26.4.0.34-beta", "26.4.1.7")))
+        assertThrows<IllegalArgumentException> { ModsToml.fromEachMinimum(listOf("21.4.161", "21.1.268")) }
+        assertEquals(listOf("47.4.29"), ModsToml.minimumsOf("[47.4.29,)"))
+        listOf("[21.1.268]", "(21.1.268,)", "[21.1,22)", "[21.1,),[26,)", ModsToml.ANY_VERSION).forEach { assertNull(ModsToml.minimumsOf(it), it) }
     }
 
     @Test

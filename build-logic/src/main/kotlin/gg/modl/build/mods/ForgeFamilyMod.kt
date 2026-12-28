@@ -16,7 +16,7 @@ interface ForgeFamilyMod {
 
     fun loaderVersionRange(catalog: VersionCatalog): String
 
-    fun loaderMinimum(lowestLoaderBuild: String): String
+    fun loaderMinimum(loaderBuild: String): String
 
     fun mixinConfigs(adapters: List<ModAdapter>): List<String>
 

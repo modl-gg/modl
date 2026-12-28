@@ -77,6 +77,10 @@ public final class SurfaceFixtures {
         lines.add("request-header plugin-version " + CompatibilityHeaders.PLUGIN_VERSION);
         lines.add("request-header boot-id " + CompatibilityHeaders.BOOT_ID + " max " + CompatibilityHeaders.MAX_BOOT_ID_LENGTH);
         lines.add("request-header platform " + CompatibilityHeaders.PLATFORM + " max " + CompatibilityHeaders.MAX_PLATFORM_LENGTH);
+        lines.add("request-header server-role " + CompatibilityHeaders.SERVER_ROLE);
+        for (PluginServerRole role : PluginServerRole.values()) {
+            lines.add("server-role value " + role.name());
+        }
         lines.add("request-header plugin-update " + CompatibilityHeaders.PLUGIN_UPDATE + " max " + CompatibilityHeaders.MAX_PLUGIN_UPDATE_LENGTH);
         lines.add("response-header compatibility " + CompatibilityHeaders.COMPATIBILITY);
         lines.add("response-header server-version " + CompatibilityHeaders.SERVER_VERSION);

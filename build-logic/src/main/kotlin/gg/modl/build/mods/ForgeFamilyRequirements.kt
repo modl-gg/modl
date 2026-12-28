@@ -12,7 +12,8 @@ object ForgeFamilyRequirements {
         val unstated = others.filterNot { mod.dialect.isOptional(it) && it["versionRange"] == ModsToml.ANY_VERSION }.map { "${it["modId"]} ${it["versionRange"]}" }
         require(unstated.isEmpty()) { "$label depends on $unstated" }
         val range = loaderDependencies.singleOrNull()?.get("versionRange")
-        val minimum = requireNotNull(range?.let(ModsToml::minimumOf)) { "$label must depend once on ${mod.loaderMod} from one version on, not on $range" }
-        return adapters.flatMap { ModRequirements.onServer(loader.serverName(it.minecraft), it.java, mod.loaderMod, minimum) }
+        val minimums = range?.let(ModsToml::minimumsOf)
+        require(minimums?.size == adapters.size) { "$label must depend once on ${mod.loaderMod} from one version on for each of the ${adapters.size} Minecraft versions, not on $range" }
+        return adapters.zip(minimums).flatMap { (adapter, minimum) -> ModRequirements.onServer(loader.serverName(adapter.minecraft), adapter.java, mod.loaderMod, minimum) }
     }
 }

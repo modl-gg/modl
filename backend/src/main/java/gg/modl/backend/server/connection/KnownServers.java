@@ -9,10 +9,12 @@ import gg.modl.update.PluginUpdateReport;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BinaryOperator;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -44,10 +46,11 @@ public class KnownServers {
         Instant pollingSince = now.minus(ConnectedServersView.POLLING_WINDOW);
         Map<ServerId, ConnectedServer> reported = registry.reported().stream()
             .collect(Collectors.toMap(ServerId::of, Function.identity(), (first, second) -> second, LinkedHashMap::new));
+        Map<ServerId, LiveNetworkSession> connected = liveNetwork.sessions().stream()
+            .collect(Collectors.toMap(ServerId::of, Function.identity(),
+                BinaryOperator.maxBy(Comparator.comparing(LiveNetworkSession::connectedAt)), LinkedHashMap::new));
         List<KnownServer> every = new ArrayList<>();
-        for (LiveNetworkSession live : liveNetwork.sessions()) {
-            every.add(live(live, reported.remove(ServerId.of(live)), now));
-        }
+        connected.forEach((id, live) -> every.add(live(live, reported.remove(id), now)));
         for (RefusedServer refused : refusedServers.current()) {
             reported.values().removeIf(server -> server.identity().isBoot(refused.credential(), refused.bootId()));
             every.add(KnownServer.refused(refused, refusedServers.stillCalls(refused)));

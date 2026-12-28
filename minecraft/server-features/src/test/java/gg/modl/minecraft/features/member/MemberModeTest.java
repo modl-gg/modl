@@ -26,6 +26,7 @@ import gg.modl.minecraft.features.link.CoreLink;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.moderation.LocalModerationOps;
 import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
+import gg.modl.update.PluginServerRole;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -64,7 +65,7 @@ class MemberModeTest {
     void theFeaturesStopWhileTheirUploadsAndTheConnectionStillWork() {
         RecordingFeatures features = new RecordingFeatures();
         features.uploadEvidenceTo(new BackendConnections(BackendEndpoint.of("http://127.0.0.1:9", "key"),
-                BackendClientIdentity.newBoot(PlatformType.SPIGOT), new VersionMismatchReports(), SelfUpdate.NONE));
+                BackendClientIdentity.newBoot(PlatformType.SPIGOT, PluginServerRole.MEMBER), new VersionMismatchReports(), SelfUpdate.NONE));
         MemberMode mode = new MemberMode(features, new RecordingLifecycle(), () -> steps.add("settings unbound"),
                 () -> steps.add("hub link ended"), () -> {
                     steps.add("connection ended");

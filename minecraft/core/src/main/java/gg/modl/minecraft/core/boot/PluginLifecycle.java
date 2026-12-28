@@ -17,6 +17,7 @@ import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Throwables;
+import gg.modl.update.PluginServerRole;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -110,7 +111,7 @@ public final class PluginLifecycle {
         this.sources = sources;
         this.retryDelaysMillis = retryDelaysMillis;
         this.mismatchRetryMillis = mismatchRetryMillis;
-        this.identity = BackendClientIdentity.newBoot(host.platformType());
+        this.identity = BackendClientIdentity.newBoot(host.platformType(), PluginServerRole.CORE);
         this.selfUpdate = selfUpdate;
         selfUpdate.onReportChanged(this::onUpdateReportChanged);
     }

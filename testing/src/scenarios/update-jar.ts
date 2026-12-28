@@ -15,8 +15,8 @@ import {
   currentVersion,
   dataDirectory,
   expectDataIntact,
-  expectSessionKept,
   expectRolledBackWithRestore,
+  expectSessionKept,
   expectSessionMatchesRestore,
   expectSessionRevokedByRestore,
   install,
@@ -27,7 +27,7 @@ import {
   RESTART_TIMEOUT_MS,
   RUNS_BY_HAND,
   seedBan,
-  UPDATE_TIMEOUT_MS,
+  UPDATE_STEP,
   updateFile,
   updateStatus,
   upgradeBackups,
@@ -36,7 +36,6 @@ import {
 
 const BACKEND = "backend";
 const SERVERS = [BACKEND, "paper"] as const;
-const STEP_OPTIONS = { timeoutMs: UPDATE_TIMEOUT_MS + RESTART_TIMEOUT_MS, allowConsoleErrors: true } as const;
 
 async function awaitExited(t: ScenarioContext): Promise<void> {
   const { container } = t.env.server(BACKEND);
@@ -75,13 +74,13 @@ export const updateJar = defineScenario({
           t.check("nothing is pending", updateFile(t, "pending") === null);
           t.check("a pre-update backup exists", upgradeBackups(t).length > 0);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step("the data is intact and Paper reconnects", async () => {
         await expectSessionKept(t);
         await expectDataIntact(t, banned);
-      }, STEP_OPTIONS);
+      }, UPDATE_STEP);
 
       await t.step(
         "a clean stop and the next start keep the patch",
@@ -90,7 +89,7 @@ export const updateJar = defineScenario({
           t.check("the stop was clean", restarted.stop?.graceful === true, restarted.stop);
           await awaitRunning(t, "patch");
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },
@@ -116,10 +115,10 @@ export const updateJarRollback = defineScenario({
           t.check("the failed update was never committed", updateFile(t, "committed") === null);
           t.check("nothing is pending", updateFile(t, "pending") === null);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
-      await t.step("the data is intact and players can join", async () => expectDataIntact(t, banned), STEP_OPTIONS);
+      await t.step("the data is intact and players can join", async () => expectDataIntact(t, banned), UPDATE_STEP);
     });
   },
 });
@@ -143,7 +142,7 @@ export const updateJarInterrupted = defineScenario({
           await awaitConsole(t, BACKEND, UpdateMessages.backingUp, since);
           t.evidence("kill", await t.kill(BACKEND));
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -159,10 +158,10 @@ export const updateJarInterrupted = defineScenario({
           t.check(`modl ${expected} runs`, currentVersion(status) === expected, status);
           expectSessionMatchesRestore(t, settled);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
-      await t.step("the data is intact", async () => expectDataIntact(t, banned), STEP_OPTIONS);
+      await t.step("the data is intact", async () => expectDataIntact(t, banned), UPDATE_STEP);
     });
   },
 });
@@ -195,7 +194,7 @@ export const updateBackupFailure = defineScenario({
           t.check("the old version serves", currentVersion(status) === releaseVersion("base"), status);
           t.check("nothing is staged", updateFile(t, "pending") === null);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -206,7 +205,7 @@ export const updateBackupFailure = defineScenario({
           await awaitExited(t);
           t.check("nothing is pending", updateFile(t, "pending") === null);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -217,7 +216,7 @@ export const updateBackupFailure = defineScenario({
           await t.env.waitForPanel();
           t.check("the old version runs", currentVersion(await updateStatus(t)) === releaseVersion("base"));
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },
@@ -241,7 +240,7 @@ export const updateManualGuard = defineScenario({
           lab.keepUpgradeBase(BACKEND);
           await lab.startAll();
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -252,7 +251,7 @@ export const updateManualGuard = defineScenario({
           await awaitRunning(t, "patch");
           t.check("a pre-update backup exists", upgradeBackups(t).length > 0);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -262,7 +261,7 @@ export const updateManualGuard = defineScenario({
           await awaitConsole(t, BACKEND, UpdateMessages.downgradeRefused, since);
           await awaitExited(t);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -273,7 +272,7 @@ export const updateManualGuard = defineScenario({
           await awaitConsole(t, BACKEND, UpdateMessages.didNotStart, since);
           await awaitExited(t);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -286,7 +285,7 @@ export const updateManualGuard = defineScenario({
           await expectSessionRevokedByRestore(t);
           await expectDataIntact(t, banned);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },

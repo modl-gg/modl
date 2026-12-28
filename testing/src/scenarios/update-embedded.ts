@@ -9,21 +9,19 @@ import {
   awaitRolledBack,
   awaitRunning,
   expectDataIntact,
-  expectSessionKept,
   expectRolledBackWithRestore,
+  expectSessionKept,
   installOffered,
   needsUpdateFixture,
   offer,
   RESTART_TIMEOUT_MS,
   RUNS_BY_HAND,
   seedBan,
-  UPDATE_TIMEOUT_MS,
+  UPDATE_STEP,
   updateFile,
   updateStatus,
   withUpdateLab,
 } from "./update-support";
-
-const STEP_OPTIONS = { timeoutMs: UPDATE_TIMEOUT_MS + RESTART_TIMEOUT_MS, allowConsoleErrors: true } as const;
 
 async function reloadOrRestart(t: ScenarioContext, host: string): Promise<void> {
   if (t.topology !== "standalone" || !serverReloads(t)) {
@@ -69,7 +67,7 @@ export const updateEmbedded = defineScenario({
           t.check("the plugin did not start again", boots.length === 0, boots.map((line) => line.text));
           t.check("the commit is recorded", updateFile(t, "committed")?.includes(releaseVersion("patch")) === true);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -79,7 +77,7 @@ export const updateEmbedded = defineScenario({
           await expectDataIntact(t, banned);
           await seedBan(t);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -88,7 +86,7 @@ export const updateEmbedded = defineScenario({
           await reloadOrRestart(t, host);
           await awaitRunning(t, "patch");
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },
@@ -117,10 +115,10 @@ export const updateEmbeddedRollback = defineScenario({
           await awaitConsole(t, host, UpdateMessages.restarted, since);
           t.check("nothing is pending", updateFile(t, "pending") === null);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
-      await t.step("the data is intact", async () => expectDataIntact(t, banned), STEP_OPTIONS);
+      await t.step("the data is intact", async () => expectDataIntact(t, banned), UPDATE_STEP);
 
       await t.step(
         "no lock is stuck",
@@ -130,7 +128,7 @@ export const updateEmbeddedRollback = defineScenario({
           await t.restart(host);
           await awaitRunning(t, "base");
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },

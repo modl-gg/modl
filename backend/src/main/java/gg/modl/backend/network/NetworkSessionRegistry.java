@@ -1,5 +1,6 @@
 package gg.modl.backend.network;
 
+import gg.modl.backend.instance.ServerLimits;
 import gg.modl.proto.modl.v1.Topic;
 import java.util.List;
 import java.util.Optional;
@@ -19,7 +20,7 @@ public class NetworkSessionRegistry implements LiveNetworkView {
             return Registration.refused(Outcome.CLOSED);
         }
         List<NetworkSession> replaced = session.isMember() ? liveMembersNamed(session.name()) : List.of();
-        if (session.isMember() && liveMemberCount() - replaced.size() >= NetworkLimits.MAX_MEMBERS) {
+        if (session.isMember() && liveMemberCount() - replaced.size() >= ServerLimits.MAX_MEMBERS) {
             return Registration.refused(Outcome.FULL);
         }
         sessions.put(session.connectionId(), session);

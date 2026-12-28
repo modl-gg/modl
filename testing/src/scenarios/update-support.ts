@@ -16,6 +16,7 @@ import { ownerSession } from "./session-support";
 
 export const UPDATE_TIMEOUT_MS = 600_000;
 export const RESTART_TIMEOUT_MS = 600_000;
+export const UPDATE_STEP = { timeoutMs: UPDATE_TIMEOUT_MS + RESTART_TIMEOUT_MS, allowConsoleErrors: true } as const;
 const POLL_MS = 1000;
 
 export const RUNS_BY_HAND = "it needs the test releases, whose build rewrites build/; run it by hand before a release with --update-fixture";

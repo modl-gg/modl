@@ -1,7 +1,7 @@
 package gg.modl.backend.update.compat;
 
 import gg.modl.backend.instance.MinecraftCredential;
-import gg.modl.backend.network.NetworkLimits;
+import gg.modl.backend.instance.ServerLimits;
 import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.update.PluginUpdateReport;
 import gg.modl.update.VersionCompatibility;
@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class RefusedServers {
-    static final int CAPACITY = NetworkLimits.MAX_REMEMBERED_SERVERS;
+    static final int CAPACITY = ServerLimits.MAX_REMEMBERED_SERVERS;
     static final Duration EXPIRY = Duration.ofMinutes(10);
     static final Duration CALLING_WINDOW = Duration.ofSeconds(90);
 

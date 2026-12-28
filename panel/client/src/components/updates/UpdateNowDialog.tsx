@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
-import { keyByContent } from '@/components/ui/stable-keys';
 import {
   Dialog,
   DialogContent,
@@ -15,7 +14,6 @@ import { toast } from '@/hooks/use-toast';
 import { useInstallUpdate, type AvailableUpdate, type UpdateStatus } from '@/hooks/data/updates';
 import { serversToUpdate, type ServerUpdate } from '@/lib/server-updates';
 import { ServerName } from './ServerName';
-import { serverContentKey } from './server-label';
 import { updateErrorKey } from './update-errors';
 
 interface UpdateNowDialogProps {
@@ -31,8 +29,8 @@ function ServersToUpdate({ servers }: { servers: readonly ServerUpdate[] }) {
     <div className="space-y-1 text-sm">
       <p>{t('updates.dialog.servers')}</p>
       <ul className="max-h-40 overflow-y-auto">
-        {keyByContent(servers, serverContentKey).map(({ key, item }) => (
-          <li key={key} className="py-0.5"><ServerName server={item} /></li>
+        {servers.map((server) => (
+          <li key={server.id} className="py-0.5"><ServerName server={server} /></li>
         ))}
       </ul>
     </div>

@@ -14,9 +14,8 @@ import {
   needsUpdateFixture,
   replaceModlFile,
   replaceServerJar,
-  RESTART_TIMEOUT_MS,
   RUNS_BY_HAND,
-  UPDATE_TIMEOUT_MS,
+  UPDATE_STEP,
   withUpdateLab,
 } from "./update-support";
 
@@ -24,7 +23,6 @@ const BACKEND = "backend";
 const PAPER = "paper";
 const PROXY = "proxy";
 const MEMBER = "survival";
-const STEP_OPTIONS = { timeoutMs: UPDATE_TIMEOUT_MS + RESTART_TIMEOUT_MS, allowConsoleErrors: true } as const;
 const REFUSED_BACKGROUND_WINDOW_MS = 75_000;
 
 async function startWithPlugin(t: ScenarioContext, server: string, plugin: "base" | "minor"): Promise<string> {
@@ -49,7 +47,7 @@ export const versionMismatch = defineScenario({
       await t.step(
         "the plugin leaves its updates to the owner",
         async () => awaitCoreStarted(t, await restartWithInstalls(t, PAPER, false)),
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
       const since = await t.env.log(PAPER).mark();
       const stay = t.playerName("Stay");
@@ -66,7 +64,7 @@ export const versionMismatch = defineScenario({
           await awaitConsole(t, PAPER, CompatibilityMessages.pluginOlder, since);
           await expectJoinRefused(t, t.playerName("Old"), CompatibilityMessages.playerRefusal);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -82,7 +80,7 @@ export const versionMismatch = defineScenario({
             .filter((text) => !EXPECTED_MODL_LINES.some((rule) => rule.pattern.test(text)));
           t.check("no unexpected modl lines while refused", unexpected.length === 0, unexpected);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -99,7 +97,7 @@ export const versionMismatch = defineScenario({
           const player = await t.bot(t.playerName("Heal"));
           t.check("players can join again", player.connected);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -109,7 +107,7 @@ export const versionMismatch = defineScenario({
           await awaitConsole(t, PAPER, CompatibilityMessages.serverOlder, startedAt);
           await expectJoinRefused(t, t.playerName("New"), CompatibilityMessages.playerRefusal);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },
@@ -154,7 +152,7 @@ export const memberVersionMismatch = defineScenario({
           await t.env.waitForMinecraft(MEMBER, since, "none");
           await awaitConsole(t, MEMBER, ConsolePatterns.memberNetworkConnected, since);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -165,7 +163,7 @@ export const memberVersionMismatch = defineScenario({
           await awaitConsole(t, MEMBER, CompatibilityMessages.serverOlder, since);
           await joinMember(t);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
 
       await t.step(
@@ -175,7 +173,7 @@ export const memberVersionMismatch = defineScenario({
           await awaitConsole(t, MEMBER, ConsolePatterns.memberNetworkConnected, since);
           await joinMember(t);
         },
-        STEP_OPTIONS,
+        UPDATE_STEP,
       );
     });
   },

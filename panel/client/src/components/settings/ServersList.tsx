@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { KeyRound, Loader2, Trash2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { IconAction } from '@/components/ui/icon-action';
 import { Label } from '@/components/ui/label';
@@ -75,8 +74,8 @@ function ConnectionDetails({ connection }: { connection: ConnectedServer }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       <span className="break-all">{parts.join(' · ')}</span>
-      {connection.role === 'refused' && <Badge variant="destructive">{t('settings.servers.refused')}</Badge>}
-      {issueKey !== null && <Badge variant="destructive">{t(issueKey)}</Badge>}
+      {connection.role === 'refused' && <span className="text-destructive-text">{t('settings.servers.refused')}</span>}
+      {issueKey !== null && <span className="text-destructive-text">{t(issueKey)}</span>}
     </div>
   );
 }

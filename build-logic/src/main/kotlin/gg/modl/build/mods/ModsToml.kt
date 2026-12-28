@@ -2,6 +2,7 @@ package gg.modl.build.mods
 
 import org.gradle.api.GradleException
 import java.io.Serializable
+import java.util.Arrays
 
 enum class ModsTomlDialect(val packFormat: Int?, private val dependencyKey: String, private val optionalValue: String) {
     NEOFORGE(null, "type", "optional"),
@@ -75,7 +76,8 @@ data class ModsToml(
         const val DISPLAY_TEST = "IGNORE_SERVER_VERSION"
         const val PACK_METADATA = "pack.mcmeta"
         const val ANY_VERSION = "*"
-        private val AT_LEAST = Regex("\\[([^,\\[\\]()]+),\\)")
+        private val FROM_MINIMUM = Regex("\\[([^,\\[\\]()]+),([^,\\[\\]()]*)\\)")
+        private const val BEFORE_EVERY_BETA = "-alpha"
 
         fun quoted(text: String): String = buildString {
             append('"')
@@ -92,9 +94,25 @@ data class ModsToml(
 
         fun exactVersions(versions: List<String>): String = versions.joinToString(",") { "[$it]" }
 
-        fun atLeast(minimum: String): String = "[$minimum,)"
+        fun fromEachMinimum(minimums: List<String>): String {
+            require(areInOrder(minimums)) { "the loader builds $minimums do not follow the order of their Minecraft versions" }
+            return minimums.mapIndexed { index, minimum ->
+                "[$minimum,${minimums.getOrNull(index + 1)?.let { releaseLineOf(it) + BEFORE_EVERY_BETA }.orEmpty()})"
+            }.joinToString(",")
+        }
 
-        fun minimumOf(versionRange: String): String? = AT_LEAST.matchEntire(versionRange)?.groupValues?.get(1)
+        fun minimumsOf(versionRange: String): List<String>? {
+            val minimums = FROM_MINIMUM.findAll(versionRange).map { it.groupValues[1] }.toList()
+            return minimums.takeIf { it.isNotEmpty() && areInOrder(it) && fromEachMinimum(it) == versionRange }
+        }
+
+        private fun releaseLineOf(loaderBuild: String): String = loaderBuild.substringBefore('-').substringBeforeLast('.')
+
+        private fun areInOrder(loaderBuilds: List<String>): Boolean = loaderBuilds.map(::releaseLineOf).zipWithNext().all { (earlier, later) ->
+            Arrays.compare(numbersOf(earlier), numbersOf(later)) < 0
+        }
+
+        private fun numbersOf(releaseLine: String): IntArray = releaseLine.split('.').map(String::toInt).toIntArray()
     }
 }
 

@@ -175,8 +175,8 @@ class PluginCompatibilityTest {
         return calling(get(path), version, MinecraftCredential.instanceKey());
     }
 
-    private static MockHttpServletRequestBuilder starting(String version, String body, MinecraftCredential credential) {
-        return calling(post("/v2/minecraft/startup").contentType("application/json").content(body), version, credential);
+    private static MockHttpServletRequestBuilder startingAs(String role, String version, MinecraftCredential credential) {
+        return calling(post("/v2/minecraft/startup"), version, credential).header("X-Modl-Server-Role", role);
     }
 
     private static MockHttpServletRequestBuilder calling(MockHttpServletRequestBuilder request, String version,
@@ -204,7 +204,7 @@ class PluginCompatibilityTest {
 
     @Test
     void aRefusedServerKeepsItsRoleItsKeyAndItsReport() throws Exception {
-        mvc.perform(starting("3.0.0", "{\"serverRole\":\"CORE\"}", MinecraftCredential.instanceKey())
+        mvc.perform(startingAs("CORE", "3.0.0", MinecraftCredential.instanceKey())
             .header("X-Modl-Plugin-Update", "status=DOWNLOADING;version=3.1.2")).andExpect(status().isConflict());
         mvc.perform(fromPlugin("/v3/minecraft/probe", "3.0.0")).andExpect(status().isConflict());
 
@@ -217,7 +217,7 @@ class PluginCompatibilityTest {
 
     @Test
     void aKeyForServersBehindAProxyIsNeverRecordedAsACore() throws Exception {
-        mvc.perform(starting("3.2.0", "{\"serverRole\":\"CORE\"}", MEMBER_KEY)).andExpect(status().isConflict());
+        mvc.perform(startingAs("CORE", "3.2.0", MEMBER_KEY)).andExpect(status().isConflict());
 
         assertThat(refused.current()).singleElement().satisfies(server -> {
             assertThat(server.role()).isEqualTo(ServerRole.SERVER_ROLE_MEMBER);
@@ -233,17 +233,18 @@ class PluginCompatibilityTest {
     }
 
     @Test
-    void aStartupBodyThatCannotBeReadNamesNoRole() throws Exception {
-        for (String body : List.of("{", "[]", "{\"serverRole\":\"CORE\",\"x\":\"" + "y".repeat(StartupRole.MAX_BODY_BYTES) + "\"}")) {
-            mvc.perform(starting("3.2.0", body, MinecraftCredential.instanceKey())).andExpect(status().isConflict());
-            assertThat(refused.current()).singleElement().extracting(RefusedServer::role).isEqualTo(ServerRole.SERVER_ROLE_UNSPECIFIED);
-        }
+    void aCallThatNamesNoKnownRoleIsRecordedWithoutOne() throws Exception {
+        mvc.perform(fromPlugin("/v3/minecraft/probe", "3.2.0")).andExpect(status().isConflict());
+        assertThat(refused.current()).singleElement().extracting(RefusedServer::role).isEqualTo(ServerRole.SERVER_ROLE_UNSPECIFIED);
+
+        mvc.perform(fromPlugin("/v3/minecraft/probe", "3.2.0").header("X-Modl-Server-Role", "OBSERVER")).andExpect(status().isConflict());
+        assertThat(refused.current()).singleElement().extracting(RefusedServer::role).isEqualTo(ServerRole.SERVER_ROLE_UNSPECIFIED);
     }
 
     @Test
     void aServerKeyCannotReplaceTheEntryOfAnotherServer() throws Exception {
-        mvc.perform(starting("3.2.0", "{\"serverRole\":\"CORE\"}", MinecraftCredential.instanceKey()));
-        mvc.perform(starting("3.0.0", "{\"serverRole\":\"MEMBER\"}", MEMBER_KEY));
+        mvc.perform(startingAs("CORE", "3.2.0", MinecraftCredential.instanceKey()));
+        mvc.perform(startingAs("MEMBER", "3.0.0", MEMBER_KEY));
         mvc.perform(calling(get("/v3/minecraft/probe"), "3.1.0", MEMBER_KEY)).andExpect(status().isOk());
 
         assertThat(refused.current()).singleElement().extracting(RefusedServer::role, RefusedServer::pluginVersion)

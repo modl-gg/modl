@@ -13,7 +13,7 @@ import { REPO_ROOT } from "./paths";
 const FABRIC_PAGE = join(REPO_ROOT, "wiki", "Fabric.md");
 const REQUIREMENTS_PAGE = join(REPO_ROOT, "wiki", "Requirements.md");
 const FORGE_FAMILY_PAGE = join(REPO_ROOT, "wiki", "NeoForge-and-Forge.md");
-const FORGE_FAMILY_HEADER = "| Jar | Minecraft | Java | Tested loader build |";
+const FORGE_FAMILY_HEADER = "| Jar | Minecraft | Java | Loader build, or newer |";
 const FORGE_FAMILY_JARS: Readonly<Record<ForgeFamilyLoader, string>> = { neoforge: "`modl-neoforge-<version>.jar`", forge: "`modl-forge-<version>.jar`" };
 const VERSIONS_HEADER = "| Minecraft | Java | PacketEvents |";
 const LEADING_NUMBER = /^\d+/;

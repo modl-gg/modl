@@ -923,7 +923,7 @@ class ServerRolloutsTest {
 
     private static KnownServer server(String name, String version, ServerRole role, Contact contact, boolean hostsThePanel,
                                       @Nullable PluginUpdateReport report) {
-        return new KnownServer(name, "PAPER", version, role, credential(name, role, hostsThePanel), contact, report, START, START);
+        return new KnownServer(name, name, "PAPER", version, role, credential(name, role, hostsThePanel), contact, report, START, START);
     }
 
     private static MinecraftCredential credential(String name, ServerRole role, boolean hostsThePanel) {

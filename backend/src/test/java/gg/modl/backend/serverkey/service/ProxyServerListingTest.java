@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.support.TestCredentials;
 import gg.modl.backend.instance.MinecraftCredential;
+import gg.modl.backend.instance.ServerLimits;
 import gg.modl.backend.network.LiveNetworkSession;
 import gg.modl.backend.network.LiveNetworkView;
-import gg.modl.backend.network.NetworkLimits;
 import gg.modl.backend.network.ProxyServer;
 import gg.modl.backend.serverkey.ServerKey;
 import gg.modl.backend.serverkey.ServerKeyScope;
@@ -62,11 +62,11 @@ class ProxyServerListingTest {
             List.of(new ProxyServer("spoofed", "1.2.3.4:25565")), null, null));
         assertThat(listing.list(List.of(), Set.of())).isEmpty();
 
-        live.add(core("a", START, IntStream.range(0, NetworkLimits.MAX_MEMBERS)
+        live.add(core("a", START, IntStream.range(0, ServerLimits.MAX_MEMBERS)
             .mapToObj(index -> new ProxyServer("a" + index, "")).toArray(ProxyServer[]::new)));
-        live.add(core("b", START.plusSeconds(1), IntStream.range(0, NetworkLimits.MAX_MEMBERS)
+        live.add(core("b", START.plusSeconds(1), IntStream.range(0, ServerLimits.MAX_MEMBERS)
             .mapToObj(index -> new ProxyServer("b" + index, "")).toArray(ProxyServer[]::new)));
-        assertThat(listing.list(List.of(), Set.of())).hasSize(NetworkLimits.MAX_MEMBERS);
+        assertThat(listing.list(List.of(), Set.of())).hasSize(ServerLimits.MAX_MEMBERS);
     }
 
     private static LiveNetworkSession core(String instanceId, Instant connectedAt, ProxyServer... servers) {

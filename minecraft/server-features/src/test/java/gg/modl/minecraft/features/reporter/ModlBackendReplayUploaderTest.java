@@ -10,6 +10,7 @@ import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.selfupdate.SelfUpdate;
 import gg.modl.minecraft.replay.format.ReplayLimits;
+import gg.modl.update.PluginServerRole;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -732,7 +733,7 @@ class ModlBackendReplayUploaderTest {
     }
 
     private static BackendConnections connections(String baseUrl, String apiKey) {
-        return new BackendConnections(BackendEndpoint.of(baseUrl, apiKey), BackendClientIdentity.newBoot(PlatformType.SPIGOT),
+        return new BackendConnections(BackendEndpoint.of(baseUrl, apiKey), BackendClientIdentity.newBoot(PlatformType.SPIGOT, PluginServerRole.CORE),
                 new VersionMismatchReports(), SelfUpdate.NONE);
     }
 

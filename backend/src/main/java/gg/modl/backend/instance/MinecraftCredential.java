@@ -2,6 +2,7 @@ package gg.modl.backend.instance;
 
 import gg.modl.backend.serverkey.ServerKey;
 import gg.modl.backend.serverkey.ServerKeyScope;
+import gg.modl.proto.modl.v1.ServerRole;
 import org.jspecify.annotations.Nullable;
 
 public record MinecraftCredential(ServerKeyScope scope, @Nullable String keyId, @Nullable String keyName, Source source) {
@@ -28,6 +29,10 @@ public record MinecraftCredential(ServerKeyScope scope, @Nullable String keyId, 
 
     public boolean isMemberOnly() {
         return scope.isMemberOnly();
+    }
+
+    public ServerRole roleClaimedAs(ServerRole claimed) {
+        return isMemberOnly() ? ServerRole.SERVER_ROLE_MEMBER : claimed;
     }
 
     public @Nullable String serverName(@Nullable String claimedName) {

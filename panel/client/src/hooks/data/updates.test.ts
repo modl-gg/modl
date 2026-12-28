@@ -89,6 +89,7 @@ await test('an unmet requirement reads in one phrase', () => {
           problem: ServerUpdateProblem.REQUIREMENT_UNMET,
           requirement: { name: 'java', needed, ...(installed === undefined ? {} : { installed }) },
         },
+        requirementLabel: 'Java',
       }],
     });
     const [server] = status.servers;

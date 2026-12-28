@@ -4,7 +4,7 @@ modl runs on NeoForge and Forge dedicated servers as a server-side mod. Players 
 
 ## Versions
 
-| Jar | Minecraft | Java | Tested loader build |
+| Jar | Minecraft | Java | Loader build, or newer |
 |---|---|---|---|
 | `modl-neoforge-<version>.jar` | 1.21.1 | 21 | NeoForge 21.1.268 |
 | | 1.21.4 | 21 | NeoForge 21.4.161 |
@@ -14,7 +14,7 @@ modl runs on NeoForge and Forge dedicated servers as a server-side mod. Players 
 | | 26.4 | 25 | NeoForge 26.4.0.34-beta |
 | `modl-forge-<version>.jar` | 1.20.1 | 17 (21 for `embedded`) | Forge 1.20.1-47.4.29 |
 
-The NeoForge jar runs on every NeoForge version above and picks its adapter for the server's Minecraft version. The Forge jar runs only on Forge for Minecraft 1.20.1. On any other Minecraft version the loader stops the server before modl loads, with `Missing or unsupported mandatory dependencies:` and `Mod ID: 'minecraft', Requested by: 'modl', Expected range: '...', Actual version: '<version>'`. Forge 1.20.1 runs on Java 17, but the built-in panel (`embedded`) needs Java 21: start the server on Java 21, or use `remote` or `behind-proxy` on Java 17.
+The NeoForge jar runs on every NeoForge version above and picks its adapter for the server's Minecraft version. The Forge jar runs only on Forge for Minecraft 1.20.1. On any other Minecraft version the loader stops the server before modl loads, with `Missing or unsupported mandatory dependencies:` and `Mod ID: 'minecraft', Requested by: 'modl', Expected range: '...', Actual version: '<version>'`. An older loader build than the table lists is refused the same way, with the loader's own mod ID. Forge 1.20.1 runs on Java 17, but the built-in panel (`embedded`) needs Java 21: start the server on Java 21, or use `remote` or `behind-proxy` on Java 17.
 
 PacketEvents has no NeoForge or Forge build, so menus show as text ([Differences from Paper](#differences-from-paper)).
 
