@@ -20,6 +20,7 @@ import gg.modl.proto.modl.v1.VoiceContextPolicy;
 import gg.modl.proto.modl.v1.VoicePlugin;
 import gg.modl.proto.modl.v1.VoicePluginKind;
 import gg.modl.proto.modl.v1.VoiceSettings;
+import gg.modl.voice.format.TimeSpan;
 import gg.modl.voice.format.VoicePacketFlags;
 import gg.modl.voice.recording.CaptureView;
 import gg.modl.voice.recording.DisruptiveEpisode;
@@ -328,16 +329,68 @@ class VoiceEvidenceTest {
     }
 
     @Test
-    void twoReportsOfTheSameSpeechWhileTheFirstIsStillUploadingShareOneClip() throws Exception {
+    void speechFromBeforeTheClipLengthIsOfferedAndCaptured() throws Exception {
+        known(TARGET, REPORTER);
+        speak(TARGET, 1_000, 5_000, REPORTER);
+        clock.set(START_MS + 100_000);
+
+        assertTrue(evidence.offersCapture(REPORTER, TARGET));
+        assertEquals("clip-1", report().get(10, TimeUnit.SECONDS).getClipId());
+        assertEquals("clip-1", report().get(10, TimeUnit.SECONDS).getClipId());
+        assertEquals(1, uploads.size());
+    }
+
+    @Test
+    void aClipEndsWithTheLastWordsOnlyWhenTheyBeganBeforeItsWindow() {
+        List<TimeSpan> heard = Arrays.asList(new TimeSpan(1_000, 2_000), new TimeSpan(30_000, 45_000));
+
+        assertEquals(45_000, VoiceEvidence.endOfLastHeard(heard, 100_000, 60_000));
+        assertEquals(90_000, VoiceEvidence.endOfLastHeard(heard, 90_000, 60_000));
+        assertEquals(40_000, VoiceEvidence.endOfLastHeard(heard, 40_000, 5_000));
+        assertEquals(100_000, VoiceEvidence.endOfLastHeard(Collections.<TimeSpan>emptyList(), 100_000, 60_000));
+    }
+
+    @Test
+    void anotherReporterOfTheSameSpeechGetsAClipOfTheirOwn() throws Exception {
         UUID secondReporter = new UUID(0L, 4L);
-        known(TARGET, REPORTER, secondReporter);
+        known(TARGET, REPORTER, secondReporter, BYSTANDER);
         speak(TARGET, 1_000, 5_000, REPORTER, secondReporter);
+        speak(BYSTANDER, 5_000, 7_000, REPORTER);
+        clock.set(START_MS + 10_000);
+
+        assertEquals("clip-1", report().get(10, TimeUnit.SECONDS).getClipId());
+        assertEquals("clip-2", evidence.capture(VoiceCaptureOrder.report(secondReporter, TARGET, "Target", clock.get()), null)
+                .get(10, TimeUnit.SECONDS).getClipId());
+        assertEquals(2, uploads.get(0).getTrackCount());
+        assertEquals(1, uploads.get(1).getTrackCount());
+    }
+
+    @Test
+    void packetsAreWantedOnlyWhileTheSpeakerIsRecordedOrHeardLive() {
+        known(TARGET);
+        assertTrue(evidence.wantsPackets(TARGET));
+
+        buffering(false);
+        assertFalse(evidence.wantsPackets(TARGET));
+        evidence.listenLive(true);
+        assertTrue(evidence.wantsPackets(TARGET));
+        evidence.exempt(TARGET, true);
+        assertFalse(evidence.wantsPackets(TARGET));
+        evidence.exempt(TARGET, false);
+        evidence.listenLive(false);
+        evidenceOff();
+        assertFalse(evidence.wantsPackets(TARGET));
+    }
+
+    @Test
+    void twoReportsOfTheSameSpeechWhileTheFirstIsStillUploadingShareOneClip() throws Exception {
+        known(TARGET, REPORTER);
+        speak(TARGET, 1_000, 5_000, REPORTER);
         clock.set(START_MS + 10_000);
         holdUploads = true;
 
         CompletableFuture<VoiceClipOutcome> first = report();
-        CompletableFuture<VoiceClipOutcome> second = evidence.capture(
-                VoiceCaptureOrder.report(secondReporter, TARGET, "Target", clock.get()), null);
+        CompletableFuture<VoiceClipOutcome> second = report();
         awaitUploads(1);
         heldGrants.get(0).run();
 

@@ -17,7 +17,7 @@ export function VoiceQuoteLine({ quote }: { quote: VoiceQuote }) {
   const { t } = useTranslation();
   const openVoiceClip = useOpenVoiceClip();
   const clip = useVoiceClip(quote.clipId);
-  const transcript = useVoiceTranscript(quote.clipId, clip.data?.status === 'complete');
+  const transcript = useVoiceTranscript(clip.data);
   const failure = clip.error ?? transcript.error;
   if (failure !== null) {
     if (isForbiddenError(failure)) return null;

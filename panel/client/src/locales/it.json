@@ -1751,7 +1751,7 @@
         "repeatedReports": "Giocatori segnalati più volte",
         "recentMutes": "Giocatori silenziati di recente",
         "newAccounts": "Nuovi account",
-        "warning": "Mentre i giocatori parlano, la loro chat vocale viene inviata al tuo provider di trascrizione. I momenti segnalati vengono salvati come clip e il loro testo viene conservato nel registro vocale. Informa i tuoi giocatori, ad esempio nelle regole o nell'informativa sulla privacy, prima di attivarlo.",
+        "warning": "Mentre i giocatori parlano, la loro chat vocale viene inviata al tuo provider di trascrizione. I momenti segnalati vengono salvati come clip e il loro testo viene conservato nel registro vocale insieme al testo di ciò che il giocatore ha detto subito prima e subito dopo. Informa i tuoi giocatori, ad esempio nelle regole o nell'informativa sulla privacy, prima di attivarlo.",
         "acknowledge": "I miei giocatori sanno che la chat vocale viene trascritta dal vivo"
       },
       "watch": {
@@ -3625,7 +3625,7 @@
       "logRetention_one": "I registri di attività vocale vengono conservati per {{count}} giorno.",
       "logRetention_other": "I registri di attività vocale vengono conservati per {{count}} giorni.",
       "transcription": "Le clip salvate vengono inviate a {{provider}} per la trascrizione.",
-      "liveFlag": "La chat vocale può essere trascritta mentre i giocatori parlano. Vengono salvati, come clip e come testo, solo i momenti segnalati per violazione delle regole.",
+      "liveFlag": "La chat vocale può essere trascritta mentre i giocatori parlano. Vengono salvati, come clip e come testo, solo i momenti segnalati per violazione delle regole, insieme al testo di ciò che il giocatore ha detto subito prima e subito dopo.",
       "liveMeasure": "La chat vocale può essere trascritta mentre i giocatori parlano, per contare le violazioni delle regole. L'audio e il testo non vengono salvati.",
       "liveTranscription": "La chat vocale dal vivo viene inviata a {{provider}} per la trascrizione.",
       "reportAnalysis": "Il testo della chat vocale segnalata viene inviato a {{provider}} per l'analisi.",

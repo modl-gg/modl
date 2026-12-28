@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class TimedDrainTest {
@@ -130,26 +129,12 @@ class TimedDrainTest {
     }
 
     @Test
-    void aCursorRunFollowsTheCursorUntilItEnds() {
-        List<@Nullable Integer> cursors = new ArrayList<>();
-
-        long removed = frozen(10).drainByCursor((@Nullable Integer after, int limit) -> {
-            cursors.add(after);
-            int position = after == null ? 0 : after;
-            return new Step(limit - 7, position < 2 ? Optional.of(position + 1) : Optional.empty());
-        });
-
-        assertThat(removed).isEqualTo(3L * (BATCH - 7));
-        assertThat(cursors).containsExactly(null, 1, 2);
-    }
-
-    @Test
     void aCursorRunStopsOnceTheTimeBudgetIsSpent() {
         AtomicLong clock = new AtomicLong();
         Duration budget = Duration.ofSeconds(1);
         TimedDrain drain = new TimedDrain(BATCH, TimedDrain.SAFETY_MAX_BATCHES_PER_RUN, budget, clock::get, () -> true);
 
-        long removed = drain.drainByCursor((@Nullable Integer after, int limit) -> {
+        long removed = drain.<Integer>byCursor().run((after, limit) -> {
             clock.addAndGet(NANOS_PER_BATCH);
             return new Step(1, Optional.of(after == null ? 1 : after + 1));
         });

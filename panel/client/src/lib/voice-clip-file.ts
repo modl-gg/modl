@@ -1,13 +1,13 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
 
-export type VoiceClipFileLoader = (context: { readonly signal: AbortSignal }) => Promise<Uint8Array<ArrayBuffer>>;
+export type VoiceClipFileLoader = (context: { readonly client: QueryClient; readonly signal: AbortSignal }) => Promise<Uint8Array<ArrayBuffer>>;
 
 const PANEL_CLIP_FILES_KEY = 'voice-clip-files';
 const SHARED_CLIP_FILES_KEY = 'shared-voice-clip-files';
 
-function clipFileQuery(root: string, source: string, load: VoiceClipFileLoader) {
+function clipFileQuery<Key extends readonly string[]>(queryKey: Key, load: VoiceClipFileLoader) {
   return queryOptions({
-    queryKey: [root, source] as const,
+    queryKey,
     queryFn: load,
     retry: false,
     refetchOnWindowFocus: false,
@@ -16,14 +16,14 @@ function clipFileQuery(root: string, source: string, load: VoiceClipFileLoader) 
   });
 }
 
-export function voiceClipFileQuery(clipId: string, load: VoiceClipFileLoader) {
-  return clipFileQuery(PANEL_CLIP_FILES_KEY, clipId, load);
+export function voiceClipFileQuery(clipId: string, revision: string, load: VoiceClipFileLoader) {
+  return clipFileQuery([...voiceClipFilesQueryKey(clipId), revision] as const, load);
 }
 
 export function sharedVoiceClipFileQuery(fileUrl: string, load: VoiceClipFileLoader) {
-  return clipFileQuery(SHARED_CLIP_FILES_KEY, fileUrl, load);
+  return clipFileQuery([SHARED_CLIP_FILES_KEY, fileUrl] as const, load);
 }
 
-export function voiceClipFileQueryKey(clipId: string) {
+export function voiceClipFilesQueryKey(clipId: string) {
   return [PANEL_CLIP_FILES_KEY, clipId] as const;
 }

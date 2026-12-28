@@ -266,6 +266,7 @@ message VoiceTranscriptResponse {
   repeated VoiceTranscriptTrack tracks = 2;
   repeated VoiceTranscriptSegment segments = 3;
   bool transcription_available = 4 [json_name = "transcriptionAvailable"];
+  string revision = 5;
 }
 
 message TranscribeVoiceClipRequest {

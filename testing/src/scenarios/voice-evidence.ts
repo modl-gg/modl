@@ -178,7 +178,7 @@ export const voiceNotice = defineScenario({
 export const voiceEvidence = defineScenario({
   name: "voice-evidence",
   description:
-    "a report attaches a clip of what the reporter heard, a reporter who heard nothing gets no voice option, a second report of the same speech reuses the clip, and a target who quit is still captured",
+    "a report attaches a clip of what the reporter heard, a reporter who heard nothing gets no voice option, another reporter of the same speech gets a clip of their own, and a target who quit is still captured",
   topologies: VOICE_EVIDENCE_TOPOLOGIES,
   coverage: COVERAGE.perVoiceHost,
   voice: ["svc", "plasmo"],
@@ -206,11 +206,13 @@ export const voiceEvidence = defineScenario({
         return clips[0];
       }, { timeoutMs: 180_000 });
 
-      await t.step("a second report of the same speech reuses the clip", async () => {
+      await t.step("another reporter of the same speech gets a clip of their own", async () => {
         const outcome = await reportOfferingVoice(second.bot, target.bot.username);
         const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);
         t.require(clips[0], `ticket ${outcome.ticketId} has no voice clip`);
-        t.check("the second report attaches the first clip", clips[0] === first, { first, second: clips[0] });
+        t.check("the second report has its own clip", clips[0] !== first, { first, second: clips[0] });
+        const tracks = await clipTracks(t, clips[0]);
+        t.check("the clip has the second reporter's view", tracks.every((track) => track.role !== VoiceTrackRoles.reporter || track.speakerUuid === second.voice.uuid), tracks);
       }, { timeoutMs: 180_000 });
 
       const unheard = await t.step("a reporter who heard nothing gets no voice option", async () => {

@@ -44,6 +44,7 @@ import gg.modl.backend.transcription.job.TranscriptionJobRepository.Settlement;
 import gg.modl.backend.transcription.provider.TranscriptionConnection;
 import gg.modl.backend.transcription.settings.TranscriptionSettings;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
+import gg.modl.backend.transcription.settings.TranscriptionUsageLimits;
 import gg.modl.backend.transcription.transcript.TranscriptLine;
 import gg.modl.backend.transcription.transcript.VoiceTranscript;
 import gg.modl.backend.transcription.transcript.VoiceTranscriptRepository;
@@ -71,6 +72,7 @@ class TranscriptionJobRunnerTest {
     private static final Server SERVER = TestServers.server("server", "owner@example.com");
     private static final String KEY = "modl_instance/voice/clip.modlvoice";
     private static final long TARGET_SPEECH_MS = 500;
+    private static final long CLIP_LIMIT_MS = TranscriptionUsageLimits.DEFAULTS.maxMinutesPerClip() * 60_000L;
     private static final String ANSWER = "{\"text\":\"you are terrible\",\"language\":\"english\",\"segments\":[{\"start\":0.0,\"end\":0.4,"
         + "\"text\":\"you are terrible\",\"no_speech_prob\":0.05,\"avg_logprob\":-0.2}]}";
 
@@ -106,7 +108,7 @@ class TranscriptionJobRunnerTest {
         when(jobs.findById("job")).thenReturn(Optional.of(job(0, false)));
         when(storage.read(KEY)).thenAnswer(call -> new ByteArrayInputStream(archive));
         when(hints.hints(any(), any(), anyString())).thenReturn(List.of("Speaker0", "Speaker1", "survival"));
-        when(jobs.renew(anyString(), anyInt(), any(), any())).thenReturn(true);
+        when(jobs.renew(anyString(), anyInt(), anyLong(), any(), any())).thenReturn(true);
         when(jobs.finish(anyString(), anyInt(), any(), any())).thenReturn(true);
         when(jobs.retryLater(anyString(), anyInt(), anyBoolean(), anyString(), anyLong(), any(), any())).thenReturn(true);
         when(usage.admit(any(), any(), anyLong())).thenReturn(new UsageGuard.Admission(admitted, null, false, null));
@@ -480,13 +482,38 @@ class TranscriptionJobRunnerTest {
     @Test
     void aJobWhoseLeaseWasLostStopsWithoutRecording() {
         server.json("/v1/audio/transcriptions", 200, ANSWER);
-        when(jobs.renew(anyString(), anyInt(), any(), any())).thenReturn(false);
+        when(jobs.renew(anyString(), anyInt(), anyLong(), any(), any())).thenReturn(false);
 
         runner.run(job(0, false));
 
         assertThat(server.requests()).isEmpty();
         verify(transcripts, never()).save(any());
         verify(admitted, never()).succeeded();
+    }
+
+    @Test
+    void aTrackThatFitsOnlyWithoutTheTracksSentRightNowWaitsWithoutUsingAnAttempt() {
+        when(jobs.reservedForClip("clip")).thenReturn(CLIP_LIMIT_MS - TARGET_SPEECH_MS + 1);
+
+        runner.run(job(0, false));
+
+        assertThat(server.requests()).isEmpty();
+        verify(admitted).released();
+        verify(jobs, never()).renew(anyString(), anyInt(), anyLong(), any(), any());
+        verify(jobs).retryLater("job", 1, false, TranscriptionJobRunner.CLIP_BUSY, 0L, NOW.plus(TranscriptionJobRunner.RETRY_BACKOFF), NOW);
+    }
+
+    @Test
+    void aTrackThatNoLongerFitsWhenItsSpeechIsReservedIsSkippedUnsent() {
+        when(jobs.submittedForClip("clip")).thenReturn(0L, CLIP_LIMIT_MS);
+
+        runner.run(job(0, false));
+
+        assertThat(server.requests()).isEmpty();
+        verify(admitted).released();
+        ArgumentCaptor<Settlement> settlement = ArgumentCaptor.forClass(Settlement.class);
+        verify(jobs).finish(eq("job"), eq(1), settlement.capture(), eq(NOW));
+        assertThat(settlement.getValue().errorCode()).isEqualTo(TranscriptionJobRunner.CLIP_LIMIT);
     }
 
     private static TranscriptionJob job(int track, boolean fullTrack) {
@@ -499,6 +526,7 @@ class TranscriptionJobRunnerTest {
             .attempts(1)
             .requestedBy(TranscriptionRequester.REPORT)
             .fullTrack(fullTrack)
+            .requestedAt(NOW)
             .createdAt(NOW)
             .updatedAt(NOW)
             .build();

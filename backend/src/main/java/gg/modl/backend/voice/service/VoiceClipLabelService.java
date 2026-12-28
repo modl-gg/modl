@@ -36,11 +36,7 @@ public class VoiceClipLabelService {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public List<VoiceClipLabel> labels(String clipId) {
-        return unitOfWork.read(() -> labels.findByClip(clipId));
-    }
-
-    public List<VoiceClipLabel> submit(Server server, @Nullable String actorEmail, String clipId, List<LabelInput> inputs) {
+    public void submit(Server server, @Nullable String actorEmail, String clipId, String revision, List<LabelInput> inputs) {
         requireModify(server, actorEmail);
         if (inputs.isEmpty()) {
             throw VoiceFailures.labelInvalid();
@@ -48,7 +44,10 @@ public class VoiceClipLabelService {
         String labelledBy = auditActors.account(server, actorEmail).displayName();
         Instant now = clock.instant();
         unitOfWork.write(() -> {
-            VoiceClip clip = clips.findById(clipId).orElseThrow(VoiceFailures::clipNotFound);
+            VoiceClip clip = clips.lockById(clipId).orElseThrow(VoiceFailures::clipNotFound);
+            if (!clip.hasRevision(revision)) {
+                throw VoiceFailures.clipChanged();
+            }
             for (LabelInput input : inputs) {
                 if (input.trackIndex() < 0 || input.trackIndex() >= clip.trackCount()
                     || TextLimits.exceeds(input.notes(), VoiceClipLabel.MAX_NOTES)) {
@@ -57,9 +56,7 @@ public class VoiceClipLabelService {
                 labels.save(new VoiceClipLabel(clip.id(), input.trackIndex(), input.verdict(), input.notes().strip(), labelledBy, now));
             }
             auditor.recordModerationAction(server, actorEmail, "Labelled the voice clip of " + clip.targetUuid());
-            return null;
         });
-        return labels(clipId);
     }
 
     private void requireModify(Server server, @Nullable String actorEmail) {

@@ -25,6 +25,7 @@ import gg.modl.backend.storage.UploadTarget;
 import gg.modl.backend.support.TestServers;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -113,6 +114,23 @@ class ReplayRetentionTaskTest {
         });
 
         assertThat(task.purge(server, NOW)).isEqualTo(2L * MediaRetentionSweep.PAGE_SIZE);
+    }
+
+    @Test
+    void aSweepThatRanOutOfTimeOnHeldReplaysIsContinuedByTheNextOneAndThenStartsOver() {
+        expired(IntStream.range(0, 1_000).mapToObj(index -> replay("%05d".formatted(index))).toList());
+        List<String> firstOfPage = new ArrayList<>();
+        when(deletionService.deleteUnheld(eq(server), eq(MediaKind.REPLAY), any())).thenAnswer(invocation -> {
+            List<String> page = invocation.getArgument(2);
+            nanos.addAndGet(Duration.ofSeconds(70).toNanos());
+            page.stream().findFirst().ifPresent(firstOfPage::add);
+            return page.contains("00999") ? 1L : 0L;
+        });
+
+        List<Long> removed = IntStream.range(0, 4).mapToObj(run -> task.purge(server, NOW)).toList();
+
+        assertThat(removed).containsExactly(0L, 0L, 1L, 0L);
+        assertThat(firstOfPage).containsExactly("00000", "00200", "00400", "00600", "00800", "00000", "00200");
     }
 
     private void expired(List<ReplayDocument> replays) {

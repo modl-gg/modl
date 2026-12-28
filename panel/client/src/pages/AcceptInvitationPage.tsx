@@ -9,10 +9,11 @@ import { LoadFailure } from '@/components/ui/load-failure';
 import { classifyAcceptInvitationFailure, useAcceptInvitation, type AcceptInvitationFailure } from '@/hooks/data/staff';
 import { useInvitationInspection } from '@/hooks/data/sign-in';
 import { useAuth } from '@/hooks/use-auth';
-import { useCapturedFragmentToken } from '@/hooks/use-search-param';
+import { useCapturedLinkToken } from '@/hooks/use-search-param';
 import { toast } from '@/hooks/use-toast';
 import { apiErrorCode } from '@/lib/http-error';
 import { PANEL_HOME_PATH } from '@/lib/return-path';
+import { INVITATION_LINK } from '@/lib/token-link';
 
 function failureText(failure: AcceptInvitationFailure, t: TFunction): string {
   switch (failure) {
@@ -75,7 +76,7 @@ function Invitation({ token }: { token: string }) {
 
 const AcceptInvitationPage = () => {
   const { t } = useTranslation();
-  const token = useCapturedFragmentToken();
+  const token = useCapturedLinkToken(INVITATION_LINK);
 
   return (
     <PageContainer>

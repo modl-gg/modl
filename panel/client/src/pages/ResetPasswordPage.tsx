@@ -9,10 +9,11 @@ import { NewPasswordFields } from '@/components/auth/NewPasswordFields';
 import { usePasswordResetInspection, useResetPassword } from '@/hooks/data/sign-in';
 import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
 import { useNewPassword } from '@/hooks/use-new-password';
-import { useCapturedFragmentToken } from '@/hooks/use-search-param';
+import { useCapturedLinkToken } from '@/hooks/use-search-param';
 import { authFailureOf } from '@/lib/auth-errors';
 import { apiErrorCode } from '@/lib/http-error';
 import { PANEL_SIGN_IN_PATH } from '@/lib/return-path';
+import { FRAGMENT_LINK } from '@/lib/token-link';
 
 function ResetPasswordForm({ token }: { token: string }) {
   const { t } = useTranslation();
@@ -64,7 +65,7 @@ function ResetPasswordForm({ token }: { token: string }) {
 
 const ResetPasswordPage = () => {
   const { t } = useTranslation();
-  const token = useCapturedFragmentToken();
+  const token = useCapturedLinkToken(FRAGMENT_LINK);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">

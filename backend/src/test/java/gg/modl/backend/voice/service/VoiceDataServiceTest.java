@@ -12,6 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.MediaStatus;
@@ -30,9 +31,12 @@ import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.data.VoicePluginName;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
+import gg.modl.backend.voice.service.TrackTranscriptExport.ExportedTranscript;
+import gg.modl.backend.voice.service.VoiceArchives.RewrittenArchive;
 import gg.modl.backend.voice.service.VoiceClipRewriter.Marks;
 import gg.modl.backend.voice.service.VoiceClipRewriter.Outcome;
 import gg.modl.backend.voice.service.VoiceDataService.VoiceDataPurge;
+import gg.modl.voice.format.ArchiveEntry;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -40,10 +44,14 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.jspecify.annotations.Nullable;
@@ -64,6 +72,7 @@ class VoiceDataServiceTest {
     private PanelActionAuditor auditor;
     private LiveVoiceRecords liveRecords;
     private VoiceDataService service;
+    private Function<String, Map<Integer, ExportedTranscript>> transcripts = clipId -> Map.of();
 
     @BeforeEach
     void setUp() {
@@ -75,8 +84,9 @@ class VoiceDataServiceTest {
         liveRecords = mock(LiveVoiceRecords.class);
         when(liveRecords.export(PLAYER)).thenReturn(LiveVoiceRecords.Exported.NOTHING);
         when(liveRecords.purge(PLAYER)).thenReturn(LiveVoiceRecords.Purged.NOTHING);
-        service = new VoiceDataService(clips, new VoiceDataExports(), deletions, rewriter, storage, auditor, JsonMapper.builder().build(),
-            clipIds -> Map.of(), liveRecords, new ImmediateUnitOfWork(), new MutableClock(NOW));
+        ImmediateUnitOfWork unitOfWork = new ImmediateUnitOfWork();
+        service = new VoiceDataService(clips, new VoiceClipSnapshots(clips, unitOfWork), new VoiceDataExports(), deletions, rewriter,
+            storage, auditor, JsonMapper.builder().build(), this::loadTranscripts, liveRecords, unitOfWork, new MutableClock(NOW));
     }
 
     @Test
@@ -228,6 +238,89 @@ class VoiceDataServiceTest {
         verify(auditor, never()).recordModerationAction(any(), any(), anyString());
     }
 
+    @Test
+    void aClipRewrittenBetweenTheReadsIsExportedAsItIsAfterTheRewrite() throws IOException {
+        RewrittenClip clip = new RewrittenClip();
+        byte[] ownTrack = clip.ownTrack();
+        clip.store(clip.before, clip.after);
+        transcripts = clipId -> {
+            Map<Integer, ExportedTranscript> read = clip.transcripts();
+            clip.rewrite();
+            return read;
+        };
+
+        assertThat(export(VoiceTestClips.BYSTANDER)).containsOnlyKeys("shared/track-1.opus", "shared/track-1.transcript.json",
+                VoiceDataService.INDEX_FILE)
+            .hasEntrySatisfying("shared/track-1.opus", audio -> assertThat(audio).isEqualTo(ownTrack))
+            .hasEntrySatisfying("shared/track-1.transcript.json", json -> assertThat(text(json)).contains("own words"));
+    }
+
+    @Test
+    void anArchiveRemovedByARewriteIsReplacedByAFreshSnapshotOfTheClip() throws IOException {
+        RewrittenClip clip = new RewrittenClip();
+        byte[] ownTrack = clip.ownTrack();
+        clip.store(clip.after);
+        transcripts = clipId -> clip.transcripts();
+        when(storage.read(clip.before.storageKey())).thenAnswer(call -> {
+            clip.rewrite();
+            throw new ResourceNotFoundException("Object not found");
+        });
+
+        assertThat(export(VoiceTestClips.BYSTANDER)).containsOnlyKeys("shared/track-1.opus", "shared/track-1.transcript.json",
+                VoiceDataService.INDEX_FILE)
+            .hasEntrySatisfying("shared/track-1.opus", audio -> assertThat(audio).isEqualTo(ownTrack))
+            .hasEntrySatisfying("shared/track-1.transcript.json", json -> assertThat(text(json)).contains("own words"));
+    }
+
+    @Test
+    void aClipThatNeverSettlesIsListedAsUnreadableWithoutAnyFile() throws IOException {
+        RewrittenClip clip = new RewrittenClip();
+        clip.store(clip.before, clip.after);
+        transcripts = clipId -> {
+            Map<Integer, ExportedTranscript> read = clip.transcripts();
+            clip.swap();
+            return read;
+        };
+
+        Map<String, byte[]> files = export(VoiceTestClips.BYSTANDER);
+
+        assertThat(files).containsOnlyKeys(VoiceDataService.INDEX_FILE);
+        assertThat(files).hasEntrySatisfying(VoiceDataService.INDEX_FILE, json -> assertThat(text(json))
+            .contains("\"clipId\":\"shared\"").contains("\"files\":[]").contains("\"readable\":false"));
+    }
+
+    @Test
+    void anArchiveThatIsGoneWithoutARewriteIsListedAsUnreadable() throws IOException {
+        VoiceClip shared = clip("shared", VoiceTestClips.TARGET, null);
+        involving(shared);
+        when(storage.read(shared.storageKey())).thenThrow(new ResourceNotFoundException("Object not found"));
+
+        Map<String, byte[]> files = export(PLAYER);
+
+        assertThat(files).containsOnlyKeys(VoiceDataService.INDEX_FILE);
+        assertThat(files).hasEntrySatisfying(VoiceDataService.INDEX_FILE, json -> assertThat(text(json)).contains("\"readable\":false"));
+    }
+
+    private Map<String, Map<Integer, ExportedTranscript>> loadTranscripts(Collection<String> clipIds) {
+        return clipIds.stream().collect(Collectors.toMap(Function.identity(), transcripts));
+    }
+
+    private Map<String, byte[]> export(String playerUuid) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        service.writeArchive(playerUuid, out);
+        Map<String, byte[]> files = new LinkedHashMap<>();
+        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(out.toByteArray()))) {
+            for (ZipEntry entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
+                files.put(entry.getName(), in.readAllBytes());
+            }
+        }
+        return files;
+    }
+
+    private static String text(byte[] json) {
+        return new String(json, StandardCharsets.UTF_8);
+    }
+
     private void involving(VoiceClip... page) {
         List<String> ids = Arrays.stream(page).map(VoiceClip::id).toList();
         when(clips.findIdsInvolving(PLAYER, null, VoiceDataService.PAGE_SIZE)).thenReturn(ids);
@@ -279,5 +372,61 @@ class VoiceDataServiceTest {
             .preservedReason(preservedAt == null ? null : "appeal")
             .createdAt(NOW)
             .build();
+    }
+
+    private final class RewrittenClip {
+        private static final String ID = "shared";
+
+        private final byte[] fullArchive = VoiceTestClips.twoBystanders();
+        private final RewrittenArchive reduced;
+        private final VoiceClip before;
+        private final VoiceClip after;
+        private VoiceClip current;
+
+        private RewrittenClip() throws IOException {
+            reduced = VoiceArchives.without(fullArchive, VoiceTestClips.REPORTER).orElseThrow().archive();
+            before = clip(ID, VoiceTestClips.TARGET, null).toBuilder().storageKey("before.modlvoice")
+                .sha256(VoiceArchives.sha256(fullArchive)).fileSize(fullArchive.length).trackCount(4).build();
+            after = before.toBuilder().storageKey("after.modlvoice")
+                .sha256(reduced.sha256()).fileSize(reduced.size()).trackCount(3).build();
+            current = before;
+            when(liveRecords.export(VoiceTestClips.BYSTANDER)).thenReturn(LiveVoiceRecords.Exported.NOTHING);
+            when(clips.findIdsInvolving(VoiceTestClips.BYSTANDER, null, VoiceDataService.PAGE_SIZE)).thenReturn(List.of(ID));
+            when(clips.findByIds(List.of(ID))).thenAnswer(call -> List.of(current));
+            when(clips.speakersOf(List.of(ID))).thenAnswer(call -> Map.of(ID, speakers()));
+        }
+
+        private void store(VoiceClip... stored) {
+            for (VoiceClip clip : stored) {
+                byte[] archive = clip.equals(before) ? fullArchive : reduced.archive();
+                when(storage.read(clip.storageKey())).thenAnswer(call -> new ByteArrayInputStream(archive));
+            }
+        }
+
+        private void rewrite() {
+            current = after;
+        }
+
+        private void swap() {
+            current = current.equals(before) ? after : before;
+        }
+
+        private List<VoiceClipSpeaker> speakers() throws IOException {
+            return current.equals(before) ? VoiceArchives.speakersOf(VoiceArchives.scan(fullArchive).manifest()) : reduced.speakers();
+        }
+
+        private Map<Integer, ExportedTranscript> transcripts() {
+            int ownIndex = current.equals(before) ? 2 : 1;
+            return Map.of(ownIndex, spoken("own words"), ownIndex + 1, spoken("words of somebody else"));
+        }
+
+        private ExportedTranscript spoken(String words) {
+            return new ExportedTranscript("speaches", "whisper", "en", List.of(new TrackTranscriptExport.Line(0, 500, words, false)));
+        }
+
+        private byte[] ownTrack() throws IOException {
+            ArchiveEntry track = VoiceArchives.scan(fullArchive).track(2);
+            return Arrays.copyOfRange(fullArchive, track.dataOffset(), track.dataOffset() + track.size());
+        }
     }
 }

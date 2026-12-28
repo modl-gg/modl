@@ -16,26 +16,26 @@ class LiveChatRulesTest {
 
     @Test
     void heldHitsAreTakenOnce() {
-        rules.hold(speaker, Collections.singletonList("term:rude"));
+        rules.hold(speaker, "so rude", Collections.singletonList("term:rude"));
 
-        assertEquals(Collections.singletonList("term:rude"), rules.takeHeld(speaker));
-        assertTrue(rules.takeHeld(speaker).isEmpty());
+        assertEquals(Collections.singletonList("term:rude"), rules.takeHeld(speaker, "so rude"));
+        assertTrue(rules.takeHeld(speaker, "so rude").isEmpty());
     }
 
     @Test
     void aCleanMessageReplacesHeldHits() {
-        rules.hold(speaker, Collections.singletonList("term:rude"));
-        rules.hold(speaker, Collections.<String>emptyList());
+        rules.hold(speaker, "so rude", Collections.singletonList("term:rude"));
+        rules.hold(speaker, "so rude", Collections.<String>emptyList());
 
-        assertTrue(rules.takeHeld(speaker).isEmpty());
+        assertTrue(rules.takeHeld(speaker, "so rude").isEmpty());
     }
 
     @Test
     void forgettingASpeakerDropsTheirHeldHits() {
-        rules.hold(speaker, Collections.singletonList("term:rude"));
+        rules.hold(speaker, "so rude", Collections.singletonList("term:rude"));
         rules.forget(speaker);
 
-        assertTrue(rules.takeHeld(speaker).isEmpty());
+        assertTrue(rules.takeHeld(speaker, "so rude").isEmpty());
     }
 
     @Test

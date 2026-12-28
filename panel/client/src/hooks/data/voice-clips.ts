@@ -1,5 +1,5 @@
 import { create, toJson } from '@bufbuild/protobuf';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MediaAccessKind, type MediaAccessEntry } from '@proto/modl/v1/media_panel_pb.ts';
 import { VoiceCaptureReason, VoicePluginKind, VoiceTrackRole } from '@proto/modl/v1/voice_pb.ts';
 import {
@@ -28,10 +28,17 @@ import { toNum } from '@/lib/proto-ui';
 import { readStream } from '@/lib/read-stream';
 import { awaitsUpload, PROCESSING_POLL_MS } from '@/lib/pending-media';
 import { VOICE_ARCHIVE_LIMITS, VoiceArchiveError } from '@/lib/voice-archive';
-import { sharedVoiceClipFileQuery, voiceClipFileQuery, voiceClipFileQueryKey } from '@/lib/voice-clip-file';
+import { sharedVoiceClipFileQuery, voiceClipFileQuery, voiceClipFilesQueryKey } from '@/lib/voice-clip-file';
 import { epochOf } from './media-shares';
 import { PANEL_TICKETS_QUERY_ROOT } from './ticket-query-keys';
 import { mediaStatusOf, type MediaStatusId } from './media-status';
+import {
+  PANEL_VOICE_CLIPS_PATH,
+  VoiceClipChangedError,
+  reloadingChangedClip,
+  voiceClipQueryKey,
+  type VoiceClipRevision,
+} from './voice-clip-revision';
 
 export type VoiceTrackRoleId = 'target' | 'reporter' | 'context';
 export type VoiceClipStatusId = MediaStatusId;
@@ -73,6 +80,7 @@ export interface VoiceTranscriptTrackInfo {
 }
 
 export interface VoiceClipTranscript {
+  readonly revision: string;
   readonly tracks: readonly VoiceTranscriptTrackInfo[];
   readonly lines: readonly VoiceTranscriptLine[];
   readonly transcriptionAvailable: boolean;
@@ -94,8 +102,7 @@ export interface VoiceClipProvenanceInfo {
   readonly voicePlugin: string;
 }
 
-export interface VoiceClip {
-  readonly id: string;
+export interface VoiceClip extends VoiceClipRevision {
   readonly targetUuid: string;
   readonly targetName: string;
   readonly serverName: string;
@@ -120,7 +127,6 @@ export interface SharedVoiceClip {
   readonly transcript: readonly VoiceTranscriptLine[];
 }
 
-const PANEL_VOICE_CLIPS_PATH = '/v1/panel/voice-clips';
 const PUBLIC_SHARED_VOICE_CLIPS_PATH = '/v1/public/voice-clips/shared';
 const HTTP_NOT_FOUND = 404;
 
@@ -202,6 +208,7 @@ function clipOf(clip: VoiceClipResponse): VoiceClip {
   const plugin = provenance?.voicePlugin;
   return {
     id: clip.clipId,
+    revision: clip.revision,
     targetUuid: clip.targetUuid,
     targetName: clip.targetName,
     serverName: clip.serverName,
@@ -250,6 +257,7 @@ function linesOf(segments: readonly VoiceTranscriptSegment[]): VoiceTranscriptLi
 
 function transcriptOf(response: VoiceTranscriptResponse): VoiceClipTranscript {
   return {
+    revision: response.revision,
     tracks: response.tracks.map((track) => ({
       trackIndex: track.trackIndex,
       status: TRANSCRIPT_STATUSES[track.status],
@@ -264,22 +272,33 @@ function transcriptPending(transcript: VoiceClipTranscript | null | undefined): 
   return transcript?.tracks.some((track) => track.status === 'queued' || track.status === 'running') ?? false;
 }
 
-export function voiceTranscriptQueryKey(clipId: string) {
-  return [PANEL_VOICE_CLIPS_PATH, clipId, 'transcript'] as const;
+function voiceTranscriptQueryKey({ id, revision }: VoiceClipRevision) {
+  return [...voiceClipQueryKey(id), 'transcript', revision] as const;
 }
 
-export function useVoiceTranscript(clipId: string, enabled = true) {
-  return useQuery({
-    queryKey: voiceTranscriptQueryKey(clipId),
-    queryFn: async (): Promise<VoiceClipTranscript | null> => {
-      const response = await protoFetchOrNull(VoiceTranscriptResponseSchema, `${clipPath(clipId)}/transcript`);
-      return response === null ? null : transcriptOf(response);
-    },
-    enabled: enabled && clipId !== '',
+async function fetchVoiceTranscript({ id, revision }: VoiceClipRevision): Promise<VoiceClipTranscript | null> {
+  const response = await protoFetchOrNull(VoiceTranscriptResponseSchema, `${clipPath(id)}/transcript`);
+  if (response === null) return null;
+  if (response.revision !== revision) throw new VoiceClipChangedError();
+  return transcriptOf(response);
+}
+
+export function voiceTranscriptQuery(clip: VoiceClipRevision) {
+  return queryOptions({
+    queryKey: voiceTranscriptQueryKey(clip),
+    queryFn: async ({ client }) => reloadingChangedClip(client, clip.id, async () => fetchVoiceTranscript(clip)),
     retry: false,
     refetchOnWindowFocus: false,
     refetchInterval: (query) => (transcriptPending(query.state.data) ? TRANSCRIPT_POLL_MS : false),
   });
+}
+
+function revisionOf(clip: VoiceClip | null | undefined): VoiceClipRevision {
+  return clip ?? { id: '', revision: '' };
+}
+
+export function useVoiceTranscript(clip: VoiceClip | null | undefined) {
+  return useQuery({ ...voiceTranscriptQuery(revisionOf(clip)), enabled: clip?.status === 'complete' });
 }
 
 export function useTranscribeVoiceClip(clipId: string) {
@@ -293,16 +312,12 @@ export function useTranscribeVoiceClip(clipId: string) {
       VoiceTranscriptResponseSchema,
     )),
     onSuccess: (transcript) => {
-      queryClient.setQueryData(voiceTranscriptQueryKey(clipId), transcript);
+      queryClient.setQueryData(voiceTranscriptQueryKey({ id: clipId, revision: transcript.revision }), transcript);
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: voiceClipQueryKey(clipId), exact: true });
     },
   });
-}
-
-export function voiceClipQueryKey(clipId: string) {
-  return [PANEL_VOICE_CLIPS_PATH, clipId] as const;
 }
 
 function awaitsClipFile(clip: VoiceClip | null | undefined): boolean {
@@ -329,17 +344,27 @@ async function readArchive(response: Response): Promise<Uint8Array<ArrayBuffer>>
   return readStream(body, VOICE_ARCHIVE_LIMITS.maxCompressedBytes, () => new VoiceArchiveError('tooLarge'));
 }
 
-export async function fetchVoiceClipFile(clipId: string, download: boolean, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
-  const query = download ? '?download=true' : '';
-  return readArchive(await apiFetch(`${clipPath(clipId)}/file${query}`, { rateLimitFeedback: 'caller', ...(signal === undefined ? {} : { signal }) }));
+export async function fetchVoiceClipFile(clip: VoiceClipRevision, download: boolean, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
+  const query = new URLSearchParams({ revision: clip.revision, download: String(download) }).toString();
+  return readArchive(await apiFetch(`${clipPath(clip.id)}/file?${query}`, { rateLimitFeedback: 'caller', ...(signal === undefined ? {} : { signal }) }));
 }
 
 export async function fetchSharedVoiceClipFile(fileUrl: string, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
   return readArchive(await fetch(fileUrl, { credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', ...(signal === undefined ? {} : { signal }) }));
 }
 
-export function useVoiceClipArchive(clipId: string, enabled: boolean) {
-  return useQuery({ ...voiceClipFileQuery(clipId, async ({ signal }) => fetchVoiceClipFile(clipId, false, signal)), enabled });
+export function useVoiceClipArchive(clip: VoiceClip | null | undefined) {
+  const wanted = revisionOf(clip);
+  return useQuery({
+    ...voiceClipFileQuery(wanted.id, wanted.revision, async ({ client, signal }) => reloadingChangedClip(client, wanted.id,
+      async () => fetchVoiceClipFile(wanted, false, signal))),
+    enabled: clip?.status === 'complete',
+  });
+}
+
+export function useVoiceClipDownload(clip: VoiceClip) {
+  const client = useQueryClient();
+  return async () => reloadingChangedClip(client, clip.id, async () => fetchVoiceClipFile(clip, true));
 }
 
 export function useSharedVoiceClip(token: string) {
@@ -385,12 +410,18 @@ export function usePreserveVoiceClip(clipId: string) {
   ));
 }
 
+interface VoiceClipLabelSubmission {
+  readonly revision: string;
+  readonly labels: readonly VoiceTrackLabel[];
+}
+
 export function useLabelVoiceClip(clipId: string) {
-  return useClipMutation(clipId, async (labels: readonly VoiceTrackLabel[]) => protoSend(
+  return useClipMutation(clipId, async ({ revision, labels }: VoiceClipLabelSubmission) => protoSend(
     'POST',
     `${clipPath(clipId)}/label`,
     SubmitVoiceClipLabelsRequestSchema,
     create(SubmitVoiceClipLabelsRequestSchema, {
+      revision,
       labels: labels.map((label) => create(VoiceClipLabelSchema, {
         trackIndex: label.trackIndex,
         verdict: VERDICT_VALUES[label.verdict],
@@ -422,7 +453,7 @@ export function useDeleteVoiceClip(clipId: string) {
       if (!response.ok && response.status !== HTTP_NOT_FOUND) throw await httpErrorOf(response);
     },
     onSettled: () => {
-      queryClient.removeQueries({ queryKey: voiceClipFileQueryKey(clipId) });
+      queryClient.removeQueries({ queryKey: voiceClipFilesQueryKey(clipId) });
       void queryClient.invalidateQueries({ queryKey: voiceClipQueryKey(clipId) });
       void queryClient.invalidateQueries({ queryKey: PANEL_TICKETS_QUERY_ROOT });
     },

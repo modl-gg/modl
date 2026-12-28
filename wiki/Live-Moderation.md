@@ -50,7 +50,7 @@ Rules run on the server that runs the core (the proxy on a network) before the m
 | Links, IP addresses | none |
 | New accounts | account age under (1 to 720 hours); when another rule hits a line of a player first seen within that time (the earliest join, name, or address modl knows, imported history included), the new-account action applies too and the strongest action wins |
 
-Matching ignores case, accents, and common letter swaps (`h3ll0` matches `hello`). Test (10 per minute) runs a line through the rules on the page, without saving. A message that another plugin changed after modl checked it keeps its delivery but loses its rule hits.
+Matching ignores case, accents, and common letter swaps (`h3ll0` matches `hello`). Test (10 per minute) runs a line through the rules on the page, without saving. When another plugin changes a message after modl checked it, a prefix or suffix keeps its rule hits; otherwise only the hits that still match the delivered text are kept, never those for message rate or repeats.
 
 ## Screening and escalation
 
@@ -109,7 +109,7 @@ Live voice needs a [transcription provider](Transcription) and a supported voice
 
 1. The server where the player talks buffers their speech and sends it in segments of 10 to 30 seconds; when the player leaves, the rest is sent. Only players who were shown the processing notice and are not exempt or muted are heard.
 2. The panel transcribes each segment and checks the text with the term lists and patterns of [Chat rules](#chat-rules) (Block, Warn, and Flag all count as a flag) and, when it is connected, with the screening service.
-3. In Observe, a flagged segment is kept as a voice clip and becomes an episode on an automod ticket of type player. A flagged segment that comes within the [seconds between escalations](#screening-and-escalation) of the player's last finding, is no more severe, and is not due a self-harm or threat alert is only written to the voice log, without a clip. A clip is removed when its finding ends without an episode; the voice log keeps the text. When a clip cannot be saved, for example because the storage is full, the flag is counted instead and self-harm and threat alerts are still sent. Every other segment is dropped after the check and is never written to disk or storage.
+3. In Observe, a flagged segment is kept as a voice clip and becomes an episode on an automod ticket of type player. A flagged segment that comes within the [seconds between escalations](#screening-and-escalation) of the player's last finding, is no more severe, and is not due a self-harm or threat alert is only written to the voice log, without a clip. A clip is removed when its finding ends without an episode; the voice log keeps the text. When a clip cannot be saved, for example because the storage is full, the flag is counted instead and self-harm and threat alerts are still sent. The voice log also keeps the text of the segment right before and right after a flagged one. Every other segment is dropped after the check and is never written to disk or storage.
 
 | Players | Who is transcribed |
 |---|---|

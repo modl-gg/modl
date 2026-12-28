@@ -12,11 +12,14 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -71,6 +74,11 @@ class SvcAttachmentTest {
         List<UUID> packets = new ArrayList<>();
         host.evidence = new VoiceEvidenceTap() {
             @Override
+            public boolean wantsPackets(UUID player) {
+                return true;
+            }
+
+            @Override
             public boolean wantsAudience(UUID player) {
                 return false;
             }
@@ -112,6 +120,61 @@ class SvcAttachmentTest {
 
         assertEquals(Arrays.asList(speaker + "=true", speaker + "=false", speaker + "=true", speaker + "=false"), calls);
         assertNull(holder.get(SvcBridge.TARGET));
+    }
+
+    @Test
+    void theNativeMuteIsLiftedWhenTheMuteEndsWithoutAnAnswerFromThePanel() {
+        List<String> calls = new ArrayList<>();
+        holder.put(SvcBridge.API, forceMuteApi(calls));
+        attached(new ForcedMute(ForceMuteApi.class));
+        host.roster.mute(speaker, NOW + 1);
+
+        host.roster.expire(NOW + 1);
+
+        assertEquals(Arrays.asList(speaker + "=true", speaker + "=false"), calls);
+    }
+
+    @Test
+    void aMuteThatEndsWhileItIsBeingAppliedIsLifted() throws Exception {
+        List<String> calls = Collections.synchronizedList(new ArrayList<>());
+        CountDownLatch applying = new CountDownLatch(1);
+        CountDownLatch ended = new CountDownLatch(1);
+        Map<String, Function<Object[], Object>> answers = Fakes.answers();
+        answers.put(ForcedMute.METHOD_NAME, args -> {
+            if ((Boolean) args[2]) {
+                applying.countDown();
+                awaitQuietly(ended);
+            }
+            calls.add(args[1] + "=" + args[2]);
+            return null;
+        });
+        holder.put(SvcBridge.API, Fakes.proxy(answers, ForceMuteApi.class));
+        attached(new ForcedMute(ForceMuteApi.class));
+
+        Thread muting = new Thread(() -> host.roster.mute(speaker, NOW + 1));
+        muting.start();
+        assertTrue(applying.await(10, TimeUnit.SECONDS));
+        Thread expiring = new Thread(() -> host.roster.expire(NOW + 1));
+        expiring.start();
+        expiring.join(200);
+        ended.countDown();
+        muting.join(10_000);
+        expiring.join(10_000);
+
+        assertEquals(Arrays.asList(speaker + "=true", speaker + "=false"), calls);
+    }
+
+    @Test
+    void aDetachedAttachmentMutesNobodyAgain() {
+        List<String> calls = new ArrayList<>();
+        holder.put(SvcBridge.API, forceMuteApi(calls));
+        SvcAttachment attachment = attached(new ForcedMute(ForceMuteApi.class));
+        attachment.detach();
+
+        host.roster.mute(speaker, VoiceMuteRoster.PERMANENT);
+        attachment.accept(event(SvcBridge.CONNECTED, speaker));
+
+        assertTrue(calls.isEmpty());
     }
 
     @Test
@@ -189,6 +252,11 @@ class SvcAttachmentTest {
         host.roster.unmute(speaker);
         host.evidence = new VoiceEvidenceTap() {
             @Override
+            public boolean wantsPackets(UUID player) {
+                return true;
+            }
+
+            @Override
             public boolean wantsAudience(UUID player) {
                 return false;
             }
@@ -240,6 +308,14 @@ class SvcAttachmentTest {
         event.put(SvcBridge.OPUS, new byte[] {1});
         event.put(SvcBridge.CANCEL, (Runnable) () -> cancelled.set(true));
         return event;
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            assertTrue(latch.await(10, TimeUnit.SECONDS));
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static Map<String, Object> event(String kind, UUID player) {

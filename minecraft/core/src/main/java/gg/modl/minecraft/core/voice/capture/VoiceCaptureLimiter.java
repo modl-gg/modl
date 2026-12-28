@@ -43,6 +43,13 @@ public final class VoiceCaptureLimiter {
         return allowed;
     }
 
+    public synchronized void giveBack(UUID reporter) {
+        Deque<Long> captures = recent.get(reporter);
+        if (captures == null) return;
+        captures.pollLast();
+        if (captures.isEmpty()) recent.remove(reporter);
+    }
+
     private void trim() {
         Iterator<Deque<Long>> oldest = recent.values().iterator();
         while (recent.size() > MAX_REPORTERS && oldest.hasNext()) {

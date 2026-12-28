@@ -287,6 +287,26 @@ class TranscriptionJobsContractTest {
     }
 
     @SqlContractTest
+    void anAutomaticJobTakenOverLaterCountsFromTheStaffRequest(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture fixture = new Fixture(database);
+            List<String> clipIds = IntStream.range(0, TranscriptionUsageLimits.DEFAULTS.manualPerStaffPerHour())
+                .mapToObj(index -> "clip-" + index).toList();
+            clipIds.forEach(fixture::complete);
+            fixture.service.requestAutomatic(clipIds, TranscriptionRequester.REPORT, null);
+            database.clock().advance(Duration.ofHours(2));
+            fixture.complete("over");
+
+            clipIds.forEach(clipId -> fixture.service.requestManual(clipId, STAFF, false));
+
+            TooManyRequestsException refusal = assertThrows(TooManyRequestsException.class,
+                () -> fixture.service.requestManual("over", STAFF, false));
+            assertThat(refusal.getMachineCode()).isEqualTo(TranscriptionFailures.TRANSCRIPTION_STAFF_LIMIT);
+            assertThat(fixture.jobs.findByClip("clip-0").getFirst().createdAt()).isEqualTo(NOW);
+        }
+    }
+
+    @SqlContractTest
     void aClipSkippedWhileTranscriptionWasOffIsQueuedAgainByTheNextAutomaticRequest(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             Fixture fixture = new Fixture(database);

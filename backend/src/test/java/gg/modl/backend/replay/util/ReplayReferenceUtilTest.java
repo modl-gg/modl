@@ -32,4 +32,19 @@ class ReplayReferenceUtilTest {
         assertThat(ReplayReferenceUtil.validUuidIfPresent(value)).isNull();
         assertThatThrownBy(() -> ReplayReferenceUtil.requireValidUuid(value)).isInstanceOf(ValidationException.class);
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https://clips.example.com/a", " HTTP://clips.example.com/watch?id=7 ", "https://panel.example.com/replay/token",
+        "https://clips.example.com", "https://replays.example.com/replay?id=abc"})
+    void aWebAddressIsAWebLink(String value) {
+        assertThat(ReplayReferenceUtil.webLink(value)).contains(value.trim());
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {" ", "replay-1", "/replay?id=replay-1", "javascript:alert(1)",
+        "ftp://clips.example.com/a", "https:clips", "https://clips.example.com/a b"})
+    void everythingElseIsNoWebLink(String value) {
+        assertThat(ReplayReferenceUtil.webLink(value)).isEmpty();
+    }
 }

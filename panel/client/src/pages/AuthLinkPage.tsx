@@ -10,9 +10,10 @@ import { SecondFactorChallenge } from '@/components/auth/SecondFactorChallenge';
 import { useAuth } from '@/hooks/use-auth';
 import { toSignInChallenge } from '@/hooks/data/sign-in';
 import { useConsumeLoginLink } from '@/hooks/data/account';
-import { useCapturedFragmentToken } from '@/hooks/use-search-param';
+import { useCapturedLinkToken } from '@/hooks/use-search-param';
 import { apiErrorCode } from '@/lib/http-error';
 import { loginLinkFailureOf, type LoginLinkFailure } from '@/lib/auth-errors';
+import { FRAGMENT_LINK } from '@/lib/token-link';
 
 type LoginLinkState = 'confirm' | 'signing-in' | 'second-factor' | LoginLinkFailure | 'session-lost';
 
@@ -103,7 +104,7 @@ function LoginLink({ token }: { token: string }) {
 }
 
 const AuthLinkPage = () => {
-  const token = useCapturedFragmentToken();
+  const token = useCapturedLinkToken(FRAGMENT_LINK);
   return <LoginLink key={token} token={token} />;
 };
 

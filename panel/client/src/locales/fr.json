@@ -1751,7 +1751,7 @@
         "repeatedReports": "Joueurs souvent signalés",
         "recentMutes": "Joueurs récemment rendus muets",
         "newAccounts": "Nouveaux comptes",
-        "warning": "Pendant que les joueurs parlent, leur chat vocal est envoyé à votre fournisseur de transcription. Les moments signalés sont enregistrés sous forme de clips, et leur texte est conservé dans le journal vocal. Prévenez vos joueurs, par exemple dans vos règles ou votre politique de confidentialité, avant d'activer cette option.",
+        "warning": "Pendant que les joueurs parlent, leur chat vocal est envoyé à votre fournisseur de transcription. Les moments signalés sont enregistrés sous forme de clips, et leur texte est conservé dans le journal vocal avec le texte de ce que le joueur a dit juste avant et juste après. Prévenez vos joueurs, par exemple dans vos règles ou votre politique de confidentialité, avant d'activer cette option.",
         "acknowledge": "Mes joueurs savent que le chat vocal est transcrit en direct"
       },
       "watch": {
@@ -3625,7 +3625,7 @@
       "logRetention_one": "Les journaux d'activité vocale sont conservés {{count}} jour.",
       "logRetention_other": "Les journaux d'activité vocale sont conservés {{count}} jours.",
       "transcription": "Les clips enregistrés sont envoyés à {{provider}} pour être transcrits.",
-      "liveFlag": "Le chat vocal peut être transcrit pendant que les joueurs parlent. Seuls les moments signalés pour non-respect des règles sont enregistrés, sous forme de clip et de texte.",
+      "liveFlag": "Le chat vocal peut être transcrit pendant que les joueurs parlent. Seuls les moments signalés pour non-respect des règles sont enregistrés, sous forme de clip et de texte, avec le texte de ce que le joueur a dit juste avant et juste après.",
       "liveMeasure": "Le chat vocal peut être transcrit pendant que les joueurs parlent, pour compter les infractions aux règles. Le son et le texte ne sont pas enregistrés.",
       "liveTranscription": "Le chat vocal en direct est envoyé à {{provider}} pour être transcrit.",
       "reportAnalysis": "Le texte du chat vocal signalé est envoyé à {{provider}} pour analyse.",

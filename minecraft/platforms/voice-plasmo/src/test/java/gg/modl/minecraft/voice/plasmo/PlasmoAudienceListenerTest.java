@@ -47,6 +47,11 @@ class PlasmoAudienceListenerTest {
     void evidenceIsOn() {
         host.evidence = new VoiceEvidenceTap() {
             @Override
+            public boolean wantsPackets(UUID player) {
+                return true;
+            }
+
+            @Override
             public boolean wantsAudience(UUID player) {
                 return wanted;
             }

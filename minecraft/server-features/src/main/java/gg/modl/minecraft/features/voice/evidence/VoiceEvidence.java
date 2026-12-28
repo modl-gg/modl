@@ -195,6 +195,13 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     }
 
     @Override
+    public boolean wantsPackets(UUID speaker) {
+        CaptureState current = state;
+        if (!current.isListening() || !admit(speaker) || recorder.isExempt(speaker)) return false;
+        return current.isLiveActive() || recorder.wants(speaker);
+    }
+
+    @Override
     public boolean wantsAudience(UUID speaker) {
         return active() && admit(speaker);
     }
@@ -306,18 +313,20 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         VoicePlugin plugin = capturing.getPlugin();
         if (plugin == null) return refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_VOICE_PLUGIN);
         long untilMs = Math.min(order.getUntilMs(), clock.getAsLong());
-        long fromMs = untilMs - current.getClipSeconds() * MILLIS;
+        long clipMs = current.getClipSeconds() * MILLIS;
+        long windowMs = current.getWindowSeconds() * MILLIS;
         UUID reporter = order.getReporter();
         CaptureView view = viewOf(order, current);
         CompletableFuture<VoiceClipOutcome> outcome = new CompletableFuture<>();
         RecentVoiceClips.Tracked tracked = null;
         if (view == CaptureView.REPORTER && reporter != null) {
-            List<TimeSpan> heard = recorder.heardSpeech(reporter, order.getTarget(), fromMs, untilMs + 1);
+            untilMs = endOfLastHeard(recorder.heardSpeech(reporter, order.getTarget(), untilMs - windowMs, untilMs + 1), untilMs, clipMs);
+            List<TimeSpan> heard = recorder.heardSpeech(reporter, order.getTarget(), untilMs - clipMs, untilMs + 1);
             synchronized (recentClips) {
-                CompletableFuture<VoiceClipOutcome> shared = recentClips.covering(order.getTarget(), heard, clock.getAsLong(),
-                        current.getClipSeconds() * MILLIS);
+                CompletableFuture<VoiceClipOutcome> shared = recentClips.covering(reporter, order.getTarget(), heard, clock.getAsLong(),
+                        windowMs);
                 if (shared != null) return shared;
-                if (!heard.isEmpty()) tracked = recentClips.track(order.getTarget(), heard, clock.getAsLong(), outcome);
+                if (!heard.isEmpty()) tracked = recentClips.track(reporter, order.getTarget(), heard, clock.getAsLong(), outcome);
             }
         }
         String namedServer = order.getServerName();
@@ -344,6 +353,12 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
             deliver(order, capture, captureRequestId, spec, outcome, sharedWith);
         }, logger);
         return outcome;
+    }
+
+    static long endOfLastHeard(List<TimeSpan> heard, long untilMs, long clipMs) {
+        if (heard.isEmpty()) return untilMs;
+        TimeSpan last = heard.get(heard.size() - 1);
+        return last.startMs() < untilMs - clipMs ? Math.min(last.endMs(), untilMs) : untilMs;
     }
 
     private void deliver(VoiceCaptureOrder order, VoiceCapture capture, @Nullable String captureRequestId, CaptureSpec spec,

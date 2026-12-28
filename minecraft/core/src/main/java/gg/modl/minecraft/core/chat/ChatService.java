@@ -108,7 +108,7 @@ public final class ChatService {
                 platform.sendMessage(recipient.getUuid(), line);
             }
         }
-        record(senderUuid, senderName, message, serverName, liveRules.takeHeld(senderUuid));
+        record(senderUuid, senderName, message, serverName, liveRules.takeHeld(senderUuid, message));
     }
 
     private boolean heldUntilLoaded(UUID senderUuid, Consumer<ChatText> sendMessage) {
@@ -154,20 +154,24 @@ public final class ChatService {
     private Result checkLiveRules(UUID senderUuid, String senderName, String message, Consumer<ChatText> sendMessage) {
         LiveChatRules.Outcome outcome = liveRules.evaluate(senderUuid, message);
         if (outcome.blocks()) {
-            liveRules.hold(senderUuid, Collections.<String>emptyList());
+            liveRules.drop(senderUuid);
             chatCommandLogService.addChatMessage(senderUuid.toString(), senderName, message, platform.getPlayerServer(senderUuid),
                     true, outcome.hits());
             sendMessage.accept(localeManager.text("live.blocked"));
             return Result.CANCELLED;
         }
-        liveRules.hold(senderUuid, outcome.hits());
+        liveRules.hold(senderUuid, message, outcome.hits());
         if (outcome.warns()) sendMessage.accept(localeManager.text("live.warned"));
         return Result.ALLOWED;
     }
 
     public void recordChat(ChatSender sender, String message, String serverName, boolean cancelled) {
-        List<String> hits = liveRules.takeHeld(sender.getUuid());
-        if (!cancelled) record(sender.getUuid(), sender.getName(), message, serverName, hits);
+        UUID senderUuid = sender.getUuid();
+        if (cancelled) {
+            liveRules.drop(senderUuid);
+            return;
+        }
+        record(senderUuid, sender.getName(), message, serverName, liveRules.takeHeld(senderUuid, message));
     }
 
     private void record(UUID senderUuid, String senderName, String message, String serverName, List<String> hits) {

@@ -1,17 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
-import { fragmentToken } from '@/lib/fragment-token';
-
-export function readSearchParam(search: string, name: string): string {
-  return new URLSearchParams(search).get(name)?.trim() ?? '';
-}
-
-function pathWithoutSearchParam(location: string, search: string, name: string): string {
-  const params = new URLSearchParams(search);
-  params.delete(name);
-  const remaining = params.toString();
-  return remaining ? `${location}?${remaining}` : location;
-}
+import { pathWithoutSearchParam, readSearchParam } from '@/lib/search-param';
+import type { TokenLink } from '@/lib/token-link';
 
 export function useSearchParamRemover(name: string): () => void {
   const search = useSearch();
@@ -38,24 +28,24 @@ export function useCapturedSearchParam(name: string): string {
   return captured;
 }
 
-function clearFragment(): void {
-  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+function removeTokenFromAddress(link: TokenLink): void {
+  window.history.replaceState(null, '', link.withoutToken(window.location));
 }
 
-export function useCapturedFragmentToken(): string {
-  const [captured, setCaptured] = useState(() => fragmentToken(window.location.hash));
+export function useCapturedLinkToken(link: TokenLink): string {
+  const [captured, setCaptured] = useState(() => link.tokenIn(window.location));
 
   useEffect(() => {
-    if (fragmentToken(window.location.hash) !== '') clearFragment();
+    if (link.tokenIn(window.location) !== '') removeTokenFromAddress(link);
     const captureNewToken = () => {
-      const token = fragmentToken(window.location.hash);
+      const token = link.tokenIn(window.location);
       if (token === '') return;
       setCaptured(token);
-      clearFragment();
+      removeTokenFromAddress(link);
     };
     window.addEventListener('hashchange', captureNewToken);
     return () => { window.removeEventListener('hashchange', captureNewToken); };
-  }, []);
+  }, [link]);
 
   return captured;
 }

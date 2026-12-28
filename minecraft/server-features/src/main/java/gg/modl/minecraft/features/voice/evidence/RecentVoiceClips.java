@@ -6,6 +6,7 @@ import gg.modl.proto.modl.v1.VoiceSpan;
 import gg.modl.proto.modl.v1.VoiceTrack;
 import gg.modl.proto.modl.v1.VoiceTrackRole;
 import gg.modl.voice.format.TimeSpan;
+import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -21,18 +22,19 @@ import java.util.concurrent.CompletableFuture;
 
 final class RecentVoiceClips {
     static final long TOLERANCE_MS = 500L;
-    static final int MAX_CLIPS_PER_TARGET = 4;
-    static final int MAX_TARGETS = 512;
+    static final int MAX_CLIPS_PER_REPORT = 4;
+    static final int MAX_REPORTS = 512;
 
-    private final Map<UUID, Deque<Tracked>> clips = new HashMap<>();
+    private final Map<ReportedSpeech, Deque<Tracked>> clips = new HashMap<>();
 
-    synchronized @Nullable CompletableFuture<VoiceClipOutcome> covering(UUID target, List<TimeSpan> heard, long nowMs, long maxAgeMs) {
+    synchronized @Nullable CompletableFuture<VoiceClipOutcome> covering(UUID reporter, UUID target, List<TimeSpan> heard, long nowMs, long maxAgeMs) {
         if (heard.isEmpty()) return null;
-        Deque<Tracked> tracked = clips.get(target);
+        ReportedSpeech report = new ReportedSpeech(reporter, target);
+        Deque<Tracked> tracked = clips.get(report);
         if (tracked == null) return null;
         prune(tracked, nowMs, maxAgeMs);
         if (tracked.isEmpty()) {
-            clips.remove(target);
+            clips.remove(report);
             return null;
         }
         for (Tracked clip : tracked) {
@@ -41,12 +43,13 @@ final class RecentVoiceClips {
         return null;
     }
 
-    synchronized Tracked track(UUID target, List<TimeSpan> heard, long startedAtMs, CompletableFuture<VoiceClipOutcome> outcome) {
-        if (!clips.containsKey(target) && clips.size() >= MAX_TARGETS) dropOldestTarget();
-        Deque<Tracked> tracked = clips.computeIfAbsent(target, ignored -> new ArrayDeque<>());
-        Tracked clip = new Tracked(target, startedAtMs, heard, outcome);
+    synchronized Tracked track(UUID reporter, UUID target, List<TimeSpan> heard, long startedAtMs, CompletableFuture<VoiceClipOutcome> outcome) {
+        ReportedSpeech report = new ReportedSpeech(reporter, target);
+        if (!clips.containsKey(report) && clips.size() >= MAX_REPORTS) dropOldest();
+        Deque<Tracked> tracked = clips.computeIfAbsent(report, ignored -> new ArrayDeque<>());
+        Tracked clip = new Tracked(report, startedAtMs, heard, outcome);
         tracked.addFirst(clip);
-        while (tracked.size() > MAX_CLIPS_PER_TARGET) tracked.removeLast();
+        while (tracked.size() > MAX_CLIPS_PER_REPORT) tracked.removeLast();
         return clip;
     }
 
@@ -76,10 +79,10 @@ final class RecentVoiceClips {
     }
 
     private synchronized void forget(Tracked clip) {
-        Deque<Tracked> tracked = clips.get(clip.target);
+        Deque<Tracked> tracked = clips.get(clip.report);
         if (tracked == null) return;
         tracked.remove(clip);
-        if (tracked.isEmpty()) clips.remove(clip.target);
+        if (tracked.isEmpty()) clips.remove(clip.report);
     }
 
     private static void prune(Deque<Tracked> tracked, long nowMs, long maxAgeMs) {
@@ -90,10 +93,10 @@ final class RecentVoiceClips {
         }
     }
 
-    private void dropOldestTarget() {
-        UUID oldest = null;
+    private void dropOldest() {
+        ReportedSpeech oldest = null;
         long oldestAt = Long.MAX_VALUE;
-        for (Map.Entry<UUID, Deque<Tracked>> entry : clips.entrySet()) {
+        for (Map.Entry<ReportedSpeech, Deque<Tracked>> entry : clips.entrySet()) {
             Tracked newest = entry.getValue().peekFirst();
             long at = newest == null ? Long.MIN_VALUE : newest.startedAtMs;
             if (at < oldestAt) {
@@ -104,14 +107,20 @@ final class RecentVoiceClips {
         if (oldest != null) clips.remove(oldest);
     }
 
+    @Value
+    private static class ReportedSpeech {
+        UUID reporter;
+        UUID target;
+    }
+
     final class Tracked {
-        private final UUID target;
+        private final ReportedSpeech report;
         private final long startedAtMs;
         private final CompletableFuture<VoiceClipOutcome> outcome;
         private List<TimeSpan> covered;
 
-        private Tracked(UUID target, long startedAtMs, List<TimeSpan> heard, CompletableFuture<VoiceClipOutcome> outcome) {
-            this.target = target;
+        private Tracked(ReportedSpeech report, long startedAtMs, List<TimeSpan> heard, CompletableFuture<VoiceClipOutcome> outcome) {
+            this.report = report;
             this.startedAtMs = startedAtMs;
             this.covered = Collections.unmodifiableList(new ArrayList<>(heard));
             this.outcome = outcome;

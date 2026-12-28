@@ -1,5 +1,6 @@
 package gg.modl.backend.transcription.transcript;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -27,6 +28,7 @@ import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
 import gg.modl.backend.voice.VoiceTestClips;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
+import gg.modl.backend.voice.service.VoiceClipSnapshot;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +38,8 @@ import org.junit.jupiter.api.Test;
 class VoiceTranscriptServiceTest {
     private static final String STAFF = "mod@example.com";
     private static final String ROLE = "moderator";
+    private static final VoiceClip CLIP = VoiceClip.builder().id("clip").targetUuid(VoiceTestClips.TARGET)
+        .status(MediaStatus.COMPLETE).trackCount(2).sha256("a".repeat(64)).createdAt(Instant.EPOCH).build();
 
     private final Server server = TestServers.server("server", "owner@example.com");
     private final ClipTranscripts transcripts = mock(ClipTranscripts.class);
@@ -53,9 +57,8 @@ class VoiceTranscriptServiceTest {
     void setUp() {
         when(roles.panelPerformer(server, STAFF)).thenReturn(new RoleAuthorization.PerformerAuthority(STAFF, ROLE, false, true));
         when(issuerNames.panelIssuer(server, STAFF)).thenReturn(PunishmentIssuer.staff("Mod", "staff-1"));
-        when(clips.findById("clip")).thenReturn(Optional.of(VoiceClip.builder().id("clip").targetUuid(VoiceTestClips.TARGET)
-            .status(MediaStatus.COMPLETE).trackCount(2).createdAt(Instant.EPOCH).build()));
-        when(transcripts.of("clip")).thenReturn(ClipTranscription.none("clip"));
+        when(clips.findById("clip")).thenReturn(Optional.of(CLIP));
+        when(transcripts.find("clip")).thenReturn(Optional.of(snapshot(new ClipTranscription("clip", List.of(), List.of()))));
         when(settings.usable()).thenReturn(Optional.empty());
     }
 
@@ -80,7 +83,7 @@ class VoiceTranscriptServiceTest {
     @Test
     void readingAndRequestingATranscriptAreBothRecordedAsAccess() {
         when(permissions.hasPermission(server, ROLE, PermissionService.TICKET_REPLY_ALL)).thenReturn(true);
-        when(transcripts.of("clip")).thenReturn(transcribed());
+        when(transcripts.find("clip")).thenReturn(Optional.of(snapshot(transcribed())));
 
         service.read(server, STAFF, "clip");
         verify(accessLog).record(server, STAFF, MediaKind.VOICE, "clip", MediaAccessKind.TRANSCRIPT);
@@ -97,6 +100,18 @@ class VoiceTranscriptServiceTest {
         service.transcribe(server, STAFF, "clip", false);
 
         verifyNoInteractions(accessLog);
+    }
+
+    @Test
+    void theTranscriptNamesTheRevisionOfTheClipItWasReadWith() {
+        VoiceTranscriptService.TranscriptView view = service.read(server, STAFF, "clip");
+
+        assertThat(view.clip().revision()).isEqualTo("a".repeat(64));
+        assertThat(view.clip().trackCount()).isEqualTo(2);
+    }
+
+    private static VoiceClipSnapshot<ClipTranscription> snapshot(ClipTranscription transcription) {
+        return new VoiceClipSnapshot<>(CLIP, List.of(), transcription);
     }
 
     private static ClipTranscription transcribed() {

@@ -21,6 +21,7 @@ public record TranscriptionJob(
     boolean fullTrack,
     @Nullable String errorCode,
     long submittedMs,
+    Instant requestedAt,
     Instant createdAt,
     Instant updatedAt
 ) {

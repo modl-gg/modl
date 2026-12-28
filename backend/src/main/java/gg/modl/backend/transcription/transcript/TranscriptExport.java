@@ -5,6 +5,7 @@ import gg.modl.backend.voice.service.TrackTranscriptExport;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -16,14 +17,14 @@ public class TranscriptExport implements TrackTranscriptExport {
     private final UnitOfWork unitOfWork;
 
     @Override
-    public Map<TrackKey, ExportedTranscript> transcripts(Collection<String> clipIds) {
-        if (clipIds.isEmpty()) {
-            return Map.of();
-        }
-        return unitOfWork.read(() -> transcripts.findByClips(clipIds)).values().stream()
-            .flatMap(List::stream)
-            .collect(Collectors.toMap(transcript -> new TrackKey(transcript.clipId(), transcript.trackIndex()), TranscriptExport::exported,
-                (first, second) -> first));
+    public Map<String, Map<Integer, ExportedTranscript>> byClipAndTrack(Collection<String> clipIds) {
+        Map<String, List<VoiceTranscript>> found = unitOfWork.read(() -> transcripts.findByClips(clipIds));
+        return clipIds.stream().distinct().collect(Collectors.toMap(Function.identity(),
+            clipId -> byTrack(found.getOrDefault(clipId, List.of()))));
+    }
+
+    private static Map<Integer, ExportedTranscript> byTrack(List<VoiceTranscript> clipTranscripts) {
+        return clipTranscripts.stream().collect(Collectors.toMap(VoiceTranscript::trackIndex, TranscriptExport::exported));
     }
 
     private static ExportedTranscript exported(VoiceTranscript transcript) {

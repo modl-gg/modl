@@ -16,6 +16,7 @@ import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
 import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
+import gg.modl.backend.voice.service.VoiceClipSnapshot;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -37,28 +38,27 @@ public class VoiceTranscriptService {
     private final UnitOfWork unitOfWork;
 
     public TranscriptView read(Server server, @Nullable String actorEmail, String clipId) {
-        VoiceClip clip = requireClip(clipId);
-        return view(server, actorEmail, clip);
+        return view(server, actorEmail, clipId);
     }
 
     public TranscriptView transcribe(Server server, String actorEmail, String clipId, boolean allTracks) {
         requireReply(server, actorEmail);
-        VoiceClip clip = requireClip(clipId);
+        requireClip(clipId);
         PunishmentIssuer issuer = issuerNames.panelIssuer(server, actorEmail);
         String requester = issuer.id();
         jobs.requestManual(clipId, requester == null ? OWNER_REQUESTER : requester, allTracks);
-        return view(server, actorEmail, clip);
+        return view(server, actorEmail, clipId);
     }
 
-    private TranscriptView view(Server server, @Nullable String actorEmail, VoiceClip clip) {
-        ClipTranscription transcription = transcripts.of(clip.id());
-        if (!transcription.transcripts().isEmpty()) {
-            accessLog.record(server, actorEmail, MediaKind.VOICE, clip.id(), MediaAccessKind.TRANSCRIPT);
+    private TranscriptView view(Server server, @Nullable String actorEmail, String clipId) {
+        VoiceClipSnapshot<ClipTranscription> snapshot = transcripts.find(clipId).orElseThrow(VoiceFailures::clipNotFound);
+        if (!snapshot.attachment().transcripts().isEmpty()) {
+            accessLog.record(server, actorEmail, MediaKind.VOICE, clipId, MediaAccessKind.TRANSCRIPT);
         }
-        return new TranscriptView(transcription, clip.trackCount(), available());
+        return new TranscriptView(snapshot.clip(), snapshot.attachment(), available());
     }
 
-    public record TranscriptView(ClipTranscription transcription, int trackCount, boolean transcriptionAvailable) {
+    public record TranscriptView(VoiceClip clip, ClipTranscription transcription, boolean transcriptionAvailable) {
     }
 
     private boolean available() {
@@ -74,7 +74,9 @@ public class VoiceTranscriptService {
         }
     }
 
-    private VoiceClip requireClip(String clipId) {
-        return unitOfWork.read(() -> clips.findById(clipId)).orElseThrow(VoiceFailures::clipNotFound);
+    private void requireClip(String clipId) {
+        if (unitOfWork.read(() -> clips.findById(clipId)).isEmpty()) {
+            throw VoiceFailures.clipNotFound();
+        }
     }
 }

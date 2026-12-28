@@ -13,16 +13,24 @@ final class RememberedInstanceState implements InstanceStateRepository {
     private @Nullable StoredRollout rollout;
     private long attempt;
     private boolean automaticPatches;
+    private boolean prereleases;
+    private ReleaseChannelState stable = ReleaseChannelState.EMPTY;
+    private ReleaseChannelState prerelease = ReleaseChannelState.EMPTY;
     private boolean failing;
 
     void fail(boolean fails) {
         failing = fails;
     }
 
+    void offer(ReleaseChannelState newestStable, ReleaseChannelState newestPrerelease) {
+        stable = newestStable;
+        prerelease = newestPrerelease;
+    }
+
     @Override
     public Optional<InstanceState> find() {
-        return Optional.of(new InstanceState("3.0.0", Instant.EPOCH, true, false, null, null, 0, null, ReleaseChannelState.EMPTY,
-            ReleaseChannelState.EMPTY, null, null, null, rollout, attempt, automaticPatches));
+        return Optional.of(new InstanceState("3.0.0", Instant.EPOCH, true, prereleases, null, null, 0, null, stable, prerelease, null, null,
+            null, rollout, attempt, automaticPatches));
     }
 
     @Override
@@ -70,6 +78,7 @@ final class RememberedInstanceState implements InstanceStateRepository {
 
     @Override
     public void updateSettings(boolean checksEnabled, boolean includePrereleases, boolean automatic) {
+        prereleases = includePrereleases;
         automaticPatches = automatic;
     }
 

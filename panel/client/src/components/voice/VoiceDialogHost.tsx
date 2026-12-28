@@ -10,12 +10,12 @@ import { IconAction } from '@/components/ui/icon-action';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { toast } from '@/hooks/use-toast';
 import {
-  fetchVoiceClipFile,
   useDeleteVoiceClip,
   usePreserveVoiceClip,
   useReleaseVoiceClip,
   useTranscribeVoiceClip,
   useVoiceClip,
+  useVoiceClipDownload,
   useVoiceTranscript,
   type TranscriptStatusId,
   type VoiceTranscriptTrackInfo,
@@ -62,6 +62,7 @@ function provenanceRecord(clip: VoiceClip) {
 
 function DownloadActions({ clip }: { readonly clip: VoiceClip }) {
   const { t } = useTranslation();
+  const download = useVoiceClipDownload(clip);
   const [busy, setBusy] = useState(false);
 
   const run = async (task: () => Promise<void>) => {
@@ -76,17 +77,17 @@ function DownloadActions({ clip }: { readonly clip: VoiceClip }) {
   };
 
   const downloadClip = async () => run(async () => {
-    const bytes = await fetchVoiceClipFile(clip.id, true);
+    const bytes = await download();
     saveBlob(new Blob([bytes], { type: 'application/zip' }), clipFileName(clip, 'modlvoice'));
   });
 
   const downloadMix = async () => run(async () => {
-    const archive = readVoiceArchive(await fetchVoiceClipFile(clip.id, true));
+    const archive = readVoiceArchive(await download());
     saveBlob(await mixVoiceTracks(archive.tracks, archive.manifest.durationMs), clipFileName(clip, 'wav'));
   });
 
   const downloadTrack = async (track: VoiceTrackInfo) => run(async () => {
-    const archive = readVoiceArchive(await fetchVoiceClipFile(clip.id, true));
+    const archive = readVoiceArchive(await download());
     const position = archive.manifest.tracks.findIndex((entry) => entry.index === track.index);
     const bytes = archive.tracks[position];
     if (bytes === undefined) throw new Error('track missing');
@@ -94,7 +95,7 @@ function DownloadActions({ clip }: { readonly clip: VoiceClip }) {
   });
 
   const downloadWithProvenance = async () => run(async () => {
-    const bytes = await fetchVoiceClipFile(clip.id, true);
+    const bytes = await download();
     const provenance = new TextEncoder().encode(`${JSON.stringify(provenanceRecord(clip), null, 2)}\n`);
     saveBlob(storedZip([
       { name: clipFileName(clip, 'modlvoice'), data: bytes },
@@ -129,7 +130,7 @@ const TRANSCRIBE_FAILURE_KEYS: Readonly<Record<string, string>> = {
 
 function TranscribeAction({ clip }: { readonly clip: VoiceClip }) {
   const { t } = useTranslation();
-  const transcript = useVoiceTranscript(clip.id);
+  const transcript = useVoiceTranscript(clip);
   const transcribe = useTranscribeVoiceClip(clip.id);
   const states = transcript.data?.tracks ?? [];
   const targets = new Set(clip.tracks.filter((track) => track.role === 'target').map((track) => track.index));

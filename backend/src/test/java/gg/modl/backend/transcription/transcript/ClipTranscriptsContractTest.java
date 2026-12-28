@@ -20,6 +20,7 @@ import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.data.VoicePluginName;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import gg.modl.backend.voice.repository.JooqVoiceClipRepository;
+import gg.modl.backend.voice.service.VoiceClipSnapshots;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Arrays;
@@ -80,7 +81,7 @@ class ClipTranscriptsContractTest {
             Arrays.stream(transcribedTracks).forEach(track -> transcripts.save(new VoiceTranscript(CLIP, track, "speaches", "whisper",
                 "en", true, true, false, true, List.of(new TranscriptLine(0, 0, 500, "words of track " + track, 0.1, false, false)), NOW)));
         });
-        return new ClipTranscripts(transcripts, new JooqTranscriptionJobRepository(database.dsl(), database.insertIfAbsent()), clips,
-            database.unitOfWork());
+        return new ClipTranscripts(transcripts, new JooqTranscriptionJobRepository(database.dsl(), database.insertIfAbsent()),
+            new VoiceClipSnapshots(clips, database.unitOfWork()));
     }
 }

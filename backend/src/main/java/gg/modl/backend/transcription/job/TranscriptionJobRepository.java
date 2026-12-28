@@ -23,7 +23,7 @@ public interface TranscriptionJobRepository {
 
     boolean adopt(String jobId, String staffId, boolean fullTrack, Instant now);
 
-    boolean renew(String jobId, int attempts, Instant leaseExpiresAt, Instant now);
+    boolean renew(String jobId, int attempts, long reservedMs, Instant leaseExpiresAt, Instant now);
 
     boolean finish(String jobId, int attempts, Settlement settlement, Instant now);
 
@@ -39,6 +39,8 @@ public interface TranscriptionJobRepository {
     List<Instant> staffClipRequests(String staffId, Instant since, int limit);
 
     long submittedForClip(String clipId);
+
+    long reservedForClip(String clipId);
 
     long countSettledSince(TranscriptionJobStatus status, Instant since);
 

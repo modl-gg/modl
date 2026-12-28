@@ -1,5 +1,6 @@
 package gg.modl.backend.voice.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -29,11 +30,17 @@ import gg.modl.backend.support.TestServers;
 import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.VoiceTestClips;
 import gg.modl.backend.voice.data.VoiceClip;
+import gg.modl.backend.voice.data.VoiceClipLabel;
 import gg.modl.backend.voice.data.VoiceClipReason;
+import gg.modl.backend.voice.data.VoiceClipSpeaker;
+import gg.modl.backend.voice.data.VoiceLabelVerdict;
 import gg.modl.backend.voice.data.VoicePluginName;
+import gg.modl.backend.voice.data.VoiceSpeakerRole;
+import gg.modl.backend.voice.repository.VoiceClipLabelRepository;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,6 +50,7 @@ class VoiceClipStaffServiceTest {
 
     private final Server server = TestServers.server("server", "owner@example.com");
     private VoiceClipRepository clips;
+    private VoiceClipLabelRepository labels;
     private MediaDeletionService deletions;
     private PanelActionAuditor auditor;
     private VoiceClipStaffService service;
@@ -54,9 +62,11 @@ class VoiceClipStaffServiceTest {
         auditor = mock(PanelActionAuditor.class);
         AuditActors actors = mock(AuditActors.class);
         when(actors.account(server, "mod@example.com")).thenReturn(AuditActor.named("Mod"));
-        service = new VoiceClipStaffService(clips, mock(VoiceClipService.class), mock(VoicePlayerNames.class),
-            mock(ServerKeyRepository.class), mock(MediaAccessLog.class), deletions, auditor, actors,
-            new ImmediateUnitOfWork(), new MutableClock(NOW));
+        ImmediateUnitOfWork unitOfWork = new ImmediateUnitOfWork();
+        labels = mock(VoiceClipLabelRepository.class);
+        service = new VoiceClipStaffService(clips, new VoiceClipSnapshots(clips, unitOfWork), labels, mock(VoiceClipService.class),
+            mock(VoicePlayerNames.class), mock(ServerKeyRepository.class), mock(MediaAccessLog.class), deletions, auditor, actors,
+            unitOfWork, new MutableClock(NOW));
     }
 
     @Test
@@ -95,6 +105,27 @@ class VoiceClipStaffServiceTest {
         assertThatThrownBy(() -> service.preserve(server, "mod@example.com", "clip", "appeal")).hasMessage("audit down");
         assertThatThrownBy(() -> service.release(server, "mod@example.com", "clip", "done")).hasMessage("audit down");
         assertThatThrownBy(() -> service.delete(server, "mod@example.com", "clip", "cleanup")).hasMessage("audit down");
+    }
+
+    @Test
+    void theDetailsOfAClipRewrittenBetweenTheirReadsAreReadAgain() {
+        VoiceClip before = clip().sha256("a".repeat(64)).trackCount(3).build();
+        VoiceClip after = clip().sha256("b".repeat(64)).trackCount(2).build();
+        VoiceClipSpeaker targetTrack = new VoiceClipSpeaker(0, VoiceTestClips.TARGET, VoiceSpeakerRole.TARGET, 500);
+        VoiceClipSpeaker movedTrack = new VoiceClipSpeaker(1, VoiceTestClips.BYSTANDER, VoiceSpeakerRole.CONTEXT, 500);
+        VoiceClipLabel movedLabel = new VoiceClipLabel("clip", 1, VoiceLabelVerdict.CLEAN, "music", "Mod", NOW);
+        when(clips.findByIds(List.of("clip"))).thenReturn(List.of(before)).thenReturn(List.of(after));
+        when(clips.speakersOf(List.of("clip")))
+            .thenReturn(Map.of("clip", List.of(targetTrack, new VoiceClipSpeaker(1, VoiceTestClips.REPORTER, VoiceSpeakerRole.REPORTER, 500),
+                new VoiceClipSpeaker(2, VoiceTestClips.BYSTANDER, VoiceSpeakerRole.CONTEXT, 500))))
+            .thenReturn(Map.of("clip", List.of(targetTrack, movedTrack)));
+        when(labels.findByClip("clip")).thenReturn(List.of(movedLabel));
+
+        VoiceClipDetails details = service.details("clip");
+
+        assertThat(details.clip()).isEqualTo(after);
+        assertThat(details.speakers()).containsExactly(targetTrack, movedTrack);
+        assertThat(details.labels()).containsExactly(movedLabel);
     }
 
     @Test

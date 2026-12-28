@@ -5,25 +5,35 @@ export interface LabelDraft {
   readonly notes: string;
 }
 
-export type LabelEdits = ReadonlyMap<number, Partial<LabelDraft>>;
+export type LabelEdits = ReadonlyMap<string, Partial<LabelDraft>>;
+
+type LabelledClip = Pick<VoiceClip, 'labels' | 'tracks'>;
 
 export const NO_LABEL_EDITS: LabelEdits = new Map();
 
-function savedLabel(clip: Pick<VoiceClip, 'labels'>, trackIndex: number): VoiceTrackLabel | undefined {
+function speakerTrackKey(tracks: LabelledClip['tracks'], trackIndex: number): string {
+  const track = tracks.find((candidate) => candidate.index === trackIndex);
+  if (track === undefined) return '';
+  const position = tracks.filter((other) => other.speakerUuid === track.speakerUuid && other.index < trackIndex).length;
+  return `${track.speakerUuid}/${String(position)}`;
+}
+
+function savedLabel(clip: LabelledClip, trackIndex: number): VoiceTrackLabel | undefined {
   return clip.labels.find((label) => label.trackIndex === trackIndex);
 }
 
-export function shownLabel(clip: Pick<VoiceClip, 'labels'>, edits: LabelEdits, trackIndex: number): LabelDraft {
+export function shownLabel(clip: LabelledClip, edits: LabelEdits, trackIndex: number): LabelDraft {
   const saved = savedLabel(clip, trackIndex);
-  const edit = edits.get(trackIndex);
+  const edit = edits.get(speakerTrackKey(clip.tracks, trackIndex));
   return { verdict: edit?.verdict ?? saved?.verdict, notes: edit?.notes ?? saved?.notes ?? '' };
 }
 
-export function withLabelEdit(edits: LabelEdits, trackIndex: number, change: Partial<LabelDraft>): LabelEdits {
-  return new Map(edits).set(trackIndex, { ...edits.get(trackIndex), ...change });
+export function withLabelEdit(clip: LabelledClip, edits: LabelEdits, trackIndex: number, change: Partial<LabelDraft>): LabelEdits {
+  const key = speakerTrackKey(clip.tracks, trackIndex);
+  return new Map(edits).set(key, { ...edits.get(key), ...change });
 }
 
-export function changedLabels(clip: Pick<VoiceClip, 'labels' | 'tracks'>, edits: LabelEdits): VoiceTrackLabel[] {
+export function changedLabels(clip: LabelledClip, edits: LabelEdits): VoiceTrackLabel[] {
   return clip.tracks.flatMap(({ index: trackIndex }) => {
     const { verdict, notes: typedNotes } = shownLabel(clip, edits, trackIndex);
     if (verdict === undefined) return [];
@@ -34,5 +44,5 @@ export function changedLabels(clip: Pick<VoiceClip, 'labels' | 'tracks'>, edits:
 }
 
 export function withoutSubmitted(edits: LabelEdits, submitted: LabelEdits): LabelEdits {
-  return new Map([...edits].filter(([trackIndex, edit]) => submitted.get(trackIndex) !== edit));
+  return new Map([...edits].filter(([key, edit]) => submitted.get(key) !== edit));
 }

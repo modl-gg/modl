@@ -2,8 +2,9 @@ import { useLayoutEffect } from 'react';
 import { useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { rememberPublicRecordGrant } from '@/lib/public-record-access';
+import { readSearchParam } from '@/lib/search-param';
 import { publicTicketQueryKey } from '@/hooks/data/tickets';
-import { readSearchParam, useSearchParamRemover } from '@/hooks/use-search-param';
+import { useSearchParamRemover } from '@/hooks/use-search-param';
 
 const RECORD_ACCESS_KEY_PARAM = 'key';
 

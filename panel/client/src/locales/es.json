@@ -1751,7 +1751,7 @@
         "repeatedReports": "Jugadores con reportes repetidos",
         "recentMutes": "Jugadores silenciados recientemente",
         "newAccounts": "Cuentas nuevas",
-        "warning": "Mientras los jugadores hablan, su chat de voz se envía a tu proveedor de transcripción. Los momentos marcados se guardan como clips, y su texto se conserva en el registro de voz. Avisa a tus jugadores, por ejemplo en tus reglas o tu política de privacidad, antes de activarlo.",
+        "warning": "Mientras los jugadores hablan, su chat de voz se envía a tu proveedor de transcripción. Los momentos marcados se guardan como clips, y su texto se conserva en el registro de voz junto con el texto de lo que el jugador dijo justo antes y después. Avisa a tus jugadores, por ejemplo en tus reglas o tu política de privacidad, antes de activarlo.",
         "acknowledge": "Mis jugadores saben que el chat de voz se transcribe en vivo"
       },
       "watch": {
@@ -3625,7 +3625,7 @@
       "logRetention_one": "Los registros de actividad de voz se conservan {{count}} día.",
       "logRetention_other": "Los registros de actividad de voz se conservan {{count}} días.",
       "transcription": "Los clips guardados se envían a {{provider}} para su transcripción.",
-      "liveFlag": "El chat de voz se puede transcribir mientras los jugadores hablan. Solo se guardan, como clip y como texto, los momentos marcados por infringir las reglas.",
+      "liveFlag": "El chat de voz se puede transcribir mientras los jugadores hablan. Solo se guardan, como clip y como texto, los momentos marcados por infringir las reglas, junto con el texto de lo que el jugador dijo justo antes y después.",
       "liveMeasure": "El chat de voz se puede transcribir mientras los jugadores hablan, para contar infracciones de las reglas. El audio y el texto no se guardan.",
       "liveTranscription": "El chat de voz en vivo se envía a {{provider}} para su transcripción.",
       "reportAnalysis": "El texto del chat de voz reportado se envía a {{provider}} para su análisis.",

@@ -1750,7 +1750,7 @@
         "repeatedReports": "Players with repeated reports",
         "recentMutes": "Recently muted players",
         "newAccounts": "New accounts",
-        "warning": "While players speak, their voice chat is sent to your transcription provider. Flagged moments are saved as clips, and their text is kept in the voice log. Tell your players, for example in your rules or privacy policy, before you turn this on.",
+        "warning": "While players speak, their voice chat is sent to your transcription provider. Flagged moments are saved as clips, and their text is kept in the voice log together with the text of what the player said just before and after them. Tell your players, for example in your rules or privacy policy, before you turn this on.",
         "acknowledge": "My players are told that voice chat is transcribed live"
       },
       "watch": {
@@ -3617,7 +3617,7 @@
       "logRetention_one": "Voice activity logs are kept for {{count}} day.",
       "logRetention_other": "Voice activity logs are kept for {{count}} days.",
       "transcription": "Saved clips are sent to {{provider}} for transcription.",
-      "liveFlag": "Voice chat can be transcribed while players speak. Only moments flagged for breaking the rules are saved, as a clip and as text.",
+      "liveFlag": "Voice chat can be transcribed while players speak. Only moments flagged for breaking the rules are saved, as a clip and as text, together with the text of what the player said just before and after them.",
       "liveMeasure": "Voice chat can be transcribed while players speak, to count rule violations. The audio and the text are not saved.",
       "liveTranscription": "Live voice chat is sent to {{provider}} for transcription.",
       "reportAnalysis": "The text of reported voice chat is sent to {{provider}} for analysis.",

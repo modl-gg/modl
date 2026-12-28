@@ -26,12 +26,17 @@ public final class VoiceFailures {
     public static final String VOICE_TARGET_EXEMPT = "VOICE_TARGET_EXEMPT";
     public static final String VOICE_CAPTURE_TICKET_MISMATCH = "VOICE_CAPTURE_TICKET_MISMATCH";
     public static final String VOICE_LABEL_INVALID = "VOICE_LABEL_INVALID";
+    public static final String VOICE_CLIP_CHANGED = "VOICE_CLIP_CHANGED";
 
     private VoiceFailures() {
     }
 
     public static ResourceNotFoundException clipNotFound() {
         return new ResourceNotFoundException("Voice clip not found", VOICE_CLIP_NOT_FOUND);
+    }
+
+    public static ConflictException clipChanged() {
+        return new ConflictException("The voice clip has changed. Check it and try again.", VOICE_CLIP_CHANGED);
     }
 
     public static ValidationException uploadMissing() {

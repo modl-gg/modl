@@ -49,6 +49,7 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
         row.setRequestedById(TextLimits.requireIfPresent(TRANSCRIPTION_JOBS.REQUESTED_BY_ID, job.requestedById()));
         row.setFullTrack(job.fullTrack());
         row.setSubmittedMs(job.submittedMs());
+        row.setRequestedAt(job.requestedAt());
         row.setCreatedAt(job.createdAt());
         row.setUpdatedAt(job.updatedAt());
         return insertIfAbsent.on(TRANSCRIPTION_JOBS, Indexes.UQ_TRANSCRIPTION_JOBS_TRACK).insert(row);
@@ -101,6 +102,7 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
         return dsl.update(TRANSCRIPTION_JOBS)
             .set(TRANSCRIPTION_JOBS.STATUS, TranscriptionJobStatus.RUNNING.name())
             .set(TRANSCRIPTION_JOBS.ATTEMPTS, job.attempts() + 1)
+            .set(TRANSCRIPTION_JOBS.RESERVED_MS, 0L)
             .set(TRANSCRIPTION_JOBS.LEASE_EXPIRES_AT, leaseExpiresAt)
             .set(TRANSCRIPTION_JOBS.UPDATED_AT, now)
             .where(TRANSCRIPTION_JOBS.ID.eq(job.id()))
@@ -118,6 +120,7 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
         UpdateSetMoreStep<TranscriptionJobsRecord> adopted = dsl.update(TRANSCRIPTION_JOBS)
             .set(TRANSCRIPTION_JOBS.REQUESTED_BY, TranscriptionRequester.STAFF.name())
             .set(TRANSCRIPTION_JOBS.REQUESTED_BY_ID, TextLimits.require(TRANSCRIPTION_JOBS.REQUESTED_BY_ID, staffId))
+            .set(TRANSCRIPTION_JOBS.REQUESTED_AT, now)
             .set(TRANSCRIPTION_JOBS.UPDATED_AT, now);
         if (fullTrack) {
             adopted = adopted.set(TRANSCRIPTION_JOBS.FULL_TRACK, true);
@@ -128,8 +131,9 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
     }
 
     @Override
-    public boolean renew(String jobId, int attempts, Instant leaseExpiresAt, Instant now) {
+    public boolean renew(String jobId, int attempts, long reservedMs, Instant leaseExpiresAt, Instant now) {
         return dsl.update(TRANSCRIPTION_JOBS)
+            .set(TRANSCRIPTION_JOBS.RESERVED_MS, Math.max(0, reservedMs))
             .set(TRANSCRIPTION_JOBS.LEASE_EXPIRES_AT, leaseExpiresAt)
             .set(TRANSCRIPTION_JOBS.UPDATED_AT, now)
             .where(heldBy(jobId, attempts))
@@ -148,6 +152,7 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
             .set(TRANSCRIPTION_JOBS.MODEL, TextLimits.requireIfPresent(TRANSCRIPTION_JOBS.MODEL, settlement.model()))
             .set(TRANSCRIPTION_JOBS.ERROR_CODE, TextLimits.requireIfPresent(TRANSCRIPTION_JOBS.ERROR_CODE, settlement.errorCode()))
             .set(TRANSCRIPTION_JOBS.SUBMITTED_MS, TRANSCRIPTION_JOBS.SUBMITTED_MS.plus(Math.max(0, settlement.newlySubmittedMs())))
+            .set(TRANSCRIPTION_JOBS.RESERVED_MS, 0L)
             .set(TRANSCRIPTION_JOBS.UPDATED_AT, now)
             .where(heldBy(jobId, attempts))
             .execute() == 1;
@@ -162,6 +167,7 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
             .set(TRANSCRIPTION_JOBS.LEASE_EXPIRES_AT, notBefore)
             .set(TRANSCRIPTION_JOBS.ERROR_CODE, TextLimits.require(TRANSCRIPTION_JOBS.ERROR_CODE, errorCode))
             .set(TRANSCRIPTION_JOBS.SUBMITTED_MS, TRANSCRIPTION_JOBS.SUBMITTED_MS.plus(Math.max(0, newlySubmittedMs)))
+            .set(TRANSCRIPTION_JOBS.RESERVED_MS, 0L)
             .set(TRANSCRIPTION_JOBS.UPDATED_AT, now)
             .where(heldBy(jobId, attempts))
             .execute() == 1;
@@ -178,6 +184,7 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
             .set(TRANSCRIPTION_JOBS.REQUESTED_BY, requestedBy.name())
             .set(TRANSCRIPTION_JOBS.REQUESTED_BY_ID, TextLimits.requireIfPresent(TRANSCRIPTION_JOBS.REQUESTED_BY_ID, requestedById))
             .set(TRANSCRIPTION_JOBS.FULL_TRACK, fullTrack)
+            .set(TRANSCRIPTION_JOBS.REQUESTED_AT, now)
             .set(TRANSCRIPTION_JOBS.CREATED_AT, now)
             .set(TRANSCRIPTION_JOBS.UPDATED_AT, now)
             .where(TRANSCRIPTION_JOBS.ID.eq(jobId))
@@ -213,7 +220,7 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
         Integer count = dsl.select(DSL.countDistinct(TRANSCRIPTION_JOBS.CLIP_ID))
             .from(TRANSCRIPTION_JOBS)
             .where(TRANSCRIPTION_JOBS.REQUESTED_BY_ID.eq(reporterId))
-            .and(TRANSCRIPTION_JOBS.CREATED_AT.ge(since))
+            .and(TRANSCRIPTION_JOBS.REQUESTED_AT.ge(since))
             .and(TRANSCRIPTION_JOBS.REQUESTED_BY.ne(TranscriptionRequester.STAFF.name()))
             .fetchOne(0, Integer.class);
         return count == null ? 0 : count;
@@ -224,11 +231,11 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
         if (!TextLimits.canMatch(TRANSCRIPTION_JOBS.REQUESTED_BY_ID, staffId)) {
             return List.of();
         }
-        Field<Instant> newestRequest = DSL.max(TRANSCRIPTION_JOBS.CREATED_AT);
+        Field<Instant> newestRequest = DSL.max(TRANSCRIPTION_JOBS.REQUESTED_AT);
         return dsl.select(newestRequest)
             .from(TRANSCRIPTION_JOBS)
             .where(TRANSCRIPTION_JOBS.REQUESTED_BY_ID.eq(staffId))
-            .and(TRANSCRIPTION_JOBS.CREATED_AT.ge(since))
+            .and(TRANSCRIPTION_JOBS.REQUESTED_AT.ge(since))
             .and(TRANSCRIPTION_JOBS.REQUESTED_BY.eq(TranscriptionRequester.STAFF.name()))
             .groupBy(TRANSCRIPTION_JOBS.CLIP_ID)
             .orderBy(newestRequest.desc(), TRANSCRIPTION_JOBS.CLIP_ID)
@@ -238,10 +245,19 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
 
     @Override
     public long submittedForClip(String clipId) {
+        return totalForClip(clipId, TRANSCRIPTION_JOBS.SUBMITTED_MS);
+    }
+
+    @Override
+    public long reservedForClip(String clipId) {
+        return totalForClip(clipId, TRANSCRIPTION_JOBS.RESERVED_MS);
+    }
+
+    private long totalForClip(String clipId, Field<Long> milliseconds) {
         if (!TextLimits.canMatch(TRANSCRIPTION_JOBS.CLIP_ID, clipId)) {
             return 0;
         }
-        Long total = dsl.select(DSL.coalesce(DSL.sum(TRANSCRIPTION_JOBS.SUBMITTED_MS), DSL.inline(BigDecimal.ZERO)))
+        Long total = dsl.select(DSL.coalesce(DSL.sum(milliseconds), DSL.inline(BigDecimal.ZERO)))
             .from(TRANSCRIPTION_JOBS)
             .where(TRANSCRIPTION_JOBS.CLIP_ID.eq(clipId))
             .fetchOne(0, Long.class);
@@ -295,6 +311,7 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
             .fullTrack(Boolean.TRUE.equals(row.getFullTrack()))
             .errorCode(row.getErrorCode())
             .submittedMs(row.getSubmittedMs())
+            .requestedAt(row.getRequestedAt())
             .createdAt(row.getCreatedAt())
             .updatedAt(row.getUpdatedAt())
             .build();

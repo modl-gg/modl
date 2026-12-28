@@ -33,6 +33,11 @@ class PlasmoMuteListenerTest {
     void packetsAreTapped() {
         host.evidence = new VoiceEvidenceTap() {
             @Override
+            public boolean wantsPackets(UUID player) {
+                return true;
+            }
+
+            @Override
             public boolean wantsAudience(UUID player) {
                 throw new AssertionError("The listeners are measured on the audio the server sends");
             }

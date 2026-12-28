@@ -30,6 +30,7 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
     private final Set<UUID> forced = Collections.newSetFromMap(new ConcurrentHashMap<UUID, Boolean>());
     private final Predicate<UUID> gate = this::wantsMicrophone;
     private volatile @Nullable Runnable stopListening;
+    private boolean detached;
 
     SvcAttachment(Map<String, Object> holder, VoiceHost host, ForcedMute forcedMute, LongSupplier clock) {
         this.holder = holder;
@@ -41,12 +42,11 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
     void start() {
         holder.put(SvcBridge.GATE, gate);
         holder.put(SvcBridge.TARGET, this);
-        stopListening = host.roster().listen(this::rosterChanged);
+        stopListening = host.roster().listen((player, muted) -> followRoster(player));
         VoicechatServerApi api = api();
-        long now = clock.getAsLong();
         for (UUID player : host.onlinePlayers()) {
             if (api != null && inVoice(api.getConnectionOf(player))) host.sessions().connected(player);
-            if (forcedMute.available() && host.roster().isMuted(player, now)) applyForcedMute(player, true);
+            followRoster(player);
         }
     }
 
@@ -64,7 +64,10 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
         Runnable stop = stopListening;
         stopListening = null;
         if (stop != null) stop.run();
-        for (UUID player : forced.toArray(new UUID[0])) applyForcedMute(player, false);
+        synchronized (forced) {
+            for (UUID player : forced.toArray(new UUID[0])) applyForcedMute(player, false);
+            detached = true;
+        }
     }
 
     @Override
@@ -78,7 +81,7 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
         } else if (SvcBridge.CONNECTED.equals(kind)) {
             host.sessions().connected(uuid);
             forgetPlayersWhoLeft();
-            if (forcedMute.available()) applyForcedMute(uuid, host.roster().isMuted(uuid, clock.getAsLong()));
+            restateMute(uuid);
         } else if (SvcBridge.DISCONNECTED.equals(kind)) {
             host.sessions().disconnected(uuid);
             audienceClock.forget(uuid);
@@ -93,7 +96,7 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
     }
 
     private boolean wantsMicrophone(UUID speaker) {
-        return host.evidence() != VoiceEvidenceTap.NONE || host.roster().isMuted(speaker, clock.getAsLong());
+        return isMuted(speaker) || host.evidence().wantsPackets(speaker);
     }
 
     private static boolean inVoice(@Nullable VoicechatConnection connection) {
@@ -109,7 +112,7 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
             return;
         }
         VoiceEvidenceTap evidence = host.evidence();
-        if (evidence == VoiceEvidenceTap.NONE) return;
+        if (!evidence.wantsPackets(speaker)) return;
         boolean whispering = Boolean.TRUE.equals(event.get(SvcBridge.WHISPERING));
         Object opus = event.get(SvcBridge.OPUS);
         if (opus instanceof byte[]) {
@@ -127,11 +130,25 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
                 VoiceEvidenceTap.groupHash(key instanceof UUID ? (UUID) key : null));
     }
 
-    private void rosterChanged(UUID player, boolean muted) {
-        if (forcedMute.available() && (muted || forced.contains(player))) applyForcedMute(player, muted);
+    private void followRoster(UUID player) {
+        synchronized (forced) {
+            boolean muted = isMuted(player);
+            if (muted || forced.contains(player)) applyForcedMute(player, muted);
+        }
+    }
+
+    private void restateMute(UUID player) {
+        synchronized (forced) {
+            applyForcedMute(player, isMuted(player));
+        }
+    }
+
+    private boolean isMuted(UUID player) {
+        return host.roster().isMuted(player, clock.getAsLong());
     }
 
     private void applyForcedMute(UUID player, boolean muted) {
+        if (detached || !forcedMute.available()) return;
         VoicechatServerApi api = api();
         Object bridge = holder.get(SvcBridge.BRIDGE);
         if (api == null || bridge == null) return;

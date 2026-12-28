@@ -11,7 +11,6 @@ import gg.modl.backend.media.access.MediaAccessLog;
 import gg.modl.backend.media.controller.MediaFileResponses;
 import gg.modl.backend.media.controller.MediaShareProtoMapper;
 import gg.modl.backend.role.service.PermissionService;
-import gg.modl.backend.voice.service.VoiceClipDetails;
 import gg.modl.backend.voice.service.VoiceClipLabelService;
 import gg.modl.backend.voice.service.VoiceClipService;
 import gg.modl.backend.voice.service.VoiceClipStaffService;
@@ -49,31 +48,31 @@ public class PanelVoiceClipController {
     @GetMapping
     @RequiresPanelPermission(rule = PanelAccessRule.PLAYER_VIEW_WITH_PERMISSION, value = PermissionService.VOICE_LISTEN)
     public VoiceClipResponse clip(@PathVariable String clipId) {
-        return response(clips.details(clipId));
+        return VoiceClipProtoMapper.toResponse(clips.details(clipId));
     }
 
     @GetMapping("/file")
     @RequiresPanelPermission(rule = PanelAccessRule.PLAYER_VIEW_WITH_PERMISSION, value = PermissionService.VOICE_LISTEN)
-    public ResponseEntity<InputStreamResource> file(@PathVariable String clipId, @RequestParam(defaultValue = "false") boolean download,
-                                                    HttpServletRequest request) {
+    public ResponseEntity<InputStreamResource> file(@PathVariable String clipId, @RequestParam String revision,
+                                                    @RequestParam(defaultValue = "false") boolean download, HttpServletRequest request) {
         return MediaFileResponses.serve(clips.file(RequestUtil.getRequestServer(request), RequestUtil.getSessionEmail(request),
-            clipId, download ? MediaAccessKind.DOWNLOAD : MediaAccessKind.PLAY), VoiceClipService.FILE_NAME);
+            clipId, revision, download ? MediaAccessKind.DOWNLOAD : MediaAccessKind.PLAY), VoiceClipService.FILE_NAME);
     }
 
     @PostMapping("/preserve")
     @RequiresPanelPermission(rule = PanelAccessRule.SUPER_ADMIN)
     public VoiceClipResponse preserve(@PathVariable String clipId, @RequestBody PreserveVoiceClipRequest body,
                                       HttpServletRequest request) {
-        return response(clips.preserve(RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request), clipId,
-            body.getReason()));
+        return VoiceClipProtoMapper.toResponse(clips.preserve(RequestUtil.getRequestServer(request),
+            RequestUtil.requireSessionEmail(request), clipId, body.getReason()));
     }
 
     @DeleteMapping("/preserve")
     @RequiresPanelPermission(rule = PanelAccessRule.SUPER_ADMIN)
     public VoiceClipResponse release(@PathVariable String clipId, @RequestBody PreserveVoiceClipRequest body,
                                      HttpServletRequest request) {
-        return response(clips.release(RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request), clipId,
-            body.getReason()));
+        return VoiceClipProtoMapper.toResponse(clips.release(RequestUtil.getRequestServer(request),
+            RequestUtil.requireSessionEmail(request), clipId, body.getReason()));
     }
 
     @PostMapping("/label")
@@ -81,8 +80,8 @@ public class PanelVoiceClipController {
     public VoiceClipResponse label(@PathVariable String clipId, @RequestBody SubmitVoiceClipLabelsRequest body,
                                    HttpServletRequest request) {
         labels.submit(RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request), clipId,
-            VoiceClipProtoMapper.labelInputs(body));
-        return response(clips.details(clipId));
+            body.getRevision(), VoiceClipProtoMapper.labelInputs(body));
+        return VoiceClipProtoMapper.toResponse(clips.details(clipId));
     }
 
     @DeleteMapping
@@ -122,10 +121,5 @@ public class PanelVoiceClipController {
     public MediaSharesResponse revokeShare(@PathVariable String clipId, @PathVariable String shareId, HttpServletRequest request) {
         return MediaShareProtoMapper.toList(shares.revoke(RequestUtil.getRequestServer(request),
             RequestUtil.requireSessionEmail(request), clipId, shareId), shares.expiries());
-    }
-
-    private VoiceClipResponse response(VoiceClipDetails details) {
-        String clipId = details.clip().id();
-        return VoiceClipProtoMapper.toResponse(details, labels.labels(clipId));
     }
 }

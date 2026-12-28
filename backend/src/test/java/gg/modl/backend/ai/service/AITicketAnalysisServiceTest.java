@@ -114,6 +114,7 @@ import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.data.VoicePluginName;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import gg.modl.backend.voice.repository.JooqVoiceClipRepository;
+import gg.modl.backend.voice.service.VoiceClipSnapshots;
 import gg.modl.backend.voice.service.VoicePlayerNames;
 import gg.modl.proto.modl.v1.PanelResource;
 import java.net.URI;
@@ -1631,8 +1632,9 @@ class AITicketAnalysisServiceTest {
 
     private ReportVoiceLoader voiceLoader(TicketHarness harness) {
         VoiceFixture voice = new VoiceFixture(harness);
-        return new ReportVoiceLoader(voice.media(), voice.clips(), new ClipTranscripts(voice.transcripts(), voice.jobs(), voice.clips(),
-            harness.database().unitOfWork()), new VoicePlayerNames(players), harness.database().unitOfWork());
+        VoiceClipSnapshots snapshots = new VoiceClipSnapshots(voice.clips(), harness.database().unitOfWork());
+        return new ReportVoiceLoader(voice.media(), new ClipTranscripts(voice.transcripts(), voice.jobs(), snapshots),
+            new VoicePlayerNames(players), harness.database().unitOfWork());
     }
 
     private static void assertRefused(String machineCode, Executable action) {

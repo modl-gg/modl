@@ -48,7 +48,7 @@ Plasmo Voice's own `/vmute` keeps working beside modl's mutes.
 
 ### When the panel cannot be reached
 
-Backend servers keep the last list of voice mutes, with each mute's end, until the connection returns. A player who joins a backend server while it is disconnected is muted in voice chat there only once it reconnects.
+Backend servers keep the last list of voice mutes, with each mute's end, until the connection returns, and each mute still ends on time. A player who joins a backend server while it is disconnected is muted in voice chat there only once it reconnects.
 
 ### Console lines
 
@@ -66,7 +66,7 @@ Settings > Moderation > Voice chat > Voice evidence. Turning it on, the speakers
 |---|---|---|---|
 | Save voice clips with reports | Off | | A player report saves a clip of what the reporter could hear: the reported player while the reporter heard them, the reporter, and the other players the reporter heard. |
 | Buffer every player | On | | Keep the buffer window for every speaker. Off buffers only reported players (from their report until they leave that server) and players a staff member targets with `/target`. |
-| Buffer window | 120 seconds | 30 to 300 | How far back a clip can reach. |
+| Buffer window | 120 seconds | 30 to 300 | How far back a clip can reach. When the reporter last heard the player longer ago than the clip length, the clip ends with those words. |
 | Memory budget | 32 MB | 8 to 512 | Voice's share of the evidence memory it shares with replays. |
 | Clip length | 60 seconds | 15 to the buffer window | The longest clip a report saves. |
 | Speakers in staff captures | The captured player and the players they talk to | | Or the captured player only. Player reports always save what the reporter could hear. |
@@ -81,8 +81,8 @@ While voice evidence is on, the report menu's confirm step shows Attach Voice wh
 
 | Rule | Value |
 |---|---|
-| Voice reports per reporter | 5 per hour |
-| Reuse | A second report of speech an earlier clip already holds, within the clip length, attaches that clip instead of saving a new one, also while the earlier clip is still uploading |
+| Voice reports per reporter | 5 per hour; a report whose clip could not be saved does not count |
+| Reuse | A second report by the same reporter of speech an earlier clip already holds, within the buffer window, attaches that clip instead of saving a new one, also while the earlier clip is still uploading. Another reporter gets a clip of what they heard themselves |
 | Wait for the clip | The ticket is created once the replay and the clip are ready, or after 20 seconds; a replay or clip that arrives later is attached to the ticket when it uploads |
 | Files | Written to `plugins/modl/voice/` (`config/modl/voice/` on mods), owner-only, and deleted after every upload |
 | Memory | The memory budget is shared with replays; together they never take more than a quarter of the server's heap. When voice's share is full, the longest buffers give up their oldest speech to whoever talks next, and the buffers of players who left are the first dropped. A clip makes room the same way, never from the speech it saves; when that is not enough it leaves out the quietest other speakers, and is refused only when the reported player and the reporter alone do not fit |
@@ -101,7 +101,7 @@ All three need `voice.capture` and the player view rule. When nothing was saved,
 
 | Rule | Meaning |
 |---|---|
-| Live transcription | While [live voice moderation](Live-Moderation#live-voice) is on, the speech of the watched players (or everyone, when the owner chose that) is transcribed as they speak, also while voice evidence is off. Speech that is not flagged is never stored |
+| Live transcription | While [live voice moderation](Live-Moderation#live-voice) is on, the speech of the watched players (or everyone, when the owner chose that) is transcribed as they speak, also while voice evidence is off. Of speech that is not flagged, only the text of what the player said right before and after a flagged moment is kept, in the voice log; everything else is never stored |
 | Notice first | A player is buffered only after they were shown the processing notice in chat, once per session, after they connect to voice chat |
 | Exemptions | Players with the server permission `modl.voice.exempt` (Paper and Folia) or Exempt from voice recording (player window, every server) are never buffered. While voice evidence or live voice is on, each server checks about a second after a join and every 60 seconds, and repeats a failed check within a minute; until it knows, it buffers nobody it has not checked |
 | Live moderation | A clip saved by a live moderation flag holds the flagged player and, when Speakers in staff captures includes them, the players they talk to |

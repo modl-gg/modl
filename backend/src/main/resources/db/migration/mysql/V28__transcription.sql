@@ -13,13 +13,15 @@ CREATE TABLE modl_transcription_jobs (
     full_track BOOLEAN NOT NULL DEFAULT FALSE,
     error_code VARCHAR(64),
     submitted_ms BIGINT NOT NULL DEFAULT 0,
+    reserved_ms BIGINT NOT NULL DEFAULT 0,
+    requested_at BIGINT NOT NULL,
     created_at BIGINT NOT NULL,
     updated_at BIGINT NOT NULL,
     CONSTRAINT modl_fk_transcription_jobs_clip FOREIGN KEY (clip_id) REFERENCES modl_voice_clips (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE UNIQUE INDEX modl_uq_transcription_jobs_track ON modl_transcription_jobs (clip_id, track_index);
 CREATE INDEX modl_idx_transcription_jobs_claim ON modl_transcription_jobs (lane, status, lease_expires_at, id);
-CREATE INDEX modl_idx_transcription_jobs_requester ON modl_transcription_jobs (requested_by_id, created_at, id);
+CREATE INDEX modl_idx_transcription_jobs_requester ON modl_transcription_jobs (requested_by_id, requested_at, id);
 CREATE INDEX modl_idx_transcription_jobs_settled ON modl_transcription_jobs (status, updated_at, id);
 
 CREATE TABLE modl_voice_transcripts (

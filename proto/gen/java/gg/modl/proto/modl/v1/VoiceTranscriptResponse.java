@@ -31,6 +31,7 @@ private static final long serialVersionUID = 0L;
     clipId_ = "";
     tracks_ = java.util.Collections.emptyList();
     segments_ = java.util.Collections.emptyList();
+    revision_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -183,6 +184,45 @@ private static final long serialVersionUID = 0L;
     return transcriptionAvailable_;
   }
 
+  public static final int REVISION_FIELD_NUMBER = 5;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object revision_ = "";
+  /**
+   * <code>string revision = 5 [json_name = "revision"];</code>
+   * @return The revision.
+   */
+  @java.lang.Override
+  public java.lang.String getRevision() {
+    java.lang.Object ref = revision_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      revision_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string revision = 5 [json_name = "revision"];</code>
+   * @return The bytes for revision.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getRevisionBytes() {
+    java.lang.Object ref = revision_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      revision_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -208,6 +248,9 @@ private static final long serialVersionUID = 0L;
     }
     if (transcriptionAvailable_ != false) {
       output.writeBool(4, transcriptionAvailable_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(revision_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 5, revision_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -237,6 +280,9 @@ private static final long serialVersionUID = 0L;
     if (transcriptionAvailable_ != false) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(4, transcriptionAvailable_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(revision_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(5, revision_);
     }
     return size;
   }
@@ -270,6 +316,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getSegmentsList())) return false;
     if (getTranscriptionAvailable()
         != other.getTranscriptionAvailable()) return false;
+    if (!getRevision()
+        .equals(other.getRevision())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -294,6 +342,8 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + TRANSCRIPTION_AVAILABLE_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getTranscriptionAvailable());
+    hash = (37 * hash) + REVISION_FIELD_NUMBER;
+    hash = (53 * hash) + getRevision().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -441,6 +491,7 @@ private static final long serialVersionUID = 0L;
       }
       bitField0_ = (bitField0_ & ~0x00000004);
       transcriptionAvailable_ = false;
+      revision_ = "";
       return this;
     }
 
@@ -501,6 +552,9 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x00000008) != 0)) {
         result.transcriptionAvailable_ = transcriptionAvailable_;
+      }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.revision_ = revision_;
       }
     }
 
@@ -576,6 +630,11 @@ private static final long serialVersionUID = 0L;
       if (other.getTranscriptionAvailable() != false) {
         setTranscriptionAvailable(other.getTranscriptionAvailable());
       }
+      if (!other.getRevision().isEmpty()) {
+        revision_ = other.revision_;
+        bitField0_ |= 0x00000010;
+        onChanged();
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -636,6 +695,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 32
+            case 42: {
+              revision_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 42
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1221,6 +1285,78 @@ private static final long serialVersionUID = 0L;
     public Builder clearTranscriptionAvailable() {
       bitField0_ = (bitField0_ & ~0x00000008);
       transcriptionAvailable_ = false;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object revision_ = "";
+    /**
+     * <code>string revision = 5 [json_name = "revision"];</code>
+     * @return The revision.
+     */
+    public java.lang.String getRevision() {
+      java.lang.Object ref = revision_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        revision_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string revision = 5 [json_name = "revision"];</code>
+     * @return The bytes for revision.
+     */
+    public com.google.protobuf.ByteString
+        getRevisionBytes() {
+      java.lang.Object ref = revision_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        revision_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string revision = 5 [json_name = "revision"];</code>
+     * @param value The revision to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRevision(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      revision_ = value;
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string revision = 5 [json_name = "revision"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRevision() {
+      revision_ = getDefaultInstance().getRevision();
+      bitField0_ = (bitField0_ & ~0x00000010);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string revision = 5 [json_name = "revision"];</code>
+     * @param value The bytes for revision to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRevisionBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      revision_ = value;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }

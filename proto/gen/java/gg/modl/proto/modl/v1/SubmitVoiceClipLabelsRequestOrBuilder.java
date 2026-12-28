@@ -33,4 +33,16 @@ public interface SubmitVoiceClipLabelsRequestOrBuilder extends
    */
   gg.modl.proto.modl.v1.VoiceClipLabelOrBuilder getLabelsOrBuilder(
       int index);
+
+  /**
+   * <code>string revision = 2 [json_name = "revision", (.buf.validate.field) = { ... }</code>
+   * @return The revision.
+   */
+  java.lang.String getRevision();
+  /**
+   * <code>string revision = 2 [json_name = "revision", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for revision.
+   */
+  com.google.protobuf.ByteString
+      getRevisionBytes();
 }

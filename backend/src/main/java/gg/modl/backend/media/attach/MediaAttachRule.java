@@ -31,6 +31,11 @@ public class MediaAttachRule {
             .isPresent();
     }
 
+    public boolean knows(MediaKind kind, String mediaId) {
+        AttachableMedia media = kinds.get(kind);
+        return media != null && media.find(mediaId).isPresent();
+    }
+
     private static boolean sameTarget(@Nullable String targetUuid, String reportedUuid) {
         return targetUuid != null && UuidUtils.normalize(targetUuid).equals(UuidUtils.normalize(reportedUuid));
     }

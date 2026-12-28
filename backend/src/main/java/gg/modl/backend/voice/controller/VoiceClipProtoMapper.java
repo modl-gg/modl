@@ -44,10 +44,11 @@ final class VoiceClipProtoMapper {
     private VoiceClipProtoMapper() {
     }
 
-    static VoiceClipResponse toResponse(VoiceClipDetails details, List<VoiceClipLabel> labels) {
+    static VoiceClipResponse toResponse(VoiceClipDetails details) {
         VoiceClip clip = details.clip();
         VoiceClipResponse.Builder response = VoiceClipResponse.newBuilder()
             .setClipId(clip.id())
+            .setRevision(clip.revision())
             .setTargetUuid(clip.targetUuid())
             .setTargetName(details.targetName())
             .setServerName(clip.serverName())
@@ -59,7 +60,7 @@ final class VoiceClipProtoMapper {
             .setStatus(MediaShareProtoMapper.toProto(clip.status()))
             .setProvenance(provenanceOf(details));
         details.speakers().forEach(speaker -> response.addTracks(trackOf(speaker, details)));
-        labels.forEach(label -> response.addLabels(labelOf(label)));
+        details.labels().forEach(label -> response.addLabels(labelOf(label)));
         if (clip.preservedAt() != null) {
             response.setPreserved(VoiceClipPreservation.newBuilder()
                 .setPreservedBy(clip.preservedBy() == null ? "" : clip.preservedBy())

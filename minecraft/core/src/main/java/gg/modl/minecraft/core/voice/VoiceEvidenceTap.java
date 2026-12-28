@@ -10,6 +10,11 @@ public interface VoiceEvidenceTap {
 
     VoiceEvidenceTap NONE = new VoiceEvidenceTap() {
         @Override
+        public boolean wantsPackets(UUID speaker) {
+            return false;
+        }
+
+        @Override
         public boolean wantsAudience(UUID speaker) {
             return false;
         }
@@ -22,6 +27,8 @@ public interface VoiceEvidenceTap {
         public void onAudience(UUID speaker, Collection<UUID> listeners, long groupHash) {
         }
     };
+
+    boolean wantsPackets(UUID speaker);
 
     boolean wantsAudience(UUID speaker);
 

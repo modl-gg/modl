@@ -98,7 +98,7 @@ curl -s -X POST "$PANEL/v1/minecraft/players/<uuid>/notes" -H "X-API-Key: $KEY" 
 | `POST /v1/minecraft/players/<uuid>/notes` | Note or warning |
 | `GET /v1/minecraft/tickets?status=&type=&limit=50` | Tickets (limit up to 100) |
 | `GET /v1/minecraft/tickets/<id>` | One ticket |
-| `POST /v1/minecraft/tickets` | Create (`creatorUuid`, `type` such as `support`, `bug`, `player`, `chat`, `subject`, `description`); returns `ticketId`, `publicUrl` |
+| `POST /v1/minecraft/tickets` | Create (`creatorUuid`, `type` such as `support`, `bug`, `player`, `chat`, `subject`, `description`, optional `replayUrl`: a replay of this panel is attached when it shows the reported player, and a web link that names no replay of this panel is kept as a staff note, except from a behind-proxy key); returns `ticketId`, `publicUrl` |
 | `GET /v1/minecraft/staff/permissions` | Linked staff with ids, roles, and permissions |
 | `GET /v1/minecraft/dashboard/stats` | Counts for a status display |
 | `GET /v1/health` | `{"status":"ok","timestamp":<epoch ms>}` |

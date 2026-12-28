@@ -1750,7 +1750,7 @@
         "repeatedReports": "Spelers met herhaalde meldingen",
         "recentMutes": "Recent gemute spelers",
         "newAccounts": "Nieuwe accounts",
-        "warning": "Terwijl spelers praten, wordt hun spraakchat naar je transcriptieprovider gestuurd. Gemarkeerde momenten worden als clip opgeslagen, en hun tekst wordt in het spraaklogboek bewaard. Laat het je spelers weten, bijvoorbeeld in je regels of privacybeleid, voordat je dit inschakelt.",
+        "warning": "Terwijl spelers praten, wordt hun spraakchat naar je transcriptieprovider gestuurd. Gemarkeerde momenten worden als clip opgeslagen, en hun tekst wordt in het spraaklogboek bewaard, samen met de tekst van wat de speler vlak ervoor en erna zei. Laat het je spelers weten, bijvoorbeeld in je regels of privacybeleid, voordat je dit inschakelt.",
         "acknowledge": "Mijn spelers wordt verteld dat spraakchat live wordt getranscribeerd"
       },
       "watch": {
@@ -3617,7 +3617,7 @@
       "logRetention_one": "Spraakactiviteitslogs worden {{count}} dag bewaard.",
       "logRetention_other": "Spraakactiviteitslogs worden {{count}} dagen bewaard.",
       "transcription": "Opgeslagen clips worden voor transcriptie naar {{provider}} gestuurd.",
-      "liveFlag": "Spraakchat kan worden getranscribeerd terwijl spelers praten. Alleen momenten die zijn gemarkeerd omdat ze de regels overtreden, worden opgeslagen, als clip en als tekst.",
+      "liveFlag": "Spraakchat kan worden getranscribeerd terwijl spelers praten. Alleen momenten die zijn gemarkeerd omdat ze de regels overtreden, worden opgeslagen, als clip en als tekst, samen met de tekst van wat de speler vlak ervoor en erna zei.",
       "liveMeasure": "Spraakchat kan worden getranscribeerd terwijl spelers praten, om overtredingen van de regels te tellen. Het geluid en de tekst worden niet opgeslagen.",
       "liveTranscription": "Live spraakchat wordt voor transcriptie naar {{provider}} gestuurd.",
       "reportAnalysis": "De tekst van gemelde spraakchat wordt ter analyse naar {{provider}} gestuurd.",

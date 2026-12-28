@@ -37,6 +37,7 @@ class ClipTranscriptionTest {
             .status(status)
             .requestedBy(TranscriptionRequester.STAFF)
             .fullTrack(true)
+            .requestedAt(NOW)
             .createdAt(NOW)
             .updatedAt(NOW)
             .build();

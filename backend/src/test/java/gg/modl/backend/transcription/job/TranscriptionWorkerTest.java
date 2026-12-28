@@ -115,6 +115,7 @@ class TranscriptionWorkerTest {
             .status(TranscriptionJobStatus.QUEUED)
             .attempts(attempts)
             .requestedBy(TranscriptionRequester.REPORT)
+            .requestedAt(NOW)
             .createdAt(NOW)
             .updatedAt(NOW)
             .build();

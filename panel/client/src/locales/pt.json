@@ -1751,7 +1751,7 @@
         "repeatedReports": "Jogadores com denúncias repetidas",
         "recentMutes": "Jogadores silenciados recentemente",
         "newAccounts": "Contas novas",
-        "warning": "Enquanto os jogadores falam, o chat de voz deles é enviado ao seu provedor de transcrição. Os momentos sinalizados são salvos como clipes, e o texto fica guardado no registro de voz. Avise seus jogadores, por exemplo nas regras ou na política de privacidade, antes de ativar.",
+        "warning": "Enquanto os jogadores falam, o chat de voz deles é enviado ao seu provedor de transcrição. Os momentos sinalizados são salvos como clipes, e o texto fica guardado no registro de voz junto com o texto do que o jogador disse logo antes e logo depois. Avise seus jogadores, por exemplo nas regras ou na política de privacidade, antes de ativar.",
         "acknowledge": "Meus jogadores sabem que o chat de voz é transcrito ao vivo"
       },
       "watch": {
@@ -3625,7 +3625,7 @@
       "logRetention_one": "Os registros de atividade de voz são mantidos por {{count}} dia.",
       "logRetention_other": "Os registros de atividade de voz são mantidos por {{count}} dias.",
       "transcription": "Os clipes salvos são enviados para {{provider}} para transcrição.",
-      "liveFlag": "O chat de voz pode ser transcrito enquanto os jogadores falam. Só os momentos sinalizados por violar as regras são salvos, como clipe e como texto.",
+      "liveFlag": "O chat de voz pode ser transcrito enquanto os jogadores falam. Só os momentos sinalizados por violar as regras são salvos, como clipe e como texto, junto com o texto do que o jogador disse logo antes e logo depois.",
       "liveMeasure": "O chat de voz pode ser transcrito enquanto os jogadores falam, para contar violações das regras. O áudio e o texto não são salvos.",
       "liveTranscription": "O chat de voz ao vivo é enviado para {{provider}} para transcrição.",
       "reportAnalysis": "O texto do chat de voz denunciado é enviado para {{provider}} para análise.",

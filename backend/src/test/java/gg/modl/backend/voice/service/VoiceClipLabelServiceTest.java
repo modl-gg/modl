@@ -38,6 +38,7 @@ class VoiceClipLabelServiceTest {
     private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
     private static final String STAFF = "mod@example.com";
     private static final String ROLE = "moderator";
+    private static final String REVISION = "a".repeat(64);
     private static final List<VoiceClipLabelService.LabelInput> ABUSIVE =
         List.of(new VoiceClipLabelService.LabelInput(0, VoiceLabelVerdict.ABUSIVE, "slur"));
 
@@ -54,8 +55,7 @@ class VoiceClipLabelServiceTest {
         AuditActors actors = mock(AuditActors.class);
         when(actors.account(server, STAFF)).thenReturn(AuditActor.named("Mod"));
         when(roles.panelPerformer(server, STAFF)).thenReturn(new RoleAuthorization.PerformerAuthority(STAFF, ROLE, false, true));
-        when(clips.findById("clip")).thenReturn(Optional.of(VoiceClip.builder().id("clip").targetUuid(VoiceTestClips.TARGET)
-            .status(MediaStatus.COMPLETE).trackCount(2).createdAt(NOW).build()));
+        when(clips.lockById("clip")).thenReturn(Optional.of(clip(REVISION)));
         service = new VoiceClipLabelService(clips, labels, actors, auditor, roles, permissions, new ImmediateUnitOfWork(),
             new MutableClock(NOW));
     }
@@ -64,25 +64,36 @@ class VoiceClipLabelServiceTest {
     void staffWhoMayModifyPunishmentsLabelATrackAndTheLabelIsAudited() {
         when(permissions.hasPermission(server, ROLE, PermissionService.PUNISHMENT_MODIFY)).thenReturn(true);
 
-        service.submit(server, STAFF, "clip", ABUSIVE);
+        service.submit(server, STAFF, "clip", REVISION, ABUSIVE);
 
         verify(labels).save(new VoiceClipLabel("clip", 0, VoiceLabelVerdict.ABUSIVE, "slur", "Mod", NOW));
         verify(auditor).recordModerationAction(eq(server), eq(STAFF), anyString());
     }
 
     @Test
-    void aLabelWhoseAuditEntryFailsIsNotStored() {
+    void aSubmissionWhoseAuditEntryFailsIsRefused() {
         when(permissions.hasPermission(server, ROLE, PermissionService.PUNISHMENT_MODIFY)).thenReturn(true);
         doThrow(new IllegalStateException("audit down")).when(auditor).recordModerationAction(any(), any(), anyString());
 
-        assertThatThrownBy(() -> service.submit(server, STAFF, "clip", ABUSIVE)).hasMessage("audit down");
+        assertThatThrownBy(() -> service.submit(server, STAFF, "clip", REVISION, ABUSIVE)).hasMessage("audit down");
+    }
 
-        verify(labels, never()).findByClip(anyString());
+    @Test
+    void labelsForARevisionThatWasRewrittenMeanwhileAreRefusedAndNothingIsStored() {
+        when(permissions.hasPermission(server, ROLE, PermissionService.PUNISHMENT_MODIFY)).thenReturn(true);
+        when(clips.findById("clip")).thenReturn(Optional.of(clip(REVISION)));
+        when(clips.lockById("clip")).thenReturn(Optional.of(clip("b".repeat(64))));
+
+        assertThatThrownBy(() -> service.submit(server, STAFF, "clip", REVISION, ABUSIVE))
+            .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_CLIP_CHANGED);
+
+        verify(labels, never()).save(any());
+        verify(auditor, never()).recordModerationAction(any(), any(), anyString());
     }
 
     @Test
     void staffWithoutPunishmentModifyCannotLabel() {
-        assertThatThrownBy(() -> service.submit(server, STAFF, "clip", ABUSIVE)).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.submit(server, STAFF, "clip", REVISION, ABUSIVE)).isInstanceOf(ForbiddenException.class);
 
         verify(labels, never()).save(any());
         verify(auditor, never()).recordModerationAction(any(), any(), anyString());
@@ -92,16 +103,16 @@ class VoiceClipLabelServiceTest {
     void anUnknownSessionCannotLabel() {
         when(roles.panelPerformer(server, null)).thenReturn(RoleAuthorization.PerformerAuthority.unidentified());
 
-        assertThatThrownBy(() -> service.submit(server, null, "clip", ABUSIVE)).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.submit(server, null, "clip", REVISION, ABUSIVE)).isInstanceOf(ForbiddenException.class);
     }
 
     @Test
     void anEmptySubmissionOrAMissingTrackIsRefusedAndNothingIsAudited() {
         when(permissions.hasPermission(server, ROLE, PermissionService.PUNISHMENT_MODIFY)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.submit(server, STAFF, "clip", List.of()))
+        assertThatThrownBy(() -> service.submit(server, STAFF, "clip", REVISION, List.of()))
             .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_LABEL_INVALID);
-        assertThatThrownBy(() -> service.submit(server, STAFF, "clip",
+        assertThatThrownBy(() -> service.submit(server, STAFF, "clip", REVISION,
             List.of(new VoiceClipLabelService.LabelInput(2, VoiceLabelVerdict.CLEAN, ""))))
             .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_LABEL_INVALID);
 
@@ -114,11 +125,16 @@ class VoiceClipLabelServiceTest {
         when(permissions.hasPermission(server, ROLE, PermissionService.PUNISHMENT_MODIFY)).thenReturn(true);
         String longest = "\uD83D\uDE00".repeat(VoiceClipLabel.MAX_NOTES);
 
-        service.submit(server, STAFF, "clip", List.of(new VoiceClipLabelService.LabelInput(0, VoiceLabelVerdict.CLEAN, longest)));
+        service.submit(server, STAFF, "clip", REVISION, List.of(new VoiceClipLabelService.LabelInput(0, VoiceLabelVerdict.CLEAN, longest)));
 
         verify(labels).save(new VoiceClipLabel("clip", 0, VoiceLabelVerdict.CLEAN, longest, "Mod", NOW));
-        assertThatThrownBy(() -> service.submit(server, STAFF, "clip",
+        assertThatThrownBy(() -> service.submit(server, STAFF, "clip", REVISION,
             List.of(new VoiceClipLabelService.LabelInput(0, VoiceLabelVerdict.CLEAN, longest + "a"))))
             .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_LABEL_INVALID);
+    }
+
+    private static VoiceClip clip(String revision) {
+        return VoiceClip.builder().id("clip").targetUuid(VoiceTestClips.TARGET).status(MediaStatus.COMPLETE).trackCount(2)
+            .sha256(revision).createdAt(NOW).build();
     }
 }

@@ -188,13 +188,35 @@ class ChatServiceTest {
     }
 
     @Test
+    void hitsAreDroppedWhenAnotherPluginReplacesTheWordsThatMatched() {
+        liveRules.use("r1", LiveRuleSets.terms("rude", LiveRuleAction.LIVE_RULE_ACTION_WARN, "rude"));
+
+        assertEquals(ChatService.Result.ALLOWED, handle("so rude", false));
+        chat.recordChat(sender, "so ****", SERVER, false);
+        assertEquals(ChatService.Result.ALLOWED, handle("rude", false));
+        chat.recordChat(sender, "have a nice day", SERVER, false);
+
+        assertTrue(chatLogs.drainChatBuffer().stream().allMatch(line -> line.getRuleHits().isEmpty()));
+    }
+
+    @Test
+    void hitsStayWhenTheRewrittenWordsStillMatch() {
+        liveRules.use("r1", LiveRuleSets.terms("rude", LiveRuleAction.LIVE_RULE_ACTION_WARN, "rude"));
+
+        assertEquals(ChatService.Result.ALLOWED, handle("SO RUDE", false));
+        chat.recordChat(sender, "So rude.", SERVER, false);
+
+        assertEquals(Collections.singletonList("term:rude"), chatLogs.drainChatBuffer().get(0).getRuleHits());
+    }
+
+    @Test
     void aCancelledDeliveryDropsTheHeldHits() {
         liveRules.use("r1", LiveRuleSets.terms("rude", LiveRuleAction.LIVE_RULE_ACTION_WARN, "rude"));
 
         assertEquals(ChatService.Result.ALLOWED, handle("so rude", false));
         chat.recordChat(sender, "so rude", SERVER, true);
 
-        assertTrue(liveRules.takeHeld(sender.getUuid()).isEmpty());
+        assertTrue(liveRules.takeHeld(sender.getUuid(), "so rude").isEmpty());
     }
 
     @Test

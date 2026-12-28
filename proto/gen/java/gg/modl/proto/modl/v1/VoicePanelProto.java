@@ -196,7 +196,7 @@ public final class VoicePanelProto extends com.google.protobuf.GeneratedFile {
       "\022!\n\014preserved_by\030\001 \001(\tR\013preservedBy\022\026\n\006r" +
       "eason\030\002 \001(\tR\006reason\022=\n\014preserved_at\030\003 \001(" +
       "\0132\032.google.protobuf.TimestampR\013preserved" +
-      "At\"\200\006\n\021VoiceClipResponse\022\027\n\007clip_id\030\001 \001(" +
+      "At\"\234\006\n\021VoiceClipResponse\022\027\n\007clip_id\030\001 \001(" +
       "\tR\006clipId\022\037\n\013target_uuid\030\002 \001(\tR\ntargetUu" +
       "id\022\037\n\013target_name\030\003 \001(\tR\ntargetName\022\037\n\013s" +
       "erver_name\030\004 \001(\tR\nserverName\022\035\n\nmc_versi" +
@@ -214,19 +214,21 @@ public final class VoicePanelProto extends com.google.protobuf.GeneratedFile {
       "otobuf.TimestampH\001R\013minimizedAt\210\001\001\0221\n\006ac" +
       "cess\030\017 \003(\0132\031.modl.v1.MediaAccessEntryR\006a" +
       "ccess\0227\n\006labels\030\020 \003(\0132\037.modl.v1.Recorded" +
-      "VoiceClipLabelR\006labelsB\014\n\n_preservedB\017\n\r" +
-      "_minimized_at\"\270\001\n\026RecordedVoiceClipLabel" +
-      "\022\037\n\013track_index\030\001 \001(\rR\ntrackIndex\0223\n\007ver" +
-      "dict\030\002 \001(\0162\031.modl.v1.VoiceClipVerdictR\007v" +
-      "erdict\022\024\n\005notes\030\003 \001(\tR\005notes\022\037\n\013labelled" +
-      "_by\030\004 \001(\tR\nlabelledByJ\004\010\005\020\006R\013labelled_at" +
-      "\"\233\001\n\016VoiceClipLabel\022(\n\013track_index\030\001 \001(\r" +
-      "B\007\272H\004*\002\020\020R\ntrackIndex\022?\n\007verdict\030\002 \001(\0162\031" +
-      ".modl.v1.VoiceClipVerdictB\n\272H\007\202\001\004\020\001 \000R\007v" +
-      "erdict\022\036\n\005notes\030\003 \001(\tB\010\272H\005r\003\030\320\017R\005notes\"[" +
-      "\n\034SubmitVoiceClipLabelsRequest\022;\n\006labels" +
-      "\030\001 \003(\0132\027.modl.v1.VoiceClipLabelB\n\272H\007\222\001\004\010" +
-      "\001\020\020R\006labels\"J\n\030PreserveVoiceClipRequest\022" +
+      "VoiceClipLabelR\006labels\022\032\n\010revision\030\021 \001(\t" +
+      "R\010revisionB\014\n\n_preservedB\017\n\r_minimized_a" +
+      "t\"\270\001\n\026RecordedVoiceClipLabel\022\037\n\013track_in" +
+      "dex\030\001 \001(\rR\ntrackIndex\0223\n\007verdict\030\002 \001(\0162\031" +
+      ".modl.v1.VoiceClipVerdictR\007verdict\022\024\n\005no" +
+      "tes\030\003 \001(\tR\005notes\022\037\n\013labelled_by\030\004 \001(\tR\nl" +
+      "abelledByJ\004\010\005\020\006R\013labelled_at\"\233\001\n\016VoiceCl" +
+      "ipLabel\022(\n\013track_index\030\001 \001(\rB\007\272H\004*\002\020\020R\nt" +
+      "rackIndex\022?\n\007verdict\030\002 \001(\0162\031.modl.v1.Voi" +
+      "ceClipVerdictB\n\272H\007\202\001\004\020\001 \000R\007verdict\022\036\n\005no" +
+      "tes\030\003 \001(\tB\010\272H\005r\003\030\320\017R\005notes\"\216\001\n\034SubmitVoi" +
+      "ceClipLabelsRequest\022;\n\006labels\030\001 \003(\0132\027.mo" +
+      "dl.v1.VoiceClipLabelB\n\272H\007\222\001\004\010\001\020\020R\006labels" +
+      "\0221\n\010revision\030\002 \001(\tB\025\272H\022r\0202\016^[0-9a-f]{64}" +
+      "$R\010revision\"J\n\030PreserveVoiceClipRequest\022" +
       ".\n\006reason\030\001 \001(\tB\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S.*R" +
       "\006reason\"H\n\026DeleteVoiceClipRequest\022.\n\006rea" +
       "son\030\001 \001(\tB\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S.*R\006reaso" +
@@ -314,7 +316,7 @@ public final class VoicePanelProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_VoiceClipResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceClipResponse_descriptor,
-        new java.lang.String[] { "ClipId", "TargetUuid", "TargetName", "ServerName", "McVersion", "CreatedAt", "DurationMs", "FileSize", "FormatVersion", "Status", "Tracks", "Provenance", "Preserved", "MinimizedAt", "Access", "Labels", });
+        new java.lang.String[] { "ClipId", "TargetUuid", "TargetName", "ServerName", "McVersion", "CreatedAt", "DurationMs", "FileSize", "FormatVersion", "Status", "Tracks", "Provenance", "Preserved", "MinimizedAt", "Access", "Labels", "Revision", });
     internal_static_modl_v1_RecordedVoiceClipLabel_descriptor =
       getDescriptor().getMessageType(7);
     internal_static_modl_v1_RecordedVoiceClipLabel_fieldAccessorTable = new
@@ -332,7 +334,7 @@ public final class VoicePanelProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_SubmitVoiceClipLabelsRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_SubmitVoiceClipLabelsRequest_descriptor,
-        new java.lang.String[] { "Labels", });
+        new java.lang.String[] { "Labels", "Revision", });
     internal_static_modl_v1_PreserveVoiceClipRequest_descriptor =
       getDescriptor().getMessageType(10);
     internal_static_modl_v1_PreserveVoiceClipRequest_fieldAccessorTable = new

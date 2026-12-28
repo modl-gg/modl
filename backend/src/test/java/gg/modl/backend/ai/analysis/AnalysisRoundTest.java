@@ -106,6 +106,7 @@ class AnalysisRoundTest {
             .lane(TranscriptionLane.REPORT)
             .status(status)
             .requestedBy(TranscriptionRequester.REPORT)
+            .requestedAt(CREATED)
             .createdAt(CREATED)
             .updatedAt(CREATED)
             .build();

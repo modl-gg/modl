@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -15,6 +16,7 @@ import gg.modl.backend.player.repository.IpPruneBatch;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.infrastructure.scheduling.BulkWorkPause;
 import gg.modl.backend.retention.TimedDrain;
+import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
 import java.time.Duration;
 import java.time.Instant;
@@ -22,6 +24,7 @@ import org.junit.jupiter.api.Test;
 
 class IpHistoryRetentionTaskTest {
     private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
+    private static final Server SERVER = TestServers.server("server", "admin@example.com");
     private static final int BATCH = TimedDrain.DEFAULT_BATCH_SIZE;
 
     private final PlayerRepository players = mock(PlayerRepository.class);
@@ -40,12 +43,25 @@ class IpHistoryRetentionTaskTest {
     }
 
     @Test
+    void aPurgeThatStopsEarlyIsContinuedByTheNextOne() {
+        IpHistoryKey cursor = new IpHistoryKey("player-500", "198.51.100.9");
+        when(players.pruneIpsUnseenSince(any(), eq(NOW), isNull(), eq(BATCH))).thenReturn(new IpPruneBatch(3L, cursor));
+        when(players.pruneIpsUnseenSince(any(), eq(NOW), eq(cursor), eq(BATCH))).thenReturn(new IpPruneBatch(12L, null));
+        IpHistoryRetentionTask task = new IpHistoryRetentionTask(players, IpHistoryPolicy.ofDays(365),
+            new TimedDrain(BATCH, 1, Duration.ofMinutes(2), () -> 0L, () -> true));
+
+        assertEquals(3L, task.purge(SERVER, NOW));
+        assertEquals(12L, task.purge(SERVER, NOW));
+        assertEquals(3L, task.purge(SERVER, NOW));
+    }
+
+    @Test
     void zeroDaysIsRefusedBecauseItWouldEraseTheWholeHistory() {
         assertThrows(IllegalArgumentException.class, () -> IpHistoryPolicy.ofDays(0));
     }
 
     private long purge() {
         return new IpHistoryRetentionTask(players, IpHistoryPolicy.ofDays(365), TimedDrain.pausedBy(BulkWorkPause.NEVER))
-            .purge(TestServers.server("server", "admin@example.com"), NOW);
+            .purge(SERVER, NOW);
     }
 }

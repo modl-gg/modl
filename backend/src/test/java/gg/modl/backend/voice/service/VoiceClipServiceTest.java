@@ -18,6 +18,7 @@ import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.capture.CaptureGrant;
 import gg.modl.backend.media.capture.CaptureGrants;
 import gg.modl.backend.media.capture.CaptureRequesterKind;
@@ -28,6 +29,7 @@ import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageLimitExceededException;
 import gg.modl.backend.storage.StorageLimitPolicy;
+import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.UploadTarget;
 import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.MutableClock;
@@ -56,6 +58,7 @@ class VoiceClipServiceTest {
     private final Server server = TestServers.server("server", "owner@example.com");
     private final MutableClock clock = new MutableClock(NOW);
     private VoiceClipRepository clips;
+    private ObjectStorage storage;
     private CaptureGrants captureGrants;
     private StorageLimitPolicy limits;
     private VoiceChatSettingsStore voiceChat;
@@ -73,7 +76,7 @@ class VoiceClipServiceTest {
         evidence(true);
         limits = mock(StorageLimitPolicy.class);
         when(limits.maxUploadBytes(MediaCategory.VOICE)).thenReturn(8L * 1024 * 1024);
-        ObjectStorage storage = mock(ObjectStorage.class);
+        storage = mock(ObjectStorage.class);
         when(storage.presignUpload(anyString(), anyString(), anyLong()))
             .thenReturn(new UploadTarget("https://storage.example/upload", "PUT", Map.of(), NOW.plus(UploadTarget.VALIDITY)));
         pressure = mock(VoiceStoragePressure.class);
@@ -81,6 +84,42 @@ class VoiceClipServiceTest {
         ticketEvidence = mock(TicketEvidenceService.class);
         service = new VoiceClipService(clips, captureGrants, voiceChat, exemptions, pressure, limits, storage,
             ticketEvidence, new ImmediateUnitOfWork(), clock);
+    }
+
+    @Test
+    void theFileIsServedOnlyForTheRevisionTheCallerNames() {
+        when(clips.findById("clip")).thenReturn(Optional.of(complete("b")));
+        when(storage.stat("key-b")).thenReturn(Optional.of(new StoredObject("key-b", 900, VoiceClipService.CONTENT_TYPE, NOW)));
+
+        assertThat(service.completedFile("clip", "b".repeat(64)).size()).isEqualTo(900);
+        assertThatThrownBy(() -> service.completedFile("clip", "a".repeat(64)))
+            .isInstanceOf(ConflictException.class)
+            .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_CLIP_CHANGED);
+    }
+
+    @Test
+    void aFileRemovedByARewriteBetweenTheReadsIsAChangedClip() {
+        when(clips.findById("clip")).thenReturn(Optional.of(complete("a"))).thenReturn(Optional.of(complete("b")));
+        when(storage.stat("key-a")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.completedFile("clip", "a".repeat(64)))
+            .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_CLIP_CHANGED);
+    }
+
+    @Test
+    void aClipWithoutItsFileIsNotFound() {
+        when(clips.findById("clip")).thenReturn(Optional.of(complete("a")));
+        when(storage.stat("key-a")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.completedFile("clip", "a".repeat(64)))
+            .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_CLIP_NOT_FOUND);
+        assertThatThrownBy(() -> service.completedFile("missing", "a".repeat(64)))
+            .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_CLIP_NOT_FOUND);
+    }
+
+    private static VoiceClip complete(String revision) {
+        return VoiceClip.builder().id("clip").targetUuid(VoiceTestClips.TARGET).status(MediaStatus.COMPLETE)
+            .storageKey("key-" + revision).sha256(revision.repeat(64)).createdAt(NOW).build();
     }
 
     @Test

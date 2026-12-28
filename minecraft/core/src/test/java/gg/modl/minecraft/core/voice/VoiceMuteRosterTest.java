@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +45,23 @@ class VoiceMuteRosterTest {
 
         assertEquals(3, roster.revision());
         assertEquals(Arrays.asList(player + " true", player + " false"), changes);
+    }
+
+    @Test
+    void aMuteThatEndedLeavesTheRosterOnceAndARenewedOneStays() {
+        UUID renewed = UUID.randomUUID();
+        roster.mute(player, 2_000);
+        roster.mute(renewed, 2_000);
+        roster.mute(renewed, 9_000);
+        roster.listen((changed, muted) -> changes.add(changed + " " + muted));
+
+        roster.expire(1_999);
+        assertTrue(changes.isEmpty());
+        roster.expire(2_000);
+        roster.expire(2_001);
+
+        assertEquals(Collections.singletonList(player + " false"), changes);
+        assertEquals(Collections.singletonMap(renewed, 9_000L), roster.snapshot());
     }
 
     @Test

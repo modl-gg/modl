@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 class RecentVoiceClipsTest {
     private static final UUID TARGET = UUID.randomUUID();
+    private static final UUID REPORTER = UUID.randomUUID();
     private static final long STARTED_AT = 1_000_000L;
     private static final List<TimeSpan> HEARD = Collections.singletonList(new TimeSpan(STARTED_AT + 1_200, STARTED_AT + 4_800));
 
@@ -30,64 +31,71 @@ class RecentVoiceClipsTest {
         CompletableFuture<VoiceClipOutcome> clip = new CompletableFuture<>();
         remember(clip, manifest(1_000, 5_000));
 
-        assertSame(clip, clips.covering(TARGET, HEARD, STARTED_AT + 61_000L, 60_000L));
+        assertSame(clip, clips.covering(REPORTER, TARGET, HEARD, STARTED_AT + 61_000L, 60_000L));
+    }
+
+    @Test
+    void aClipOfWhatOneReporterHeardIsNeverGivenToAnother() {
+        remember(new CompletableFuture<>(), manifest(1_000, 5_000));
+
+        assertNull(clips.covering(UUID.randomUUID(), TARGET, HEARD, STARTED_AT + 61_000L, 60_000L));
     }
 
     @Test
     void aCaptureStillRunningIsSharedWithAReportOfTheSameSpeech() {
         CompletableFuture<VoiceClipOutcome> running = new CompletableFuture<>();
-        clips.track(TARGET, Collections.singletonList(new TimeSpan(STARTED_AT + 1_000, STARTED_AT + 5_000)),
+        clips.track(REPORTER, TARGET, Collections.singletonList(new TimeSpan(STARTED_AT + 1_000, STARTED_AT + 5_000)),
                 STARTED_AT + 60_000L, running);
 
-        assertSame(running, clips.covering(TARGET, HEARD, STARTED_AT + 60_500L, 60_000L));
+        assertSame(running, clips.covering(REPORTER, TARGET, HEARD, STARTED_AT + 60_500L, 60_000L));
     }
 
     @Test
     void aRefusedCaptureIsNeverShared() {
         CompletableFuture<VoiceClipOutcome> refused = new CompletableFuture<>();
-        clips.track(TARGET, Collections.singletonList(new TimeSpan(STARTED_AT + 1_000, STARTED_AT + 5_000)),
+        clips.track(REPORTER, TARGET, Collections.singletonList(new TimeSpan(STARTED_AT + 1_000, STARTED_AT + 5_000)),
                 STARTED_AT + 60_000L, refused);
         refused.complete(VoiceClipOutcome.refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_UPLOAD_FAILED));
 
-        assertNull(clips.covering(TARGET, HEARD, STARTED_AT + 60_500L, 60_000L));
+        assertNull(clips.covering(REPORTER, TARGET, HEARD, STARTED_AT + 60_500L, 60_000L));
     }
 
     @Test
     void aClipWhoseUploadFailedIsForgotten() {
         CompletableFuture<VoiceClipOutcome> outcome = new CompletableFuture<>();
-        RecentVoiceClips.Tracked tracked = clips.track(TARGET, HEARD, STARTED_AT + 60_000L, outcome);
+        RecentVoiceClips.Tracked tracked = clips.track(REPORTER, TARGET, HEARD, STARTED_AT + 60_000L, outcome);
         tracked.captured(manifest(1_000, 5_000));
         outcome.complete(VoiceClipOutcome.captured("clip-1"));
 
         tracked.forget();
 
-        assertNull(clips.covering(TARGET, HEARD, STARTED_AT + 61_000L, 60_000L));
+        assertNull(clips.covering(REPORTER, TARGET, HEARD, STARTED_AT + 61_000L, 60_000L));
     }
 
     @Test
     void speechTheClipDoesNotHoldNeedsANewClip() {
         remember(new CompletableFuture<>(), manifest(1_000, 5_000));
 
-        assertNull(clips.covering(TARGET, Arrays.asList(new TimeSpan(STARTED_AT + 1_200, STARTED_AT + 4_800),
+        assertNull(clips.covering(REPORTER, TARGET, Arrays.asList(new TimeSpan(STARTED_AT + 1_200, STARTED_AT + 4_800),
                 new TimeSpan(STARTED_AT + 7_000, STARTED_AT + 8_000)), STARTED_AT + 61_000L, 60_000L));
     }
 
     @Test
-    void aClipOlderThanTheClipLengthIsNotReused() {
+    void aClipOlderThanTheBufferWindowIsNotReused() {
         remember(new CompletableFuture<>(), manifest(1_000, 5_000));
 
-        assertNull(clips.covering(TARGET, HEARD, STARTED_AT + 60_000L + 60_001L, 60_000L));
+        assertNull(clips.covering(REPORTER, TARGET, HEARD, STARTED_AT + 60_000L + 60_001L, 60_000L));
     }
 
     @Test
     void nothingHeardReusesNothing() {
         remember(new CompletableFuture<>(), manifest(1_000, 5_000));
 
-        assertNull(clips.covering(TARGET, Collections.<TimeSpan>emptyList(), STARTED_AT + 61_000L, 60_000L));
+        assertNull(clips.covering(REPORTER, TARGET, Collections.<TimeSpan>emptyList(), STARTED_AT + 61_000L, 60_000L));
     }
 
     private void remember(CompletableFuture<VoiceClipOutcome> outcome, VoiceClipManifest manifest) {
-        clips.track(TARGET, Collections.singletonList(new TimeSpan(STARTED_AT, STARTED_AT + 60_000L)), STARTED_AT + 60_000L, outcome)
+        clips.track(REPORTER, TARGET, Collections.singletonList(new TimeSpan(STARTED_AT, STARTED_AT + 60_000L)), STARTED_AT + 60_000L, outcome)
                 .captured(manifest);
         outcome.complete(VoiceClipOutcome.captured("clip-1"));
     }

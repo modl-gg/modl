@@ -130,11 +130,24 @@ public class VoiceClipService {
         return clips.findById(clipId);
     }
 
-    public Optional<StoredMediaFile> completedFile(String clipId) {
-        return clips.findById(clipId)
-            .flatMap(VoiceClip::completedStorageKey)
+    public StoredMediaFile completedFile(String clipId, String revision) {
+        return requireRevision(clipId, revision).completedStorageKey()
             .flatMap(objectStorage::stat)
-            .map(object -> new StoredMediaFile(objectStorage, object));
+            .map(object -> new StoredMediaFile(objectStorage, object))
+            .orElseThrow(() -> fileMissing(clipId, revision));
+    }
+
+    private VoiceClip requireRevision(String clipId, String revision) {
+        VoiceClip clip = clips.findById(clipId).filter(VoiceClip::isComplete).orElseThrow(VoiceFailures::clipNotFound);
+        if (!clip.hasRevision(revision)) {
+            throw VoiceFailures.clipChanged();
+        }
+        return clip;
+    }
+
+    private RuntimeException fileMissing(String clipId, String revision) {
+        requireRevision(clipId, revision);
+        return VoiceFailures.clipNotFound();
     }
 
     private UploadTarget presignReserved(String storageKey, long fileSize) {

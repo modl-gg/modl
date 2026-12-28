@@ -230,4 +230,16 @@ public interface VoiceClipResponseOrBuilder extends
    */
   gg.modl.proto.modl.v1.RecordedVoiceClipLabelOrBuilder getLabelsOrBuilder(
       int index);
+
+  /**
+   * <code>string revision = 17 [json_name = "revision"];</code>
+   * @return The revision.
+   */
+  java.lang.String getRevision();
+  /**
+   * <code>string revision = 17 [json_name = "revision"];</code>
+   * @return The bytes for revision.
+   */
+  com.google.protobuf.ByteString
+      getRevisionBytes();
 }

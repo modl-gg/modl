@@ -58,7 +58,7 @@ public class AutomaticPatches {
         if (state == null || !state.automaticPatches() || state.rollout() != null) {
             return;
         }
-        offered.newerThan(build.version(), state).filter(this::isInstallablePatch).ifPresent(this::install);
+        offered.newerThan(build.version(), state, this::isInstallablePatch).ifPresent(this::install);
     }
 
     private boolean isInstallablePatch(SignedRelease release) {

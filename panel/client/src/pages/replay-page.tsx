@@ -1,5 +1,5 @@
 import { Redirect, useSearch } from 'wouter';
-import { readSearchParam } from '@/hooks/use-search-param';
+import { readSearchParam } from '@/lib/search-param';
 import { panelReplayPath } from '@/lib/replay-reference';
 import { PANEL_HOME_PATH } from '@/lib/return-path';
 

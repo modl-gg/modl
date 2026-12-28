@@ -130,6 +130,7 @@ message VoiceClipResponse {
   optional google.protobuf.Timestamp minimized_at = 14 [json_name = "minimizedAt"];
   repeated MediaAccessEntry access = 15;
   repeated RecordedVoiceClipLabel labels = 16;
+  string revision = 17;
 }
 
 message RecordedVoiceClipLabel {
@@ -166,6 +167,7 @@ message SubmitVoiceClipLabelsRequest {
     min_items: 1
     max_items: 16
   }];
+  string revision = 2 [(buf.validate.field).string.pattern = "^[0-9a-f]{64}$"];
 }
 
 message PreserveVoiceClipRequest {

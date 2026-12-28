@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useSearch } from 'wouter';
-import { readSearchParam } from '@/hooks/use-search-param';
+import { readSearchParam } from '@/lib/search-param';
 import { mediaPositionOf, withMediaParam, withoutMediaParam } from '@/lib/media-search-param';
 
 const OPENED_IN_PANEL = 'modlMediaDialog';

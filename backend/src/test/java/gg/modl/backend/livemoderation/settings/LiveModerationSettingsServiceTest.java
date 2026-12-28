@@ -50,7 +50,8 @@ import org.springframework.context.ApplicationEventPublisher;
 class LiveModerationSettingsServiceTest {
     private static final String TARGET = "4";
     private static final String FINGERPRINT = "fingerprint";
-    private static final AcknowledgementInput ACCEPTED = new AcknowledgementInput(AcknowledgementKind.LIVE_TRANSCRIPTION, 1);
+    private static final AcknowledgementInput ACCEPTED = new AcknowledgementInput(AcknowledgementKind.LIVE_TRANSCRIPTION,
+        AcknowledgementKind.LIVE_TRANSCRIPTION.textRevision());
     private static final LiveModerationSettingsChange EVERYONE = LiveModerationSettingsChange.builder()
         .voice(new LiveVoicePolicy(LiveVoiceScope.EVERYONE, LiveVoicePolicy.WatchedCriteria.DEFAULTS)).build();
 
@@ -298,7 +299,8 @@ class LiveModerationSettingsServiceTest {
 
     private void acknowledged() {
         when(liveVoice.acknowledgements()).thenReturn(new ProcessingAcknowledgements(List.of(
-            new ProcessingAcknowledgement(AcknowledgementKind.LIVE_TRANSCRIPTION, 1, "Owner", 1L, null))));
+            new ProcessingAcknowledgement(AcknowledgementKind.LIVE_TRANSCRIPTION,
+                AcknowledgementKind.LIVE_TRANSCRIPTION.textRevision(), "Owner", 1L, null))));
     }
 
     private void assertRefused(LiveModerationSettingsChange change, List<AcknowledgementInput> acknowledgements, String code) {

@@ -57,7 +57,8 @@ CREATE INDEX modl_idx_ticket_media_media ON modl_ticket_media (media_kind, media
 INSERT INTO modl_ticket_media (ticket_id, media_kind, media_id, attached_at)
 SELECT id, 'REPLAY', replay_id, created_at FROM modl_tickets WHERE replay_id IS NOT NULL AND replay_id <> '';
 
-UPDATE modl_tickets SET replay_url = NULL WHERE replay_id IS NOT NULL AND replay_id <> '';
+UPDATE modl_tickets SET replay_url = NULL WHERE replay_id IS NOT NULL AND replay_id <> ''
+    AND (replay_url NOT LIKE '%://%' OR replay_id IN (SELECT id FROM modl_replays));
 DROP INDEX modl_idx_tickets_replay ON modl_tickets;
 ALTER TABLE modl_tickets DROP COLUMN replay_id;
 

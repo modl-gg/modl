@@ -12,10 +12,6 @@ public record ClipTranscription(String clipId, List<VoiceTranscript> transcripts
         jobs = List.copyOf(jobs);
     }
 
-    public static ClipTranscription none(String clipId) {
-        return new ClipTranscription(clipId, List.of(), List.of());
-    }
-
     public TrackTranscriptState state(int trackIndex) {
         TranscriptionJob job = jobsByTrack().get(trackIndex);
         return TrackTranscriptState.of(job, transcript(trackIndex).isPresent());

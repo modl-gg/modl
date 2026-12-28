@@ -75,4 +75,16 @@ public interface VoiceTranscriptResponseOrBuilder extends
    * @return The transcriptionAvailable.
    */
   boolean getTranscriptionAvailable();
+
+  /**
+   * <code>string revision = 5 [json_name = "revision"];</code>
+   * @return The revision.
+   */
+  java.lang.String getRevision();
+  /**
+   * <code>string revision = 5 [json_name = "revision"];</code>
+   * @return The bytes for revision.
+   */
+  com.google.protobuf.ByteString
+      getRevisionBytes();
 }

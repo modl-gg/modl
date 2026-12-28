@@ -49,6 +49,14 @@ public record VoiceClip(
         return status == MediaStatus.COMPLETE ? Optional.ofNullable(storageKey) : Optional.empty();
     }
 
+    public String revision() {
+        return sha256 == null ? "" : sha256;
+    }
+
+    public boolean hasRevision(String expected) {
+        return revision().equals(expected);
+    }
+
     public Instant startedAt() {
         return recordedStart != null ? recordedStart : latestStart(durationMs);
     }

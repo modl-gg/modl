@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.voice;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -58,6 +59,19 @@ public final class VoiceMuteRoster {
             revision++;
         }
         notifyListeners(player, false);
+    }
+
+    public void expire(long nowMillis) {
+        List<UUID> ended = new ArrayList<>();
+        synchronized (writes) {
+            for (Map.Entry<UUID, Long> muted : mutedUntil.entrySet()) {
+                if (muted.getValue() <= nowMillis) ended.add(muted.getKey());
+            }
+            if (ended.isEmpty()) return;
+            mutedUntil.keySet().removeAll(ended);
+            revision++;
+        }
+        for (UUID player : ended) notifyListeners(player, false);
     }
 
     public void replaceAll(Map<UUID, Long> next) {

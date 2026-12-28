@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntToLongFunction;
 import java.util.function.LongSupplier;
-import org.jspecify.annotations.Nullable;
 
 public record TimedDrain(
     int batchSize,
@@ -42,25 +41,23 @@ public record TimedDrain(
         return removed;
     }
 
-    public <K> long drainByCursor(CursorStep<K> step) {
-        Run run = new Run();
-        long removed = 0;
-        @Nullable K after = null;
-        while (run.allowsAnotherBatch()) {
-            CursorBatch<K> batch = step.delete(after, batchSize);
-            removed += batch.deleted();
-            Optional<K> next = batch.next();
-            if (next.isEmpty()) {
-                break;
-            }
-            after = next.get();
-        }
-        return removed;
+    public <K> CursorDrain<K> byCursor() {
+        return new CursorDrain<>(this);
     }
 
-    @FunctionalInterface
-    public interface CursorStep<K> {
-        CursorBatch<K> delete(@Nullable K after, int limit);
+    <K> CursorRun<K> follow(Optional<K> start, CursorStep<K> step) {
+        Run run = new Run();
+        long deleted = 0;
+        Optional<K> after = start;
+        while (run.allowsAnotherBatch()) {
+            CursorBatch<K> batch = step.delete(after.orElse(null), batchSize);
+            deleted += batch.deleted();
+            after = batch.next();
+            if (after.isEmpty()) {
+                break;
+            }
+        }
+        return new CursorRun<>(deleted, after);
     }
 
     private final class Run {

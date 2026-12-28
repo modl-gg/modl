@@ -177,6 +177,12 @@ public final class VoiceRecorder implements AutoCloseable {
         }
     }
 
+    public boolean wants(UUID speaker) {
+        if (closed || exempt.contains(speaker)) return false;
+        Speaker known = speakers.get(speaker);
+        return known != null && !known.departed() && wanted(known);
+    }
+
     public void onPacket(UUID speakerId, byte[] data, int offset, int length, int flags, long nowMs) {
         if (closed || exempt.contains(speakerId)) return;
         Speaker speaker = speakers.get(speakerId);

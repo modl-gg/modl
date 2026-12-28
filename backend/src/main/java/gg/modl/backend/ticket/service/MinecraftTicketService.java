@@ -96,18 +96,21 @@ public class MinecraftTicketService {
                                       Optional<MinecraftCredential> member, boolean unfinished) {
         String reportedUuid = UuidUtils.normalizeIfPresent(request.reportedPlayerUuid());
         List<MediaRef> requested = new ArrayList<>();
-        String replayId = ReplayReferenceUtil.extractReplayId(request.replayUrl());
-        if (replayId != null) {
-            requested.add(new MediaRef(MediaKind.REPLAY, replayId));
-        }
+        Optional<MediaRef> replay = Optional.ofNullable(ReplayReferenceUtil.extractReplayId(request.replayUrl()))
+            .map(replayId -> new MediaRef(MediaKind.REPLAY, replayId));
+        replay.ifPresent(requested::add);
         voiceClipIds.forEach(id -> requested.add(new MediaRef(MediaKind.VOICE, id)));
         List<MediaRef> admitted = evidence.admitted(reportedUuid, requested, member.map(MemberScope::filing));
-        Ticket created = createMinecraftTicketInternal(server, request, unfinished);
+        Optional<String> externalReplay = member.isPresent() || replay.filter(evidence::knows).isPresent()
+            ? Optional.empty()
+            : ReplayReferenceUtil.webLink(request.replayUrl());
+        Ticket created = createMinecraftTicketInternal(server, request, externalReplay, unfinished);
         evidence.link(created.getId(), admitted);
         return created;
     }
 
-    private Ticket createMinecraftTicketInternal(Server server, MinecraftCreateTicketRequest request, boolean unfinished) {
+    private Ticket createMinecraftTicketInternal(Server server, MinecraftCreateTicketRequest request, Optional<String> externalReplay,
+                                                 boolean unfinished) {
         TicketCategory ticketCategory = TicketCategory.fromRequest(request.type());
         TicketCategories.requireOpenableAsTicket(ticketCategory);
         MinecraftTicketAuthor author = MinecraftTicketAuthor.of(request, ticketCategory, unfinished);
@@ -142,7 +145,7 @@ public class MinecraftTicketService {
             .reportedPlayerUuid(UuidUtils.normalizeIfPresent(request.reportedPlayerUuid()))
             .tags(request.tags() != null ? new ArrayList<>(request.tags()) : new ArrayList<>())
             .replies(new ArrayList<>())
-            .notes(new ArrayList<>())
+            .notes(new ArrayList<>(externalReplay.map(link -> TicketMessages.externalReplayNote(link, now)).stream().toList()))
             .chatMessages(unfinished ? null : chatMessages)
             .data(ticketData.isEmpty() ? null : ticketData)
             .priority(TicketPriority.resolveOrDefault(request.priority()))

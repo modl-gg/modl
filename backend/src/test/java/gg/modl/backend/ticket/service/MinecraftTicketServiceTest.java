@@ -22,16 +22,23 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.instance.MinecraftCredential;
+import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.MediaStatus;
+import gg.modl.backend.media.attach.AttachCandidate;
+import gg.modl.backend.media.attach.AttachableMedia;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
+import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
@@ -59,6 +66,8 @@ class MinecraftTicketServiceTest {
     private static final String CLAIMER = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
     private static final String OTHER = "11111111-2222-3333-4444-555555555555";
     private static final MinecraftIssuer CONSOLE = MinecraftIssuer.of(null, true);
+    private static final MinecraftCredential MEMBER =
+        MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "key-survival", "survival");
 
     private final Server server = TestServers.server("server", "admin@example.com");
 
@@ -81,6 +90,53 @@ class MinecraftTicketServiceTest {
             assertEquals(1, stored.getChatMessages().size());
             assertEquals("survival", stored.getData().get("createdServer"));
             verify(harness.realtime(), times(1)).invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, created.getId());
+        }
+    }
+
+    @SqlContractTest
+    void aReplayLinkOfAnotherSiteIsKeptAsAStaffNote(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            MinecraftTicketService service = harness.minecraftService();
+            for (String link : List.of("https://clips.example.com/watch?id=7", "https://replays.example.com/replay?id=abc")) {
+                Ticket submitted = service.createMinecraftTicket(server, reportWithReplay(link), List.of(), Optional.empty());
+                Ticket draft = service.createUnfinishedMinecraftTicket(server, reportWithReplay(link));
+
+                for (Ticket created : List.of(submitted, draft)) {
+                    List<TicketNote> notes = harness.stored(created.getId()).getNotes();
+                    assertEquals(List.of("Replay: " + link), notes.stream().map(TicketNote::getText).toList());
+                    assertNull(notes.getFirst().getIssuerName());
+                    assertEquals(created.getCreated(), notes.getFirst().getDate());
+                }
+            }
+        }
+    }
+
+    @SqlContractTest
+    void aReplayOfThisPanelAndATextThatIsNoLinkLeaveNoNote(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            AttachableMedia replays = mock(AttachableMedia.class);
+            when(replays.kind()).thenReturn(MediaKind.REPLAY);
+            when(replays.find("known")).thenReturn(Optional.of(new AttachCandidate("known", MediaStatus.COMPLETE, null,
+                new AttachCandidate.Unrecorded(), new AttachCandidate.Summary(null, 0, 0, SqlTestDatabase.START))));
+            MinecraftTicketService service = harness.minecraftService(harness.evidence(List.of(replays)));
+            for (String reference : List.of("https://panel.example.com/replay?id=known", "unknown", "javascript:alert(1)")) {
+                Ticket created = service.createMinecraftTicket(server, reportWithReplay(reference), List.of(),
+                    Optional.empty());
+
+                assertEquals(List.of(), harness.stored(created.getId()).getNotes());
+            }
+        }
+    }
+
+    @SqlContractTest
+    void aServerBehindAProxyCannotWriteAStaffNoteThroughItsReplayLink(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            MinecraftCreateTicketRequest request = new MinecraftCreateTicketRequest(null, null, "player", "Anti-cheat report", "Fly (x3)",
+                OTHER, "PlayerTwo", null, null, null, "survival", "https://clips.example.com/a", "Anti-cheat");
+
+            Ticket created = harness.minecraftService().createMinecraftTicket(server, request, List.of(), Optional.of(MEMBER));
+
+            assertEquals(List.of(), harness.stored(created.getId()).getNotes());
         }
     }
 
@@ -478,6 +534,11 @@ class MinecraftTicketServiceTest {
 
     private static Set<String> ids(List<MinecraftReportView> reports) {
         return reports.stream().map(MinecraftReportView::id).collect(Collectors.toSet());
+    }
+
+    private static MinecraftCreateTicketRequest reportWithReplay(String replayUrl) {
+        return new MinecraftCreateTicketRequest(CLAIMER, "PlayerOne", "player", "Player report", "flying", OTHER, "PlayerTwo",
+            null, null, null, "survival", replayUrl, null);
     }
 
     private static MinecraftCreateTicketRequest automatedReport(String type) {

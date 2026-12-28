@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 
 public final class VoiceRuntime implements VoiceHost {
     static final long STATUS_CHECK_SECONDS = 5L;
+    static final long MUTE_EXPIRY_SECONDS = 1L;
     private static final String THREAD_NAME = "modl-voice";
 
     private final VoiceMuteRoster roster;
@@ -151,6 +152,8 @@ public final class VoiceRuntime implements VoiceHost {
             });
             watcher = next;
             Scheduling.withFixedDelay(next, this::checkIntegrations, STATUS_CHECK_SECONDS, STATUS_CHECK_SECONDS,
+                    TimeUnit.SECONDS, logger);
+            Scheduling.withFixedDelay(next, () -> roster.expire(System.currentTimeMillis()), MUTE_EXPIRY_SECONDS, MUTE_EXPIRY_SECONDS,
                     TimeUnit.SECONDS, logger);
         } else if (!wanted && running != null) {
             watcher = null;

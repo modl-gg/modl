@@ -20,6 +20,7 @@ public class TicketMessages {
     private static final String LEGACY_STAFF_CLOSE_TYPE = "reply";
     private static final String PLAYER_TYPE = "user";
     private static final String SYSTEM_AUTHOR = "System";
+    private static final String EXTERNAL_REPLAY_PREFIX = "Replay: ";
 
     private final TicketContentService contentService;
 
@@ -60,6 +61,13 @@ public class TicketMessages {
             .text(request.text())
             .issuerName(issuerName)
             .attachments(contentService.normalizeAttachments(request.attachments()))
+            .date(now)
+            .build();
+    }
+
+    static TicketNote externalReplayNote(String link, Instant now) {
+        return TicketNote.builder()
+            .text(EXTERNAL_REPLAY_PREFIX + link)
             .date(now)
             .build();
     }

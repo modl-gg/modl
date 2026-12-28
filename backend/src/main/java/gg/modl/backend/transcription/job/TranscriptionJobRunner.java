@@ -65,6 +65,7 @@ public class TranscriptionJobRunner {
     static final String AUDIO_INVALID = "AUDIO_INVALID";
     static final String NO_SPEECH = "NO_SPEECH";
     static final String CLIP_LIMIT = "CLIP_LIMIT";
+    static final String CLIP_BUSY = "CLIP_BUSY";
     static final String USAGE_LIMIT = "USAGE_LIMIT";
     static final String STORAGE_UNAVAILABLE = "STORAGE_UNAVAILABLE";
     static final String NOT_READY = "NOT_READY";
@@ -170,7 +171,18 @@ public class TranscriptionJobRunner {
             return;
         }
         try (UsageGuard.Admitted admitted = granted.get()) {
-            transcribe(job, connection, scanned, track, spans, request, hints, admitted);
+            switch (reserve(job, request.durationMs(), clipLimitMs)) {
+                case HELD -> transcribe(job, connection, scanned, track, spans, request, hints, admitted);
+                case LOST -> admitted.released();
+                case CLIP_FULL -> {
+                    admitted.released();
+                    skip(job, key.get(), CLIP_LIMIT, connection);
+                }
+                case CLIP_BUSY -> {
+                    admitted.released();
+                    retry(job, false, CLIP_BUSY, RETRY_BACKOFF);
+                }
+            }
         }
     }
 
@@ -194,9 +206,6 @@ public class TranscriptionJobRunner {
         UsageUnit.AudioSeconds charge = TranscriptionUsage.requestCharge(provider, submittedMs);
         TranscriptSegments answer;
         try {
-            if (!renewed(job)) {
-                return;
-            }
             TranscriptionAudio audio = preparer.prepare(provider, request.oggOpus(), submittedMs, "voice-" + job.trackIndex());
             if (!automatic.allows(job.requestedBy())) {
                 admitted.released();
@@ -366,9 +375,19 @@ public class TranscriptionJobRunner {
         }
     }
 
-    private boolean renewed(TranscriptionJob job) {
+    private Reservation reserve(TranscriptionJob job, long durationMs, long clipLimitMs) {
         Instant now = clock.instant();
-        return unitOfWork.write(() -> jobs.renew(job.id(), job.attempts(), now.plus(LEASE), now));
+        return unitOfWork.write(() -> {
+            clips.lockById(job.clipId());
+            long needed = jobs.submittedForClip(job.clipId()) + durationMs;
+            if (needed > clipLimitMs) {
+                return Reservation.CLIP_FULL;
+            }
+            if (needed + jobs.reservedForClip(job.clipId()) > clipLimitMs) {
+                return Reservation.CLIP_BUSY;
+            }
+            return jobs.renew(job.id(), job.attempts(), durationMs, now.plus(LEASE), now) ? Reservation.HELD : Reservation.LOST;
+        });
     }
 
     private void retry(TranscriptionJob job, boolean countAttempt, String errorCode, Duration delay) {
@@ -419,6 +438,10 @@ public class TranscriptionJobRunner {
         if (!settled) {
             log.debug("Transcription job {} was no longer held, or its clip was rewritten, when it settled", job.id());
         }
+    }
+
+    private enum Reservation {
+        HELD, LOST, CLIP_FULL, CLIP_BUSY
     }
 
     private static final class ScannedArchive {

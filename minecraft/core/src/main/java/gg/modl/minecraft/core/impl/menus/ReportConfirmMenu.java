@@ -214,7 +214,7 @@ public class ReportConfirmMenu extends TitledMenu {
 
     private List<CompletableFuture<VoiceClipOutcome>> captureVoice(PluginServices services) {
         if (!reportData.isVoiceCapture() || !reportData.isAttachVoice()) return Collections.emptyList();
-        return ReportVoice.capture(services, reporter.getUuid(), target.getUuid(), target.getUsername());
+        return ReportVoice.capture(services, reporter.getUuid(), target.getUuid(), target.getUsername(), platform.getLogger());
     }
 
     private void sendMessage(ChatText message) {

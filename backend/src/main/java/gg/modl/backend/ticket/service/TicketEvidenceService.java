@@ -84,6 +84,10 @@ public class TicketEvidenceService {
         return admitted;
     }
 
+    boolean knows(MediaRef media) {
+        return attachRule.knows(media.kind(), media.id());
+    }
+
     void link(String ticketId, List<MediaRef> admitted) {
         for (MediaRef ref : admitted) {
             ticketMedia.attach(new TicketMedia(ticketId, ref.kind(), ref.id(), clock.instant()));

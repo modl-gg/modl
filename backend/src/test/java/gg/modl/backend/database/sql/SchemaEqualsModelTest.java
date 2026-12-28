@@ -73,7 +73,7 @@ class SchemaEqualsModelTest {
         "modl_settings.version", "modl_instance_state.server_update_attempt", "modl_players.total_playtime_seconds", "modl_player_ips.login_count",
         "modl_punishments.duration_ms", "modl_punishment_modifications.effective_duration_ms", "modl_punishment_evidence.file_size",
         "modl_webauthn_credentials.signature_count", "modl_replays.file_size", "modl_media_shares.view_count",
-        "modl_voice_clips.file_size", "modl_transcription_jobs.submitted_ms",
+        "modl_voice_clips.file_size", "modl_transcription_jobs.submitted_ms", "modl_transcription_jobs.reserved_ms",
         "modl_storage_files.size_bytes",
         "modl_storage_reservations.reserved_bytes", "modl_chat_logs.id", "modl_command_logs.id", "modl_audit_logs.id",
         "modl_staff_totp.last_used_step", "modl_storage_transfers.copied_objects", "modl_storage_transfers.copied_bytes",
@@ -440,7 +440,7 @@ class SchemaEqualsModelTest {
         dsl.insertInto(TRANSCRIPTION_JOBS)
             .set(TRANSCRIPTION_JOBS.ID, "job-" + clipId).set(TRANSCRIPTION_JOBS.CLIP_ID, clipId).set(TRANSCRIPTION_JOBS.TRACK_INDEX, 0)
             .set(TRANSCRIPTION_JOBS.LANE, lane).set(TRANSCRIPTION_JOBS.STATUS, status).set(TRANSCRIPTION_JOBS.REQUESTED_BY, requestedBy)
-            .set(TRANSCRIPTION_JOBS.CREATED_AT, START).set(TRANSCRIPTION_JOBS.UPDATED_AT, START)
+            .set(TRANSCRIPTION_JOBS.REQUESTED_AT, START).set(TRANSCRIPTION_JOBS.CREATED_AT, START).set(TRANSCRIPTION_JOBS.UPDATED_AT, START)
             .execute();
     }
 

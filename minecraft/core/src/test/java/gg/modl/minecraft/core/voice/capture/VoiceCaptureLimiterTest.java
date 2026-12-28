@@ -27,6 +27,18 @@ class VoiceCaptureLimiterTest {
     }
 
     @Test
+    void aCaptureGivenBackCanBeUsedAgain() {
+        UUID reporter = UUID.randomUUID();
+        for (int index = 0; index < VoiceCaptureLimiter.CAPTURES_PER_HOUR; index++) limiter.tryAcquire(reporter);
+
+        limiter.giveBack(reporter);
+        limiter.giveBack(UUID.randomUUID());
+
+        assertTrue(limiter.tryAcquire(reporter));
+        assertFalse(limiter.available(reporter));
+    }
+
+    @Test
     void theOldestCaptureLeavesTheHourAndFreesASlot() {
         UUID reporter = UUID.randomUUID();
         for (int index = 0; index < VoiceCaptureLimiter.CAPTURES_PER_HOUR; index++) limiter.tryAcquire(reporter);

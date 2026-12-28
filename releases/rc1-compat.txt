@@ -41,3 +41,7 @@ backend/src/main/java/gg/modl/backend/ai/usage/ChatUsageHistory.java
 backend/src/main/java/gg/modl/backend/ai/usage/AiRuntimeState.java ChatUsageHistory::read
 backend/src/main/java/gg/modl/backend/ai/capability/UsageLedger.java interface EarlierFormat
 backend/src/test/java/gg/modl/backend/ai/usage/ChatUsageLedgerTest.java countsInTheEarlierFormatAreKept
+backend/src/main/java/gg/modl/backend/staff/service/UnicodeAssigneeKeys.java
+backend/src/test/java/gg/modl/backend/staff/service/UnicodeAssigneeKeysContractTest.java
+panel/client/src/lib/token-link.ts || readSearchParam(search, TOKEN_PARAM)
+panel/client/src/lib/token-link.test.ts only an invitation link may carry its token in the query

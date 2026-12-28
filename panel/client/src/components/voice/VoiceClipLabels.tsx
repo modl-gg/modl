@@ -31,11 +31,11 @@ export function VoiceClipLabels({ clip }: { readonly clip: VoiceClip }) {
   const options = VOICE_VERDICTS.map((verdict) => ({ value: verdict, label: t(VERDICT_KEYS[verdict]) }));
 
   const edit = (trackIndex: number, change: Partial<LabelDraft>) => {
-    setEdits((current) => withLabelEdit(current, trackIndex, change));
+    setEdits((current) => withLabelEdit(clip, current, trackIndex, change));
   };
 
   const save = () => {
-    submit.mutate(changes, {
+    submit.mutate({ revision: clip.revision, labels: changes }, {
       onSuccess: () => {
         setEdits((current) => withoutSubmitted(current, edits));
         toast({ title: t('toast.success'), description: t('voiceClip.labels.saved') });

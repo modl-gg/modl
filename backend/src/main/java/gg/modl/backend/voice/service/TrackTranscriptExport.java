@@ -6,10 +6,7 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 public interface TrackTranscriptExport {
-    Map<TrackKey, ExportedTranscript> transcripts(Collection<String> clipIds);
-
-    record TrackKey(String clipId, int trackIndex) {
-    }
+    Map<String, Map<Integer, ExportedTranscript>> byClipAndTrack(Collection<String> clipIds);
 
     record ExportedTranscript(String provider, String model, @Nullable String language, List<Line> lines) {
         public ExportedTranscript {

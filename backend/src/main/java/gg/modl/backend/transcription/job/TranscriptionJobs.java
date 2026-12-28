@@ -52,6 +52,7 @@ public class TranscriptionJobs {
             .requestedById(requestedById)
             .fullTrack(fullTrack)
             .submittedMs(0)
+            .requestedAt(now)
             .createdAt(now)
             .updatedAt(now)
             .build();

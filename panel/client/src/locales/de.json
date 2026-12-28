@@ -1750,7 +1750,7 @@
         "repeatedReports": "Spieler mit wiederholten Meldungen",
         "recentMutes": "Kürzlich stummgeschaltete Spieler",
         "newAccounts": "Neue Konten",
-        "warning": "Während Spieler sprechen, wird ihr Sprachchat an deinen Transkriptionsanbieter gesendet. Markierte Momente werden als Clips gespeichert, und ihr Text wird im Sprachprotokoll aufbewahrt. Informiere deine Spieler, zum Beispiel in deinen Regeln oder deiner Datenschutzerklärung, bevor du dies einschaltest.",
+        "warning": "Während Spieler sprechen, wird ihr Sprachchat an deinen Transkriptionsanbieter gesendet. Markierte Momente werden als Clips gespeichert, und ihr Text wird im Sprachprotokoll aufbewahrt, zusammen mit dem Text dessen, was der Spieler unmittelbar davor und danach gesagt hat. Informiere deine Spieler, zum Beispiel in deinen Regeln oder deiner Datenschutzerklärung, bevor du dies einschaltest.",
         "acknowledge": "Meinen Spielern wird mitgeteilt, dass der Sprachchat live transkribiert wird"
       },
       "watch": {
@@ -3617,7 +3617,7 @@
       "logRetention_one": "Sprachaktivitätsprotokolle werden {{count}} Tag aufbewahrt.",
       "logRetention_other": "Sprachaktivitätsprotokolle werden {{count}} Tage aufbewahrt.",
       "transcription": "Gespeicherte Clips werden zur Transkription an {{provider}} gesendet.",
-      "liveFlag": "Der Sprachchat kann transkribiert werden, während Spieler sprechen. Nur Momente, die wegen Regelverstößen markiert wurden, werden als Clip und als Text gespeichert.",
+      "liveFlag": "Der Sprachchat kann transkribiert werden, während Spieler sprechen. Nur Momente, die wegen Regelverstößen markiert wurden, werden als Clip und als Text gespeichert, zusammen mit dem Text dessen, was der Spieler unmittelbar davor und danach gesagt hat.",
       "liveMeasure": "Der Sprachchat kann transkribiert werden, während Spieler sprechen, um Regelverstöße zu zählen. Ton und Text werden nicht gespeichert.",
       "liveTranscription": "Live-Sprachchat wird zur Transkription an {{provider}} gesendet.",
       "reportAnalysis": "Der Text von gemeldetem Sprachchat wird zur Analyse an {{provider}} gesendet.",

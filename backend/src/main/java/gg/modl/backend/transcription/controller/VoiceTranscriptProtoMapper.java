@@ -24,11 +24,11 @@ public final class VoiceTranscriptProtoMapper {
     public static VoiceTranscriptResponse toResponse(VoiceTranscriptService.TranscriptView view,
                                                      Function<String, Optional<TranscriptionProviderDefinition>> providers) {
         ClipTranscription transcription = view.transcription();
-        int trackCount = view.trackCount();
         VoiceTranscriptResponse.Builder response = VoiceTranscriptResponse.newBuilder()
             .setClipId(transcription.clipId())
+            .setRevision(view.clip().revision())
             .setTranscriptionAvailable(view.transcriptionAvailable());
-        for (int index = 0; index < trackCount; index++) {
+        for (int index = 0; index < view.clip().trackCount(); index++) {
             response.addTracks(track(transcription, index, providers));
         }
         transcription.transcripts().forEach(transcript -> response.addAllSegments(segments(transcript)));

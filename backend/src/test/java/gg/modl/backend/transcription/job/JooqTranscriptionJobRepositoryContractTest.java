@@ -185,6 +185,34 @@ class JooqTranscriptionJobRepositoryContractTest {
     }
 
     @SqlContractTest
+    void speechIsReservedOnlyWhileAJobRuns(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqTranscriptionJobRepository jobs = prepare(database, "clip");
+            database.unitOfWork().write(() -> {
+                jobs.enqueue(queued("first", "clip", 0, NOW));
+                jobs.enqueue(queued("second", "clip", 1, NOW));
+            });
+            for (String id : List.of("first", "second")) {
+                database.unitOfWork().write(() -> jobs.claim(jobs.findById(id).orElseThrow(), NOW.plus(LEASE), NOW));
+                database.unitOfWork().write(() -> jobs.renew(id, 1, 700, NOW.plus(LEASE), NOW));
+            }
+            assertThat(jobs.reservedForClip("clip")).isEqualTo(1_400);
+
+            database.unitOfWork().write(() -> jobs.finish("first", 1, done(700), NOW));
+            assertThat(jobs.reservedForClip("clip")).isEqualTo(700);
+            assertThat(jobs.submittedForClip("clip")).isEqualTo(700);
+
+            Instant expired = NOW.plus(LEASE);
+            database.unitOfWork().write(() -> jobs.claim(jobs.findById("second").orElseThrow(), expired.plus(LEASE), expired));
+            assertThat(jobs.reservedForClip("clip")).isZero();
+
+            database.unitOfWork().write(() -> jobs.renew("second", 2, 700, expired.plus(LEASE), expired));
+            database.unitOfWork().write(() -> jobs.retryLater("second", 2, false, "BUSY", 0, expired, expired));
+            assertThat(jobs.reservedForClip("clip")).isZero();
+        }
+    }
+
+    @SqlContractTest
     void settledJobsAreCountedByStatusAndAge(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqTranscriptionJobRepository jobs = prepare(database, "clip");
@@ -274,6 +302,7 @@ class JooqTranscriptionJobRepositoryContractTest {
             .lane(TranscriptionLane.REPORT)
             .status(TranscriptionJobStatus.QUEUED)
             .requestedBy(TranscriptionRequester.REPORT)
+            .requestedAt(createdAt)
             .createdAt(createdAt)
             .updatedAt(createdAt)
             .build();
