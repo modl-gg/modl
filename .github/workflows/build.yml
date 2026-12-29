@@ -509,6 +509,9 @@ jobs:
         working-directory: testing
         run: npx playwright-core install --with-deps chromium-headless-shell
 
+      - name: Keep new container interfaces from interrupting the browser
+        run: sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1
+
       - name: Check that every screen renders
         run: npm --prefix testing run shots -- --check
 

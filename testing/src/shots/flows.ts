@@ -1,11 +1,9 @@
 import { join } from "node:path";
 import { throwIfCancelled } from "../lib/cancellation";
-import type { SessionCredentials } from "../lib/http";
 import type { Logger } from "../lib/log";
 import { errorMessage, writeJson, writeText } from "../lib/util";
-import type { ShotsBackend } from "./backend";
 import { ShotBrowser } from "./capture";
-import { FlowContext, type Flow } from "./flow-context";
+import { FlowContext, type Flow, type FlowPanel } from "./flow-context";
 import { flowReport, type FlowResult, type FlowRun } from "./flow-panels";
 import {
   PLAYER_REPLAYS_RETRY, REPLAY_LABELS, REPLAY_LABELS_NOT_LOADED, REPLAY_SHARE, SHARE_DIALOG_NOT_LOADED, VOICE_EVIDENCE, VOICE_LABEL, VOICE_SHARE, VOICE_TRANSCRIBE_ACTION, VOICE_TRANSCRIPT_RETRY,
@@ -22,6 +20,8 @@ import { AUDIT_LOG, INVITE, MANAGE_LOWER_MEMBERS, ROLLBACK_FROM_STAFF_DETAILS, S
 import { ACCEPT_REPORT, LINKED_TICKETS, REPLY_SURVIVES_THE_FIRST_STAFF_RECORD, TICKET_ACCESSIBLE_NAMES, TICKET_LIST_RETURN, TICKET_REPLY } from "./flows-tickets";
 
 export type { Flow } from "./flow-context";
+
+const REPORTED_CLUES = 5;
 
 const FLOWS: readonly Flow[] = [
   SIGN_IN,
@@ -91,28 +91,34 @@ function fileSafe(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 }
 
-export interface FlowPanel {
-  backend: ShotsBackend;
-  owner: SessionCredentials;
-  outDir: string;
-  logger: Logger;
+export interface FlowOutput {
+  readonly outDir: string;
+  readonly logger: Logger;
 }
 
-async function runFlow(flow: Flow, panel: FlowPanel, browser: ShotBrowser): Promise<FlowResult> {
-  const context = new FlowContext(panel.backend, browser, panel.owner);
+function lastClues(kind: string, clues: readonly string[]): string {
+  return clues.length === 0 ? "" : `; ${kind}: ${clues.slice(-REPORTED_CLUES).join(", ")}`;
+}
+
+function failureReason(error: unknown, context: FlowContext): string {
+  const clues = [lastClues("refused requests", context.refused), lastClues("dropped requests", context.dropped), lastClues("script errors", context.scriptErrors)];
+  return `${errorMessage(error).split("\n")[0] ?? ""}${clues.join("")}`;
+}
+
+async function runFlow(flow: Flow, panel: FlowPanel, browser: ShotBrowser, output: FlowOutput): Promise<FlowResult> {
+  const context = new FlowContext(panel, browser);
   const started = Date.now();
   const ended = () => ({ name: flow.name, panel: panel.backend.name, seconds: Math.round((Date.now() - started) / 1000) });
   try {
     await panel.backend.skipRateLimitWindow();
     await flow.run(context);
-    panel.logger.info(`passed: ${flow.name}`);
+    output.logger.info(`passed: ${flow.name}`);
     return { ...ended(), ok: true };
   } catch (error) {
-    const refused = context.refused.length === 0 ? "" : `; refused requests: ${context.refused.slice(-5).join(", ")}`;
-    const reason = `${errorMessage(error).split("\n")[0] ?? ""}${refused}`;
-    panel.logger.warn(`FAILED: ${flow.name}: ${reason}`);
+    const reason = failureReason(error, context);
+    output.logger.warn(`FAILED: ${flow.name}: ${reason}`);
     const page = context.pages.at(-1);
-    const screenshot = join(panel.outDir, `${fileSafe(flow.name)}.${panel.backend.name}.png`);
+    const screenshot = join(output.outDir, `${fileSafe(flow.name)}.${panel.backend.name}.png`);
     const pictured = await page?.screenshot({ path: screenshot }).then(() => true, () => false) ?? false;
     return { ...ended(), ok: false, error: reason, ...(pictured ? { screenshot } : {}) };
   } finally {
@@ -120,11 +126,11 @@ async function runFlow(flow: Flow, panel: FlowPanel, browser: ShotBrowser): Prom
   }
 }
 
-export async function runWaitingFlows(waiting: Flow[], panel: FlowPanel, results: FlowResult[]): Promise<void> {
+export async function runWaitingFlows(waiting: Flow[], panel: FlowPanel, output: FlowOutput, results: FlowResult[]): Promise<void> {
   const browser = await ShotBrowser.open(panel.backend);
   try {
     for (let flow = waiting.shift(); flow !== undefined; flow = waiting.shift()) {
-      results.push(await runFlow(flow, panel, browser));
+      results.push(await runFlow(flow, panel, browser, output));
       throwIfCancelled();
     }
   } finally {

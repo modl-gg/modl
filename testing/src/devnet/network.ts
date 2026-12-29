@@ -562,7 +562,7 @@ export class DevNetwork {
     const notes: string[] = [];
     if (setup !== null && setup.phase !== SETUP_PHASE_LABELS[SetupPhases.ready]) notes.push("After the panel setup, run npm run dev -- connect --email <owner email> to give the servers their keys.");
     if (setup?.phase === SETUP_PHASE_LABELS[SetupPhases.ready] && keyless.size > 0) notes.push("Some servers have no accepted server key: npm run dev -- connect --email <owner email>.");
-    if (distDiffers) notes.push("selfhost/dist has a different build than the one installed: npm run dev -- rebuild.");
+    if (distDiffers) notes.push("dist/ has a different build than the one installed: npm run dev -- rebuild.");
     return {
       joinAddress: `localhost:${String(this.state.ports.join)}`,
       botGateAddress: `localhost:${String(this.state.ports.botGate)}`,

@@ -2,9 +2,17 @@
 
 `<version>.properties` states the policy of one release: `critical`, `minUpgradeFrom`, optional `requires.host`, `requires.launcher`, and `revokedKeys` (comma-separated key ids, only for a recovery release).
 
-Run the scenario tiers (`npm run cli -- matrix` in `testing/`) for a release without `--continue`, `--failed`, `--only`, or `--lines`, so every result comes from that run.
+Before a release, run every scenario tier once (`npm run cli -- matrix` in `testing/`) without `--continue`, `--only`, or `--lines`. Fix what fails, then run only that again with `--failed`.
 
 The `modl-dist` files of a build outside a tag are unsigned, are uploaded even when that build's tests fail, and are deleted after 3 days (14 for a tag); never publish or install them as a release.
+
+## Cutting a release
+
+1. On `main`, `modl.version` in `gradle.properties` is the version to release, `releases/<version>.properties` exists, and the last build is green.
+2. Publish the wiki: copy `wiki/` into a fresh clone of `modl-gg/modl.wiki.git`, commit, and push.
+3. Push the tag `v<version>` on that `main` commit. The tag alone builds, signs, and publishes the Docker image and the GitHub release, so push it only when everything is ready.
+4. Right after, set `modl.version` on `main` to the next prerelease and add its properties file. Until then every later build fails, because the version is already published.
+5. Paste `listings/` into the marketplace pages and upload the jars (`listings/README.md`).
 
 ## Release keys
 

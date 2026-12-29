@@ -1,4 +1,5 @@
 import type { Locator, Page, Route } from "playwright-core";
+import type { AiStub } from "../lib/ai-stub";
 import { LOGIN_CODE_LINE, loginCodeIn } from "../lib/contract";
 import { HttpStatus, jsonString, type HttpMethod, type HttpResult, type SessionCredentials } from "../lib/http";
 import { localeLookup } from "../lib/panel-locale";
@@ -11,6 +12,7 @@ import { VARIANTS } from "./screens";
 
 const STEP_TIMEOUT_MS = 15_000;
 const POLL_MS = 200;
+const CANCELLED_BY_THE_PAGE = "net::ERR_ABORTED";
 export const SETTLE_MS = 1000;
 const DESKTOP_DARK = VARIANTS.find((variant) => variant.id === "dark-desktop");
 
@@ -21,18 +23,28 @@ export interface Flow {
   run(context: FlowContext): Promise<void>;
 }
 
+export interface FlowPanel {
+  readonly backend: ShotsBackend;
+  readonly owner: SessionCredentials;
+  readonly stub: AiStub;
+}
+
 export class FlowContext {
   readonly backend: ShotsBackend;
+  readonly stub: AiStub;
   readonly t = localeLookup();
   private readonly browser: ShotBrowser;
   private readonly owner: SessionCredentials;
   readonly pages: Page[] = [];
   readonly refused: string[] = [];
+  readonly dropped: string[] = [];
+  readonly scriptErrors: string[] = [];
 
-  constructor(backend: ShotsBackend, browser: ShotBrowser, owner: SessionCredentials) {
-    this.backend = backend;
+  constructor(panel: FlowPanel, browser: ShotBrowser) {
+    this.backend = panel.backend;
+    this.stub = panel.stub;
+    this.owner = panel.owner;
     this.browser = browser;
-    this.owner = owner;
   }
 
   async page(signedIn: boolean): Promise<Page> {
@@ -45,6 +57,14 @@ export class FlowContext {
     });
     page.on("response", (response) => {
       if (response.status() >= HttpStatus.badRequest) this.refused.push(`${String(response.status())} ${response.request().method()} ${new URL(response.url()).pathname}`);
+    });
+    page.on("requestfailed", (request) => {
+      const url = new URL(request.url());
+      const reason = request.failure()?.errorText ?? "no reason";
+      if (url.origin === this.backend.origin && reason !== CANCELLED_BY_THE_PAGE) this.dropped.push(`${reason} ${request.method()} ${url.pathname}`);
+    });
+    page.on("pageerror", (error) => {
+      this.scriptErrors.push(error.message.split("\n")[0] ?? "");
     });
     this.pages.push(page);
     return page;

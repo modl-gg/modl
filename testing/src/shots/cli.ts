@@ -1,6 +1,8 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { AiStub } from "../lib/ai-stub";
 import { REPORTS_DIR } from "../lib/paths";
+import type { FlowPanel } from "./flow-context";
 import { runWaitingFlows, selectedFlows, writeFlowReport, type Flow } from "./flows";
 import { flowPanelCount, flowsPassed, flowsToRepeat, type FlowResult } from "./flow-panels";
 import { recordReplayAnimations } from "./replay-gif";
@@ -90,7 +92,7 @@ function wantsPanel(flags: RunFlags): boolean {
   return flags.only === null || PANEL_SCREENS.some((screen) => screen.id.includes(flags.only ?? ""));
 }
 
-async function afterAllEnded<T>(runs: readonly Promise<T>[]): Promise<T[]> {
+async function afterAllEnded<T extends readonly Promise<unknown>[] | []>(runs: T): Promise<{ -readonly [Run in keyof T]: Awaited<T[Run]> }> {
   await Promise.allSettled(runs);
   return Promise.all(runs);
 }
@@ -107,6 +109,15 @@ async function stopPanel(backend: ShotsBackend): Promise<void> {
   await uncancelled(async () => backend.stop());
 }
 
+async function startFlowPanel(backend: ShotsBackend, dataset: Dataset): Promise<FlowPanel> {
+  try {
+    return { backend, owner: await startSeeded(backend, dataset), stub: await AiStub.start(backend.project) };
+  } catch (error) {
+    await stopPanel(backend);
+    throw error;
+  }
+}
+
 async function setupShots(backend: ShotsBackend, options: CaptureOptions, logger: Logger): Promise<Shot[]> {
   try {
     await backend.start({ kind: "fresh" }, bootTime());
@@ -116,17 +127,19 @@ async function setupShots(backend: ShotsBackend, options: CaptureOptions, logger
   }
 }
 
-async function panelShots(backend: ShotsBackend, dataset: Dataset, options: CaptureOptions, logger: Logger): Promise<Shot[]> {
-  const credentials = await startSeeded(backend, dataset);
+async function panelShots(backend: ShotsBackend, credentials: SessionCredentials, options: CaptureOptions, logger: Logger): Promise<Shot[]> {
   return capturePanel({ backend, credentials, screens: PANEL_SCREENS, context: await screenContext(backend) }, options, logger);
 }
 
-async function bothShots(first: ShotsBackend, dataset: Dataset, options: CaptureOptions, logger: Logger): Promise<Shot[]> {
-  const [seeded] = await first.besides(["seeded"]);
+async function bothShots(fresh: ShotsBackend, dataset: Dataset, options: CaptureOptions, logger: Logger): Promise<Shot[]> {
+  const [seeded] = await fresh.besides(["seeded"]);
   if (seeded === undefined) throw new Error("no second screenshot panel was opened");
-  const setup = setupShots(first, options, logger);
-  const panel = panelShots(seeded, dataset, options, logger).finally(async () => stopPanel(seeded));
-  return (await afterAllEnded([setup, panel])).flat();
+  try {
+    const [credentials] = await afterAllEnded([startSeeded(seeded, dataset), fresh.start({ kind: "fresh" }, bootTime())]);
+    return (await afterAllEnded([captureSetup(fresh, options, logger), panelShots(seeded, credentials, options, logger)])).flat();
+  } finally {
+    await afterAllEnded([stopPanel(fresh), stopPanel(seeded)]);
+  }
 }
 
 async function capture(backend: ShotsBackend, flags: RunFlags, logger: Logger): Promise<{ shots: Shot[]; datasetRebuilt: boolean }> {
@@ -137,7 +150,7 @@ async function capture(backend: ShotsBackend, flags: RunFlags, logger: Logger): 
   const dataset = await ensureDataset(backend, logger, { rebuild: flags.rebuildDataset });
   if (setup && !flags.keepUp) return { shots: await bothShots(backend, dataset, options, logger), datasetRebuilt: dataset.rebuilt };
   const setupFirst = setup ? await setupShots(backend, options, logger) : [];
-  return { shots: [...setupFirst, ...(await panelShots(backend, dataset, options, logger))], datasetRebuilt: dataset.rebuilt };
+  return { shots: [...setupFirst, ...(await panelShots(backend, await startSeeded(backend, dataset), options, logger))], datasetRebuilt: dataset.rebuilt };
 }
 
 async function endRun(backend: ShotsBackend, flags: RunFlags, logger: Logger): Promise<void> {
@@ -188,30 +201,37 @@ async function flows(args: ParsedArgs["flags"], logger: Logger): Promise<number>
   const backend = await ShotsBackend.open(logger, datasetPort());
   const dataset = await ensureDataset(backend, logger, { rebuild: false }).finally(async () => stopPanel(backend));
   const panelProblems: string[] = [];
-  const runOn = async (panel: ShotsBackend, queue: Flow[]): Promise<FlowResult[]> => {
+  const noteProblem = (panel: ShotsBackend, error: unknown): void => {
+    panelProblems.push(`${panel.name}: ${errorMessage(error)}`);
+  };
+  const runOn = async (backends: readonly ShotsBackend[], queue: Flow[]): Promise<FlowResult[]> => {
     const results: FlowResult[] = [];
-    const noteProblem = (error: unknown): void => {
-      panelProblems.push(`${panel.name}: ${errorMessage(error)}`);
-    };
-    try {
-      await runWaitingFlows(queue, { backend: panel, owner: await startSeeded(panel, dataset), outDir, logger }, results);
-    } catch (error) {
-      noteProblem(error);
-    }
-    await stopPanel(panel).catch(noteProblem);
+    const panels: FlowPanel[] = [];
+    await Promise.all(backends.map(async (panel) => startFlowPanel(panel, dataset).then(
+      (started) => void panels.push(started),
+      (error: unknown) => {
+        noteProblem(panel, error);
+      },
+    )));
+    await Promise.all(panels.map(async (panel) => runWaitingFlows(queue, panel, { outDir, logger }, results).catch((error: unknown) => {
+      noteProblem(panel.backend, error);
+    })));
+    await Promise.all(panels.map(async ({ backend: panel }) => stopPanel(panel).catch((error: unknown) => {
+      noteProblem(panel, error);
+    })));
     return results;
   };
   const waiting = [...selected];
   const count = flowPanelCount(await dockerResources(), selected.length);
   const others = await backend.besides(Array.from({ length: count - 1 }, (_, index) => `flows-${String(index + 2)}`));
   logger.info(`running ${String(selected.length)} flows on ${String(count)} panels`);
-  const first = (await Promise.all([backend, ...others].map(async (panel) => runOn(panel, waiting)))).flat();
+  const first = await runOn([backend, ...others], waiting);
   throwIfCancelled();
   first.sort((left, right) => names.indexOf(left.name) - names.indexOf(right.name));
   const alone: FlowResult[] = [];
   const repeated = flowsToRepeat(first);
   const freshPanels = await backend.besides(repeated.map((_, index) => `again-${String(index + 1)}`));
-  for (const [index, panel] of freshPanels.entries()) alone.push(...(await runOn(panel, selected.filter((flow) => flow.name === repeated[index]))));
+  for (const [index, panel] of freshPanels.entries()) alone.push(...(await runOn([panel], selected.filter((flow) => flow.name === repeated[index]))));
   throwIfCancelled();
   const result = { first, alone, notRun: waiting.map((flow) => flow.name), panelProblems };
   writeFlowReport(result, outDir);
