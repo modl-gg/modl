@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
@@ -96,7 +97,7 @@ export function FilterDropdown({
     <div className="relative" ref={dropdownRef} onKeyDown={closeOnEscape}>
       <Button
         ref={toggleRef}
-        variant="outline"
+        variant="secondary"
         size="sm"
         onClick={() => (isOpen ? closeDropdown() : setIsOpen(true))}
         aria-expanded={isOpen}
@@ -112,16 +113,16 @@ export function FilterDropdown({
       </Button>
 
       {isOpen && (
-        <div role="group" aria-label={label} className="absolute top-full left-0 mt-1 w-56 bg-popover border border-border rounded-md shadow-lg z-50">
+        <div role="group" aria-label={label} className="absolute top-full left-0 mt-1 w-56 bg-popover rounded-md shadow-lg z-50">
           {searchable && (
             <div className="p-1 border-b border-border">
-              <input
+              <Input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={placeholder ?? t('tickets.filterPlaceholder')}
                 autoFocus
-                className="w-full h-8 px-2 text-sm bg-background border border-border rounded-md outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="h-8 px-2"
               />
             </div>
           )}

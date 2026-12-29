@@ -71,7 +71,7 @@ function EnabledAuthenticatorActions({ security }: { security: AccountSecurity }
         {t('settings.authenticator.codesRemaining', { count: security.recoveryCodesRemaining })}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={() => { void renewCodes(); }} disabled={regenerate.isPending}>
+        <Button type="button" size="sm" variant="secondary" onClick={() => { void renewCodes(); }} disabled={regenerate.isPending}>
           {t('settings.authenticator.regenerate')}
         </Button>
         <Button type="button" size="sm" variant="destructive" onClick={() => setConfirmingDisable(true)} disabled={disable.isPending}>
@@ -107,7 +107,7 @@ export function AuthenticatorCard({ security }: { security: AccountSecurity }) {
 
   return (
     <section className="space-y-3">
-      <h3 className="text-sm font-semibold">{t('settings.authenticator.title')}</h3>
+      <h3 className="text-label font-semibold">{t('settings.authenticator.title')}</h3>
       <TotpEnrollment
         proofKind={proofKindFor(authenticatorOperation(security), security)}
         startLabel={t(security.totpEnabled ? 'settings.authenticator.replace' : 'settings.authenticator.enable')}

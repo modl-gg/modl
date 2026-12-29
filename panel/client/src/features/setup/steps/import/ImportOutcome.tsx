@@ -49,10 +49,10 @@ export function ImportPaused({ state }: { state: ImportState }) {
           </Button>
         )}
         {state.canAbandon && confirming === null && (
-          <Button type="button" variant="outline" onClick={() => setConfirming('abandon')}>{t('pages.setup.import.paused.abandon')}</Button>
+          <Button type="button" variant="secondary" onClick={() => setConfirming('abandon')}>{t('pages.setup.import.paused.abandon')}</Button>
         )}
         {state.canFinish && confirming === null && (
-          <Button type="button" variant="outline" onClick={() => setConfirming('finish')}>{t('pages.setup.import.paused.finish')}</Button>
+          <Button type="button" variant="secondary" onClick={() => setConfirming('finish')}>{t('pages.setup.import.paused.finish')}</Button>
         )}
       </div>
       {confirming === 'abandon' && (
@@ -103,7 +103,7 @@ export function ImportReport({ state }: { state: ImportState }) {
         </ul>
       </div>
       <p className="text-xs text-muted-foreground">{t('pages.setup.import.report.cannotPreserve')}</p>
-      <Button type="button" variant="outline" onClick={download}>{t('pages.setup.import.report.download')}</Button>
+      <Button type="button" variant="secondary" onClick={download}>{t('pages.setup.import.report.download')}</Button>
     </div>
   );
 }

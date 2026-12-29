@@ -18,7 +18,7 @@ export function ActionFormPanel({ title, submitLabel, canSubmit, onSubmit, onCan
       <p className="text-sm font-medium">{title}</p>
       {children}
       <div className="flex justify-end gap-2">
-        <Button variant="outline" size="sm" onClick={onCancel}>
+        <Button variant="secondary" size="sm" onClick={onCancel}>
           {t('common.cancel')}
         </Button>
         <Button size="sm" disabled={!canSubmit} onClick={onSubmit}>

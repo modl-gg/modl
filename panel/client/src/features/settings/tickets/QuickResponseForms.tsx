@@ -184,7 +184,7 @@ export function QuickResponseActionDialog({ action, category, onSubmit, onClose 
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+            <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
             <Button onClick={submit} disabled={!complete}>
               {t('common.save')}
             </Button>
@@ -263,7 +263,7 @@ export function QuickResponseCategoryDialog({ category, onSubmit, onClose }: Qui
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+            <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
             <Button onClick={submit} disabled={!complete}>
               {t('common.save')}
             </Button>

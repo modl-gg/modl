@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Textarea } from '@/components/ui/Textarea';
 import MarkdownHelp from '@/features/markdown/MarkdownHelp';
 import { PlayerMarkdown } from '@/features/markdown/PlayerMarkdown';
 import { keyByContent } from '@/lib/stable-keys';
@@ -88,8 +89,8 @@ function NoteComposer({ ticketId, onClose }: NoteComposerProps) {
       <div className="mb-2 flex justify-end">
         <MarkdownHelp />
       </div>
-      <textarea
-        className="min-h-[120px] w-full resize-none rounded-lg border border-input bg-background p-3 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring mb-3"
+      <Textarea
+        className="mb-3 min-h-30 resize-none"
         placeholder={t('ticket.notes.placeholder')}
         maxLength={NOTE_TEXT_MAX_LENGTH}
         value={text}
@@ -141,7 +142,7 @@ function NoteComposer({ ticketId, onClose }: NoteComposerProps) {
           maxFiles={5}
         />
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={onClose}>
+          <Button variant="secondary" size="sm" onClick={onClose}>
             {t('common.cancel')}
           </Button>
           <Button size="sm" onClick={addNote} disabled={!canAdd}>
@@ -191,7 +192,7 @@ export function TicketNotesPanel({ ticketId, notes, canView, canAdd }: TicketNot
         />
       ) : (
         <Button
-          variant="outline"
+          variant="secondary"
           onClick={() => {
             setIsAdding(true);
           }}

@@ -47,7 +47,7 @@ export function PunishmentLookup({ failure, found, isLoading, onEdit, onLookUp }
                     <Input
                       {...field}
                       placeholder={t('appeals.punishmentIdPlaceholder')}
-                      className={`font-mono ${failure === null ? '' : 'border-destructive'}`}
+                      className="font-mono"
                       aria-invalid={failure !== null}
                       autoCapitalize="off"
                       autoCorrect="off"
@@ -66,7 +66,7 @@ export function PunishmentLookup({ failure, found, isLoading, onEdit, onLookUp }
               )}
             />
 
-            <Button data-modl="submit-button" type="submit" variant={found ? 'outline' : 'default'} className="w-full" disabled={isLoading}>
+            <Button data-modl="submit-button" type="submit" variant={found ? 'secondary' : 'default'} className="w-full" disabled={isLoading}>
               {isLoading ? t('appeals.searching') : t('appeals.checkStatus')}
             </Button>
           </form>

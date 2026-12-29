@@ -80,7 +80,7 @@ export default function FormSectionDialog({ section, onSubmit, onClose }: FormSe
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button onClick={submit} disabled={title.trim() === ''}>
             {t('common.save')}
           </Button>

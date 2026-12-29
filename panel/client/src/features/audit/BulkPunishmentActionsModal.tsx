@@ -144,7 +144,7 @@ export function BulkPunishmentActionsModal() {
             {isError ? (
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm text-destructive-text">{t('common.unknownError')}</p>
-                <Button variant="outline" size="sm" onClick={() => { void typesQuery.refetch(); }}>
+                <Button variant="secondary" size="sm" onClick={() => { void typesQuery.refetch(); }}>
                   {t('common.retry')}
                 </Button>
               </div>

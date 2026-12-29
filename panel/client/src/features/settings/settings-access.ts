@@ -156,6 +156,10 @@ export function settingsPagePath(pageId: SettingsPageId): string {
   return `${SETTINGS_ROOT_PATH}/${pageId}`;
 }
 
+export function settingsItemPath(pageId: SettingsPageId, item: string | number): string {
+  return `${settingsPagePath(pageId)}/${encodeURIComponent(item)}`;
+}
+
 function pageDefinition(pageId: SettingsPageId): SettingsPageDefinition | undefined {
   return SETTINGS_GROUPS.flatMap((group) => group.pages).find((page) => page.id === pageId);
 }

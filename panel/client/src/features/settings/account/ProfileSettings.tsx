@@ -90,7 +90,7 @@ function EmailField() {
           disabled={codeSent}
         />
         {!codeSent && (
-          <Button variant="outline" onClick={requestCode} disabled={!changed || sendCode.isPending}>
+          <Button variant="secondary" onClick={requestCode} disabled={!changed || sendCode.isPending}>
             {t('common.update')}
           </Button>
         )}
@@ -106,7 +106,7 @@ function EmailField() {
               className={FIELD_WIDTH.number}
               onKeyDown={(event) => { if (event.key === 'Enter' && canConfirm) confirm(security); }}
             />
-            <Button variant="outline" onClick={() => { if (security) confirm(security); }} disabled={!canConfirm}>
+            <Button variant="secondary" onClick={() => { if (security) confirm(security); }} disabled={!canConfirm}>
               {t('settings.verifyEmailCode')}
             </Button>
             <Button variant="ghost" onClick={cancel}>{t('common.cancel')}</Button>
@@ -184,7 +184,7 @@ export default function ProfileSettings() {
       </SettingsSection>
       <SettingsSection>
         <div>
-          <Button variant="outline" onClick={() => { if (navigationAllowed(PANEL_SIGN_IN_PATH)) logout(); }}>{t('common.signOut')}</Button>
+          <Button variant="secondary" onClick={() => { if (navigationAllowed(PANEL_SIGN_IN_PATH)) logout(); }}>{t('common.signOut')}</Button>
         </div>
       </SettingsSection>
     </SettingsSections>

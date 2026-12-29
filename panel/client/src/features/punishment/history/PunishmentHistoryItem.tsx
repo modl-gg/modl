@@ -47,7 +47,7 @@ function ActionButton({ label, disabled = false, onClick }: {
   readonly onClick: () => void;
 }) {
   return (
-    <Button variant="outline" size="sm" className="h-8 text-xs" disabled={disabled} onClick={onClick}>
+    <Button variant="secondary" size="sm" className="h-8 text-xs" disabled={disabled} onClick={onClick}>
       {label}
     </Button>
   );

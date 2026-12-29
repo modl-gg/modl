@@ -99,7 +99,7 @@ const TicketAiModerationSettings = () => {
               <div className="space-y-3">
                 <div className="flex min-h-9 items-center justify-between gap-2">
                   <h4 className="text-sm font-medium">{t('settings.tickets.aiPunishmentTypes')}</h4>
-                  {canModify && <IconAction icon={Plus} label={t('settings.tickets.addPunishmentType')} variant="outline" onClick={() => { setIsAddDialogOpen(true); }} />}
+                  {canModify && <IconAction icon={Plus} label={t('settings.tickets.addPunishmentType')} variant="secondary" onClick={() => { setIsAddDialogOpen(true); }} />}
                 </div>
                 {configs.length > 0 ? (
                   <GroupRows>
@@ -363,7 +363,7 @@ const AddAIPunishmentDialog = ({ punishmentTypes, existingConfigs, onEnable, onC
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             {t('common.cancel')}
           </Button>
           <Button
@@ -413,7 +413,7 @@ const EditAIPunishmentDialog = ({ config, onSave, onClose }: EditAIPunishmentDia
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             {t('common.cancel')}
           </Button>
           <Button

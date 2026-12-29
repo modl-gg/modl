@@ -16,6 +16,10 @@ type Tokens = ReadonlyMap<string, string>;
 
 const SURFACES = ['background', 'card', 'popover', 'muted', 'secondary', 'sidebar-background'] as const;
 const TEXT_TOKENS = ['foreground', 'muted-foreground', 'primary', 'destructive-text', 'success', 'warning', 'info'] as const;
+const FIELD_SURFACES = ['background', 'card', 'popover'] as const;
+const FIELD_FILLS = ['field', 'field-hover'] as const;
+const FIELD_TEXT = ['foreground', 'muted-foreground'] as const;
+const TRANSLUCENT = /^(.+?) \/ ([\d.]+)$/;
 const FILLS = ['primary', 'secondary', 'destructive', 'success', 'warning', 'card', 'popover', 'sidebar-primary'] as const;
 
 function block(selector: string): string {
@@ -43,6 +47,19 @@ function contrast(scheme: Scheme, text: string, fill: string): number {
   return contrastRatio(luminance(scheme, text), luminance(scheme, fill));
 }
 
+function channels(hex: string): number[] {
+  return [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
+}
+
+function fieldLuminance(scheme: Scheme, fill: string, surface: string): number {
+  const [, color, alpha] = TRANSLUCENT.exec(tokens(scheme).get(fill) ?? '') ?? [];
+  const behind = tokens(scheme).get(surface);
+  assert.ok(color !== undefined && alpha !== undefined && behind !== undefined, `${scheme} --${fill} on --${surface}`);
+  const below = channels(tripletToHex(behind));
+  const mixed = channels(tripletToHex(color)).map((channel, index) => Math.round(channel * Number(alpha) + (below[index] ?? 0) * (1 - Number(alpha))));
+  return luminanceOfHex(`#${mixed.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`);
+}
+
 function failures(scheme: Scheme, pairs: readonly (readonly [string, string])[]): string[] {
   return pairs
     .map(([text, fill]) => ({ text, fill, ratio: contrast(scheme, text, fill) }))
@@ -64,6 +81,14 @@ for (const scheme of ['light', 'dark'] as const) {
   await test(`every ${scheme} text color is readable on every ${scheme} surface`, () => {
     const pairs = TEXT_TOKENS.flatMap((text) => SURFACES.map((surface) => [text, surface] as const));
     assert.deepEqual(failures(scheme, pairs), []);
+  });
+
+  await test(`${scheme} text is readable in fields and buttons on every surface they sit on`, () => {
+    const unreadable = FIELD_FILLS.flatMap((fill) => FIELD_SURFACES.flatMap((surface) => FIELD_TEXT.flatMap((text) => {
+      const ratio = contrastRatio(luminance(scheme, text), fieldLuminance(scheme, fill, surface));
+      return ratio < TEXT_MINIMUM ? [`--${text} on --${fill} over --${surface} is ${ratio.toFixed(2)}:1`] : [];
+    })));
+    assert.deepEqual(unreadable, []);
   });
 
   await test(`every ${scheme} fill is readable with its own foreground`, () => {

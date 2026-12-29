@@ -123,7 +123,7 @@ function SubjectLabel({ subject, draft, currentTime, dispatch }: SubjectLabelPro
             key={verdict}
             type="button"
             size="sm"
-            variant={draft.verdict === verdict ? 'default' : 'outline'}
+            variant={draft.verdict === verdict ? 'default' : 'secondary'}
             aria-pressed={draft.verdict === verdict}
             onClick={() => { dispatch({ kind: 'verdict', uuid, verdict }); }}
           >
@@ -140,7 +140,7 @@ function SubjectLabel({ subject, draft, currentTime, dispatch }: SubjectLabelPro
                 key={cheat}
                 type="button"
                 size="sm"
-                variant={selected ? 'default' : 'outline'}
+                variant={selected ? 'default' : 'secondary'}
                 aria-pressed={selected}
                 onClick={() => { dispatch({ kind: 'toggle-cheat', uuid, cheat }); }}
               >
@@ -175,14 +175,14 @@ function CheatRanges({ uuid, cheat, currentTime, dispatch }: CheatRangesProps) {
       </div>
       {cheat.ranges.map((range) => (
         <div key={range.id} className="flex items-center gap-1" role="group" aria-label={t('replayViewer.labels.range', { start: range.startMs === null ? '' : formatClock(range.startMs), end: range.endMs === null ? '' : formatClock(range.endMs) })}>
-          <Button type="button" size="sm" variant="outline" className="flex-1 tabular-nums" onClick={() => { dispatch({ kind: 'set-range', uuid, cheat: cheat.type, id: range.id, edge: 'start', timeMs: currentTime() }); }}>
+          <Button type="button" size="sm" variant="secondary" className="flex-1 tabular-nums" onClick={() => { dispatch({ kind: 'set-range', uuid, cheat: cheat.type, id: range.id, edge: 'start', timeMs: currentTime() }); }}>
             {range.startMs === null ? t('replayViewer.labels.start') : formatClock(range.startMs)}
           </Button>
           <Button
             type="button"
             size="sm"
-            variant="outline"
-            className={cn('flex-1 tabular-nums', range.startMs !== null && range.endMs !== null && range.endMs < range.startMs && 'border-destructive text-destructive-text')}
+            variant="secondary"
+            className={cn('flex-1 tabular-nums', range.startMs !== null && range.endMs !== null && range.endMs < range.startMs && 'text-destructive-text')}
             onClick={() => { dispatch({ kind: 'set-range', uuid, cheat: cheat.type, id: range.id, edge: 'end', timeMs: currentTime() }); }}
           >
             {range.endMs === null ? t('replayViewer.labels.end') : formatClock(range.endMs)}

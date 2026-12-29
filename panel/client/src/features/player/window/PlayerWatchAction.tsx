@@ -69,7 +69,7 @@ export function PlayerWatchAction({ minecraftUuid }: { minecraftUuid: string }) 
   const [open, setOpen] = useState(false);
   if (!hasPermission(PERMISSIONS.VOICE_WATCH)) return null;
   if (!open) {
-    return <Button type="button" size="sm" variant="outline" onClick={() => { setOpen(true); }}>{t('player.watch.action')}</Button>;
+    return <Button type="button" size="sm" variant="secondary" onClick={() => { setOpen(true); }}>{t('player.watch.action')}</Button>;
   }
   return <WatchForm minecraftUuid={minecraftUuid} onDone={() => { setOpen(false); }} />;
 }

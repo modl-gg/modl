@@ -76,17 +76,17 @@ function ServerActions({ status, rollout }: { status: UpdateStatus; rollout: Ser
   return (
     <div className="flex flex-wrap gap-2">
       {retryable && (
-        <Button variant="outline" disabled={pending} onClick={() => { retry.mutate(undefined, reportFailure); }}>
+        <Button variant="secondary" disabled={pending} onClick={() => { retry.mutate(undefined, reportFailure); }}>
           {t('common.tryAgain')}
         </Button>
       )}
       {rollout !== null && rolloutIsHeldBack(status) && (
-        <Button variant="outline" disabled={pending || !rollout.panelReady} onClick={() => { void continueRollout(rollout.version); }}>
+        <Button variant="secondary" disabled={pending || !rollout.panelReady} onClick={() => { void continueRollout(rollout.version); }}>
           {t('updates.rollout.continue')}
         </Button>
       )}
       {rollout !== null && (
-        <Button variant="outline" disabled={pending} onClick={() => { void cancelRollout(rollout.version); }}>
+        <Button variant="secondary" disabled={pending} onClick={() => { void cancelRollout(rollout.version); }}>
           {t('updates.rollout.cancel')}
         </Button>
       )}

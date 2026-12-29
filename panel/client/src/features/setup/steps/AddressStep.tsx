@@ -81,7 +81,7 @@ function ReachabilityProblem({ reachability }: { reachability: Reachability }) {
     <Notice variant={problem.variant} announce>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span>{t(problem.messageKey)}</span>
-        <Button type="button" variant="outline" size="sm" onClick={reachability.checkAgain}>
+        <Button type="button" variant="secondary" size="sm" onClick={reachability.checkAgain}>
           {t('pages.setup.address.checkAgain')}
         </Button>
       </div>

@@ -2,10 +2,11 @@ import type { ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useDrop } from 'react-dnd';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
-import { GroupCard, GroupRow, GroupRows } from '@/components/ui/GroupList';
 import { IconAction } from '@/components/ui/IconAction';
+import { ListGroup, ListRow, ListRows } from '@/components/ui/List';
+import { PencilSolid, TrashSolid } from '@/components/ui/solid-icons';
 import type { ConfirmationRequest } from '@/components/ui/use-confirmation';
 import { useDndConnectorRef } from '@/lib/sorting/use-dnd-connector-ref';
 import { useFlipList } from '@/lib/browser/use-flip';
@@ -40,7 +41,7 @@ export interface FieldCardActions<Field extends CardField> {
   onDeleteField: (field: Field) => void;
 }
 
-interface FormFieldCardProps<Field extends CardField> extends FieldCardActions<Field> {
+interface FormFieldRowProps<Field extends CardField> extends FieldCardActions<Field> {
   field: Field;
   index: number;
   count: number;
@@ -49,7 +50,7 @@ interface FormFieldCardProps<Field extends CardField> extends FieldCardActions<F
   isSettling: () => boolean;
 }
 
-export function FormFieldCard<Field extends CardField>({
+export function FormFieldRow<Field extends CardField>({
   field,
   index,
   count,
@@ -62,7 +63,7 @@ export function FormFieldCard<Field extends CardField>({
   moveFieldToSection,
   onEditField,
   onDeleteField,
-}: FormFieldCardProps<Field>) {
+}: FormFieldRowProps<Field>) {
   const { t } = useTranslation();
   const canModify = useSettingsPageCanModify();
   const sortable = useSortable<HTMLDivElement>({
@@ -84,7 +85,7 @@ export function FormFieldCard<Field extends CardField>({
   });
 
   return (
-    <GroupRow
+    <ListRow
       ref={sortable.ref}
       handle={sortable.handle}
       dragging={sortable.isDragging}
@@ -99,11 +100,11 @@ export function FormFieldCard<Field extends CardField>({
           )}
         </>
       )}
-      detail={fieldTypeLabel(field)}
+      column={fieldTypeLabel(field)}
       actions={canModify && (
         <>
-          <IconAction icon={Pencil} label={t('settings.tickets.editFormField')} onClick={() => { onEditField(field); }} />
-          <IconAction icon={Trash2} label={t('settings.tickets.deleteFormFieldTitle')} destructive onClick={() => { onDeleteField(field); }} />
+          <IconAction variant="secondary" icon={PencilSolid} label={t('settings.tickets.editFormField')} onClick={() => { onEditField(field); }} />
+          <IconAction variant="secondary" icon={TrashSolid} label={t('settings.tickets.deleteFormFieldTitle')} destructive onClick={() => { onDeleteField(field); }} />
         </>
       )}
     />
@@ -135,8 +136,8 @@ function FormFieldDropZone({ sectionId, dragType, moveFieldToSection }: FormFiel
     <div
       ref={dropRef}
       className={cn(
-        'flex min-h-10 items-center justify-center rounded-lg border-2 border-dashed p-2 text-sm transition-colors',
-        highlighted ? 'border-primary bg-primary/10 text-primary' : 'border-muted-foreground/50',
+        'flex min-h-10 items-center justify-center rounded-md p-2 text-sm transition-colors',
+        highlighted ? 'bg-primary/15 text-primary' : 'bg-field',
       )}
     >
       {highlighted && t('settings.tickets.dropFieldHere')}
@@ -144,11 +145,10 @@ function FormFieldDropZone({ sectionId, dragType, moveFieldToSection }: FormFiel
   );
 }
 
-interface FormSectionCardProps<Field extends CardField, Section extends CardSection> extends FieldCardActions<Field> {
+interface FormSectionGroupProps<Field extends CardField, Section extends CardSection> extends FieldCardActions<Field> {
   section: Section;
   index: number;
   count: number;
-  headingLevel: 3 | 4;
   fields: Field[];
   isSettling: () => boolean;
   moveSection: (dragIndex: number, hoverIndex: number) => void;
@@ -157,11 +157,10 @@ interface FormSectionCardProps<Field extends CardField, Section extends CardSect
   onAddField: (sectionId: string) => void;
 }
 
-export function FormSectionCard<Field extends CardField, Section extends CardSection>({
+export function FormSectionGroup<Field extends CardField, Section extends CardSection>({
   section,
   index,
   count,
-  headingLevel,
   fields,
   isSettling,
   moveSection,
@@ -169,11 +168,11 @@ export function FormSectionCard<Field extends CardField, Section extends CardSec
   onDeleteSection,
   onAddField,
   ...fieldActions
-}: FormSectionCardProps<Field, Section>) {
+}: FormSectionGroupProps<Field, Section>) {
   const { t } = useTranslation();
   const canModify = useSettingsPageCanModify();
   const fieldList = useFlipList<HTMLDivElement>(fields.map((field) => field.id));
-  const sortable = useSortable<HTMLDivElement>({
+  const sortable = useSortable<HTMLElement>({
     type: fieldActions.dragTypes.section,
     id: section.id,
     label: section.title,
@@ -185,29 +184,29 @@ export function FormSectionCard<Field extends CardField, Section extends CardSec
   });
 
   return (
-    <GroupCard
+    <ListGroup
       ref={sortable.ref}
-      headingLevel={headingLevel}
       handle={sortable.handle}
       dragging={sortable.isDragging}
       title={section.title}
+      count={fields.length}
       meta={section.hideByDefault === true && <Badge variant="outline">{t('settings.appealFormEditor.hiddenByDefault')}</Badge>}
       description={section.description}
       actions={canModify && (
-        <>
-          <IconAction icon={Plus} label={t('settings.tickets.addField')} onClick={() => { onAddField(section.id); }} />
-          <IconAction icon={Pencil} label={t('settings.tickets.editSection')} onClick={() => { onEditSection(section); }} />
-          <IconAction icon={Trash2} label={t('settings.tickets.deleteSectionTitle')} destructive onClick={() => { onDeleteSection(section); }} />
-        </>
+        <div className="flex shrink-0 gap-2">
+          <IconAction variant="secondary" icon={Plus} label={t('settings.tickets.addField')} onClick={() => { onAddField(section.id); }} />
+          <IconAction variant="secondary" icon={PencilSolid} label={t('settings.tickets.editSection')} onClick={() => { onEditSection(section); }} />
+          <IconAction variant="secondary" icon={TrashSolid} label={t('settings.tickets.deleteSectionTitle')} destructive onClick={() => { onDeleteSection(section); }} />
+        </div>
       )}
     >
-      <GroupRows ref={fieldList.ref}>
+      <ListRows ref={fieldList.ref}>
         {fields.map((field, fieldIndex) => (
-          <FormFieldCard key={field.id} field={field} index={fieldIndex} count={fields.length} sectionId={section.id} sectionTitle={section.title} isSettling={fieldList.isSettling} {...fieldActions} />
+          <FormFieldRow key={field.id} field={field} index={fieldIndex} count={fields.length} sectionId={section.id} sectionTitle={section.title} isSettling={fieldList.isSettling} {...fieldActions} />
         ))}
         <FormFieldDropZone sectionId={section.id} dragType={fieldActions.dragTypes.field} moveFieldToSection={fieldActions.moveFieldToSection} />
-      </GroupRows>
-    </GroupCard>
+      </ListRows>
+    </ListGroup>
   );
 }
 

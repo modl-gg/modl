@@ -123,7 +123,7 @@ function SetupWizardRoute({ requested }: { requested: string | undefined }) {
         {isError ? (
           <div className="w-full max-w-md space-y-3">
             <Notice variant="error" announce>{t('pages.setup.wizardLoadFailed')}</Notice>
-            <Button type="button" variant="outline" className="w-full" onClick={() => { void refetch(); }}>
+            <Button type="button" variant="secondary" className="w-full" onClick={() => { void refetch(); }}>
               {t('common.retry')}
             </Button>
           </div>

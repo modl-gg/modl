@@ -219,7 +219,7 @@ function HomepageCardDialog({ editing, onClose, onSubmit }: HomepageCardDialogPr
           </div>
         </form>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" form={`${fieldId}-form`} disabled={!valid}>
             {editing === null ? t('common.add') : t('common.update')}
           </Button>

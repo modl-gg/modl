@@ -96,7 +96,7 @@ function AddPasskeyDialog({ security, onClose }: AddPasskeyDialogProps) {
               aria-label={t('settings.passkey.nameYourPasskey')}
             />
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={adding} onClick={onClose}>{t('common.cancel')}</Button>
+              <Button type="button" variant="secondary" disabled={adding} onClick={onClose}>{t('common.cancel')}</Button>
               <Button type="submit" disabled={adding}>
                 {adding && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 {t('common.save')}
@@ -150,7 +150,7 @@ function RenamePasskeyDialog({ credential, onClose }: RenamePasskeyDialogProps) 
             onChange={(event) => { setTypedName(event.target.value); }}
           />
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={renamePasskey.isPending} onClick={onClose}>{t('common.cancel')}</Button>
+            <Button type="button" variant="secondary" disabled={renamePasskey.isPending} onClick={onClose}>{t('common.cancel')}</Button>
             <Button type="submit" disabled={!canSubmit}>{t('settings.passkey.rename')}</Button>
           </DialogFooter>
         </ActionForm>
@@ -232,7 +232,7 @@ const PasskeyManager = ({ security }: PasskeySettingsProps) => {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-4">
-        <h3 className="text-sm font-semibold">{t('settings.passkey.passkeys')}</h3>
+        <h3 className="text-label font-semibold">{t('settings.passkey.passkeys')}</h3>
         <IconAction icon={Plus} label={t('settings.passkey.addPasskey')} onClick={() => { setAdding(true); }} />
       </div>
 

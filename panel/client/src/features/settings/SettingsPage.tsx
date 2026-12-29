@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, Redirect, useParams } from 'wouter';
 import { ChevronLeft } from 'lucide-react';
 import PageContainer from '@/components/ui/PageContainer';
-import { SETTINGS_PAGE_VIEWS } from '@/features/settings/settings-pages';
+import { SETTINGS_ITEM_VIEWS, SETTINGS_PAGE_VIEWS } from '@/features/settings/settings-pages';
 import { SettingsLoading } from '@/features/settings/layout/SettingsSections';
+import { LargeText } from '@/components/ui/text-size';
 import { LoadFailure } from '@/components/ui/LoadFailure';
 import { SettingsPageFrame } from '@/features/settings/layout/SettingsPageFrame';
 import { SettingsSaveScope } from '@/features/settings/save/SettingsSaveScope';
@@ -24,6 +25,8 @@ import { cn } from '@/lib/utils';
 import { SETTINGS_PAGE_HELP } from '@/features/settings/wiki-help';
 
 const SIDE_MENU_MIN_VIEWPORT_WIDTH = 1024;
+
+const PAGE_VIEW_CLASSES = 'flex min-h-[calc(100dvh-8rem)] min-w-0 flex-1 flex-col';
 
 const GROUP_TITLE_KEYS: Record<SettingsGroupId, string> = {
   account: 'settings.groups.account',
@@ -107,12 +110,30 @@ function SettingsNav({ groups, activePage, touch }: SettingsNavProps) {
   );
 }
 
-function SettingsPageView({ pageId, canModify }: { pageId: SettingsPageId; canModify: boolean }) {
+interface SettingsPageViewProps {
+  pageId: SettingsPageId;
+  item: string | undefined;
+  canModify: boolean;
+}
+
+function SettingsPageView({ pageId, item, canModify }: SettingsPageViewProps) {
   const { t } = useTranslation();
   const PageContent = SETTINGS_PAGE_VIEWS[pageId];
 
+  if (item !== undefined) {
+    const ItemContent = SETTINGS_ITEM_VIEWS[pageId];
+    if (ItemContent === undefined) return <Redirect to={settingsPagePath(pageId)} replace />;
+    return (
+      <LargeText className={PAGE_VIEW_CLASSES}>
+        <Suspense fallback={<SettingsLoading />}>
+          <ItemContent key={item} item={item} canModify={canModify} />
+        </Suspense>
+      </LargeText>
+    );
+  }
+
   return (
-    <div className="flex min-h-[calc(100dvh-8rem)] min-w-0 flex-1 flex-col">
+    <LargeText className={PAGE_VIEW_CLASSES}>
       <SettingsPageFrame key={pageId} title={t(PAGE_TITLE_KEYS[pageId])} help={SETTINGS_PAGE_HELP[pageId]} canModify={canModify}>
         <SettingsSaveScope>
           <Suspense fallback={<SettingsLoading />}>
@@ -120,7 +141,7 @@ function SettingsPageView({ pageId, canModify }: { pageId: SettingsPageId; canMo
           </Suspense>
         </SettingsSaveScope>
       </SettingsPageFrame>
-    </div>
+    </LargeText>
   );
 }
 
@@ -136,7 +157,7 @@ function BackToSettings() {
 
 const Settings = () => {
   const { t } = useTranslation();
-  const { page } = useParams<{ page?: string }>();
+  const { page, item } = useParams<{ page?: string; item?: string }>();
   const stacked = useViewportNarrowerThan(SIDE_MENU_MIN_VIEWPORT_WIDTH);
   const { settingsAccess, isPermissionsLoading, isPermissionsError, retryPermissions } = usePermissions();
 
@@ -166,7 +187,7 @@ const Settings = () => {
         {activePage !== null && (
           <div className="flex min-w-0 flex-1 flex-col">
             {stacked && <BackToSettings />}
-            <SettingsPageView pageId={activePage} canModify={canModifySettingsPage(activePage, settingsAccess)} />
+            <SettingsPageView pageId={activePage} item={item} canModify={canModifySettingsPage(activePage, settingsAccess)} />
           </div>
         )}
       </div>

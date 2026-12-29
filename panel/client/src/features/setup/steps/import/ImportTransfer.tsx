@@ -57,7 +57,7 @@ export function ImportTransfer({ state, uploader }: { state: ImportState; upload
     <div className="space-y-4">
       <ImportProgress state={state} />
       {resumable && sameFile !== null && (
-        <Button type="button" variant="outline" onClick={() => uploader.start(sameFile, state)}>{t('pages.setup.import.source.resumeUpload')}</Button>
+        <Button type="button" variant="secondary" onClick={() => uploader.start(sameFile, state)}>{t('pages.setup.import.source.resumeUpload')}</Button>
       )}
       {resumable && sameFile === null && (
         <Field
@@ -71,7 +71,7 @@ export function ImportTransfer({ state, uploader }: { state: ImportState; upload
       )}
       {uploader.failedKey !== null && <Notice variant="error" announce>{t(uploader.failedKey)}</Notice>}
       {state.canDiscard && (
-        <Button type="button" variant="outline" disabled={discard.pending} onClick={() => { void discard.confirmDiscard(uploader.cancel); }}>
+        <Button type="button" variant="secondary" disabled={discard.pending} onClick={() => { void discard.confirmDiscard(uploader.cancel); }}>
           {t('pages.setup.import.review.discard')}
         </Button>
       )}

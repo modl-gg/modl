@@ -169,7 +169,7 @@ export default function UpdatesSettings() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CheckSummary status={current} />
           <Button
-            variant="outline"
+            variant="secondary"
             disabled={!current.canCheckNow || check.isPending || busy}
             onClick={() => {
               check.mutate(undefined, {

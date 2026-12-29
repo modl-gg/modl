@@ -42,7 +42,7 @@ export function VoiceReasonDialog({ title, action, destructive = false, pending,
               onChange={(event) => { setReason(event.target.value); }} />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={pending} onClick={close}>{t('common.cancel')}</Button>
+            <Button type="button" variant="secondary" disabled={pending} onClick={close}>{t('common.cancel')}</Button>
             <Button type="submit" variant={destructive ? 'destructive' : 'default'} disabled={!canSubmit}>
               {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
               {action}

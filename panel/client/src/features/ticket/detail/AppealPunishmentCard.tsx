@@ -182,7 +182,7 @@ function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPun
           <PunishmentEvidenceForm playerId={playerUuid} punishmentId={punishmentId} onClose={closeForm} />
         ) : canAddEvidence && (
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             className="h-6 px-2 text-xs mt-2"
             disabled={playerUuid === ''}
@@ -200,7 +200,7 @@ function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPun
           <div className="text-muted-foreground font-medium text-sm">{t('player.staffNotes')}:</div>
           {canAddNote && (
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               className="h-6 px-2 text-xs"
               disabled={playerUuid === '' || openForm === 'note'}
@@ -244,7 +244,7 @@ function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPun
             {keyByContent(punishment.attachedTicketIds, (ticketId) => ticketId).map(({ key, item: ticketId }) => (
               <Button
                 key={key}
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 className="h-6 px-2 text-xs"
                 onClick={() => {

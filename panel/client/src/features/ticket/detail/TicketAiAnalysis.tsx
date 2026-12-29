@@ -170,7 +170,7 @@ function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, chatMessages
           </div>
           {suggestedAction && (
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" disabled={busy || !access.apply} onClick={apply}>
+              <Button size="sm" variant="secondary" disabled={busy || !access.apply} onClick={apply}>
                 {t('ticket.ai.apply')}
               </Button>
               <Button size="sm" variant="ghost" disabled={busy || !access.dismiss} onClick={dismiss}>
@@ -244,7 +244,7 @@ function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, chatMes
         )}
         {punishment?.awaitingConfirmation === true && (
           <div className="flex justify-end gap-2 border-t pt-3">
-            <Button size="sm" variant="outline" disabled={busy || !access.confirm} onClick={confirm}>
+            <Button size="sm" variant="secondary" disabled={busy || !access.confirm} onClick={confirm}>
               {t('ticket.ai.confirm')}
             </Button>
             <Button size="sm" variant="ghost" disabled={busy || !access.dismiss} onClick={dismiss}>

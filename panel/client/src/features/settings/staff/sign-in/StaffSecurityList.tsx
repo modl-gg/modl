@@ -46,7 +46,7 @@ function MemberActions({ staffId, member }: { staffId: string; member: StaffSecu
         <Button
           type="button"
           size="sm"
-          variant="outline"
+          variant="secondary"
           disabled={createLink.isPending}
           onClick={() => createLink.mutate(staffId, { onSuccess: setLink, onError: showFailure })}
         >
@@ -54,7 +54,7 @@ function MemberActions({ staffId, member }: { staffId: string; member: StaffSecu
         </Button>
       )}
       {member.hasSecondFactor && (
-        <Button type="button" size="sm" variant="outline" disabled={resetFactor.isPending} onClick={() => setConfirmingReset(true)}>
+        <Button type="button" size="sm" variant="secondary" disabled={resetFactor.isPending} onClick={() => setConfirmingReset(true)}>
           {t('settings.staff.security.resetFactor')}
         </Button>
       )}
@@ -117,7 +117,7 @@ export function StaffSecurityList() {
 
   return (
     <section className="space-y-3">
-      <h3 className="text-sm font-semibold">{t('settings.staff.security.title')}</h3>
+      <h3 className="text-label font-semibold">{t('settings.staff.security.title')}</h3>
       <SecurityMemberList />
     </section>
   );

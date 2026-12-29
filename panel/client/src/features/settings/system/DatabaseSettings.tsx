@@ -352,7 +352,7 @@ const DatabaseSettings = () => {
     return (
       <div className="space-y-3">
         <Notice variant="error" announce>{t('settings.database.loadFailed')}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => { void refetch(); }}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => { void refetch(); }}>
           {t('common.retry')}
         </Button>
       </div>

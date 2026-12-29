@@ -28,7 +28,12 @@ import { PUNISHMENT_TYPES_PATH } from '@/features/punishment/punishment-query-ke
 
 export const PUNISHMENT_CATEGORIES = ['Gameplay', 'Social', 'Administrative'] as const;
 export type PunishmentCategory = (typeof PUNISHMENT_CATEGORIES)[number];
-export type CustomPunishmentCategory = Exclude<PunishmentCategory, 'Administrative'>;
+export const CUSTOM_PUNISHMENT_CATEGORIES = ['Gameplay', 'Social'] as const satisfies readonly PunishmentCategory[];
+export type CustomPunishmentCategory = (typeof CUSTOM_PUNISHMENT_CATEGORIES)[number];
+
+export function isCustomPunishmentCategory(value: string): value is CustomPunishmentCategory {
+  return CUSTOM_PUNISHMENT_CATEGORIES.some((category) => category === value);
+}
 
 export type SeverityPoints = Record<Severity, number>;
 
@@ -103,7 +108,7 @@ function toPunishmentCategory(category: string): PunishmentCategory {
   return oneOf(PUNISHMENT_CATEGORIES, category) ?? 'Administrative';
 }
 
-function toPunishmentTypeConfig(type: PunishmentType, ordinal: number): PunishmentTypeConfig {
+export function toPunishmentTypeConfig(type: PunishmentType, ordinal: number): PunishmentTypeConfig {
   return {
     id: type.id ?? ordinal,
     ordinal,

@@ -17,7 +17,7 @@ export default function NotFound() {
     <div className="min-h-screen w-full flex items-center justify-center bg-background p-4">
       <div className="flex flex-col items-center text-center gap-2">
         <h1 className="text-xl font-semibold">{t('pages.notFound.title')}</h1>
-        <Button onClick={handleReturnHome} variant="outline" className="mt-2">
+        <Button onClick={handleReturnHome} variant="secondary" className="mt-2">
           {t('pages.notFound.returnHome')}
         </Button>
       </div>

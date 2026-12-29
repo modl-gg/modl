@@ -82,7 +82,7 @@ export function SecondFactorChallenge({ challenge, onSignedIn }: SecondFactorCha
       {acceptsPasskey(challenge) && (passkeysAvailable ? (
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           className="w-full"
           disabled={passkey.pending}
           onClick={() => { void passkey.signIn(); }}

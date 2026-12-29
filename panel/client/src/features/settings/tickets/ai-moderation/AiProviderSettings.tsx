@@ -172,7 +172,7 @@ export function AiProviderSettings({ showLimits = true }: { showLimits?: boolean
 
   return (
     <section className="space-y-4" aria-label={t('settings.ai.title')}>
-      {!insideSetup && <h3 className="text-sm font-semibold">{t('settings.ai.title')}</h3>}
+      {!insideSetup && <h3 className="text-label font-semibold">{t('settings.ai.title')}</h3>}
       {isSuperAdmin ? <OwnerSettings showLimits={showLimits} /> : <ViewerStatus />}
     </section>
   );

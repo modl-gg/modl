@@ -14,7 +14,7 @@ interface CheckButtonProps {
 export function CheckButton({ label, pending, disabled = false, passed, size = 'default', onClick }: CheckButtonProps) {
   return (
     <div className="flex items-center gap-3">
-      <Button type="button" variant="outline" size={size} disabled={disabled || pending} onClick={onClick}>
+      <Button type="button" variant="secondary" size={size} disabled={disabled || pending} onClick={onClick}>
         {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
         {label}
       </Button>

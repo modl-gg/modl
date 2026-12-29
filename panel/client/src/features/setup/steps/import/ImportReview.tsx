@@ -106,11 +106,11 @@ function StaffSelection({ importId, preview, selected, onChange }: {
     <fieldset className="space-y-2">
       {title}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={staff.hasNextPage}
+        <Button type="button" variant="secondary" size="sm" disabled={staff.hasNextPage}
           onClick={() => onChange(new Set([...selected, ...selectable.map((candidate) => candidate.sourceId)]))}>
           {t('pages.setup.import.staff.selectAll')}
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={() => onChange(new Set())}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => onChange(new Set())}>
           {t('pages.setup.import.staff.selectNone')}
         </Button>
         <span className="self-center text-xs text-muted-foreground">{t('pages.setup.import.staff.selected', { count: selected.size })}</span>
@@ -214,7 +214,7 @@ export function ImportReview({ state }: { state: ImportState }) {
       {startFailureKey !== null && <Notice variant="error" announce>{t(startFailureKey)}</Notice>}
       <div className="flex flex-wrap gap-2">
         <Button type="button" disabled={!canStart} onClick={begin}>{t('pages.setup.import.review.start')}</Button>
-        <Button type="button" variant="outline" disabled={discard.pending} onClick={() => { void discard.confirmDiscard(); }}>
+        <Button type="button" variant="secondary" disabled={discard.pending} onClick={() => { void discard.confirmDiscard(); }}>
           {t('pages.setup.import.review.discard')}
         </Button>
       </div>

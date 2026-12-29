@@ -73,7 +73,7 @@ export function TotpEnrollment({ proofKind, startLabel, onDone }: TotpEnrollment
     <div className="space-y-3">
       {failure !== null && <Notice variant="error" announce>{failure}</Notice>}
       {enrollment === null ? (
-        <Button type="button" variant="outline" size="sm" onClick={() => { void begin(); }} disabled={start.isPending}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => { void begin(); }} disabled={start.isPending}>
           {startLabel}
         </Button>
       ) : (

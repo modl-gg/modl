@@ -92,7 +92,7 @@ function AssignmentToggle({ ticket, username }: { ticket: PanelTicket; username:
   };
 
   return (
-    <Button variant="outline" size="sm" className="h-7 text-xs" disabled={assign.isPending || unassign.isPending} onClick={toggleAssignment}>
+    <Button variant="secondary" size="sm" className="h-7 text-xs" disabled={assign.isPending || unassign.isPending} onClick={toggleAssignment}>
       {isAssigned ? t('ticket.assignment.unassignMe') : t('ticket.assignment.assignMe')}
     </Button>
   );
@@ -131,7 +131,7 @@ function TicketVisibilityToggle({ ticket }: { ticket: PanelTicket }) {
 
   return (
     <div>
-      <Button variant="outline" size="sm" disabled={updateTicket.isPending} onClick={toggleHidden}>
+      <Button variant="secondary" size="sm" disabled={updateTicket.isPending} onClick={toggleHidden}>
         {updateTicket.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
         {ticket.hidden ? t('ticket.visibility.unhide') : t('ticket.visibility.hide')}
       </Button>

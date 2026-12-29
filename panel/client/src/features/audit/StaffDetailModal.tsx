@@ -83,7 +83,7 @@ function RecentPunishmentsTable({ punishments, onRollback }: {
                 <PunishmentStatusBadge status={status} />
                 {punishment.phase !== 'ended' && onRollback !== null && (
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     size="icon"
                     className="h-7 w-7"
                     onClick={() => {

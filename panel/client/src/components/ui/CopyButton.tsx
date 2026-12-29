@@ -35,7 +35,7 @@ export function CopyIconButton({ copied, label, onCopy, disabled, size = 'sm', c
     <>
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         size={size}
         className={className}
         aria-label={label}

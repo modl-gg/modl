@@ -1,5 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Input } from '@/components/ui/Input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { durationInputValue, parseDurationInput } from '@/features/punishment/issue/punishment-request';
 
 export type ReduceDurationUnit = 'hours' | 'days' | 'weeks' | 'months';
@@ -38,10 +40,10 @@ export function ReduceDurationFields({ duration, onChange }: ReduceDurationField
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label htmlFor={valueId} className="text-xs text-muted-foreground">{t('punishment.duration')}</label>
-          <input
+          <Input
             id={valueId}
             type="number"
-            className="w-full mt-1 h-8 rounded-md border border-input bg-background px-3 py-1 text-sm"
+            className="mt-1 h-8 py-1"
             value={durationInputValue(duration.value)}
             onChange={(event) => {
               onChange({ ...duration, value: parseDurationInput(event.target.value) });
@@ -51,18 +53,21 @@ export function ReduceDurationFields({ duration, onChange }: ReduceDurationField
         </div>
         <div>
           <label htmlFor={unitId} className="text-xs text-muted-foreground">{t('player.unit')}</label>
-          <select
-            id={unitId}
-            className="w-full mt-1 h-8 rounded-md border border-input bg-background px-3 py-1 text-sm"
+          <Select
             value={duration.unit}
-            onChange={(event) => {
-              onChange({ ...duration, unit: reduceUnitOf(event.target.value) ?? duration.unit });
+            onValueChange={(unit) => {
+              onChange({ ...duration, unit: reduceUnitOf(unit) ?? duration.unit });
             }}
           >
-            {UNITS.map((unit) => (
-              <option key={unit} value={unit}>{t(UNIT_LABEL_KEYS[unit])}</option>
-            ))}
-          </select>
+            <SelectTrigger id={unitId} className="mt-1 h-8 py-1">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {UNITS.map((unit) => (
+                <SelectItem key={unit} value={unit}>{t(UNIT_LABEL_KEYS[unit])}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
     </div>

@@ -21,7 +21,7 @@ export function StepLoadState({ isError, onRetry }: StepLoadStateProps) {
   return (
     <div className="space-y-3">
       <Notice variant="error" announce>{t('pages.setup.stepLoadFailed')}</Notice>
-      <Button type="button" variant="outline" size="sm" onClick={onRetry}>{t('common.retry')}</Button>
+      <Button type="button" variant="secondary" size="sm" onClick={onRetry}>{t('common.retry')}</Button>
     </div>
   );
 }

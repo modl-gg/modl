@@ -49,7 +49,7 @@ function EnrollmentOptions({ factors }: { factors: ProofFactors }) {
     <div className="space-y-4">
       <TotpEnrollment proofKind={proofKind} startLabel={t('settings.authenticator.enable')} onDone={proceed} />
       {passkeysAvailable ? (
-        <Button type="button" variant="outline" onClick={() => { void addPasskey(); }} disabled={registerPasskey.isPending}>
+        <Button type="button" variant="secondary" onClick={() => { void addPasskey(); }} disabled={registerPasskey.isPending}>
           {t('pages.secondFactor.usePasskey')}
         </Button>
       ) : (

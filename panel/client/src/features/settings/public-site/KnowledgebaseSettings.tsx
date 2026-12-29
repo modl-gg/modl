@@ -117,7 +117,6 @@ function CategoryItem({
   return (
     <GroupCard
       ref={sortable.ref}
-      headingLevel={3}
       handle={sortable.handle}
       dragging={sortable.isDragging}
       title={category.name}
@@ -191,7 +190,7 @@ function CategoryDialog({ draft, isSaving, onChange, onSubmit, onClose }: Catego
           </div>
         </form>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" form={formId} disabled={isSaving || draft.name.trim() === ''}>{t('common.save')}</Button>
         </DialogFooter>
       </EditorDialogContent>
@@ -244,7 +243,7 @@ function ArticleDialog({ draft, isSaving, onChange, onSubmit, onClose }: Article
           </div>
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="button" onClick={onSubmit} disabled={isSaving || isUploading || !isArticleDraftValid(draft)}>{t('common.save')}</Button>
         </DialogFooter>
       </EditorDialogContent>

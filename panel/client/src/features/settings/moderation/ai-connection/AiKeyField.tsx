@@ -64,7 +64,7 @@ export function AiKeyField({ draft, disabled, onChange, onClear }: AiKeyFieldPro
               }}
             />
             {!apiKeyRequired && draft.storedKeyApplies && !typed && (
-              <Button type="button" variant="outline" disabled={disabled} onClick={() => { void confirmClear(); }}>
+              <Button type="button" variant="secondary" disabled={disabled} onClick={() => { void confirmClear(); }}>
                 {t('settings.ai.apiKeyClear')}
               </Button>
             )}

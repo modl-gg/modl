@@ -296,7 +296,7 @@ const SubmitTicketPage = () => {
             <Button
               data-modl="ticket-type"
               key={type.id}
-              variant="outline"
+              variant="secondary"
               onClick={() => setSelectedType(type.id)}
               className="w-full justify-start"
             >

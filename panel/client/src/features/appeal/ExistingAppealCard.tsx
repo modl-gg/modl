@@ -57,7 +57,7 @@ export function ExistingAppealCard({ appeal }: { appeal: ExistingAppealSummary }
           </StatusBanner>
         )}
 
-        <Button asChild variant="outline" className="w-full">
+        <Button asChild variant="secondary" className="w-full">
           <Link href={`/ticket/${encodeURIComponent(appeal.id)}`}>{t('appeals.openAppeal')}</Link>
         </Button>
       </CardContent>

@@ -21,7 +21,7 @@ function ImportStart({ state, uploader }: { state: ImportState; uploader: Archiv
       {state.status === 'failed' && (
         <div className="space-y-2">
           <Notice variant="error" announce>{t('pages.setup.import.failed', { reason: t(reasonKey(state.reason)) })}</Notice>
-          <Button type="button" variant="outline" size="sm" disabled={discard.pending} onClick={discard.discardNow}>
+          <Button type="button" variant="secondary" size="sm" disabled={discard.pending} onClick={discard.discardNow}>
             {t('pages.setup.import.source.differentFile')}
           </Button>
         </div>

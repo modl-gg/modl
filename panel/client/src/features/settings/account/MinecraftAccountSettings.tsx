@@ -97,7 +97,7 @@ const MinecraftAccountSettings = () => {
             <p className="text-sm font-medium">{minecraftAccount.username || t('common.unknown')}</p>
             <p className="text-xs text-muted-foreground font-mono truncate">{minecraftAccount.uuid}</p>
           </div>
-          <Button variant="outline" size="sm" disabled={unlinkAccount.isPending} onClick={() => { void unlink(); }}>
+          <Button variant="secondary" size="sm" disabled={unlinkAccount.isPending} onClick={() => { void unlink(); }}>
             {t('settings.minecraftAccount.unlink')}
           </Button>
         </div>
@@ -114,7 +114,7 @@ const MinecraftAccountSettings = () => {
           ? <p className="text-sm text-muted-foreground">{t('settings.minecraftAccount.codeExpired')}</p>
           : !insideSetup && <p className="text-sm text-muted-foreground">{t('settings.minecraftAccount.description')}</p>}
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           onClick={() => { if (security) startLinking(security); }}
           disabled={createLinkCode.isPending || !security}

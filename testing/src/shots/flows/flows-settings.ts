@@ -10,6 +10,7 @@ import { eventually, expect, failRequests, holdsFocus, requestDuring, rewriteAns
 import { hasInJson, JSON_OBJECT } from "../json";
 
 const OUTSIDE_THE_DIALOG = { x: 5, y: 5 } as const;
+const EDITED_TYPE = "/panel/settings/punishment-types/6";
 
 export const MAIL_REFUSED: Flow = {
   name: "settings/email: an unreachable mail server is refused with a message",
@@ -39,22 +40,16 @@ export const DRAFT_ACROSS_LAYOUTS: Flow = {
   },
 };
 
-export const SOURCE_LINK_IN_NAVIGATION: Flow = {
-  name: "settings: the source code link sits at the bottom of the navigation on desktop and mobile",
+export const SOURCE_LINK_IN_SETTINGS: Flow = {
+  name: "settings: the source code link is shown in Settings on desktop, and not on phones",
   async run(context) {
     const page = await context.page(true);
-    const linkName = { name: context.t("footer.sourceCodeLink"), exact: true };
+    const link = page.getByRole("link", { name: context.t("footer.sourceCodeLink"), exact: true });
     await context.open(page, "/panel/settings");
-    await visible(page.getByRole("link", linkName));
+    await visible(link);
     await page.setViewportSize(MOBILE);
-    const navigationLink = page.getByRole("navigation").getByRole("link", linkName);
-    await visible(navigationLink);
-    expect((await page.getByRole("link", linkName).count()) === 1, "the source code link is shown more than once on mobile");
-    const box = await navigationLink.boundingBox();
-    expect(box !== null && box.y + box.height <= MOBILE.height, "the mobile source code link is not on screen in the navigation");
-    await page.locator('nav a[href="/panel/tickets"]').click();
-    await page.waitForURL((url) => url.pathname === "/panel/tickets");
-    await page.getByRole("link", linkName).waitFor({ state: "detached" });
+    await visible(page.locator('nav a[href="/panel/tickets"]'));
+    await link.waitFor({ state: "detached" });
   },
 };
 
@@ -255,18 +250,44 @@ export const PASSKEY_ASKS_AFTER_SAVE: Flow = {
 };
 
 export const EDITOR_KEEPS_TYPED_TEXT: Flow = {
-  name: "settings/punishment-types: a click beside the editor keeps the typed text",
+  name: "settings/punishment-types: a click beside the dialog keeps the typed text",
   async run(context) {
     const text = "Flow: not saved yet";
     const page = await context.page(true);
     await context.open(page, "/panel/settings/punishment-types");
-    await page.getByRole("button", { name: context.t("common.configure"), exact: true }).first().click();
+    await page.getByRole("button", { name: context.t("settings.punishment.addNewType"), exact: true }).click();
     const dialog = page.getByRole("dialog");
-    const description = dialog.getByRole("textbox", { name: context.t("settings.page.staffDescription"), exact: true });
-    await description.fill(text);
+    const name = dialog.getByRole("textbox", { name: context.t("settings.punishment.punishmentName"), exact: true });
+    await name.fill(text);
     await page.mouse.click(OUTSIDE_THE_DIALOG.x, OUTSIDE_THE_DIALOG.y);
-    expect((await dialog.getAttribute("data-state")) === "open", "a click beside the editor closed it");
-    expect((await description.inputValue()) === text, "a click beside the editor changed the typed text");
+    expect((await dialog.getAttribute("data-state")) === "open", "a click beside the dialog closed it");
+    expect((await name.inputValue()) === text, "a click beside the dialog changed the typed text");
+  },
+};
+
+export const LENGTH_EDITED_IN_ITS_CELL: Flow = {
+  name: "settings/punishment-types: a length edited in its cell is saved, and unsaved changes block the way back",
+  async run(context) {
+    const page = await context.page(true);
+    await context.open(page, "/panel/settings/punishment-types");
+    await page.locator(`a[href="${EDITED_TYPE}"]`).click();
+    const openLengths = async () => page.getByRole("tab", { name: context.t("settings.page.lengths"), exact: true }).click();
+    const cell = page.getByRole("row").filter({ hasText: context.t("settings.punishmentTypeDialog.firstOffense") }).getByRole("button").first();
+    await openLengths();
+    await cell.click();
+    const length = page.getByRole("table").getByRole("spinbutton");
+    await length.fill("5");
+    await length.press("Enter");
+    await visible(cell.filter({ hasText: "5" }));
+    await page.getByRole("link", { name: context.t("common.back"), exact: true }).click();
+    const warning = page.getByRole("alert").filter({ hasText: context.t("settings.saveBar.unsaved") });
+    await warning.waitFor({ state: "attached" });
+    expect(new URL(page.url()).pathname === EDITED_TYPE, "the editor closed with unsaved changes");
+    await warning.waitFor({ state: "detached" });
+    await saveSettings(page, context);
+    await page.reload();
+    await openLengths();
+    await visible(cell.filter({ hasText: "5" }));
   },
 };
 
@@ -374,7 +395,7 @@ export const SERVER_ROLLOUT: Flow = {
 };
 
 type SettingsEdit =
-  | { page: string; role: "textbox" | "spinbutton"; label: string; value: string }
+  | { page: string; item?: string; role: "textbox" | "spinbutton"; label: string; value: string }
   | { page: string; role: "switch" | "slider"; label: string }
   | { page: string; role: "dialog"; open: string; label: string; value: string; saveBar: boolean };
 
@@ -382,7 +403,7 @@ export const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "profile", role: "textbox", label: "settings.panelDisplayName", value: "Flow Admin" },
   { page: "webhooks", role: "textbox", label: "settings.webhook.botName", value: "modl flow" },
   { page: "roles", role: "dialog", open: "settings.roles.editRole", label: "settings.tickets.descriptionOptional", value: "Flow role description", saveBar: false },
-  { page: "punishment-types", role: "dialog", open: "common.configure", label: "settings.page.staffDescription", value: "Flow staff description", saveBar: false },
+  { page: "punishment-types", item: "6", role: "textbox", label: "settings.page.staffDescription", value: "Flow staff description" },
   { page: "escalation", role: "slider", label: "settings.punishment.pointExpiry" },
   { page: "player-addresses", role: "spinbutton", label: "settings.playerAddresses.sharedLimitLabel", value: "12" },
   { page: "replays", role: "switch", label: "settings.replays.enabled" },
@@ -454,7 +475,7 @@ export function settingsFlow(edit: SettingsEdit): Flow {
     async run(context) {
       const name = context.t(edit.label);
       const page = await context.page(true);
-      await context.open(page, `/panel/settings/${edit.page}`);
+      await context.open(page, `/panel/settings/${edit.page}${"item" in edit ? `/${edit.item}` : ""}`);
       const field = edit.role === "dialog" ? await editInDialog(page, context, edit) : page.getByRole(edit.role, { name, exact: true }).first();
       await field.waitFor();
       const before = edit.role === "switch" ? await field.getAttribute("aria-checked") : edit.role === "slider" ? await sliderValue(field) : null;

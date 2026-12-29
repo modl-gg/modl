@@ -507,7 +507,7 @@ export default function EmbedTemplateEditor({ template, templateType, problems, 
           );
         })}
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           onClick={addField}
           disabled={disabled || template.fields.length >= WEBHOOK_LIMITS.embedFields}

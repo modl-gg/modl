@@ -26,7 +26,7 @@ export function TicketReplayCard({ media }: { media: readonly PanelTicketMedia[]
               {replay.status === 'pending'
                 ? <LoadingSpinner className="h-4 w-4 text-muted-foreground" />
                 : (
-                  <Button type="button" variant="outline" size="sm" onClick={() => { openReplay(replay.id); }}>
+                  <Button type="button" variant="secondary" size="sm" onClick={() => { openReplay(replay.id); }}>
                     {t('ticket.replay.view')}
                   </Button>
                 )}

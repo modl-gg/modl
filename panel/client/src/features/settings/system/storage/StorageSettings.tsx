@@ -239,7 +239,7 @@ function TransferStatus({ transfer, canModify }: { transfer: StorageTransfer; ca
           {canModify && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               disabled={retry.isPending}
               onClick={() => {
@@ -286,7 +286,7 @@ function OldCopies({ settings, canRemove }: { settings: StorageSettingsData; can
       <p className="text-sm text-muted-foreground">{t(`settings.storage.oldCopies.${places}`)}</p>
       {settings.removingOldCopies && <Notice variant="info" announce>{t('settings.storage.removingOldCopies')}</Notice>}
       {canRemove && !settings.removingOldCopies && !moving && (
-        <Button type="button" variant="outline" disabled={remove.isPending} onClick={() => { void confirmRemove(); }}>
+        <Button type="button" variant="secondary" disabled={remove.isPending} onClick={() => { void confirmRemove(); }}>
           {t('settings.storage.removeOldCopies')}
         </Button>
       )}
@@ -318,7 +318,7 @@ function SwitchBackend({ settings, s3Unsaved }: { settings: StorageSettingsData;
 
   return (
     <>
-      <Button type="button" variant="outline" disabled={!allowed || switchBackend.isPending} onClick={() => { void confirmSwitch(); }}>
+      <Button type="button" variant="secondary" disabled={!allowed || switchBackend.isPending} onClick={() => { void confirmSwitch(); }}>
         {t(labelKey)}
       </Button>
       {confirmation.dialog}

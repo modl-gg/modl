@@ -10,16 +10,20 @@ import { FIELD_WIDTH } from './SettingsSections';
 interface SwitchRowProps {
   readonly id: string;
   readonly label: string;
+  readonly hint?: string;
   readonly checked: boolean;
   readonly disabled?: boolean;
   readonly onChange: (checked: boolean) => void;
 }
 
-export function SwitchRow({ id, label, checked, disabled = false, onChange }: SwitchRowProps) {
+export function SwitchRow({ id, label, hint, checked, disabled = false, onChange }: SwitchRowProps) {
   return (
-    <div className="flex items-center justify-between gap-4">
-      <Label htmlFor={id} className={cn(disabled && 'text-muted-foreground')}>{label}</Label>
-      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+    <div className={cn('flex items-center justify-between gap-4', hint !== undefined && 'min-h-13 py-2')}>
+      <div className="min-w-0 space-y-0.5">
+        <Label htmlFor={id} className={cn('text-sm', disabled && 'text-muted-foreground')}>{label}</Label>
+        {hint !== undefined && <p id={`${id}-hint`} className="text-label text-muted-foreground">{hint}</p>}
+      </div>
+      <Switch id={id} aria-describedby={hint === undefined ? undefined : `${id}-hint`} checked={checked} disabled={disabled} onCheckedChange={onChange} />
     </div>
   );
 }

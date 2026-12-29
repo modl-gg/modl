@@ -67,7 +67,7 @@ function PlayerNotFound() {
     <PageFrame heading={<h1 className="text-xl font-semibold">{t('player.notFound')}</h1>}>
       <div className="flex flex-col items-center gap-4 py-12">
         <p className="text-sm text-muted-foreground">{t('player.notFoundDesc')}</p>
-        <Button variant="outline" onClick={() => navigate(LOOKUP_PATH)}>{t('player.returnToLookup')}</Button>
+        <Button variant="secondary" onClick={() => navigate(LOOKUP_PATH)}>{t('player.returnToLookup')}</Button>
       </div>
     </PageFrame>
   );

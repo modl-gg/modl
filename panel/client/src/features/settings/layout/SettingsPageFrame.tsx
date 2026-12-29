@@ -1,5 +1,9 @@
 import { createContext, use, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'wouter';
+import { ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { IconAction } from '@/components/ui/IconAction';
 import { WikiHelpLink } from '@/components/ui/WikiHelpLink';
 import type { WikiLink } from '@/lib/wiki-links';
@@ -20,11 +24,13 @@ function usePageFrame(): PageFrame {
 interface SettingsPageFrameProps {
   title: string;
   help?: WikiLink | undefined;
+  back?: string;
   canModify: boolean;
   children: ReactNode;
 }
 
-export function SettingsPageFrame({ title, help, canModify, children }: SettingsPageFrameProps) {
+export function SettingsPageFrame({ title, help, back, canModify, children }: SettingsPageFrameProps) {
+  const { t } = useTranslation();
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   const frame = useMemo(() => ({ actionSlot, canModify }), [actionSlot, canModify]);
 
@@ -36,7 +42,12 @@ export function SettingsPageFrame({ title, help, canModify, children }: Settings
     <>
       <div className="mb-6 flex min-h-9 items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-1">
-          <h2 className="min-w-0 text-xl font-semibold">{title}</h2>
+          {back !== undefined && (
+            <Button variant="ghost" size="icon" className="-ml-2.5 h-9 w-9 shrink-0" asChild>
+              <Link href={back} aria-label={t('common.back')}><ArrowLeft aria-hidden="true" /></Link>
+            </Button>
+          )}
+          <h2 className="min-w-0 break-words text-xl font-semibold">{title}</h2>
           {help !== undefined && <WikiHelpLink link={help} />}
         </div>
         <div ref={setActionSlot} className="flex shrink-0 items-center gap-2 empty:hidden" />
@@ -62,5 +73,5 @@ export function SettingsPageAction({ children, requiresModify = true }: Settings
 }
 
 export function SettingsPageActionButton(props: Omit<ComponentProps<typeof IconAction>, 'variant'>) {
-  return <IconAction variant="outline" {...props} />;
+  return <IconAction variant="secondary" {...props} />;
 }

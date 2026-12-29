@@ -49,7 +49,7 @@ function TabSelector({ selector, tabs, value, onChange }: {
     );
   }
   return (
-    <TabsList className="grid w-full auto-cols-fr grid-flow-col">
+    <TabsList className="grid w-full auto-cols-fr grid-flow-col gap-0">
       {tabs.map((tab) => (
         <TabsTrigger key={tab.value} value={tab.value} className="px-2 text-xs">
           {t(tab.labelKey)}

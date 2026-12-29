@@ -30,7 +30,7 @@ export function SettingsSection({ title, action, className, children }: Settings
     <section className={cn('space-y-5', className)} aria-labelledby={title === undefined ? undefined : titleId}>
       {title !== undefined && (
         <div className="flex items-center justify-between gap-4">
-          <h3 id={titleId} className="text-sm font-semibold">{title}</h3>
+          <h3 id={titleId} className="text-label font-semibold">{title}</h3>
           {action}
         </div>
       )}

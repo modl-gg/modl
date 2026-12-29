@@ -70,7 +70,7 @@ function PlayerWindowBody({ playerWindow, state, onClose }: {
       return (
         <div className="flex h-64 flex-col items-center justify-center gap-4">
           <p className="text-sm text-muted-foreground">{t('player.notFoundDesc')}</p>
-          <Button variant="outline" onClick={onClose}>{t('common.close')}</Button>
+          <Button variant="secondary" onClick={onClose}>{t('common.close')}</Button>
         </div>
       );
   }

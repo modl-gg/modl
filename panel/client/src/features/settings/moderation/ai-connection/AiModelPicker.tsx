@@ -118,7 +118,7 @@ export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODEL
       {(control) => (
         <Popover open={open} onOpenChange={changeOpen}>
           <PopoverTrigger asChild>
-            <Button {...control} type="button" variant="outline" disabled={disabled || !canListModels(draft)} className="w-full justify-between font-normal">
+            <Button {...control} type="button" variant="secondary" disabled={disabled || !canListModels(draft)} className="w-full justify-between font-normal">
               <span className={cn('truncate', draft.model === '' && 'text-muted-foreground')}>
                 {draft.model === '' ? t('settings.ai.modelPlaceholder') : draft.model}
               </span>
@@ -146,7 +146,7 @@ export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODEL
               />
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="icon"
                 aria-label={t('settings.ai.modelRefresh')}
                 disabled={listModels.isPending || !canListModels(draft)}

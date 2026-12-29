@@ -8,11 +8,10 @@ const APPEAL_DRAG_TYPES = { section: 'appeal-section', field: 'appeal-field' };
 
 interface AppealFormEditorProps {
   appealForm: AppealFormSettings | undefined;
-  appealable: boolean;
   onChange: (update: (appealForm: AppealFormSettings) => AppealFormSettings) => void;
 }
 
-export default function AppealFormEditor({ appealForm = EMPTY_APPEAL_FORM, appealable, onChange }: AppealFormEditorProps) {
+export default function AppealFormEditor({ appealForm = EMPTY_APPEAL_FORM, onChange }: AppealFormEditorProps) {
   const { t } = useTranslation();
 
   return (
@@ -22,10 +21,8 @@ export default function AppealFormEditor({ appealForm = EMPTY_APPEAL_FORM, appea
       fieldTypes={APPEAL_FORM_FIELD_TYPES}
       defaultType="text"
       dragTypes={APPEAL_DRAG_TYPES}
-      headingLevel={3}
       addSectionLabel={t('settings.page.addSection')}
-      emptyText={appealable ? t('settings.page.defaultAppealFormNote') : t('settings.page.appealsDisabled')}
-      inert={!appealable}
+      emptyText={t('settings.page.defaultAppealFormNote')}
       onChange={onChange}
     />
   );

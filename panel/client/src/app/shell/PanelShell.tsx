@@ -13,7 +13,6 @@ import { SETTINGS_ROOT_PATH } from '@/features/settings/settings-access';
 import { cn } from '@/lib/utils';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import MobileNavbar from './MobileNavbar';
-import { mobileNavHeight } from './mobile-nav-height';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { PanelNotices } from './PanelNotices';
 import Sidebar from './Sidebar';
@@ -27,7 +26,7 @@ const PANEL_PAGES: Readonly<Record<PagePathOf<'panel'>, ComponentType>> = {
   '/panel/tickets': lazy(async () => import('@/features/ticket/list/TicketsPage')),
   '/panel/tickets/:id': lazy(async () => import('@/features/ticket/detail/TicketDetailPage')),
   '/panel/audit': lazy(async () => import('@/features/audit/AuditPage')),
-  '/panel/settings/:page?': lazy(async () => import('@/features/settings/SettingsPage')),
+  '/panel/settings/:page?/:item?': lazy(async () => import('@/features/settings/SettingsPage')),
 };
 
 const SIGNED_OUT_WINDOW_SCOPE = 'signed-out';
@@ -59,7 +58,7 @@ export default function PanelShell() {
     <PlayerWindowProvider key={user?.identity ?? SIGNED_OUT_WINDOW_SCOPE}>
       {user !== null && <ReplayDialogHost />}
       {user !== null && <VoiceDialogHost />}
-      <div className={cn('flex min-h-dvh bg-background', isMobile && `flex-col ${mobileNavHeight(isSettingsPage)}`)}>
+      <div className={cn('flex min-h-dvh bg-background', isMobile && 'flex-col [--mobile-nav-height:4rem]')}>
         {!isMobile && (
           <ErrorBoundary resetKey={location}>
             <Sidebar showSourceLink={isSettingsPage} />
@@ -70,7 +69,7 @@ export default function PanelShell() {
         </main>
         {isMobile && (
           <ErrorBoundary resetKey={location}>
-            <MobileNavbar showSourceLink={isSettingsPage} />
+            <MobileNavbar />
           </ErrorBoundary>
         )}
       </div>

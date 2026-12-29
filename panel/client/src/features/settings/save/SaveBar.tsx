@@ -77,12 +77,12 @@ export function SaveBar({ visible, canSave, saving, alert, exit, onSave, onReset
       <div
         ref={alert.barRef}
         className={cn(
-          'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-popover px-4 py-3 text-popover-foreground shadow-lg transition-colors duration-200',
+          'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-popover py-2.5 pl-4 pr-2.5 text-popover-foreground shadow-lg transition-colors duration-200',
           leaving
             ? 'animate-out fade-out slide-out-to-bottom-4 fill-mode-forwards duration-200 ease-in'
             : 'animate-in fade-in slide-in-from-bottom-2',
-          alert.active && 'border-destructive-text bg-[color-mix(in_oklab,var(--color-destructive-text)_10%,var(--color-popover))]',
-          saved && 'border-success/40 bg-[color-mix(in_oklab,var(--color-success)_10%,var(--color-popover))]',
+          alert.active && 'bg-[color-mix(in_oklab,var(--color-destructive-text)_10%,var(--color-popover))]',
+          saved && 'bg-[color-mix(in_oklab,var(--color-success)_10%,var(--color-popover))]',
         )}
         onAnimationEnd={(event) => {
           if (leaving && event.target === event.currentTarget) onExited();

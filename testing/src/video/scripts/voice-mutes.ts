@@ -62,11 +62,8 @@ async function recordScope(context: VideoContext, browser: PanelBrowser, origin:
   await pointer.appear();
   await pointer.label(context.text(LABELS.types));
   await take.say(context.speech(SPEECH.types));
-  const configure = page.getByRole("button", { name: "Configure", exact: true });
-  const row = page.locator("div").filter({ has: page.getByText(TYPE, { exact: true }) }).filter({ has: configure }).last();
-  await pointer.click(row.getByRole("button", { name: "Configure", exact: true }));
-  const dialog = page.getByRole("dialog");
-  const scope = dialog.getByRole("combobox", { name: "Mutes", exact: true });
+  await pointer.click(page.getByRole("link", { name: TYPE, exact: true }));
+  const scope = page.getByRole("combobox", { name: "Mutes", exact: true });
   await scope.waitFor({ timeout: STEP_TIMEOUT_MS });
   await scope.scrollIntoViewIfNeeded();
   await take.untilSilent();
@@ -75,7 +72,6 @@ async function recordScope(context: VideoContext, browser: PanelBrowser, origin:
   await pointer.click(scope);
   await take.untilSilent();
   await pointer.click(page.getByRole("option", { name: "Chat and voice", exact: true }));
-  await pointer.click(dialog.getByRole("button", { name: "Cancel", exact: true }));
   await pointer.settleLabel();
   const segment = await take.stop();
   await page.close();

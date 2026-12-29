@@ -73,7 +73,7 @@ const PlayerReplaysList = ({ playerId }: PlayerReplaysListProps) => {
               </p>
             </div>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => { openReplay(replay.replayId); }}
               disabled={replay.status !== REPLAY_COMPLETE_STATUS}

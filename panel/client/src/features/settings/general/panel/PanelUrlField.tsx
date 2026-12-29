@@ -127,7 +127,7 @@ export function PanelUrlField({ publicUrl, managedByConfig, onSave, status }: Pa
             <>
               {!changed && status}
               {!managedByConfig && (
-                <Button type="submit" variant="outline" disabled={saving || !changed}>
+                <Button type="submit" variant="secondary" disabled={saving || !changed}>
                   {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />}
                   {t('settings.general.panelUrlSave')}
                 </Button>

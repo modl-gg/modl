@@ -87,8 +87,8 @@ export function PlayerVoiceDataTab({ playerId, playerName }: { readonly playerId
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => { setAction('export'); }}>{titles.export}</Button>
-        <Button type="button" variant="outline" size="sm" className="text-destructive-text" onClick={() => { setAction('purge'); }}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => { setAction('export'); }}>{titles.export}</Button>
+        <Button type="button" variant="secondary" size="sm" className="text-destructive-text" onClick={() => { setAction('purge'); }}>
           {titles.purge}
         </Button>
       </div>

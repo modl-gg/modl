@@ -192,7 +192,7 @@ export function MediaUpload({
           type="button"
           onClick={openFileDialog}
           disabled={unavailable}
-          variant="outline"
+          variant="secondary"
           className="w-full"
         >
           {isUploading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
@@ -210,7 +210,7 @@ export function MediaUpload({
         disabled={unavailable}
         className={className}
         size="sm"
-        variant="outline"
+        variant="secondary"
       >
         {isUploading && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}
         {isUploading ? t('upload.uploading') : t('upload.attachFiles')}

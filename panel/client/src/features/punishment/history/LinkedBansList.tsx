@@ -27,7 +27,7 @@ export function LinkedBansList({ punishmentId, onOpenPlayer }: LinkedBansListPro
         {linkedBans.map((linkedBan) => (
           <Button
             key={linkedBan.punishmentId}
-            variant="outline"
+            variant="secondary"
             size="sm"
             className="h-7 px-2 text-xs"
             onClick={() => onOpenPlayer(linkedBan.playerUuid, linkedBan.playerName)}

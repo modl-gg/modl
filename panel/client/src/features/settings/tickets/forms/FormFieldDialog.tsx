@@ -293,7 +293,7 @@ export default function FormFieldDialog<Type extends FormFieldType>({
                       }
                     }}
                   />
-                  <IconAction icon={Plus} label={t('settings.tickets.addOption')} variant="outline" onClick={addOption} disabled={!optionAddable} />
+                  <IconAction icon={Plus} label={t('settings.tickets.addOption')} variant="secondary" className="h-10 w-10" onClick={addOption} disabled={!optionAddable} />
                 </div>
               </div>
             </div>
@@ -342,7 +342,7 @@ export default function FormFieldDialog<Type extends FormFieldType>({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button onClick={submit} disabled={!isFieldDraftComplete(draft)}>
             {field ? t(copy.updateKey) : t(copy.addKey)}
           </Button>

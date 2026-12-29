@@ -111,12 +111,16 @@ export function isManualPunishment(punishmentTypeName: string | undefined): bool
   return manualPunishmentOf(punishmentTypeName) !== undefined;
 }
 
+export function manualPunishmentAt(ordinal: number): ManualPunishmentDescriptor | undefined {
+  return MANUAL_PUNISHMENTS_BY_ORDINAL.get(ordinal);
+}
+
 export function isManualPunishmentOrdinal(ordinal: number): boolean {
   return MANUAL_PUNISHMENT_ORDINALS.has(ordinal);
 }
 
 export function isConfigurableInSettings(ordinal: number): boolean {
-  return MANUAL_PUNISHMENTS_BY_ORDINAL.get(ordinal)?.configurableInSettings ?? true;
+  return manualPunishmentAt(ordinal)?.configurableInSettings ?? true;
 }
 
 export function isCustomPunishmentOrdinal(ordinal: number): boolean {

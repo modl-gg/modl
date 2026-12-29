@@ -41,7 +41,7 @@ function AddPlayerNoteForm({ playerId, onClose }: { readonly playerId: string; r
         onChange={(event) => setText(event.target.value)}
       />
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="outline" onClick={onClose}>
+        <Button size="sm" variant="secondary" onClick={onClose}>
           {t('common.cancel')}
         </Button>
         <Button size="sm" disabled={noteText === '' || addNote.isPending} onClick={submit}>
@@ -85,7 +85,7 @@ export function PlayerNotesTab({ playerId, notes }: { readonly playerId: string;
       )}
       {isAdding && canAddPlayerNotes && <AddPlayerNoteForm playerId={playerId} onClose={() => setIsAdding(false)} />}
       {!isAdding && canAddPlayerNotes && (
-        <Button size="sm" variant="outline" onClick={() => setIsAdding(true)}>
+        <Button size="sm" variant="secondary" onClick={() => setIsAdding(true)}>
           {t('player.addNote')}
         </Button>
       )}

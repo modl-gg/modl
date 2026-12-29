@@ -80,11 +80,11 @@ export function ImportSourceChoice({ onUploadStarted }: ImportSourceChoiceProps)
         )}
       </Field>
       {source === 'file' ? (
-        <Button type="button" variant="outline" disabled={file === null || !checksumValid || pending} onClick={upload}>
+        <Button type="button" variant="secondary" disabled={file === null || !checksumValid || pending} onClick={upload}>
           {t('pages.setup.import.source.upload')}
         </Button>
       ) : (
-        <Button type="button" variant="outline" disabled={link.trim() === '' || !checksumValid || pending} onClick={download}>
+        <Button type="button" variant="secondary" disabled={link.trim() === '' || !checksumValid || pending} onClick={download}>
           {t('pages.setup.import.source.download')}
         </Button>
       )}

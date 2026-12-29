@@ -247,7 +247,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
         {section.types.map(type => (
           <Button
             key={type.name}
-            variant="outline"
+            variant="secondary"
             size="sm"
             className="text-xs"
             disabled={type.ordinal === undefined || (requiresOnlinePlayer(type.name) && !isOnline)}
@@ -532,7 +532,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
             onUploadingChange={(uploading) => markUploading(row.key, uploading)}
           >
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => updateEvidence((rows) => withoutEvidenceRow(rows, row.key))}
             >
@@ -542,7 +542,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
         ))}
 
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           onClick={() => updateEvidence(withNewEvidenceRow)}
         >

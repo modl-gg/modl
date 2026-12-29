@@ -4,11 +4,11 @@ import { Button } from '@/components/ui/Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
 import { cn } from '@/lib/utils';
 
-type IconActionVariant = 'ghost' | 'outline';
+type IconActionVariant = 'ghost' | 'secondary';
 
 const VARIANT_CLASSES: Record<IconActionVariant, string> = {
   ghost: 'h-8 w-8 text-muted-foreground hover:text-foreground',
-  outline: '',
+  secondary: 'h-9 w-9',
 };
 
 interface IconActionProps extends Omit<ComponentProps<typeof Button>, 'variant' | 'size' | 'children' | 'asChild'> {

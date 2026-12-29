@@ -133,14 +133,14 @@ function ServerIconField({ kind, url, uploading, onUpload, onRemove }: ServerIco
         <div className="flex flex-col gap-2">
           <IconAction
             icon={Upload}
-            variant="outline"
+            variant="secondary"
             label={t('settings.general.uploadIcon', { icon: label })}
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
           />
           <IconAction
             icon={Trash2}
-            variant="outline"
+            variant="secondary"
             destructive
             label={t('settings.general.removeIcon', { icon: label })}
             disabled={!url || uploading}

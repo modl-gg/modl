@@ -16,7 +16,7 @@ export function ShowMoreRows({ query }: { query: PagedQuery }) {
   return (
     <div className="flex flex-col items-center gap-2 pt-4">
       {isFetchNextPageError && <p role="alert" className="text-sm text-destructive-text">{t('common.unknownError')}</p>}
-      <Button variant="outline" size="sm" disabled={isFetchingNextPage} onClick={() => { void fetchNextPage(); }}>
+      <Button variant="secondary" size="sm" disabled={isFetchingNextPage} onClick={() => { void fetchNextPage(); }}>
         {isFetchingNextPage && <Loader2 className="h-4 w-4 animate-spin" />}
         {isFetchNextPageError ? t('common.retry') : t('common.showMore')}
       </Button>

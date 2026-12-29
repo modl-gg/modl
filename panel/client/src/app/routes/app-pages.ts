@@ -15,7 +15,7 @@ export const APP_PAGES = {
   '/panel/tickets': { branch: 'panel', titleKey: 'pageTitles.tickets' },
   '/panel/tickets/:id': { branch: 'panel', titleKey: 'pageTitles.ticketDetails' },
   '/panel/audit': { branch: 'panel', titleKey: 'pageTitles.audit' },
-  '/panel/settings/:page?': { branch: 'panel', titleKey: 'pageTitles.settings' },
+  '/panel/settings/:page?/:item?': { branch: 'panel', titleKey: 'pageTitles.settings' },
   '/auth': { branch: 'standalone', titleKey: 'pageTitles.login', signIn: true },
   '/panel/auth': { branch: 'standalone', titleKey: 'pageTitles.staffLogin', signIn: true },
   '/auth/link': { branch: 'standalone', titleKey: 'pageTitles.signIn', signIn: true, reachableWithoutSettings: true },

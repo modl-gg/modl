@@ -557,7 +557,7 @@ const Tickets = () => {
               <div className="flex flex-col items-center justify-center gap-3 py-8 text-sm text-muted-foreground">
                 <span>{t('tickets.noTickets')}</span>
                 {hasActiveFilters && (
-                  <Button variant="outline" size="sm" onClick={clearAllFilters}>
+                  <Button variant="secondary" size="sm" onClick={clearAllFilters}>
                     {t('tickets.clearFilters')}
                   </Button>
                 )}
@@ -636,7 +636,7 @@ const Tickets = () => {
             </div>
             <div className="flex justify-center space-x-1">
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={!pagination.hasPrev}
                 onClick={() => { changeFilters({ page: pagination.current - 1 }); }}
@@ -647,7 +647,7 @@ const Tickets = () => {
               {pageWindow(pagination.current, pagination.total).map((page) => (
                 <Button
                   key={page}
-                  variant={page === pagination.current ? 'default' : 'outline'}
+                  variant={page === pagination.current ? 'default' : 'secondary'}
                   size="sm"
                   onClick={() => { changeFilters({ page }); }}
                   aria-current={page === pagination.current ? 'page' : undefined}
@@ -656,7 +656,7 @@ const Tickets = () => {
                 </Button>
               ))}
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={!pagination.hasNext}
                 onClick={() => { changeFilters({ page: pagination.current + 1 }); }}

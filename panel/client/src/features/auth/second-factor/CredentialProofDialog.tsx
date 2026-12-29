@@ -53,7 +53,7 @@ function ProofForm({ request }: { request: CredentialProofRequest }) {
       {request.rejection !== null && <Notice variant="error" announce>{request.rejection}</Notice>}
       <p className="text-xs text-muted-foreground">{t('settings.reauth.signInAgain')}</p>
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={request.cancel}>{t('common.cancel')}</Button>
+        <Button type="button" variant="secondary" onClick={request.cancel}>{t('common.cancel')}</Button>
         <Button type="submit" disabled={request.confirming || value === ''}>{t('pages.secondFactor.submit')}</Button>
       </DialogFooter>
     </form>

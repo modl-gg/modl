@@ -12,7 +12,7 @@ export function VoiceLoadFailure({ message, onRetry }: VoiceLoadFailureProps) {
   return (
     <div className="flex items-center justify-between gap-3">
       <Notice variant="error" announce className="flex-1">{message}</Notice>
-      <Button type="button" variant="outline" size="sm" onClick={onRetry}>{t('common.retry')}</Button>
+      <Button type="button" variant="secondary" size="sm" onClick={onRetry}>{t('common.retry')}</Button>
     </div>
   );
 }

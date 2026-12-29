@@ -39,7 +39,7 @@ export function FileInput({
       />
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         aria-describedby={describedBy}
         aria-invalid={invalid}
         disabled={disabled}

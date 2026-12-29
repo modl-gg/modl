@@ -14,7 +14,7 @@ export function LoadFailure({ message, onRetry, retrying = false, className }: L
   return (
     <div role="alert" className={cn('flex flex-col items-center gap-2 py-6 text-center text-sm text-destructive-text', className)}>
       <p>{message}</p>
-      <Button variant="outline" size="sm" disabled={retrying} onClick={onRetry}>{t('common.retry')}</Button>
+      <Button variant="secondary" size="sm" disabled={retrying} onClick={onRetry}>{t('common.retry')}</Button>
     </div>
   );
 }

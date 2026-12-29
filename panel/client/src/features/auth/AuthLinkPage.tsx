@@ -75,7 +75,7 @@ function LoginLink({ token }: { token: string }) {
                     {t('common.retry')}
                   </Button>
                 )}
-                <Button type="button" variant="outline" className="w-full" onClick={() => navigate('/panel/auth')}>
+                <Button type="button" variant="secondary" className="w-full" onClick={() => navigate('/panel/auth')}>
                   {t('pages.authLink.signInAnotherWay')}
                 </Button>
               </div>
@@ -83,7 +83,7 @@ function LoginLink({ token }: { token: string }) {
               challenge ? (
                 <SecondFactorChallenge challenge={challenge} onSignedIn={() => navigate('/panel')} />
               ) : (
-                <Button type="button" variant="outline" className="w-full" onClick={() => navigate('/panel/auth')}>
+                <Button type="button" variant="secondary" className="w-full" onClick={() => navigate('/panel/auth')}>
                   {t('pages.authLink.signInAnotherWay')}
                 </Button>
               )

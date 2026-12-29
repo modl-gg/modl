@@ -68,7 +68,7 @@ export function AiEndpointField({ draft, disabled, onChange, hintKey = 'settings
                 <Button
                   key={endpoint.baseUrl}
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   disabled={disabled}
                   onClick={() => {

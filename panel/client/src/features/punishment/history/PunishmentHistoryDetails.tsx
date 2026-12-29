@@ -49,7 +49,7 @@ function AttachedTickets({ ticketIds }: { readonly ticketIds: readonly string[] 
       <p className="text-xs font-medium text-muted-foreground mb-1">{t('player.attachedTickets')}</p>
       <div className="flex flex-wrap gap-1">
         {keyByContent(ticketIds, (ticketId) => ticketId).map(({ key, item: ticketId }) => (
-          <Button key={key} variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(ticketRoutePath(ticketId))}>
+          <Button key={key} variant="secondary" size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(ticketRoutePath(ticketId))}>
             {ticketId}
           </Button>
         ))}
@@ -84,7 +84,7 @@ function AttachedVoiceClips({ ticketIds }: { readonly ticketIds: readonly string
           <li key={clip.id} className="flex items-center gap-3 text-sm">
             <span className="min-w-0 flex-1 truncate">{formatDateWithTime(clip.capturedAt)}</span>
             <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatClipTime(clip.durationMs)}</span>
-            <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => { openVoiceClip(clip.id); }}>
+            <Button variant="secondary" size="sm" className="h-7 px-2 text-xs" onClick={() => { openVoiceClip(clip.id); }}>
               {t('ticket.voice.listen')}
             </Button>
           </li>
@@ -113,7 +113,7 @@ function ModificationItem({ modification }: { readonly modification: PunishmentM
       <div className="flex items-center justify-between">
         <p className="text-muted-foreground text-xs">{t('player.byIssuer', { issuer: modification.issuerName ?? t('common.unknown') })}</p>
         {appealTicketId !== '' && (
-          <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(ticketRoutePath(appealTicketId))}>
+          <Button variant="secondary" size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(ticketRoutePath(appealTicketId))}>
             {t('player.viewAppeal')}
           </Button>
         )}

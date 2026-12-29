@@ -2,14 +2,13 @@ import * as React from "react"
 import * as TabsPrimitive from "@radix-ui/react-tabs"
 
 import { cn } from "@/lib/utils"
-import { SEGMENT_ITEM_CLASSES, SEGMENT_LIST_CLASSES } from "@/components/ui/segment-styles"
 
 const Tabs = TabsPrimitive.Root
 
 function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
   return (
     <TabsPrimitive.List
-      className={cn(SEGMENT_LIST_CLASSES, className)}
+      className={cn("flex gap-6 overflow-x-auto shadow-[inset_0_-1px_var(--color-border)]", className)}
       {...props}
     />
   )
@@ -19,8 +18,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        SEGMENT_ITEM_CLASSES,
-        "data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs",
+        "whitespace-nowrap border-b-2 border-transparent pb-2.5 pt-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-primary data-[state=active]:text-foreground data-[state=active]:focus-visible:text-primary",
         className
       )}
       {...props}

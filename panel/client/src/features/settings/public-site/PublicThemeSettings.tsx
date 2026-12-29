@@ -103,7 +103,7 @@ function ColorField({ id, label, value, fallback, disabled, onChange }: ColorFie
           value={isHexColor(value.trim()) ? value.trim().toLowerCase() : fallback}
           disabled={disabled}
           onChange={(event) => { onChange(event.target.value); }}
-          className="h-10 w-12 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1 disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-10 w-12 shrink-0 cursor-pointer rounded-md bg-field p-1 disabled:cursor-not-allowed disabled:opacity-50"
         />
         <Input
           id={id}
@@ -184,10 +184,10 @@ function BackgroundImageField({ url, disabled, onChange }: BackgroundImageFieldP
           )}
         </div>
         <div className="flex flex-col gap-2">
-          <Button type="button" variant="outline" size="icon" aria-label={t('common.upload')} disabled={disabled || upload.isPending} onClick={() => fileInputRef.current?.click()}>
+          <Button type="button" variant="secondary" size="icon" aria-label={t('common.upload')} disabled={disabled || upload.isPending} onClick={() => fileInputRef.current?.click()}>
             <Upload className="h-4 w-4" aria-hidden="true" />
           </Button>
-          <Button type="button" variant="outline" size="icon" aria-label={t('common.remove')} disabled={disabled || url === '' || upload.isPending} onClick={() => { void confirmRemove(); }}>
+          <Button type="button" variant="secondary" size="icon" aria-label={t('common.remove')} disabled={disabled || url === '' || upload.isPending} onClick={() => { void confirmRemove(); }}>
             <Trash2 className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>

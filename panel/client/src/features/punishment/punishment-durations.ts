@@ -104,7 +104,7 @@ export interface MuteRules extends DurationRules {
   readonly voiceScope: VoiceScopeChoice | null;
 }
 
-function restrictsIdentity(type: DurationRules): boolean {
+export function restrictsIdentity(type: DurationRules): boolean {
   return type.permanentUntilUsernameChange || type.permanentUntilSkinChange;
 }
 
@@ -119,14 +119,18 @@ export function requiredDurations(type: DurationRules): OffenseDurations[] {
     : perSeverity(type.durations ?? UNSET_SEVERITY_DURATIONS);
 }
 
-function durationsInEffect(type: DurationRules): OffenseDurations[] {
+export function durationsInEffect(type: DurationRules): OffenseDurations[] {
   if (restrictsIdentity(type)) return [];
   if (type.singleSeverityPunishment && type.singleSeverityDurations !== undefined) return [type.singleSeverityDurations];
   return type.durations === undefined ? [] : perSeverity(type.durations);
 }
 
+export function actionOfKind(kind: DurationKind): 'ban' | 'mute' {
+  return kind === 'mute' || kind === 'permanent mute' ? 'mute' : 'ban';
+}
+
 function isMute(kind: DurationKind | null): boolean {
-  return kind === 'mute' || kind === 'permanent mute';
+  return kind !== null && actionOfKind(kind) === 'mute';
 }
 
 export function offersVoiceScope(type: MuteRules): boolean {

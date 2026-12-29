@@ -57,7 +57,7 @@ function PasswordEditor({ security }: { security: AccountSecurity }) {
           </div>
         </form>
       ) : (
-        <Button type="button" size="sm" variant="outline" onClick={() => setEditing(true)}>
+        <Button type="button" size="sm" variant="secondary" onClick={() => setEditing(true)}>
           {t(security.hasPassword ? 'settings.password.change' : 'settings.password.set')}
         </Button>
       )}
@@ -71,7 +71,7 @@ export function PasswordCard({ security }: { security: AccountSecurity }) {
 
   return (
     <section className="space-y-3">
-      <h3 className="text-sm font-semibold">{t('settings.password.title')}</h3>
+      <h3 className="text-label font-semibold">{t('settings.password.title')}</h3>
       {security.method !== 'password' && <p className="text-xs text-muted-foreground">{t('settings.password.inactive')}</p>}
       <PasswordEditor security={security} />
     </section>

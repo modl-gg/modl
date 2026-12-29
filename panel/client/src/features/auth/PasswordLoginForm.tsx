@@ -79,7 +79,7 @@ export function PasswordLoginForm({ onSignedIn }: { onSignedIn: () => void }) {
         {passkeysAvailable && (
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             className="w-full"
             disabled={passkey.pending}
             onClick={() => { void passkey.signIn(); }}

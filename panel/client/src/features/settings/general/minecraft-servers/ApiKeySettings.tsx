@@ -85,7 +85,7 @@ const ApiKeySettings = () => {
       <div className="flex max-w-xl items-center gap-2">
         <code className="min-w-0 flex-1 break-all rounded-md border bg-surface-2 px-3 py-2 font-mono text-sm">{isKeyVisible && secret !== null ? secret : MASKED_API_KEY}</code>
         <Button
-          variant="outline"
+          variant="secondary"
           size="icon"
           onClick={() => { void toggleVisibility(); }}
           aria-label={isKeyVisible ? t('settings.general.hideApiKey') : t('settings.general.showApiKey')}
@@ -114,7 +114,7 @@ const ApiKeySettings = () => {
       ) : (
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="outline" disabled={generateApiKey.isPending}>
+            <Button variant="secondary" disabled={generateApiKey.isPending}>
               {generateApiKey.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {t('settings.general.regenerate')}
             </Button>
@@ -144,7 +144,7 @@ const ApiKeySettings = () => {
     if (!status.exists) {
       return (
         <div>
-          <Button variant="outline" onClick={regenerate} disabled={generateApiKey.isPending || managedByConfig}>
+          <Button variant="secondary" onClick={regenerate} disabled={generateApiKey.isPending || managedByConfig}>
             {generateApiKey.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {t('settings.general.generateApiKey')}
           </Button>

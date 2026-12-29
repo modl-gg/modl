@@ -47,7 +47,7 @@ export function IssuedKeyConfiguration({ issued }: { issued: IssuedServerKey }) 
           failureMessage={t('settings.servers.copySnippetFailed')}
         />
       </div>
-      <Button type="button" variant="outline" size="sm" onClick={() => { downloadConnectionFile(snippet); }}>
+      <Button type="button" variant="secondary" size="sm" onClick={() => { downloadConnectionFile(snippet); }}>
         {t('settings.servers.downloadConnectionYml')}
       </Button>
       <p className="text-xs text-muted-foreground">{t('settings.servers.installHint')}</p>

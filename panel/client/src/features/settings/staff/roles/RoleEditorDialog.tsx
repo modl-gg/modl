@@ -193,7 +193,7 @@ export function RoleEditorDialog({ role, catalog, canGrant, onClose }: RoleEdito
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button onClick={save} disabled={saving || !valid}>
             {saving ? t('common.saving') : role === null ? t('settings.roles.createRole') : t('common.save')}
           </Button>

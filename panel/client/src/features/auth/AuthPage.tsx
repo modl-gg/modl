@@ -162,7 +162,7 @@ const AuthPage = () => {
 
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         className="w-full"
         onClick={() => { void handleDiscoverablePasskey(); }}
         disabled={isSubmitting || discoverableLoading}
@@ -323,7 +323,7 @@ const AuthPage = () => {
                 </Notice>
               )}
               {(setupPhase === 'unclaimed' || setupPhase === 'owner-sign-in') && (
-                <Button asChild variant={setupPhase === 'unclaimed' ? 'default' : 'outline'} className="w-full">
+                <Button asChild variant={setupPhase === 'unclaimed' ? 'default' : 'secondary'} className="w-full">
                   <Link href={setupPath()}>
                     {t('auth.openSetup')}
                   </Link>

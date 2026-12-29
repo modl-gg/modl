@@ -74,7 +74,7 @@ function SuperAdminUpdateBanner() {
               )}
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 disabled={dismiss.isPending || busy}
                 onClick={() => {
                   dismiss.mutate(release.version, {

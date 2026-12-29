@@ -80,12 +80,12 @@ function Episode({ ticketId, episode, targetName, actionable, closed }: EpisodeP
       {episode.decision === 'pending' && !closed && (
         <div className="flex gap-2">
           {episode.punishmentId !== null && (
-            <Button size="sm" variant="outline" disabled={decide.isPending || !canCloseTickets || !access.confirm} onClick={() => { run('apply'); }}>
+            <Button size="sm" variant="secondary" disabled={decide.isPending || !canCloseTickets || !access.confirm} onClick={() => { run('apply'); }}>
               {t('ticket.automod.confirm')}
             </Button>
           )}
           {episode.punishmentId === null && actionable && episode.suggestedType !== null && (
-            <Button size="sm" variant="outline" disabled={decide.isPending || !access.apply} onClick={() => { run('apply'); }}>
+            <Button size="sm" variant="secondary" disabled={decide.isPending || !access.apply} onClick={() => { run('apply'); }}>
               {t('ticket.automod.apply')}
             </Button>
           )}

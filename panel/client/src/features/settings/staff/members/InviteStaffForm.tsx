@@ -120,7 +120,7 @@ export function InviteStaffForm({ onInvited, onCancel }: InviteStaffFormProps) {
               {t('common.cancel')}
             </Button>
           )}
-          <Button type="submit" variant={insideSetup ? 'outline' : 'default'} disabled={inviteStaff.isPending}>
+          <Button type="submit" variant={insideSetup ? 'secondary' : 'default'} disabled={inviteStaff.isPending}>
             {inviteStaff.isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />

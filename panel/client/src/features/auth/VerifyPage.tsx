@@ -88,7 +88,7 @@ const VerifyPage = () => {
               <p className="text-sm text-muted-foreground">{t('pages.verify.signedInAs', { email: user.email })}</p>
             )}
             {state === 'failed' && (
-              <Button type="button" variant="outline" onClick={retry}>
+              <Button type="button" variant="secondary" onClick={retry}>
                 {t('common.retry')}
               </Button>
             )}

@@ -25,7 +25,7 @@ export function PasswordResetLinkDialog({ link, onClose }: { link: PasswordReset
           </div>
         )}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>{t('common.close')}</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>{t('common.close')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -135,7 +135,7 @@ function ShareList({ kind, mediaId }: { kind: MediaKindId; mediaId: string }) {
     return (
       <div className="flex items-center justify-between gap-3">
         <Notice variant="error" announce className="flex-1">{t('media.share.loadFailed')}</Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => { void shares.refetch(); }}>{t('common.retry')}</Button>
+        <Button type="button" variant="secondary" size="sm" onClick={() => { void shares.refetch(); }}>{t('common.retry')}</Button>
       </div>
     );
   }

@@ -1,12 +1,14 @@
 import * as React from "react"
 
+import { FIELD_CLASSES } from "@/components/ui/field-styles"
 import { cn } from "@/lib/utils"
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   return (
     <textarea
       className={cn(
-        "flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
+        FIELD_CLASSES,
+        "flex min-h-20 w-full px-3 py-2 text-base placeholder:text-muted-foreground md:text-sm",
         className
       )}
       {...props}

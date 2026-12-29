@@ -69,7 +69,7 @@ export function UpdateNowDialog({ status, release, open, onOpenChange }: UpdateN
         {servers.length > 0 && <ServersToUpdate servers={servers} />}
         <DialogFooter>
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={() => {
               onOpenChange(false);
             }}

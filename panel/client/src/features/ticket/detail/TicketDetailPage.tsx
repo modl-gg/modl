@@ -110,7 +110,7 @@ function TicketProblem({ title, description, actionLabel, onAction }: TicketProb
       <div className="flex flex-col items-center gap-1">
         <h3 className="text-base font-semibold">{title}</h3>
         <p className="text-sm text-muted-foreground">{description}</p>
-        <Button variant="outline" size="sm" className="mt-3" onClick={onAction}>
+        <Button variant="secondary" size="sm" className="mt-3" onClick={onAction}>
           {actionLabel}
         </Button>
       </div>

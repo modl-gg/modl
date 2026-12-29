@@ -22,18 +22,9 @@ export function ReportTabs<T extends string>({ tabs, value, onChange, label, chi
 
   return (
     <Tabs value={value} onValueChange={select} className="space-y-8">
-      <TabsList
-        aria-label={label}
-        className="flex h-auto w-full justify-start gap-6 overflow-x-auto rounded-none border-b bg-transparent p-0"
-      >
+      <TabsList aria-label={label}>
         {tabs.map((tab) => (
-          <TabsTrigger
-            key={tab.value}
-            value={tab.value}
-            className="-mb-px rounded-none border-b-2 border-transparent bg-transparent px-0 pb-2 pt-0 font-normal text-muted-foreground shadow-none ring-offset-0 hover:bg-transparent focus-visible:ring-0 focus-visible:border-foreground/40 focus-visible:text-foreground hover:text-foreground data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-foreground data-[state=active]:shadow-none"
-          >
-            {tab.label}
-          </TabsTrigger>
+          <TabsTrigger key={tab.value} value={tab.value}>{tab.label}</TabsTrigger>
         ))}
       </TabsList>
       <TabsContent value={value} className="mt-0">

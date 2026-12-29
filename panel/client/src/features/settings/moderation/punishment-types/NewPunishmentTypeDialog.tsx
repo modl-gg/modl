@@ -1,6 +1,5 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PUNISHMENT_CATEGORY_LABEL_KEYS } from '@/features/punishment/punishment-category-labels';
 import { PUNISHMENT_TYPE_NAME_MAX_LENGTH, isValidPunishmentTypeName } from '@/features/settings/moderation/punishment-types/punishment-type-limits';
 import { Loader2 } from 'lucide-react';
 import type { CustomPunishmentCategory } from '@/features/settings/moderation/punishment-types/punishment-types';
@@ -8,18 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Dialog, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/Dialog';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
-
-const CATEGORY_LABEL_KEYS: Record<CustomPunishmentCategory, string> = {
-  Gameplay: PUNISHMENT_CATEGORY_LABEL_KEYS.gameplay,
-  Social: PUNISHMENT_CATEGORY_LABEL_KEYS.social,
-};
-
-const CATEGORIES: readonly CustomPunishmentCategory[] = ['Gameplay', 'Social'];
-
-function isCategory(value: string): value is CustomPunishmentCategory {
-  return CATEGORIES.some((category) => category === value);
-}
+import { PunishmentCategorySelect } from './PunishmentCategorySelect';
 
 interface NewPunishmentTypeDialogProps {
   isSaving: boolean;
@@ -65,25 +53,11 @@ export default function NewPunishmentTypeDialog({ isSaving, onSubmit, onClose }:
           </div>
           <div className="space-y-2">
             <Label htmlFor={`${fieldId}-category`}>{t('settings.punishment.category')}</Label>
-            <Select
-              value={category}
-              onValueChange={(value) => {
-                if (isCategory(value)) setCategory(value);
-              }}
-            >
-              <SelectTrigger id={`${fieldId}-category`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CATEGORIES.map((option) => (
-                  <SelectItem key={option} value={option}>{t(CATEGORY_LABEL_KEYS[option])}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <PunishmentCategorySelect id={`${fieldId}-category`} value={category} onChange={setCategory} />
           </div>
         </form>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" form={`${fieldId}-form`} disabled={!nameAccepted || isSaving}>
             {isSaving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {t('settings.punishment.addType')}

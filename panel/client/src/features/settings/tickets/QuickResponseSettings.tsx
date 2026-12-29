@@ -123,7 +123,6 @@ function QuickResponseCategoryCard({
   return (
     <GroupCard
       ref={sortable.ref}
-      headingLevel={3}
       handle={sortable.handle}
       dragging={sortable.isDragging}
       title={category.name}

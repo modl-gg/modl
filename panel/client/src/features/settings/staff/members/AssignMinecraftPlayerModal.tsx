@@ -158,7 +158,7 @@ const AssignMinecraftPlayerModal: React.FC<AssignMinecraftPlayerModalProps> = ({
               </div>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={handleClearAssignment}
                 disabled={assignPlayerMutation.isPending}
@@ -182,7 +182,7 @@ const AssignMinecraftPlayerModal: React.FC<AssignMinecraftPlayerModalProps> = ({
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={handleClose} disabled={assignPlayerMutation.isPending}>
+          <Button type="button" variant="secondary" onClick={handleClose} disabled={assignPlayerMutation.isPending}>
             {t('common.cancel')}
           </Button>
           <Button

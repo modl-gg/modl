@@ -1,0 +1,1 @@
+export const FIELD_CLASSES = 'rounded-md bg-field focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive-text disabled:cursor-not-allowed disabled:opacity-50';

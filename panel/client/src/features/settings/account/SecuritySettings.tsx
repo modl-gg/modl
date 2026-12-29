@@ -70,7 +70,7 @@ function SessionsSection() {
 
   return (
     <section className="space-y-3">
-      <h3 className="text-sm font-semibold">{t('settings.sessions.title')}</h3>
+      <h3 className="text-label font-semibold">{t('settings.sessions.title')}</h3>
 
       {sessions.isLoadingError ? (
         <LoadFailure
@@ -116,7 +116,7 @@ function SessionsSection() {
       )}
 
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         onClick={() => setSignAllOutOpen(true)}
       >

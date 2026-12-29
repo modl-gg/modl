@@ -21,7 +21,7 @@ function VoiceLogRow({ entry, canListen }: { readonly entry: PlayerVoiceLogEntry
         <p className="text-xs tabular-nums text-muted-foreground">{details.join(' · ')}</p>
       </div>
       {clipId !== null && (
-        <Button type="button" variant="outline" size="sm" onClick={() => { openVoiceClip(clipId); }}>{t('ticket.voice.listen')}</Button>
+        <Button type="button" variant="secondary" size="sm" onClick={() => { openVoiceClip(clipId); }}>{t('ticket.voice.listen')}</Button>
       )}
     </li>
   );

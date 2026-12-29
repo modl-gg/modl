@@ -199,7 +199,7 @@ function RuleTester({ rules }: { rules: LiveRulesValue }) {
               onChange={(event) => { setText(event.target.value); }} />
           )}
         </Field>
-        <Button type="button" variant="outline" size="sm" disabled={text.trim() === '' || test.isPending}
+        <Button type="button" variant="secondary" size="sm" disabled={text.trim() === '' || test.isPending}
           onClick={() => { void run(async () => test.mutateAsync(request)); }}>
           {t('settings.live.rules.test')}
         </Button>
@@ -281,7 +281,7 @@ export function LiveRulesEditor({ rules, limits, targets, disabled, onChange }: 
       <SettingsSection
         title={t('settings.live.rules.termLists')}
         action={(
-          <Button type="button" variant="outline" size="sm" disabled={disabled || rules.termLists.length >= MAX_TERM_LISTS} onClick={addList}>
+          <Button type="button" variant="secondary" size="sm" disabled={disabled || rules.termLists.length >= MAX_TERM_LISTS} onClick={addList}>
             {t('settings.live.rules.addList')}
           </Button>
         )}
@@ -308,7 +308,7 @@ export function LiveRulesEditor({ rules, limits, targets, disabled, onChange }: 
       <SettingsSection
         title={t('settings.live.rules.regexRules')}
         action={(
-          <Button type="button" variant="outline" size="sm" disabled={disabled || rules.regexRules.length >= MAX_REGEX_RULES} onClick={addRegex}>
+          <Button type="button" variant="secondary" size="sm" disabled={disabled || rules.regexRules.length >= MAX_REGEX_RULES} onClick={addRegex}>
             {t('settings.live.rules.addRegex')}
           </Button>
         )}

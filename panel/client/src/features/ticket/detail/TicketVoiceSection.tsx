@@ -27,7 +27,7 @@ export function TicketVoiceSection({ media }: { media: readonly PanelTicketMedia
               {clip.status === 'pending'
                 ? <LoadingSpinner className="h-4 w-4 text-muted-foreground" />
                 : (
-                  <Button type="button" variant="outline" size="sm" onClick={() => { openVoiceClip(clip.id); }}>
+                  <Button type="button" variant="secondary" size="sm" onClick={() => { openVoiceClip(clip.id); }}>
                     {t('ticket.voice.listen')}
                   </Button>
                 )}

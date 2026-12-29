@@ -249,7 +249,7 @@ export default function WebhookSettings() {
                   </Button>
                 </div>
                 {canModify && storedUrlConfigured && settings.replacementWebhookUrl === null && (
-                  <Button type="button" variant="outline" onClick={() => { void confirmRemoveWebhookUrl(); }}>
+                  <Button type="button" variant="secondary" onClick={() => { void confirmRemoveWebhookUrl(); }}>
                     {t('settings.webhook.removeWebhookUrl')}
                   </Button>
                 )}

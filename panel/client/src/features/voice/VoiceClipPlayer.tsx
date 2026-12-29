@@ -211,7 +211,7 @@ export function VoiceClipPlayer({ archive, durationMs, speakerNames, startMs, co
   return (
     <div className="space-y-2" data-voice-player>
       <div className="flex items-center gap-3">
-        <Button type="button" size="icon" variant="outline" disabled={!supported} onClick={toggle}
+        <Button type="button" size="icon" variant="secondary" disabled={!supported} onClick={toggle}
           aria-label={playing ? t('voiceClip.player.pause') : t('voiceClip.player.play')}>
           {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
         </Button>

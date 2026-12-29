@@ -34,10 +34,11 @@ await test('pages outside the pageTitles group have their own title', () => {
   assert.equal(pageTitleKey('/missing'), null);
 });
 
-await test('a page is found by its segments, with an optional last one and a trailing slash', () => {
-  assert.equal(pageOf('/panel/settings'), APP_PAGES['/panel/settings/:page?']);
-  assert.equal(pageOf('/panel/settings/general'), APP_PAGES['/panel/settings/:page?']);
-  assert.equal(pageOf('/panel/settings/general/more'), null);
+await test('a page is found by its segments, with optional last ones and a trailing slash', () => {
+  assert.equal(pageOf('/panel/settings'), APP_PAGES['/panel/settings/:page?/:item?']);
+  assert.equal(pageOf('/panel/settings/general'), APP_PAGES['/panel/settings/:page?/:item?']);
+  assert.equal(pageOf('/panel/settings/punishment-types/6'), APP_PAGES['/panel/settings/:page?/:item?']);
+  assert.equal(pageOf('/panel/settings/punishment-types/6/more'), null);
   assert.equal(pageOf('/panel/tickets/'), APP_PAGES['/panel/tickets']);
   assert.equal(pageOf('/panel/tickets/abc'), APP_PAGES['/panel/tickets/:id']);
   assert.equal(pageOf('/ticket'), null);

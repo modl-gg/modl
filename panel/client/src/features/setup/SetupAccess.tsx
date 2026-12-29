@@ -48,7 +48,7 @@ export function SetupAccess() {
     return (
       <SetupAccessCard title={t('pages.setup.title')}>
         <Notice variant="error" announce>{t('pages.setup.statusFailed')}</Notice>
-        <Button type="button" variant="outline" className="w-full" onClick={() => { void refetch(); }}>
+        <Button type="button" variant="secondary" className="w-full" onClick={() => { void refetch(); }}>
           {t('common.retry')}
         </Button>
       </SetupAccessCard>
