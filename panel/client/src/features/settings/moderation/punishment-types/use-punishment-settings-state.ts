@@ -12,6 +12,7 @@ import {
 } from '@/features/settings/moderation/punishment-types/punishment-types';
 import { usePermissions } from '@/app/session/use-permissions';
 import { toast } from '@/components/ui/use-toast';
+import { INITIAL_PUNISHMENT_DEFAULTS, usePatchPunishmentDefaults, usePunishmentDefaults } from '@/features/settings/moderation/punishment-types/punishment-defaults';
 import { isCustomPunishmentOrdinal } from '@/features/punishment/manual-punishments';
 import { refusalText } from '@/api/refusal-messages';
 import { sameValue } from '@/features/settings/save/settings-save-model';
@@ -30,6 +31,18 @@ export function useStatusThresholdsDraft() {
     save: patchThresholds.mutateAsync,
   });
   return { draft, saved: thresholdsQuery.data?.value ?? DEFAULT_STATUS_THRESHOLDS, load: thresholdsQuery };
+}
+
+export function usePunishmentDefaultsDraft() {
+  const { canLoadSettingsData } = usePermissions();
+  const defaultsQuery = usePunishmentDefaults({ enabled: canLoadSettingsData('punishmentTypes') });
+  const patchDefaults = usePatchPunishmentDefaults();
+  const draft = useVersionedSettingsDraft({
+    persisted: defaultsQuery.data,
+    fallback: INITIAL_PUNISHMENT_DEFAULTS,
+    save: patchDefaults.mutateAsync,
+  });
+  return { draft, load: defaultsQuery };
 }
 
 export function usePunishmentTypesState() {

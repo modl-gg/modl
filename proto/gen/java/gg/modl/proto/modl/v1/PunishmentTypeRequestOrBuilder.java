@@ -241,4 +241,15 @@ public interface PunishmentTypeRequestOrBuilder extends
    * @return The voiceScope.
    */
   gg.modl.proto.modl.v1.VoiceScope getVoiceScope();
+
+  /**
+   * <code>optional bool silent_by_default = 18 [json_name = "silentByDefault"];</code>
+   * @return Whether the silentByDefault field is set.
+   */
+  boolean hasSilentByDefault();
+  /**
+   * <code>optional bool silent_by_default = 18 [json_name = "silentByDefault"];</code>
+   * @return The silentByDefault.
+   */
+  boolean getSilentByDefault();
 }

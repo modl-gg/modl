@@ -489,10 +489,10 @@ public final class PunishmentProto extends com.google.protobuf.GeneratedFile {
       "mute\030\r \001(\010H\002R\tvoiceMute\210\001\001\0222\n\022effective_" +
       "category\030\016 \001(\tH\003R\021effectiveCategory\210\001\001B\n" +
       "\n\010_startedB\017\n\r_type_ordinalB\r\n\013_voice_mu" +
-      "teB\025\n\023_effective_category\"\302\010\n\027Punishment" +
+      "teB\025\n\023_effective_category\"\366\010\n\027Punishment" +
       "TypesResponse\022G\n\004data\030\001 \003(\01323.modl.v1.Pu" +
       "nishmentTypesResponse.PunishmentTypeData" +
-      "R\004data\022\026\n\006status\030\002 \001(\005R\006status\032\305\007\n\022Punis" +
+      "R\004data\022\026\n\006status\030\002 \001(\005R\006status\032\371\007\n\022Punis" +
       "hmentTypeData\022\022\n\004name\030\001 \001(\tR\004name\022\032\n\010cat" +
       "egory\030\002 \001(\tR\010category\022+\n\021staff_descripti" +
       "on\030\003 \001(\tR\020staffDescription\022-\n\022player_des" +
@@ -511,18 +511,19 @@ public final class PunishmentProto extends com.google.protobuf.GeneratedFile {
       "ameChange\210\001\001\022\016\n\002id\030\r \001(\005R\002id\022\030\n\007ordinal\030" +
       "\016 \001(\005R\007ordinal\022\'\n\017is_customizable\030\017 \001(\010R" +
       "\016isCustomizable\0225\n\024voice_toggle_default\030" +
-      "\021 \001(\010H\006R\022voiceToggleDefault\210\001\001B\020\n\016_custo" +
-      "m_pointsB\026\n\024_can_be_alt_blockingB\025\n\023_can" +
-      "_be_stat_wipingB\035\n\033_single_severity_puni" +
-      "shmentB\036\n\034_permanent_until_skin_changeB\"" +
-      "\n _permanent_until_username_changeB\027\n\025_v" +
-      "oice_toggle_defaultJ\004\010\020\020\021R\013voice_scope*Z" +
-      "\n\013MuteChannel\022\034\n\030MUTE_CHANNEL_UNSPECIFIE" +
-      "D\020\000\022\025\n\021MUTE_CHANNEL_CHAT\020\001\022\026\n\022MUTE_CHANN" +
-      "EL_VOICE\020\002Be\n\025gg.modl.proto.modl.v1B\017Pun" +
-      "ishmentProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1" +
-      "\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto" +
-      "3"
+      "\021 \001(\010H\006R\022voiceToggleDefault\210\001\001\0222\n\025silent" +
+      "_toggle_default\030\022 \001(\010R\023silentToggleDefau" +
+      "ltB\020\n\016_custom_pointsB\026\n\024_can_be_alt_bloc" +
+      "kingB\025\n\023_can_be_stat_wipingB\035\n\033_single_s" +
+      "everity_punishmentB\036\n\034_permanent_until_s" +
+      "kin_changeB\"\n _permanent_until_username_" +
+      "changeB\027\n\025_voice_toggle_defaultJ\004\010\020\020\021R\013v" +
+      "oice_scope*Z\n\013MuteChannel\022\034\n\030MUTE_CHANNE" +
+      "L_UNSPECIFIED\020\000\022\025\n\021MUTE_CHANNEL_CHAT\020\001\022\026" +
+      "\n\022MUTE_CHANNEL_VOICE\020\002Be\n\025gg.modl.proto." +
+      "modl.v1B\017PunishmentProtoP\001\242\002\003MXX\252\002\007Modl." +
+      "V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Mod" +
+      "l::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -739,7 +740,7 @@ public final class PunishmentProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_PunishmentTypesResponse_PunishmentTypeData_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PunishmentTypesResponse_PunishmentTypeData_descriptor,
-        new java.lang.String[] { "Name", "Category", "StaffDescription", "PlayerDescription", "Durations", "Points", "CustomPoints", "CanBeAltBlocking", "CanBeStatWiping", "SingleSeverityPunishment", "PermanentUntilSkinChange", "PermanentUntilUsernameChange", "Id", "Ordinal", "IsCustomizable", "VoiceToggleDefault", });
+        new java.lang.String[] { "Name", "Category", "StaffDescription", "PlayerDescription", "Durations", "Points", "CustomPoints", "CanBeAltBlocking", "CanBeStatWiping", "SingleSeverityPunishment", "PermanentUntilSkinChange", "PermanentUntilUsernameChange", "Id", "Ordinal", "IsCustomizable", "VoiceToggleDefault", "SilentToggleDefault", });
     descriptor.resolveAllFeaturesImmutable();
     com.buf.validate.ValidateProto.getDescriptor();
     com.google.protobuf.StructProto.getDescriptor();

@@ -8,9 +8,11 @@ import build.buf.protovalidate.exceptions.ValidationException;
 import com.google.protobuf.Message;
 import gg.modl.proto.modl.v1.CategoryThresholds;
 import gg.modl.proto.modl.v1.OffenderThresholdSettings;
+import gg.modl.proto.modl.v1.PatchPunishmentDefaultSettingsRequest;
 import gg.modl.proto.modl.v1.PatchReplayRetentionSettingsRequest;
 import gg.modl.proto.modl.v1.PatchStatusThresholdSettingsRequest;
 import gg.modl.proto.modl.v1.PatchTicketFormSettingsRequest;
+import gg.modl.proto.modl.v1.PunishmentDefaultSettings;
 import gg.modl.proto.modl.v1.PunishmentTypeRequest;
 import gg.modl.proto.modl.v1.TicketFormSettings;
 import org.junit.jupiter.api.Test;
@@ -34,6 +36,13 @@ class SettingsRequestRulesTest {
         assertThat(valid(PatchTicketFormSettingsRequest.newBuilder().build())).isFalse();
         assertThat(valid(PatchTicketFormSettingsRequest.newBuilder().setSettings(TicketFormSettings.getDefaultInstance()).build()))
             .isTrue();
+    }
+
+    @Test
+    void aPunishmentDefaultsPatchNeedsItsSettings() throws ValidationException {
+        assertThat(valid(PatchPunishmentDefaultSettingsRequest.newBuilder().build())).isFalse();
+        assertThat(valid(PatchPunishmentDefaultSettingsRequest.newBuilder()
+            .setSettings(PunishmentDefaultSettings.getDefaultInstance()).build())).isTrue();
     }
 
     @Test

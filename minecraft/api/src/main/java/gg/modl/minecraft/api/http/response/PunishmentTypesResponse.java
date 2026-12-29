@@ -22,6 +22,7 @@ public class PunishmentTypesResponse extends StatusResponse {
         private final int id, ordinal;
         private final boolean isCustomizable;
         private final @Nullable Boolean voiceToggleDefault;
+        private final boolean silentToggleDefault;
 
         public boolean issuesWithoutSeverity() {
             return Boolean.TRUE.equals(singleSeverityPunishment)

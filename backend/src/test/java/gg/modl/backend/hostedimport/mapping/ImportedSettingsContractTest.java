@@ -43,11 +43,8 @@ class ImportedSettingsContractTest {
                 + "\"points\":{\"low\":1,\"regular\":2,\"severe\":3}},"
                 + "{\"_id\":31,\"ordinal\":31,\"name\":\"Spam\",\"category\":\"Social\",\"customPoints\":5,"
                 + "\"singleSeverityPunishment\":true,\"singleSeverityPoints\":2}]}"), directory);
-        IssueLog issues = new IssueLog();
 
-        ImportedTypes types = new SettingsImport(index, Validation.buildDefaultValidatorFactory().getValidator(),
-            new ImportedUrls(index.manifest(), index.keyPlan(), ImportTestContexts.storage(), issues), new ImportFit(issues))
-            .plan(DefaultPunishmentTypes.getAll()).types();
+        ImportedTypes types = plannedTypes(index);
 
         for (String severity : List.of("low", "regular", "severe")) {
             assertThat(types.byOrdinal(30)).extracting(type -> type.getPointsForSeverity(severity)).isEqualTo(4);
@@ -55,5 +52,26 @@ class ImportedSettingsContractTest {
         }
         assertThat(types.byOrdinal(30)).extracting(PunishmentType::getCustomPoints).isNull();
         assertThat(types.byOrdinal(31)).extracting(PunishmentType::getCustomPoints).isNull();
+    }
+
+    @Test
+    void anArchivedCoreTypeWithoutTheSilentSettingTakesItsBuiltInDefault() throws IOException {
+        ArchiveIndex index = ImportTestContexts.index(new HostedArchiveFixture()
+            .line("settings", "{\"_id\":\"1\",\"type\":\"punishmentTypes\",\"data\":["
+                + "{\"id\":2,\"ordinal\":2,\"name\":\"Manual Ban\",\"category\":\"Administrative\"},"
+                + "{\"id\":4,\"ordinal\":4,\"name\":\"Linked Ban\",\"category\":\"Administrative\"}]}"), directory);
+
+        ImportedTypes types = plannedTypes(index);
+
+        assertThat(types.byOrdinal(4)).extracting(PunishmentType::getStaffDescription).isNull();
+        assertThat(types.byOrdinal(4)).extracting(PunishmentType::silentByDefault).isEqualTo(true);
+        assertThat(types.byOrdinal(2)).extracting(PunishmentType::silentByDefault).isEqualTo(false);
+    }
+
+    private static ImportedTypes plannedTypes(ArchiveIndex index) {
+        IssueLog issues = new IssueLog();
+        return new SettingsImport(index, Validation.buildDefaultValidatorFactory().getValidator(),
+            new ImportedUrls(index.manifest(), index.keyPlan(), ImportTestContexts.storage(), issues), new ImportFit(issues))
+            .plan(DefaultPunishmentTypes.getAll()).types();
     }
 }

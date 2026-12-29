@@ -125,6 +125,13 @@ Notes:
 | 16 | Account Abuse | gameplay, ban | `/punish` |
 | 17 | Systems Abuse | gameplay, ban | `/punish` |
 
+A silent punishment is not announced publicly; staff are still notified. In Settings > Moderation > Punishment types:
+
+- Punishments are silent by default (off by default) makes every punishment on your network silent.
+- Silent by default, in the settings of a type, does it for that type only. It is on for Security Ban and Linked Ban, so automatic linked bans are not announced until you turn it off, and off for every other type.
+
+Both cover commands, the in-game menu, the panel, the API, and automatic punishments, but not `/warn`. Staff can still announce a single punishment with [`-public`](Commands#punishment-arguments), or by turning Silent off in the menu or the panel. Punishments issued before a change stay as they are.
+
 In Settings > Moderation > Punishment types, types 6 and up can be renamed, edited, and deleted, and types 1 to 4 configured but not renamed or deleted; Kick and Blacklist cannot be changed. A new type gets the ordinal after the highest ever used; deleted ordinals are not reused. Every Mute or Ban duration a type uses needs a length of at least 1; only Permanent mute and Permanent ban have none. In Settings > Moderation > Escalation, habitual is at or above medium (0 to 10,000 points) and points expire after 1 to 60 months; other values are refused. A punishment's points count from the moment it is issued, also while it waits behind another ban or mute, until the expiry period after it ends; kicks and pardoned or rolled-back punishments earn none.
 
 Every type whose durations include a mute, and Manual Mute, has a Mutes setting: Chat, Chat and voice (the default), or Voice. Chat and voice mutes voice chat too unless staff turn the Voice option off when they apply the mute; Chat mutes only chat unless staff turn the option on; Voice never blocks chat or muted commands. Staff with `punishment.modify.options` switch voice on or off on a mute later. Existing mutes follow their type, so they start muting voice chat as soon as a voice plugin is installed ([Voice Chat](Voice-Chat#voice-mutes)). A plugin older than 3.0.0 enforces a Voice mute as a chat mute.

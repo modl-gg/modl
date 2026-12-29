@@ -8,21 +8,23 @@ import com.google.protobuf.Value;
 import gg.modl.proto.modl.v1.PunishmentTypesResponse;
 import org.jspecify.annotations.Nullable;
 import java.util.List;
+import java.util.function.Predicate;
 
 final class MinecraftPunishmentTypeProtoMapper {
     private MinecraftPunishmentTypeProtoMapper() {
     }
 
-    static PunishmentTypesResponse toPunishmentTypesResponse(int status, List<PunishmentType> types) {
+    static PunishmentTypesResponse toPunishmentTypesResponse(int status, List<PunishmentType> types,
+                                                             Predicate<PunishmentType> startsSilent) {
         PunishmentTypesResponse.Builder response = PunishmentTypesResponse.newBuilder()
             .setStatus(status);
         types.stream()
-            .map(MinecraftPunishmentTypeProtoMapper::toPunishmentTypeData)
+            .map(type -> toPunishmentTypeData(type, startsSilent.test(type)))
             .forEach(response::addData);
         return response.build();
     }
 
-    private static PunishmentTypesResponse.PunishmentTypeData toPunishmentTypeData(PunishmentType type) {
+    private static PunishmentTypesResponse.PunishmentTypeData toPunishmentTypeData(PunishmentType type, boolean startsSilent) {
         PunishmentTypesResponse.PunishmentTypeData.Builder builder = PunishmentTypesResponse.PunishmentTypeData
             .newBuilder()
             .setName(stringValue(type.getName()))
@@ -33,7 +35,8 @@ final class MinecraftPunishmentTypeProtoMapper {
             .setPoints(toPoints(type.getPoints()))
             .setId(intValue(type.getId()))
             .setOrdinal(intValue(type.getOrdinal()))
-            .setIsCustomizable(type.isCustomizable());
+            .setIsCustomizable(type.isCustomizable())
+            .setSilentToggleDefault(startsSilent);
 
         if (type.getCustomPoints() != null) {
             builder.setCustomPoints(type.getCustomPoints());

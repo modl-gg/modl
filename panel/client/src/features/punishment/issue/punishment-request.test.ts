@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { punishmentOptionsLayout } from '../manual-punishments.ts';
+import { allPunishmentTypes, categorizePunishmentTypes } from './punishment-categories.ts';
 import {
   buildPunishmentRequest,
   durationInputValue,
@@ -9,8 +10,11 @@ import {
   isWebUrl,
   parseDurationInput,
   punishmentFormIssue,
+  silentToggleState,
   voiceToggleState,
   type PunishmentRequestContext,
+  type PunishmentRequestForm,
+  type PunishmentRequestType,
   type UploadedEvidenceFile,
 } from './punishment-request.ts';
 
@@ -21,7 +25,7 @@ const context: PunishmentRequestContext = {
     { name: 'Kick', ordinal: 0 },
     { name: 'Manual Mute', ordinal: 1 },
     { name: 'Linked Ban', ordinal: 4 },
-    { name: 'Chat Abuse', ordinal: 6 },
+    { name: 'Chat Abuse', ordinal: 6, silentToggleDefault: false },
     { name: 'Bad Skin', ordinal: 7, singleSeverityPunishment: true },
     { name: 'Bad Name', ordinal: 8, permanentUntilUsernameChange: true },
   ],
@@ -150,7 +154,7 @@ await test('a manual ban sends the alt-blocking and stat wipe options its type i
   assert.ok(result.ok);
   assert.equal(result.request.typeOrdinal, 2);
   assert.deepEqual(result.request.data, {
-    silent: false,
+    silent: undefined,
     altBlocking: true,
     wipeAfterExpiry: true,
     voiceMute: undefined,
@@ -172,7 +176,7 @@ await test('a blacklist offers and sends alt blocking, stat wipe, and silent', (
   assert.deepEqual(punishmentOptionsLayout('Blacklist'), { kind: 'configured' });
   const result = buildPunishmentRequest(
     { selectedTypeOrdinal: 5, altBlocking: true, statWiping: true, silentPunishment: true },
-    { punishmentTypes: [{ name: 'Blacklist', ordinal: 5 }] },
+    { punishmentTypes: [{ name: 'Blacklist', ordinal: 5, silentToggleDefault: false }] },
   );
   assert.ok(result.ok);
   assert.deepEqual(result.request.data, {
@@ -275,4 +279,57 @@ await test('a mute sends the voice choice only when staff changed it and shows t
   assert.equal(voiceToggleState({ voiceMute: false }, manualMuteType), false);
   assert.equal(voiceToggleState({}, spamType), false);
   assert.equal(voiceToggleState({ voiceMute: true }, voiceAbuseType), undefined);
+});
+
+function silentOf(form: PunishmentRequestForm, punishmentTypes: readonly PunishmentRequestType[]): boolean | undefined {
+  const result = buildPunishmentRequest(form, { punishmentTypes });
+  assert.ok(result.ok);
+  return result.request.data.silent;
+}
+
+await test('every form shows the silent default of its type, and what it shows is sent', () => {
+  const forms: readonly PunishmentRequestForm[] = [
+    { selectedTypeOrdinal: 0 },
+    { selectedTypeOrdinal: 3 },
+    { selectedTypeOrdinal: 4, banToLink: 'KQZPTRMA' },
+  ];
+  for (const form of forms) {
+    for (const silentToggleDefault of [true, false]) {
+      const punishmentTypes = [
+        { name: 'Kick', ordinal: 0, silentToggleDefault },
+        { name: 'Security Ban', ordinal: 3, silentToggleDefault },
+        { name: 'Linked Ban', ordinal: 4, silentToggleDefault },
+      ];
+      assert.equal(silentToggleState(form, { name: 'Any', silentToggleDefault }), silentToggleDefault);
+      assert.equal(silentOf(form, punishmentTypes), silentToggleDefault);
+      for (const silentPunishment of [true, false]) {
+        const chosen = { ...form, silentPunishment };
+        assert.equal(silentToggleState(chosen, { name: 'Any', silentToggleDefault }), silentPunishment);
+        assert.equal(silentOf(chosen, punishmentTypes), silentPunishment);
+      }
+    }
+  }
+});
+
+await test('while the punishment types are loading or failed to load, silence is left to the server', () => {
+  const standIns = allPunishmentTypes(categorizePunishmentTypes([]));
+  const securityBan = standIns.find((type) => type.ordinal === 3);
+  assert.ok(securityBan !== undefined);
+  for (const silentPunishment of [undefined, true, false]) {
+    const form = { selectedTypeOrdinal: 3, silentPunishment };
+    assert.equal(silentToggleState(form, securityBan), undefined);
+    assert.equal(silentOf(form, standIns), undefined);
+  }
+});
+
+await test('an open form follows a changed silent default until staff choose', () => {
+  const untouched = { selectedTypeOrdinal: 3 };
+  const chosen = { selectedTypeOrdinal: 3, silentPunishment: true };
+  const before = { name: 'Security Ban', ordinal: 3, silentToggleDefault: true };
+  const after = { ...before, silentToggleDefault: false };
+  assert.equal(silentOf(untouched, [before]), true);
+  assert.equal(silentToggleState(untouched, after), false);
+  assert.equal(silentOf(untouched, [after]), false);
+  assert.equal(silentToggleState(chosen, after), true);
+  assert.equal(silentOf(chosen, [after]), true);
 });

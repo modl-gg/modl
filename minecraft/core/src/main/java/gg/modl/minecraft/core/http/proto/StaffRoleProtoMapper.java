@@ -134,6 +134,7 @@ public final class StaffRoleProtoMapper {
             proto.getId(),
             proto.getOrdinal(),
             proto.getIsCustomizable(),
-            proto.hasVoiceToggleDefault() ? proto.getVoiceToggleDefault() : null);
+            proto.hasVoiceToggleDefault() ? proto.getVoiceToggleDefault() : null,
+            proto.getSilentToggleDefault());
     }
 }

@@ -37,6 +37,7 @@ import tools.jackson.databind.JsonNode;
 
 class MinecraftPunishmentTypeV3ControllerTest {
     private PunishmentTypeService punishmentTypeService;
+    private PunishmentDefaultSettingsService punishmentDefaults;
     private MockMvc v3MockMvc;
     private MockMvc v1MockMvc;
     private Server server;
@@ -44,9 +45,10 @@ class MinecraftPunishmentTypeV3ControllerTest {
     @BeforeEach
     void setUp() {
         punishmentTypeService = mock(PunishmentTypeService.class);
+        punishmentDefaults = TestPunishmentDefaults.unsaved();
         server = TestServers.server("Demo", "admin@example.com");
 
-        v3MockMvc = MockMvcBuilders.standaloneSetup(new MinecraftPunishmentTypeV3Controller(punishmentTypeService))
+        v3MockMvc = MockMvcBuilders.standaloneSetup(new MinecraftPunishmentTypeV3Controller(punishmentTypeService, punishmentDefaults))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()), new ProtoValidationAdvice())
             .setMessageConverters(new ProtoBinaryHttpMessageConverter(), new ProtoJsonHttpMessageConverter())
             .defaultRequest(get("/").requestAttr(RequestAttribute.SERVER, server))
@@ -161,6 +163,25 @@ class MinecraftPunishmentTypeV3ControllerTest {
         assertFalse(response.getData(1).getVoiceToggleDefault());
         assertFalse(response.getData(2).hasVoiceToggleDefault());
         assertFalse(response.getData(3).hasVoiceToggleDefault());
+    }
+
+    @Test
+    void v3PunishmentTypesStartTheSilentToggleAtTheNetworkOrTheTypeSetting() throws Exception {
+        when(punishmentTypeService.getPunishmentTypes(server)).thenReturn(List.of(
+            muteType("Spam", 8, null), muteType("Chat Abuse", 7, null).toBuilder().silentByDefault(true).build()));
+
+        for (boolean networkSilent : new boolean[] {true, false}) {
+            when(punishmentDefaults.silentByDefault()).thenReturn(networkSilent);
+
+            MvcResult result = v3MockMvc.perform(get(RESTMappingV3.PREFIX_MINECRAFT + "/punishments/types")
+                    .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
+                .andExpect(status().isOk())
+                .andReturn();
+
+            PunishmentTypesResponse response = PunishmentTypesResponse.parseFrom(result.getResponse().getContentAsByteArray());
+            assertEquals(networkSilent, response.getData(0).getSilentToggleDefault());
+            assertTrue(response.getData(1).getSilentToggleDefault());
+        }
     }
 
     @Test

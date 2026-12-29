@@ -162,6 +162,14 @@ public final class PunishmentDataView {
         return data != null && Boolean.TRUE.equals(data.get(PunishmentData.SILENT));
     }
 
+    public boolean decidesSilence() {
+        return data != null && data.get(PunishmentData.SILENT) instanceof Boolean;
+    }
+
+    public void setSilent(boolean silent) {
+        mutable().put(PunishmentData.SILENT, silent);
+    }
+
     public boolean statWipeCompleted() {
         return data != null && Boolean.TRUE.equals(data.get(PunishmentData.STAT_WIPE_COMPLETED));
     }

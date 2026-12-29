@@ -173,6 +173,26 @@ class PunishSeverityIssueTest {
     }
 
     @Test
+    void theSilentToggleStartsAtTheDefaultOfTheNetworkAndIsSentAsShown() {
+        grant(APPLY);
+
+        assertEquals(silentToggleTitle(false), startingMenu(false).get(MenuSlots.SEVERITY_SILENT).displayName().asLegacyText());
+        assertEquals(silentToggleTitle(true), startingMenu(true).get(MenuSlots.SEVERITY_SILENT).displayName().asLegacyText());
+        assertEquals(false, issue(startingMenu(false)).getData().get("silent"));
+        assertEquals(true, issue(startingMenu(true)).getData().get("silent"));
+
+        try (MenuScreen screen = MenuScreen.of(viewer)) {
+            created.clear();
+            startingMenu(true).display(screen.viewer());
+            screen.click(MenuSlots.SEVERITY_SILENT);
+            screen.click(MenuSlots.SEVERITY_REGULAR);
+            PluginServices.chatInput().handleChat(viewer, "spamming");
+
+            assertEquals(false, created.get(0).getData().get("silent"));
+        }
+    }
+
+    @Test
     void anOptionChangedWhileTheReasonIsAwaitedDoesNotChangeTheIssuedPunishment() {
         grant(APPLY);
 
@@ -246,7 +266,15 @@ class PunishSeverityIssueTest {
     }
 
     private String voiceToggleTitle(boolean enabled) {
-        return locale.text("menus.punish_severity.voice_mute",
+        return toggleTitle("voice_mute", enabled);
+    }
+
+    private String silentToggleTitle(boolean enabled) {
+        return toggleTitle("silent_mode", enabled);
+    }
+
+    private String toggleTitle(String toggleKey, boolean enabled) {
+        return locale.text("menus.punish_severity." + toggleKey,
                 mapOf("state", locale.text(enabled ? "menus.common.enabled" : "menus.common.disabled"))).legacyText();
     }
 
@@ -262,14 +290,19 @@ class PunishSeverityIssueTest {
                                             @Nullable Boolean voiceMute) {
         PunishmentTypesResponse.PunishmentTypeData type = new PunishmentTypesResponse.PunishmentTypeData(
                 "Spam", "Social", "", "", null, null, null, null, null, null, null, null, ORDINAL, ORDINAL, true,
-                voiceToggleDefault);
+                voiceToggleDefault, false);
         return new PunishSeverityMenu(platform, client, viewer, "Staff", target, type, null, null,
                 new PunishSeverityMenu.PunishmentOptions(false, false, false, new ArrayList<>(linkedReportIds), voiceMute));
     }
 
     private PunishSeverityMenu wipingMenu() {
+        return startingMenu(false);
+    }
+
+    private PunishSeverityMenu startingMenu(boolean silentToggleDefault) {
         PunishmentTypesResponse.PunishmentTypeData type = new PunishmentTypesResponse.PunishmentTypeData(
-                "Spam", "Social", "", "", null, null, null, null, true, null, null, null, ORDINAL, ORDINAL, true, null);
+                "Spam", "Social", "", "", null, null, null, null, true, null, null, null, ORDINAL, ORDINAL, true, null,
+                silentToggleDefault);
         return new PunishSeverityMenu(platform, client, viewer, "Staff", target, type, null, null);
     }
 

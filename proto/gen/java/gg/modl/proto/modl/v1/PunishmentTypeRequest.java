@@ -523,6 +523,25 @@ private static final long serialVersionUID = 0L;
     return result == null ? gg.modl.proto.modl.v1.VoiceScope.UNRECOGNIZED : result;
   }
 
+  public static final int SILENT_BY_DEFAULT_FIELD_NUMBER = 18;
+  private boolean silentByDefault_ = false;
+  /**
+   * <code>optional bool silent_by_default = 18 [json_name = "silentByDefault"];</code>
+   * @return Whether the silentByDefault field is set.
+   */
+  @java.lang.Override
+  public boolean hasSilentByDefault() {
+    return ((bitField0_ & 0x00020000) != 0);
+  }
+  /**
+   * <code>optional bool silent_by_default = 18 [json_name = "silentByDefault"];</code>
+   * @return The silentByDefault.
+   */
+  @java.lang.Override
+  public boolean getSilentByDefault() {
+    return silentByDefault_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -587,6 +606,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00010000) != 0)) {
       output.writeEnum(17, voiceScope_);
+    }
+    if (((bitField0_ & 0x00020000) != 0)) {
+      output.writeBool(18, silentByDefault_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -655,6 +677,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00010000) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(17, voiceScope_);
+    }
+    if (((bitField0_ & 0x00020000) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(18, silentByDefault_);
     }
     return size;
   }
@@ -764,6 +790,11 @@ private static final long serialVersionUID = 0L;
     if (hasVoiceScope()) {
       if (voiceScope_ != other.voiceScope_) return false;
     }
+    if (hasSilentByDefault() != other.hasSilentByDefault()) return false;
+    if (hasSilentByDefault()) {
+      if (getSilentByDefault()
+          != other.getSilentByDefault()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -848,6 +879,11 @@ private static final long serialVersionUID = 0L;
     if (hasVoiceScope()) {
       hash = (37 * hash) + VOICE_SCOPE_FIELD_NUMBER;
       hash = (53 * hash) + voiceScope_;
+    }
+    if (hasSilentByDefault()) {
+      hash = (37 * hash) + SILENT_BY_DEFAULT_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getSilentByDefault());
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -1022,6 +1058,7 @@ private static final long serialVersionUID = 0L;
       permanentUntilSkinChange_ = false;
       permanentUntilUsernameChange_ = false;
       voiceScope_ = 0;
+      silentByDefault_ = false;
       return this;
     }
 
@@ -1132,6 +1169,10 @@ private static final long serialVersionUID = 0L;
         result.voiceScope_ = voiceScope_;
         to_bitField0_ |= 0x00010000;
       }
+      if (((from_bitField0_ & 0x00020000) != 0)) {
+        result.silentByDefault_ = silentByDefault_;
+        to_bitField0_ |= 0x00020000;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -1205,6 +1246,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasVoiceScope()) {
         setVoiceScopeValue(other.getVoiceScopeValue());
+      }
+      if (other.hasSilentByDefault()) {
+        setSilentByDefault(other.getSilentByDefault());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1323,6 +1367,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00010000;
               break;
             } // case 136
+            case 144: {
+              silentByDefault_ = input.readBool();
+              bitField0_ |= 0x00020000;
+              break;
+            } // case 144
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2507,6 +2556,46 @@ private static final long serialVersionUID = 0L;
     public Builder clearVoiceScope() {
       bitField0_ = (bitField0_ & ~0x00010000);
       voiceScope_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private boolean silentByDefault_ ;
+    /**
+     * <code>optional bool silent_by_default = 18 [json_name = "silentByDefault"];</code>
+     * @return Whether the silentByDefault field is set.
+     */
+    @java.lang.Override
+    public boolean hasSilentByDefault() {
+      return ((bitField0_ & 0x00020000) != 0);
+    }
+    /**
+     * <code>optional bool silent_by_default = 18 [json_name = "silentByDefault"];</code>
+     * @return The silentByDefault.
+     */
+    @java.lang.Override
+    public boolean getSilentByDefault() {
+      return silentByDefault_;
+    }
+    /**
+     * <code>optional bool silent_by_default = 18 [json_name = "silentByDefault"];</code>
+     * @param value The silentByDefault to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSilentByDefault(boolean value) {
+
+      silentByDefault_ = value;
+      bitField0_ |= 0x00020000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional bool silent_by_default = 18 [json_name = "silentByDefault"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSilentByDefault() {
+      bitField0_ = (bitField0_ & ~0x00020000);
+      silentByDefault_ = false;
       onChanged();
       return this;
     }

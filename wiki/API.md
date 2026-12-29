@@ -55,7 +55,7 @@ curl -s "$PANEL/v1/minecraft/players/<uuid>" -H "X-API-Key: $KEY"
 curl -s "$PANEL/v1/minecraft/players/<uuid>/punishments?page=1&limit=20" -H "X-API-Key: $KEY"
 ```
 
-Ban for one day (`type_ordinal` from [Permissions](Permissions#punishment-types); `duration` in milliseconds, omitted = permanent for fixed types, the configured duration for others; the player must have joined once). A linked ban (type 4) names its parent in `data.linkedBanId` and, without `duration`, gets the time the parent has left; send 0 for permanent:
+Ban for one day (`type_ordinal` from [Permissions](Permissions#punishment-types); `duration` in milliseconds, omitted = permanent for fixed types, the configured duration for others; the player must have joined once). A linked ban (type 4) names its parent in `data.linkedBanId` and, without `duration`, gets the time the parent has left; send 0 for permanent. `data.silent` (`true` or `false`) says whether it is announced; without it, the punishment follows the [silent settings](Permissions#punishment-types), so a linked or security ban is silent unless you changed its type:
 
 ```bash
 curl -s -X POST "$PANEL/v1/minecraft/punishments/dynamic" -H "X-API-Key: $KEY" -H 'Content-Type: application/json' \

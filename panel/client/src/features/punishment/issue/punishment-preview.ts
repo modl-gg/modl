@@ -41,6 +41,7 @@ export interface PunishmentTypeConfig {
   canBeAltBlocking?: boolean | undefined;
   canBeStatWiping?: boolean | undefined;
   voiceToggleDefault?: boolean | undefined;
+  silentToggleDefault?: boolean | undefined;
 }
 
 export interface PunishmentSelection {

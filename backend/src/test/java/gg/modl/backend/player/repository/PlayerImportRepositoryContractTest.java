@@ -20,10 +20,12 @@ import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.punishment.data.Punishment;
+import gg.modl.backend.punishment.data.PunishmentData;
 import gg.modl.backend.punishment.data.PunishmentModification;
 import gg.modl.backend.punishment.data.PunishmentModificationType;
 import gg.modl.backend.punishment.data.PunishmentState;
 import gg.modl.backend.punishment.data.ResolvedCategory;
+import gg.modl.backend.punishment.type.TestPunishmentDefaults;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
@@ -59,6 +61,24 @@ class PlayerImportRepositoryContractTest {
             assertThat(stored(database, "mute").getActiveUntilAt()).isEqualTo(NOW.plus(Duration.ofDays(1)));
             assertThat(stored(database, "none").getEnforcementCategory()).isEqualTo("NONE");
             assertThat(stored(database, "none").getActiveUntilAt()).isEqualTo(PunishmentState.MAX);
+        }
+    }
+
+    @SqlContractTest
+    void anImportedPunishmentKeepsTheSilenceItCameWithWhilePunishmentsAreSilentByDefault(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            TestPunishmentDefaults.save(TestPunishmentDefaults.on(database), true);
+            PlayerRepositories repositories = PlayerRepositories.on(database);
+            Punishment announced = punishment("announced", ResolvedCategory.BAN, null);
+            announced.data().setSilent(false);
+
+            repositories.imports().importBatch(List.of(player("imported", punishment("unmarked", ResolvedCategory.BAN, null), announced)),
+                NOW, ImportedAddressRetention.STANDARD);
+
+            assertThat(repositories.punishments().findById("unmarked").orElseThrow().punishment().data().asMap())
+                .doesNotContainKey(PunishmentData.SILENT);
+            assertThat(repositories.punishments().findById("announced").orElseThrow().punishment().data().asMap())
+                .containsEntry(PunishmentData.SILENT, false);
         }
     }
 

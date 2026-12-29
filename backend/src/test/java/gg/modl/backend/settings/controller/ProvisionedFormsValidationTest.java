@@ -58,7 +58,7 @@ class ProvisionedFormsValidationTest {
     @Test
     void theDefaultAppealFormsCanBeSavedUnchanged() throws ValidationException {
         for (PunishmentType type : DefaultPunishmentTypes.getAll()) {
-            assertValid(PanelSettingsProtoMapper.toPunishmentType(type));
+            assertValid(PanelSettingsProtoMapper.toPunishmentType(type, type.silentByDefault()));
         }
     }
 

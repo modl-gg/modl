@@ -67,6 +67,18 @@ class PunishCommandTest {
     }
 
     @Test
+    void silenceIsLeftToTheBackendUnlessAFlagChoosesIt() {
+        commands.fromConsole("punish Steve Cheating killaura");
+        commands.fromConsole("punish Steve Cheating killaura -public");
+        commands.fromConsole("punish Steve Cheating killaura -public -s");
+
+        assertFalse(commands.punishments.get(0).getData().containsKey("silent"));
+        assertEquals(false, commands.punishments.get(1).getData().get("silent"));
+        assertEquals(true, commands.punishments.get(2).getData().get("silent"));
+        assertEquals("killaura", commands.punishments.get(1).getReason());
+    }
+
+    @Test
     void theOptionsATypeSupportsAndItsSeverityAreSent() {
         commands.fromConsole("punish Steve Evasion -ab -sw -severity aggravated third account");
 
@@ -134,6 +146,6 @@ class PunishCommandTest {
     private static PunishmentTypeData type(String name, int ordinal, @Nullable Boolean supportsOptions,
                                            @Nullable Boolean permanentUntilSkinChange) {
         return new PunishmentTypeData(name, "GAMEPLAY", "", "", null, null, null, supportsOptions, supportsOptions,
-                null, permanentUntilSkinChange, null, ordinal, ordinal, true, null);
+                null, permanentUntilSkinChange, null, ordinal, ordinal, true, null, false);
     }
 }

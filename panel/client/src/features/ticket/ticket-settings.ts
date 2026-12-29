@@ -1,6 +1,5 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
-import type { GenMessage } from '@bufbuild/protobuf/codegenv2';
 import {
   OffenderThresholdSettingsEnvelopeSchema,
   PatchQuickResponsesRequestSchema,
@@ -20,16 +19,12 @@ import {
 import type { TicketFormSettings } from '@/features/form/forms';
 import type { QuickResponseAction, QuickResponseCategory, QuickResponsesConfiguration } from '@/features/ticket/quick-responses';
 import { definedFields, optionalField } from '@/lib/defined-fields';
-import { protoFetch, protoSend } from '@/api/proto-fetch';
+import { protoSend } from '@/api/proto-fetch';
 import type { QueryGate } from '@/api/query-gate';
-import { nullWithoutAccess, toSettingsEnvelope, type SettingsEnvelopeMessage } from '@/features/settings/save/settings-envelope';
+import { sectionQuery, toSection } from '@/features/settings/save/settings-section';
 import { toTicketFormsDocument, type TicketFormsDocument } from './ticket-forms';
 import { PANEL_TICKETS_QUERY_ROOT } from './ticket-query-keys';
-import {
-  SETTINGS_STALE_MS,
-  useVersionedSettingsSave,
-  type SettingsWrite,
-} from '@/features/settings/save/versioned-settings';
+import { useVersionedSettingsSave, type SettingsWrite } from '@/features/settings/save/versioned-settings';
 
 const TICKET_FORMS_PATH = '/v1/panel/settings/ticket-forms';
 const QUICK_RESPONSES_PATH = '/v1/panel/settings/quick-responses';
@@ -115,31 +110,6 @@ export interface TicketLabel {
 
 function toTicketLabels(settings: TicketLabelSettings | null): TicketLabel[] {
   return settings?.labels.map((label) => ({ id: label.id, name: label.name, color: label.color, description: label.description })) ?? [];
-}
-
-function toSection<Envelope extends SettingsEnvelopeMessage, Value>(
-  decoded: Envelope,
-  toValue: (data: NonNullable<Envelope['data']> | null) => Value,
-) {
-  const envelope = toSettingsEnvelope(decoded);
-  return { ...envelope, saved: { value: toValue(envelope.data), version: envelope._meta.version } };
-}
-
-function sectionQuery<Envelope extends SettingsEnvelopeMessage, Value>(
-  path: string,
-  schema: GenMessage<Envelope>,
-  toValue: (data: NonNullable<Envelope['data']> | null) => Value,
-) {
-  const load = async () => nullWithoutAccess(async () => {
-    const decoded: Envelope = await protoFetch(schema, path);
-    return toSection(decoded, toValue);
-  });
-  return queryOptions({
-    queryKey: [path],
-    queryFn: load,
-    staleTime: SETTINGS_STALE_MS,
-    refetchOnWindowFocus: false,
-  });
 }
 
 const ticketFormsQuery = sectionQuery(TICKET_FORMS_PATH, TicketFormSettingsEnvelopeSchema, toTicketFormsDocument);

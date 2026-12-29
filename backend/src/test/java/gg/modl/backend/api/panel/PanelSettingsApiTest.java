@@ -25,6 +25,21 @@ class PanelSettingsApiTest {
     }
 
     @Test
+    void punishmentDefaultsAreReadAndSavedBesideTheTypes() throws Exception {
+        String path = "/v1/panel/settings/punishment-types/defaults";
+        for (boolean silent : new boolean[] {true, false}) {
+            var current = api.panelGet(path);
+            JsonHelper.assertStatus(current, 200);
+            long version = JsonHelper.parseObject(current.body()).getAsJsonObject("_meta").get("version").getAsLong();
+
+            var saved = api.panelPatch(path, Map.of("expectedVersion", version, "settings", Map.of("silent", silent)));
+
+            JsonHelper.assertStatus(saved, 200);
+            assertEquals(silent, JsonHelper.parseObject(saved.body()).getAsJsonObject("data").get("silent").getAsBoolean());
+        }
+    }
+
+    @Test
     void getGeneralSettings() throws Exception {
         var response = api.panelGet("/v1/panel/settings/general");
         JsonHelper.assertStatus(response, 200);

@@ -146,7 +146,7 @@ class RefreshCoordinatorTest {
 
     private static PunishmentTypesResponse.PunishmentTypeData type(int ordinal) {
         return new PunishmentTypesResponse.PunishmentTypeData("Type " + ordinal, "GAMEPLAY", "", "", null, null, null,
-                null, null, null, null, null, ordinal, ordinal, true, null);
+                null, null, null, null, null, ordinal, ordinal, true, null, false);
     }
 
     private void runRetries() {

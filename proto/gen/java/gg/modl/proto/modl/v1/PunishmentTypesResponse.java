@@ -225,6 +225,12 @@ private static final long serialVersionUID = 0L;
      * @return The voiceToggleDefault.
      */
     boolean getVoiceToggleDefault();
+
+    /**
+     * <code>bool silent_toggle_default = 18 [json_name = "silentToggleDefault"];</code>
+     * @return The silentToggleDefault.
+     */
+    boolean getSilentToggleDefault();
   }
   /**
    * Protobuf type {@code modl.v1.PunishmentTypesResponse.PunishmentTypeData}
@@ -647,6 +653,17 @@ private static final long serialVersionUID = 0L;
       return voiceToggleDefault_;
     }
 
+    public static final int SILENT_TOGGLE_DEFAULT_FIELD_NUMBER = 18;
+    private boolean silentToggleDefault_ = false;
+    /**
+     * <code>bool silent_toggle_default = 18 [json_name = "silentToggleDefault"];</code>
+     * @return The silentToggleDefault.
+     */
+    @java.lang.Override
+    public boolean getSilentToggleDefault() {
+      return silentToggleDefault_;
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -708,6 +725,9 @@ private static final long serialVersionUID = 0L;
       }
       if (((bitField0_ & 0x00000100) != 0)) {
         output.writeBool(17, voiceToggleDefault_);
+      }
+      if (silentToggleDefault_ != false) {
+        output.writeBool(18, silentToggleDefault_);
       }
       getUnknownFields().writeTo(output);
     }
@@ -772,6 +792,10 @@ private static final long serialVersionUID = 0L;
       if (((bitField0_ & 0x00000100) != 0)) {
         size += com.google.protobuf.CodedOutputStream
           .computeBoolSize(17, voiceToggleDefault_);
+      }
+      if (silentToggleDefault_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(18, silentToggleDefault_);
       }
       return size;
     }
@@ -856,6 +880,8 @@ private static final long serialVersionUID = 0L;
         if (getVoiceToggleDefault()
             != other.getVoiceToggleDefault()) return false;
       }
+      if (getSilentToggleDefault()
+          != other.getSilentToggleDefault()) return false;
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -924,6 +950,9 @@ private static final long serialVersionUID = 0L;
         hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
             getVoiceToggleDefault());
       }
+      hash = (37 * hash) + SILENT_TOGGLE_DEFAULT_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getSilentToggleDefault());
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -1086,6 +1115,7 @@ private static final long serialVersionUID = 0L;
         ordinal_ = 0;
         isCustomizable_ = false;
         voiceToggleDefault_ = false;
+        silentToggleDefault_ = false;
         return this;
       }
 
@@ -1181,6 +1211,9 @@ private static final long serialVersionUID = 0L;
           result.voiceToggleDefault_ = voiceToggleDefault_;
           to_bitField0_ |= 0x00000100;
         }
+        if (((from_bitField0_ & 0x00010000) != 0)) {
+          result.silentToggleDefault_ = silentToggleDefault_;
+        }
         result.bitField0_ |= to_bitField0_;
       }
 
@@ -1251,6 +1284,9 @@ private static final long serialVersionUID = 0L;
         }
         if (other.hasVoiceToggleDefault()) {
           setVoiceToggleDefault(other.getVoiceToggleDefault());
+        }
+        if (other.getSilentToggleDefault() != false) {
+          setSilentToggleDefault(other.getSilentToggleDefault());
         }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
@@ -1360,6 +1396,11 @@ private static final long serialVersionUID = 0L;
                 bitField0_ |= 0x00008000;
                 break;
               } // case 136
+              case 144: {
+                silentToggleDefault_ = input.readBool();
+                bitField0_ |= 0x00010000;
+                break;
+              } // case 144
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -2275,6 +2316,38 @@ private static final long serialVersionUID = 0L;
       public Builder clearVoiceToggleDefault() {
         bitField0_ = (bitField0_ & ~0x00008000);
         voiceToggleDefault_ = false;
+        onChanged();
+        return this;
+      }
+
+      private boolean silentToggleDefault_ ;
+      /**
+       * <code>bool silent_toggle_default = 18 [json_name = "silentToggleDefault"];</code>
+       * @return The silentToggleDefault.
+       */
+      @java.lang.Override
+      public boolean getSilentToggleDefault() {
+        return silentToggleDefault_;
+      }
+      /**
+       * <code>bool silent_toggle_default = 18 [json_name = "silentToggleDefault"];</code>
+       * @param value The silentToggleDefault to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSilentToggleDefault(boolean value) {
+
+        silentToggleDefault_ = value;
+        bitField0_ |= 0x00010000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>bool silent_toggle_default = 18 [json_name = "silentToggleDefault"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearSilentToggleDefault() {
+        bitField0_ = (bitField0_ & ~0x00010000);
+        silentToggleDefault_ = false;
         onChanged();
         return this;
       }

@@ -1,9 +1,10 @@
-import { ConsoleCommands, Endpoints, PlayerNotices, punishmentIssued } from "../../lib/contract/contract";
+import { ConsoleCommands, Endpoints, PlayerNotices, publicPunishmentNotice, punishmentIssued } from "../../lib/contract/contract";
 import { TOPOLOGY_NAMES } from "../../lib/environment/state";
 import { offlineUuid } from "../../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "../framework/framework";
-import { expectJoinRefused } from "../join-support";
+import { expectJoinRefused, freshPublicAddress, loginThroughApi } from "../join-support";
 import { ownerSession } from "../session-support";
+import { punishmentsOf, setSilentByDefault } from "./punishment-support";
 
 function onlineFlag(body: unknown): boolean | null {
   if (body === null || typeof body !== "object") return null;
@@ -17,7 +18,7 @@ function onlineFlag(body: unknown): boolean | null {
 
 export const banKick = defineScenario({
   name: "ban-kick",
-  description: "a console ban kicks the online player immediately over realtime and denies the rejoin",
+  description: "a console ban kicks the online player immediately over realtime and denies the rejoin; with punishments silent by default only a -public ban is announced",
   topologies: TOPOLOGY_NAMES,
   coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
@@ -44,5 +45,33 @@ export const banKick = defineScenario({
       t.evidence("player", { status: result.status, isOnline: online });
       t.check("the player is offline after the refused rejoin", result.status === 200 && online === false);
     });
+
+    try {
+      await t.step("with punishments silent by default only a -public ban is announced", async () => {
+        const observer = await t.bot(t.playerName("BanO"));
+        const ordinary = t.playerName("BanS");
+        const silentAndPublic = t.playerName("BanB");
+        const announced = t.playerName("BanP");
+        for (const player of [ordinary, silentAndPublic, announced]) {
+          const login = await loginThroughApi(t, player, freshPublicAddress());
+          t.require(login.created, `${player} was not created`);
+        }
+        await setSilentByDefault(t, true);
+        const since = observer.lastSeq;
+        await t.consoleExpect(ConsoleCommands.ban(ordinary, "harness silent ban"), punishmentIssued("ban", ordinary));
+        await t.consoleExpect(ConsoleCommands.silentPublicBan(silentAndPublic, "harness silent ban"), punishmentIssued("ban", silentAndPublic));
+        await t.consoleExpect(ConsoleCommands.publicBan(announced, "harness public ban"), punishmentIssued("ban", announced));
+        const announcement = await observer.awaitMessage(publicPunishmentNotice(announced, "banned"), 10_000, since).catch(() => null);
+        const heard = observer.messagesSince(since).map((message) => message.text);
+        t.evidence("observer chat", heard);
+        t.check("the -public ban is announced", announcement !== null);
+        for (const player of [ordinary, silentAndPublic]) {
+          t.check(`the ban of ${player} is stored`, (await punishmentsOf(t, player)).length === 1);
+          t.check(`the ban of ${player} is not announced`, !heard.some((text) => publicPunishmentNotice(player, "banned").test(text)), heard);
+        }
+      }, { timeoutMs: 120_000 });
+    } finally {
+      await t.step("punishments are announced by default again", async () => setSilentByDefault(t, false));
+    }
   },
 });

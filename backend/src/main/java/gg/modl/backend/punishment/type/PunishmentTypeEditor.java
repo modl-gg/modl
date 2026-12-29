@@ -132,6 +132,7 @@ public class PunishmentTypeEditor {
             .permanentUntilSkinChange(sentOr(requested.getPermanentUntilSkinChange(), existing.getPermanentUntilSkinChange()))
             .permanentUntilUsernameChange(sentOr(requested.getPermanentUntilUsernameChange(), existing.getPermanentUntilUsernameChange()))
             .voiceScope(sentOr(requested.getVoiceScope(), existing.getVoiceScope()))
+            .silentByDefault(sentOr(requested.getSilentByDefault(), existing.getSilentByDefault()))
             .build();
     }
 

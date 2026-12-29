@@ -56,6 +56,8 @@ public class PunishmentType {
 
     private @Nullable VoiceScope voiceScope;
 
+    private @Nullable Boolean silentByDefault;
+
     public boolean isSocial() {
         return "Social".equalsIgnoreCase(category);
     }
@@ -98,6 +100,12 @@ public class PunishmentType {
 
     public Optional<Boolean> voiceToggleDefault() {
         return producesMutes() ? voiceScope().voiceToggleDefault() : Optional.empty();
+    }
+
+    public boolean silentByDefault() {
+        return Optional.ofNullable(silentByDefault)
+            .or(() -> DefaultPunishmentTypes.find(ordinal).map(PunishmentType::getSilentByDefault))
+            .orElse(false);
     }
 
     public boolean isKick() {

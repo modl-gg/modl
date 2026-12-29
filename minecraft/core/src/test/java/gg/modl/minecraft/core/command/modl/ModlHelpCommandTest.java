@@ -137,7 +137,7 @@ class ModlHelpCommandTest {
     @Test
     void punishIsShownOnlyToStaffWhoMayApplyOneOfTheConfiguredTypes() {
         PluginServices.punishmentTypes().update(Collections.singletonList(new PunishmentTypesResponse.PunishmentTypeData(
-                "Cheating", "GAMEPLAY", "", "", null, null, null, null, null, null, null, null, 8, 8, true, null)));
+                "Cheating", "GAMEPLAY", "", "", null, null, null, null, null, null, null, null, 8, 8, true, null, false)));
 
         String withTheType = everyPage(staffMember("punishment.apply.8"), "modl");
         String withoutAType = everyPage(staffMember(MODERATOR_PERMISSION), "modl");

@@ -281,7 +281,7 @@ class PluginLoaderCommandsTest {
             verify(syncService, atLeastOnce()).addPunishmentTypesListener(listeners.capture());
             List<PunishmentTypesResponse.PunishmentTypeData> refreshed = singletonList(
                     new PunishmentTypesResponse.PunishmentTypeData("Chat Abuse", "GAMEPLAY", "", "", null, null,
-                            null, null, null, null, null, null, 12, 12, true, null));
+                            null, null, null, null, null, null, 12, 12, true, null, false));
 
             for (SyncService.PunishmentTypesRefreshListener listener : listeners.getAllValues())
                 listener.onPunishmentTypesRefreshed(refreshed);

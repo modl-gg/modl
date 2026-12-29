@@ -148,6 +148,7 @@ modl sees the target of `/execute as` on Fabric, NeoForge, and Forge, and on 1.8
 | Flag | On | Meaning |
 |---|---|---|
 | `-s`, `-silent` | `/ban`, `/mute`, `/kick`, `/blacklist`, `/punish`, `/warn` | No public announcement (staff are still notified); on `/warn`, no staff notice |
+| `-public` | `/ban`, `/mute`, `/kick`, `/blacklist`, `/punish` | Announce this punishment even when it is silent by default ([Permissions](Permissions#punishment-types)). With `-s` too, it stays silent |
 | `-ab`, `-alt-blocking` | `/ban`, `/blacklist`, `/punish` | Also blocks alt accounts; `/punish` refuses it if the type does not allow it |
 | `-sw`, `-stat-wipe` | `/ban`, `/blacklist`, `/punish` | Wipe stats when it ends; `/punish` refuses it if the type does not allow it |
 | `-lenient`, `-regular` (`-normal`), `-severe`, `-severity <level>` | `/punish` | Severity, default regular. Levels: `low`, `lenient`, `regular`, `normal`, `severe`, `aggravated`. Refused on single-severity and until-change types. The offense level comes from the player's history. |

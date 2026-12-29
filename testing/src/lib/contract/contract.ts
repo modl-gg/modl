@@ -683,6 +683,8 @@ export const CommandErrorMessages = {
 
 export const ConsoleCommands = {
   ban: (player: string, reason: string) => `ban ${player} ${reason}`,
+  publicBan: (player: string, reason: string) => `ban ${player} -public ${reason}`,
+  silentPublicBan: (player: string, reason: string) => `ban ${player} -s -public ${reason}`,
   voiceClipStatus: (player: string) => `voiceclip status ${player}`,
   voiceClipAttach: (ticket: string, player: string, reason: string) => `voiceclip attach ${ticket} ${player} ${reason}`,
   banWithoutTarget: "ban",
@@ -803,6 +805,7 @@ export const Endpoints = {
   playerVoiceExempt: (uuid: string) => `/v1/panel/players/${encodeURIComponent(uuid)}/voice-exempt`,
   auditLogs: "/v1/panel/logs?limit=100",
   punishmentTypes: "/v1/panel/settings/punishment-types",
+  punishmentDefaults: "/v1/panel/settings/punishment-types/defaults",
   punishmentType: (ordinal: number) => `/v1/panel/settings/punishment-types/${ordinal}`,
   storageObject: (key: string) => `/v1/storage/objects/${key}`,
 } as const;

@@ -90,7 +90,8 @@ final class LifecycleHarness {
         PunishmentPromotion promotion = new PunishmentPromotion(unitOfWork, clock, punishments, lock, statusCalculator, realtime,
             types.types(), TestMuteChannelRules.enforcing(statusCalculator), published::add);
         PunishmentAmendments amendments = new PunishmentAmendments(punishments, unitOfWork, promotion, published::add);
-        PunishmentIssuing issuing = new PunishmentIssuing(unitOfWork, punishments, types.types(), realtime, logs, webhooks);
+        PunishmentIssuing issuing = new PunishmentIssuing(unitOfWork, punishments, types.types(), types.defaults(),
+            realtime, logs, webhooks);
         linkedBans = new LinkedBans(unitOfWork, clock, punishments, lock, statusCalculator, types.types(),
             new AltBlockingParents(punishments, statusCalculator, TestAddressSettings.defaults()), issuing, amendments, promotion,
             realtime);

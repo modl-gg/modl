@@ -72,6 +72,7 @@ import gg.modl.backend.punishment.service.PunishmentDurationCalculator;
 import gg.modl.backend.punishment.service.PunishmentIssuing;
 import gg.modl.backend.punishment.service.PunishmentLifecycleService;
 import gg.modl.backend.punishment.service.RestrictionPardons;
+import gg.modl.backend.punishment.type.PunishmentDefaultSettingsService;
 import gg.modl.backend.punishment.type.PunishmentType;
 import gg.modl.backend.punishment.type.PunishmentTypeService;
 import gg.modl.backend.punishment.view.IssuerNameResolver;
@@ -606,8 +607,8 @@ class PlayerLoginServiceContractTest {
             repositories.lock(), calculator, realtime, types, TestMuteChannelRules.enforcing(calculator), event -> { });
         PunishmentAmendments amendments = new PunishmentAmendments(repositories.punishments(), database.unitOfWork(), promotion,
             event -> { });
-        PunishmentIssuing issuing = new PunishmentIssuing(database.unitOfWork(), repositories.punishments(), types, realtime,
-            mock(LogService.class), mock(WebhookPublisher.class));
+        PunishmentIssuing issuing = new PunishmentIssuing(database.unitOfWork(), repositories.punishments(), types,
+            mock(PunishmentDefaultSettingsService.class), realtime, mock(LogService.class), mock(WebhookPublisher.class));
         LinkedBans linkedBans = new LinkedBans(database.unitOfWork(), database.clock(), repositories.punishments(),
             repositories.lock(), calculator, types, altBlockingParents, issuing, amendments, promotion, realtime);
         PunishmentChangePushes changePushes =

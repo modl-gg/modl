@@ -263,6 +263,30 @@ class PunishmentTypeEditorTest {
     }
 
     @Test
+    void coreTypesStoredBeforeTheSilentSettingStartAtTheirBuiltInDefaultUntilTheOwnerChoosesOtherwise() {
+        kit.storeText(PunishmentTypeCatalog.TYPES_SETTINGS_TYPE, """
+            [{"id":2,"ordinal":2,"name":"Manual Ban","category":"Administrative"},
+             {"id":3,"ordinal":3,"name":"Security Ban","category":"Administrative"},
+             {"id":4,"ordinal":4,"name":"Linked Ban","category":"Administrative"},
+             {"id":30,"ordinal":30,"name":"Griefing","category":"Gameplay","customizable":true}]""");
+        assertThat(silentTypes()).containsExactly("Security Ban", "Linked Ban");
+
+        editor.updatePunishmentType(kit.server(), ACTOR, 4, PunishmentType.builder().silentByDefault(false).build());
+        editor.updatePunishmentType(kit.server(), ACTOR, MANUAL_BAN, PunishmentType.builder().silentByDefault(true).build());
+        editor.updatePunishmentType(kit.server(), ACTOR, 4, PunishmentType.builder().staffDescription("Changed").build());
+        editor.updatePunishmentType(kit.server(), ACTOR, 3, PunishmentType.builder().staffDescription("Changed").build());
+
+        assertThat(silentTypes()).containsExactly("Manual Ban", "Security Ban");
+    }
+
+    @Test
+    void onlySecurityAndLinkedBansAreSilentOutOfTheBox() {
+        editor.seedDefaultTypes(kit.server());
+
+        assertThat(silentTypes()).containsExactly("Security Ban", "Linked Ban");
+    }
+
+    @Test
     void anEmptyDescriptionAndASwitchTurnedOffAreSaved() {
         PunishmentType created = editor.createPunishmentType(kit.server(), ACTOR, configured("Griefing"));
 
@@ -371,6 +395,10 @@ class PunishmentTypeEditorTest {
         verify(permissions, times(2)).evictPermissionCache();
     }
 
+    private List<String> silentTypes() {
+        return kit.catalog().snapshot().types().stream().filter(PunishmentType::silentByDefault).map(PunishmentType::getName).toList();
+    }
+
     private PunishmentType update(int ordinal, PunishmentType.PunishmentTypeBuilder change) {
         return editor.updatePunishmentType(kit.server(), ACTOR, ordinal, change.build());
     }
@@ -396,6 +424,7 @@ class PunishmentTypeEditorTest {
             .customPoints(4)
             .canBeAltBlocking(true)
             .canBeStatWiping(true)
+            .silentByDefault(true)
             .appealable(true)
             .voiceScope(VoiceScope.VOICE)
             .build();

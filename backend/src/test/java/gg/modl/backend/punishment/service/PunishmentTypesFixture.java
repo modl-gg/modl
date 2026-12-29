@@ -9,10 +9,12 @@ import gg.modl.backend.punishment.enforcement.OffenderThresholdSettings;
 import gg.modl.backend.punishment.enforcement.OffenderThresholdSettingsService;
 import gg.modl.backend.punishment.type.DurationDetail;
 import gg.modl.backend.punishment.type.OffenseLevelDurations;
+import gg.modl.backend.punishment.type.PunishmentDefaultSettingsService;
 import gg.modl.backend.punishment.type.PunishmentDurations;
 import gg.modl.backend.punishment.type.PunishmentPoints;
 import gg.modl.backend.punishment.type.PunishmentType;
 import gg.modl.backend.punishment.type.PunishmentTypeService;
+import gg.modl.backend.punishment.type.TestPunishmentDefaults;
 import gg.modl.backend.punishment.type.VoiceScope;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +38,7 @@ public final class PunishmentTypesFixture {
     private final List<Integer> deleted = new ArrayList<>();
     private final PunishmentTypeService types = mock(PunishmentTypeService.class);
     private final OffenderThresholdSettingsService thresholds = mock(OffenderThresholdSettingsService.class);
+    private final PunishmentDefaultSettingsService defaults = TestPunishmentDefaults.unsaved();
 
     public PunishmentTypesFixture() {
         live.add(core(0, "Kick"));
@@ -90,6 +93,18 @@ public final class PunishmentTypesFixture {
 
     public OffenderThresholdSettingsService thresholds() {
         return thresholds;
+    }
+
+    PunishmentDefaultSettingsService defaults() {
+        return defaults;
+    }
+
+    void silentByDefault(boolean silent) {
+        when(defaults.silentByDefault()).thenReturn(silent);
+    }
+
+    void silentByDefault(int ordinal, Boolean silent) {
+        live.replaceAll(type -> type.getOrdinal() == ordinal ? type.toBuilder().silentByDefault(silent).build() : type);
     }
 
     void scope(int ordinal, VoiceScope scope) {

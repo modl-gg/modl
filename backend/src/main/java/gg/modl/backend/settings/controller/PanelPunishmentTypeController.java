@@ -7,11 +7,16 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.punishment.type.PunishmentDefaultSettings;
+import gg.modl.backend.punishment.type.PunishmentDefaultSettingsService;
 import gg.modl.backend.punishment.type.PunishmentType;
 import gg.modl.backend.punishment.type.PunishmentTypeEditor;
 import gg.modl.backend.punishment.type.PunishmentTypeService;
+import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.proto.modl.v1.PanelPunishmentTypesResponse;
 import gg.modl.proto.modl.v1.PanelResource;
+import gg.modl.proto.modl.v1.PatchPunishmentDefaultSettingsRequest;
+import gg.modl.proto.modl.v1.PunishmentDefaultSettingsEnvelope;
 import gg.modl.proto.modl.v1.PunishmentTypeRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -34,6 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class PanelPunishmentTypeController {
     private final PunishmentTypeService punishmentTypeService;
     private final PunishmentTypeEditor punishmentTypeEditor;
+    private final PunishmentDefaultSettingsService punishmentDefaultSettingsService;
     private final RealtimeEventPublisher realtimeEventPublisher;
     private final BeanValidationRunner validationRunner;
 
@@ -41,7 +47,28 @@ public class PanelPunishmentTypeController {
     public PanelPunishmentTypesResponse getPunishmentTypes(HttpServletRequest request) {
         Server server = RequestUtil.getRequestServer(request);
         List<PunishmentType> types = punishmentTypeService.getPunishmentTypes(server);
-        return PanelSettingsProtoMapper.toPunishmentTypesResponse(types);
+        return PanelSettingsProtoMapper.toPunishmentTypesResponse(types, punishmentDefaultSettingsService::startsSilent);
+    }
+
+    @GetMapping("/defaults")
+    public PunishmentDefaultSettingsEnvelope getPunishmentDefaults() {
+        return PanelSettingsProtoMapper.toPunishmentDefaultSettingsEnvelope(punishmentDefaultSettingsService.versioned());
+    }
+
+    @PatchMapping("/defaults")
+    public PunishmentDefaultSettingsEnvelope patchPunishmentDefaults(
+        @RequestBody PatchPunishmentDefaultSettingsRequest body,
+        HttpServletRequest request
+    ) {
+        Server server = RequestUtil.getRequestServer(request);
+        VersionedSettings<PunishmentDefaultSettings> updated = punishmentDefaultSettingsService.replace(
+            server,
+            RequestUtil.requireSessionEmail(request),
+            body.getExpectedVersion(),
+            PanelSettingsProtoMapper.fromPunishmentDefaultSettings(body.getSettings())
+        );
+        invalidatePunishmentTypes(server, null);
+        return PanelSettingsProtoMapper.toPunishmentDefaultSettingsEnvelope(updated);
     }
 
     @PatchMapping("/{ordinal}")
@@ -57,7 +84,7 @@ public class PanelPunishmentTypeController {
         PunishmentType result = punishmentTypeEditor.updatePunishmentType(server, RequestUtil.getSessionEmail(request), ordinal,
             updatedType);
         invalidatePunishmentTypes(server, ordinal);
-        return PanelSettingsProtoMapper.toPunishmentType(result);
+        return toProto(result);
     }
 
     @PostMapping
@@ -70,7 +97,7 @@ public class PanelPunishmentTypeController {
         validationRunner.validate(newType);
         PunishmentType created = punishmentTypeEditor.createPunishmentType(server, RequestUtil.getSessionEmail(request), newType);
         invalidatePunishmentTypes(server, created.getOrdinal());
-        return PanelSettingsProtoMapper.toPunishmentType(created);
+        return toProto(created);
     }
 
     @DeleteMapping("/{ordinal}")
@@ -84,6 +111,10 @@ public class PanelPunishmentTypeController {
         }
         invalidatePunishmentTypes(server, ordinal);
         return ResponseEntity.noContent().build();
+    }
+
+    private gg.modl.proto.modl.v1.PunishmentType toProto(PunishmentType type) {
+        return PanelSettingsProtoMapper.toPunishmentType(type, punishmentDefaultSettingsService.startsSilent(type));
     }
 
     private void invalidatePunishmentTypes(Server server, @Nullable Integer ordinal) {

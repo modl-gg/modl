@@ -53,6 +53,7 @@ export interface PunishmentTypeConfig {
   permanentUntilUsernameChange: boolean;
   permanentUntilSkinChange: boolean;
   voiceScope: VoiceScopeChoice | null;
+  silentByDefault: boolean;
 }
 
 export interface PunishmentTypeUpdate {
@@ -127,6 +128,7 @@ function toPunishmentTypeConfig(type: PunishmentType, ordinal: number): Punishme
     permanentUntilUsernameChange: type.permanentUntilUsernameChange ?? false,
     permanentUntilSkinChange: type.permanentUntilSkinChange ?? false,
     voiceScope: voiceScopeChoiceOf(type.voiceScope),
+    silentByDefault: type.silentByDefault ?? false,
   };
 }
 
@@ -178,6 +180,7 @@ function toPunishmentTypeRequest(config: PunishmentTypeConfig) {
     permanentUntilSkinChange: config.permanentUntilSkinChange,
     permanentUntilUsernameChange: config.permanentUntilUsernameChange,
     voiceScope: config.voiceScope === null ? undefined : voiceScopeOf(config.voiceScope),
+    silentByDefault: config.silentByDefault,
   };
 }
 

@@ -177,7 +177,7 @@ public class LinkedBans {
         if (length.millis() != null) {
             view.setDuration(length.millis());
         }
-        PunishmentRecord issued = issuing.insert(playerId, new Punishment("", Punishment.LINKED_BAN_TYPE_ORDINAL,
+        PunishmentRecord issued = issuing.insert(server, playerId, new Punishment("", Punishment.LINKED_BAN_TYPE_ORDINAL,
             PunishmentEntries.SYSTEM_ISSUER, null, PunishmentIssuerKind.AUTOMATED, now, now, new ArrayList<>(),
             PunishmentEntries.linkedBanNotes(now), List.of(), List.of(), data), category);
         issuing.recordInLogs(server, issued, PunishmentEntries.SYSTEM_ISSUER, List.of());

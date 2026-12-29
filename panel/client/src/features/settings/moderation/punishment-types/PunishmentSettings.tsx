@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PUNISHMENT_CATEGORY_LABEL_KEYS } from '@/features/punishment/punishment-category-labels';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
@@ -13,9 +13,10 @@ import { Slider } from '@/components/ui/Slider';
 import NewPunishmentTypeDialog from './NewPunishmentTypeDialog';
 import PunishmentTypeDialog from './PunishmentTypeDialog';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from '../../layout/SettingsPageFrame';
+import { SwitchRow } from '../../layout/SettingFields';
 import { SettingsLoadGate, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
 import { isSettingsLoadReady } from '../../layout/settings-load';
-import { usePunishmentTypesState, useStatusThresholdsDraft } from './use-punishment-settings-state';
+import { usePunishmentDefaultsDraft, usePunishmentTypesState, useStatusThresholdsDraft } from './use-punishment-settings-state';
 import { isConfigurableInSettings, isCustomPunishmentOrdinal, isManualPunishmentOrdinal } from '@/features/punishment/manual-punishments';
 import { OFFENDER_POINTS_MIN, offenderPointsScaleMax, withHabitualThreshold, withMediumThreshold } from '@/features/settings/moderation/punishment-types/offender-thresholds';
 
@@ -190,6 +191,10 @@ export function PunishmentTypesSettings() {
   const { t } = useTranslation();
   const state = usePunishmentTypesState();
   const { punishmentTypes } = state;
+  const { draft: defaults, load: defaultsLoad } = usePunishmentDefaultsDraft();
+  const canModify = useSettingsPageCanModify();
+  const silentSwitchId = useId();
+  const loads = [state.load, defaultsLoad];
   const [showCorePunishments, setShowCorePunishments] = useState(false);
   const confirmation = useConfirmation();
 
@@ -208,13 +213,22 @@ export function PunishmentTypesSettings() {
     { id: 'social', title: t(PUNISHMENT_CATEGORY_LABEL_KEYS.social) },
   ] as const;
 
-  if (!isSettingsLoadReady([state.load])) return <SettingsLoadPlaceholder loads={[state.load]} />;
+  if (!isSettingsLoadReady(loads)) return <SettingsLoadPlaceholder loads={loads} />;
 
   return (
     <SettingsSections>
       <SettingsPageAction>
         <SettingsPageActionButton icon={Plus} label={t('settings.punishment.addNewType')} onClick={state.openCreator} />
       </SettingsPageAction>
+      <SettingsSection>
+        <SwitchRow
+          id={silentSwitchId}
+          label={t('settings.punishment.silentByDefault')}
+          checked={defaults.value.silent}
+          disabled={!canModify}
+          onChange={(silent) => { defaults.update({ silent }); }}
+        />
+      </SettingsSection>
       {customGroups.map((group) => (
         <SettingsSection key={group.id} title={group.title}>
           <GroupRows>

@@ -11,6 +11,7 @@ import gg.modl.backend.punishment.data.ResolvedCategory;
 import gg.modl.backend.punishment.enforcement.PunishmentRealtimePublisher;
 import gg.modl.backend.punishment.repository.PunishmentRecord;
 import gg.modl.backend.punishment.repository.PunishmentRepository;
+import gg.modl.backend.punishment.type.PunishmentDefaultSettingsService;
 import gg.modl.backend.punishment.type.PunishmentTypeService;
 import gg.modl.backend.punishment.view.PunishmentMapper;
 import gg.modl.backend.server.data.Server;
@@ -28,11 +29,16 @@ public class PunishmentIssuing {
     private final UnitOfWork unitOfWork;
     private final PunishmentRepository punishmentRepository;
     private final PunishmentTypeService punishmentTypeService;
+    private final PunishmentDefaultSettingsService punishmentDefaults;
     private final PunishmentRealtimePublisher realtimePublisher;
     private final LogService logService;
     private final WebhookPublisher webhookPublisher;
 
-    PunishmentRecord insert(String playerId, Punishment punishment, ResolvedCategory category) {
+    PunishmentRecord insert(Server server, String playerId, Punishment punishment, ResolvedCategory category) {
+        PunishmentDataView data = punishment.data();
+        if (!data.decidesSilence()) {
+            data.setSilent(startsSilent(server, punishment.getTypeOrdinal()));
+        }
         String punishmentId = GeneratedIdInsert.insert(
             IdGenerator::generateShortId,
             id -> {
@@ -41,6 +47,12 @@ public class PunishmentIssuing {
             },
             GeneratedIdInsert.DEFAULT_ATTEMPTS);
         return OwnedPunishments.requireById(punishmentRepository, punishmentId);
+    }
+
+    private boolean startsSilent(Server server, int typeOrdinal) {
+        return punishmentTypeService.getPunishmentTypeByOrdinal(server, typeOrdinal)
+            .map(punishmentDefaults::startsSilent)
+            .orElseGet(punishmentDefaults::silentByDefault);
     }
 
     void announce(Server server, PunishmentRecord issued, boolean waitsBehindAnother) {

@@ -23,7 +23,9 @@ import gg.modl.backend.punishment.enforcement.PlayerStatusCalculator;
 import gg.modl.backend.punishment.enforcement.PunishmentPromotion;
 import gg.modl.backend.punishment.enforcement.PunishmentRealtimePublisher;
 import gg.modl.backend.punishment.repository.PunishmentStore;
+import gg.modl.backend.punishment.type.PunishmentDefaultSettingsService;
 import gg.modl.backend.punishment.type.PunishmentTypeService;
+import gg.modl.backend.punishment.type.TestPunishmentDefaults;
 import gg.modl.backend.punishment.view.IssuerNameResolver;
 import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
@@ -59,7 +61,8 @@ public record PunishmentServices(
     PunishmentLifecycleService lifecycle,
     PunishmentMutationService mutations,
     PlayerLoginService logins,
-    MuteChannelRules muteChannelRules
+    MuteChannelRules muteChannelRules,
+    PunishmentDefaultSettingsService punishmentDefaults
 ) {
     public static final String ACTING_EMAIL = "owner@example.com";
 
@@ -96,8 +99,9 @@ public record PunishmentServices(
         PunishmentPromotion promotion = new PunishmentPromotion(database.unitOfWork(), database.clock(), store.punishments(),
             store.lock(), statusCalculator, realtime, types, muteChannelRules, event -> { });
         PunishmentAmendments amendments = new PunishmentAmendments(store.punishments(), database.unitOfWork(), promotion, event -> { });
-        PunishmentIssuing issuing =
-            new PunishmentIssuing(database.unitOfWork(), store.punishments(), types, realtime, logs, webhooks);
+        PunishmentDefaultSettingsService punishmentDefaults = TestPunishmentDefaults.on(database);
+        PunishmentIssuing issuing = new PunishmentIssuing(database.unitOfWork(), store.punishments(), types, punishmentDefaults,
+            realtime, logs, webhooks);
         LinkedBans linkedBans = new LinkedBans(database.unitOfWork(), database.clock(), store.punishments(), store.lock(),
             statusCalculator, types, altBlockingParents, issuing, amendments, promotion, realtime);
         PunishmentChangePushes changePushes = new PunishmentChangePushes(database.unitOfWork(), store.punishments(), realtime);
@@ -153,7 +157,7 @@ public record PunishmentServices(
             presence,
             new PlayerNotificationLinks(mock(PublicUrls.class)));
         return new PunishmentServices(store, statusCalculator, issuers, realtime, logs, webhooks, promotion, linkedBans,
-            restrictionPardons, lifecycle, mutations, logins, muteChannelRules);
+            restrictionPardons, lifecycle, mutations, logins, muteChannelRules, punishmentDefaults);
     }
 
     public String issueFromPanel(Server server, UUID playerUuid, PunishmentIssuer issuer, CreatePunishmentRequest request) {

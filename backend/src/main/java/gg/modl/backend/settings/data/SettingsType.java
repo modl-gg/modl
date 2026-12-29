@@ -7,6 +7,7 @@ public enum SettingsType {
     GENERAL("general"),
     PUNISHMENT_TYPES("punishmentTypes"),
     DELETED_PUNISHMENT_TYPES("deletedPunishmentTypes"),
+    PUNISHMENT_DEFAULTS("punishmentDefaults"),
     STATUS_THRESHOLDS("statusThresholds"),
     TICKET_FORMS("ticketForms"),
     QUICK_RESPONSES("quickResponses"),

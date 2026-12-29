@@ -34,6 +34,7 @@ import gg.modl.backend.serverkey.service.ServerKeyCache;
 import gg.modl.backend.serverkey.service.ServerKeyLastSeen;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.punishment.type.MinecraftPunishmentTypeV3Controller;
+import gg.modl.backend.punishment.type.PunishmentDefaultSettingsService;
 import gg.modl.backend.punishment.type.PunishmentTypeService;
 import gg.modl.proto.modl.v1.ApiError;
 import gg.modl.proto.modl.v1.PunishmentTypesResponse;
@@ -73,7 +74,8 @@ class MinecraftV3ApiKeyFilterIntegrationTest {
         RateLimitGate gate = new RateLimitGate(new RateLimitConfig(FrozenTimeBuckets.pool()), new ClientIpResolver(),
             new ProtobufErrorResponseWriter());
         ApiKeyFilter apiKeyFilter = new ApiKeyFilter(verifier, instanceContext, new ProtobufErrorResponseWriter(), gate);
-        mockMvc = MockMvcBuilders.standaloneSetup(new MinecraftPunishmentTypeV3Controller(punishmentTypes))
+        mockMvc = MockMvcBuilders.standaloneSetup(new MinecraftPunishmentTypeV3Controller(punishmentTypes,
+                mock(PunishmentDefaultSettingsService.class)))
             .addFilters(apiKeyFilter)
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()), new ProtoValidationAdvice())
             .setMessageConverters(new ProtoBinaryHttpMessageConverter(), new ProtoJsonHttpMessageConverter())

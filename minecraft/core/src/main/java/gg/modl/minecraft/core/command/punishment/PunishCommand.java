@@ -106,7 +106,7 @@ public class PunishCommand {
         }
 
         PunishmentFlagParser.Flags punishmentArgs = PunishmentFlagParser.builder()
-            .severity(true).silent(true).altBlocking(true).statWipe(true).build()
+            .severity(true).silent(true).publicly(true).altBlocking(true).statWipe(true).build()
             .parse(parsed.remainingArgs);
         if (punishmentArgs.getSeverity() != null && !VALID_SEVERITIES.contains(punishmentArgs.getSeverity())) {
             ChatTextActor.reply(actor, localeManager.text("punishment_commands.invalid_severity"));
@@ -164,7 +164,7 @@ public class PunishCommand {
         Map<String, Object> data = new HashMap<>();
         data.put("altBlocking", Boolean.TRUE.equals(punishmentType.getCanBeAltBlocking()) && args.isAltBlocking());
         data.put(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY, Boolean.TRUE.equals(punishmentType.getCanBeStatWiping()) && args.isStatWipe());
-        data.put("silent", args.isSilent());
+        args.getSilentChoice().ifPresent(silent -> data.put("silent", silent));
         return data;
     }
 

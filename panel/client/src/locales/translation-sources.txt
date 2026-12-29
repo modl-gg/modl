@@ -1778,6 +1778,7 @@ settings.page.punishmentOptions d0db8b5e364b6989
 settings.page.regularSeverity a529947c34f0b030
 settings.page.revealApiKeyFailed 3a33bd63d036b93d
 settings.page.severeSeverity 604740a26b3fb907
+settings.page.silentByDefault 18da2a9141c9fe8e
 settings.page.singleSeverityPunishment efda0aa809f32f55
 settings.page.staffDescription a3d9c771d85ff08d
 settings.page.staffDescriptionPlaceholder ab6a64f90b5168fa
@@ -1897,6 +1898,7 @@ settings.punishment.pointExpiry 19cdfedfec138d2b
 settings.punishment.pointsAtLeast bd34a0a227524f19
 settings.punishment.punishmentName dcd1d5223f73b3a9
 settings.punishment.punishmentNamePlaceholder dc506c9e30f0f829
+settings.punishment.silentByDefault ca2774509778bdeb
 settings.punishmentTypeDialog.durationKindLabel 38d72c202bf0d3a0
 settings.punishmentTypeDialog.durationUnitLabel ec25097f30f758a3
 settings.punishmentTypeDialog.firstOffense a270a4f0c594358e

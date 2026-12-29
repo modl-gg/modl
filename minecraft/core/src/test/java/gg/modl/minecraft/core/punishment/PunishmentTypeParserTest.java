@@ -79,7 +79,7 @@ class PunishmentTypeParserTest {
 
     private static PunishmentTypesResponse.PunishmentTypeData singleSeverity(int ordinal, String kind) {
         return new PunishmentTypesResponse.PunishmentTypeData("Type " + ordinal, "GAMEPLAY", "", "", durations(kind), null,
-                null, null, null, true, null, null, ordinal, ordinal, true, null);
+                null, null, null, true, null, null, ordinal, ordinal, true, null, false);
     }
 
     private static Map<String, Object> durations(String kind) {
@@ -95,6 +95,6 @@ class PunishmentTypeParserTest {
     private static PunishmentTypesResponse.PunishmentTypeData type(int ordinal, @Nullable Object durations,
                                                                    @Nullable Boolean untilSkinChange) {
         return new PunishmentTypesResponse.PunishmentTypeData("Type " + ordinal, "GAMEPLAY", "", "", durations, null,
-                null, null, null, null, untilSkinChange, null, ordinal, ordinal, true, null);
+                null, null, null, null, untilSkinChange, null, ordinal, ordinal, true, null, false);
     }
 }

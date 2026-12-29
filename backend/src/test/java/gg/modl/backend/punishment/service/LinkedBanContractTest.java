@@ -37,6 +37,7 @@ import gg.modl.backend.punishment.data.PunishmentStatus;
 import gg.modl.backend.punishment.data.ResolvedCategory;
 import gg.modl.backend.punishment.dto.request.AddModificationRequest;
 import gg.modl.backend.punishment.repository.PunishmentStore;
+import gg.modl.backend.punishment.type.TestPunishmentDefaults;
 import gg.modl.backend.punishment.view.PunishmentMapper;
 import gg.modl.backend.role.service.EffectiveStaffRoles;
 import gg.modl.backend.server.data.Server;
@@ -283,6 +284,53 @@ class LinkedBanContractTest {
                     && variables.get("issuer").equals(PunishmentEntries.SYSTEM_ISSUER)
                     && variables.get("duration").equals(PunishmentMapper.formatDuration(DAY, false))));
             verify(services.logs(), atLeastOnce()).recordModerationAction(eq(server), any(), eq("Linked Ban issued for Player_alt"));
+        }
+    }
+
+    @SqlContractTest
+    void anAutomaticLinkedBanIsSilentUntilItsTypeIsMadePublic(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            PunishmentServices services = flows.services(database);
+            PunishmentStore store = services.store();
+
+            assertThat(store.punishment(givenLinkedBan(services, "missing").linkedId()).data().silent()).isTrue();
+
+            types.silentByDefault(Punishment.LINKED_BAN_TYPE_ORDINAL, false);
+            assertThat(store.punishment(givenLinkedBan(services, "public").linkedId()).data().silent()).isFalse();
+
+            types.silentByDefault(Punishment.LINKED_BAN_TYPE_ORDINAL, true);
+            assertThat(store.punishment(givenLinkedBan(services, "silent").linkedId()).data().silent()).isTrue();
+        }
+    }
+
+    @SqlContractTest
+    void theSavedNetworkSettingDecidesInsideTheWriteThatIssuesAndLaterChangesLeaveThePunishment(DialectTarget target) {
+        types.silentByDefault(Punishment.LINKED_BAN_TYPE_ORDINAL, false);
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            TestPunishmentDefaults.save(TestPunishmentDefaults.on(database), true);
+            PunishmentServices services = flows.services(database);
+            PunishmentStore store = services.store();
+
+            LinkedPair whileSilent = givenLinkedBan(services, "silent");
+            TestPunishmentDefaults.save(services.punishmentDefaults(), false);
+            LinkedPair whilePublic = givenLinkedBan(services, "public");
+
+            assertThat(store.punishment(whileSilent.linkedId()).data().silent()).isTrue();
+            assertThat(store.punishment(whilePublic.linkedId()).data().silent()).isFalse();
+        }
+    }
+
+    @SqlContractTest
+    void aManualBanIssuedOnAColdCacheTakesTheSavedNetworkSetting(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            TestPunishmentDefaults.save(TestPunishmentDefaults.on(database), true);
+            PunishmentServices services = flows.services(database);
+            PunishmentStore store = services.store();
+            UUID player = PunishmentStore.uuidOf(store.addPlayer("main"));
+
+            String punishment = services.issueFromPanel(server, player, MODERATOR, request(BAN, null, null, null));
+
+            assertThat(store.punishment(punishment).data().silent()).isTrue();
         }
     }
 

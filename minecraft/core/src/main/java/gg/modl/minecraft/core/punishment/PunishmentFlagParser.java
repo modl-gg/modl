@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public final class PunishmentFlagParser {
@@ -19,13 +20,16 @@ public final class PunishmentFlagParser {
     private static final String SEVERITY_LOW = "low", SEVERITY_REGULAR = "regular", SEVERITY_SEVERE = "severe";
 
     private final boolean silent;
+    private final boolean publicly;
     private final boolean altBlocking;
     private final boolean statWipe;
     private final boolean duration;
     private final boolean severity;
 
-    private PunishmentFlagParser(boolean silent, boolean altBlocking, boolean statWipe, boolean duration, boolean severity) {
+    private PunishmentFlagParser(boolean silent, boolean publicly, boolean altBlocking, boolean statWipe, boolean duration,
+                                 boolean severity) {
         this.silent = silent;
+        this.publicly = publicly;
         this.altBlocking = altBlocking;
         this.statWipe = statWipe;
         this.duration = duration;
@@ -54,6 +58,7 @@ public final class PunishmentFlagParser {
             else if (severity && arg.equalsIgnoreCase("-severe")) result.severity = SEVERITY_SEVERE;
             else if (altBlocking && (arg.equalsIgnoreCase("-alt-blocking") || arg.equalsIgnoreCase("-ab"))) result.altBlocking = true;
             else if (silent && (arg.equalsIgnoreCase("-silent") || arg.equalsIgnoreCase("-s"))) result.silent = true;
+            else if (publicly && arg.equalsIgnoreCase("-public")) result.publicly = true;
             else if (statWipe && (arg.equalsIgnoreCase("-stat-wipe") || arg.equalsIgnoreCase("-sw"))) result.statWipe = true;
             else if (!duration || !tryConsumeDuration(arg, result)) appendToReason(reasonBuilder, arg);
         }
@@ -81,6 +86,7 @@ public final class PunishmentFlagParser {
         private String reason = "";
         private long duration;
         private boolean silent;
+        private boolean publicly;
         private boolean altBlocking;
         private boolean statWipe;
 
@@ -88,25 +94,28 @@ public final class PunishmentFlagParser {
         public String getReason() { return reason; }
         public long getDuration() { return duration; }
         public boolean isSilent() { return silent; }
+        public Optional<Boolean> getSilentChoice() { return silent || publicly ? Optional.of(silent) : Optional.empty(); }
         public boolean isAltBlocking() { return altBlocking; }
         public boolean isStatWipe() { return statWipe; }
     }
 
     public static final class Builder {
         private boolean silent;
+        private boolean publicly;
         private boolean altBlocking;
         private boolean statWipe;
         private boolean duration;
         private boolean severity;
 
         public Builder silent(boolean value) { this.silent = value; return this; }
+        public Builder publicly(boolean value) { this.publicly = value; return this; }
         public Builder altBlocking(boolean value) { this.altBlocking = value; return this; }
         public Builder statWipe(boolean value) { this.statWipe = value; return this; }
         public Builder duration(boolean value) { this.duration = value; return this; }
         public Builder severity(boolean value) { this.severity = value; return this; }
 
         public PunishmentFlagParser build() {
-            return new PunishmentFlagParser(silent, altBlocking, statWipe, duration, severity);
+            return new PunishmentFlagParser(silent, publicly, altBlocking, statWipe, duration, severity);
         }
     }
 }

@@ -2,12 +2,21 @@ package gg.modl.backend.punishment.type;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 public final class DefaultPunishmentTypes {
     public static final int MANUAL_BAN_ORDINAL = 2;
     public static final int BLACKLIST_ORDINAL = PunishmentCategory.MAX_CORE_ORDINAL;
 
+    private static final Map<Integer, PunishmentType> BY_ORDINAL = Map.copyOf(PunishmentTypeIndex.byOrdinal(getAll()));
+
     private DefaultPunishmentTypes() {}
+
+    static Optional<PunishmentType> find(@Nullable Integer ordinal) {
+        return Optional.ofNullable(ordinal).map(BY_ORDINAL::get);
+    }
 
     public static List<PunishmentType> getAll() {
         List<PunishmentType> types = new ArrayList<>();
@@ -110,6 +119,7 @@ public final class DefaultPunishmentTypes {
             .playerDescription("Suspicious activity has been detected on your account. Please secure your account and appeal this ban.")
             .canBeAltBlocking(false)
             .canBeStatWiping(false)
+            .silentByDefault(true)
             .appealable(true)
             .appealForm(createDefaultAppealForm())
             .build();
@@ -126,6 +136,7 @@ public final class DefaultPunishmentTypes {
             .playerDescription("Evading bans through the use of alternate accounts or sharing your account is strictly prohibited.")
             .canBeAltBlocking(false)
             .canBeStatWiping(false)
+            .silentByDefault(true)
             .appealable(true)
             .appealForm(createDefaultAppealForm())
             .build();

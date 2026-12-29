@@ -171,6 +171,6 @@ class PunishMenuLayoutTest {
 
     private static PunishmentTypeData type(String name, String category, int ordinal) {
         return new PunishmentTypeData(name, category, "", "", null, null, null, null, null,
-                null, null, null, ordinal, ordinal, true, null);
+                null, null, null, ordinal, ordinal, true, null, false);
     }
 }

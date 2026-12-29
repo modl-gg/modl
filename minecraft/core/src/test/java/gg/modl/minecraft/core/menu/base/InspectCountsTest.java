@@ -150,7 +150,7 @@ class InspectCountsTest {
     @Test
     void historyTakesTheHeldPunishmentTypesWithoutARequest() {
         PluginServices.punishmentTypes().update(Collections.singletonList(new PunishmentTypesResponse.PunishmentTypeData(
-                "Griefing", "GAMEPLAY", "", "", null, null, null, null, null, null, null, null, 7, 7, true, null)));
+                "Griefing", "GAMEPLAY", "", "", null, null, null, null, null, null, null, null, 7, 7, true, null, false)));
 
         new HistoryMenu(platform, client, VIEWER, "Staff", InspectContext.of(profile()), null);
         new HistoryMenu(platform, client, VIEWER, "Staff", InspectContext.of(profile()), null);

@@ -96,7 +96,7 @@ class PluginLoaderServerStateTest {
             punishmentTypeRequests.incrementAndGet();
             PunishmentTypesResponse.PunishmentTypeData nameBan = new PunishmentTypesResponse.PunishmentTypeData(
                     "Name Ban", "BAN", "", "", null, null, null, null, null, null, null, true,
-                    NAME_BAN_ORDINAL, NAME_BAN_ORDINAL, true, null);
+                    NAME_BAN_ORDINAL, NAME_BAN_ORDINAL, true, null, false);
             return CompletableFuture.completedFuture(
                     new PunishmentTypesResponse(Collections.singletonList(nameBan), 200));
         }

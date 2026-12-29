@@ -65,8 +65,8 @@ public class PunishSeverityMenu extends BaseInspectMenu {
         List<String> linkedReportIds;
         @Nullable Boolean voiceMute;
 
-        static PunishmentOptions defaults() {
-            return new PunishmentOptions(false, false, false, new ArrayList<>(), null);
+        static PunishmentOptions defaultsOf(PunishmentTypesResponse.PunishmentTypeData punishmentType) {
+            return new PunishmentOptions(punishmentType.isSilentToggleDefault(), false, false, new ArrayList<>(), null);
         }
 
         boolean mutesVoice(boolean byDefault) {
@@ -77,7 +77,8 @@ public class PunishSeverityMenu extends BaseInspectMenu {
     public PunishSeverityMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                                InspectContext target, PunishmentTypesResponse.PunishmentTypeData punishmentType,
                                @Nullable Consumer<CirrusPlayerWrapper> rootBackAction, @Nullable Consumer<CirrusPlayerWrapper> menuBackAction) {
-        this(platform, httpClient, viewerUuid, viewerName, target, punishmentType, rootBackAction, menuBackAction, PunishmentOptions.defaults());
+        this(platform, httpClient, viewerUuid, viewerName, target, punishmentType, rootBackAction, menuBackAction,
+            PunishmentOptions.defaultsOf(punishmentType));
     }
 
     public PunishSeverityMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,

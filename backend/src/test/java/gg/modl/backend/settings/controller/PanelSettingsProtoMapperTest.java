@@ -52,7 +52,7 @@ class PanelSettingsProtoMapperTest {
         assertThat(stored.getAppealForm().getFields().getFirst().getOptions()).containsExactly("Mistake", "Other");
         assertThat(stored.getAppealForm().getFields().getFirst().getOptionSectionMapping()).containsEntry("Other", "details");
         assertThat(stored.getAppealForm().getSections().getFirst().isHideByDefault()).isTrue();
-        assertThat(PanelSettingsProtoMapper.toPunishmentType(stored).getAppealForm()).isEqualTo(form);
+        assertThat(toProto(stored).getAppealForm()).isEqualTo(form);
     }
 
     @Test
@@ -96,11 +96,11 @@ class PanelSettingsProtoMapperTest {
         PunishmentType identityRestricted = PunishmentType.builder().name("Skin Rule").category("Social").ordinal(31)
             .permanentUntilSkinChange(true).build();
 
-        assertThat(PanelSettingsProtoMapper.toPunishmentType(configured).getAcceptsAiSuggestions()).isTrue();
-        assertThat(PanelSettingsProtoMapper.toPunishmentType(kickNamedCategory).getAcceptsAiSuggestions()).isFalse();
-        assertThat(PanelSettingsProtoMapper.toPunishmentType(manualBan).getAcceptsAiSuggestions()).isFalse();
-        assertThat(PanelSettingsProtoMapper.toPunishmentType(identityRestricted).getAcceptsAiSuggestions()).isFalse();
-        assertThat(PanelSettingsProtoMapper.toPunishmentType(manualBan).hasAcceptsAiSuggestions()).isTrue();
+        assertThat(toProto(configured).getAcceptsAiSuggestions()).isTrue();
+        assertThat(toProto(kickNamedCategory).getAcceptsAiSuggestions()).isFalse();
+        assertThat(toProto(manualBan).getAcceptsAiSuggestions()).isFalse();
+        assertThat(toProto(identityRestricted).getAcceptsAiSuggestions()).isFalse();
+        assertThat(toProto(manualBan).hasAcceptsAiSuggestions()).isTrue();
     }
 
     @Test
@@ -111,11 +111,38 @@ class PanelSettingsProtoMapperTest {
         PunishmentType manualBan = PunishmentType.builder().name("Manual Ban").category("Administrative").ordinal(2)
             .voiceScope(VoiceScope.CHAT).build();
 
-        assertThat(PanelSettingsProtoMapper.toPunishmentType(manualMute).getVoiceToggleDefault()).isTrue();
-        assertThat(PanelSettingsProtoMapper.toPunishmentType(chatOnly).hasVoiceToggleDefault()).isTrue();
-        assertThat(PanelSettingsProtoMapper.toPunishmentType(chatOnly).getVoiceToggleDefault()).isFalse();
-        assertThat(PanelSettingsProtoMapper.toPunishmentType(voiceOnly).hasVoiceToggleDefault()).isFalse();
-        assertThat(PanelSettingsProtoMapper.toPunishmentType(manualBan).hasVoiceToggleDefault()).isFalse();
+        assertThat(toProto(manualMute).getVoiceToggleDefault()).isTrue();
+        assertThat(toProto(chatOnly).hasVoiceToggleDefault()).isTrue();
+        assertThat(toProto(chatOnly).getVoiceToggleDefault()).isFalse();
+        assertThat(toProto(voiceOnly).hasVoiceToggleDefault()).isFalse();
+        assertThat(toProto(manualBan).hasVoiceToggleDefault()).isFalse();
+    }
+
+    @Test
+    void thePunishmentTypeResponseTellsTheOwnSettingOfATypeFromHowItsPunishmentsStart() {
+        PunishmentType manualBan = PunishmentType.builder().name("Manual Ban").category("Administrative").ordinal(2).build();
+
+        gg.modl.proto.modl.v1.PunishmentType onASilentNetwork = PanelSettingsProtoMapper.toPunishmentType(manualBan, true);
+
+        assertThat(onASilentNetwork.hasSilentByDefault()).isTrue();
+        assertThat(onASilentNetwork.getSilentByDefault()).isFalse();
+        assertThat(onASilentNetwork.getSilentToggleDefault()).isTrue();
+        assertThat(toProto(manualBan).hasSilentToggleDefault()).isTrue();
+        assertThat(toProto(manualBan).getSilentToggleDefault()).isFalse();
+    }
+
+    @Test
+    void aPunishmentTypeRequestCarriesTheSilentDefaultOnlyWhenItWasSent() {
+        for (boolean silent : new boolean[] {true, false}) {
+            assertThat(PanelSettingsProtoMapper.fromPunishmentTypeRequest(
+                PunishmentTypeRequest.newBuilder().setSilentByDefault(silent).build()).getSilentByDefault()).isEqualTo(silent);
+        }
+        assertThat(PanelSettingsProtoMapper.fromPunishmentTypeRequest(PunishmentTypeRequest.getDefaultInstance())
+            .getSilentByDefault()).isNull();
+    }
+
+    private static gg.modl.proto.modl.v1.PunishmentType toProto(PunishmentType type) {
+        return PanelSettingsProtoMapper.toPunishmentType(type, false);
     }
 
     private static OffenseLevelDurations banDurations() {

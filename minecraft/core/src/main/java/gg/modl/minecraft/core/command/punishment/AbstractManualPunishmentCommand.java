@@ -59,6 +59,7 @@ public abstract class AbstractManualPunishmentCommand {
         Set<Flag> supportedFlags = getSupportedFlags();
         PunishmentFlagParser.Flags parsed = PunishmentFlagParser.builder()
             .silent(true)
+            .publicly(true)
             .altBlocking(supportedFlags.contains(Flag.ALT_BLOCKING))
             .statWipe(supportedFlags.contains(Flag.STAT_WIPE))
             .duration(supportedFlags.contains(Flag.DURATION))
@@ -69,7 +70,7 @@ public abstract class AbstractManualPunishmentCommand {
         String reason = parsed.getReason().isEmpty() ? null : parsed.getReason();
 
         Map<String, Object> dataMap = new HashMap<>();
-        dataMap.put("silent", parsed.isSilent());
+        parsed.getSilentChoice().ifPresent(silent -> dataMap.put("silent", silent));
         if (supportedFlags.contains(Flag.ALT_BLOCKING)) dataMap.put("altBlocking", parsed.isAltBlocking());
         if (supportedFlags.contains(Flag.STAT_WIPE)) dataMap.put(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY, parsed.isStatWipe());
         dataMap.put("issuedServer", CommandUtil.resolveIssuingServer(actor, platform));

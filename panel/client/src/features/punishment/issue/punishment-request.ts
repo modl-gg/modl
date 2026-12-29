@@ -66,6 +66,7 @@ export interface PunishmentRequestType {
   readonly permanentUntilSkinChange?: boolean | undefined;
   readonly permanentUntilUsernameChange?: boolean | undefined;
   readonly voiceToggleDefault?: boolean | undefined;
+  readonly silentToggleDefault?: boolean | undefined;
 }
 
 export interface PunishmentRequestContext {
@@ -101,7 +102,7 @@ export interface PunishmentEvidenceInit {
 }
 
 export interface PunishmentApplicationData {
-  readonly silent: boolean;
+  readonly silent?: boolean | undefined;
   readonly altBlocking?: true | undefined;
   readonly wipeAfterExpiry?: true | undefined;
   readonly voiceMute?: boolean | undefined;
@@ -198,13 +199,18 @@ export function voiceToggleState(form: PunishmentRequestForm, punishmentType: Pu
   return form.voiceMute ?? punishmentType.voiceToggleDefault;
 }
 
+export function silentToggleState(form: PunishmentRequestForm, punishmentType: PunishmentRequestType): boolean | undefined {
+  if (punishmentType.silentToggleDefault === undefined) return undefined;
+  return form.silentPunishment ?? punishmentType.silentToggleDefault;
+}
+
 function staffVoiceChoice(form: PunishmentRequestForm, punishmentType: PunishmentRequestType): boolean | undefined {
   return punishmentType.voiceToggleDefault === undefined ? undefined : form.voiceMute;
 }
 
 function applicationData(form: PunishmentRequestForm, punishmentType: PunishmentRequestType): PunishmentApplicationData {
   return {
-    silent: form.silentPunishment === true,
+    silent: silentToggleState(form, punishmentType),
     altBlocking: form.altBlocking === true ? true : undefined,
     wipeAfterExpiry: form.statWiping === true ? true : undefined,
     voiceMute: staffVoiceChoice(form, punishmentType),

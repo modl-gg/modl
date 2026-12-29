@@ -1,17 +1,21 @@
 package gg.modl.minecraft.core.command.punishment;
 
+import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.PunishmentTypeClassifier;
 import gg.modl.minecraft.api.http.request.ActionIssuer;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
 import gg.modl.minecraft.core.staff.Permissions;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ManualPunishmentRequestsTest {
@@ -36,13 +40,13 @@ class ManualPunishmentRequestsTest {
     }
 
     @Test
-    void aBanWithoutFlagsOrReasonIsPermanentAndLeavesTheReasonOut() {
+    void aBanWithoutFlagsOrReasonIsPermanentAndLeavesTheReasonAndSilenceOut() {
         commands.fromConsole("ban Steve");
 
         PunishmentCreateRequest request = commands.onlyPunishment();
         assertNull(request.getReason());
         assertEquals(Long.valueOf(0), request.getDuration());
-        assertEquals(data(false, false, false), request.getData());
+        assertEquals(data(null, false, false), request.getData());
     }
 
     @Test
@@ -67,7 +71,20 @@ class ManualPunishmentRequestsTest {
         assertEquals(PunishmentTypeClassifier.ORDINAL_BLACKLIST, request.getTypeOrdinal());
         assertEquals("2d evading", request.getReason());
         assertEquals(Long.valueOf(0), request.getDuration());
-        assertEquals(data(false, true, true), request.getData());
+        assertEquals(data(null, true, true), request.getData());
+    }
+
+    @Test
+    void everyCommandLeavesSilenceToTheBackendUnlessAFlagChoosesIt() {
+        commands.platform.register(new AbstractPlayer(PunishmentCommandFixture.TARGET, "Steve", true));
+
+        for (String command : Arrays.asList("ban", "mute", "kick", "blacklist")) {
+            assertFalse(issue(command + " Steve spam").getData().containsKey("silent"), command);
+            assertEquals(true, issue(command + " Steve spam -s").getData().get("silent"), command);
+            assertEquals(false, issue(command + " Steve spam -public").getData().get("silent"), command);
+            assertEquals(true, issue(command + " Steve spam -s -public").getData().get("silent"), command);
+            assertEquals("spam", commands.onlyPunishment().getReason(), command);
+        }
     }
 
     @Test
@@ -90,9 +107,15 @@ class ManualPunishmentRequestsTest {
         assertEquals(ActionIssuer.console(), commands.onlyPunishment().getIssuer());
     }
 
-    private static Map<String, Object> data(boolean silent, boolean altBlocking, boolean statWipe) {
+    private PunishmentCreateRequest issue(String command) {
+        commands.punishments.clear();
+        commands.fromConsole(command);
+        return commands.onlyPunishment();
+    }
+
+    private static Map<String, Object> data(@Nullable Boolean silent, boolean altBlocking, boolean statWipe) {
         Map<String, Object> data = new HashMap<>();
-        data.put("silent", silent);
+        if (silent != null) data.put("silent", silent);
         data.put("altBlocking", altBlocking);
         data.put(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY, statWipe);
         data.put("issuedServer", SERVER);

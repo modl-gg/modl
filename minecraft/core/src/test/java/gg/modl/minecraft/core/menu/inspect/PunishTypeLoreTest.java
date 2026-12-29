@@ -70,6 +70,6 @@ class PunishTypeLoreTest {
 
     private static PunishmentTypeData type(Boolean singleSeverity, Boolean untilUsernameChange, Boolean untilSkinChange) {
         return new PunishmentTypeData("Type", "GAMEPLAY", "", "", null, null, null, null, null,
-                singleSeverity, untilSkinChange, untilUsernameChange, 1, 12, true, null);
+                singleSeverity, untilSkinChange, untilUsernameChange, 1, 12, true, null, false);
     }
 }

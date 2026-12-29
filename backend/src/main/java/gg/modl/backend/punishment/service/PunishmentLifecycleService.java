@@ -248,7 +248,7 @@ public class PunishmentLifecycleService {
             if (waitsToStart || (awaitsAcknowledgement && !startsAtCreation)) {
                 view.setStatus(PunishmentStatus.UNSTARTED);
             }
-            PunishmentRecord issued = issuing.insert(player.getId(), punishment, category);
+            PunishmentRecord issued = issuing.insert(server, player.getId(), punishment, category);
             evidenceFiles.markAttached(storageKeys);
             String issuerName = issuerNameResolver.resolve(request.issuerId(), request.issuerName(), server);
             if (issuance.reports() == AttachedReports.ACCEPT) {

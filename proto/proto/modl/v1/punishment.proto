@@ -527,5 +527,6 @@ message PunishmentTypesResponse {
     reserved 16;
     reserved "voice_scope";
     optional bool voice_toggle_default = 17;
+    bool silent_toggle_default = 18;
   }
 }

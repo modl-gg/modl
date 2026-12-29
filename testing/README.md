@@ -142,7 +142,7 @@ The `setup-*` scenarios need a fresh instance in a given setup phase (`setup-wiz
 | `setup-config-claim` | standalone, network, remote | preset owner (`--admin-email`): the phase is owner sign-in, nobody can claim, the owner signs in with the owner sign-in code from the file, the code is used up |
 | `smoke` | all | join, tab list, chat; panel HTML, health, and setup status |
 | `panel-link-login` | standalone, network, remote | owner session from the console setup code (or the owner sign-in code, or a console login code), link code from the panel, `/modl link <code>`, single-use code, `/modl panel` link logs in through `/v1/panel/auth/link`, single-use link |
-| `ban-kick` | all | console ban kicks the online player over realtime, rejoin denied |
+| `ban-kick` | all | console ban kicks the online player over realtime, rejoin denied; with punishments silent by default, an ordinary `/ban` and one with `-s -public` are not announced, one with `-public` is |
 | `mute-chat` | all | console mute blocks chat for other players, unmute restores it; a voice-only mute leaves chat open and starts beside a running chat-only mute |
 | `voice-mute-rule-change` | all (reference line) | a mute type switched between chat and voice and voice only applies to a muted player who stays online |
 | `voice-mute` | all, with `--voice svc` or `--voice plasmo` | two voice clients hear each other, a chat and voice mute silences the speaker and shows `You are muted in voice chat` on the action bar (the `legacy` and `folia` lines included), unmute restores voice, voice-only and chat-only types close only their channel, a chat-only type switched to voice only silences a muted player and reopens their chat at once, and on networks the mute follows the player to `survival` |

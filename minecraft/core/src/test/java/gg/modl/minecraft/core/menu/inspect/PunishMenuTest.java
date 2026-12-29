@@ -124,7 +124,7 @@ class PunishMenuTest {
 
     private static PunishmentTypeData type(int ordinal, String category) {
         return new PunishmentTypeData("Type " + ordinal, category, "", "", null, null, null, null, null, null, null, null,
-                ordinal, ordinal, true, null);
+                ordinal, ordinal, true, null, false);
     }
 
     private static final class StandingClient extends FakeModlHttpClient {

@@ -22,7 +22,7 @@ const INITIAL_PUNISHMENT_FORM: PlayerPunishmentData = {
   staffNotes: '',
   altBlocking: false,
   statWiping: false,
-  silentPunishment: false,
+  silentPunishment: undefined,
   attachReports: [],
   banToLink: '',
 };

@@ -4,6 +4,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -63,6 +64,22 @@ class PunishmentFlagParserTest {
     }
 
     @Test
+    void theSilentChoiceIsOnlyMadeByAFlagAndSilentWins() {
+        PunishmentFlagParser options = PunishmentFlagParser.builder().silent(true).publicly(true).build();
+
+        assertEquals(Optional.empty(), options.parse("in public chat").getSilentChoice());
+        assertEquals("in public chat", options.parse("in public chat").getReason());
+        for (String flags : Arrays.asList("-public", "-Public", "-public -public")) {
+            assertEquals(Optional.of(false), options.parse("spam " + flags + " again").getSilentChoice(), flags);
+            assertEquals("spam again", options.parse("spam " + flags + " again").getReason(), flags);
+        }
+        for (String flags : Arrays.asList("-s", "-silent", "-s -s", "-s -public", "-public -silent")) {
+            assertEquals(Optional.of(true), options.parse("spam " + flags + " again").getSilentChoice(), flags);
+            assertEquals("spam again", options.parse("spam " + flags + " again").getReason(), flags);
+        }
+    }
+
+    @Test
     void severityNamesAndTheirAliasesMeanTheSameLevel() {
         assertEquals("low", severityOf("-lenient"));
         assertEquals("low", severityOf("-severity Lenient"));
@@ -77,13 +94,14 @@ class PunishmentFlagParserTest {
 
     @Test
     void aFlagTheCommandDoesNotSupportStaysInTheReason() {
-        PunishmentFlagParser.Flags flags = PunishmentFlagParser.builder().build().parse("1d -ab -sw -s -severe spam");
+        PunishmentFlagParser.Flags flags = PunishmentFlagParser.builder().build().parse("1d -ab -sw -s -public -severe spam");
 
-        assertEquals("1d -ab -sw -s -severe spam", flags.getReason());
+        assertEquals("1d -ab -sw -s -public -severe spam", flags.getReason());
         assertEquals(0, flags.getDuration());
         assertFalse(flags.isAltBlocking());
         assertFalse(flags.isStatWipe());
         assertFalse(flags.isSilent());
+        assertEquals(Optional.empty(), flags.getSilentChoice());
         assertNull(flags.getSeverity());
     }
 

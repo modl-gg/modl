@@ -37,6 +37,7 @@ import {
   durationInputValue,
   parseDurationInput,
   punishmentFormIssue,
+  silentToggleState,
   voiceToggleState,
 } from '@/features/punishment/issue/punishment-request';
 import {
@@ -105,7 +106,7 @@ const NO_TYPE_SPECIFIC_OPTIONS: TypeSpecificOptions = {
   altBlocking: false,
   statWiping: false,
   voiceMute: undefined,
-  silentPunishment: false,
+  silentPunishment: undefined,
   banToLink: '',
 };
 
@@ -363,13 +364,15 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
     checked: boolean | undefined,
     onCheckedChange: (checked: boolean) => void,
     label: string,
-    description?: string
+    description?: string,
+    disabled = false
   ) => (
     <div key={name} className="flex items-start gap-2">
       <Checkbox
         id={`${formId}-${name}`}
         className="mt-0.5"
         checked={checked ?? false}
+        disabled={disabled}
         onCheckedChange={(state) => onCheckedChange(state === true)}
       />
       <div className="grid gap-0.5">
@@ -437,26 +440,23 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
     return options;
   };
 
-  const renderOptionList = (options: React.ReactNode[]) => (
-    <fieldset className="space-y-2">
-      <legend className="mb-2 text-sm font-medium">{t('punishment.options')}</legend>
-      <div className="space-y-2">
-        {options}
-        {renderOptionCheckbox('silentPunishment', data.silentPunishment, (checked) => updateData({ silentPunishment: checked }), t('punishment.silent'), t('punishment.silentDesc'))}
-      </div>
-    </fieldset>
-  );
-
-  const renderSpecialOptions = (punishmentType: PunishmentTypeConfig, layout: PunishmentOptionsLayout) => {
-    switch (layout.kind) {
-      case 'linkedBanSearch':
-        return renderLinkedBanSearch();
-      case 'none':
-        return null;
-      case 'configured':
-        return renderOptionList(configuredTypeOptions(punishmentType));
-    }
+  const renderSilentOption = (punishmentType: PunishmentTypeConfig) => {
+    const silent = silentToggleState(data, punishmentType);
+    return renderOptionCheckbox('silentPunishment', silent, (checked) => updateData({ silentPunishment: checked }), t('punishment.silent'), t('punishment.silentDesc'), silent === undefined);
   };
+
+  const renderOptions = (punishmentType: PunishmentTypeConfig, layout: PunishmentOptionsLayout) => (
+    <>
+      {layout.kind === 'linkedBanSearch' && renderLinkedBanSearch()}
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-sm font-medium">{t('punishment.options')}</legend>
+        <div className="space-y-2">
+          {layout.kind === 'configured' && configuredTypeOptions(punishmentType)}
+          {renderSilentOption(punishmentType)}
+        </div>
+      </fieldset>
+    </>
+  );
 
   const renderTicketSelection = () => {
     if (ticketsLoad !== undefined && ticketsLoad.error !== null) {
@@ -599,7 +599,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
         {renderSeveritySelection(currentPunishmentType)}
         {renderOffenseSelection(currentPunishmentType)}
         {renderDurationControls(currentPunishmentType)}
-        {renderSpecialOptions(currentPunishmentType, punishmentOptionsLayout(currentPunishmentType.name))}
+        {renderOptions(currentPunishmentType, punishmentOptionsLayout(currentPunishmentType.name))}
         {renderTextFields(currentPunishmentType)}
         {renderTicketSelection()}
       </div>

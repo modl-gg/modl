@@ -103,6 +103,14 @@ message PatchStatusThresholdSettingsRequest {
   OffenderThresholdSettings settings = 2 [(buf.validate.field).required = true];
 }
 
+message PatchPunishmentDefaultSettingsRequest {
+  int64 expected_version = 1 [
+    json_name = "expectedVersion",
+    (buf.validate.field).int64.gte = 0
+  ];
+  PunishmentDefaultSettings settings = 2 [(buf.validate.field).required = true];
+}
+
 message PatchTicketFormSettingsRequest {
   int64 expected_version = 1 [
     json_name = "expectedVersion",
@@ -158,6 +166,7 @@ message PunishmentTypeRequest {
       not_in: [0]
     }
   ];
+  optional bool silent_by_default = 18 [json_name = "silentByDefault"];
 }
 
 message UpdateAIModerationSettingsRequest {
@@ -322,6 +331,10 @@ message GeneralSettings {
 message OffenderThresholdSettings {
   CategoryThresholds social = 1 [(buf.validate.field).required = true];
   CategoryThresholds gameplay = 2 [(buf.validate.field).required = true];
+}
+
+message PunishmentDefaultSettings {
+  bool silent = 1;
 }
 
 message CategoryThresholds {
@@ -549,6 +562,8 @@ message PunishmentType {
   optional bool accepts_ai_suggestions = 20 [json_name = "acceptsAiSuggestions"];
   VoiceScope voice_scope = 21 [json_name = "voiceScope"];
   optional bool voice_toggle_default = 22 [json_name = "voiceToggleDefault"];
+  optional bool silent_by_default = 23 [json_name = "silentByDefault"];
+  optional bool silent_toggle_default = 24 [json_name = "silentToggleDefault"];
 }
 
 message PunishmentDurations {
@@ -650,6 +665,11 @@ message TicketLabelSettingsEnvelope {
 
 message OffenderThresholdSettingsEnvelope {
   OffenderThresholdSettings data = 1;
+  SettingsMeta meta = 2 [json_name = "_meta"];
+}
+
+message PunishmentDefaultSettingsEnvelope {
+  PunishmentDefaultSettings data = 1;
   SettingsMeta meta = 2 [json_name = "_meta"];
 }
 

@@ -271,4 +271,26 @@ public interface PunishmentTypeOrBuilder extends
    * @return The voiceToggleDefault.
    */
   boolean getVoiceToggleDefault();
+
+  /**
+   * <code>optional bool silent_by_default = 23 [json_name = "silentByDefault"];</code>
+   * @return Whether the silentByDefault field is set.
+   */
+  boolean hasSilentByDefault();
+  /**
+   * <code>optional bool silent_by_default = 23 [json_name = "silentByDefault"];</code>
+   * @return The silentByDefault.
+   */
+  boolean getSilentByDefault();
+
+  /**
+   * <code>optional bool silent_toggle_default = 24 [json_name = "silentToggleDefault"];</code>
+   * @return Whether the silentToggleDefault field is set.
+   */
+  boolean hasSilentToggleDefault();
+  /**
+   * <code>optional bool silent_toggle_default = 24 [json_name = "silentToggleDefault"];</code>
+   * @return The silentToggleDefault.
+   */
+  boolean getSilentToggleDefault();
 }

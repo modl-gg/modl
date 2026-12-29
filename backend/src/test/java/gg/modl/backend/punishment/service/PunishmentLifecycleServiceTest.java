@@ -237,8 +237,52 @@ class PunishmentLifecycleServiceTest {
             request(BAN, null, Map.of(PunishmentData.SILENT, "yes", PunishmentData.WIPE_AFTER_EXPIRY, true), null));
 
         assertThat(harness.inserted().data().asMap())
-            .doesNotContainKey(PunishmentData.SILENT)
+            .containsEntry(PunishmentData.SILENT, false)
             .containsEntry(PunishmentData.WIPE_AFTER_EXPIRY, true);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aPunishmentThatSaysNothingAboutSilenceIsStoredWithTheSettingWhoeverIssuesIt(boolean silentByDefault) {
+        harness.types.silentByDefault(silentByDefault);
+        List<Runnable> issuers = List.of(
+            () -> harness.issueFromPanel(server, MOD, request(BAN, null, null, null)),
+            () -> harness.lifecycle.createMinecraftPunishment(server, fromGame(null)),
+            () -> harness.lifecycle.createSuggestedPunishment(server, PLAYER_UUID, ACTING_EMAIL, request(BAN, null, null, null)),
+            () -> harness.lifecycle.createAutomatedPunishment(server, PLAYER_UUID, request(BAN, null, null, null),
+                PunishmentDurationCap.NONE));
+
+        for (Runnable issue : issuers) {
+            issue.run();
+            assertThat(harness.inserted().data().asMap()).containsEntry(PunishmentData.SILENT, silentByDefault);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+        "false, NULL, false", "false, false, false", "false, true, true",
+        "true, NULL, true", "true, false, true", "true, true, true"
+    }, nullValues = "NULL")
+    void aPunishmentStartsSilentWhenTheNetworkOrItsTypeIsSilentByDefault(boolean network, Boolean type, boolean expected) {
+        harness.types.silentByDefault(network);
+        harness.types.silentByDefault(BAN, type);
+
+        harness.issueFromPanel(server, MOD, request(BAN, null, null, null));
+
+        assertThat(harness.inserted().data().asMap()).containsEntry(PunishmentData.SILENT, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, true", "true, false", "false, true", "false, false"})
+    void aChosenSilenceWinsOverTheSetting(boolean silentByDefault, boolean chosen) {
+        harness.types.silentByDefault(silentByDefault);
+        harness.types.silentByDefault(BAN, silentByDefault);
+
+        harness.issueFromPanel(server, MOD, request(BAN, null, Map.of(PunishmentData.SILENT, chosen), null));
+        assertThat(harness.inserted().data().silent()).isEqualTo(chosen);
+
+        harness.lifecycle.createMinecraftPunishment(server, fromGame(Map.of(PunishmentData.SILENT, chosen)));
+        assertThat(harness.inserted().data().silent()).isEqualTo(chosen);
     }
 
     @Test
@@ -1010,6 +1054,11 @@ class PunishmentLifecycleServiceTest {
 
     private static CreatePunishmentRequest request(int ordinal, String severity, Map<String, Object> data, Long duration) {
         return new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, ordinal, null, null, null, severity, null, data, "Rule broken", duration);
+    }
+
+    private static MinecraftCreatePunishmentRequest fromGame(Map<String, Object> data) {
+        return new MinecraftCreatePunishmentRequest(
+            PLAYER_UUID.toString(), "Mod", null, BAN, "Cheating", null, data, null, null, null, null, true);
     }
 
     private static CreatePunishmentRequest attaching(List<String> ticketIds) {

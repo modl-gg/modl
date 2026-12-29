@@ -18,12 +18,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class MinecraftPunishmentTypeV3Controller {
     private final PunishmentTypeService punishmentTypeService;
+    private final PunishmentDefaultSettingsService punishmentDefaults;
 
     @GetMapping(value = "/types", produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE)
     public ResponseEntity<PunishmentTypesResponse> getPunishmentTypes(HttpServletRequest request) {
         Server server = RequestUtil.getRequestServer(request);
         List<PunishmentType> types = punishmentTypeService.getPunishmentTypes(server);
 
-        return ResponseEntity.ok(MinecraftPunishmentTypeProtoMapper.toPunishmentTypesResponse(200, types));
+        return ResponseEntity.ok(MinecraftPunishmentTypeProtoMapper.toPunishmentTypesResponse(
+            200, types, punishmentDefaults::startsSilent));
     }
 }

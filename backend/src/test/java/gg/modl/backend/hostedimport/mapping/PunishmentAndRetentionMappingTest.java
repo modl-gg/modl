@@ -14,6 +14,7 @@ import gg.modl.backend.hostedimport.model.RetentionPlan;
 import gg.modl.backend.hostedimport.model.SubjectCount;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.punishment.data.Punishment;
+import gg.modl.backend.punishment.data.PunishmentData;
 import gg.modl.backend.punishment.data.PunishmentNote;
 import gg.modl.backend.punishment.data.PunishmentModificationType;
 import gg.modl.backend.punishment.data.PunishmentState;
@@ -57,6 +58,18 @@ class PunishmentAndRetentionMappingTest {
         assertThat(unknown.data().blockedName()).isEqualTo("Unknown");
         assertThat(punishment(player, "r2").enforcementCategory()).isEqualTo(ResolvedCategory.BAN);
         assertThat(punishment(player, "r3").enforcementCategory()).isEqualTo(ResolvedCategory.NONE);
+    }
+
+    @Test
+    void anArchivedPunishmentKeepsTheSilenceItCameWithWhateverItsTypeSays() throws IOException {
+        String linkedBan = "{\"id\":\"%s\",\"typeOrdinal\":4,\"issued\":{\"$date\":\"2026-01-01T00:00:00Z\"},"
+            + "\"data\":{\"enforcementCategory\":\"BAN\"%s}}";
+        MappedPlayer player = map(DefaultPunishmentTypes.getAll(), linkedBan.formatted("unmarked", ""),
+            linkedBan.formatted("announced", ",\"silent\":false"), linkedBan.formatted("quiet", ",\"silent\":true"));
+
+        assertThat(punishment(player, "unmarked").data().asMap()).doesNotContainKey(PunishmentData.SILENT);
+        assertThat(punishment(player, "announced").data().silent()).isFalse();
+        assertThat(punishment(player, "quiet").data().silent()).isTrue();
     }
 
     @Test

@@ -255,10 +255,18 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
               />
             )}
 
-            {draft.isCustomizable && (
-              <>
-                <section className="space-y-3">
-                  <h4 className="text-sm font-semibold">{t('settings.page.punishmentOptions')}</h4>
+            <section className="space-y-3">
+              <h4 className="text-sm font-semibold">{t('settings.page.punishmentOptions')}</h4>
+              <OptionCheckbox
+                id="silentByDefault"
+                label={t('settings.page.silentByDefault')}
+                checked={draft.silentByDefault}
+                onChange={(silentByDefault) => {
+                  change({ silentByDefault });
+                }}
+              />
+              {draft.isCustomizable && (
+                <>
                   <OptionCheckbox
                     id="canBeAltBlocking"
                     label={t('settings.page.canBeAltBlocking')}
@@ -320,37 +328,37 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
                       />
                     </div>
                   )}
-                </section>
+                </>
+              )}
+            </section>
 
-                {usesSeverityScale && (
-                  <section className="space-y-3">
-                    <h4 className="text-sm font-semibold">{t('settings.page.durations')}</h4>
-                    <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                      {SEVERITIES.map((severity) => (
-                        <div key={severity} className="space-y-3">
-                          <h5 className="text-sm font-medium">{t(SEVERITY_LABEL_KEYS[severity])}</h5>
-                          <OffenseDurationsEditor
-                            idPrefix={`${severity}-${draft.ordinal}`}
-                            durations={(draft.durations ?? UNSET_SEVERITY_DURATIONS)[severity]}
-                            valuePlaceholder={SEVERITY_VALUE_PLACEHOLDERS[severity]}
-                            lockPermanentDurations
-                            onChange={(level, setting) => {
-                              changeSeverityDuration(severity, level, setting);
-                            }}
-                          />
-                          <PointsInput
-                            id={`${severity}-points-${draft.ordinal}`}
-                            value={draft.points?.[severity]}
-                            onChange={(value) => {
-                              changePoints(severity, value);
-                            }}
-                          />
-                        </div>
-                      ))}
+            {draft.isCustomizable && usesSeverityScale && (
+              <section className="space-y-3">
+                <h4 className="text-sm font-semibold">{t('settings.page.durations')}</h4>
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                  {SEVERITIES.map((severity) => (
+                    <div key={severity} className="space-y-3">
+                      <h5 className="text-sm font-medium">{t(SEVERITY_LABEL_KEYS[severity])}</h5>
+                      <OffenseDurationsEditor
+                        idPrefix={`${severity}-${draft.ordinal}`}
+                        durations={(draft.durations ?? UNSET_SEVERITY_DURATIONS)[severity]}
+                        valuePlaceholder={SEVERITY_VALUE_PLACEHOLDERS[severity]}
+                        lockPermanentDurations
+                        onChange={(level, setting) => {
+                          changeSeverityDuration(severity, level, setting);
+                        }}
+                      />
+                      <PointsInput
+                        id={`${severity}-points-${draft.ordinal}`}
+                        value={draft.points?.[severity]}
+                        onChange={(value) => {
+                          changePoints(severity, value);
+                        }}
+                      />
                     </div>
-                  </section>
-                )}
-              </>
+                  ))}
+                </div>
+              </section>
             )}
           </TabsContent>
 

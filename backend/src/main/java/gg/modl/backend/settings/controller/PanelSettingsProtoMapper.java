@@ -16,6 +16,7 @@ import gg.modl.backend.punishment.type.AppealFormField;
 import gg.modl.backend.punishment.type.AppealFormSection;
 import gg.modl.backend.punishment.type.DurationDetail;
 import gg.modl.backend.punishment.type.OffenseLevelDurations;
+import gg.modl.backend.punishment.type.PunishmentDefaultSettings;
 import gg.modl.backend.punishment.type.PunishmentDurations;
 import gg.modl.backend.punishment.type.PunishmentPoints;
 import gg.modl.backend.punishment.type.PunishmentType;
@@ -38,6 +39,7 @@ import gg.modl.proto.modl.v1.DataRetentionSettingsEnvelope;
 import gg.modl.proto.modl.v1.GeneralSettingsEnvelope;
 import gg.modl.proto.modl.v1.OffenderThresholdSettingsEnvelope;
 import gg.modl.proto.modl.v1.PanelPunishmentTypesResponse;
+import gg.modl.proto.modl.v1.PunishmentDefaultSettingsEnvelope;
 import gg.modl.proto.modl.v1.QuickResponseSettingsEnvelope;
 import gg.modl.proto.modl.v1.ReplayRetentionSettingsEnvelope;
 import gg.modl.proto.modl.v1.TicketFormSettingsEnvelope;
@@ -49,6 +51,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
@@ -76,6 +79,14 @@ final class PanelSettingsProtoMapper {
         VersionedSettings<OffenderThresholdSettings> settings) {
         return OffenderThresholdSettingsEnvelope.newBuilder()
             .setData(toOffenderThresholdSettings(settings.data()))
+            .setMeta(toSettingsMeta(settings))
+            .build();
+    }
+
+    static PunishmentDefaultSettingsEnvelope toPunishmentDefaultSettingsEnvelope(
+        VersionedSettings<PunishmentDefaultSettings> settings) {
+        return PunishmentDefaultSettingsEnvelope.newBuilder()
+            .setData(gg.modl.proto.modl.v1.PunishmentDefaultSettings.newBuilder().setSilent(settings.data().silent()))
             .setMeta(toSettingsMeta(settings))
             .build();
     }
@@ -445,15 +456,15 @@ final class PanelSettingsProtoMapper {
             .build();
     }
 
-    static PanelPunishmentTypesResponse toPunishmentTypesResponse(List<PunishmentType> types) {
+    static PanelPunishmentTypesResponse toPunishmentTypesResponse(List<PunishmentType> types, Predicate<PunishmentType> startsSilent) {
         PanelPunishmentTypesResponse.Builder builder = PanelPunishmentTypesResponse.newBuilder();
         if (types != null) {
-            types.stream().map(PanelSettingsProtoMapper::toPunishmentType).forEach(builder::addPunishmentTypes);
+            types.stream().map(type -> toPunishmentType(type, startsSilent.test(type))).forEach(builder::addPunishmentTypes);
         }
         return builder.build();
     }
 
-    static gg.modl.proto.modl.v1.PunishmentType toPunishmentType(PunishmentType type) {
+    static gg.modl.proto.modl.v1.PunishmentType toPunishmentType(PunishmentType type, boolean startsSilent) {
         gg.modl.proto.modl.v1.PunishmentType.Builder builder = gg.modl.proto.modl.v1.PunishmentType.newBuilder()
             .setName(stringValue(type.getName()))
             .setCategory(stringValue(type.getCategory()))
@@ -485,6 +496,8 @@ final class PanelSettingsProtoMapper {
         builder.setAcceptsAiSuggestions(type.acceptsAiSuggestions());
         builder.setVoiceScope(VoiceScopeProtos.offeredBy(type));
         type.voiceToggleDefault().ifPresent(builder::setVoiceToggleDefault);
+        builder.setSilentByDefault(type.silentByDefault());
+        builder.setSilentToggleDefault(startsSilent);
         return builder.build();
     }
 
@@ -651,6 +664,11 @@ final class PanelSettingsProtoMapper {
         return new OffenderThresholdSettings(
             fromCategoryThresholds(settings.getSocial()),
             fromCategoryThresholds(settings.getGameplay()));
+    }
+
+    static PunishmentDefaultSettings fromPunishmentDefaultSettings(
+        gg.modl.proto.modl.v1.PunishmentDefaultSettings settings) {
+        return new PunishmentDefaultSettings(settings.getSilent());
     }
 
     private static OffenderThresholdSettings.CategoryThresholds fromCategoryThresholds(
@@ -908,6 +926,9 @@ final class PanelSettingsProtoMapper {
         }
         if (request.hasVoiceScope()) {
             type.setVoiceScope(VoiceScopeProtos.fromProto(request.getVoiceScope()));
+        }
+        if (request.hasSilentByDefault()) {
+            type.setSilentByDefault(request.getSilentByDefault());
         }
         return type;
     }

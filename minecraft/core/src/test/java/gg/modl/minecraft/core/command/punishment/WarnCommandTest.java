@@ -47,6 +47,14 @@ class WarnCommandTest {
     }
 
     @Test
+    void aWarningHasNoPublicFlagSoItStaysInTheReason() {
+        commands.fromConsole("warn Steve spam -public");
+
+        assertEquals("spam -public", commands.notes.get(0).getText());
+        assertEquals(1, commands.platform.staffBroadcasts().size());
+    }
+
+    @Test
     void aWarningWithoutAReasonIsRefusedBeforeAnyRequest() {
         assertEquals("Invalid syntax", commands.fromConsole("warn Steve").lastMessage());
         assertEquals("Invalid syntax", commands.fromConsole("warn Steve -s").lastMessage());
