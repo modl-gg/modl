@@ -11,7 +11,6 @@
     "checkPassed": "成功",
     "checkFailed": "失敗",
     "save": "保存",
-    "saving": "保存中...",
     "cancel": "キャンセル",
     "delete": "削除",
     "close": "閉じる",
@@ -423,9 +422,9 @@
       "deleteRoleConfirm": "本当に '{{name}}' を削除しますか？",
       "deleteRoleInUse": "このロールを持つスタッフメンバーがまだいます。先に別のロールを割り当ててください。",
       "deleteRole": "ロールを削除",
-      "categorySummary": "{{category}} {{granted}}/{{total}}",
-      "usersCount_one": "{{count}} ユーザー",
-      "usersCount_other": "{{count}} ユーザー"
+      "searchPermissions": "権限を検索",
+      "turnAllOn": "すべてオンにする",
+      "turnAllOff": "すべてオフにする"
     },
     "staff": {
       "invite": "スタッフを招待",

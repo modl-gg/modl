@@ -16,10 +16,11 @@ const ProfileSettings = lazy(async () => import('./account/ProfileSettings'));
 const EscalationSettings = lazy(async () => import('./moderation/punishment-types/EscalationSettings'));
 const PunishmentTypeEditor = lazy(async () => import('./moderation/punishment-types/PunishmentTypeEditor'));
 const PunishmentTypesSettings = lazy(async () => import('./moderation/punishment-types/PunishmentTypesSettings'));
+const RoleEditor = lazy(async () => import('./staff/roles/RoleEditor'));
+const RolesSettings = lazy(async () => import('./staff/roles/RolesSettings'));
 const SecuritySettings = lazy(async () => import('./account/SecuritySettings'));
 const SignInSettingsCard = lazy(async () => import('./staff/sign-in/SignInSettingsCard').then((module) => ({ default: module.SignInSettingsCard })));
 const StaffManagementPanel = lazy(async () => import('./staff/members/StaffManagementPanel'));
-const StaffRolesCard = lazy(async () => import('./staff/roles/StaffRolesCard'));
 const StatusSettings = lazy(async () => import('./system/StatusSettings'));
 const StorageSettings = lazy(async () => import('./system/storage/StorageSettings'));
 const TicketAiModerationSettings = lazy(async () => import('./tickets/ai-moderation/TicketAiModerationSettings'));
@@ -40,7 +41,7 @@ export const SETTINGS_PAGE_VIEWS: Record<SettingsPageId, ComponentType> = {
   email: MailSettingsCard,
   webhooks: WebhookSettings,
   members: StaffManagementPanel,
-  roles: StaffRolesCard,
+  roles: RolesSettings,
   'sign-in': SignInSettingsCard,
   'punishment-types': PunishmentTypesSettings,
   escalation: EscalationSettings,
@@ -71,4 +72,5 @@ export interface SettingsItemProps {
 
 export const SETTINGS_ITEM_VIEWS: Partial<Record<SettingsPageId, ComponentType<SettingsItemProps>>> = {
   'punishment-types': PunishmentTypeEditor,
+  roles: RoleEditor,
 };

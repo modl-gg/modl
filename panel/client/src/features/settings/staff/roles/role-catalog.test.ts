@@ -15,13 +15,12 @@ const CATALOG: readonly TestPermission[] = [
   { id: 'admin.settings', parentId: null, category: 'admin' },
 ];
 
-await test('categories follow the given order, skip empty ones and list their top-level permissions', () => {
+await test('categories follow the given order, skip empty ones, and list their permissions', () => {
   const index = indexRoleCatalog(CATALOG, ['admin', 'punishment', 'ticket']);
   assert.deepEqual(index.categories.map((entry) => entry.category), ['admin', 'ticket']);
   const ticket = index.categories.find((entry) => entry.category === 'ticket');
   assert.ok(ticket);
   assert.deepEqual(ticket.permissions.map((permission) => permission.id), ['ticket.view', 'ticket.view.notes']);
-  assert.deepEqual(ticket.parents.map((permission) => permission.id), ['ticket.view']);
 });
 
 await test('the index answers grants through catalog parents', () => {

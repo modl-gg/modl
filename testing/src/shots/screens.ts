@@ -68,6 +68,7 @@ export const PANEL_SCREENS: readonly Screen[] = [
   ...SETTINGS_PAGES.map((page) => fixed(`settings-${page}`, "owner", `/panel/settings/${page}`)),
   fixed("punishment-type", "owner", "/panel/settings/punishment-types/6"),
   { ...fixed("punishment-type-lengths", "owner", "/panel/settings/punishment-types/6"), tab: "settings.page.lengths" },
+  { ...fixed("role-permissions", "owner", "/panel/settings/roles/moderator"), tab: "settings.roles.permissions" },
   fixed("public-home", "anonymous", "/"),
   fixed("public-knowledgebase", "anonymous", "/knowledgebase"),
   fixed("public-article", "anonymous", "/article/server-rules"),

@@ -11,7 +11,6 @@
     "checkPassed": "通过",
     "checkFailed": "失败",
     "save": "保存",
-    "saving": "保存中...",
     "cancel": "取消",
     "delete": "删除",
     "close": "关闭",
@@ -423,9 +422,9 @@
       "deleteRoleConfirm": "你确定要删除“{{name}}”吗？",
       "deleteRoleInUse": "仍有工作人员拥有此角色。请先为他们分配其他角色。",
       "deleteRole": "删除角色",
-      "categorySummary": "{{category}} {{granted}}/{{total}}",
-      "usersCount_one": "{{count}} 个用户",
-      "usersCount_other": "{{count}} 个用户"
+      "searchPermissions": "搜索权限",
+      "turnAllOn": "全部开启",
+      "turnAllOff": "全部关闭"
     },
     "staff": {
       "invite": "邀请工作人员",

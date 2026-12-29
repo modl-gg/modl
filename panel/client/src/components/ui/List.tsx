@@ -10,7 +10,7 @@ const GUTTER_GRIP_CLASSES = 'relative z-10 pointer-fine:lg:absolute pointer-fine
 interface ListGroupProps {
   ref?: Ref<HTMLElement>;
   title: string;
-  count: number;
+  count?: number;
   column?: string | undefined;
   meta?: ReactNode;
   description?: string | undefined;
@@ -27,7 +27,7 @@ export function ListGroup({ ref, title, count, column, meta, description, action
         {handle !== undefined && <SortGrip handle={handle} className={cn(GUTTER_GRIP_CLASSES, 'group-hover/heading:opacity-100')} />}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2">
-            <h3 className="min-w-0 break-words text-label font-semibold">{title} – {count}</h3>
+            <h3 className="min-w-0 break-words text-label font-semibold">{count === undefined ? title : `${title} – ${count}`}</h3>
             {meta}
           </div>
           {description !== undefined && description !== '' && <p className="text-label text-muted-foreground">{description}</p>}
@@ -48,6 +48,7 @@ interface ListRowProps {
   ref?: Ref<HTMLDivElement>;
   number?: number;
   title: ReactNode;
+  description?: string | undefined;
   href?: string | undefined;
   column: ReactNode;
   actions?: ReactNode;
@@ -55,7 +56,7 @@ interface ListRowProps {
   dragging?: boolean;
 }
 
-export function ListRow({ ref, number, title, href, column, actions, handle, dragging = false }: ListRowProps) {
+export function ListRow({ ref, number, title, description, href, column, actions, handle, dragging = false }: ListRowProps) {
   return (
     <div
       ref={ref}
@@ -67,12 +68,15 @@ export function ListRow({ ref, number, title, href, column, actions, handle, dra
     >
       {handle !== undefined && <SortGrip handle={handle} className={cn(GUTTER_GRIP_CLASSES, 'group-hover/row:opacity-100')} />}
       {number !== undefined && <span className="w-6 shrink-0 text-right font-mono text-label text-muted-foreground">{number}</span>}
-      <div className="min-w-0 flex-1 break-words text-sm font-medium">
-        {href === undefined ? title : (
-          <Link href={href} className="after:absolute after:-inset-x-3 after:inset-y-0 after:rounded-lg focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring">
-            {title}
-          </Link>
-        )}
+      <div className="min-w-0 flex-1 break-words">
+        <div className="text-sm font-medium">
+          {href === undefined ? title : (
+            <Link href={href} className="after:absolute after:-inset-x-3 after:inset-y-0 after:rounded-lg focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring">
+              {title}
+            </Link>
+          )}
+        </div>
+        {description !== undefined && description !== '' && <p className="text-label text-muted-foreground">{description}</p>}
       </div>
       <div className={cn(COLUMN_CLASSES, 'flex items-center justify-between gap-3')}>
         <div className="flex min-w-0 flex-wrap gap-x-2 text-label text-muted-foreground max-sm:justify-end">{column}</div>

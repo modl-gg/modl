@@ -11,7 +11,6 @@
     "checkPassed": "Пройдено",
     "checkFailed": "Не пройдено",
     "save": "Сохранить",
-    "saving": "Сохранение...",
     "cancel": "Отмена",
     "delete": "Удалить",
     "close": "Закрыть",
@@ -427,11 +426,9 @@
       "deleteRoleConfirm": "Вы уверены, что хотите удалить '{{name}}'?",
       "deleteRoleInUse": "У сотрудников ещё есть эта роль. Сначала назначьте им другую роль.",
       "deleteRole": "Удалить роль",
-      "categorySummary": "{{category}} {{granted}}/{{total}}",
-      "usersCount_one": "{{count}} пользователь",
-      "usersCount_few": "{{count}} пользователя",
-      "usersCount_many": "{{count}} пользователей",
-      "usersCount_other": "{{count}} пользователей"
+      "searchPermissions": "Поиск прав",
+      "turnAllOn": "Включить все",
+      "turnAllOff": "Выключить все"
     },
     "staff": {
       "invite": "Пригласить сотрудника",

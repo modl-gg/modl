@@ -3,7 +3,6 @@ import { roleGrantsFor, type CatalogEntry, type RoleGrants } from './role-grants
 export interface CatalogCategory<Category extends string, Permission> {
   readonly category: Category;
   readonly permissions: readonly Permission[];
-  readonly parents: readonly Permission[];
 }
 
 export interface RoleCatalog<Category extends string, Permission> {
@@ -18,7 +17,7 @@ export function indexRoleCatalog<Permission extends CatalogEntry & { readonly ca
   const categories = categoryOrder.flatMap((category) => {
     const permissions = catalog.filter((permission) => permission.category === category);
     if (permissions.length === 0) return [];
-    return [{ category, permissions, parents: permissions.filter((permission) => permission.parentId === null) }];
+    return [{ category, permissions }];
   });
   return { grants: roleGrantsFor(catalog), categories };
 }

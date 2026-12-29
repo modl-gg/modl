@@ -12,16 +12,14 @@ export async function invalidateQueryKeys(
   await Promise.all(queryKeys.map(async (queryKey) => queryClient.invalidateQueries({ queryKey })));
 }
 
-export function useInvalidatingMutation<TInput>(
+export function useInvalidatingMutation<TInput, TResult>(
   queryKeys: readonly QueryKey[],
-  send: (input: TInput) => Promise<unknown>,
+  send: (input: TInput) => Promise<TResult>,
   { staleRecordCode }: StaleRecordRefusal = {},
 ) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: TInput) => {
-      await send(input);
-    },
+    mutationFn: send,
     onSuccess: async () => invalidateQueryKeys(queryClient, queryKeys),
     onError: (error) => {
       if (staleRecordCode !== undefined && apiErrorCode(error) === staleRecordCode) void invalidateQueryKeys(queryClient, queryKeys);

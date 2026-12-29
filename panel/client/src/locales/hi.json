@@ -11,7 +11,6 @@
     "checkPassed": "सफल",
     "checkFailed": "विफल",
     "save": "सहेजें",
-    "saving": "सहेज रहा है...",
     "cancel": "रद्द करें",
     "delete": "हटाएं",
     "close": "बंद करें",
@@ -423,9 +422,9 @@
       "deleteRoleConfirm": "क्या आप वाकई '{{name}}' को हटाना चाहते हैं?",
       "deleteRoleInUse": "स्टाफ सदस्यों के पास अभी भी यह भूमिका है। पहले उन्हें कोई दूसरी भूमिका दें।",
       "deleteRole": "भूमिका हटाएं",
-      "categorySummary": "{{category}} {{granted}}/{{total}}",
-      "usersCount_one": "{{count}} उपयोगकर्ता",
-      "usersCount_other": "{{count}} उपयोगकर्ता"
+      "searchPermissions": "अनुमतियां खोजें",
+      "turnAllOn": "सभी चालू करें",
+      "turnAllOff": "सभी बंद करें"
     },
     "staff": {
       "invite": "स्टाफ आमंत्रित करें",

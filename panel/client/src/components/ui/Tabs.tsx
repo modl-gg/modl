@@ -14,11 +14,16 @@ function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimi
   )
 }
 
-function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+interface TabsTriggerProps extends React.ComponentProps<typeof TabsPrimitive.Trigger> {
+  invalid?: boolean
+}
+
+function TabsTrigger({ className, invalid = false, ...props }: TabsTriggerProps) {
   return (
     <TabsPrimitive.Trigger
       className={cn(
         "whitespace-nowrap border-b-2 border-transparent pb-2.5 pt-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-primary data-[state=active]:text-foreground data-[state=active]:focus-visible:text-primary",
+        invalid && "text-destructive-text hover:text-destructive-text data-[state=active]:text-destructive-text",
         className
       )}
       {...props}

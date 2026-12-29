@@ -116,8 +116,8 @@ export const KEYBOARD_FOCUS: Flow = {
   async run(context) {
     const page = await context.page(true);
     await context.open(page, "/panel/settings/roles");
-    const editRole = page.getByRole("button", { name: context.t("settings.roles.editRole"), exact: true }).first();
-    await returnsFocusAfterEscape(page, editRole, page.getByRole("dialog"), "the role editor");
+    const createRole = page.getByRole("button", { name: context.t("settings.roles.createRole"), exact: true });
+    await returnsFocusAfterEscape(page, createRole, page.getByRole("dialog"), "the new role dialog");
     const deleteRole = page.getByRole("button", { name: context.t("settings.roles.deleteRole"), exact: true }).and(page.locator(":enabled")).first();
     await returnsFocusAfterEscape(page, deleteRole, page.getByRole("alertdialog"), "the delete confirmation");
     await context.open(page, "/panel");
@@ -291,6 +291,34 @@ export const LENGTH_EDITED_IN_ITS_CELL: Flow = {
   },
 };
 
+export const ROLE_CREATED_AND_EDITED: Flow = {
+  name: "settings/roles: a new role opens its editor, and its permissions are found, saved, and kept",
+  async run(context) {
+    const page = await context.page(true);
+    const name = "Flow Builder";
+    await context.open(page, "/panel/settings/roles");
+    await page.getByRole("button", { name: context.t("settings.roles.createRole"), exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox", { name: context.t("settings.roles.roleName"), exact: true }).fill(name);
+    await dialog.getByRole("button", { name: context.t("settings.roles.createRole"), exact: true }).click();
+    await visible(page.getByRole("heading", { name, exact: true, level: 2 }));
+    const permission = (key: string) => page.getByRole("switch", { name: context.t(`settings.roles.permissionName.${key}`), exact: true });
+    const openPermissions = async () => page.getByRole("tab", { name: context.t("settings.roles.permissions"), exact: true }).click();
+    await openPermissions();
+    await page.getByRole("searchbox", { name: context.t("settings.roles.searchPermissions"), exact: true }).fill(context.t("settings.roles.permissionName.ticketManage"));
+    await permission("punishmentView").waitFor({ state: "detached" });
+    await permission("ticketManage").click();
+    expect(await permission("ticketManageTags").isDisabled(), "a permission under a granted one can still be switched");
+    expect((await permission("ticketManageTags").getAttribute("aria-checked")) === "true", "a permission under a granted one is shown as off");
+    await saveSettings(page, context);
+    await page.reload();
+    await openPermissions();
+    await visible(permission("ticketManage"));
+    expect((await permission("ticketManage").getAttribute("aria-checked")) === "true", "the saved permission is off after a reload");
+    expect((await permission("punishmentView").getAttribute("aria-checked")) === "false", "a permission nobody granted is on after a reload");
+  },
+};
+
 export const STORAGE_DRAFT_SURVIVES_A_FAILED_REFRESH: Flow = {
   name: "settings/storage: a typed access key survives a failed refresh of the page",
   async run(context) {
@@ -397,12 +425,12 @@ export const SERVER_ROLLOUT: Flow = {
 type SettingsEdit =
   | { page: string; item?: string; role: "textbox" | "spinbutton"; label: string; value: string }
   | { page: string; role: "switch" | "slider"; label: string }
-  | { page: string; role: "dialog"; open: string; label: string; value: string; saveBar: boolean };
+  | { page: string; role: "dialog"; open: string; label: string; value: string };
 
 export const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "profile", role: "textbox", label: "settings.panelDisplayName", value: "Flow Admin" },
   { page: "webhooks", role: "textbox", label: "settings.webhook.botName", value: "modl flow" },
-  { page: "roles", role: "dialog", open: "settings.roles.editRole", label: "settings.tickets.descriptionOptional", value: "Flow role description", saveBar: false },
+  { page: "roles", item: "moderator", role: "textbox", label: "settings.tickets.descriptionOptional", value: "Flow role description" },
   { page: "punishment-types", item: "6", role: "textbox", label: "settings.page.staffDescription", value: "Flow staff description" },
   { page: "escalation", role: "slider", label: "settings.punishment.pointExpiry" },
   { page: "player-addresses", role: "spinbutton", label: "settings.playerAddresses.sharedLimitLabel", value: "12" },
@@ -410,8 +438,8 @@ export const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "voice-chat", role: "switch", label: "voice.mutes.enforce" },
   { page: "live-moderation", role: "spinbutton", label: "settings.live.outcomes.ticketsPerDay", value: "40" },
   { page: "forms", role: "switch", label: "settings.tickets.requireEmailForCreation" },
-  { page: "labels", role: "dialog", open: "settings.tickets.editLabel", label: "settings.tickets.name", value: "Flow label", saveBar: true },
-  { page: "quick-replies", role: "dialog", open: "settings.tickets.editCategory", label: "settings.tickets.categoryName", value: "Flow category", saveBar: true },
+  { page: "labels", role: "dialog", open: "settings.tickets.editLabel", label: "settings.tickets.name", value: "Flow label" },
+  { page: "quick-replies", role: "dialog", open: "settings.tickets.editCategory", label: "settings.tickets.categoryName", value: "Flow category" },
   { page: "ai-moderation", role: "spinbutton", label: "settings.ai.limits.callsPerHour", value: "50" },
   { page: "transcription", role: "spinbutton", label: "settings.transcription.limits.minutesPerHour", value: "45" },
   { page: "homepage", role: "textbox", label: "settings.homepage.tagline", value: "Flow tagline" },
@@ -463,7 +491,6 @@ async function applyEdit(page: Page, context: FlowContext, edit: SettingsEdit, f
       await field.fill(edit.value);
       await page.getByRole("dialog").getByRole("button", { name: context.t("common.save"), exact: true }).click();
       await page.getByRole("dialog").waitFor({ state: "hidden" });
-      if (!edit.saveBar) return;
       break;
   }
   await saveSettings(page, context);

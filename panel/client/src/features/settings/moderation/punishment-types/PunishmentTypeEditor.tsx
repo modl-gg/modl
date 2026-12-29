@@ -213,10 +213,6 @@ function hasValidLengths(type: PunishmentTypeConfig, saved: PunishmentTypeConfig
   return !type.isCustomizable || allHaveEnforceableLength(requiredDurations(withStartingLengths(type, saved)));
 }
 
-function invalidTabClass(valid: boolean): string | undefined {
-  return valid ? undefined : 'text-destructive-text hover:text-destructive-text data-[state=active]:text-destructive-text';
-}
-
 function PunishmentTypeForm({ type }: { type: PunishmentTypeConfig }) {
   const { t } = useTranslation();
   const updateType = useUpdatePunishmentType();
@@ -248,8 +244,8 @@ function PunishmentTypeForm({ type }: { type: PunishmentTypeConfig }) {
       )}
       <Tabs defaultValue="general">
         <TabsList>
-          <TabsTrigger value="general" className={invalidTabClass(hasValidName(value))}>{t('settings.groups.general')}</TabsTrigger>
-          {type.isCustomizable && <TabsTrigger value="lengths" className={invalidTabClass(hasValidLengths(value, type))}>{t('settings.page.lengths')}</TabsTrigger>}
+          <TabsTrigger value="general" invalid={!hasValidName(value)}>{t('settings.groups.general')}</TabsTrigger>
+          {type.isCustomizable && <TabsTrigger value="lengths" invalid={!hasValidLengths(value, type)}>{t('settings.page.lengths')}</TabsTrigger>}
           <TabsTrigger value="appeal-form">{t('settings.page.appealForm')}</TabsTrigger>
         </TabsList>
         <TabsContent value="general" className="mt-7"><GeneralTab type={value} onChange={update} /></TabsContent>

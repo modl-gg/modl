@@ -266,7 +266,6 @@ common.reset daee7606b339f3c3
 common.restore a76e13b9839270eb
 common.retry 942087cc2d41e013
 common.save 1509f561f2416598
-common.saving dc85af8f2b1d0d67
 common.selectAll 1fc9a387654d410f
 common.showLess 94ea9b1d33a02975
 common.showMore f5c9bd131486e793
@@ -1948,7 +1947,6 @@ settings.roles.category.punishment 1c24fe07dc219569
 settings.roles.category.staff 681927e34b77e4b9
 settings.roles.category.ticket 567a8b5f8f5ce3c5
 settings.roles.category.voice 87bf2bc08589f0bd
-settings.roles.categorySummary f53384925d0dcb78
 settings.roles.createNewRole 3be2deff4d55d71e
 settings.roles.createRole 221163d6e73f1c7b
 settings.roles.deleteRole ac18d11a2f26fd25
@@ -2056,8 +2054,9 @@ settings.roles.roleDescriptionPlaceholder dd474000ccb0bd78
 settings.roles.roleName 82c784ca1c4ccf65
 settings.roles.roleNamePlaceholder 586b3b85076cdc4d
 settings.roles.saveRoleFailed 9f54b6f826d8edf6
-settings.roles.usersCount_one 3aa39be0096d8337
-settings.roles.usersCount_other b89ce7bf0c2c3f72
+settings.roles.searchPermissions 0e0991138976f93b
+settings.roles.turnAllOff 59d74fd7dc6c7617
+settings.roles.turnAllOn 08f6d3f555b7c1f5
 settings.saveBar.conflict 84eb8e6b8cd85bae
 settings.saveBar.reset daee7606b339f3c3
 settings.saveBar.save 1509f561f2416598

@@ -11,7 +11,6 @@
     "checkPassed": "Aprovado",
     "checkFailed": "Falhou",
     "save": "Salvar",
-    "saving": "Salvando...",
     "cancel": "Cancelar",
     "delete": "Excluir",
     "close": "Fechar",
@@ -423,9 +422,9 @@
       "deleteRoleConfirm": "Tem certeza de que deseja excluir '{{name}}'?",
       "deleteRoleInUse": "Membros da equipe ainda têm este cargo. Atribua outro cargo a eles primeiro.",
       "deleteRole": "Excluir Cargo",
-      "categorySummary": "{{category}} {{granted}}/{{total}}",
-      "usersCount_one": "{{count}} usuário",
-      "usersCount_other": "{{count}} usuários"
+      "searchPermissions": "Pesquisar permissões",
+      "turnAllOn": "Ativar todas",
+      "turnAllOff": "Desativar todas"
     },
     "staff": {
       "invite": "Convidar Equipe",

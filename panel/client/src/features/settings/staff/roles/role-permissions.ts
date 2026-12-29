@@ -7,20 +7,18 @@ export interface CatalogPermission {
 
 export type CategoryGrant = 'none' | 'some' | 'all';
 
-export interface PermissionRun<T> {
-  leaf: boolean;
-  items: T[];
+export interface PermissionBranch<T> {
+  parent: T;
+  children: T[];
 }
 
-export function permissionRuns<T>(permissions: readonly T[], isLeaf: (permission: T) => boolean): PermissionRun<T>[] {
-  const runs: PermissionRun<T>[] = [];
-  for (const permission of permissions) {
-    const leaf = isLeaf(permission);
-    const last = runs.at(-1);
-    if (last?.leaf === leaf) last.items.push(permission);
-    else runs.push({ leaf, items: [permission] });
-  }
-  return runs;
+export function permissionBranches<T extends CatalogPermission>(permissions: readonly T[], matches: (permission: T) => boolean): PermissionBranch<T>[] {
+  return permissions.filter((permission) => permission.parentId === null).flatMap((parent) => {
+    const children = permissions.filter((permission) => permission.parentId === parent.id);
+    if (matches(parent)) return [{ parent, children }];
+    const matching = children.filter(matches);
+    return matching.length === 0 ? [] : [{ parent, children: matching }];
+  });
 }
 
 export function categoryGrant(

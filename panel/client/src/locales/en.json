@@ -11,7 +11,6 @@
     "checkPassed": "Passed",
     "checkFailed": "Failed",
     "save": "Save",
-    "saving": "Saving...",
     "cancel": "Cancel",
     "delete": "Delete",
     "close": "Close",
@@ -423,9 +422,9 @@
       "deleteRoleConfirm": "Are you sure you want to delete '{{name}}'?",
       "deleteRoleInUse": "Staff members still have this role. Give them another role first.",
       "deleteRole": "Delete role",
-      "categorySummary": "{{category}} {{granted}}/{{total}}",
-      "usersCount_one": "{{count}} user",
-      "usersCount_other": "{{count}} users"
+      "searchPermissions": "Search permissions",
+      "turnAllOn": "Turn all on",
+      "turnAllOff": "Turn all off"
     },
     "staff": {
       "invite": "Invite staff",

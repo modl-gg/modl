@@ -11,7 +11,6 @@
     "checkPassed": "Bestanden",
     "checkFailed": "Fehlgeschlagen",
     "save": "Speichern",
-    "saving": "Wird gespeichert...",
     "cancel": "Abbrechen",
     "delete": "Löschen",
     "close": "Schließen",
@@ -423,9 +422,9 @@
       "deleteRoleConfirm": "Bist du sicher, dass du '{{name}}' löschen möchtest?",
       "deleteRoleInUse": "Teammitglieder haben diese Rolle noch. Weise ihnen zuerst eine andere Rolle zu.",
       "deleteRole": "Rolle löschen",
-      "categorySummary": "{{category}} {{granted}}/{{total}}",
-      "usersCount_one": "{{count}} Benutzer",
-      "usersCount_other": "{{count}} Benutzer"
+      "searchPermissions": "Berechtigungen suchen",
+      "turnAllOn": "Alle einschalten",
+      "turnAllOff": "Alle ausschalten"
     },
     "staff": {
       "invite": "Teammitglied einladen",

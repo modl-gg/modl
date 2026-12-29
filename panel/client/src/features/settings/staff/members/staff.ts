@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { create } from '@bufbuild/protobuf';
 import { PanelAuthResponseSchema } from '@proto/modl/v1/auth_pb.ts';
 import {
@@ -6,6 +6,8 @@ import {
   InviteResultResponseSchema,
   InviteStaffRequestSchema,
   type InviteResultResponse,
+  type RoleMutationResponse,
+  type RoleResponse,
   PanelStaffListResponseSchema,
   PanelRoleListResponseSchema,
   PermissionsResponseSchema,
@@ -124,7 +126,7 @@ const STAFF_QUERY_KEY = ['/v1/panel/staff'] as const;
 const ROLES_PATH = '/v1/panel/roles';
 const ROLES_QUERY_KEY = [ROLES_PATH] as const;
 const ROLE_DEPENDENT_QUERY_KEYS = [ROLES_QUERY_KEY, STAFF_QUERY_KEY] as const;
-const ROLE_CHANGED_CODE = 'ROLE_CHANGED';
+export const ROLE_CHANGED_CODE = 'ROLE_CHANGED';
 
 export interface InviteLink {
   email: string;
@@ -222,24 +224,35 @@ export function useStaff({ enabled = true }: QueryGate = {}) {
   });
 }
 
+function toStaffRole(role: RoleResponse): StaffRole {
+  return {
+    id: role.id,
+    name: role.name,
+    description: role.description,
+    permissions: role.permissions,
+    isDefault: role.isDefault,
+    order: role.order,
+    userCount: role.userCount,
+    updatedAt: millisToIso(role.updatedAt),
+  };
+}
+
+function keepSavedRole(queryClient: QueryClient, response: RoleMutationResponse): StaffRole | null {
+  if (response.role === undefined) return null;
+  const saved = toStaffRole(response.role);
+  queryClient.setQueryData<RolesResult>(ROLES_QUERY_KEY, (current) => current && {
+    roles: [...current.roles.filter((role) => role.id !== saved.id), saved].toSorted((a, b) => a.order - b.order),
+  });
+  return saved;
+}
+
 export function useRoles({ enabled = true }: QueryGate = {}) {
   return useQuery<RolesResult>({
     queryKey: ROLES_QUERY_KEY,
     enabled,
     queryFn: async () => {
       const res = await protoFetch(PanelRoleListResponseSchema, ROLES_PATH);
-      return {
-        roles: res.roles.map((role) => ({
-          id: role.id,
-          name: role.name,
-          description: role.description,
-          permissions: role.permissions,
-          isDefault: role.isDefault,
-          order: role.order,
-          userCount: role.userCount,
-          updatedAt: millisToIso(role.updatedAt),
-        })),
-      };
+      return { roles: res.roles.map(toStaffRole) };
     },
   });
 }
@@ -273,19 +286,21 @@ export interface RoleUpdate extends RoleFields {
 const rolePath = (roleId: string): string => `${ROLES_PATH}/${encodeURIComponent(roleId)}`;
 
 export function useCreateRole() {
+  const queryClient = useQueryClient();
   return useInvalidatingMutation(ROLE_DEPENDENT_QUERY_KEYS, async (role: RoleFields) =>
-    protoSend('POST', ROLES_PATH, RoleRequestSchema, create(RoleRequestSchema, role), RoleMutationResponseSchema));
+    keepSavedRole(queryClient, await protoSend('POST', ROLES_PATH, RoleRequestSchema, create(RoleRequestSchema, role), RoleMutationResponseSchema)));
 }
 
 export function useUpdateRole() {
+  const queryClient = useQueryClient();
   return useInvalidatingMutation(ROLE_DEPENDENT_QUERY_KEYS, async ({ id, expectedUpdatedAt, ...role }: RoleUpdate) =>
-    protoSend(
+    keepSavedRole(queryClient, await protoSend(
       'PUT',
       rolePath(id),
       RoleRequestSchema,
       create(RoleRequestSchema, { ...role, expectedUpdatedAt: isoToMillis(expectedUpdatedAt) }),
       RoleMutationResponseSchema,
-    ), { staleRecordCode: ROLE_CHANGED_CODE });
+    )), { staleRecordCode: ROLE_CHANGED_CODE });
 }
 
 export function useDeleteRole() {
@@ -342,7 +357,7 @@ export interface StaffRoleChange {
 }
 
 export function useChangeStaffRole() {
-  return useInvalidatingMutation([STAFF_QUERY_KEY], async ({ staffId, role }: StaffRoleChange) =>
+  return useInvalidatingMutation(ROLE_DEPENDENT_QUERY_KEYS, async ({ staffId, role }: StaffRoleChange) =>
     protoSend(
       'PATCH',
       `/v1/panel/staff/${encodeURIComponent(staffId)}/role`,
@@ -353,6 +368,6 @@ export function useChangeStaffRole() {
 }
 
 export function useRemoveStaffMember() {
-  return useInvalidatingMutation([STAFF_QUERY_KEY], async (staffId: string) =>
+  return useInvalidatingMutation(ROLE_DEPENDENT_QUERY_KEYS, async (staffId: string) =>
     protoFetch(StaffMutationResponseSchema, `/v1/panel/staff/${encodeURIComponent(staffId)}`, { method: 'DELETE' }));
 }

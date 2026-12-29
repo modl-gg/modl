@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { roleGrantsFor } from './role-grants.ts';
-import { categoryGrant, permissionRuns, toggledCategory, toggledPermission } from './role-permissions.ts';
+import { categoryGrant, permissionBranches, toggledCategory, toggledPermission } from './role-permissions.ts';
 
 const CATALOG = [
   { id: 'ticket.view', parentId: null },
@@ -15,16 +15,14 @@ const GRANTS = roleGrantsFor(CATALOG);
 
 const everything = () => true;
 
-await test('leaf permissions are grouped into runs between parents with children', () => {
-  const isLeaf = (id: string) => !id.startsWith('parent');
-  assert.deepEqual(permissionRuns(['a', 'b', 'parent1', 'c', 'parent2', 'parent3', 'd'], isLeaf), [
-    { leaf: true, items: ['a', 'b'] },
-    { leaf: false, items: ['parent1'] },
-    { leaf: true, items: ['c'] },
-    { leaf: false, items: ['parent2', 'parent3'] },
-    { leaf: true, items: ['d'] },
-  ]);
-  assert.deepEqual(permissionRuns([], isLeaf), []);
+await test('a search keeps a permission with everything under it, and the permission above a match', () => {
+  const found = (text: string) => permissionBranches(CATALOG, ({ id }) => id.includes(text))
+    .map(({ parent, children }) => [parent.id, ...children.map((child) => child.id)]);
+  assert.deepEqual(found(''), [['ticket.view', 'ticket.view.notes'], ['ticket.reply'], ['ticket.close']]);
+  assert.deepEqual(found('view'), [['ticket.view', 'ticket.view.notes']]);
+  assert.deepEqual(found('notes'), [['ticket.view', 'ticket.view.notes']]);
+  assert.deepEqual(found('reply'), [['ticket.reply']]);
+  assert.deepEqual(found('voice'), []);
 });
 
 await test('a category is all, some or none of what the editor may grant, counting children granted by a parent', () => {
