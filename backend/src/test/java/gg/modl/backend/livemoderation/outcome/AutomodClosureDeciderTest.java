@@ -19,7 +19,7 @@ import gg.modl.backend.livemoderation.repository.AutomodEpisodeRow;
 import gg.modl.backend.livemoderation.repository.AutomodTicketRow;
 import gg.modl.backend.livemoderation.repository.EpisodeDecision;
 import gg.modl.backend.livemoderation.repository.EpisodeSource;
-import gg.modl.backend.player.service.PunishmentIssuer;
+import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.service.ClosedTicket;

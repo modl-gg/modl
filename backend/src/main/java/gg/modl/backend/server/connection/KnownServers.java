@@ -5,7 +5,7 @@ import gg.modl.backend.network.LiveNetworkView;
 import gg.modl.backend.update.compat.PluginReports;
 import gg.modl.backend.update.compat.RefusedServers;
 import gg.modl.backend.update.compat.RefusedServers.RefusedServer;
-import gg.modl.update.PluginUpdateReport;
+import gg.modl.update.plugin.PluginUpdateReport;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;

@@ -4,13 +4,13 @@ import gg.modl.minecraft.api.PunishmentTypeClassifiers;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.api.http.response.StaffPermissionsResponse;
 import gg.modl.minecraft.core.boot.CoreState;
+import gg.modl.minecraft.core.chat.ChatMessageCache;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
-import gg.modl.minecraft.core.service.ChatMessageCache;
-import gg.modl.minecraft.core.service.sync.SyncService;
-import gg.modl.minecraft.core.service.sync.SyncServiceContext;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TempConfigs;
+import gg.modl.minecraft.core.sync.SyncService;
+import gg.modl.minecraft.core.sync.SyncServiceContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

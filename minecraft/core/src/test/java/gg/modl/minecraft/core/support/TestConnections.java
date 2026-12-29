@@ -6,7 +6,7 @@ import gg.modl.minecraft.core.connection.BackendClientIdentity;
 import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.selfupdate.SelfUpdate;
-import gg.modl.update.PluginServerRole;
+import gg.modl.update.plugin.PluginServerRole;
 
 public final class TestConnections {
     private TestConnections() {

@@ -2,14 +2,14 @@ package gg.modl.backend.livemoderation.outcome;
 
 import gg.modl.backend.ai.decision.AiSuggestionDecided;
 import gg.modl.backend.database.Sequencer;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.livemoderation.repository.AutomodEpisodeRepository;
 import gg.modl.backend.livemoderation.repository.AutomodEpisodeRow;
 import gg.modl.backend.livemoderation.repository.EpisodeDecision;
 import gg.modl.backend.livemoderation.repository.LiveOutcomeRepository;
 import gg.modl.backend.livemoderation.repository.LiveOutcomeRow;
-import gg.modl.backend.player.service.IssuerNameResolver;
+import gg.modl.backend.punishment.view.IssuerNameResolver;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.event.EventListener;

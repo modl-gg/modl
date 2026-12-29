@@ -1,7 +1,7 @@
 package gg.modl.backend.storage.repository;
 
-import gg.modl.backend.database.PrefixRange;
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.PrefixRange;
+import gg.modl.backend.database.text.TextLimits;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;

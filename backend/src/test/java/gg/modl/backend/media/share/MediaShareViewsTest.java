@@ -10,7 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.support.MutableClock;
 import java.time.Duration;

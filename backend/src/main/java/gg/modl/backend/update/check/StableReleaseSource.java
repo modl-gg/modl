@@ -2,8 +2,8 @@ package gg.modl.backend.update.check;
 
 import gg.modl.backend.update.UpdateProperties;
 import gg.modl.backend.update.state.ReleaseChannelState;
-import gg.modl.update.ReleaseVerificationException;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.ReleaseVerificationException;
+import gg.modl.update.release.SignedRelease;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Optional;

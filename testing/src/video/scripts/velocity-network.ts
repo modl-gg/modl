@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ConsolePatterns } from "../../lib/contract";
-import { connectionFile, MODL_FOLDER } from "../../lib/topologies/server-files";
+import { ConsolePatterns } from "../../lib/contract/contract";
+import { connectionFile, MODL_FOLDER } from "../../lib/topology/server-files";
 import { writeText } from "../../lib/util";
 import type { VideoContext, VideoDefinition } from "../definition";
 import type { StepLabel } from "../labels";

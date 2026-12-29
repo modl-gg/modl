@@ -1,9 +1,9 @@
 package gg.modl.backend.audit.service;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
-import gg.modl.backend.player.data.punishment.PunishmentPhase;
-import gg.modl.backend.player.repository.IssuerMatch;
-import gg.modl.backend.player.repository.PunishmentListQuery;
+import gg.modl.backend.punishment.data.PunishmentPhase;
+import gg.modl.backend.punishment.repository.IssuerMatch;
+import gg.modl.backend.punishment.repository.PunishmentListQuery;
 import java.util.Arrays;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;

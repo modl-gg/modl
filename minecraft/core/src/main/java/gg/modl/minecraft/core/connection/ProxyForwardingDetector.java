@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.connection;
 
+import gg.modl.minecraft.core.connection.config.ForwardingSetting;
 import gg.modl.minecraft.core.util.YamlValues;
 import org.yaml.snakeyaml.Yaml;
 

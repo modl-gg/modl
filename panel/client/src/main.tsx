@@ -1,16 +1,16 @@
 import { createRoot } from "react-dom/client";
 import './lib/i18n';
-import App from "./App";
+import App from "@/app/App";
 import "./index.css";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { queryClient } from "./lib/queryClient";
-import { AppThemeProvider } from "./components/layout/AppThemeProvider";
-import { ErrorBoundary } from "./components/layout/ErrorBoundary";
+import { queryClient } from "@/api/query-client";
+import { AppThemeProvider } from "@/app/AppThemeProvider";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { Router } from "wouter";
-import { registerStaleChunkRecovery } from "./lib/stale-chunk-recovery";
-import { installHistoryGuard, useGuardedBrowserLocation } from "./lib/guarded-location";
-import { applyInitialColorScheme } from "./lib/public-color-scheme";
-import { publicPageOf } from "./utils/routes";
+import { registerStaleChunkRecovery } from "@/lib/navigation/stale-chunk-recovery";
+import { installHistoryGuard, useGuardedBrowserLocation } from "@/lib/navigation/guarded-location";
+import { applyInitialColorScheme } from "@/features/public-theme/public-color-scheme";
+import { publicPageOf } from "@/app/routes/routes";
 
 registerStaleChunkRecovery();
 installHistoryGuard();

@@ -1,8 +1,8 @@
 package gg.modl.minecraft.spigot;
 
+import gg.modl.minecraft.core.chat.ChatCommandLogService;
 import gg.modl.minecraft.core.chat.ChatService;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
-import gg.modl.minecraft.core.service.ChatCommandLogService;
 import gg.modl.minecraft.core.text.ChatText;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

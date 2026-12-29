@@ -1,10 +1,10 @@
 package gg.modl.minecraft.core.network.link;
 
-import gg.modl.minecraft.core.service.ActiveRecording;
-import gg.modl.minecraft.core.service.RecordingOrigin;
-import gg.modl.minecraft.core.service.ReplayMemory;
-import gg.modl.minecraft.core.service.ReplayRecordingOutcome;
-import gg.modl.minecraft.core.service.ReplayRecordingResult;
+import gg.modl.minecraft.core.replay.ActiveRecording;
+import gg.modl.minecraft.core.replay.RecordingOrigin;
+import gg.modl.minecraft.core.replay.ReplayMemory;
+import gg.modl.minecraft.core.replay.ReplayRecordingOutcome;
+import gg.modl.minecraft.core.replay.ReplayRecordingResult;
 import gg.modl.proto.modl.v1.ReplayCaptureOutcome;
 import gg.modl.proto.modl.v1.ReplayCaptureResult;
 import gg.modl.proto.modl.v1.ReplayMemoryUse;

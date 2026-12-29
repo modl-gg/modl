@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.infrastructure.startup.StartRefusedException;
-import gg.modl.update.EmbeddedHostContract;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.TransactionKind;
-import gg.modl.update.UpdateEligibility.HostKind;
-import gg.modl.update.UpdateTransaction;
+import gg.modl.update.host.EmbeddedHostContract;
+import gg.modl.update.release.UpdateEligibility.HostKind;
+import gg.modl.update.state.TransactionKind;
+import gg.modl.update.state.UpdateTransaction;
+import gg.modl.update.version.ReleaseVersion;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

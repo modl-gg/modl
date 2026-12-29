@@ -3,9 +3,9 @@ package gg.modl.backend.settings.repository;
 import static gg.modl.backend.database.jooq.Tables.SETTINGS;
 
 import gg.modl.backend.database.InsertIfAbsent;
-import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.Upserts;
 import gg.modl.backend.database.jooq.tables.records.SettingsRecord;
+import gg.modl.backend.database.text.TextLimits;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;

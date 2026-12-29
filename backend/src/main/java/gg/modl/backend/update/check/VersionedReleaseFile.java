@@ -1,10 +1,10 @@
 package gg.modl.backend.update.check;
 
 import gg.modl.backend.update.UpdateProperties;
-import gg.modl.update.ReleaseLayout;
-import gg.modl.update.ReleaseVerificationException;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.ReleaseLayout;
+import gg.modl.update.release.ReleaseVerificationException;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.version.ReleaseVersion;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;

@@ -1,8 +1,8 @@
 package gg.modl.backend.transcription.job;
 
+import gg.modl.backend.ai.settings.AIModerationSettingsService;
+import gg.modl.backend.ai.settings.ReportTranscriptionMode;
 import gg.modl.backend.instance.InstanceContext;
-import gg.modl.backend.settings.data.ReportTranscriptionMode;
-import gg.modl.backend.settings.service.AIModerationSettingsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

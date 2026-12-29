@@ -23,7 +23,7 @@ import gg.modl.backend.ai.model.AiRequestShape;
 import gg.modl.backend.ai.model.AiRuntime;
 import gg.modl.backend.ai.protocol.AiShapeMemory;
 import gg.modl.backend.ai.provider.AiProviderCatalog;
-import gg.modl.backend.database.StaleClientVersionException;
+import gg.modl.backend.database.failure.StaleClientVersionException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.TextValues;
 import java.net.URI;

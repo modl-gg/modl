@@ -5,12 +5,12 @@ import gg.modl.minecraft.core.selfupdate.HostedPanel;
 import gg.modl.minecraft.core.selfupdate.SelfUpdateException;
 import gg.modl.minecraft.core.util.JavaRuntime;
 import gg.modl.minecraft.core.util.Throwables;
-import gg.modl.update.ArtifactKind;
-import gg.modl.update.PluginRequirements;
-import gg.modl.update.PluginUpdateProblem;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.SignedRelease;
-import gg.modl.update.UnmetRequirement;
+import gg.modl.update.plugin.PluginRequirements;
+import gg.modl.update.plugin.PluginUpdateProblem;
+import gg.modl.update.plugin.UnmetRequirement;
+import gg.modl.update.release.ArtifactKind;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.version.ReleaseVersion;
 
 import java.io.IOException;
 import java.util.function.BooleanSupplier;

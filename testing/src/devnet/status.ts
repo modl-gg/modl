@@ -1,4 +1,4 @@
-import { ConsolePatterns } from "../lib/contract";
+import { ConsolePatterns } from "../lib/contract/contract";
 
 export interface StatusPattern {
   pattern: RegExp;

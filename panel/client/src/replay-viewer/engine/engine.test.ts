@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { EntitySnapshotData, KeyframeData, ParsedReplay, ReplayEventData } from '../format/ReplayModel.ts';
-import { BlockCursor } from './BlockCursor.ts';
-import { buildTimelineData } from './buildTimeline.ts';
-import { CHAT_BUDGET, formatChat } from './ChatFormat.ts';
-import { type EntityTrack, ReplayTimeline } from './ReplayTimeline.ts';
-import { parseTimelineData } from './TimelineData.ts';
+import type { EntitySnapshotData, KeyframeData, ParsedReplay, ReplayEventData } from '../format/replay-model.ts';
+import { BlockCursor } from './block-cursor.ts';
+import { buildTimelineData } from './build-timeline.ts';
+import { CHAT_BUDGET, formatChat } from './chat-format.ts';
+import { type EntityTrack, ReplayTimeline } from './replay-timeline.ts';
+import { parseTimelineData } from './timeline-data.ts';
 
 function timelineOf(events: ReplayEventData[], initialState: (world: number, x: number, y: number, z: number) => number = () => 0): ReplayTimeline {
   return new ReplayTimeline(buildTimelineData(replay(events), initialState));

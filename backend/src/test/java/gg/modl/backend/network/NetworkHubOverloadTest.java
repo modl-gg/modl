@@ -6,7 +6,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.version.ReleaseVersion;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.compat.PluginTargets;
 import gg.modl.backend.instance.MinecraftCredential;

@@ -13,7 +13,7 @@ import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.hostedimport.model.IssueLog;
 import gg.modl.backend.hostedimport.storage.ImportedKeyPlan;
-import gg.modl.backend.player.data.punishment.PunishmentModificationType;
+import gg.modl.backend.punishment.data.PunishmentModificationType;
 import gg.modl.redaction.CredentialCommandRedactor;
 import java.io.IOException;
 import java.time.Duration;

@@ -8,7 +8,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.database.WriteAttemptHook;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.repository.JooqStorageFileRepository;
 import gg.modl.backend.storage.repository.JooqStorageReservationRepository;

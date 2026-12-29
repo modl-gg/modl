@@ -1,13 +1,13 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { cancellable } from "../lib/cancellation";
-import { lineNamed } from "../lib/lines";
+import { lineNamed } from "../lib/server/lines";
 import type { Logger } from "../lib/log";
 import { REPORTS_DIR } from "../lib/paths";
 import { REPORT_RETENTION_MS, removeOlderThan } from "../lib/retention";
-import { ScenarioTimings } from "../lib/scenario-timings";
+import { ScenarioTimings } from "./scenario-timings";
 import { errorMessage } from "../lib/util";
-import { isFlaky, type SuiteSummary } from "../scenarios/suite-summary";
+import { isFlaky, type SuiteSummary } from "../scenarios/framework/suite-summary";
 import { requireBuiltFiles } from "./built-files";
 import { estimatedCapacity, matrixCapacity, type CapacityRequest } from "./capacity";
 import { installServers } from "./installs";

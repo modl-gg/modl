@@ -3,8 +3,8 @@ package gg.modl.minecraft.core.staff;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.command.CommandUtil;
 import gg.modl.minecraft.core.text.ChatText;
-import gg.modl.minecraft.core.util.CommandUtil;
 import lombok.Value;
 import revxrsal.commands.command.CommandActor;
 

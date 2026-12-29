@@ -1,10 +1,10 @@
 package gg.modl.minecraft.core.realtime;
 
-import gg.modl.minecraft.core.service.ChatCommandLogService;
-import gg.modl.minecraft.core.service.sync.MuteChannelChange;
-import gg.modl.minecraft.core.service.sync.SyncService;
-import gg.modl.minecraft.core.service.sync.SyncServiceContext;
+import gg.modl.minecraft.core.chat.ChatCommandLogService;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.sync.MuteChannelChange;
+import gg.modl.minecraft.core.sync.SyncService;
+import gg.modl.minecraft.core.sync.SyncServiceContext;
 import gg.modl.proto.modl.v1.Heartbeat;
 import gg.modl.proto.modl.v1.PermissionInvalidatedEvent;
 import gg.modl.proto.modl.v1.PunishmentPushEvent;

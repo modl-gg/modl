@@ -1,9 +1,6 @@
 package gg.modl.backend.databasemove.service;
 
 import gg.modl.backend.database.EntityIds;
-import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.database.WritePause;
-import gg.modl.backend.database.WritePause.PausedWrites;
 import gg.modl.backend.database.backup.DatabaseCopy;
 import gg.modl.backend.database.backup.RowCountMismatch;
 import gg.modl.backend.database.backup.TransferReport;
@@ -14,6 +11,9 @@ import gg.modl.backend.database.selection.FailedMove;
 import gg.modl.backend.database.selection.MoveFailure;
 import gg.modl.backend.database.sql.CopyTarget;
 import gg.modl.backend.database.sql.DatabaseDeparture;
+import gg.modl.backend.database.unit.UnitOfWork;
+import gg.modl.backend.database.unit.WritePause;
+import gg.modl.backend.database.unit.WritePause.PausedWrites;
 import gg.modl.backend.databasemove.repository.DatabaseDepartureRepository;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ServiceUnavailableException;

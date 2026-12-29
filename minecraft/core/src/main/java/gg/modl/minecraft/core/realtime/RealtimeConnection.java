@@ -17,7 +17,7 @@ import gg.modl.proto.modl.v1.ReconnectAdvice;
 import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.Subscribe;
 import gg.modl.proto.modl.v1.Topic;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.version.ReleaseVersion;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.drafts.Draft_6455;
 import org.java_websocket.framing.CloseFrame;

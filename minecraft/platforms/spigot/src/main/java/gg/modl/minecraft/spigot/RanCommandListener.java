@@ -1,6 +1,6 @@
 package gg.modl.minecraft.spigot;
 
-import gg.modl.minecraft.core.service.ChatCommandLogService;
+import gg.modl.minecraft.core.chat.ChatCommandLogService;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

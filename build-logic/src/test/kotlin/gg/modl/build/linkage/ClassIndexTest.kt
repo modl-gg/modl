@@ -1,6 +1,6 @@
 package gg.modl.build.linkage
 
-import gg.modl.build.TestJars
+import gg.modl.build.jar.TestJars
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull

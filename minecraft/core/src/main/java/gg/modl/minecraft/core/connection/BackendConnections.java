@@ -4,9 +4,9 @@ import gg.modl.minecraft.core.boot.VersionMismatchFailure;
 import gg.modl.minecraft.core.boot.VersionMismatchReports;
 import gg.modl.minecraft.core.selfupdate.UpdateExchange;
 import gg.modl.minecraft.core.util.HttpConnectionOpener;
-import gg.modl.update.CompatibilityHeaders;
-import gg.modl.update.PluginUpdateTarget;
-import gg.modl.update.VersionCompatibility;
+import gg.modl.update.plugin.PluginUpdateTarget;
+import gg.modl.update.version.CompatibilityHeaders;
+import gg.modl.update.version.VersionCompatibility;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;

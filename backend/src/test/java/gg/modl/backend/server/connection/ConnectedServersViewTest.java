@@ -23,8 +23,8 @@ import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.compat.PluginCompatibilityPolicy;
 import gg.modl.backend.update.compat.RefusedServers;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.VersionCompatibility;
+import gg.modl.update.version.ReleaseVersion;
+import gg.modl.update.version.VersionCompatibility;
 
 class ConnectedServersViewTest {
     private static final Instant START = Instant.parse("2026-11-22T12:00:00Z");

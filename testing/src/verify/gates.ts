@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { fileAreas, readAreaTable, type Area } from "../lib/areas";
+import { fileAreas, readAreaTable, type Area } from "./areas";
 import { HARNESS_ROOT, REPO_ROOT } from "../lib/paths";
 import type { Gate, Schedule, VerifyMode } from "./schedule";
 

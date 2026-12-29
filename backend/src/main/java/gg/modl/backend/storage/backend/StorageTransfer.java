@@ -1,7 +1,7 @@
 package gg.modl.backend.storage.backend;
 
 import gg.modl.backend.content.CappedText;
-import gg.modl.backend.database.StorableText;
+import gg.modl.backend.database.text.StorableText;
 import gg.modl.backend.storage.StorageType;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;

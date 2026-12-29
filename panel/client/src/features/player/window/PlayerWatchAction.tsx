@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/Button';
+import { Field } from '@/components/ui/Field';
+import { Input } from '@/components/ui/Input';
+import { Notice } from '@/components/ui/Notice';
+import { useWatchPlayer, watchFailure } from '@/features/settings/moderation/live-moderation/live-moderation';
+import { PERMISSIONS, usePermissions } from '@/app/session/use-permissions';
+import { describeError } from '@/api/http-error';
+import { inclusiveRangeOf, maxLengthOf } from '@/api/proto-bounds';
+import { wholeNumberInRange } from '@/lib/whole-number';
+import { formatDateWithTime } from '@/lib/time/date-utils';
+import { WatchPlayerRequestSchema } from '@proto/modl/v1/live_moderation_pb.ts';
+
+const HOURS = inclusiveRangeOf(WatchPlayerRequestSchema.field.hours);
+const MAX_REASON_LENGTH = maxLengthOf(WatchPlayerRequestSchema.field.reason);
+
+const WATCH_FAILURE_KEYS = {
+  limit: 'player.watch.limit',
+  full: 'player.watch.full',
+} as const;
+
+function WatchForm({ minecraftUuid, onDone }: { minecraftUuid: string; onDone: () => void }) {
+  const { t } = useTranslation();
+  const [hours, setHours] = useState('24');
+  const [reason, setReason] = useState('');
+  const watch = useWatchPlayer();
+  const validHours = wholeNumberInRange(hours, HOURS);
+  const watchedUntil = watch.data?.expiresAt ?? null;
+  const ready = validHours !== null && reason.trim() !== '' && !watch.isPending;
+  const refusal = watch.isError ? watchFailure(watch.error) : null;
+  const failure = watch.isError
+    ? (refusal === null ? describeError(watch.error, t('player.watch.failed')) : t(WATCH_FAILURE_KEYS[refusal]))
+    : null;
+  return (
+    <form
+      className="flex flex-wrap items-end gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (validHours === null) return;
+        watch.mutate({ minecraftUuid, hours: validHours, reason: reason.trim() });
+      }}
+    >
+      <Field label={t('player.watch.hours')} error={validHours === null ? t('player.watch.hoursRange', { min: HOURS.min, max: HOURS.max }) : null}>
+        {(control) => (
+          <Input {...control} type="number" inputMode="numeric" min={HOURS.min} max={HOURS.max} step={1} value={hours} className="max-w-24"
+            onChange={(event) => { setHours(event.target.value); }} />
+        )}
+      </Field>
+      <Field label={t('common.reason')}>
+        {(control) => (
+          <Input {...control} value={reason} maxLength={MAX_REASON_LENGTH} className="max-w-xs"
+            onChange={(event) => { setReason(event.target.value); }} />
+        )}
+      </Field>
+      <Button type="submit" size="sm" disabled={!ready}>{t('player.watch.confirm')}</Button>
+      <Button type="button" size="sm" variant="ghost" onClick={onDone}>{t('common.cancel')}</Button>
+      {failure !== null && <Notice variant="error" announce className="w-full">{failure}</Notice>}
+      {watchedUntil !== null && (
+        <p className="w-full text-sm" aria-live="polite">{t('player.watch.until', { time: formatDateWithTime(watchedUntil) })}</p>
+      )}
+    </form>
+  );
+}
+
+export function PlayerWatchAction({ minecraftUuid }: { minecraftUuid: string }) {
+  const { t } = useTranslation();
+  const { hasPermission } = usePermissions();
+  const [open, setOpen] = useState(false);
+  if (!hasPermission(PERMISSIONS.VOICE_WATCH)) return null;
+  if (!open) {
+    return <Button type="button" size="sm" variant="outline" onClick={() => { setOpen(true); }}>{t('player.watch.action')}</Button>;
+  }
+  return <WatchForm minecraftUuid={minecraftUuid} onDone={() => { setOpen(false); }} />;
+}

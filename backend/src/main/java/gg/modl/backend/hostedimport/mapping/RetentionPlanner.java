@@ -2,8 +2,8 @@ package gg.modl.backend.hostedimport.mapping;
 
 import gg.modl.backend.hostedimport.model.RetentionChoice;
 import gg.modl.backend.hostedimport.model.RetentionPlan;
-import gg.modl.backend.settings.data.DataRetentionSettings;
-import gg.modl.backend.settings.data.ReplayRetentionSettings;
+import gg.modl.backend.replay.settings.ReplayRetentionSettings;
+import gg.modl.backend.retention.settings.DataRetentionSettings;
 import org.jspecify.annotations.Nullable;
 import java.util.List;
 

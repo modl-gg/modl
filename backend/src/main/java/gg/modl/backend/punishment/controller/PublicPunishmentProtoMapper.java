@@ -1,7 +1,7 @@
 package gg.modl.backend.punishment.controller;
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
-import gg.modl.backend.player.dto.response.AppealInfoView;
+import gg.modl.backend.punishment.dto.response.AppealInfoView;
 import gg.modl.proto.modl.v1.PublicPunishmentAppealInfoResponse;
 import java.time.Instant;
 

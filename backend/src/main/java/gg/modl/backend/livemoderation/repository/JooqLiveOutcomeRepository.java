@@ -2,11 +2,11 @@ package gg.modl.backend.livemoderation.repository;
 
 import static gg.modl.backend.database.jooq.Tables.LIVE_OUTCOMES;
 
-import gg.modl.backend.database.ColumnLookups;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitFrame;
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.jooq.tables.records.LiveOutcomesRecord;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitFrame;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.retention.repository.SequencerIdRetention;
 import java.time.Instant;
 import java.util.LinkedHashMap;

@@ -1,11 +1,12 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.StartPlan;
-import gg.modl.update.StartPlanner;
-import gg.modl.update.TransactionKind;
-import gg.modl.update.UpdateState;
-import gg.modl.update.UpdateTransaction;
+import gg.modl.minecraft.core.embedded.payload.LibraryRetention;
+import gg.modl.update.state.StartPlan;
+import gg.modl.update.state.StartPlanner;
+import gg.modl.update.state.TransactionKind;
+import gg.modl.update.state.UpdateState;
+import gg.modl.update.state.UpdateTransaction;
+import gg.modl.update.version.ReleaseVersion;
 
 import java.util.Set;
 

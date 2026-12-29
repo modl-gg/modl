@@ -5,11 +5,11 @@ import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.command.CommandExecuteEvent;
 import com.velocitypowered.api.event.player.PlayerChatEvent;
 import com.velocitypowered.api.proxy.Player;
+import gg.modl.minecraft.core.chat.ChatCommandLogService;
 import gg.modl.minecraft.core.chat.ChatSender;
 import gg.modl.minecraft.core.chat.ChatService;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
 import gg.modl.minecraft.core.command.ConnectedPlayers;
-import gg.modl.minecraft.core.service.ChatCommandLogService;
 import lombok.RequiredArgsConstructor;
 
 import java.util.Optional;

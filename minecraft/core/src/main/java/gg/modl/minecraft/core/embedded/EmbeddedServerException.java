@@ -20,7 +20,7 @@ public final class EmbeddedServerException extends RuntimeException {
         this.failureClass = failureClass;
     }
 
-    static EmbeddedServerException acquisition(String message, @Nullable Throwable cause) {
+    public static EmbeddedServerException acquisition(String message, @Nullable Throwable cause) {
         return new EmbeddedServerException(FailureClass.ACQUISITION, message, cause);
     }
 
@@ -28,7 +28,7 @@ public final class EmbeddedServerException extends RuntimeException {
         return new EmbeddedServerException(FailureClass.HOST, message, cause);
     }
 
-    static EmbeddedServerException integrity(String message, @Nullable Throwable cause) {
+    public static EmbeddedServerException integrity(String message, @Nullable Throwable cause) {
         return new EmbeddedServerException(FailureClass.INTEGRITY, message, cause);
     }
 

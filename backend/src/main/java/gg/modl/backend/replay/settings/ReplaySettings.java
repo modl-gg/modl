@@ -1,7 +1,7 @@
 package gg.modl.backend.replay.settings;
 
-import gg.modl.minecraft.replay.settings.ReplayAnticheatName;
-import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
+import gg.modl.replay.settings.ReplayAnticheatName;
+import gg.modl.replay.settings.ReplayNumberSetting;
 import org.jspecify.annotations.Nullable;
 
 public record ReplaySettings(

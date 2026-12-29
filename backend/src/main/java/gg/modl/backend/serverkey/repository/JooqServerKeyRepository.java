@@ -2,11 +2,11 @@ package gg.modl.backend.serverkey.repository;
 
 import static gg.modl.backend.database.jooq.Tables.SERVER_KEYS;
 
-import gg.modl.backend.database.ColumnLookups;
 import gg.modl.backend.database.InsertIfAbsent;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.jooq.tables.records.ServerKeysRecord;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitFrame;
 import gg.modl.backend.serverkey.ServerKey;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import java.time.Instant;

@@ -1,6 +1,6 @@
 package gg.modl.backend.update.check;
 
-import gg.modl.update.ReleaseVerificationException;
+import gg.modl.update.release.ReleaseVerificationException;
 
 public enum CheckOutcome {
     SUCCEEDED,

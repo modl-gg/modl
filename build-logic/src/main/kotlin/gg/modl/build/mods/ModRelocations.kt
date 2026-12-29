@@ -1,8 +1,8 @@
 package gg.modl.build.mods
 
-import gg.modl.build.PackageRelocation
-import gg.modl.build.PluginRelocations
-import gg.modl.build.VendoredComponent
+import gg.modl.build.jar.PackageRelocation
+import gg.modl.build.jar.PluginRelocations
+import gg.modl.build.license.VendoredComponent
 
 object ModRelocations {
     private const val SHADED = "MOD_JAR"

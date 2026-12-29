@@ -1,6 +1,6 @@
-import gg.modl.build.GradleDaemonJvm
-import gg.modl.build.ModlArtifacts
-import gg.modl.build.modlArtifact
+import gg.modl.build.jvm.GradleDaemonJvm
+import gg.modl.build.dependency.ModlArtifacts
+import gg.modl.build.dependency.modlArtifact
 import gg.modl.build.release.CompatibilityShims
 import gg.modl.build.release.ReleasePolicy
 import gg.modl.build.release.ReleaseKeysResource

@@ -11,9 +11,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mockConstruction;
 
 import com.zaxxer.hikari.HikariDataSource;
-import gg.modl.backend.database.DatabaseUnavailableException;
-import gg.modl.backend.database.TransactionalUnitOfWork;
+import gg.modl.backend.database.failure.DatabaseUnavailableException;
 import gg.modl.backend.database.jooq.tables.records.SettingsRecord;
+import gg.modl.backend.database.unit.TransactionalUnitOfWork;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
 import java.nio.file.Files;

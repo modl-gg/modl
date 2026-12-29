@@ -1,12 +1,14 @@
 package gg.modl.backend.role.service;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.EditStamp;
 import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.punishment.type.DefaultPunishmentTypes;
+import gg.modl.backend.punishment.type.PunishmentType;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.data.Permission;
 import gg.modl.backend.role.data.StaffRole;
@@ -16,8 +18,6 @@ import gg.modl.backend.role.dto.response.RoleResponse;
 import gg.modl.backend.role.repository.StaffRoleRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.server.service.ServerTimestampService;
-import gg.modl.backend.settings.data.DefaultPunishmentTypes;
-import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.proto.modl.v1.PanelResource;
 import java.time.Clock;

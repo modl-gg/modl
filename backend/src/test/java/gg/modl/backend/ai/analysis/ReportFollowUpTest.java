@@ -14,7 +14,7 @@ import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
-import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.media.TicketMediaRepository;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.transcription.job.ReportTranscriptionTrigger;
 import java.util.List;

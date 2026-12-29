@@ -1,6 +1,6 @@
 package gg.modl.backend.media.upload;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageLimitPolicy;

@@ -2,7 +2,6 @@ package gg.modl.minecraft.core.staff;
 
 import gg.modl.minecraft.core.StaffAudience;
 import gg.modl.minecraft.core.cache.Cache;
-import gg.modl.minecraft.core.util.Permissions;
 
 public final class StaffAudiences {
     private final StaffAudience staff;

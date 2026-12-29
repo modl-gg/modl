@@ -1,0 +1,50 @@
+package gg.modl.minecraft.core.imports.source;
+
+import gg.modl.minecraft.api.PlayerNames;
+import gg.modl.minecraft.core.punishment.Constants;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+public final class SourceSupport {
+    private static final Pattern COLOR_CODES = Pattern.compile("(?i)[§&][0-9A-FK-ORX]");
+    private static final String CONSOLE_SENDER = "console";
+
+    private SourceSupport() {
+    }
+
+    public static boolean hasText(@Nullable String value) {
+        return value != null && !value.trim().isEmpty();
+    }
+
+    public static String textOr(@Nullable String value, String fallback) {
+        String trimmed = trimmedOrNull(value);
+        return trimmed != null ? trimmed : fallback;
+    }
+
+    public static @Nullable String trimmedOrNull(@Nullable String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    public static boolean isPlayerName(@Nullable String value) {
+        return value != null && PlayerNames.isValid(value);
+    }
+
+    public static @Nullable String issuer(@Nullable String sender) {
+        if (sender == null) return null;
+        String plain = plainText(sender).trim();
+        if (plain.isEmpty()) return null;
+        return CONSOLE_SENDER.equals(plain.toLowerCase(Locale.ROOT)) ? Constants.DEFAULT_CONSOLE_NAME : plain;
+    }
+
+    public static String plainText(String value) {
+        return COLOR_CODES.matcher(value).replaceAll("");
+    }
+
+    public static SourceException runningRefusal(String displayName) {
+        return SourceException.locked(displayName + " keeps its database file open");
+    }
+}

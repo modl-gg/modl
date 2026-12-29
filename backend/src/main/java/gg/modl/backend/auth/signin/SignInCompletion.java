@@ -10,7 +10,7 @@ import gg.modl.backend.auth.session.SessionService;
 import gg.modl.backend.auth.settings.SignInSettingsService;
 import gg.modl.backend.auth.totp.SecondFactorMethod;
 import gg.modl.backend.auth.totp.SecondFactorVerifier;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.infrastructure.exception.UnauthorizedException;
 import gg.modl.backend.log.service.PanelActionAuditor;

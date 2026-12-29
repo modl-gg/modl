@@ -1,9 +1,9 @@
 package gg.modl.backend.support;
 
-import gg.modl.backend.settings.data.DurationDetail;
-import gg.modl.backend.settings.data.OffenseLevelDurations;
-import gg.modl.backend.settings.data.PunishmentDurations;
-import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.backend.punishment.type.DurationDetail;
+import gg.modl.backend.punishment.type.OffenseLevelDurations;
+import gg.modl.backend.punishment.type.PunishmentDurations;
+import gg.modl.backend.punishment.type.PunishmentType;
 
 public final class PunishmentTypeSamples {
     private PunishmentTypeSamples() {

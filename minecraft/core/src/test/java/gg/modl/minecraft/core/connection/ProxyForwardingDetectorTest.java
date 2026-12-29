@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.connection;
 
+import gg.modl.minecraft.core.connection.config.ForwardingSetting;
 import gg.modl.minecraft.core.support.TempConfigs;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

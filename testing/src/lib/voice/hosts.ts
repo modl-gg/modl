@@ -1,11 +1,11 @@
 import { join } from "node:path";
 import { ARTIFACTS, artifactPath, type ArtifactId } from "../artifacts";
-import type { PluginChannelLink } from "../bots/bot";
-import { writeProperties } from "../config-files";
-import { lineOf } from "../lines";
+import type { PluginChannelLink } from "../bot/bot";
+import { writeProperties } from "../server/config-files";
+import { lineOf } from "../server/lines";
 import type { Logger } from "../log";
-import type { GameServerBuild } from "../paper";
-import type { TopologyName, UpOptions, VoiceHost, VoicePlugin } from "../state";
+import type { GameServerBuild } from "../server/paper";
+import type { TopologyName, UpOptions, VoiceHost, VoicePlugin } from "../environment/state";
 import { nameUuid, writeText } from "../util";
 import type { VoiceClient } from "./client";
 import { PlasmoClient } from "./plasmo-client";

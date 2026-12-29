@@ -2,8 +2,8 @@ package gg.modl.minecraft.core.cache;
 
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.mute.MuteLedger;
-import gg.modl.minecraft.core.service.StaffChatService;
-import gg.modl.minecraft.core.service.Staff2faService;
+import gg.modl.minecraft.core.chat.StaffChatService;
+import gg.modl.minecraft.core.staff.Staff2faService;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;

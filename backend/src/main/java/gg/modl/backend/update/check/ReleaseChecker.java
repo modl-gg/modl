@@ -1,7 +1,7 @@
 package gg.modl.backend.update.check;
 
-import gg.modl.backend.database.DatabaseUnavailableException;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.failure.DatabaseUnavailableException;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.update.ReleaseBuild;
@@ -11,7 +11,7 @@ import gg.modl.backend.update.state.CheckRecord;
 import gg.modl.backend.update.state.InstanceState;
 import gg.modl.backend.update.state.InstanceStateRepository;
 import gg.modl.backend.update.state.ReleaseChannelState;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.SignedRelease;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

@@ -1,0 +1,32 @@
+package gg.modl.minecraft.core.command.staff;
+
+import gg.modl.minecraft.core.chat.NetworkChatInterceptService;
+import gg.modl.minecraft.core.command.ChatTextActor;
+import gg.modl.minecraft.core.command.PlayerOnly;
+import gg.modl.minecraft.core.command.RequiresPermission;
+import gg.modl.minecraft.core.command.StaffOnly;
+import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.staff.Permissions;
+import lombok.RequiredArgsConstructor;
+import revxrsal.commands.annotation.Command;
+import revxrsal.commands.annotation.Description;
+import revxrsal.commands.command.CommandActor;
+
+import java.util.UUID;
+
+@RequiredArgsConstructor @Command("interceptnetworkchat") @StaffOnly @PlayerOnly
+public class InterceptNetworkChatCommand {
+    private final NetworkChatInterceptService interceptService;
+    private final LocaleManager localeManager;
+
+    @Description("Toggle network chat interception")
+    @RequiresPermission(Permissions.INTERCEPT)
+    public void toggle(CommandActor actor) {
+        UUID senderUuid = actor.uniqueId();
+        boolean nowIntercepting = interceptService.toggle(senderUuid);
+
+        if (nowIntercepting) ChatTextActor.reply(actor, localeManager.text("intercept_chat.enabled"));
+        else ChatTextActor.reply(actor, localeManager.text("intercept_chat.disabled"));
+    }
+}
+

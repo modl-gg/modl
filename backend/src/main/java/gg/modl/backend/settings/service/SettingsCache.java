@@ -1,6 +1,6 @@
 package gg.modl.backend.settings.service;
 
-import gg.modl.backend.database.UnitFrame;
+import gg.modl.backend.database.unit.UnitFrame;
 import org.jspecify.annotations.Nullable;
 import java.time.Clock;
 import java.time.Duration;

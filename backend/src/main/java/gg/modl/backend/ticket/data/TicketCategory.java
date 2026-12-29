@@ -2,7 +2,7 @@ package gg.modl.backend.ticket.data;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import gg.modl.backend.infrastructure.util.CanonicalAliasIndex;
+import gg.modl.backend.ticket.assignment.CanonicalAliasIndex;
 import java.util.Arrays;
 import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;

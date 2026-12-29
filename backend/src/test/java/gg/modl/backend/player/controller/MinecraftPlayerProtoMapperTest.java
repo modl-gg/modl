@@ -4,19 +4,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import gg.modl.backend.player.data.punishment.MuteChannels;
-import gg.modl.backend.player.data.punishment.MuteStanding;
-import gg.modl.backend.player.dto.response.AutomatedReview;
-import gg.modl.backend.player.data.punishment.Punishment;
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
-import gg.modl.backend.player.data.punishment.PunishmentModification;
-import gg.modl.backend.player.dto.response.PunishmentEvidenceView;
-import gg.modl.backend.player.dto.response.PunishmentModificationView;
+import gg.modl.backend.punishment.data.MuteChannels;
+import gg.modl.backend.punishment.data.MuteStanding;
+import gg.modl.backend.punishment.dto.response.AutomatedReview;
+import gg.modl.backend.punishment.data.Punishment;
+import gg.modl.backend.punishment.data.PunishmentIssuerKind;
+import gg.modl.backend.punishment.data.PunishmentModification;
+import gg.modl.backend.punishment.dto.response.PunishmentEvidenceView;
+import gg.modl.backend.punishment.dto.response.PunishmentModificationView;
 import gg.modl.backend.player.dto.response.PlayerAccountView;
-import gg.modl.backend.player.dto.response.PunishmentNoteView;
-import gg.modl.backend.player.dto.response.PunishmentStanding;
-import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.service.TestPunishmentViews;
+import gg.modl.backend.punishment.dto.response.PunishmentNoteView;
+import gg.modl.backend.punishment.dto.response.PunishmentStanding;
+import gg.modl.backend.punishment.dto.response.PunishmentView;
+import gg.modl.backend.punishment.view.TestPunishmentViews;
 import gg.modl.proto.modl.v1.MuteChannel;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import java.time.Instant;
@@ -25,8 +25,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import gg.modl.backend.punishment.controller.PunishmentEntryProto;
 
-class MinecraftPlayerProtoMapperTest {
+public class MinecraftPlayerProtoMapperTest {
     private static final Instant ISSUED = Instant.ofEpochMilli(1_777_777_777_000L);
     private static final Instant ROLLED_BACK = ISSUED.plusSeconds(60);
 
@@ -158,7 +159,7 @@ class MinecraftPlayerProtoMapperTest {
             .getPunishments(0);
     }
 
-    static PlayerAccountView accountOf(PunishmentView... punishments) {
+    public static PlayerAccountView accountOf(PunishmentView... punishments) {
         return new PlayerAccountView("player", "11111111-2222-3333-4444-555555555555", List.of(), List.of(), List.of(),
             List.of(punishments), null, null, null);
     }

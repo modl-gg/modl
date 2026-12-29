@@ -2,7 +2,7 @@ package gg.modl.minecraft.core.boot;
 
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.connection.BackendEndpointResolver;
-import gg.modl.minecraft.core.connection.ConnectionConfig;
+import gg.modl.minecraft.core.connection.config.ConnectionConfig;
 import gg.modl.minecraft.core.selfupdate.HostedPanel;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.jspecify.annotations.Nullable;

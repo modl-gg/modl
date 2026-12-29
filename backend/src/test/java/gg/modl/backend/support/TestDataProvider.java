@@ -4,7 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
-import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.punishment.data.Punishment;
 import java.util.ArrayList;
 import java.util.List;
 

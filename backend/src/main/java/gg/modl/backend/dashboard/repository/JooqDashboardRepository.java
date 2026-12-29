@@ -4,7 +4,7 @@ import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 
 import gg.modl.backend.database.InClauseChunks;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.SubmittedTickets;

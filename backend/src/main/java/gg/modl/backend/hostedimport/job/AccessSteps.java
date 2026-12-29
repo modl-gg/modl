@@ -1,6 +1,6 @@
 package gg.modl.backend.hostedimport.job;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.hostedimport.archive.ArchiveDocument;
 import gg.modl.backend.hostedimport.mapping.StaffPlan;
 import gg.modl.backend.hostedimport.mapping.StaffPlan.Candidate;

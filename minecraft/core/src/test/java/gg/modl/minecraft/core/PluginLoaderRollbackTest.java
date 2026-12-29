@@ -4,7 +4,7 @@ import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
 import gg.modl.minecraft.api.PunishmentTypeClassifier;
 import gg.modl.minecraft.api.PunishmentTypeClassifiers;
 import gg.modl.minecraft.core.boot.CoreState;
-import gg.modl.minecraft.core.service.ChatMessageCache;
+import gg.modl.minecraft.core.chat.ChatMessageCache;
 import gg.modl.minecraft.core.support.FakePlatform;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

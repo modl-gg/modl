@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.selfupdate;
 
-import gg.modl.update.PluginUpdateReport;
-import gg.modl.update.PluginUpdateTarget;
+import gg.modl.update.plugin.PluginUpdateReport;
+import gg.modl.update.plugin.PluginUpdateTarget;
 
 public interface UpdateExchange {
     PluginUpdateReport report();

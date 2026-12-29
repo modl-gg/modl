@@ -1,6 +1,6 @@
-import gg.modl.build.ModuleHost
-import gg.modl.build.expandPluginDescriptor
-import gg.modl.build.pluginDescriptorProperties
+import gg.modl.build.jar.ModuleHost
+import gg.modl.build.jar.expandPluginDescriptor
+import gg.modl.build.jar.pluginDescriptorProperties
 
 plugins {
     id("modl.minecraft-module")

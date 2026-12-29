@@ -11,7 +11,7 @@ import gg.modl.backend.auth.repository.AuthRepositories;
 import gg.modl.backend.auth.repository.PanelSession;
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.database.DataDirectoryProperties;
-import gg.modl.backend.database.WriteAttemptHook;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;

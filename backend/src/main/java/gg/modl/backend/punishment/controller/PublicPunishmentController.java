@@ -2,8 +2,8 @@ package gg.modl.backend.punishment.controller;
 
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
-import gg.modl.backend.player.dto.response.AppealEligibility;
-import gg.modl.backend.player.service.PunishmentQueryService;
+import gg.modl.backend.punishment.dto.response.AppealEligibility;
+import gg.modl.backend.punishment.service.PunishmentQueryService;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.server.data.Server;

@@ -7,7 +7,7 @@ import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.dto.response.SubscriptionUpdateResponse;
-import gg.modl.backend.ticket.service.TicketSubscriptionService;
+import gg.modl.backend.ticket.assignment.TicketSubscriptionService;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.proto.modl.v1.MarkTicketSubscriptionReadResponse;
 import gg.modl.proto.modl.v1.PanelResource;

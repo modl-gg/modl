@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 import gg.modl.backend.update.compat.PluginCaller;
 import gg.modl.backend.update.compat.PluginCompatibilityPolicy;
 import gg.modl.backend.update.compat.PluginIdentity;
-import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.version.CompatibilityHeaders;
 
 @Component
 @RequiredArgsConstructor

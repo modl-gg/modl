@@ -7,7 +7,7 @@ import gg.modl.backend.auth.password.PasswordResetService;
 import gg.modl.backend.auth.repository.StaffCredentialRepository;
 import gg.modl.backend.auth.repository.StaffTotpRepository;
 import gg.modl.backend.auth.repository.WebAuthnCredentialRepository;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.PanelActionAuditor;

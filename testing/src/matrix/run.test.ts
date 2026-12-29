@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { HARNESS_SLOT } from "../lib/host-slot";
-import type { TimingPlace } from "../lib/scenario-timings";
-import type { SuiteResult } from "../scenarios/suite-summary";
+import { HARNESS_SLOT } from "../lib/docker/host-slot";
+import type { TimingPlace } from "./scenario-timings";
+import type { SuiteResult } from "../scenarios/framework/suite-summary";
 import { jobOutcome, matrixJob } from "./matrix-fixtures";
 import type { MatrixJob } from "./plan";
 import type { JobOutcome } from "./report";

@@ -3,12 +3,12 @@ package gg.modl.backend.auth.repository;
 import static gg.modl.backend.database.jooq.Tables.STAFF_RECOVERY_CODES;
 import static gg.modl.backend.database.jooq.Tables.STAFF_TOTP;
 
-import gg.modl.backend.database.ColumnLookups;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.Upserts;
 import gg.modl.backend.database.jooq.tables.records.StaffRecoveryCodesRecord;
 import gg.modl.backend.database.jooq.tables.records.StaffTotpRecord;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitOfWork;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;

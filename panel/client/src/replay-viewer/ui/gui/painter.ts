@@ -1,4 +1,4 @@
-import type { AssetLibrary, GuiSprite, NineSliceBorder } from '../../assets/AssetLibrary';
+import type { AssetLibrary, GuiSprite, NineSliceBorder } from '../../assets/asset-library';
 import { argbCss, GUI_COLORS, rgbCss } from './colors';
 import { drawFallbackInventory, drawFallbackSprite, fallbackSpriteSize } from './fallback-art';
 

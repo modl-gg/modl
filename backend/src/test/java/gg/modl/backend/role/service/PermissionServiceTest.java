@@ -9,11 +9,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.punishment.type.PunishmentType;
+import gg.modl.backend.punishment.type.PunishmentTypeService;
 import gg.modl.backend.role.data.StaffRole;
 import gg.modl.backend.role.repository.StaffRoleRepository;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.PunishmentType;
-import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.TestServers;
 import java.util.List;

@@ -2,9 +2,9 @@ package gg.modl.minecraft.core.chat.live;
 
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.connection.PanelUrl;
+import gg.modl.minecraft.core.connection.PrivacyPage;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.session.OncePerSessionNotice;
-import gg.modl.minecraft.core.util.PrivacyPage;
 import gg.modl.proto.modl.v1.LiveSettingsSummary;
 
 import java.util.UUID;

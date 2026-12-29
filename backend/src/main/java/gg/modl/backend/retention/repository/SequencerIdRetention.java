@@ -2,7 +2,7 @@ package gg.modl.backend.retention.repository;
 
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.Sequencer;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

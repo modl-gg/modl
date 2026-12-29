@@ -1,7 +1,7 @@
 package gg.modl.build.requirements
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.ModuleHost
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.ModuleHost
 
 object PluginHostRequirements {
     private val PACKET_EVENTS_REQUIRED_ON = setOf(ModuleHost.SPIGOT)

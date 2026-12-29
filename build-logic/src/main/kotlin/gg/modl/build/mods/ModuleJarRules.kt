@@ -1,9 +1,9 @@
 package gg.modl.build.mods
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.ClassPaths
-import gg.modl.build.LegalNotices
-import gg.modl.build.ModlPackages
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.ClassPaths
+import gg.modl.build.jar.ModlPackages
+import gg.modl.build.license.LegalNotices
 import gg.modl.build.linkage.ClassFile
 
 object ModuleJarRules {

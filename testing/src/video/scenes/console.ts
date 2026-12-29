@@ -1,4 +1,4 @@
-import type { LogLine } from "../../lib/logs";
+import type { LogLine } from "../../lib/console/logs";
 import { THEME } from "../studio/theme";
 import { escapeHtml, REVEAL_SCRIPT, sceneHtml, windowFrame } from "./document";
 

@@ -1,9 +1,9 @@
 package gg.modl.build.mods
 
-import gg.modl.build.ModlArtifacts
-import gg.modl.build.PayloadPinNormalization
-import gg.modl.build.VerifyPlatformLinkage
-import gg.modl.build.modlArtifact
+import gg.modl.build.dependency.ModlArtifacts
+import gg.modl.build.dependency.modlArtifact
+import gg.modl.build.linkage.VerifyPlatformLinkage
+import gg.modl.build.payload.PayloadPinNormalization
 import org.gradle.api.Action
 import org.gradle.api.NamedDomainObjectProvider
 import org.gradle.api.Project

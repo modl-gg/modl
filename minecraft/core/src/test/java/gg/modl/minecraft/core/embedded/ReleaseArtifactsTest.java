@@ -1,11 +1,12 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.minecraft.core.connection.ConnectionYaml;
+import gg.modl.minecraft.core.connection.config.ConnectionYaml;
+import gg.modl.minecraft.core.embedded.payload.VerifiedArchive;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
-import gg.modl.update.ReleaseKeys;
-import gg.modl.update.SignedRelease;
-import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdateStateException;
+import gg.modl.update.release.ReleaseKeys;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.state.UpdateStateException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

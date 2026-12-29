@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { AssetLibrary } from '../../assets/AssetLibrary';
-import { type SkinSource, skinKey } from '../../format/ReplayModel';
+import type { AssetLibrary } from '../../assets/asset-library';
+import { type SkinSource, skinKey } from '../../format/replay-model';
 import type { GuiPainter } from './painter';
 
 const WIDE_DEFAULTS = ['entity/player/wide/steve', 'entity/steve'];

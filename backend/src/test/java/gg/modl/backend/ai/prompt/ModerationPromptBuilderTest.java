@@ -8,7 +8,7 @@ import gg.modl.backend.ai.analysis.ReportEvidence;
 import gg.modl.backend.ai.analysis.ReportEvidenceAssembler;
 import gg.modl.backend.ai.analysis.VoiceLineEvidence;
 import gg.modl.backend.ai.analysis.VoiceSegmentTrust;
-import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
+import gg.modl.backend.ai.settings.AIModerationSettings.AIPunishmentConfig;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import java.time.Instant;

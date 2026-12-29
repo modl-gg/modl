@@ -10,11 +10,11 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.update.UpdateProperties;
 import gg.modl.backend.update.check.ReleaseHttpClient;
-import gg.modl.update.ArtifactKind;
-import gg.modl.update.ReleaseArtifact;
-import gg.modl.update.SignedRelease;
 import gg.modl.update.TestReleases;
-import gg.modl.update.UpdateFiles;
+import gg.modl.update.release.ArtifactKind;
+import gg.modl.update.release.ReleaseArtifact;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.state.UpdateFiles;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;

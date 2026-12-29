@@ -1,7 +1,7 @@
 package gg.modl.minecraft.spigot.boot;
 
 import gg.modl.minecraft.core.connection.DetectedForwarding;
-import gg.modl.minecraft.core.connection.ForwardingSetting;
+import gg.modl.minecraft.core.connection.config.ForwardingSetting;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.spigot.boot.api.LegacyPaperSpigotApi;
 import gg.modl.minecraft.spigot.boot.api.PaperLikeSpigotApi;

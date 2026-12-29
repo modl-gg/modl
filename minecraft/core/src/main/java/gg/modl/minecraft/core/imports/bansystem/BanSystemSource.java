@@ -1,6 +1,8 @@
 package gg.modl.minecraft.core.imports.bansystem;
 
+import gg.modl.minecraft.core.imports.source.ConfigFile;
 import gg.modl.minecraft.core.imports.source.ImportSource;
+import gg.modl.minecraft.core.imports.source.KnownNames;
 import gg.modl.minecraft.core.imports.source.SourceContext;
 import gg.modl.minecraft.core.imports.source.SourceException;
 import gg.modl.minecraft.core.imports.source.SourceReader;
@@ -9,8 +11,6 @@ import gg.modl.minecraft.core.imports.sql.EmbeddedDatabase;
 import gg.modl.minecraft.core.imports.sql.JdbcDriver;
 import gg.modl.minecraft.core.imports.sql.RemoteDatabase;
 import gg.modl.minecraft.core.imports.sql.SqlSession;
-import gg.modl.minecraft.core.imports.support.ConfigFile;
-import gg.modl.minecraft.core.imports.support.KnownNames;
 import lombok.RequiredArgsConstructor;
 
 import java.nio.file.Files;

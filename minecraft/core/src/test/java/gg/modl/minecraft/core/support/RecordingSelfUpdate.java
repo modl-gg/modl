@@ -1,12 +1,12 @@
 package gg.modl.minecraft.core.support;
 
 import gg.modl.minecraft.core.boot.StartupFailure;
-import gg.modl.minecraft.core.connection.ConnectionConfig;
+import gg.modl.minecraft.core.connection.config.ConnectionConfig;
 import gg.modl.minecraft.core.selfupdate.HostedPanel;
 import gg.modl.minecraft.core.selfupdate.SelfUpdate;
-import gg.modl.update.PluginUpdateReport;
-import gg.modl.update.PluginUpdateTarget;
-import gg.modl.update.VersionCompatibility;
+import gg.modl.update.plugin.PluginUpdateReport;
+import gg.modl.update.plugin.PluginUpdateTarget;
+import gg.modl.update.version.VersionCompatibility;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;

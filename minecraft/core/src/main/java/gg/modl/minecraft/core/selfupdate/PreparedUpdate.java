@@ -1,11 +1,11 @@
 package gg.modl.minecraft.core.selfupdate;
 
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.update.PluginUpdate;
-import gg.modl.update.PluginUpdateRecord;
-import gg.modl.update.PluginUpdateStage;
-import gg.modl.update.PluginUpdateTarget;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.plugin.PluginUpdate;
+import gg.modl.update.plugin.PluginUpdateRecord;
+import gg.modl.update.plugin.PluginUpdateStage;
+import gg.modl.update.plugin.PluginUpdateTarget;
+import gg.modl.update.version.ReleaseVersion;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;

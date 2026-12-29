@@ -185,7 +185,7 @@ jobs:
       - name: Build and check the mod with the modules every mod shares
         env:
           LOADER: ${{ matrix.loader }}
-        run: ./gradlew -p "minecraft/platforms/$LOADER" build :minecraft:platforms:modded:outer:build -Pmodl.skipPanel=true
+        run: ./gradlew -p "minecraft/mods/$LOADER" build :minecraft:mods:modded:outer:build -Pmodl.skipPanel=true
 
   dialects:
     name: SQL tests on ${{ matrix.database.name }}
@@ -385,7 +385,7 @@ jobs:
           path: |
             testing/.cache/artifacts
             testing/.cache/server-installs
-          key: harness-scenarios-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'testing/src/lib/paper.ts', 'testing/src/lib/fabric.ts', 'testing/src/lib/forge-servers.ts', 'testing/src/lib/published-directory.ts', 'testing/src/lib/server-installs.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/*/targets.json') }}
+          key: harness-scenarios-${{ hashFiles('testing/src/lib/artifacts.ts', 'testing/src/lib/server/*artifacts.ts', 'testing/src/lib/server/lines.ts', 'testing/src/lib/server/paper.ts', 'testing/src/lib/server/fabric.ts', 'testing/src/lib/server/forge-servers.ts', 'testing/src/lib/server/published-directory.ts', 'testing/src/lib/server/server-installs.ts', 'gradle/libs.versions.toml', 'minecraft/mods/*/targets.json') }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -433,7 +433,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: testing/.cache/artifacts
-          key: harness-fabric-loader-${{ hashFiles('testing/src/lib/*artifacts.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/*/targets.json') }}
+          key: harness-fabric-loader-${{ hashFiles('testing/src/lib/artifacts.ts', 'testing/src/lib/server/*artifacts.ts', 'gradle/libs.versions.toml', 'minecraft/mods/*/targets.json') }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -447,7 +447,7 @@ jobs:
 
       - name: Run the smoke scenario on the newest Fabric target and Fabric Loader
         run: |
-          minecraft=$(jq -r '.targets[-1].minecraft' minecraft/platforms/fabric/targets.json)
+          minecraft=$(jq -r '.targets[-1].minecraft' minecraft/mods/fabric/targets.json)
           npm --prefix testing run cli -- scenario smoke --up standalone --line "fabric-$minecraft" --fabric-loader newest --fresh --retry-failed --down
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -2,15 +2,15 @@ package gg.modl.minecraft.core.staff.action;
 
 import gg.modl.minecraft.api.PunishmentTypeClassifier;
 import gg.modl.minecraft.core.command.RequiresPermission;
-import gg.modl.minecraft.core.impl.commands.staff.punishments.BanCommand;
-import gg.modl.minecraft.core.impl.commands.staff.punishments.BlacklistCommand;
-import gg.modl.minecraft.core.impl.commands.staff.punishments.KickCommand;
-import gg.modl.minecraft.core.impl.commands.staff.punishments.MuteCommand;
-import gg.modl.minecraft.core.impl.commands.staff.punishments.PardonCommand;
-import gg.modl.minecraft.core.impl.commands.staff.punishments.UnbanCommand;
-import gg.modl.minecraft.core.impl.commands.staff.punishments.UnmuteCommand;
-import gg.modl.minecraft.core.impl.commands.staff.punishments.WarnCommand;
-import gg.modl.minecraft.core.util.Permissions;
+import gg.modl.minecraft.core.command.punishment.BanCommand;
+import gg.modl.minecraft.core.command.punishment.BlacklistCommand;
+import gg.modl.minecraft.core.command.punishment.KickCommand;
+import gg.modl.minecraft.core.command.punishment.MuteCommand;
+import gg.modl.minecraft.core.command.punishment.PardonCommand;
+import gg.modl.minecraft.core.command.punishment.UnbanCommand;
+import gg.modl.minecraft.core.command.punishment.UnmuteCommand;
+import gg.modl.minecraft.core.command.punishment.WarnCommand;
+import gg.modl.minecraft.core.staff.Permissions;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;

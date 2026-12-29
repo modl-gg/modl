@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.update.AttemptClock;
-import gg.modl.update.HostLocks;
+import gg.modl.update.host.HostLocks;
+import gg.modl.update.state.AttemptClock;
 
 import java.io.IOException;
 import java.nio.file.FileSystemException;

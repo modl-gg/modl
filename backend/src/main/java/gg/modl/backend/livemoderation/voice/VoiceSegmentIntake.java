@@ -3,8 +3,8 @@ package gg.modl.backend.livemoderation.voice;
 import static gg.modl.backend.database.jooq.Tables.VOICE_CLIPS;
 
 import gg.modl.backend.content.CappedText;
-import gg.modl.backend.database.StorableText;
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.StorableText;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.infrastructure.exception.TooManyRequestsException;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.ratelimit.BucketSpec;

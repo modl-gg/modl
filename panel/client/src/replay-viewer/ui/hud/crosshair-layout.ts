@@ -1,4 +1,4 @@
-import type { ScreenPoint } from '../../engine/ReplayPlayer';
+import type { ScreenPoint } from '../../engine/replay-player';
 
 export const CROSSHAIR_SIZE = 15;
 

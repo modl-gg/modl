@@ -6,7 +6,7 @@ import gg.modl.backend.ai.analysis.ChatLineEvidence;
 import gg.modl.backend.ai.analysis.ReportEvidence;
 import gg.modl.backend.ai.analysis.VoiceLineEvidence;
 import gg.modl.backend.ai.analysis.VoiceSegmentTrust;
-import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
+import gg.modl.backend.ai.settings.AIModerationSettings.AIPunishmentConfig;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;

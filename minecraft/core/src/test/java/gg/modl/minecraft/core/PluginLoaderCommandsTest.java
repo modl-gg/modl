@@ -15,8 +15,8 @@ import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.boot.TestBackendSessions;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
-import gg.modl.minecraft.core.service.ChatMessageCache;
-import gg.modl.minecraft.core.service.sync.SyncService;
+import gg.modl.minecraft.core.chat.ChatMessageCache;
+import gg.modl.minecraft.core.sync.SyncService;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TempConfigs;
@@ -30,6 +30,7 @@ import revxrsal.commands.brigadier.types.ArgumentTypes;
 import revxrsal.commands.command.CommandActor;
 import revxrsal.commands.command.ExecutableCommand;
 import revxrsal.commands.node.ParameterNode;
+import gg.modl.minecraft.core.command.AsyncCommandExecutor;
 
 import java.io.IOException;
 import java.nio.file.Files;

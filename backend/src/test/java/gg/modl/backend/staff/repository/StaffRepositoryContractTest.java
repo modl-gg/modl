@@ -8,9 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
-import gg.modl.backend.database.DuplicateRowException;
-import gg.modl.backend.database.ReferenceViolationException;
-import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.database.failure.DuplicateRowException;
+import gg.modl.backend.database.failure.ReferenceViolationException;
+import gg.modl.backend.database.failure.ValueTooLongException;
 import gg.modl.backend.staff.data.MinecraftAssignment;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.support.sql.DialectTarget;

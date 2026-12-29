@@ -1,10 +1,10 @@
 package gg.modl.minecraft.core.network.link;
 
 import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.service.ReplayCaptureResult;
-import gg.modl.minecraft.core.service.ReplayCaptureStatus;
-import gg.modl.minecraft.core.service.ReplayRecordingResult;
-import gg.modl.minecraft.core.service.ReplayService;
+import gg.modl.minecraft.core.replay.ReplayCaptureResult;
+import gg.modl.minecraft.core.replay.ReplayCaptureStatus;
+import gg.modl.minecraft.core.replay.ReplayRecordingResult;
+import gg.modl.minecraft.core.replay.ReplayService;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;

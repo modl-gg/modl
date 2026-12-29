@@ -9,7 +9,7 @@ import gg.modl.backend.audit.dto.response.AuditPunishmentTypeResponse;
 import gg.modl.backend.audit.dto.response.PunishmentAuditPage;
 import gg.modl.backend.audit.dto.response.StaffDetailsResponse;
 import gg.modl.backend.audit.dto.response.StaffPerformanceResponse;
-import gg.modl.backend.player.data.punishment.PunishmentPhase;
+import gg.modl.backend.punishment.data.PunishmentPhase;
 import gg.modl.proto.modl.v1.AuditBulkOperationResponse;
 import gg.modl.proto.modl.v1.AuditPunishment;
 import gg.modl.proto.modl.v1.AuditPunishmentPhase;

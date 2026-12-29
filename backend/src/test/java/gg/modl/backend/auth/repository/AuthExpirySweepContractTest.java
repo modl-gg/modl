@@ -13,7 +13,7 @@ import gg.modl.backend.auth.data.WebAuthnChallenge;
 import gg.modl.backend.auth.link.MinecraftLinkCode;
 import gg.modl.backend.auth.link.PanelLoginToken;
 import gg.modl.backend.auth.session.AuthMethod;
-import gg.modl.backend.database.ExpiredRowSweeper;
+import gg.modl.backend.database.expiry.ExpiredRowSweeper;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;

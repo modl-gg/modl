@@ -4,7 +4,7 @@ import static gg.modl.backend.database.jooq.Tables.AUDIT_LOGS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.audit.data.AuditLog;
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;

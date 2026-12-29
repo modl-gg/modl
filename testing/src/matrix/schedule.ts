@@ -1,4 +1,4 @@
-import type { Isolation } from "../scenarios/framework";
+import type { Isolation } from "../scenarios/framework/framework";
 
 export interface Capacity {
   lanes: number;

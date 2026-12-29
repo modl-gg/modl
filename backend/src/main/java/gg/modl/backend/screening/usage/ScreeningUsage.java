@@ -8,7 +8,7 @@ import gg.modl.backend.ai.capability.UsageLedger;
 import gg.modl.backend.ai.capability.UsageMetric;
 import gg.modl.backend.ai.capability.UsageUnit;
 import gg.modl.backend.ai.capability.UsageWindow;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.screening.settings.ScreenUsageLimits;
 import gg.modl.backend.screening.settings.ScreeningSettingsListener;
 import gg.modl.backend.screening.settings.ScreeningSettingsStore;

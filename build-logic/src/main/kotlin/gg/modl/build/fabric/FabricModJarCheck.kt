@@ -1,10 +1,10 @@
 package gg.modl.build.fabric
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.ClassPaths
-import gg.modl.build.ModlPackages
-import gg.modl.build.PackageRelocation
-import gg.modl.build.PluginJarContents
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.ClassPaths
+import gg.modl.build.jar.ModlPackages
+import gg.modl.build.jar.PackageRelocation
+import gg.modl.build.jar.PluginJarContents
 import gg.modl.build.linkage.ClassFile
 import gg.modl.build.mods.MinecraftRelease
 import gg.modl.build.mods.ModdedLayout

@@ -3,7 +3,7 @@ package gg.modl.backend.livemoderation;
 import gg.modl.backend.ai.capability.CapabilityLane;
 import gg.modl.backend.ai.capability.UsageWindow;
 import gg.modl.backend.ai.connection.AiTokenPrices;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.livemoderation.budget.DegradationLadder;
 import gg.modl.backend.livemoderation.budget.LadderState;
 import gg.modl.backend.livemoderation.budget.LiveUsage;

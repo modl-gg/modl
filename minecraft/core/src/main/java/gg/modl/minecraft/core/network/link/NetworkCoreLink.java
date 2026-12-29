@@ -14,7 +14,7 @@ import gg.modl.minecraft.core.network.SwitchableNetworkAvailability;
 import gg.modl.minecraft.core.realtime.ConnectionListener;
 import gg.modl.minecraft.core.realtime.RealtimeConnection;
 import gg.modl.minecraft.core.realtime.TerminationReason;
-import gg.modl.minecraft.core.service.sync.SyncService;
+import gg.modl.minecraft.core.sync.SyncService;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Scheduling;
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;

@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.connection;
 
 import gg.modl.address.AddressScope;
+import gg.modl.minecraft.core.connection.config.ConnectionYaml;
 import gg.modl.minecraft.core.util.PluginLogger;
 
 import java.net.InetAddress;

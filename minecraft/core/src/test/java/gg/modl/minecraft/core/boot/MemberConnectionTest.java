@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.boot;
 
 import gg.modl.minecraft.api.http.ModlHttpClient;
-import gg.modl.minecraft.core.connection.RemoteSettings;
+import gg.modl.minecraft.core.connection.config.RemoteSettings;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.support.RecordingSelfUpdate;

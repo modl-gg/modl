@@ -4,9 +4,9 @@ import static gg.modl.backend.database.jooq.Tables.HOMEPAGE_CARDS;
 import static gg.modl.backend.database.jooq.Tables.KNOWLEDGEBASE_CATEGORIES;
 
 import gg.modl.backend.content.ContentRows;
-import gg.modl.backend.database.ColumnLookups;
-import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.HomepageCardsRecord;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.homepage.data.HomepageCard;
 import java.util.LinkedHashMap;
 import java.util.List;

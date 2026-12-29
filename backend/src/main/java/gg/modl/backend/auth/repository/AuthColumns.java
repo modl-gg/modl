@@ -1,7 +1,7 @@
 package gg.modl.backend.auth.repository;
 
-import gg.modl.backend.database.ColumnLookups;
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.email.EmailAddressUtil;
 import org.jooq.Condition;
 import org.jooq.TableField;

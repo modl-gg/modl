@@ -2,10 +2,10 @@ package gg.modl.backend.audit.service;
 
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.infrastructure.exception.ValidationException;
-import gg.modl.backend.player.repository.PunishmentListCursor;
-import gg.modl.backend.player.repository.PunishmentListQuery;
+import gg.modl.backend.punishment.repository.PunishmentListCursor;
+import gg.modl.backend.punishment.repository.PunishmentListQuery;
 import org.jspecify.annotations.Nullable;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;

@@ -1,7 +1,7 @@
-import gg.modl.build.GenerateJavaConstants
-import gg.modl.build.ModlArtifacts
 import gg.modl.build.buildSwitch
-import gg.modl.build.modlArtifact
+import gg.modl.build.dependency.ModlArtifacts
+import gg.modl.build.dependency.modlArtifact
+import gg.modl.build.jvm.GenerateJavaConstants
 import gg.modl.build.release.ReleaseKeysResource
 import gg.modl.build.release.ReleaseProperties
 
@@ -44,10 +44,11 @@ val generateBuildContract = tasks.register("generateBuildContract") {
     inputs.property("serverJava", minJava)
     outputs.dir(output)
     doLast {
-        val source = output.get().file("gg/modl/update/BuildContract.java").asFile
+        output.get().asFile.deleteRecursively()
+        val source = output.get().file("gg/modl/update/host/BuildContract.java").asFile
         source.parentFile.mkdirs()
         source.writeText(
-            "package gg.modl.update;\n\npublic final class BuildContract {\n    public static final int MIN_JAVA = " +
+            "package gg.modl.update.host;\n\npublic final class BuildContract {\n    public static final int MIN_JAVA = " +
                 minJava.get().toInt() + ";\n\n    private BuildContract() {\n    }\n}\n"
         )
     }
@@ -87,7 +88,7 @@ val verifyReleaseKeys = tasks.register<JavaExec>("verifyReleaseKeys") {
     val keys = tasks.processResources.map { it.destinationDir.resolve(ReleaseKeysResource.PATH) }
     val report = layout.buildDirectory.file("verify-release-keys/report.txt")
     classpath(tool.runtimeClasspath)
-    mainClass = "gg.modl.update.ReleaseKeysCheck"
+    mainClass = "gg.modl.update.release.ReleaseKeysCheck"
     dependsOn(tasks.processResources)
     inputs.file(keys).withPathSensitivity(PathSensitivity.NONE)
     outputs.file(report)

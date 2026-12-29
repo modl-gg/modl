@@ -1,12 +1,12 @@
 package gg.modl.minecraft.core.staff.action;
 
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import gg.modl.minecraft.core.AsyncCommandExecutor;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.command.AsyncCommandExecutor;
+import gg.modl.minecraft.core.command.CommandUtil;
 import gg.modl.minecraft.core.connection.PanelUrl;
-import gg.modl.minecraft.core.impl.menus.staff.StaffMenu;
-import gg.modl.minecraft.core.util.CommandUtil;
+import gg.modl.minecraft.core.menu.staff.StaffMenu;
 import lombok.RequiredArgsConstructor;
 
 import java.util.UUID;

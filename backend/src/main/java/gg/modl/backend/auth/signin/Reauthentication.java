@@ -8,7 +8,7 @@ import gg.modl.backend.auth.password.PasswordVerification;
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.auth.totp.SecondFactorVerifier;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.server.data.Server;
 import java.time.Clock;
 import java.time.Duration;

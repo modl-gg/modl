@@ -35,7 +35,7 @@ runs:
       env:
         SCOPE: ${{ inputs.scope }}
         SAVES: ${{ inputs.saves == 'true' && github.ref == 'refs/heads/main' }}
-        VERSIONS: ${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'minecraft/platforms/*/targets.json') }}
+        VERSIONS: ${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'minecraft/mods/*/targets.json') }}
       run: .github/scripts/gradle-downloads.sh >> "$GITHUB_OUTPUT"
 
     - name: Restore the downloads

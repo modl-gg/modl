@@ -6,7 +6,7 @@ import gg.modl.backend.ai.analysis.SpeakerHandles;
 import gg.modl.backend.ai.model.AiCompletionRequest;
 import gg.modl.backend.ai.prompt.ModerationPromptBuilder;
 import gg.modl.backend.ai.prompt.ModerationSchema;
-import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
+import gg.modl.backend.ai.settings.AIModerationSettings.AIPunishmentConfig;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

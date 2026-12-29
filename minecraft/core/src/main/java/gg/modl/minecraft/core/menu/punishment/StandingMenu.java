@@ -1,0 +1,158 @@
+package gg.modl.minecraft.core.menu.punishment;
+
+import dev.simplix.cirrus.item.CirrusItem;
+import dev.simplix.cirrus.item.CirrusItemType;
+import dev.simplix.cirrus.model.Click;
+import gg.modl.minecraft.api.http.ModlHttpClient;
+import gg.modl.minecraft.api.http.response.PlayerStandingResponse;
+import gg.modl.minecraft.api.http.response.PlayerStandingResponse.Entry;
+import gg.modl.minecraft.api.http.response.PlayerStandingResponse.State;
+import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.config.ConfigManager.StandingGuiConfig;
+import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.menu.base.BaseListMenu;
+import gg.modl.minecraft.core.menu.item.CirrusText;
+import gg.modl.minecraft.core.menu.item.MenuItems;
+import gg.modl.minecraft.core.text.ChatText;
+import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import static gg.modl.minecraft.core.util.Java8Collections.listOf;
+import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
+
+public class StandingMenu extends BaseListMenu<Entry> {
+    private static final String STATUS_KEY = "standing_gui.punishment_item.";
+    private static final int SOCIAL_SLOT = 11, GAMEPLAY_SLOT = 15;
+
+    private final PlayerStandingResponse standing;
+    private final StandingGuiConfig guiConfig;
+    private final LocaleManager localeManager;
+
+    public StandingMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
+                        PlayerStandingResponse standing, StandingGuiConfig guiConfig, LocaleManager localeManager) {
+        super(localeManager.text("standing_gui.title"), platform, httpClient,
+                viewerUuid, viewerName, null);
+        this.standing = standing;
+        this.guiConfig = guiConfig;
+        this.localeManager = localeManager;
+    }
+
+    @Override
+    protected Map<Integer, CirrusItem> intercept(int menuSize) {
+        Map<Integer, CirrusItem> items = super.intercept(menuSize);
+
+        items.put(SOCIAL_SLOT, buildStatusItem(
+                guiConfig.getSocialItem(),
+                "standing_gui.social_status",
+                standing.getSocialStatus(), standing.getSocialPoints()
+        ));
+
+        items.put(GAMEPLAY_SLOT, buildStatusItem(
+                guiConfig.getGameplayItem(),
+                "standing_gui.gameplay_status",
+                standing.getGameplayStatus(), standing.getGameplayPoints()
+        ));
+
+        return items;
+    }
+
+    @Override
+    protected Collection<Entry> items() {
+        List<Entry> punishments = standing.getPunishments();
+        return punishments != null ? punishments : Collections.emptyList();
+    }
+
+    @Override
+    protected CirrusItem emptyPlaceholder() {
+        return createEmptyPlaceholder(localeManager.text("menus.empty.punishments"));
+    }
+
+    @Override
+    protected CirrusItem mapItem(Entry entry) {
+        Long durationMs = entry.getDurationMs();
+        ChatText duration = durationMs != null && durationMs > 0
+                ? MenuItems.formatDuration(durationMs)
+                : localeManager.text("general.permanent");
+        Object typeName = localeManager.orUnknown(entry.getType());
+
+        Map<String, Object> vars = mapOf(
+                "id", entry.getId(),
+                "date", MenuItems.formatDate(Instant.ofEpochMilli(entry.getIssuedAt())),
+                "duration", duration,
+                "type", kindLabel(entry, typeName),
+                "type_name", typeName,
+                "status", buildStatusString(entry),
+                "reason", localeManager.renderedReason(entry.getReason())
+        );
+
+        ChatText title = localeManager.text("standing_gui.punishment_item.title", vars);
+        List<ChatText> lore = localeManager.textLines("standing_gui.punishment_item.lore", vars);
+        CirrusItemType itemType = entry.isBan() ? CirrusItemType.DIAMOND_SWORD : CirrusItemType.PAPER;
+
+        return CirrusItem.of(itemType, CirrusText.element(title),
+                MenuItems.lore(lore));
+    }
+
+    @Override
+    protected void handleItemClick(Click click, Entry entry) {
+    }
+
+    private Object kindLabel(Entry entry, Object typeName) {
+        if (entry.isBan()) return localeManager.text("punishment_words.type_ban");
+        if (entry.isMute()) return localeManager.text("punishment_words.type_mute");
+        return typeName;
+    }
+
+    private CirrusItem buildStatusItem(String itemId, String localeBasePath, @Nullable String level, int points) {
+        String status = level != null ? level : "";
+        ChatText displayStatus = OffenseLevelText.of(localeManager, level);
+
+        Map<String, Object> placeholders = mapOf(
+                "status", displayStatus,
+                "points", String.valueOf(points)
+        );
+
+        ChatText title = localeManager.text(localeBasePath + ".title", placeholders);
+
+        List<ChatText> desc = statusDescription(localeBasePath + ".description.", status, placeholders);
+
+        CirrusItemType type = CirrusItemType.of(itemId);
+        return CirrusItem.of(type, CirrusText.element(title),
+                MenuItems.lore(desc));
+    }
+
+    private List<ChatText> statusDescription(String descriptionPath, String status, Map<String, ?> placeholders) {
+        String capitalized = OffenseLevelText.capitalized(status);
+        for (String key : listOf(status, capitalized)) {
+            if (localeManager.hasMessageList(descriptionPath + key)) return localeManager.textLines(descriptionPath + key, placeholders);
+        }
+        return listOf();
+    }
+
+    private ChatText buildStatusString(Entry entry) {
+        long now = System.currentTimeMillis();
+        State state = entry.getState();
+        Long endedAt = entry.getEndedAt();
+        if (endedAt != null && state == State.PARDONED) return statusWithDuration("status_pardoned", now - endedAt);
+        if (endedAt != null && state == State.ROLLED_BACK) return statusWithDuration("status_rolled_back", now - endedAt);
+        if (state == State.QUEUED) return localeManager.text(STATUS_KEY + "status_queued");
+
+        Long expiresAt = entry.getExpiresAt();
+        if (state == State.ACTIVE) {
+            if (expiresAt == null) return localeManager.text(STATUS_KEY + "status_permanent");
+            return statusWithDuration("status_expires", expiresAt - now);
+        }
+        if (expiresAt == null) return localeManager.text(STATUS_KEY + "status_expired");
+        return statusWithDuration("status_expired_ago", now - expiresAt);
+    }
+
+    private ChatText statusWithDuration(String statusKey, long durationMs) {
+        return localeManager.text(STATUS_KEY + statusKey,
+                mapOf("duration", MenuItems.formatDuration(durationMs > 0 ? durationMs : 0)));
+    }
+}

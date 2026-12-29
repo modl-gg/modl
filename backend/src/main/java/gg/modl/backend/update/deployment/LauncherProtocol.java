@@ -1,7 +1,7 @@
 package gg.modl.backend.update.deployment;
 
-import gg.modl.update.ReleaseKeys;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.release.ReleaseKeys;
+import gg.modl.update.version.ReleaseVersion;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;

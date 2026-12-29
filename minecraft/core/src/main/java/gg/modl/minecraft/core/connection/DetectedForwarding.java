@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.connection;
 
+import gg.modl.minecraft.core.connection.config.ForwardingSetting;
 import java.util.Objects;
 
 public final class DetectedForwarding {

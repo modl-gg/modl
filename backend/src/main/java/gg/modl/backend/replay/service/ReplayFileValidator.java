@@ -1,11 +1,11 @@
 package gg.modl.backend.replay.service;
 
-import gg.modl.minecraft.replay.format.ReplayFileFormat;
-import gg.modl.minecraft.replay.format.ReplayFileReader;
-import gg.modl.minecraft.replay.format.ReplayFileScan;
-import gg.modl.minecraft.replay.format.ReplayFormatException;
-import gg.modl.minecraft.replay.format.ReplayLimits;
-import gg.modl.minecraft.replay.format.ReplayVersionScan;
+import gg.modl.replay.format.ReplayFileFormat;
+import gg.modl.replay.format.ReplayFileReader;
+import gg.modl.replay.format.ReplayFileScan;
+import gg.modl.replay.format.ReplayFormatException;
+import gg.modl.replay.format.ReplayLimits;
+import gg.modl.replay.format.ReplayVersionScan;
 import java.io.IOException;
 import java.io.InputStream;
 import org.springframework.stereotype.Component;

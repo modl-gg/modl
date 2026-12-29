@@ -4,32 +4,32 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.addressVal
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.nullToEmpty;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalBoolean;
 
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.punishment.data.PunishmentIssuerKind;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
 import gg.modl.backend.iplookup.model.VpnStatus;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.UsernameEntry;
-import gg.modl.backend.player.data.punishment.PunishmentEvidence;
-import gg.modl.backend.player.data.punishment.PunishmentModification;
-import gg.modl.backend.player.data.punishment.PunishmentModificationType;
-import gg.modl.backend.player.data.punishment.PunishmentNote;
-import gg.modl.backend.player.dto.response.LinkedAccountResponse;
+import gg.modl.backend.punishment.data.PunishmentEvidence;
+import gg.modl.backend.punishment.data.PunishmentModification;
+import gg.modl.backend.punishment.data.PunishmentModificationType;
+import gg.modl.backend.punishment.data.PunishmentNote;
+import gg.modl.backend.player.address.LinkedAccountResponse;
 import gg.modl.backend.player.dto.response.PlayerDetailResponse;
 import gg.modl.backend.player.dto.response.PlayerSearchResult;
-import gg.modl.backend.player.dto.response.PunishmentSearchResult;
-import gg.modl.backend.player.dto.request.AddEvidenceRequest;
-import gg.modl.backend.player.dto.request.AddModificationRequest;
+import gg.modl.backend.punishment.dto.response.PunishmentSearchResult;
+import gg.modl.backend.punishment.dto.request.AddEvidenceRequest;
+import gg.modl.backend.punishment.dto.request.AddModificationRequest;
 import gg.modl.backend.ticket.controller.PanelTicketProtoMapper;
-import gg.modl.backend.player.dto.request.CreateEvidenceRequest;
-import gg.modl.backend.player.dto.request.CreateNoteRequest;
-import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
-import gg.modl.backend.player.dto.request.ModifyPunishmentTicketsRequest;
-import gg.modl.backend.player.dto.request.ReportReplyRequest;
-import gg.modl.backend.player.dto.response.PunishmentResponse;
-import gg.modl.backend.player.dto.response.LinkedBanView;
-import gg.modl.backend.player.service.PunishmentIssuer;
+import gg.modl.backend.punishment.dto.request.CreateEvidenceRequest;
+import gg.modl.backend.punishment.dto.request.CreateNoteRequest;
+import gg.modl.backend.punishment.dto.request.CreatePunishmentRequest;
+import gg.modl.backend.punishment.dto.request.ModifyPunishmentTicketsRequest;
+import gg.modl.backend.punishment.dto.request.ReportReplyRequest;
+import gg.modl.backend.punishment.dto.response.PunishmentResponse;
+import gg.modl.backend.punishment.dto.response.LinkedBanView;
+import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.replay.dto.PlayerReplayResponse;
 import gg.modl.proto.modl.v1.BackendNoteEntry;
 import gg.modl.proto.modl.v1.PanelAddEvidenceRequest;
@@ -47,6 +47,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
+import gg.modl.backend.punishment.controller.MuteChannelProtos;
 
 final class PanelPlayerProtoMapper {
 

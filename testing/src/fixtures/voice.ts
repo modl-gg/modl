@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { runDocker, runOneShot } from "../lib/docker";
+import { runDocker, runOneShot } from "../lib/docker/docker";
 import { CACHE_DIR } from "../lib/paths";
 import { createLogger } from "../lib/log";
 import { errorMessage } from "../lib/util";

@@ -9,10 +9,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.database.ConstraintViolations;
 import gg.modl.backend.database.DatabaseDialect;
-import gg.modl.backend.database.DatabaseUnavailableException;
-import gg.modl.backend.database.DiskFullNotice;
+import gg.modl.backend.database.failure.ConstraintViolations;
+import gg.modl.backend.database.failure.DatabaseUnavailableException;
+import gg.modl.backend.database.failure.DiskFullNotice;
 import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
 import gg.modl.backend.hostedimport.mapping.ArchiveIndex;
 import gg.modl.backend.hostedimport.model.ImportFailure;

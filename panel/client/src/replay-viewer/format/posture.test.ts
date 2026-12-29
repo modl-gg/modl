@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseVersion } from './MinecraftVersion.ts';
+import { parseVersion } from './minecraft-version.ts';
 import { eyeHeight, flagsOf, poseOf } from './posture.ts';
-import type { EntityFlags, PoseName } from './ReplayModel.ts';
+import type { EntityFlags, PoseName } from './replay-model.ts';
 
 const flags = (set: Partial<EntityFlags>): EntityFlags => ({ ...flagsOf({}), ...set });
 

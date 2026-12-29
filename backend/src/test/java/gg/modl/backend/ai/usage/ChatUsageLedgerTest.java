@@ -8,7 +8,7 @@ import static org.mockito.Mockito.spy;
 
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.model.AiUsageLimits;
-import gg.modl.backend.database.DatabaseBusyException;
+import gg.modl.backend.database.failure.DatabaseBusyException;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.instance.ParallelCalls;
 import gg.modl.backend.settings.data.SettingsType;

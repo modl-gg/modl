@@ -7,7 +7,7 @@ import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.support.TestConnections;
-import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.version.CompatibilityHeaders;
 import gg.modl.proto.modl.v1.ErrorCode;
 import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;

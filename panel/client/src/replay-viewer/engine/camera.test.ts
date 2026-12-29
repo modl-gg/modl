@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PerspectiveCamera } from 'three';
-import { clampMouseStep, decideKey, pointerStartsDrag } from './CameraController.ts';
-import { CameraRig, flightStep, lookDirection, wheelNotches } from './CameraRig.ts';
+import { clampMouseStep, decideKey, pointerStartsDrag } from './camera-controller.ts';
+import { CameraRig, flightStep, lookDirection, wheelNotches } from './camera-rig.ts';
 
 const SUBJECT = { x: 10, y: 64, z: -5, yaw: 0, pitch: 0, eyeHeight: 1.62 };
 

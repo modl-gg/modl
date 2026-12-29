@@ -5,7 +5,7 @@ import gg.modl.minecraft.core.imports.source.PunishmentKind;
 import gg.modl.minecraft.core.imports.source.Removal;
 import gg.modl.minecraft.core.imports.source.SourcePlayer;
 import gg.modl.minecraft.core.imports.source.SourcePunishment;
-import gg.modl.minecraft.core.util.Constants;
+import gg.modl.minecraft.core.punishment.Constants;
 import org.jspecify.annotations.Nullable;
 
 import java.io.BufferedWriter;

@@ -1,8 +1,8 @@
 package gg.modl.minecraft.core.voice;
 
+import gg.modl.minecraft.core.connection.PrivacyPage;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
-import gg.modl.minecraft.core.util.PrivacyPage;
 
 import java.util.Optional;
 import java.util.function.Supplier;

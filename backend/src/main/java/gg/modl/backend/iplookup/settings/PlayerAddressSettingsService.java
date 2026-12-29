@@ -1,6 +1,6 @@
 package gg.modl.backend.iplookup.settings;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.iplookup.model.IpLookupAccess;
 import gg.modl.backend.iplookup.model.IpLookupProvider;

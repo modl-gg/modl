@@ -1,15 +1,15 @@
 package gg.modl.backend.status.facts;
 
 import gg.modl.backend.ai.model.AiConnections;
+import gg.modl.backend.ai.settings.AIModerationSettings;
+import gg.modl.backend.ai.settings.AIModerationSettingsService;
+import gg.modl.backend.ai.settings.AiPunishmentEligibility;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.livemoderation.escalate.LiveEscalator;
 import gg.modl.backend.livemoderation.repository.EpisodeSource;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.AIModerationSettings;
-import gg.modl.backend.settings.service.AIModerationSettingsService;
-import gg.modl.backend.settings.service.AiPunishmentEligibility;
 import gg.modl.backend.status.StatusContributor;
 import gg.modl.backend.status.StatusFact;
 import gg.modl.backend.status.StatusItem;

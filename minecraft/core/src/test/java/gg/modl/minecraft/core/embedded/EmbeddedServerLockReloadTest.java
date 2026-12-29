@@ -1,6 +1,6 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.update.HostLocks;
+import gg.modl.update.host.HostLocks;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

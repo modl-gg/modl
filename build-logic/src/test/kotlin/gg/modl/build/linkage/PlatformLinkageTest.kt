@@ -1,7 +1,7 @@
 package gg.modl.build.linkage
 
-import gg.modl.build.ModlPackages
-import gg.modl.build.VendoredComponent
+import gg.modl.build.jar.ModlPackages
+import gg.modl.build.license.VendoredComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

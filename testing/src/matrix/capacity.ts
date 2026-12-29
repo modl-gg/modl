@@ -1,5 +1,5 @@
-import { dockerResources, type DockerResources } from "../lib/docker";
-import { HARNESS_SLOT, HARNESS_SLOTS } from "../lib/host-slot";
+import { dockerResources, type DockerResources } from "../lib/docker/docker";
+import { HARNESS_SLOT, HARNESS_SLOTS } from "../lib/docker/host-slot";
 import { errorMessage } from "../lib/util";
 import type { Capacity } from "./schedule";
 

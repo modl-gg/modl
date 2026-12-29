@@ -10,10 +10,10 @@ import gg.modl.minecraft.core.imports.sql.JdbcDriver;
 import gg.modl.minecraft.core.imports.sql.RemoteDatabase;
 import gg.modl.minecraft.core.imports.sql.SqlSession;
 import gg.modl.minecraft.core.imports.sql.TransportSecurity;
-import gg.modl.minecraft.core.imports.support.ConfigFile;
-import gg.modl.minecraft.core.imports.support.PlayerKeys;
-import gg.modl.minecraft.core.imports.support.PluginApi.PluginApiException;
-import gg.modl.minecraft.core.imports.support.PluginApi;
+import gg.modl.minecraft.core.imports.source.ConfigFile;
+import gg.modl.minecraft.core.imports.source.PlayerKeys;
+import gg.modl.minecraft.core.imports.source.PluginApi.PluginApiException;
+import gg.modl.minecraft.core.imports.source.PluginApi;
 import lombok.RequiredArgsConstructor;
 
 import java.nio.file.Files;

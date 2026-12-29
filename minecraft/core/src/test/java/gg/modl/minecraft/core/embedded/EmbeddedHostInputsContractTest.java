@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.backend.embedded.EmbeddedServer;
-import gg.modl.minecraft.core.connection.EmbeddedSettings;
+import gg.modl.minecraft.core.connection.config.EmbeddedSettings;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.update.SurfaceFixtures;
 import org.junit.jupiter.api.AfterEach;

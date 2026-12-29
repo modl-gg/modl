@@ -3,8 +3,8 @@ package gg.modl.backend.database.sql;
 import static gg.modl.backend.database.jooq.Tables.STAFF;
 
 import gg.modl.backend.database.DatabaseDialect;
-import gg.modl.backend.database.ExpiringRows;
-import gg.modl.backend.database.ShortLivedCredentials;
+import gg.modl.backend.database.expiry.ExpiringRows;
+import gg.modl.backend.database.expiry.ShortLivedCredentials;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

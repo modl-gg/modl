@@ -3,9 +3,9 @@ package gg.modl.backend.storage.repository;
 import static gg.modl.backend.database.jooq.Tables.STORAGE_RESERVATIONS;
 
 import gg.modl.backend.database.InClauseChunks;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.jooq.tables.records.StorageReservationsRecord;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.storage.ReservedBytes;
 import gg.modl.backend.storage.UploadOrigin;
 import java.math.BigDecimal;

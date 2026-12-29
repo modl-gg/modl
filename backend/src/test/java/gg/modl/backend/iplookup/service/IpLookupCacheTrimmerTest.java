@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.iplookup.repository.IpLookupRepository;
-import gg.modl.backend.player.config.IpHistoryPolicy;
+import gg.modl.backend.player.address.IpHistoryPolicy;
 import gg.modl.backend.infrastructure.scheduling.BulkWorkPause;
 import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.support.TestServers;

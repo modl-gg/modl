@@ -6,9 +6,9 @@ import static gg.modl.backend.database.jooq.Tables.COMMAND_LOGS;
 
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.JsonColumns;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.jooq.tables.records.AuditLogsRecord;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitOfWork;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;

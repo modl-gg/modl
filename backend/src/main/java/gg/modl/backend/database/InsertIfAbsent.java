@@ -1,5 +1,7 @@
 package gg.modl.backend.database;
 
+import gg.modl.backend.database.failure.DuplicateRowException;
+import gg.modl.backend.database.unit.UnitFrame;
 import java.util.List;
 import org.jooq.Condition;
 import org.jooq.DSLContext;

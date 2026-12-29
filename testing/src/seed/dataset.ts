@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { Endpoints } from "../lib/contract";
-import { jsonField, jsonString } from "../lib/http";
+import { Endpoints } from "../lib/contract/contract";
+import { jsonField, jsonString } from "../lib/panel/http";
 import {
   decodeJoin,
   decodeVoiceClipUpload,
@@ -9,9 +9,9 @@ import {
   encodeVoiceClipUpload,
   encodeVoiceEvidence,
   type PlayerLogin,
-} from "../lib/minecraft-api";
-import { voiceClipFixture } from "../lib/voice-clip-fixture";
-import { voiceEvidenceChange } from "../lib/voice-evidence-settings";
+} from "../lib/panel/minecraft-api";
+import { voiceClipFixture } from "../lib/voice/voice-clip-fixture";
+import { voiceEvidenceChange } from "../lib/voice/voice-evidence-settings";
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 24 * HOUR_MS;

@@ -1,5 +1,5 @@
 import type { Page } from "playwright-core";
-import { TotpDevice } from "../../lib/totp";
+import { TotpDevice } from "../../lib/panel/totp";
 import type { VideoContext, VideoDefinition } from "../definition";
 import type { StepLabel } from "../labels";
 import type { Segment } from "../studio/segment";

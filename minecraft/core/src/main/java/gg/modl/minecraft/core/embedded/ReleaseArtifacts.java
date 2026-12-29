@@ -1,16 +1,18 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.embedded.ReleaseDownloads.Remedy;
+import gg.modl.minecraft.core.embedded.payload.PayloadArchives;
+import gg.modl.minecraft.core.embedded.payload.VerifiedArchive;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.update.ArtifactKind;
-import gg.modl.update.ArtifactMismatchException;
-import gg.modl.update.ReleaseArtifact;
-import gg.modl.update.ReleaseTrust;
-import gg.modl.update.ReleaseVerificationException;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.SignedRelease;
-import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdateStateException;
+import gg.modl.update.release.ArtifactKind;
+import gg.modl.update.release.ArtifactMismatchException;
+import gg.modl.update.release.ReleaseArtifact;
+import gg.modl.update.release.ReleaseVerificationException;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.state.ReleaseTrust;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.state.UpdateStateException;
+import gg.modl.update.version.ReleaseVersion;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;

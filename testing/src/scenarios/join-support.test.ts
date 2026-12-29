@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { JoinRefusedError, TestBot } from "../lib/bots/bot";
+import { JoinRefusedError, TestBot } from "../lib/bot/bot";
 import { cancellableDelay } from "../lib/cancellation";
 import type { Logger } from "../lib/log";
-import { parseLine, type LogLine } from "../lib/log-lines";
+import { parseLine, type LogLine } from "../lib/console/log-lines";
 import { awaitOnEntryAndOneMember, expectJoinRefused, leftServer, viaDropOf, type JoinRefusalContext } from "./join-support";
 
 await test("a player leaving is read from the console of every platform", () => {

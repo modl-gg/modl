@@ -1,6 +1,6 @@
 package gg.modl.backend.media.share;
 
-import gg.modl.backend.database.UnitFrame;
+import gg.modl.backend.database.unit.UnitFrame;
 import gg.modl.backend.media.share.ShareableMedia.PublicFile;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;

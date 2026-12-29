@@ -1,6 +1,6 @@
 package gg.modl.minecraft.core.config;
 
-import gg.modl.minecraft.core.impl.commands.staff.ModlReloadCommand;
+import gg.modl.minecraft.core.command.modl.ModlReloadCommand;
 import gg.modl.minecraft.core.staff.action.StaffRequirement;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.support.MapLocaleManager;

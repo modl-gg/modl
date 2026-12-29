@@ -1,8 +1,8 @@
 package gg.modl.backend.ai.decision;
 
-import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.player.service.AutomatedJudgementDecided;
-import gg.modl.backend.player.service.PunishmentIssuer;
+import gg.modl.backend.database.unit.UnitOfWork;
+import gg.modl.backend.punishment.service.AutomatedJudgementDecided;
+import gg.modl.backend.punishment.view.PunishmentIssuer;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;

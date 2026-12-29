@@ -3,13 +3,13 @@ package gg.modl.backend.auth.repository;
 import static gg.modl.backend.database.jooq.Tables.MINECRAFT_LINK_CODES;
 
 import gg.modl.backend.auth.link.MinecraftLinkCode;
-import gg.modl.backend.database.ColumnLookups;
-import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.InsertIfAbsent;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
 import gg.modl.backend.database.jooq.Indexes;
 import gg.modl.backend.database.jooq.tables.records.MinecraftLinkCodesRecord;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitOfWork;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;

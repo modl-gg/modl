@@ -1,11 +1,11 @@
 package gg.modl.backend.update.guard;
 
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.TransactionKind;
-import gg.modl.update.UnrecoverableUpdate;
-import gg.modl.update.UpdateDirection;
-import gg.modl.update.UpdatePhase;
-import gg.modl.update.UpdateTransaction;
+import gg.modl.update.state.TransactionKind;
+import gg.modl.update.state.UnrecoverableUpdate;
+import gg.modl.update.state.UpdateDirection;
+import gg.modl.update.state.UpdatePhase;
+import gg.modl.update.state.UpdateTransaction;
+import gg.modl.update.version.ReleaseVersion;
 import java.nio.file.Path;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;

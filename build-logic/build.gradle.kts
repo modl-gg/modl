@@ -22,7 +22,7 @@ gradlePlugin {
     plugins {
         create("modlRepositories") {
             id = "modl.repositories"
-            implementationClass = "gg.modl.build.ModlRepositories"
+            implementationClass = "gg.modl.build.dependency.ModlRepositories"
         }
         create("modlModProjects") {
             id = "modl.mod-projects"
@@ -32,7 +32,7 @@ gradlePlugin {
 }
 
 val serverLibraryIndexFixture =
-    layout.projectDirectory.file("../minecraft/core/src/test/resources/gg/modl/minecraft/core/embedded/server-library-index.txt")
+    layout.projectDirectory.file("../minecraft/core/src/test/resources/gg/modl/minecraft/core/embedded/payload/server-library-index.txt")
 
 val embeddedPayloadPinFixture =
     layout.projectDirectory.file("../minecraft/core/src/test/resources/gg/modl/minecraft/core/embedded/payload-pin.txt")
@@ -41,9 +41,9 @@ val updateProtocolSources = layout.projectDirectory.dir("../libs/update-protocol
 
 val pluginRequirementsFixture = updateProtocolSources.file("testFixtures/resources/gg/modl/update/plugin-requirements.txt")
 
-val pluginRequirementsReader = updateProtocolSources.file("main/java/gg/modl/update/PluginRequirements.java")
+val pluginRequirementsReader = updateProtocolSources.file("main/java/gg/modl/update/plugin/PluginRequirements.java")
 
-val platformsDirectory = layout.projectDirectory.dir("../minecraft/platforms")
+val modsDirectory = layout.projectDirectory.dir("../minecraft/mods")
 
 val versionCatalogFile = layout.projectDirectory.file("../gradle/libs.versions.toml")
 
@@ -64,9 +64,9 @@ tasks.test {
     systemProperty("modl.pluginRequirementsFixture", pluginRequirementsFixture.asFile.absolutePath)
     inputs.file(pluginRequirementsReader).withPropertyName("pluginRequirementsReader").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("modl.pluginRequirementsReader", pluginRequirementsReader.asFile.absolutePath)
-    inputs.files(fileTree(platformsDirectory) { include("targets.schema.json", "*/targets.json", "*/families/**") })
+    inputs.files(fileTree(modsDirectory) { include("targets.schema.json", "*/targets.json", "*/families/**") })
         .withPropertyName("modTargets").withPathSensitivity(PathSensitivity.RELATIVE)
-    systemProperty("modl.platformsDirectory", platformsDirectory.asFile.absolutePath)
+    systemProperty("modl.modsDirectory", modsDirectory.asFile.absolutePath)
     inputs.file(compatibilityShimMarkersFixture).withPropertyName("compatibilityShimMarkersFixture").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("modl.compatibilityShimMarkersFixture", compatibilityShimMarkersFixture.asFile.absolutePath)
     inputs.file(versionCatalogFile).withPropertyName("versionCatalog").withPathSensitivity(PathSensitivity.NONE)

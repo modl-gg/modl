@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.plugin.PluginInfo;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.version.ReleaseVersion;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;

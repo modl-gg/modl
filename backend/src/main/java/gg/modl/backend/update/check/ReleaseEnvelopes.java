@@ -1,8 +1,8 @@
 package gg.modl.backend.update.check;
 
-import gg.modl.update.ReleaseTrust;
-import gg.modl.update.ReleaseVerificationException;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.ReleaseVerificationException;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.state.ReleaseTrust;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;

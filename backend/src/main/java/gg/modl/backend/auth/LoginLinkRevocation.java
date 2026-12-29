@@ -1,7 +1,7 @@
 package gg.modl.backend.auth;
 
 import gg.modl.backend.auth.repository.PanelLoginTokenRepository;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.email.EmailAddressUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

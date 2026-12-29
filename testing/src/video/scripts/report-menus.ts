@@ -1,5 +1,5 @@
-import type { TestBot } from "../../lib/bots/bot";
-import { PlayerCommands } from "../../lib/contract";
+import type { TestBot } from "../../lib/bot/bot";
+import { PlayerCommands } from "../../lib/contract/contract";
 import type { RealClient } from "../footage/real-client";
 import type { Narrator } from "../studio/pointer";
 

@@ -2,7 +2,7 @@ package gg.modl.backend.knowledgebase.service;
 
 import com.github.slugify.Slugify;
 import gg.modl.backend.content.CappedText;
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.TextLimits;
 import java.util.function.Predicate;
 import org.jooq.TableField;
 

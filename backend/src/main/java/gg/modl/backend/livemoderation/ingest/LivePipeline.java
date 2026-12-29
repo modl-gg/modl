@@ -17,7 +17,7 @@ import gg.modl.backend.livemoderation.screen.ScreenItem;
 import gg.modl.backend.livemoderation.screen.ScreenOutcome;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
-import gg.modl.backend.player.service.StoredChatLine;
+import gg.modl.backend.log.service.StoredChatLine;
 import gg.modl.backend.screening.settings.ScreeningKind;
 import gg.modl.backend.server.connection.OnlinePlayerCount;
 import java.time.Clock;

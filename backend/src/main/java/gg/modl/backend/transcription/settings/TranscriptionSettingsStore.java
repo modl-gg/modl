@@ -2,7 +2,7 @@ package gg.modl.backend.transcription.settings;
 
 import gg.modl.backend.ai.capability.AiCapability;
 import gg.modl.backend.ai.capability.CapabilityConnectionStore;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.settings.service.SettingsDocumentService;
 import org.springframework.stereotype.Component;
 

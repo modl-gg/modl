@@ -1,6 +1,6 @@
 package gg.modl.minecraft.core.selfupdate;
 
-import gg.modl.update.PluginUpdateTarget;
+import gg.modl.update.plugin.PluginUpdateTarget;
 import org.jspecify.annotations.Nullable;
 
 final class UpdateTargets {

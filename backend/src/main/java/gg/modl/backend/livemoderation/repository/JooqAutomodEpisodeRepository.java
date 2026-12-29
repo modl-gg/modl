@@ -6,13 +6,13 @@ import static gg.modl.backend.database.jooq.Tables.TICKETS;
 
 import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.ai.data.StoredAnalysis;
-import gg.modl.backend.database.ColumnLookups;
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.JsonColumns;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.jooq.tables.records.AutomodEpisodesRecord;
 import gg.modl.backend.database.jooq.tables.records.AutomodTicketsRecord;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitFrame;
 import gg.modl.backend.ticket.data.TicketStatus;
 import java.time.Instant;
 import java.util.Collection;

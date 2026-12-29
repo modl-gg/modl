@@ -1,7 +1,7 @@
 package gg.modl.backend.hostedimport.mapping;
 
 import gg.modl.backend.content.CappedText;
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.hostedimport.model.IssueLog;
 import org.jooq.TableField;

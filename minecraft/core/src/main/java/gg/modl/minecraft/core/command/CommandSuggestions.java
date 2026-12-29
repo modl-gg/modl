@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.command;
 
-import gg.modl.minecraft.core.CommandAccessPolicy;
 import lombok.RequiredArgsConstructor;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.annotation.list.AnnotationList;

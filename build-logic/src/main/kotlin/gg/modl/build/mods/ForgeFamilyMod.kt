@@ -1,7 +1,7 @@
 package gg.modl.build.mods
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.ModuleHost
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.ModuleHost
 import org.gradle.api.artifacts.VersionCatalog
 import java.io.Serializable
 

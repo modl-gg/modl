@@ -1,6 +1,6 @@
 package gg.modl.backend.update.rollout;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.update.ReleaseBuild;

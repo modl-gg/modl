@@ -1,5 +1,5 @@
 import type { Page } from "playwright-core";
-import { ACCOUNT_LINKED, LOGIN_LINK_TEXT, LOGIN_LINK_URL, PlayerCommands } from "../../lib/contract";
+import { ACCOUNT_LINKED, LOGIN_LINK_TEXT, LOGIN_LINK_URL, PlayerCommands } from "../../lib/contract/contract";
 import type { VideoContext, VideoDefinition } from "../definition";
 import { RealClient, viewpoint } from "../footage/real-client";
 import type { StepLabel } from "../labels";

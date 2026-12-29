@@ -1,7 +1,7 @@
 package gg.modl.backend.database.sql;
 
-import gg.modl.backend.database.DatabaseBusyException;
-import gg.modl.backend.database.UnitFrame;
+import gg.modl.backend.database.failure.DatabaseBusyException;
+import gg.modl.backend.database.unit.UnitFrame;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.SQLTransientConnectionException;

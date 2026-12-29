@@ -14,7 +14,7 @@ import gg.modl.backend.hostedimport.model.ImportJob;
 import gg.modl.backend.hostedimport.model.ImportPhase;
 import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.hostedimport.model.ImportStatus;
-import gg.modl.backend.player.config.IpHistoryPolicy;
+import gg.modl.backend.player.address.IpHistoryPolicy;
 import gg.modl.backend.storage.StorageLocation;
 import java.io.IOException;
 import java.time.Clock;

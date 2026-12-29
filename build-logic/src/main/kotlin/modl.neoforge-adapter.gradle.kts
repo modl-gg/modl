@@ -1,10 +1,9 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
-import gg.modl.build.ClassPaths
-import gg.modl.build.ModlArtifacts
-import gg.modl.build.ModlJavaExtension
-import gg.modl.build.ModuleHost
-import gg.modl.build.library
-import gg.modl.build.modlArtifact
+import gg.modl.build.dependency.ModlArtifacts
+import gg.modl.build.dependency.modlArtifact
+import gg.modl.build.jar.ClassPaths
+import gg.modl.build.jar.ModuleHost
+import gg.modl.build.jvm.ModlJavaExtension
 import gg.modl.build.mods.AdapterLinkage
 import gg.modl.build.mods.ModAdapterSources
 import gg.modl.build.mods.ModLoader
@@ -16,8 +15,9 @@ import gg.modl.build.mods.UnpackModLibraries
 import gg.modl.build.mods.WriteModsToml
 import gg.modl.build.neoforge.NeoForgeModLayout
 import gg.modl.build.neoforge.WriteNeoForgeAdapterMixins
-import gg.modl.build.version
-import gg.modl.build.versionCatalog
+import gg.modl.build.version.library
+import gg.modl.build.version.version
+import gg.modl.build.version.versionCatalog
 import net.ltgt.gradle.errorprone.errorprone
 import net.neoforged.moddevgradle.dsl.NeoForgeExtension
 

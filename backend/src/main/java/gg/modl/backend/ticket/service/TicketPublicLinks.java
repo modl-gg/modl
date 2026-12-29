@@ -4,6 +4,7 @@ import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.dto.response.TicketMediaView;
+import gg.modl.backend.ticket.media.TicketMediaViews;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;

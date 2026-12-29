@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { serveBotDaemon } from "../lib/bots/daemon-server";
+import { serveBotDaemon } from "../lib/bot/daemon-server";
 import { createLogger } from "../lib/log";
 import { BOT_BEHAVIORS, botTarget, DevBotPool } from "./bots";
 import { BACKEND_NAMES, DEV_BOT_DAEMON } from "./layout";

@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.instance.PublicUrls;
-import gg.modl.backend.settings.data.WebhookSettings;
+import gg.modl.backend.webhook.settings.WebhookSettings;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

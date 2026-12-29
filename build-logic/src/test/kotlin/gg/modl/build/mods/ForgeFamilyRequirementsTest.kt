@@ -1,6 +1,6 @@
 package gg.modl.build.mods
 
-import gg.modl.build.TestJars
+import gg.modl.build.jar.TestJars
 import gg.modl.build.forgefamily.ForgeFamilyLoader
 import gg.modl.build.requirements.PluginRequirement
 import gg.modl.build.requirements.PluginRequirementsCheck

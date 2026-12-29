@@ -1,6 +1,6 @@
 package gg.modl.backend.database.sql;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import java.sql.Connection;
 import java.sql.SQLException;

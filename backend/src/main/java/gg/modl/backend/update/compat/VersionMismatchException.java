@@ -1,8 +1,8 @@
 package gg.modl.backend.update.compat;
 
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
-import gg.modl.update.CompatibilityHeaders;
-import gg.modl.update.VersionCompatibility;
+import gg.modl.update.version.CompatibilityHeaders;
+import gg.modl.update.version.VersionCompatibility;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
 

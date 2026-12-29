@@ -2,7 +2,7 @@ package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.update.EmbeddedHostContract.Outputs;
+import gg.modl.update.host.EmbeddedHostContract.Outputs;
 
 import java.io.IOException;
 import java.net.URLClassLoader;

@@ -1,6 +1,6 @@
 package gg.modl.minecraft.core.selfupdate;
 
-import gg.modl.update.UnmetRequirement;
+import gg.modl.update.plugin.UnmetRequirement;
 
 final class RequirementText {
     private static final String NEWER_THAN = ">";

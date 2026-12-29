@@ -3,12 +3,11 @@ package gg.modl.minecraft.core.command;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.http.ApiFailures;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import gg.modl.minecraft.core.player.PlayerLookupService;
 import gg.modl.minecraft.core.player.PlayerName;
-import gg.modl.minecraft.core.util.ApiFailures;
-import gg.modl.minecraft.core.util.CommandUtil;
 import lombok.RequiredArgsConstructor;
 import revxrsal.commands.command.CommandActor;
 

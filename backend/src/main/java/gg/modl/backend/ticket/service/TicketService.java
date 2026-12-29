@@ -1,19 +1,19 @@
 package gg.modl.backend.ticket.service;
 
 import gg.modl.backend.database.EntityIds;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.log.service.PanelActionAuditor;
-import gg.modl.backend.player.service.IssuerNameResolver;
-import gg.modl.backend.player.service.PunishmentIssuer;
+import gg.modl.backend.punishment.view.IssuerNameResolver;
+import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.TicketFormSettings;
-import gg.modl.backend.settings.service.TicketFormSettingsService;
+import gg.modl.backend.ticket.settings.TicketFormSettings;
+import gg.modl.backend.ticket.settings.TicketFormSettingsService;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
@@ -30,7 +30,7 @@ import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.backend.ticket.repository.TicketHeaderPatch;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.repository.TicketSummary;
-import gg.modl.backend.ticket.util.TicketAssigneeUtil;
+import gg.modl.backend.ticket.assignment.TicketAssigneeUtil;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -43,6 +43,16 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import gg.modl.backend.ticket.access.ContactEmailPolicy;
+import gg.modl.backend.ticket.assignment.TicketAssigneeReplacement;
+import gg.modl.backend.ticket.content.TicketContentService;
+import gg.modl.backend.ticket.content.TicketDataKeys;
+import gg.modl.backend.ticket.content.TicketInputLimits;
+import gg.modl.backend.ticket.content.TicketMessages;
+import gg.modl.backend.ticket.media.TicketUploads;
+import gg.modl.backend.ticket.notification.TicketNotificationService;
+import gg.modl.backend.ticket.notification.TicketOpenedAnnouncer;
+import gg.modl.backend.ticket.notification.TicketPanelInvalidation;
 
 @Service
 @RequiredArgsConstructor

@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ResourcePack } from '../../assets/ResourcePack.ts';
-import { type SpriteImage, buildAtlas } from './Atlas.ts';
-import { parseBiome } from './Biomes.ts';
-import { biomeColor } from './BiomeTints.ts';
-import { BlockLibrary } from './BlockLibrary.ts';
-import type { BlockState } from '../../format/BlockState.ts';
-import { parseBlockStateDefinition, pickWeighted } from './BlockStates.ts';
-import { blockInRange, blockIndex, sectionKey, unpackSectionKey } from '../../format/WorldLayout.ts';
-import { BlockWorld } from './BlockWorld.ts';
-import type { SectionMesh } from './SectionMesher.ts';
-import { type Colormaps, itemTint, tintRule } from './Tints.ts';
-import { WorldAssets, WorldService, blockSource, collectSprites } from './WorldService.ts';
+import { ResourcePack } from '../../assets/resource-pack.ts';
+import { type SpriteImage, buildAtlas } from './atlas.ts';
+import { parseBiome } from './biomes.ts';
+import { biomeColor } from './biome-tints.ts';
+import { BlockLibrary } from './block-library.ts';
+import type { BlockState } from '../../format/block-state.ts';
+import { parseBlockStateDefinition, pickWeighted } from './block-states.ts';
+import { blockInRange, blockIndex, sectionKey, unpackSectionKey } from '../../format/world-layout.ts';
+import { BlockWorld } from './block-world.ts';
+import type { SectionMesh } from './section-mesher.ts';
+import { type Colormaps, itemTint, tintRule } from './tints.ts';
+import { WorldAssets, WorldService, blockSource, collectSprites } from './world-service.ts';
 
 const encoder = new TextEncoder();
 

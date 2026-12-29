@@ -14,7 +14,7 @@ import gg.modl.backend.hostedimport.model.ImportStatus;
 import gg.modl.backend.hostedimport.model.IssueLog;
 import gg.modl.backend.hostedimport.repository.HostedImportStateRepository;
 import gg.modl.backend.instance.InstanceContext;
-import gg.modl.backend.player.config.IpHistoryPolicy;
+import gg.modl.backend.player.address.IpHistoryPolicy;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.service.ImportedStaffAccounts;

@@ -1,6 +1,6 @@
 package gg.modl.build.fabric
 
-import gg.modl.build.ClassPaths
+import gg.modl.build.jar.ClassPaths
 import gg.modl.build.mods.MixinSources
 import gg.modl.build.mods.PacketEventsSupport
 import gg.modl.build.linkage.ClassFile

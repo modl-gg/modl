@@ -4,7 +4,7 @@ import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.network.LiveNetworkSession;
 import gg.modl.backend.update.compat.RefusedServers.RefusedServer;
 import gg.modl.proto.modl.v1.ServerRole;
-import gg.modl.update.PluginUpdateReport;
+import gg.modl.update.plugin.PluginUpdateReport;
 import java.time.Instant;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;

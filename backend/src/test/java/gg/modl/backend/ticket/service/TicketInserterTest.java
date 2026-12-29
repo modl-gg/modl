@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import gg.modl.backend.database.ConcurrentUpdateException;
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
@@ -13,6 +13,7 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.ticket.TicketHarness;
+import gg.modl.backend.ticket.access.TicketAccessKeys;
 import gg.modl.backend.ticket.data.Ticket;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicInteger;

@@ -3,12 +3,16 @@ package gg.modl.backend.player.service;
 import gg.modl.backend.iplookup.model.IpLookup;
 import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
 import gg.modl.backend.iplookup.service.IpLookupService;
+import gg.modl.backend.player.address.AccountLinkingService;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.repository.LoginRecord;
 import gg.modl.backend.player.repository.LoginUpdate;
 import gg.modl.backend.player.repository.Presence;
-import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.punishment.enforcement.PunishmentPromotion;
+import gg.modl.backend.punishment.repository.PunishmentRepository;
+import gg.modl.backend.punishment.service.LinkedBans;
+import gg.modl.backend.punishment.service.RestrictionPardons;
 import gg.modl.backend.server.data.Server;
 import java.time.Clock;
 import java.time.Instant;
@@ -21,7 +25,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-class LoginEnforcement {
+public class LoginEnforcement {
     private final Clock clock;
     private final PlayerPresence playerPresence;
     private final PunishmentRepository punishmentRepository;

@@ -5,7 +5,7 @@ import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
-import gg.modl.backend.settings.controller.AiSettingsProtoMapper;
+import gg.modl.backend.ai.settings.AiSettingsProtoMapper;
 import gg.modl.backend.settings.controller.ChangesNoSettings;
 import gg.modl.backend.transcription.probe.TranscriptionProbeService;
 import gg.modl.backend.transcription.provider.TranscriptionConnection;

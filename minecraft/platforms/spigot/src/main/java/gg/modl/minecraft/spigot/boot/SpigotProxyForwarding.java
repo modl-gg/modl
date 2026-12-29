@@ -1,8 +1,8 @@
 package gg.modl.minecraft.spigot.boot;
 
 import gg.modl.minecraft.core.connection.DetectedForwarding;
-import gg.modl.minecraft.core.connection.ForwardingSetting;
 import gg.modl.minecraft.core.connection.ProxyForwardingDetector;
+import gg.modl.minecraft.core.connection.config.ForwardingSetting;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.bukkit.Server;
 import org.bukkit.configuration.ConfigurationSection;

@@ -2,7 +2,7 @@ package gg.modl.minecraft.core.boot;
 
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.connection.BackendEndpointResolver;
-import gg.modl.minecraft.core.connection.RemoteSettings;
+import gg.modl.minecraft.core.connection.config.RemoteSettings;
 import gg.modl.minecraft.core.embedded.EmbeddedServerException;
 import gg.modl.minecraft.core.embedded.EmbeddedServerHandle;
 import gg.modl.minecraft.core.embedded.StartupProgress;

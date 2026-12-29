@@ -1,5 +1,5 @@
-import { BotPool, entryTarget } from "../../lib/bots/pool";
-import { REPORT_TICKET_ID } from "../../lib/contract";
+import { BotPool, entryTarget } from "../../lib/bot/pool";
+import { REPORT_TICKET_ID } from "../../lib/contract/contract";
 import { escapeRegExp, sleep } from "../../lib/util";
 import type { VideoContext, VideoDefinition } from "../definition";
 import { RealClient, standingAt, viewpoint, type Filmed } from "../footage/real-client";

@@ -18,7 +18,7 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.auth.password.AccountPasswords;
 import gg.modl.backend.auth.repository.StaffCredentialRepository;
 import gg.modl.backend.auth.settings.SignInSettingsStub;
-import gg.modl.backend.database.DatabaseUnavailableException;
+import gg.modl.backend.database.failure.DatabaseUnavailableException;
 import gg.modl.backend.email.EmailCapability;
 import gg.modl.backend.email.EmailService;
 import gg.modl.backend.email.ValidityPeriod;

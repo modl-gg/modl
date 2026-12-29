@@ -1,0 +1,26 @@
+package gg.modl.minecraft.core.http;
+
+import gg.modl.minecraft.api.http.ModlHttpClient;
+import gg.modl.minecraft.core.connection.BackendConnections;
+import gg.modl.minecraft.core.chat.live.LiveModerationClient;
+import lombok.Getter;
+
+@Getter
+public class HttpManager {
+    private final ModlHttpClient httpClient;
+    private final LiveModerationClient liveModerationClient;
+    private final BackendConnections connections;
+    private final String apiUrl;
+
+    public HttpManager(BackendConnections connections, boolean debugHttp) {
+        this.connections = connections;
+        this.apiUrl = connections.resolve(ModlHttpClientV3Impl.BASE_PATH);
+        ModlHttpClientV3Impl client = new ModlHttpClientV3Impl(connections, debugHttp);
+        this.httpClient = client;
+        this.liveModerationClient = client;
+    }
+
+    public void shutdown() {
+        httpClient.shutdown();
+    }
+}

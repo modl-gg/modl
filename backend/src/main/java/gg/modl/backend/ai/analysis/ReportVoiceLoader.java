@@ -1,9 +1,9 @@
 package gg.modl.backend.ai.analysis;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.ticket.data.TicketMedia;
-import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.media.TicketMediaRepository;
 import gg.modl.backend.transcription.transcript.ClipTranscription;
 import gg.modl.backend.transcription.transcript.ClipTranscripts;
 import gg.modl.backend.voice.service.VoiceClipSnapshot;

@@ -1,7 +1,7 @@
 package gg.modl.backend.database.sql;
 
 import gg.modl.backend.database.DataDirectoryProperties;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import org.jooq.DSLContext;

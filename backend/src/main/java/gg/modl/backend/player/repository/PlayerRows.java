@@ -7,22 +7,23 @@ import static gg.modl.backend.database.jooq.Tables.PLAYER_USERNAMES;
 
 import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.JsonColumns;
-import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.PlayerIpsRecord;
 import gg.modl.backend.database.jooq.tables.records.PlayerNotesRecord;
 import gg.modl.backend.database.jooq.tables.records.PlayerUsernamesRecord;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.player.address.IpGeo;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerDataView;
-import gg.modl.backend.player.data.UsernameEntry;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import gg.modl.backend.player.data.UsernameEntry;
 
 final class PlayerRows {
     private PlayerRows() {

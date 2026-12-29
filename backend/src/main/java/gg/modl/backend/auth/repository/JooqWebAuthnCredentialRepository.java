@@ -3,12 +3,12 @@ package gg.modl.backend.auth.repository;
 import static gg.modl.backend.database.jooq.Tables.WEBAUTHN_CREDENTIALS;
 
 import gg.modl.backend.auth.data.WebAuthnCredential;
-import gg.modl.backend.database.ColumnLookups;
 import gg.modl.backend.database.InsertIfAbsent;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.jooq.Indexes;
 import gg.modl.backend.database.jooq.tables.records.WebauthnCredentialsRecord;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitOfWork;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;

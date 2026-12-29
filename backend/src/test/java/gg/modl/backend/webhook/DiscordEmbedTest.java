@@ -2,7 +2,7 @@ package gg.modl.backend.webhook;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.backend.settings.data.WebhookSettings;
+import gg.modl.backend.webhook.settings.WebhookSettings;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

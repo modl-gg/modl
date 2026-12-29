@@ -1,13 +1,13 @@
 package gg.modl.minecraft.core.selfupdate;
 
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.update.CommittedUpdate;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.TransactionKind;
-import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdateState;
-import gg.modl.update.UpdateStateException;
-import gg.modl.update.UpdateTransaction;
+import gg.modl.update.state.CommittedUpdate;
+import gg.modl.update.state.TransactionKind;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.state.UpdateState;
+import gg.modl.update.state.UpdateStateException;
+import gg.modl.update.state.UpdateTransaction;
+import gg.modl.update.version.ReleaseVersion;
 
 final class WayBack {
     private final UpdateFiles panel;

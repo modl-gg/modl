@@ -9,10 +9,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.player.data.Player;
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
-import gg.modl.backend.player.repository.IssuerCount;
 import gg.modl.backend.player.repository.PlayerRepository;
-import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.punishment.data.PunishmentIssuerKind;
+import gg.modl.backend.punishment.repository.IssuerCount;
+import gg.modl.backend.punishment.repository.PunishmentRepository;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;

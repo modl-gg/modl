@@ -1,6 +1,6 @@
 package gg.modl.backend.livemoderation.outcome;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.livemoderation.LiveModerationNotices;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;

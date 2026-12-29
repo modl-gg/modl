@@ -1,5 +1,6 @@
 package gg.modl.backend.database;
 
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 

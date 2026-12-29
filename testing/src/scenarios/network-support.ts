@@ -1,9 +1,9 @@
-import { ConsoleCommands, Endpoints } from "../lib/contract";
-import { runDocker } from "../lib/docker";
-import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
-import { listProxiedServers, type ListedProxiedServer, type ProxiedServerState } from "../lib/server-keys";
+import { ConsoleCommands, Endpoints } from "../lib/contract/contract";
+import { runDocker } from "../lib/docker/docker";
+import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/panel/http";
+import { listProxiedServers, type ListedProxiedServer, type ProxiedServerState } from "../lib/panel/server-keys";
 import { escapeRegExp, sleep } from "../lib/util";
-import type { ScenarioContext } from "./framework";
+import type { ScenarioContext } from "./framework/framework";
 
 const CONNECT_TIMEOUT_SECONDS = 5;
 

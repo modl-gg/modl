@@ -1,7 +1,7 @@
-import { botDaemonStatus } from "../lib/bots/daemon-client";
-import { runningProjectContainers } from "../lib/docker";
-import type { ScenarioProcesses } from "../lib/host-cpu";
-import type { ScenarioContext } from "./framework";
+import { botDaemonStatus } from "../lib/bot/daemon-client";
+import { runningProjectContainers } from "../lib/docker/docker";
+import type { ScenarioProcesses } from "../lib/docker/host-cpu";
+import type { ScenarioContext } from "./framework/framework";
 
 export async function scenarioProcesses(t: ScenarioContext, server: string): Promise<ScenarioProcesses> {
   const core = t.env.server(server).container;

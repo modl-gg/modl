@@ -12,7 +12,7 @@ import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.config.ConfigurationReload;
 import gg.modl.minecraft.core.connection.PanelUrl;
-import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
+import gg.modl.minecraft.core.chat.ChatInputManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import gg.modl.minecraft.core.staff.action.StaffActionGate;

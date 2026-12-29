@@ -1,14 +1,14 @@
 import { randomInt } from "node:crypto";
-import { JoinRefusedError, type TestBot } from "../lib/bots/bot";
+import { JoinRefusedError, type TestBot } from "../lib/bot/bot";
 import { cancellable } from "../lib/cancellation";
-import { Endpoints, ViaVersionProblems } from "../lib/contract";
-import { HttpStatus } from "../lib/http";
-import type { LogLine } from "../lib/log-lines";
-import type { LogMark } from "../lib/logs";
-import { decodeJoin, encodeDisconnect, encodeLogin } from "../lib/minecraft-api";
+import { Endpoints, ViaVersionProblems } from "../lib/contract/contract";
+import { HttpStatus } from "../lib/panel/http";
+import type { LogLine } from "../lib/console/log-lines";
+import type { LogMark } from "../lib/console/logs";
+import { decodeJoin, encodeDisconnect, encodeLogin } from "../lib/panel/minecraft-api";
 import { settings } from "../lib/settings";
 import { errorMessage, escapeRegExp, offlineUuid, sleep } from "../lib/util";
-import type { ScenarioContext } from "./framework";
+import type { ScenarioContext } from "./framework/framework";
 import { memberNames } from "./network-support";
 import { isLinkedTo, linkOwnerAccount, ownerSession } from "./session-support";
 

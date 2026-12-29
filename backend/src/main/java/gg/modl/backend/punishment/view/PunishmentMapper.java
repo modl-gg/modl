@@ -1,0 +1,215 @@
+package gg.modl.backend.punishment.view;
+
+import gg.modl.backend.log.service.AuditActor;
+import gg.modl.backend.punishment.data.PlayerFacingReason;
+import gg.modl.backend.punishment.data.MuteChannels;
+import gg.modl.backend.punishment.data.Punishment;
+import gg.modl.backend.punishment.data.PunishmentDataView;
+import gg.modl.backend.punishment.data.PunishmentEvidence;
+import gg.modl.backend.punishment.data.PunishmentModification;
+import gg.modl.backend.punishment.data.PunishmentModificationType;
+import gg.modl.backend.punishment.data.PunishmentNote;
+import gg.modl.backend.punishment.data.ResolvedCategory;
+import gg.modl.backend.punishment.dto.response.AutomatedReview;
+import gg.modl.backend.punishment.dto.response.PunishmentEvidenceView;
+import gg.modl.backend.punishment.dto.response.PunishmentModificationView;
+import gg.modl.backend.punishment.dto.response.PunishmentNoteView;
+import gg.modl.backend.punishment.dto.response.PunishmentStanding;
+import gg.modl.backend.punishment.dto.response.PunishmentView;
+import gg.modl.backend.punishment.dto.response.SimplePunishmentView;
+import gg.modl.backend.punishment.type.PunishmentType;
+import org.jspecify.annotations.Nullable;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import gg.modl.backend.punishment.enforcement.PlayerStatusCalculator;
+import gg.modl.backend.punishment.type.PunishmentTypeLookup;
+
+public final class PunishmentMapper {
+
+    private PunishmentMapper() {}
+
+    static PunishmentView toPunishmentView(Punishment punishment, PunishmentTypeLookup types,
+                                           Map<String, String> resolvedIssuers, PunishmentStanding standing) {
+        int ordinal = punishment.getTypeOrdinal();
+        String typeName = types.name(ordinal);
+
+        Map<String, Object> punishmentData = punishment.data().asMap();
+        Map<String, Object> dataWithTypeName = punishmentData != null ?
+                                               new LinkedHashMap<>(punishmentData) : new LinkedHashMap<>();
+        if (!PunishmentTypeLookup.UNKNOWN_NAME.equals(typeName)) {
+            dataWithTypeName.put("typeName", typeName);
+        }
+
+        List<PunishmentModificationView> modifications = punishment.getModifications().stream()
+            .map(modification -> toModificationView(modification, resolvedIssuers))
+            .toList();
+        List<PunishmentNoteView> notes = punishment.getNotes().stream()
+            .map(note -> toNoteView(note, resolvedIssuers))
+            .toList();
+        List<PunishmentEvidenceView> evidence = punishment.getEvidence().stream()
+            .map(item -> toEvidenceView(item, resolvedIssuers))
+            .toList();
+
+        return new PunishmentView(
+            punishment.getId(),
+            issuerLabel(punishment, resolvedIssuers),
+            punishment.getIssued(),
+            punishment.getStarted(),
+            ordinal,
+            typeName,
+            modifications,
+            notes,
+            evidence,
+            punishment.getAttachedTicketIds(),
+            dataWithTypeName,
+            null,
+            null,
+            standing,
+            AutomatedReview.of(punishment)
+        );
+    }
+
+    static PunishmentModificationView toModificationView(PunishmentModification modification,
+                                                         Map<String, String> resolvedIssuers) {
+        return new PunishmentModificationView(
+            modification.id(),
+            modification.type(),
+            modification.date(),
+            resolveEntryIssuer(modification.issuerId(), modification.issuerName(), resolvedIssuers),
+            modification.reason(),
+            modification.effectiveDuration(),
+            modification.data(),
+            modification.issuerId(),
+            modification.appealTicketId());
+    }
+
+    static PunishmentNoteView toNoteView(PunishmentNote note, Map<String, String> resolvedIssuers) {
+        return new PunishmentNoteView(
+            note.id(),
+            note.text(),
+            resolveEntryIssuer(note.issuerId(), note.issuerName(), resolvedIssuers),
+            note.date(),
+            note.issuerId());
+    }
+
+    static PunishmentEvidenceView toEvidenceView(PunishmentEvidence evidence, Map<String, String> resolvedIssuers) {
+        return new PunishmentEvidenceView(
+            evidence.text(),
+            evidence.url(),
+            evidence.type(),
+            resolveEntryIssuer(evidence.uploadedById(), evidence.uploadedBy(), resolvedIssuers),
+            evidence.uploadedAt(),
+            evidence.fileName(),
+            evidence.fileType(),
+            evidence.fileSize(),
+            evidence.uploadedById());
+    }
+
+    public static String issuerLabel(Punishment punishment, Map<String, String> resolvedIssuers) {
+        return IssuerAttribution.label(
+            punishment.getIssuerKind(), punishment.getIssuerId(), punishment.getIssuerName(), resolvedIssuers);
+    }
+
+    public static String resolveEntryIssuer(@Nullable String issuerId, @Nullable String issuerName, Map<String, String> resolvedIssuers) {
+        String resolved = issuerId != null ? resolvedIssuers.get(issuerId) : null;
+        if (resolved != null) {
+            return resolved;
+        }
+        if (issuerName != null) {
+            return issuerName;
+        }
+        return issuerId != null ? AuditActor.UNKNOWN_STAFF : IssuerAttribution.CONSOLE_LABEL;
+    }
+
+    public static @Nullable String storedName(@Nullable String issuerId, @Nullable String issuerName) {
+        return issuerId != null ? null : issuerName;
+    }
+
+    public static SimplePunishmentView toSimplePunishment(Punishment punishment, PunishmentTypeLookup types,
+                                                          PlayerStatusCalculator statusCalculator,
+                                                          Map<String, String> resolvedIssuers,
+                                                          MuteChannels channels) {
+        PunishmentDataView data = punishment.data();
+        Instant expires = statusCalculator.getEffectiveExpiry(punishment);
+
+        PunishmentType punishmentType = types.live(punishment.getTypeOrdinal());
+
+        String typeName = types.name(punishment.getTypeOrdinal());
+        String playerDescription = punishmentType != null ? punishmentType.getPlayerDescription() : null;
+
+        ResolvedCategory effectiveCategory = statusCalculator.getEffectiveCategory(punishment);
+        String category = effectiveCategory.isEnforced() ? effectiveCategory.name() : "OTHER";
+
+        String reason = PlayerFacingReason.of(punishment.getTypeOrdinal(), data.reason(), playerDescription);
+        List<SimplePunishmentView.Modification> modifications = punishment.getModifications()
+            .stream()
+            .filter(m -> PunishmentModificationType.changesEnforcement(m.type()))
+            .map(m -> new SimplePunishmentView.Modification(
+                m.type(),
+                m.date() != null ? m.date().toEpochMilli() : null,
+                m.effectiveDuration() != null ? m.effectiveDuration() : 0L,
+                resolveEntryIssuer(m.issuerId(), m.issuerName(), resolvedIssuers)
+            ))
+            .toList();
+
+        return new SimplePunishmentView(
+            punishment.getId(),
+            typeName,
+            category,
+            punishment.getTypeOrdinal(),
+            punishment.getTypeOrdinal(),
+            punishment.getStarted() != null,
+            expires != null ? expires.toEpochMilli() : null,
+            reason,
+            issuerLabel(punishment, resolvedIssuers),
+            punishment.getIssued().toEpochMilli(),
+            playerDescription,
+            modifications,
+            data.silent(),
+            effectiveCategory == ResolvedCategory.MUTE ? channels : null,
+            punishment.hasEndedEnforcement()
+        );
+    }
+
+    public static String formatDuration(long durationMs, boolean isPermanent) {
+        if (isPermanent || durationMs < 0) {
+            return "Permanent";
+        }
+        if (durationMs == 0) {
+            return "Instant";
+        }
+
+        long totalSeconds = durationMs / 1000;
+        long days = totalSeconds / 86400;
+        long hours = (totalSeconds % 86400) / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
+
+        StringBuilder sb = new StringBuilder();
+        if (days > 0) {
+            sb.append(days).append("d");
+        }
+        if (hours > 0) {
+            if (!sb.isEmpty()) {
+                sb.append(" ");
+            }
+            sb.append(hours).append("h");
+        }
+        if (minutes > 0) {
+            if (!sb.isEmpty()) {
+                sb.append(" ");
+            }
+            sb.append(minutes).append("m");
+        }
+        if (seconds > 0 && days == 0) {
+            if (!sb.isEmpty()) {
+                sb.append(" ");
+            }
+            sb.append(seconds).append("s");
+        }
+
+        return sb.isEmpty() ? "0s" : sb.toString();
+    }
+}

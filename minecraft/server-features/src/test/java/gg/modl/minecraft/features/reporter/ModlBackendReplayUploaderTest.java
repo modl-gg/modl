@@ -9,8 +9,8 @@ import gg.modl.minecraft.core.connection.BackendClientIdentity;
 import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.selfupdate.SelfUpdate;
-import gg.modl.minecraft.replay.format.ReplayLimits;
-import gg.modl.update.PluginServerRole;
+import gg.modl.replay.format.ReplayLimits;
+import gg.modl.update.plugin.PluginServerRole;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

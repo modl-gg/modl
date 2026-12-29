@@ -4,9 +4,9 @@ import gg.modl.backend.instance.PanelLocations;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.check.DockerCommands;
 import gg.modl.backend.update.deployment.DeploymentProfile;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.SignedRelease;
-import gg.modl.update.UpdateEligibility;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.release.UpdateEligibility;
+import gg.modl.update.version.ReleaseVersion;
 import java.util.function.IntSupplier;
 
 public final class UpdatePlanner {

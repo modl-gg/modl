@@ -28,7 +28,7 @@ import gg.modl.backend.ai.model.AiRequestShape;
 import gg.modl.backend.ai.model.AiRuntime;
 import gg.modl.backend.ai.model.AiUsageLimits;
 import gg.modl.backend.ai.protocol.AiShapeMemory;
-import gg.modl.backend.database.StaleClientVersionException;
+import gg.modl.backend.database.failure.StaleClientVersionException;
 import gg.modl.backend.ai.provider.AiProviderCatalog;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;

@@ -10,10 +10,10 @@ import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.install.UpdatePlanner;
-import gg.modl.update.ReleaseManifestWriter;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.SignedRelease;
 import gg.modl.update.TestReleases;
+import gg.modl.update.release.ReleaseManifestWriter;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.version.ReleaseVersion;
 import org.junit.jupiter.api.Test;
 
 class UpdateNoticesTest {

@@ -4,7 +4,7 @@ import gg.modl.backend.infrastructure.rest.ApiVersion;
 import gg.modl.backend.infrastructure.rest.ClassifiedRoute;
 import gg.modl.backend.infrastructure.rest.RESTMappingV2;
 import gg.modl.backend.infrastructure.rest.RouteGroups;
-import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.version.CompatibilityHeaders;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;

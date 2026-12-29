@@ -10,7 +10,7 @@ import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.proto.modl.v1.PlayerLoginRequest;
-import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.version.CompatibilityHeaders;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;

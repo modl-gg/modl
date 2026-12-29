@@ -1,16 +1,16 @@
 package gg.modl.backend.staff.service;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
-import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.PlayerDataUtils;
 import gg.modl.backend.player.service.PlayerService;
-import gg.modl.backend.player.service.StaffIssuedPunishments;
+import gg.modl.backend.punishment.repository.PunishmentRepository;
+import gg.modl.backend.punishment.view.StaffIssuedPunishments;
 import gg.modl.backend.role.service.EffectiveStaffRoles;
 import gg.modl.backend.role.service.EffectiveStaffRoles.ResolvedRoles;
 import gg.modl.backend.role.service.PermissionService;

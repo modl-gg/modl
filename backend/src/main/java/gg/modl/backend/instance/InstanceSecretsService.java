@@ -1,6 +1,6 @@
 package gg.modl.backend.instance;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.instance.repository.InstanceSecretsRepository;
 import java.time.Clock;

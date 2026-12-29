@@ -3,7 +3,7 @@ package gg.modl.backend.settings.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.database.failure.ValueTooLongException;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.instance.ParallelCalls;
 import gg.modl.backend.instance.ParallelCalls.Outcome;

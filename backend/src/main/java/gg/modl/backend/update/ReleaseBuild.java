@@ -1,6 +1,6 @@
 package gg.modl.backend.update;
 
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.version.ReleaseVersion;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;

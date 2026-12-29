@@ -6,7 +6,7 @@ import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.player.EquipmentSlot;
 import com.github.retrooper.packetevents.protocol.player.UserProfile;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.minecraft.replay.recording.RecordingSeed;
+import gg.modl.replay.recording.RecordingSeed;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;

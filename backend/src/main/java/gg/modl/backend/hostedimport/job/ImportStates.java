@@ -1,7 +1,7 @@
 package gg.modl.backend.hostedimport.job;
 
-import gg.modl.backend.database.ConcurrentUpdateException;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportJob;
 import gg.modl.backend.hostedimport.model.ImportReason;

@@ -27,8 +27,8 @@ import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.attach.AttachCandidate;
 import gg.modl.backend.media.attach.AttachableMedia;
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
-import gg.modl.backend.player.service.PunishmentIssuer;
+import gg.modl.backend.punishment.data.PunishmentIssuerKind;
+import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
@@ -61,6 +61,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.io.TempDir;
+import gg.modl.backend.ticket.content.TicketMessages;
 
 class MinecraftTicketServiceTest {
     private static final String CLAIMER = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";

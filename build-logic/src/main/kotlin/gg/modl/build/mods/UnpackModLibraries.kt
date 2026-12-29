@@ -1,6 +1,6 @@
 package gg.modl.build.mods
 
-import gg.modl.build.ClassPaths
+import gg.modl.build.jar.ClassPaths
 import org.gradle.api.DefaultTask
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier

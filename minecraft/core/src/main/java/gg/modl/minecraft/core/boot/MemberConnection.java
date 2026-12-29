@@ -4,7 +4,7 @@ import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.StartupRequest;
 import gg.modl.minecraft.core.connection.BackendClientIdentity;
 import gg.modl.minecraft.core.connection.PanelLocations;
-import gg.modl.minecraft.core.connection.RemoteSettings;
+import gg.modl.minecraft.core.connection.config.RemoteSettings;
 import gg.modl.minecraft.core.member.MemberSessionListener;
 import gg.modl.minecraft.core.selfupdate.SelfUpdate;
 import gg.modl.minecraft.core.util.PluginLogger;

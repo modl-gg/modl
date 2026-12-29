@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { ReplayPlayer, ScreenPoint } from '../../engine/ReplayPlayer';
+import type { ReplayPlayer, ScreenPoint } from '../../engine/replay-player';
 import { GuiCanvas, useGuiEnvironment } from '../gui/GuiCanvas';
 import type { GuiPainter } from '../gui/painter';
 import { crosshairOrigin, CROSSHAIR_SIZE } from './crosshair-layout';

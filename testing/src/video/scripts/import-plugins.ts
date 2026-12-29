@@ -1,7 +1,7 @@
-import { ConsoleCommands, ImportMessages } from "../../lib/contract";
-import type { Environment } from "../../lib/environment";
-import { installLiteBansFixture, removeLiteBansFixture } from "../../lib/litebans-fixture";
-import type { LogMark } from "../../lib/logs";
+import { ConsoleCommands, ImportMessages } from "../../lib/contract/contract";
+import type { Environment } from "../../lib/environment/environment";
+import { installLiteBansFixture, removeLiteBansFixture } from "../../scenarios/imports/litebans-fixture";
+import type { LogMark } from "../../lib/console/logs";
 import { offlineUuid } from "../../lib/util";
 import type { VideoContext, VideoDefinition } from "../definition";
 import type { StepLabel } from "../labels";

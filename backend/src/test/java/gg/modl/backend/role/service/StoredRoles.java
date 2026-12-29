@@ -5,9 +5,9 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.punishment.type.PunishmentTypeService;
 import gg.modl.backend.role.data.StaffRole;
 import gg.modl.backend.role.repository.StaffRoleRepository;
-import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.repository.StaffRepository;
 import java.util.Collection;
 import java.util.Comparator;

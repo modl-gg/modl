@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.boot;
 
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.VersionCompatibility;
+import gg.modl.update.version.ReleaseVersion;
+import gg.modl.update.version.VersionCompatibility;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;

@@ -19,8 +19,8 @@ Each marketplace has one modl project, and every release uploads all of its Mine
 | File | Loaders | Minecraft |
 |---|---|---|
 | `modl-<v>.jar` | Paper, Folia, Spigot, Velocity, BungeeCord | 1.8.8 to latest |
-| `modl-fabric-<v>.jar` | Fabric | the versions of `minecraft/platforms/fabric/targets.json` |
-| `modl-neoforge-<v>.jar` | NeoForge | the versions of `minecraft/platforms/neoforge/targets.json` |
-| `modl-forge-<v>.jar` | Forge | the versions of `minecraft/platforms/forge/targets.json` |
+| `modl-fabric-<v>.jar` | Fabric | the versions of `minecraft/mods/fabric/targets.json` |
+| `modl-neoforge-<v>.jar` | NeoForge | the versions of `minecraft/mods/neoforge/targets.json` |
+| `modl-forge-<v>.jar` | Forge | the versions of `minecraft/mods/forge/targets.json` |
 
 Sites that take only plugins (SpigotMC, Hangar) get `modl-<v>.jar`.

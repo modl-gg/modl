@@ -1,15 +1,15 @@
 package gg.modl.backend.database.sql;
 
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.punishment.data.PunishmentIssuerKind;
 import gg.modl.backend.audit.data.AuditLog;
 import gg.modl.backend.database.InsertIfAbsent;
 import gg.modl.backend.database.Upserts;
 import gg.modl.backend.instance.repository.JooqInstanceRepository;
 import gg.modl.backend.log.repository.JooqAuditLogRepository;
-import gg.modl.backend.player.data.punishment.Punishment;
-import gg.modl.backend.player.data.punishment.PunishmentEvidence;
-import gg.modl.backend.player.data.punishment.PunishmentNote;
-import gg.modl.backend.player.data.punishment.ResolvedCategory;
+import gg.modl.backend.punishment.data.Punishment;
+import gg.modl.backend.punishment.data.PunishmentEvidence;
+import gg.modl.backend.punishment.data.PunishmentNote;
+import gg.modl.backend.punishment.data.ResolvedCategory;
 import gg.modl.backend.player.repository.PlayerRepositories;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.ticket.data.Ticket;

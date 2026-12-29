@@ -1,6 +1,6 @@
 package gg.modl.build.linkage
 
-import gg.modl.build.ClassPaths
+import gg.modl.build.jar.ClassPaths
 
 class ServerLibraries(private val libraries: ClassIndex, private val packages: PackageSet, val description: String) {
     private val jdk = JdkClasses()

@@ -10,7 +10,7 @@ import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
-import gg.modl.minecraft.core.util.Permissions;
+import gg.modl.minecraft.core.staff.Permissions;
 
 import java.util.Collections;
 import java.util.UUID;

@@ -7,13 +7,13 @@ import static gg.modl.backend.database.jooq.Tables.TICKET_MEDIA;
 import static gg.modl.backend.database.jooq.Tables.TICKET_REPLIES;
 import static gg.modl.backend.database.jooq.Tables.TICKET_TAGS;
 
-import gg.modl.backend.database.ColumnLookups;
-import gg.modl.backend.database.FreeText;
-import gg.modl.backend.infrastructure.util.CanonicalAliasIndex;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.FreeText;
 import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.ticket.assignment.CanonicalAliasIndex;
+import gg.modl.backend.ticket.assignment.TicketAssigneeUtil;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketStatus;
-import gg.modl.backend.ticket.util.TicketAssigneeUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

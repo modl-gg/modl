@@ -1,7 +1,7 @@
 package gg.modl.backend.ai.analysis;
 
 import gg.modl.backend.ai.data.AIAnalysisResult;
-import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.ai.settings.AIModerationSettings;
 
 public final class AutomatedActionRule {
     public static final double CONFIDENCE_THRESHOLD = 0.85;

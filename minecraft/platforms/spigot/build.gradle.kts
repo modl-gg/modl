@@ -1,6 +1,6 @@
-import gg.modl.build.ModuleHost
-import gg.modl.build.expandPluginDescriptor
-import gg.modl.build.pluginDescriptorProperties
+import gg.modl.build.jar.ModuleHost
+import gg.modl.build.jar.expandPluginDescriptor
+import gg.modl.build.jar.pluginDescriptorProperties
 
 plugins {
     id("modl.minecraft-module")
@@ -22,8 +22,8 @@ dependencies {
         }
     }
     compileOnly(libs.polar.api)
-    compileOnly(project(":minecraft:platforms:vulcan-api-stub"))
-    compileOnly(project(":minecraft:platforms:intave-api-stub"))
+    compileOnly(project(":minecraft:stubs:vulcan-api"))
+    compileOnly(project(":minecraft:stubs:intave-api"))
 
     compileOnly(libs.adventure.api)
 

@@ -3,8 +3,8 @@ package gg.modl.backend.transcription.controller;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
 
 import gg.modl.backend.ai.capability.CapabilityLane;
+import gg.modl.backend.ai.settings.AiSettingsProtoMapper;
 import gg.modl.backend.settings.controller.AcknowledgementProtoMapper;
-import gg.modl.backend.settings.controller.AiSettingsProtoMapper;
 import gg.modl.backend.transcription.probe.TranscriptionProbeResult;
 import gg.modl.backend.transcription.provider.TranscriptionCapabilities;
 import gg.modl.backend.transcription.provider.TranscriptionProviderDefinition;

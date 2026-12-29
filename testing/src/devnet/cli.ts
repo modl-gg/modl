@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { z } from "zod";
-import { BotDaemonClient, type BotDaemonStatus } from "../lib/bots/daemon-client";
+import { BotDaemonClient, type BotDaemonStatus } from "../lib/bot/daemon-client";
 import { exitAfterOutput, flagPositiveInteger, flagSet, flagText, parseArgs, printOut, type FlagTable } from "../lib/cli-args";
 import { createLogger } from "../lib/log";
 import { errorDetail } from "../lib/util";

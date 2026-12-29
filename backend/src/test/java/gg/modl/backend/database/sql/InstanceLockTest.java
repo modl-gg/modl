@@ -12,8 +12,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.database.DatabaseUnavailableException;
-import gg.modl.backend.database.WriteAttemptHook;
+import gg.modl.backend.database.failure.DatabaseUnavailableException;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.startup.StartRefusedException;
 import gg.modl.backend.support.sql.DialectTarget;

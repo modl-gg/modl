@@ -1,7 +1,7 @@
-import gg.modl.build.GradleDaemonJvm
-import gg.modl.build.ThirdPartyData
 import gg.modl.build.VerifyIdenticalFiles
 import gg.modl.build.domains.GenerateTopLevelDomains
+import gg.modl.build.jvm.GradleDaemonJvm
+import gg.modl.build.license.ThirdPartyData
 import gg.modl.build.unicode.GenerateUnicodeTables
 import gg.modl.build.unicode.UnicodeSource
 

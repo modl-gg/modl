@@ -6,6 +6,7 @@ import gg.modl.backend.player.data.UsernameEntry;
 import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
+import gg.modl.backend.punishment.dto.response.PunishmentResponse;
 
 public record PlayerDetailResponse(
     String id,

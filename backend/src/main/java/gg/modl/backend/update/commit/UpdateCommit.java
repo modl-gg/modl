@@ -1,6 +1,6 @@
 package gg.modl.backend.update.commit;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.log.service.AuditActor;
@@ -10,8 +10,8 @@ import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.guard.StartupDeadline;
 import gg.modl.backend.update.guard.UpdateOutcomes;
 import gg.modl.backend.update.state.InstanceStateRepository;
-import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdateTransaction;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.state.UpdateTransaction;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Clock;

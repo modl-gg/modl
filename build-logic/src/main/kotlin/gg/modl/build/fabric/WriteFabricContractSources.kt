@@ -1,6 +1,6 @@
 package gg.modl.build.fabric
 
-import gg.modl.build.JavaConstantsSource
+import gg.modl.build.jvm.JavaConstantsSource
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.tasks.CacheableTask

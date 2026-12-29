@@ -6,7 +6,7 @@ import static gg.modl.backend.database.jooq.Tables.PLAYER_IPS;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.iplookup.model.VpnStatus;
 import gg.modl.backend.iplookup.repository.AddressVpnStatus;
 import gg.modl.backend.ticket.data.TicketStatus;

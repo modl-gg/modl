@@ -2,7 +2,7 @@ package gg.modl.backend.player.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.backend.player.dto.response.PunishmentSearchResult;
+import gg.modl.backend.punishment.dto.response.PunishmentSearchResult;
 import gg.modl.proto.modl.v1.PunishmentSearchResultsResponse;
 import java.time.Instant;
 import java.util.List;

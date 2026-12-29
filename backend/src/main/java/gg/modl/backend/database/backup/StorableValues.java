@@ -1,10 +1,10 @@
 package gg.modl.backend.database.backup;
 
 import gg.modl.backend.database.DatabaseDialect;
-import gg.modl.backend.database.StorableText;
 import gg.modl.backend.database.sql.DatabaseView;
 import gg.modl.backend.database.sql.SchemaColumn;
 import gg.modl.backend.database.sql.SchemaTable;
+import gg.modl.backend.database.text.StorableText;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;

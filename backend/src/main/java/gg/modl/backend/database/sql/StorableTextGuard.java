@@ -1,6 +1,6 @@
 package gg.modl.backend.database.sql;
 
-import gg.modl.backend.database.StorableText;
+import gg.modl.backend.database.text.StorableText;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import org.jooq.ExecuteContext;

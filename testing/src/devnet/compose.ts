@@ -1,12 +1,12 @@
 import { join } from "node:path";
 import { ARTIFACTS, artifactPath } from "../lib/artifacts";
-import { yamlText } from "../lib/config-files";
-import { PANEL_JAVA_VERSION, temurinJre } from "../lib/java-runtime";
-import { jarEntry, PAPER_BUILDS, type PaperLaunch } from "../lib/paper";
+import { yamlText } from "../lib/server/config-files";
+import { PANEL_JAVA_VERSION, temurinJre } from "../lib/server/java-runtime";
+import { jarEntry, PAPER_BUILDS, type PaperLaunch } from "../lib/server/paper";
 import { CONTAINER_ASSETS_DIR } from "../lib/paths";
 import { hostUser, settings } from "../lib/settings";
-import { CONTAINER_DATA_DIR, entryEnvironment, entryVolume, heapMegabytes, identityMounts, velocityJvmOptions, writeIdentityFiles } from "../lib/topologies/compose";
-import { embeddedServerDir } from "../lib/topologies/server-files";
+import { CONTAINER_DATA_DIR, entryEnvironment, entryVolume, heapMegabytes, identityMounts, velocityJvmOptions, writeIdentityFiles } from "../lib/topology/compose";
+import { embeddedServerDir } from "../lib/topology/server-files";
 import { writeText } from "../lib/util";
 import {
   DEV_COMPOSE_FILE,

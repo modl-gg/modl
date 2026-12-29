@@ -1,8 +1,8 @@
 package gg.modl.minecraft.features.statwipe;
 
-import gg.modl.minecraft.core.service.sync.StatWipeConditions;
-import gg.modl.minecraft.core.service.sync.StatWipeExecutor;
-import gg.modl.minecraft.core.service.sync.StatWipeOutcome;
+import gg.modl.minecraft.core.sync.StatWipeConditions;
+import gg.modl.minecraft.core.sync.StatWipeExecutor;
+import gg.modl.minecraft.core.sync.StatWipeOutcome;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Uuids;
 import gg.modl.minecraft.features.AbstractServerFeatures;

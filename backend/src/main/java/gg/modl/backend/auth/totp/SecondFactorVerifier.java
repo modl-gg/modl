@@ -2,7 +2,7 @@ package gg.modl.backend.auth.totp;
 
 import gg.modl.backend.auth.repository.StaffTotp;
 import gg.modl.backend.auth.repository.StaffTotpRepository;
-import gg.modl.backend.database.UnitFrame;
+import gg.modl.backend.database.unit.UnitFrame;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.OptionalLong;

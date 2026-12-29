@@ -1,6 +1,6 @@
 package gg.modl.build.release
 
-import gg.modl.build.ReleaseVersions
+import gg.modl.build.version.ReleaseVersions
 
 data class ReleasePolicy(
     val critical: Boolean,

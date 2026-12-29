@@ -14,7 +14,7 @@ import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.text.TextRun;
 import gg.modl.minecraft.core.voice.LocaleVoiceTexts;
-import gg.modl.update.PluginServerRole;
+import gg.modl.update.plugin.PluginServerRole;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;

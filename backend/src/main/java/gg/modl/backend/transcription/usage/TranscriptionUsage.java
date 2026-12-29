@@ -9,7 +9,7 @@ import gg.modl.backend.ai.capability.UsageLedger;
 import gg.modl.backend.ai.capability.UsageMetric;
 import gg.modl.backend.ai.capability.UsageUnit;
 import gg.modl.backend.ai.capability.UsageWindow;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.transcription.provider.TranscriptionProviderDefinition;
 import gg.modl.backend.transcription.settings.LiveTranscriptionLimits;

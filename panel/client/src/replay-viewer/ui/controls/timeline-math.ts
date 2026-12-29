@@ -1,4 +1,4 @@
-import type { MarkerKind, ReplayMarker } from '../../engine/ReplayPlayer';
+import type { MarkerKind, ReplayMarker } from '../../engine/replay-player';
 import { formatClock } from '../hud/game-text';
 
 export const HANDLE_WIDTH = 8;

@@ -1,7 +1,7 @@
 package gg.modl.backend.update.check;
 
 import gg.modl.backend.update.state.ReleaseChannelState;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.SignedRelease;
 import org.jspecify.annotations.Nullable;
 import java.time.Duration;
 import java.util.Optional;

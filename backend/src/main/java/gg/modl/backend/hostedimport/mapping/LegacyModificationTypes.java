@@ -1,6 +1,6 @@
 package gg.modl.backend.hostedimport.mapping;
 
-import gg.modl.backend.player.data.punishment.PunishmentModificationType;
+import gg.modl.backend.punishment.data.PunishmentModificationType;
 import org.jspecify.annotations.Nullable;
 import java.util.Set;
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { ReplayPlayerInfo } from '../../engine/ReplayPlayer';
+import type { ReplayPlayerInfo } from '../../engine/replay-player';
 import { playerHudSubject } from './hud-visibility.ts';
 
 const viewed: ReplayPlayerInfo = {

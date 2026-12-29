@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.database.jooq.tables.records.PunishmentsRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketsRecord;
-import gg.modl.backend.player.data.punishment.PunishmentState;
+import gg.modl.backend.punishment.data.PunishmentState;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
 import gg.modl.backend.ticket.data.TicketStatus;

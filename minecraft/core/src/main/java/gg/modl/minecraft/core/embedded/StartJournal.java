@@ -1,18 +1,18 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.update.CommittedUpdate;
-import gg.modl.update.InstalledUpdateNotice;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.StartPlan;
-import gg.modl.update.StartPlanner;
-import gg.modl.update.TransactionKind;
-import gg.modl.update.UnrecoverableUpdate;
-import gg.modl.update.UpdateDirection;
-import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdatePhase;
-import gg.modl.update.UpdateState;
-import gg.modl.update.UpdateTransaction;
+import gg.modl.update.state.CommittedUpdate;
+import gg.modl.update.state.InstalledUpdateNotice;
+import gg.modl.update.state.StartPlan;
+import gg.modl.update.state.StartPlanner;
+import gg.modl.update.state.TransactionKind;
+import gg.modl.update.state.UnrecoverableUpdate;
+import gg.modl.update.state.UpdateDirection;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.state.UpdatePhase;
+import gg.modl.update.state.UpdateState;
+import gg.modl.update.state.UpdateTransaction;
+import gg.modl.update.version.ReleaseVersion;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;

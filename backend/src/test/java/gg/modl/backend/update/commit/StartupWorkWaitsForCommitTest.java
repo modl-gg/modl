@@ -2,8 +2,8 @@ package gg.modl.backend.update.commit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.sql.DatabaseWorkExecutor;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.databasemove.service.DatabaseMoveService;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.livemoderation.ingest.LiveChatIngest;

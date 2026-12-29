@@ -1,7 +1,7 @@
 package gg.modl.backend.iplookup.service;
 
 import gg.modl.backend.iplookup.repository.IpLookupRepository;
-import gg.modl.backend.player.config.IpHistoryPolicy;
+import gg.modl.backend.player.address.IpHistoryPolicy;
 import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.retention.service.RetentionTask;
 import gg.modl.backend.server.data.Server;

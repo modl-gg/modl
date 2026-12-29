@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.staff.action;
 
 import gg.modl.minecraft.core.network.ModerationChange;
-import gg.modl.minecraft.core.util.Permissions;
+import gg.modl.minecraft.core.staff.Permissions;
 import lombok.RequiredArgsConstructor;
 
 import java.util.UUID;

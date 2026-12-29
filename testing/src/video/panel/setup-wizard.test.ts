@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { localeLookup } from "../../lib/panel-locale";
+import { localeLookup } from "../../lib/panel/panel-locale";
 import { connectedBadge, WIZARD_KEYS, WIZARD_TITLE_KEYS } from "./setup-wizard";
 
 await test("every text the wizard looks for is a panel locale key", () => {

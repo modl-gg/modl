@@ -2,7 +2,7 @@ package gg.modl.backend.media.hold;
 
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.media.TicketMediaRepository;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;

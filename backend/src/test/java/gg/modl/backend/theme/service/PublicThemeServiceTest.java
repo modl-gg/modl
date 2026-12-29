@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
-import gg.modl.backend.database.StaleClientVersionException;
+import gg.modl.backend.database.failure.StaleClientVersionException;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.settings.service.VersionedSettings;

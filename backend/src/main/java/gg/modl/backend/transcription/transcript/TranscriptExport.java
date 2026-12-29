@@ -1,6 +1,6 @@
 package gg.modl.backend.transcription.transcript;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.voice.service.TrackTranscriptExport;
 import java.util.Collection;
 import java.util.List;

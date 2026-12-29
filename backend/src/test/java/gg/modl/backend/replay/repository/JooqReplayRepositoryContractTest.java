@@ -4,8 +4,8 @@ import static gg.modl.backend.database.jooq.Tables.REPLAYS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.failure.ValueTooLongException;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.retention.MediaCursor;
 import gg.modl.backend.media.upload.MediaUploadClaim;

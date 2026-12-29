@@ -7,7 +7,7 @@ import gg.modl.minecraft.core.network.ActionOrigin;
 import gg.modl.minecraft.core.network.MemberAction;
 import gg.modl.minecraft.core.network.MemberActionOutcome;
 import gg.modl.minecraft.core.network.ModlConsoleCommandResult;
-import gg.modl.minecraft.core.service.ChatMessageCache;
+import gg.modl.minecraft.core.chat.ChatMessageCache;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;

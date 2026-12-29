@@ -1,4 +1,4 @@
-import type { ScenarioContext } from "./framework";
+import type { ScenarioContext } from "./framework/framework";
 
 const MADE_OPERATOR = /Made \S+ a server operator|Opped \S+/i;
 const NOT_AN_OPERATOR = /no longer a server operator|De-opped|not an operator|Could not de-op/i;

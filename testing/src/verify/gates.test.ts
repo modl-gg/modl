@@ -3,7 +3,7 @@ import test from "node:test";
 import { areasOf, planGates, verifyMode, type GatePlan } from "./gates";
 import { runSchedule, scheduledGates, type VerifyMode } from "./schedule";
 
-const PANEL_FILE = "panel/client/src/App.tsx";
+const PANEL_FILE = "panel/client/src/app/App.tsx";
 const BACKEND_FILE = "backend/src/main/java/gg/modl/backend/BackendApplication.java";
 const MIGRATION = "backend/src/main/resources/db/migration/sqlite/V1__baseline.sql";
 const MINECRAFT_FILE = "minecraft/core/build.gradle.kts";

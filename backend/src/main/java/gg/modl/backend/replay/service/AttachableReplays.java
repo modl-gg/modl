@@ -2,7 +2,7 @@ package gg.modl.backend.replay.service;
 
 import static gg.modl.backend.database.jooq.Tables.REPLAYS;
 
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.attach.AttachCandidate;
 import gg.modl.backend.media.attach.AttachableMedia;

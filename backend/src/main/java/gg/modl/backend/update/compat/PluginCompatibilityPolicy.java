@@ -2,9 +2,9 @@ package gg.modl.backend.update.compat;
 
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.update.ReleaseBuild;
-import gg.modl.update.PluginUpdateReport;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.VersionCompatibility;
+import gg.modl.update.plugin.PluginUpdateReport;
+import gg.modl.update.version.ReleaseVersion;
+import gg.modl.update.version.VersionCompatibility;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;

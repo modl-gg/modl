@@ -1,8 +1,8 @@
 package gg.modl.backend.update.check;
 
 import gg.modl.backend.update.state.InstanceState;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.version.ReleaseVersion;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Stream;

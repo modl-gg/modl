@@ -2,7 +2,7 @@ package gg.modl.backend.player.service;
 
 import gg.modl.backend.iplookup.model.IpFacts;
 import gg.modl.backend.iplookup.model.VpnStatus;
-import gg.modl.backend.player.repository.IpGeo;
+import gg.modl.backend.player.address.IpGeo;
 
 final class LookupGeo {
     private LookupGeo() {

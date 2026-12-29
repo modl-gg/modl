@@ -1,8 +1,8 @@
 package gg.modl.backend.settings.controller;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
-import gg.modl.backend.settings.data.PunishmentType;
-import gg.modl.backend.settings.data.VoiceScope;
+import gg.modl.backend.punishment.type.PunishmentType;
+import gg.modl.backend.punishment.type.VoiceScope;
 
 public final class VoiceScopeProtos {
     private VoiceScopeProtos() {

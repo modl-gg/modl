@@ -1,6 +1,5 @@
 package gg.modl.build.mods
 
-import gg.modl.build.JsonSchemaSubset
 import groovy.json.JsonSlurper
 import org.gradle.api.GradleException
 import org.gradle.api.file.Directory

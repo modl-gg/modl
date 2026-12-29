@@ -1,10 +1,14 @@
 package gg.modl.minecraft.core.embedded;
 
+import gg.modl.minecraft.core.embedded.payload.DownloadProgress;
+import gg.modl.minecraft.core.embedded.payload.InstalledPayload;
+import gg.modl.minecraft.core.embedded.payload.LibraryRetention;
+import gg.modl.minecraft.core.embedded.payload.VerifiedArchive;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.update.HostLocks;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.SignedRelease;
-import gg.modl.update.UpdateEligibility;
+import gg.modl.update.host.HostLocks;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.release.UpdateEligibility;
+import gg.modl.update.version.ReleaseVersion;
 
 import java.io.IOException;
 import java.nio.file.Path;

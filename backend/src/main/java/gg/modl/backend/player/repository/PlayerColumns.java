@@ -5,8 +5,8 @@ import static gg.modl.backend.database.jooq.Tables.PLAYER_IPS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_USERNAMES;
 
 import gg.modl.backend.content.CappedText;
-import gg.modl.backend.database.StorableText;
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.StorableText;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.infrastructure.util.IpAddresses;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.player.data.UsernameEntry;
@@ -62,7 +62,7 @@ public final class PlayerColumns {
     }
 
     @Nullable
-    static String storableAddress(@Nullable String ip) {
+    public static String storableAddress(@Nullable String ip) {
         String address = address(ip);
         if (address == null || !StorableText.isStorable(address) || address.length() > TextLimits.limit(PLAYER_IPS.IP)) {
             return null;

@@ -5,9 +5,9 @@ import path from 'node:path';
 
 const UI = import.meta.dirname;
 const FLOATING_CONTENT = [
-  { file: 'popover.tsx', primitive: 'popover' },
-  { file: 'select.tsx', primitive: 'select' },
-  { file: 'dropdown-menu.tsx', primitive: 'dropdown-menu' },
+  { file: 'Popover.tsx', primitive: 'popover' },
+  { file: 'Select.tsx', primitive: 'select' },
+  { file: 'DropdownMenu.tsx', primitive: 'dropdown-menu' },
 ];
 
 for (const { file, primitive } of FLOATING_CONTENT) {
@@ -19,7 +19,7 @@ for (const { file, primitive } of FLOATING_CONTENT) {
 }
 
 void test('popovers keep a margin from the viewport edges', () => {
-  const source = readFileSync(path.join(UI, 'popover.tsx'), 'utf8');
+  const source = readFileSync(path.join(UI, 'Popover.tsx'), 'utf8');
   assert.match(source, /collisionPadding = \d+/);
   assert.ok(source.includes('collisionPadding={collisionPadding}'));
 });

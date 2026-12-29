@@ -1,6 +1,6 @@
 package gg.modl.backend.livemoderation.voice;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.livemoderation.repository.LiveWatchRepository;
 import gg.modl.backend.log.repository.VoiceLogRepository;

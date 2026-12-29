@@ -1,11 +1,11 @@
 package gg.modl.minecraft.core.selfupdate;
 
 import com.alessiodp.libby.download.AtomicFiles;
-import gg.modl.update.ArtifactFiles;
-import gg.modl.update.ArtifactKind;
-import gg.modl.update.PluginUpdateProblem;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.UpdateFiles;
+import gg.modl.update.plugin.PluginUpdateProblem;
+import gg.modl.update.release.ArtifactFiles;
+import gg.modl.update.release.ArtifactKind;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.version.ReleaseVersion;
 
 import java.io.IOException;
 import java.nio.file.Files;

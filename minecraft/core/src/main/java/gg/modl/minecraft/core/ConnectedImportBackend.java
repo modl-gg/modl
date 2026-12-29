@@ -2,7 +2,7 @@ package gg.modl.minecraft.core;
 
 import gg.modl.minecraft.api.http.ImportApi;
 import gg.modl.minecraft.core.connection.BackendConnections;
-import gg.modl.minecraft.core.impl.http.StreamedFileUpload;
+import gg.modl.minecraft.core.http.StreamedFileUpload;
 import gg.modl.minecraft.core.imports.ImportBackend;
 import gg.modl.minecraft.core.imports.ImportFileUpload;
 import lombok.RequiredArgsConstructor;

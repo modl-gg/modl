@@ -1,13 +1,13 @@
 package gg.modl.backend.transcription.transcript;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.authorization.PanelPrincipalPermissions;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.access.MediaAccessKind;
 import gg.modl.backend.media.access.MediaAccessLog;
-import gg.modl.backend.player.service.IssuerNameResolver;
-import gg.modl.backend.player.service.PunishmentIssuer;
+import gg.modl.backend.punishment.view.IssuerNameResolver;
+import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;

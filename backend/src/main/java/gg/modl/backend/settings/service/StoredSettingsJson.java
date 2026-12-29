@@ -8,14 +8,14 @@ import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 
-final class StoredSettingsJson {
+public final class StoredSettingsJson {
     private static final Logger log = LoggerFactory.getLogger(StoredSettingsJson.class);
     private static final String NULL_DOCUMENT = "null document";
 
     private StoredSettingsJson() {
     }
 
-    static <T> Optional<T> read(JsonColumns jsonColumns, SettingsRow row, TypeReference<T> shape) {
+    public static <T> Optional<T> read(JsonColumns jsonColumns, SettingsRow row, TypeReference<T> shape) {
         try {
             Optional<T> document = Optional.ofNullable(jsonColumns.read(row.dataJson(), shape));
             if (document.isEmpty()) {

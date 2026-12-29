@@ -1,9 +1,9 @@
 package gg.modl.minecraft.core.selfupdate;
 
-import gg.modl.update.PluginUpdateFiles;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdateStateException;
+import gg.modl.update.state.PluginUpdateFiles;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.state.UpdateStateException;
+import gg.modl.update.version.ReleaseVersion;
 
 import java.nio.file.Path;
 import java.util.Collections;

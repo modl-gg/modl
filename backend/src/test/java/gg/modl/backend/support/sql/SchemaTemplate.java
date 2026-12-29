@@ -2,8 +2,8 @@ package gg.modl.backend.support.sql;
 
 import gg.modl.backend.backup.FileTrees;
 import gg.modl.backend.database.DatabaseDialect;
-import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.database.sql.SqlDatabaseProperties;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;

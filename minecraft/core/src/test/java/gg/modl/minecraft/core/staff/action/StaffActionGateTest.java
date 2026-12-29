@@ -8,10 +8,10 @@ import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.mute.MuteLedgers;
-import gg.modl.minecraft.core.service.Staff2faService;
+import gg.modl.minecraft.core.staff.Staff2faService;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.MapLocaleManager;
-import gg.modl.minecraft.core.util.Permissions;
+import gg.modl.minecraft.core.staff.Permissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;

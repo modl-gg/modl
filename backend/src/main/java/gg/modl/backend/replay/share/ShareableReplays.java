@@ -2,7 +2,7 @@ package gg.modl.backend.replay.share;
 
 import static gg.modl.backend.database.jooq.Tables.REPLAYS;
 
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.media.MediaKind;

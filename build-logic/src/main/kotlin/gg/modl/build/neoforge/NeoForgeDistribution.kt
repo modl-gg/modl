@@ -1,15 +1,15 @@
 package gg.modl.build.neoforge
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.ClassPaths
-import gg.modl.build.ModlArtifacts
-import gg.modl.build.ModuleHost
+import gg.modl.build.dependency.ModlArtifacts
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.ClassPaths
+import gg.modl.build.jar.ModuleHost
 import gg.modl.build.mods.ForgeFamilyExpectations
 import gg.modl.build.mods.ForgeFamilyJarCheck
 import gg.modl.build.mods.ForgeFamilyMod
 import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModsTomlDialect
-import gg.modl.build.version
+import gg.modl.build.version.version
 import org.gradle.api.artifacts.VersionCatalog
 
 object NeoForgeDistribution : ForgeFamilyMod, ForgeFamilyJarCheck {

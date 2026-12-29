@@ -4,8 +4,8 @@ import static gg.modl.backend.database.jooq.Tables.SETTINGS;
 
 import gg.modl.backend.auth.password.PasswordHasher;
 import gg.modl.backend.auth.password.PasswordHashingGate;
-import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.database.jooq.tables.records.SettingsRecord;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
 import java.nio.file.Path;

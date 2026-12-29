@@ -1,7 +1,7 @@
 package gg.modl.backend.storage.settings;
 
 import gg.modl.backend.database.DataDirectoryProperties;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.disk.DiskSpaceFloor;
 import gg.modl.backend.storage.StorageType;
 import gg.modl.backend.storage.UploadLimits;

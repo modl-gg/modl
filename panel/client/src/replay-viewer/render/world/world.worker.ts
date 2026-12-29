@@ -1,14 +1,14 @@
-import { decodeRgba } from '../../assets/decodeImage.ts';
-import { ResourcePack } from '../../assets/ResourcePack.ts';
-import { type SpriteImage, buildAtlas } from './Atlas.ts';
-import { BlockLibrary, MISSING_SPRITE, UNKNOWN_SPRITE } from './BlockLibrary.ts';
-import { DEFAULT_DIMENSION } from '../../format/ReplayModel.ts';
-import { SECTION_CENTER, sectionKey, sectionOrigin, unpackSectionKey } from '../../format/WorldLayout.ts';
-import { SECTION_BIT_BYTES, packCollision } from './CollisionBits.ts';
-import { FullCubes } from './FullCubes.ts';
-import type { Colormap, Colormaps } from './Tints.ts';
-import { type InitMessage, type WireWorld, type WorldMessage, type WorldRequest, type WorldResponse, meshTransfers, parseWorldRequest } from './worldProtocol.ts';
-import { WorldAssets, WorldService, blockSource, collectSprites } from './WorldService.ts';
+import { decodeRgba } from '../../assets/decode-image.ts';
+import { ResourcePack } from '../../assets/resource-pack.ts';
+import { type SpriteImage, buildAtlas } from './atlas.ts';
+import { BlockLibrary, MISSING_SPRITE, UNKNOWN_SPRITE } from './block-library.ts';
+import { DEFAULT_DIMENSION } from '../../format/replay-model.ts';
+import { SECTION_CENTER, sectionKey, sectionOrigin, unpackSectionKey } from '../../format/world-layout.ts';
+import { SECTION_BIT_BYTES, packCollision } from './collision-bits.ts';
+import { FullCubes } from './full-cubes.ts';
+import type { Colormap, Colormaps } from './tints.ts';
+import { type InitMessage, type WireWorld, type WorldMessage, type WorldRequest, type WorldResponse, meshTransfers, parseWorldRequest } from './world-protocol.ts';
+import { WorldAssets, WorldService, blockSource, collectSprites } from './world-service.ts';
 
 const SLICE_MS = 12;
 

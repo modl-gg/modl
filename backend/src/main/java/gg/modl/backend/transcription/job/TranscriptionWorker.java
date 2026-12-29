@@ -1,6 +1,6 @@
 package gg.modl.backend.transcription.job;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
 import gg.modl.backend.transcription.usage.TranscriptionLane;

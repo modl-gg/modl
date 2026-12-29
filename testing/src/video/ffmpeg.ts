@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { isAbsolute, relative, sep } from "node:path";
-import { pullIfMissing, runDocker } from "../lib/docker";
+import { pullIfMissing, runDocker } from "../lib/docker/docker";
 import type { Logger } from "../lib/log";
 import { runProcess, type CommandResult } from "../lib/process";
 

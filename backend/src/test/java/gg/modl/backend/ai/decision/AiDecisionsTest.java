@@ -2,10 +2,10 @@ package gg.modl.backend.ai.decision;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.player.service.AutomatedJudgementDecided;
-import gg.modl.backend.player.service.JudgementOutcome;
-import gg.modl.backend.player.service.PunishmentIssuer;
+import gg.modl.backend.database.unit.UnitOfWork;
+import gg.modl.backend.punishment.service.AutomatedJudgementDecided;
+import gg.modl.backend.punishment.service.JudgementOutcome;
+import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.support.ImmediateUnitOfWork;
 import java.time.Clock;
 import java.time.Instant;

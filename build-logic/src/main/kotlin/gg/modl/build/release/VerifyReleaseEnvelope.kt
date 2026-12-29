@@ -75,6 +75,6 @@ abstract class VerifyReleaseEnvelope : JavaExec() {
     }
 
     companion object {
-        const val MAIN_CLASS = "gg.modl.update.ReleaseEnvelopeCheck"
+        const val MAIN_CLASS = "gg.modl.update.release.ReleaseEnvelopeCheck"
     }
 }

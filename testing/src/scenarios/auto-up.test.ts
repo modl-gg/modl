@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createLogger } from "../lib/log";
-import type { UpOptions } from "../lib/state";
-import { UP_REQUEST_FIELDS, upOptions } from "../lib/up-request";
+import type { UpOptions } from "../lib/environment/state";
+import { UP_REQUEST_FIELDS, upOptions } from "../lib/environment/up-request";
 import { sameEnvironment, suiteAutoUp } from "./index";
 
 const logger = createLogger("auto-up-test");

@@ -6,8 +6,8 @@ import gg.modl.minecraft.core.realtime.TerminationReason;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
 import gg.modl.proto.modl.v1.ServerUpdateTarget;
-import gg.modl.update.PluginUpdateTarget;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.plugin.PluginUpdateTarget;
+import gg.modl.update.version.ReleaseVersion;
 
 public final class SelfUpdateChannel {
     private SelfUpdateChannel() {

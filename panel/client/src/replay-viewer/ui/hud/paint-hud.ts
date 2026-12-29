@@ -1,4 +1,4 @@
-import type { ChatSegment, ItemStackView, ReplayPlayerInfo } from '../../engine/ReplayPlayer';
+import type { ChatSegment, ItemStackView, ReplayPlayerInfo } from '../../engine/replay-player';
 import { GUI_COLORS, parseHexColor } from '../gui/colors';
 import type { GuiPainter } from '../gui/painter';
 import { CHAT_LINE_HEIGHT, type ChatRow } from './chat-layout';

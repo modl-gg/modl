@@ -13,9 +13,9 @@ path eslint.strict.mjs panel harness
 path testing/* harness
 path gradle/libs.versions.toml sql
 path libs/replay-format/src/test/resources/fixtures/* panel
-path libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt panel
-path libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/viewer-refusals.txt panel
-path libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/world-cost.txt panel
+path libs/replay-format/src/test/resources/gg/modl/replay/format/replay-limits.txt panel
+path libs/replay-format/src/test/resources/gg/modl/replay/format/viewer-refusals.txt panel
+path libs/replay-format/src/test/resources/gg/modl/replay/format/world-cost.txt panel
 path libs/voice-format/src/test/resources/gg/modl/voice/format/golden-v1.modlvoice panel
 path libs/voice-format/src/test/resources/gg/modl/voice/format/golden-v1.txt panel
 path libs/voice-format/src/test/resources/gg/modl/voice/format/voice-limits.txt panel
@@ -34,11 +34,11 @@ path releases/*-compat.txt build-logic image harness
 path releases/README.md
 path backend/* backend sql harness
 path backend/src/main/java/gg/modl/backend/auth/password/PasswordPolicy.java panel
-path backend/src/main/java/gg/modl/backend/database/DatabaseUnavailableException.java panel
+path backend/src/main/java/gg/modl/backend/database/failure/DatabaseUnavailableException.java panel
 path backend/src/main/java/gg/modl/backend/homepage/service/HomepageSettingsValues.java panel
 path backend/src/main/java/gg/modl/backend/infrastructure/validation/RequestValidationLimits.java panel
 path backend/src/main/java/gg/modl/backend/knowledgebase/service/KnowledgebaseArticleService.java panel
-path backend/src/main/java/gg/modl/backend/player/service/EvidenceFileAttachments.java panel
+path backend/src/main/java/gg/modl/backend/punishment/service/EvidenceFileAttachments.java panel
 path backend/src/main/java/gg/modl/backend/role/service/PermissionService.java panel
 path backend/src/main/java/gg/modl/backend/role/service/RoleErrors.java panel
 path backend/src/main/java/gg/modl/backend/server/data/SetupStep.java panel
@@ -56,9 +56,9 @@ path backend/src/main/java/gg/modl/backend/storage/service/MediaAccessService.ja
 path backend/src/main/java/gg/modl/backend/storage/service/UploadOrchestrationService.java panel
 path backend/src/main/java/gg/modl/backend/theme/service/CustomCssPolicy.java panel
 path backend/src/main/java/gg/modl/backend/ticket/data/TicketCategory.java panel
-path backend/src/main/java/gg/modl/backend/ticket/service/TicketAssigneeReplacement.java panel
-path backend/src/main/java/gg/modl/backend/ticket/service/TicketEmailVerificationService.java panel
-path backend/src/main/java/gg/modl/backend/ticket/service/TicketInputLimits.java panel
+path backend/src/main/java/gg/modl/backend/ticket/assignment/TicketAssigneeReplacement.java panel
+path backend/src/main/java/gg/modl/backend/ticket/access/TicketEmailVerificationService.java panel
+path backend/src/main/java/gg/modl/backend/ticket/content/TicketInputLimits.java panel
 path backend/src/main/java/gg/modl/backend/ticket/service/TicketService.java panel
 path backend/src/main/java/gg/modl/backend/webhook/WebhookEvent.java panel
 path backend/src/main/java/gg/modl/backend/webhook/WebhookFailureReason.java panel

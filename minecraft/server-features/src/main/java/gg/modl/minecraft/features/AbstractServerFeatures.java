@@ -29,7 +29,7 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.core.network.MemberStatWipes;
 import gg.modl.minecraft.core.network.ReplayCaptureHandler;
-import gg.modl.minecraft.core.service.ReplayService;
+import gg.modl.minecraft.core.replay.ReplayService;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.TeardownStack;
 import gg.modl.minecraft.core.voice.LocaleVoiceTexts;

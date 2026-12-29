@@ -3,8 +3,8 @@ package gg.modl.backend.storage.repository;
 import static gg.modl.backend.database.jooq.Tables.EVIDENCE_UPLOAD_TOKENS;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.backend.database.ExpiredRowSweeper;
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.expiry.ExpiredRowSweeper;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.service.EvidenceUploadTokenService;
 import gg.modl.backend.support.TestServers;

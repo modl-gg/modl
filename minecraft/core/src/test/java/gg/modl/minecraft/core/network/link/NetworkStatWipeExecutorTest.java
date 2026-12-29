@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.network.link;
 
-import gg.modl.minecraft.core.service.sync.StatWipeConditions;
-import gg.modl.minecraft.core.service.sync.StatWipeOutcome;
+import gg.modl.minecraft.core.sync.StatWipeConditions;
+import gg.modl.minecraft.core.sync.StatWipeOutcome;
 import gg.modl.proto.modl.v1.NetworkMember;
 import gg.modl.proto.modl.v1.NetworkRosterEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;

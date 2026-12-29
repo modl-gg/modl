@@ -3,7 +3,7 @@ package gg.modl.backend.storage.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import gg.modl.backend.database.DuplicateRowException;
+import gg.modl.backend.database.failure.DuplicateRowException;
 import gg.modl.backend.storage.ReservedBytes;
 import gg.modl.backend.storage.StorageContractFixture;
 import gg.modl.backend.storage.UploadOrigin;

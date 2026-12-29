@@ -3,7 +3,7 @@ package gg.modl.minecraft.core.boot;
 import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.connection.BackendRedirects;
 import gg.modl.minecraft.core.util.HttpBodies;
-import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.version.CompatibilityHeaders;
 
 import java.io.IOException;
 import java.io.InputStream;

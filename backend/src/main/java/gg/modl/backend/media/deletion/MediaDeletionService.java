@@ -1,15 +1,15 @@
 package gg.modl.backend.media.deletion;
 
 import gg.modl.backend.database.InClauseChunks;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.hold.MediaHold;
 import gg.modl.backend.media.share.MediaShareRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.storage.service.StorageKeyUtils;
-import gg.modl.backend.ticket.repository.TicketMediaRepository;
-import gg.modl.backend.ticket.service.TicketMediaDetached;
+import gg.modl.backend.ticket.media.TicketMediaDetached;
+import gg.modl.backend.ticket.media.TicketMediaRepository;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashSet;

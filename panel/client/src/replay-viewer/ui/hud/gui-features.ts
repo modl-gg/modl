@@ -1,4 +1,4 @@
-import { atLeast, parseVersion } from '../../format/MinecraftVersion';
+import { atLeast, parseVersion } from '../../format/minecraft-version';
 
 export interface GuiFeatures {
   readonly offhand: boolean;

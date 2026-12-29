@@ -1,6 +1,6 @@
 import { currentSignal } from "../lib/cancellation";
 import type { Logger } from "../lib/log";
-import type { LineName } from "../lib/state";
+import type { LineName } from "../lib/environment/state";
 import { errorMessage } from "../lib/util";
 
 export async function installServers(lines: readonly LineName[], atOnce: number, install: (line: LineName) => Promise<void>, logger: Logger): Promise<void> {

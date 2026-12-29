@@ -2,8 +2,8 @@ package gg.modl.backend.update.deployment;
 
 import gg.modl.backend.BackendApplication;
 import gg.modl.backend.infrastructure.startup.StartRefusedException;
-import gg.modl.update.EmbeddedHostContract;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.host.EmbeddedHostContract;
+import gg.modl.update.version.ReleaseVersion;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.Locale;

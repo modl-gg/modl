@@ -3,7 +3,7 @@ package gg.modl.backend.serverkey.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.database.failure.ValueTooLongException;
 import gg.modl.backend.serverkey.ServerKey;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.support.sql.DialectTarget;

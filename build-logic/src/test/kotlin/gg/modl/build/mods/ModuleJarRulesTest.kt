@@ -1,7 +1,7 @@
 package gg.modl.build.mods
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.TestJars
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.TestJars
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

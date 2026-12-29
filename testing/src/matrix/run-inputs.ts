@@ -3,7 +3,7 @@ import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { trackedAndNewFiles } from "../lib/git";
 import type { Logger } from "../lib/log";
-import { MOD_LOADERS } from "../lib/mod-targets";
+import { MOD_LOADERS } from "../lib/server/mod-targets";
 import { HARNESS_ROOT, LITEBANS_FIXTURE_JAR, REPO_ROOT } from "../lib/paths";
 import { embeddedArchivePath, modJarPath, pluginJarPath, serverJarPath } from "../lib/product";
 import { settings } from "../lib/settings";

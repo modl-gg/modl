@@ -1,8 +1,8 @@
 package gg.modl.backend.update.rollout;
 
 import gg.modl.backend.update.state.StoredRollout;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.version.ReleaseVersion;
 import java.time.Instant;
 
 record ServerRollout(SignedRelease release, StoredRollout stored) {

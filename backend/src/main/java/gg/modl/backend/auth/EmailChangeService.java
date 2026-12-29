@@ -8,7 +8,7 @@ import gg.modl.backend.auth.signin.EmailChangeProof;
 import gg.modl.backend.auth.signin.Reauthentication;
 import gg.modl.backend.auth.signin.SignInClient;
 import gg.modl.backend.auth.signin.SignInCompletion;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.email.EmailHTMLTemplate;
 import gg.modl.backend.email.EmailService;

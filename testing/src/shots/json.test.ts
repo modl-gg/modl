@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { jsonString } from "../lib/http";
+import { jsonString } from "../lib/panel/http";
 import { findInJson, hasInJson } from "./json";
 
 const ANSWER = { tickets: [{ id: "a", closedAt: null }, { id: "b", messages: [{ id: "c" }] }] };

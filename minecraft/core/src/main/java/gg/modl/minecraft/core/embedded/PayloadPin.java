@@ -1,9 +1,9 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.PluginJarLayout;
-import gg.modl.update.ArtifactKind;
-import gg.modl.update.ReleaseArtifact;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.release.ArtifactKind;
+import gg.modl.update.release.ReleaseArtifact;
+import gg.modl.update.version.ReleaseVersion;
 import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayOutputStream;

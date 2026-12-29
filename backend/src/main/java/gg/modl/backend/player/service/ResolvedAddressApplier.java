@@ -2,6 +2,7 @@ package gg.modl.backend.player.service;
 
 import gg.modl.backend.iplookup.model.IpLookup;
 import gg.modl.backend.iplookup.service.IpLookupListener;
+import gg.modl.backend.player.address.AccountLinkingService;
 import gg.modl.backend.player.repository.PlayerRepository;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;

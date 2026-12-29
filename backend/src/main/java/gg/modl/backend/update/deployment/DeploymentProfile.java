@@ -3,12 +3,12 @@ package gg.modl.backend.update.deployment;
 import gg.modl.backend.update.check.DockerCommands;
 import gg.modl.backend.update.deployment.LauncherProtocol.Capability;
 import gg.modl.backend.update.deployment.LauncherProtocol.Descriptor;
-import gg.modl.update.ArtifactKind;
-import gg.modl.update.EmbeddedHostContract;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.TransactionKind;
-import gg.modl.update.UpdateEligibility.Host;
-import gg.modl.update.UpdateTransaction;
+import gg.modl.update.host.EmbeddedHostContract;
+import gg.modl.update.release.ArtifactKind;
+import gg.modl.update.release.UpdateEligibility.Host;
+import gg.modl.update.state.TransactionKind;
+import gg.modl.update.state.UpdateTransaction;
+import gg.modl.update.version.ReleaseVersion;
 import java.util.Optional;
 import java.util.function.LongConsumer;
 

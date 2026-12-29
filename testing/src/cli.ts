@@ -1,23 +1,23 @@
 import { z } from "zod";
 import { artifactStatuses, ensureArtifacts, knownArtifacts, removeSupersededArtifacts } from "./lib/artifacts";
-import { BOT_ACTIONS } from "./lib/bots/actions";
+import { BOT_ACTIONS } from "./lib/bot/actions";
 import { exitAfterOutput, flagPositiveInteger, flagSet, flagText, parseArgs, printOut, type ParsedArgs } from "./lib/cli-args";
 import { flagsOf } from "./lib/cli-flags";
-import { botDaemonStatus, botRequest, stopBotDaemon } from "./lib/bots/daemon-client";
-import { Environment } from "./lib/environment";
-import { down, status, up } from "./lib/lifecycle";
-import { HTTP_AUTH, HTTP_METHOD } from "./lib/http";
-import { consoleAudits, consoleErrors, markLogs, queryLogs, type LogQuery } from "./lib/inspect";
+import { botDaemonStatus, botRequest, stopBotDaemon } from "./lib/bot/daemon-client";
+import { Environment } from "./lib/environment/environment";
+import { down, status, up } from "./lib/environment/lifecycle";
+import { HTTP_AUTH, HTTP_METHOD } from "./lib/panel/http";
+import { consoleAudits, consoleErrors, markLogs, queryLogs, type LogQuery } from "./lib/console/inspect";
 import { interruptOnSignal, SignalInterruption } from "./lib/interruption";
 import { createLogger } from "./lib/log";
-import type { SetupCodeSource } from "./lib/instance";
-import { doctorReport, instanceOverview } from "./lib/overview";
+import type { SetupCodeSource } from "./lib/panel/instance";
+import { doctorReport, instanceOverview } from "./lib/environment/overview";
 import { errorDetail, offlineUuid } from "./lib/util";
 import { runSuite, scenarioCatalog, scenarioMatrix, suiteAutoUp } from "./scenarios/index";
 import { ALL_TIERS, COVERED_TIERS, LOAD_TIER, MATRIX_TIERS, matrixRequest, planMatrix, runMatrix } from "./matrix/index";
-import { lineChoices } from "./lib/lines";
-import { resolvedUpOptions, UP_REQUEST_FIELDS, type UpRequestFields } from "./lib/up-request";
-import { MOD_LOADERS } from "./lib/mod-targets";
+import { lineChoices } from "./lib/server/lines";
+import { resolvedUpOptions, UP_REQUEST_FIELDS, type UpRequestFields } from "./lib/environment/up-request";
+import { MOD_LOADERS } from "./lib/server/mod-targets";
 
 const logger = createLogger("modl-testing");
 

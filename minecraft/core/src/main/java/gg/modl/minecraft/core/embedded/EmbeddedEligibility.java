@@ -1,10 +1,10 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.util.JavaRuntime;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.SignedRelease;
-import gg.modl.update.UpdateEligibility;
-import gg.modl.update.UpdateEligibility.Host;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.release.UpdateEligibility;
+import gg.modl.update.release.UpdateEligibility.Host;
+import gg.modl.update.version.ReleaseVersion;
 
 import java.util.Set;
 

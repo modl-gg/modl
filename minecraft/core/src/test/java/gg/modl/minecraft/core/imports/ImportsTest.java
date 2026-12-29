@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.imports;
 
 import gg.modl.minecraft.api.http.request.StartImportJobRequest;
-import gg.modl.minecraft.core.impl.commands.staff.ModlImportCommand;
+import gg.modl.minecraft.core.command.modl.ModlImportCommand;
 import gg.modl.minecraft.core.imports.litebans.LiteBansSource;
 import gg.modl.minecraft.core.imports.source.ImportSource;
 import gg.modl.minecraft.core.imports.source.SourceException;

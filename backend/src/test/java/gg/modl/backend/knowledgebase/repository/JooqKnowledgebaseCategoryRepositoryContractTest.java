@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
-import gg.modl.backend.database.ConcurrentUpdateException;
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;

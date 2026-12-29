@@ -1,4 +1,4 @@
-import { TEXT_ENTRY_SELECTOR } from '../../../lib/text-entry.ts';
+import { TEXT_ENTRY_SELECTOR } from '@/lib/browser/text-entry.ts';
 
 export const PLAYBACK_SPEEDS = [0.25, 0.5, 1, 2, 4, 8] as const;
 export const TICK_MS = 50;

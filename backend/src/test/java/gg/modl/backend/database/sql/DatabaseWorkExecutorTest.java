@@ -3,7 +3,7 @@ package gg.modl.backend.database.sql;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import gg.modl.backend.database.DatabaseUnavailableException;
+import gg.modl.backend.database.failure.DatabaseUnavailableException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;

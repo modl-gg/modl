@@ -2,7 +2,7 @@ package gg.modl.backend.embedded;
 
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.update.ReleaseBuild;
-import gg.modl.update.EmbeddedHostContract;
+import gg.modl.update.host.EmbeddedHostContract;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;

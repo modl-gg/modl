@@ -4,13 +4,13 @@ import static gg.modl.backend.database.jooq.Tables.DATABASE_DEPARTURE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.database.DataDirectoryProperties;
-import gg.modl.backend.database.WriteAttemptHook;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import gg.modl.backend.databasemove.repository.JooqDatabaseDepartureRepository;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.ExternalDialectTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
-import gg.modl.update.AttemptClock;
+import gg.modl.update.state.AttemptClock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

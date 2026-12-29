@@ -1,7 +1,7 @@
 package gg.modl.backend.hostedimport.mapping;
 
-import gg.modl.backend.settings.data.DeletedPunishmentType;
-import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.backend.punishment.type.DeletedPunishmentType;
+import gg.modl.backend.punishment.type.PunishmentType;
 import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Map;

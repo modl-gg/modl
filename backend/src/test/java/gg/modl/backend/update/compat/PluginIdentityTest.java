@@ -2,7 +2,7 @@ package gg.modl.backend.update.compat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.version.CompatibilityHeaders;
 import org.junit.jupiter.api.Test;
 
 class PluginIdentityTest {

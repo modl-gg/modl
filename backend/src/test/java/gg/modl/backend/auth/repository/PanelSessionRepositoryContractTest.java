@@ -6,9 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.auth.session.SessionPublicId;
-import gg.modl.backend.database.DuplicateRowException;
 import gg.modl.backend.database.InClauseChunks;
-import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.database.failure.DuplicateRowException;
+import gg.modl.backend.database.failure.ValueTooLongException;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;

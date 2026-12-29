@@ -2,9 +2,9 @@ package gg.modl.backend.update.install;
 
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.deployment.DeploymentProfile;
-import gg.modl.update.ArtifactKind;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.UpdateFiles;
+import gg.modl.update.release.ArtifactKind;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.version.ReleaseVersion;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 

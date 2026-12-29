@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { removePath, writeJson, writeText } from "../lib/util";
-import type { SuiteResult } from "../scenarios/suite-summary";
+import type { SuiteResult } from "../scenarios/framework/suite-summary";
 import { jobOutcome, matrixJob, matrixRun, suiteSummary } from "./matrix-fixtures";
 import type { PlannedScenario } from "./plan";
 import type { JobOutcome } from "./report";

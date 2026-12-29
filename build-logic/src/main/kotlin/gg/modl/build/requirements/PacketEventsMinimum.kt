@@ -1,7 +1,7 @@
 package gg.modl.build.requirements
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.ClassPaths
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.ClassPaths
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor

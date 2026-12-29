@@ -2,11 +2,11 @@ package gg.modl.backend.staff.repository;
 
 import static gg.modl.backend.database.jooq.Tables.INVITATIONS;
 
-import gg.modl.backend.database.ColumnLookups;
 import gg.modl.backend.database.EntityIds;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.jooq.tables.records.InvitationsRecord;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.staff.data.Invitation;
 import java.time.Instant;

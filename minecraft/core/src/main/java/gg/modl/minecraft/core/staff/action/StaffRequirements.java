@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.staff.action;
 
 import gg.modl.minecraft.core.staff.PermissionUtil;
-import gg.modl.minecraft.core.util.Permissions;
+import gg.modl.minecraft.core.staff.Permissions;
 
 import java.util.function.Predicate;
 

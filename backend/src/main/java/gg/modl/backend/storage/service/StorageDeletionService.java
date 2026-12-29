@@ -1,7 +1,7 @@
 package gg.modl.backend.storage.service;
 
-import gg.modl.backend.database.UnitFrame;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitFrame;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ConfirmedStorageTotal;
 import gg.modl.backend.storage.ObjectStorage;

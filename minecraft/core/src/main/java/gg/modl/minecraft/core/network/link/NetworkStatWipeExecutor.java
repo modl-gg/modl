@@ -1,8 +1,8 @@
 package gg.modl.minecraft.core.network.link;
 
-import gg.modl.minecraft.core.service.sync.StatWipeConditions;
-import gg.modl.minecraft.core.service.sync.StatWipeExecutor;
-import gg.modl.minecraft.core.service.sync.StatWipeOutcome;
+import gg.modl.minecraft.core.sync.StatWipeConditions;
+import gg.modl.minecraft.core.sync.StatWipeExecutor;
+import gg.modl.minecraft.core.sync.StatWipeOutcome;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.StatWipePushEvent;
 import gg.modl.proto.modl.v1.SyncPendingStatWipe;

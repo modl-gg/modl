@@ -1,7 +1,7 @@
 package gg.modl.backend.update.compat;
 
-import gg.modl.update.CompatibilityHeaders;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.version.CompatibilityHeaders;
+import gg.modl.update.version.ReleaseVersion;
 import jakarta.servlet.http.HttpServletRequest;
 import org.jspecify.annotations.Nullable;
 import java.util.Locale;

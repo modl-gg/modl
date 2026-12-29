@@ -1,6 +1,6 @@
 package gg.modl.build.mods
 
-import gg.modl.build.ShadedLibrary
+import gg.modl.build.jar.ShadedLibrary
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.DependencyScopeConfiguration

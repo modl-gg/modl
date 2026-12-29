@@ -1,6 +1,6 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.update.AttemptClock;
+import gg.modl.update.state.AttemptClock;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.TimeUnit;

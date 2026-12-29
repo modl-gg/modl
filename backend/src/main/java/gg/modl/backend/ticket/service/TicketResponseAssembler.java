@@ -11,6 +11,7 @@ import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.response.TicketMediaView;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
+import gg.modl.backend.ticket.media.TicketMediaViews;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

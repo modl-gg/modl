@@ -1,6 +1,6 @@
 package gg.modl.backend.instance.setup;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.onetimecode.HumanCode;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeCodec;
 import gg.modl.backend.instance.InstanceContext;

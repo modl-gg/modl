@@ -12,7 +12,7 @@ import gg.modl.backend.ai.capability.RecordedScope;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
 import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.http.AiScopeResolver;
-import gg.modl.backend.database.StaleClientVersionException;
+import gg.modl.backend.database.failure.StaleClientVersionException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.TextValues;
 import gg.modl.backend.instance.InstanceContext;

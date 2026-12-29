@@ -1,7 +1,7 @@
-import type { TestBot } from "../../lib/bots/bot";
-import { BotPool, entryTarget } from "../../lib/bots/pool";
-import { PlayerNotices } from "../../lib/contract";
-import { reportOfferingVoice } from "../../lib/report-menus";
+import type { TestBot } from "../../lib/bot/bot";
+import { BotPool, entryTarget } from "../../lib/bot/pool";
+import { PlayerNotices } from "../../lib/contract/contract";
+import { reportOfferingVoice } from "../../lib/bot/report-menus";
 import { sleep } from "../../lib/util";
 import type { VoiceClient } from "../../lib/voice/client";
 import { voiceClientFor } from "../../lib/voice/hosts";

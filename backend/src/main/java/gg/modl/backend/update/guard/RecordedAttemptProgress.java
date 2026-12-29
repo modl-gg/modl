@@ -1,9 +1,9 @@
 package gg.modl.backend.update.guard;
 
 import gg.modl.backend.infrastructure.startup.AttemptProgress;
-import gg.modl.update.Heartbeat;
-import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdateTransaction;
+import gg.modl.update.state.Heartbeat;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.state.UpdateTransaction;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;

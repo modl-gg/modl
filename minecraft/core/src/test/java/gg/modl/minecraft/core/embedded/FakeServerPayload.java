@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.embedded;
 
+import gg.modl.minecraft.core.embedded.payload.PayloadBuilder;
+import gg.modl.minecraft.core.embedded.payload.PayloadSource;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;

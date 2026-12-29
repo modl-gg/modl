@@ -1,9 +1,9 @@
 import { join, resolve } from "node:path";
-import type { BotDaemonHome } from "../lib/bots/daemon-client";
-import { harnessHostPorts } from "../lib/host-slot";
+import type { BotDaemonHome } from "../lib/bot/daemon-client";
+import { harnessHostPorts } from "../lib/docker/host-slot";
 import { HARNESS_ROOT, SOURCE_DIR } from "../lib/paths";
 import type { MemoryProfile } from "../lib/settings";
-import type { MinecraftKind, ServerRole, ServerState } from "../lib/state";
+import type { MinecraftKind, ServerRole, ServerState } from "../lib/environment/state";
 
 const HOME_OVERRIDE = process.env["MODL_DEVNET_HOME"];
 const PROJECT_OVERRIDE = process.env["MODL_DEVNET_PROJECT"];

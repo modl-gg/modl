@@ -1,10 +1,12 @@
 package gg.modl.backend.ticket.service;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
+import gg.modl.backend.ticket.notification.TicketNotificationService;
+import gg.modl.backend.ticket.notification.TicketPanelInvalidation;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Clock;
 import java.time.Instant;

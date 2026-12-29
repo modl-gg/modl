@@ -1,6 +1,6 @@
-import gg.modl.build.JavaAgentArgument
-import gg.modl.build.library
-import gg.modl.build.versionCatalog
+import gg.modl.build.jvm.JavaAgentArgument
+import gg.modl.build.version.library
+import gg.modl.build.version.versionCatalog
 
 plugins {
     id("modl.java")

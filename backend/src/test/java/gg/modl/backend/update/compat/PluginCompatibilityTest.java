@@ -13,9 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import org.springframework.web.bind.annotation.PostMapping;
-import gg.modl.update.PluginUpdateStatus;
-import gg.modl.update.PluginUpdateReport;
-import gg.modl.update.PluginUpdateTarget;
+import gg.modl.update.plugin.PluginUpdateStatus;
+import gg.modl.update.plugin.PluginUpdateReport;
+import gg.modl.update.plugin.PluginUpdateTarget;
 import gg.modl.backend.update.compat.RefusedServers.RefusedServer;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.instance.MinecraftCredential;
@@ -27,7 +27,7 @@ import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.proto.modl.v1.ApiError;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.version.ReleaseVersion;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;

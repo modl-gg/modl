@@ -1,9 +1,9 @@
 package gg.modl.backend.update.rollout;
 
 import gg.modl.backend.server.connection.KnownServer;
-import gg.modl.update.PluginUpdateReport;
-import gg.modl.update.PluginUpdateStatus;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.plugin.PluginUpdateReport;
+import gg.modl.update.plugin.PluginUpdateStatus;
+import gg.modl.update.version.ReleaseVersion;
 import java.util.List;
 
 record RolloutReadiness(ReleaseVersion target, List<KnownServer> servers) {

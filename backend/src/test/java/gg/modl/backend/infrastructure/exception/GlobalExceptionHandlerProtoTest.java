@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import gg.modl.backend.database.StaleClientVersionException;
+import gg.modl.backend.database.failure.StaleClientVersionException;
 import gg.modl.backend.infrastructure.filter.RequestBodyTooLargeException;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
@@ -18,7 +18,7 @@ import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.support.ApplicationJson;
-import gg.modl.backend.ticket.service.RecordAccessRequiredException;
+import gg.modl.backend.ticket.access.RecordAccessRequiredException;
 import gg.modl.proto.modl.v1.ApiError;
 import gg.modl.proto.modl.v1.FieldViolation;
 import gg.modl.proto.modl.v1.PlayerLoginRequest;

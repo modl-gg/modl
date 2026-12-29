@@ -1,8 +1,8 @@
 package gg.modl.minecraft.core.support;
 
 import gg.modl.minecraft.api.http.response.SyncResponse;
-import gg.modl.minecraft.core.impl.http.proto.PlayerNotificationProtoMapper;
-import gg.modl.minecraft.core.impl.http.proto.ProtoConversions;
+import gg.modl.minecraft.core.http.proto.PlayerNotificationProtoMapper;
+import gg.modl.minecraft.core.http.proto.ProtoConversions;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import org.jspecify.annotations.Nullable;
 

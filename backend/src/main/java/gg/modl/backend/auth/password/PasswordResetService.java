@@ -7,7 +7,7 @@ import gg.modl.backend.auth.repository.PasswordResetTokenRepository;
 import gg.modl.backend.auth.repository.StaffCredentialRepository;
 import gg.modl.backend.auth.settings.SignInMethod;
 import gg.modl.backend.auth.settings.SignInSettingsService;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeCodec;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.instance.PublicUrls;

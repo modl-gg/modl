@@ -55,7 +55,7 @@ public final class SettingsCodec<T> {
         return DOCUMENT_MAPPER.convertValue(value, DOCUMENT_TYPE);
     }
 
-    static int encodedBytes(Object value) {
+    public static int encodedBytes(Object value) {
         return DOCUMENT_MAPPER.writeValueAsBytes(value).length;
     }
 

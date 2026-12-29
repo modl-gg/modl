@@ -1,6 +1,6 @@
 package gg.modl.backend.player.service;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.util.TextValues;
 import gg.modl.backend.player.repository.LoginRecord;
 import gg.modl.backend.player.repository.LoginUpdate;
@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PlayerPresence {
     static final int SCOPED_INVALIDATION_LIMIT = 16;
-    static final Duration SETTLING = Duration.ofSeconds(30);
+    public static final Duration SETTLING = Duration.ofSeconds(30);
 
     private final UnitOfWork unitOfWork;
     private final PlayerRepository playerRepository;

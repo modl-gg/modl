@@ -3,12 +3,12 @@ package gg.modl.backend.livemoderation.repository;
 import static gg.modl.backend.database.jooq.Tables.LIVE_WATCH;
 import static gg.modl.backend.database.jooq.Tables.LIVE_WATCH_ADDS;
 
-import gg.modl.backend.database.ColumnLookups;
 import gg.modl.backend.database.EntityIds;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.Upserts;
 import gg.modl.backend.database.jooq.tables.records.LiveWatchRecord;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitFrame;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

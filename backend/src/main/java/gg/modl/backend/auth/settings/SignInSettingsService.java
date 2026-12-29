@@ -1,8 +1,8 @@
 package gg.modl.backend.auth.settings;
 
 import gg.modl.backend.auth.AuthFailures;
-import gg.modl.backend.database.UnitFrame;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitFrame;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.settings.service.SettingsDocumentService.RawSettingsState;

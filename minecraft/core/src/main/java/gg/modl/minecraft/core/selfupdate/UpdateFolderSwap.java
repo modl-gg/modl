@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.selfupdate;
 
-import gg.modl.update.ArtifactFiles;
-import gg.modl.update.PluginUpdateProblem;
+import gg.modl.update.plugin.PluginUpdateProblem;
+import gg.modl.update.release.ArtifactFiles;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;

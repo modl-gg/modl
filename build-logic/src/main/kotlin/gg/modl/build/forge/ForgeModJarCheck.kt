@@ -1,8 +1,8 @@
 package gg.modl.build.forge
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.ClassPaths
-import gg.modl.build.PluginJarContents
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.ClassPaths
+import gg.modl.build.jar.PluginJarContents
 import gg.modl.build.mods.ForgeFamilyExpectations
 import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModLoader

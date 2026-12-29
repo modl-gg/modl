@@ -23,7 +23,7 @@ import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.storage.StorageType;
 import gg.modl.backend.storage.backend.StorageBackendSettings;
-import gg.modl.update.UpdateFiles;
+import gg.modl.update.state.UpdateFiles;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;

@@ -2,7 +2,8 @@ package gg.modl.backend.player.repository;
 
 import static gg.modl.backend.database.jooq.Tables.PLAYER_IPS;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
+import gg.modl.backend.player.address.IpGeo;
 import java.util.List;
 import org.jooq.Condition;
 import org.jooq.DSLContext;

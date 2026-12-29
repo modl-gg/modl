@@ -7,12 +7,14 @@ import static gg.modl.backend.database.jooq.Tables.PLAYER_LINKS;
 
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.InsertIfAbsent;
-import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.PlayerIps;
 import gg.modl.backend.database.jooq.tables.PlayerLinks;
 import gg.modl.backend.database.jooq.tables.records.PlayerLinksRecord;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.iplookup.model.VpnStatus;
 import gg.modl.backend.iplookup.repository.AddressVpnStatus;
+import gg.modl.backend.player.address.AddressShare;
+import gg.modl.backend.player.address.LinkCandidate;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -28,7 +30,7 @@ import org.jooq.Field;
 import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
 
-final class PlayerLinkRows {
+public final class PlayerLinkRows {
     private static final Comparator<PlayerLinksRecord> KEY_ORDER = Comparator
         .comparing(PlayerLinksRecord::getPlayerId)
         .thenComparing(PlayerLinksRecord::getLinkedPlayerId);
@@ -56,7 +58,7 @@ final class PlayerLinkRows {
             .fetch(row -> new AddressShare(row.value1(), row.value2() != null, VpnStatus.fromStored(row.value3())));
     }
 
-    static Field<String> accountBeyond(Field<String> ip, @Nullable String excludedPlayerId, int limit) {
+    public static Field<String> accountBeyond(Field<String> ip, @Nullable String excludedPlayerId, int limit) {
         PlayerIps sharer = PLAYER_IPS.as("sharer");
         Condition counted = excludedPlayerId == null ? DSL.noCondition() : sharer.PLAYER_ID.ne(excludedPlayerId);
         return DSL.field(DSL.select(sharer.PLAYER_ID)

@@ -1,13 +1,13 @@
 package gg.modl.backend.support;
 
-import gg.modl.backend.database.ConstraintViolations;
 import gg.modl.backend.database.DatabaseDialect;
-import gg.modl.backend.database.DiskFullNotice;
-import gg.modl.backend.database.ReadLanes;
-import gg.modl.backend.database.ReportExecutor;
-import gg.modl.backend.database.TransactionalUnitOfWork;
-import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.database.WritePause;
+import gg.modl.backend.database.failure.ConstraintViolations;
+import gg.modl.backend.database.failure.DiskFullNotice;
+import gg.modl.backend.database.unit.ReadLanes;
+import gg.modl.backend.database.unit.ReportExecutor;
+import gg.modl.backend.database.unit.TransactionalUnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
+import gg.modl.backend.database.unit.WritePause;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import java.time.Clock;
 import java.util.concurrent.atomic.AtomicInteger;

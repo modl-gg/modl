@@ -12,8 +12,8 @@ import static org.mockito.Mockito.when;
 
 import com.google.protobuf.ByteString;
 import com.google.protobuf.UnknownFieldSet;
-import gg.modl.update.PluginUpdateStatus;
-import gg.modl.update.PluginUpdateReport;
+import gg.modl.update.plugin.PluginUpdateStatus;
+import gg.modl.update.plugin.PluginUpdateReport;
 import gg.modl.backend.update.compat.PluginTargets;
 import gg.modl.backend.update.compat.PluginReports;
 import gg.modl.backend.auth.AuthConfiguration;
@@ -43,9 +43,9 @@ import org.springframework.http.HttpHeaders;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.compat.PluginCompatibilityPolicy;
 import gg.modl.backend.update.compat.RefusedServers;
-import gg.modl.update.CompatibilityHeaders;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.VersionCompatibility;
+import gg.modl.update.version.CompatibilityHeaders;
+import gg.modl.update.version.ReleaseVersion;
+import gg.modl.update.version.VersionCompatibility;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 
 class RealtimeAuthenticatorTest {

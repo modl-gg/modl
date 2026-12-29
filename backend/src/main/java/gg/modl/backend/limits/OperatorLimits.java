@@ -1,11 +1,12 @@
 package gg.modl.backend.limits;
 
 import gg.modl.backend.backup.BackupPolicy;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.log.service.PanelActionAuditor;
-import gg.modl.backend.player.config.IpHistoryPolicy;
+import gg.modl.backend.player.address.IpHistoryPolicy;
+import gg.modl.backend.player.notification.NotificationExpiry;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.service.CachedSettingsDocument;
@@ -14,7 +15,6 @@ import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.storage.UploadLimits;
-import gg.modl.backend.ticket.config.NotificationExpiry;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.EnumMap;

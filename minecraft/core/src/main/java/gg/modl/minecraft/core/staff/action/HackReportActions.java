@@ -5,9 +5,9 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.CooldownReservation;
 import gg.modl.minecraft.core.evidence.EvidenceCaptureCoordinator;
 import gg.modl.minecraft.core.evidence.EvidenceCaptureCoordinator.Gathering;
-import gg.modl.minecraft.core.service.ReplayService;
-import gg.modl.minecraft.core.service.ReportTicket;
-import gg.modl.minecraft.core.service.TicketService;
+import gg.modl.minecraft.core.replay.ReplayService;
+import gg.modl.minecraft.core.ticket.ReportTicket;
+import gg.modl.minecraft.core.ticket.TicketService;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 

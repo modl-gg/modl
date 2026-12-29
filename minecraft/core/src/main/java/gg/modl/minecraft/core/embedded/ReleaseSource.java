@@ -1,10 +1,10 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.minecraft.core.connection.ConnectionYaml;
 import gg.modl.minecraft.core.connection.HttpUrl;
+import gg.modl.minecraft.core.connection.config.ConnectionYaml;
 import gg.modl.minecraft.core.plugin.PluginInfo;
-import gg.modl.update.ReleaseLayout;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.release.ReleaseLayout;
+import gg.modl.update.version.ReleaseVersion;
 
 import java.util.Map;
 

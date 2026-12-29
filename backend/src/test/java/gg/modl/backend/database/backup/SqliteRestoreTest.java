@@ -13,8 +13,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.database.DataDirectoryProperties;
-import gg.modl.backend.database.ExpiringRowsConfiguration;
-import gg.modl.backend.database.ShortLivedCredentials;
+import gg.modl.backend.database.expiry.ExpiringRowsConfiguration;
+import gg.modl.backend.database.expiry.ShortLivedCredentials;
 import gg.modl.backend.database.sql.DataSourceConfiguration;
 import gg.modl.backend.database.sql.FlywayConfiguration;
 import gg.modl.backend.database.sql.JooqConfiguration;

@@ -3,7 +3,7 @@ package gg.modl.backend.ai.analysis;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.ai.data.AIAnalysisResult;
-import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.ai.settings.AIModerationSettings;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;

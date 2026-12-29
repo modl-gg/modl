@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SetupPhases } from "../lib/contract";
-import { MOD_LOADERS } from "../lib/mod-targets";
-import type { TopologyName, VoicePlugin } from "../lib/state";
-import { COVERAGE, notApplicableReason, type Coverage, type Scenario } from "../scenarios/framework";
+import { SetupPhases } from "../lib/contract/contract";
+import { MOD_LOADERS } from "../lib/server/mod-targets";
+import type { TopologyName, VoicePlugin } from "../lib/environment/state";
+import { COVERAGE, notApplicableReason, type Coverage, type Scenario } from "../scenarios/framework/framework";
 import { SCENARIOS } from "../scenarios/index";
-import { setupWizard } from "../scenarios/setup";
+import { setupWizard } from "../scenarios/panel/setup";
 import {
   COVERED_TIERS, coveredPlaces, isDedicatedSetup, LOAD_TIER, leftToLoadTier, MATRIX_TIERS, matrixJobs, outsideEveryTier, placeOf, plannedScenarios, PRESET_OWNER, splitIntoParts, stageFlags, stageOptions, stageServes, SUITE_TIERS, tierPlan,
   type JobTimings, type MatrixJob, type Stage, type SuiteTier, type TierPlan,

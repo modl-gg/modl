@@ -1,8 +1,8 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.minecraft.core.connection.ConnectionYaml;
-import gg.modl.minecraft.core.connection.EmbeddedSettings;
 import gg.modl.minecraft.core.connection.WikiPages;
+import gg.modl.minecraft.core.connection.config.ConnectionYaml;
+import gg.modl.minecraft.core.connection.config.EmbeddedSettings;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.StringUtil;
 import org.jspecify.annotations.Nullable;

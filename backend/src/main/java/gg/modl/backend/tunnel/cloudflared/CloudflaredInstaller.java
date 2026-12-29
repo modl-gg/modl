@@ -1,7 +1,7 @@
 package gg.modl.backend.tunnel.cloudflared;
 
 import gg.modl.backend.infrastructure.disk.DurableFiles;
-import gg.modl.update.ArtifactFiles;
+import gg.modl.update.release.ArtifactFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

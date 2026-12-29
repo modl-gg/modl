@@ -8,10 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gg.modl.backend.database.DataDirectoryProperties;
-import gg.modl.backend.database.ExpiringRows;
-import gg.modl.backend.database.ExpiringRowsConfiguration;
-import gg.modl.backend.database.ShortLivedCredentials;
-import gg.modl.backend.database.WriteAttemptHook;
+import gg.modl.backend.database.expiry.ExpiringRows;
+import gg.modl.backend.database.expiry.ExpiringRowsConfiguration;
+import gg.modl.backend.database.expiry.ShortLivedCredentials;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.scheduling.BulkWorkPause;
 import gg.modl.backend.infrastructure.scheduling.InstanceReadiness;

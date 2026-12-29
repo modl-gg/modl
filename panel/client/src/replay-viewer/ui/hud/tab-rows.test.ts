@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { ReplayPlayerInfo } from '../../engine/ReplayPlayer.ts';
+import type { ReplayPlayerInfo } from '../../engine/replay-player.ts';
 import { sameTabRows, tabGrid, tabRows } from './tab-rows.ts';
 
 function info(uuid: string, name: string, overrides: Partial<ReplayPlayerInfo> = {}): ReplayPlayerInfo {

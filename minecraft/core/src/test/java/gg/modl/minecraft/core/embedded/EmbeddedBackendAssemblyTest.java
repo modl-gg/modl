@@ -1,10 +1,11 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.backend.embedded.EmbeddedServer;
-import gg.modl.minecraft.core.connection.EmbeddedSettings;
+import gg.modl.minecraft.core.connection.config.EmbeddedSettings;
+import gg.modl.minecraft.core.embedded.payload.MavenCentralDownloader;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
-import gg.modl.update.EmbeddedHostContract;
-import gg.modl.update.ReleaseKeys;
+import gg.modl.update.host.EmbeddedHostContract;
+import gg.modl.update.release.ReleaseKeys;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

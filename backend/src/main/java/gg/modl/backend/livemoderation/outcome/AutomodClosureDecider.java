@@ -5,7 +5,7 @@ import gg.modl.backend.ai.decision.AiDecisions;
 import gg.modl.backend.livemoderation.repository.AutomodEpisodeRepository;
 import gg.modl.backend.livemoderation.repository.AutomodEpisodeRow;
 import gg.modl.backend.livemoderation.repository.EpisodeDecision;
-import gg.modl.backend.player.service.PunishmentIssuer;
+import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.ticket.service.ClosedTicket;
 import gg.modl.backend.ticket.service.TicketClosureListener;
 import java.time.Clock;

@@ -1,6 +1,9 @@
 package gg.modl.backend.livemoderation.outcome;
 
 import gg.modl.backend.ai.capability.CapabilityDigest;
+import gg.modl.backend.ai.settings.AIModerationSettings.AIPunishmentConfig;
+import gg.modl.backend.ai.settings.AIModerationSettingsService;
+import gg.modl.backend.ai.settings.AiPunishmentEligibility;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.livemoderation.escalate.LiveModelConnection;
 import gg.modl.backend.livemoderation.repository.EpisodeSource;
@@ -12,9 +15,6 @@ import gg.modl.backend.screening.settings.ScreeningConnection;
 import gg.modl.backend.screening.settings.ScreeningKind;
 import gg.modl.backend.screening.settings.ScreeningSettingsService;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
-import gg.modl.backend.settings.service.AIModerationSettingsService;
-import gg.modl.backend.settings.service.AiPunishmentEligibility;
 import java.util.Comparator;
 import java.util.Objects;
 import java.util.Optional;

@@ -3,9 +3,9 @@ package gg.modl.backend.database.sql;
 import static gg.modl.backend.database.jooq.Tables.AUDIT_LOGS;
 
 import gg.modl.backend.database.Sequencer;
-import gg.modl.backend.database.StorableText;
-import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.AuditLogsRecord;
+import gg.modl.backend.database.text.StorableText;
+import gg.modl.backend.database.text.TextLimits;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;

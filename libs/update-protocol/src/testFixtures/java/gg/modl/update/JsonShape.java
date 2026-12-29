@@ -1,5 +1,6 @@
 package gg.modl.update;
 
+import gg.modl.update.json.Json;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;

@@ -2,12 +2,12 @@ package gg.modl.backend.ai.decision;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.backend.player.data.punishment.Punishment;
-import gg.modl.backend.player.data.punishment.PunishmentModification;
-import gg.modl.backend.player.data.punishment.PunishmentModificationType;
-import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.repository.PlayerFixtures;
 import gg.modl.backend.player.repository.PlayerRepositories;
+import gg.modl.backend.punishment.data.Punishment;
+import gg.modl.backend.punishment.data.PunishmentModification;
+import gg.modl.backend.punishment.data.PunishmentModificationType;
+import gg.modl.backend.punishment.data.ResolvedCategory;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.ExternalDialectTest;
 import gg.modl.backend.support.sql.SqlContractTest;

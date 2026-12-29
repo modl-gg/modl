@@ -4,7 +4,7 @@ import static gg.modl.backend.database.jooq.Tables.HOMEPAGE_CARDS;
 import static gg.modl.backend.database.jooq.Tables.KNOWLEDGEBASE_ARTICLES;
 import static gg.modl.backend.database.jooq.Tables.KNOWLEDGEBASE_CATEGORIES;
 
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.hostedimport.archive.ArchiveDocument;
 import gg.modl.backend.hostedimport.mapping.ImportedIds.IdKind;
 import gg.modl.backend.hostedimport.model.ImportSubject;

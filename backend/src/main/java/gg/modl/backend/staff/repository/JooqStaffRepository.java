@@ -1,20 +1,20 @@
 package gg.modl.backend.staff.repository;
 
-import static gg.modl.backend.database.ColumnLookups.differsFrom;
-import static gg.modl.backend.database.ColumnLookups.matchable;
-import static gg.modl.backend.database.ColumnLookups.matches;
 import static gg.modl.backend.database.jooq.Tables.STAFF;
 import static gg.modl.backend.database.jooq.Tables.STAFF_TICKET_SUBSCRIPTIONS;
+import static gg.modl.backend.database.text.ColumnLookups.differsFrom;
+import static gg.modl.backend.database.text.ColumnLookups.matchable;
+import static gg.modl.backend.database.text.ColumnLookups.matches;
 
 import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.InsertIfAbsent;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitFrame;
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.jooq.tables.records.StaffRecord;
 import gg.modl.backend.database.jooq.tables.records.StaffTicketSubscriptionsRecord;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitFrame;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.infrastructure.util.TextValues;
 import gg.modl.backend.infrastructure.util.UuidUtils;

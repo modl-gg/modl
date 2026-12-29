@@ -1,7 +1,7 @@
 package gg.modl.backend.auth.password;
 
 import gg.modl.backend.auth.AuthFailures;
-import gg.modl.backend.database.UnitFrame;
+import gg.modl.backend.database.unit.UnitFrame;
 import java.time.Duration;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;

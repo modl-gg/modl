@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.selfupdate;
 
 import gg.modl.minecraft.core.util.Throwables;
-import gg.modl.update.PluginUpdateProblem;
+import gg.modl.update.plugin.PluginUpdateProblem;
 
 import java.io.IOException;
 import java.nio.file.Files;

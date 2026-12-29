@@ -2,7 +2,7 @@ package gg.modl.minecraft.core.feature;
 
 import gg.modl.minecraft.core.realtime.RealtimeConnection;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
+import gg.modl.replay.settings.ReplayNumberSetting;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.LiveSettingsSummary;
 import gg.modl.proto.modl.v1.LiveWatchListEvent;

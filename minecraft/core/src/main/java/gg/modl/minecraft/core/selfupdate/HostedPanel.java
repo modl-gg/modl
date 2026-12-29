@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.selfupdate;
 
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.version.ReleaseVersion;
 
 import java.util.function.BooleanSupplier;
 

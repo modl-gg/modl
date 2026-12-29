@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import type { Logger } from "../lib/log";
-import type { LineName } from "../lib/state";
+import type { LineName } from "../lib/environment/state";
 import { installServers } from "./installs";
 
 function warningsInto(warnings: string[]): Logger {

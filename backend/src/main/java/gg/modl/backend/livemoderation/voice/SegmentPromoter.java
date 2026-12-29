@@ -3,9 +3,9 @@ package gg.modl.backend.livemoderation.voice;
 import static gg.modl.backend.database.jooq.Tables.VOICE_CLIPS;
 
 import gg.modl.backend.content.CappedText;
-import gg.modl.backend.database.StorableText;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.text.StorableText;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.livemoderation.ingest.KeptClips;
 import gg.modl.backend.media.MediaKind;

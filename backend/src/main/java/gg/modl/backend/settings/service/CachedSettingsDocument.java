@@ -1,7 +1,7 @@
 package gg.modl.backend.settings.service;
 
-import gg.modl.backend.database.UnitFrame;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitFrame;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.service.SettingsDocumentService.RawSettingsState;
 import java.util.Map;

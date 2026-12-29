@@ -2,14 +2,17 @@ package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.selfupdate.SelfUpdateException;
-import gg.modl.update.HostLocks;
-import gg.modl.update.PluginUpdateProblem;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.host.HostLocks;
+import gg.modl.update.plugin.PluginUpdateProblem;
+import gg.modl.update.version.ReleaseVersion;
 import gg.modl.update.TestReleases;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import gg.modl.minecraft.core.embedded.payload.DownloadProgress;
+import gg.modl.minecraft.core.embedded.payload.LibraryRetention;
+import gg.modl.minecraft.core.embedded.payload.VerifiedArchive;
 
 import java.io.IOException;
 import java.nio.file.Files;

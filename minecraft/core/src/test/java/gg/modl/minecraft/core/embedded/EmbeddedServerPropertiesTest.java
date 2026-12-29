@@ -1,10 +1,10 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.minecraft.core.connection.AiSettings;
-import gg.modl.minecraft.core.connection.DatabaseSettings;
-import gg.modl.minecraft.core.connection.EmbeddedSettings;
-import gg.modl.minecraft.core.connection.SmtpSettings;
-import gg.modl.minecraft.core.connection.TunnelSettings;
+import gg.modl.minecraft.core.connection.config.AiSettings;
+import gg.modl.minecraft.core.connection.config.DatabaseSettings;
+import gg.modl.minecraft.core.connection.config.EmbeddedSettings;
+import gg.modl.minecraft.core.connection.config.SmtpSettings;
+import gg.modl.minecraft.core.connection.config.TunnelSettings;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Paths;

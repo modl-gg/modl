@@ -1,0 +1,156 @@
+package gg.modl.minecraft.core.menu.inspect;
+
+import gg.modl.minecraft.api.TextCut;
+import gg.modl.minecraft.core.menu.item.CirrusText;
+import gg.modl.minecraft.core.menu.base.MenuAsync;
+import gg.modl.minecraft.api.PlayerNoteKind;
+import gg.modl.minecraft.core.PluginServices;
+import dev.simplix.cirrus.item.CirrusItem;
+import dev.simplix.cirrus.item.CirrusItemType;
+import dev.simplix.cirrus.model.Click;
+import dev.simplix.cirrus.player.CirrusPlayerWrapper;
+import gg.modl.minecraft.api.Note;
+import gg.modl.minecraft.api.http.ModlHttpClient;
+import gg.modl.minecraft.api.http.request.CreatePlayerNoteRequest;
+import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.menu.base.PaginatedInspectListMenu;
+import gg.modl.minecraft.core.menu.base.PaginatedDataSource.FetchResult;
+import gg.modl.minecraft.core.menu.base.InspectTabItems.InspectTab;
+import gg.modl.minecraft.core.menu.item.MenuItems;
+import gg.modl.minecraft.core.menu.item.MenuSlots;
+import gg.modl.minecraft.core.menu.report.ReportRenderUtil;
+import gg.modl.minecraft.core.menu.base.StaffViewer;
+import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
+import gg.modl.minecraft.core.http.ApiFailures;
+import gg.modl.minecraft.core.util.NewestFirst;
+import gg.modl.minecraft.core.player.NoteDisplay;
+import org.jspecify.annotations.Nullable;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+
+public class NotesMenu extends PaginatedInspectListMenu<Note> {
+    private static final int PAGE_SIZE = 7, MAX_PREVIEW_LENGTH = 33;
+
+    public NotesMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
+                     InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        super(ReportRenderUtil.playerTitle("menus.titles.notes", target.account()), platform, httpClient, viewerUuid, viewerName, target, backAction, InspectTab.NOTES, PAGE_SIZE);
+
+        dataSource.initialize(NewestFirst.of(targetAccount.getNotes(), Note::getDate), target.noteCount());
+    }
+
+    @Override
+    protected Map<Integer, CirrusItem> intercept(int menuSize) {
+        Map<Integer, CirrusItem> items = super.intercept(menuSize);
+
+        if (new StaffViewer(platform, viewerUuid).allows(StaffRequirements.ADD_PLAYER_NOTE)) {
+            items.put(MenuSlots.CREATE_NOTE_BUTTON, MenuItems.localized(CirrusItemType.OAK_SIGN,
+                    "menus.notes.create", "menus.notes.create_lore", mapOf("player", targetName))
+                    .actionHandler("createNote"));
+        }
+
+        return items;
+    }
+
+    @Override
+    protected void openLoadedPage(Click click, int nextPage) {
+        NotesMenu newMenu = new NotesMenu(platform, httpClient, viewerUuid, viewerName, target, backAction);
+        newMenu.dataSource.initialize(dataSource.getAllLoadedItems(), dataSource.getTotalCount());
+        newMenu.setInitialPage(nextPage);
+        newMenu.display(click.player());
+    }
+
+    @Override
+    protected CompletableFuture<FetchResult<Note>> fetchPage(int page, int limit) {
+        return httpClient.getPlayerNotes(targetUuid, page, limit).thenApply(response -> {
+            if (response.getStatus() != 200) {
+                throw new IllegalStateException("The notes page answered " + response.getStatus());
+            }
+            return new FetchResult<>(response.getNotes(), response.getTotalCount());
+        });
+    }
+
+    @Override
+    protected CirrusItem emptyPlaceholder() {
+        return createEmptyPlaceholder(PluginServices.locale().text("menus.empty.notes"));
+    }
+
+    @Override
+    protected CirrusItem mapItem(Note note) {
+        LocaleManager locale = PluginServices.locale();
+
+        Map<String, Object> vars = mapOf(
+                "date", MenuItems.formatDate(note.getDate()),
+                "author", note.issuerNameOr(""),
+                "content", NoteDisplay.renderedText(locale, note)
+        );
+
+        List<ChatText> lore = locale.textLines("menus.note_item.lore", vars);
+        ChatText title = locale.text("menus.note_item.title", vars);
+
+        return CirrusItem.of(
+                CirrusItemType.PAPER,
+                CirrusText.element(title),
+                MenuItems.lore(lore)
+        );
+    }
+
+    @Override
+    protected void handleItemClick(Click click, Note note) {
+        String noteText = note.getText();
+        String preview = TextCut.cutWithEllipsis(noteText, MAX_PREVIEW_LENGTH);
+        ChatText message = localeManager().text("menus.notes.chat_label").colored(NamedColor.GRAY)
+                .append(ChatText.value(preview).colored(NamedColor.WHITE))
+                .onClick(TextClick.suggestCommand(noteText));
+
+        platform.sendMessage(viewerUuid, message);
+    }
+
+    @Override
+    protected void registerActionHandlers() {
+        super.registerActionHandlers();
+
+        registerActionHandler("createNote", this::handleCreateNote);
+    }
+
+    private void handleCreateNote(Click click) {
+        new StaffViewer(platform, viewerUuid).promptFromMenu(click, StaffRequirements.ADD_PLAYER_NOTE,
+                localeManager().text("menus.notes.prompt", mapOf("player", targetName)),
+                (issuer, input) -> {
+                    CreatePlayerNoteRequest request = new CreatePlayerNoteRequest(
+                            targetUuid.toString(),
+                            viewerName,
+                            issuer.actionIssuer(),
+                            PlayerNoteKind.NOTE,
+                            input
+                    );
+
+                    httpClient.createPlayerNote(request).thenAccept(v -> {
+                        sendMessage(PluginServices.locale().text("menus.notes.created"));
+                        MenuAsync.afterSave(platform, viewerUuid, httpClient.getPlayerProfile(targetUuid), response -> {
+                            if (response.getStatus() != 200) {
+                                throw new IllegalStateException("The profile refresh answered " + response.getStatus());
+                            }
+                            new NotesMenu(platform, httpClient, viewerUuid, viewerName,
+                                InspectContext.of(response), backAction)
+                                .display(click.player());
+                        });
+                    }).exceptionally(e -> {
+                        sendMessage(ApiFailures.describe(PluginServices.locale(), "menus.notes.create_failed", e));
+                        return null;
+                    });
+                },
+                () -> {
+                    sendMessage(PluginServices.locale().text("menus.notes.cancelled"));
+                    display(click.player());
+                }
+        );
+    }
+}

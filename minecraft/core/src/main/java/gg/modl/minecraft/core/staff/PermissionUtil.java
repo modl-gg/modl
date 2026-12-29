@@ -2,8 +2,7 @@ package gg.modl.minecraft.core.staff;
 
 import revxrsal.commands.command.CommandActor;
 import gg.modl.minecraft.core.cache.Cache;
-import gg.modl.minecraft.core.util.CommandUtil;
-import gg.modl.minecraft.core.util.Permissions;
+import gg.modl.minecraft.core.command.CommandUtil;
 
 import java.util.UUID;
 

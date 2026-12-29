@@ -1,7 +1,7 @@
 package gg.modl.backend.update.compat;
 
 import gg.modl.backend.infrastructure.exception.ErrorResponseDTO;
-import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.version.CompatibilityHeaders;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;

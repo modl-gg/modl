@@ -3,6 +3,7 @@ package gg.modl.backend.player.data;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import gg.modl.backend.hostedimport.mapping.LegacyNoteText;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.player.service.PlayerNotePermission;
 import gg.modl.backend.role.service.PermissionService;

@@ -7,12 +7,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.backup.BackupDiskSpace;
 import gg.modl.backend.database.DataDirectoryProperties;
-import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.database.backup.ArchiveKind;
 import gg.modl.backend.database.backup.ArchivingDatabaseBackup;
 import gg.modl.backend.database.backup.BackupTestData;
 import gg.modl.backend.database.backup.DatabaseRestore;
 import gg.modl.backend.database.backup.RestorableArchive;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import gg.modl.backend.infrastructure.disk.DiskSpaceFloor;
 import gg.modl.backend.infrastructure.disk.FakeFileStore;
 import gg.modl.backend.support.sql.DialectTarget;

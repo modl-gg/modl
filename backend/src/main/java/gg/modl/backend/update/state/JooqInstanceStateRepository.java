@@ -3,8 +3,8 @@ package gg.modl.backend.update.state;
 import static gg.modl.backend.database.jooq.Tables.INSTANCE_STATE;
 
 import gg.modl.backend.database.StoredRolloutRow;
-import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.InstanceStateRecord;
+import gg.modl.backend.database.text.TextLimits;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;

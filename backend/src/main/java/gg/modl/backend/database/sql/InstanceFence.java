@@ -1,7 +1,7 @@
 package gg.modl.backend.database.sql;
 
-import gg.modl.backend.database.DatabaseUnavailableException;
-import gg.modl.backend.database.DatabaseUnavailableException.Reason;
+import gg.modl.backend.database.failure.DatabaseUnavailableException;
+import gg.modl.backend.database.failure.DatabaseUnavailableException.Reason;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class InstanceFence {

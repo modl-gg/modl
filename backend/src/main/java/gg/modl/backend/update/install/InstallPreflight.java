@@ -1,7 +1,7 @@
 package gg.modl.backend.update.install;
 
 import gg.modl.backend.infrastructure.disk.DiskSpaceFloor;
-import gg.modl.update.UpdateFiles;
+import gg.modl.update.state.UpdateFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

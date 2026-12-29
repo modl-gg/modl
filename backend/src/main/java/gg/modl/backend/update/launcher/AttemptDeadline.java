@@ -1,10 +1,10 @@
 package gg.modl.backend.update.launcher;
 
-import gg.modl.update.AttemptClock;
-import gg.modl.update.Heartbeat;
-import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdateState;
-import gg.modl.update.UpdateTransaction;
+import gg.modl.update.state.AttemptClock;
+import gg.modl.update.state.Heartbeat;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.state.UpdateState;
+import gg.modl.update.state.UpdateTransaction;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;

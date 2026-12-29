@@ -1,8 +1,8 @@
 package gg.modl.minecraft.core.network.link;
 
 import gg.modl.minecraft.core.network.ReplayCaptureHandler;
-import gg.modl.minecraft.core.service.ReplayCaptureResult;
-import gg.modl.minecraft.core.service.ReplayRecordingResult;
+import gg.modl.minecraft.core.replay.ReplayCaptureResult;
+import gg.modl.minecraft.core.replay.ReplayRecordingResult;
 
 import java.util.ArrayList;
 import java.util.List;

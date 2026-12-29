@@ -1,6 +1,7 @@
 package gg.modl.backend.screening.controller;
 
 import gg.modl.backend.ai.catalog.OpenAiModelListing;
+import gg.modl.backend.ai.settings.AiSettingsProtoMapper;
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
@@ -11,7 +12,6 @@ import gg.modl.backend.screening.settings.ScreeningSettingsService;
 import gg.modl.backend.screening.settings.ScreeningSettingsView;
 import gg.modl.backend.screening.usage.ScreeningUsage;
 import gg.modl.backend.settings.controller.AcknowledgementProtoMapper;
-import gg.modl.backend.settings.controller.AiSettingsProtoMapper;
 import gg.modl.backend.settings.controller.ChangesNoSettings;
 import gg.modl.proto.modl.v1.AiModelsResponse;
 import gg.modl.proto.modl.v1.ListAiModelsRequest;

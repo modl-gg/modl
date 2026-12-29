@@ -1,8 +1,8 @@
-import { AiEndpoints } from "../lib/ai-contract";
-import { AI_STUB_PROVIDER, AiStub } from "../lib/ai-stub";
-import { jsonArray, jsonField, jsonObject, jsonString, type HttpRequest } from "../lib/http";
-import { AUTOMOD_SUBJECT, LiveChatModes, LiveEndpoints, LiveMatchModes, LiveRuleActions } from "../lib/live-contract";
-import { encodeChatLog } from "../lib/minecraft-api";
+import { AiEndpoints } from "../lib/ai/ai-contract";
+import { AI_STUB_PROVIDER, AiStub } from "../lib/ai/ai-stub";
+import { jsonArray, jsonField, jsonObject, jsonString, type HttpRequest } from "../lib/panel/http";
+import { AUTOMOD_SUBJECT, LiveChatModes, LiveEndpoints, LiveMatchModes, LiveRuleActions } from "../lib/ai/live-contract";
+import { encodeChatLog } from "../lib/panel/minecraft-api";
 import { sleep } from "../lib/util";
 import { seedPlayers } from "../seed/dataset";
 import type { ShotsBackend } from "./backend";

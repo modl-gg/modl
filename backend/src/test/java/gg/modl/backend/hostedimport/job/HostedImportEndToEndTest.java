@@ -28,9 +28,9 @@ import static gg.modl.backend.database.jooq.Tables.TICKET_REPLIES;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.BackendApplication;
-import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.database.sql.SqlDatabaseProperties;
+import gg.modl.backend.database.unit.UnitOfWork;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import gg.modl.backend.hostedimport.EndToEndArchive;
 import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
 import gg.modl.backend.hostedimport.model.ImportJob;

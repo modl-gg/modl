@@ -2,10 +2,10 @@ package gg.modl.backend.player.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.backend.player.data.punishment.MuteChannels;
-import gg.modl.backend.player.data.punishment.MuteStanding;
-import gg.modl.backend.player.dto.response.AutomatedReview;
-import gg.modl.backend.player.dto.response.PunishmentResponse;
+import gg.modl.backend.punishment.data.MuteChannels;
+import gg.modl.backend.punishment.data.MuteStanding;
+import gg.modl.backend.punishment.dto.response.AutomatedReview;
+import gg.modl.backend.punishment.dto.response.PunishmentResponse;
 import gg.modl.proto.modl.v1.MuteChannel;
 import java.time.Instant;
 import java.util.List;

@@ -1,9 +1,9 @@
 import { join } from "node:path";
 import { cancellable } from "../../lib/cancellation";
-import type { Environment } from "../../lib/environment";
+import type { Environment } from "../../lib/environment/environment";
 import type { Logger } from "../../lib/log";
 import { runProcess } from "../../lib/process";
-import { entryGamePort } from "../../lib/state";
+import { entryGamePort } from "../../lib/environment/state";
 import { sleep } from "../../lib/util";
 import type { VideoContext } from "../definition";
 import type { Narrator, Point } from "../studio/pointer";

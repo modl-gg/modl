@@ -1,5 +1,5 @@
 import type { Page } from "playwright-core";
-import { BotPool, entryTarget } from "../../lib/bots/pool";
+import { BotPool, entryTarget } from "../../lib/bot/pool";
 import { offlineUuid } from "../../lib/util";
 import type { VideoContext, VideoDefinition } from "../definition";
 import type { StepLabel } from "../labels";

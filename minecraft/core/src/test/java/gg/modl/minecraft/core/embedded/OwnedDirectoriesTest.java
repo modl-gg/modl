@@ -1,8 +1,8 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.UpdateFiles;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.version.ReleaseVersion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

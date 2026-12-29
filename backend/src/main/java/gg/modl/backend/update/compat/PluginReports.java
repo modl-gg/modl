@@ -2,7 +2,7 @@ package gg.modl.backend.update.compat;
 
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.instance.ServerLimits;
-import gg.modl.update.PluginUpdateReport;
+import gg.modl.update.plugin.PluginUpdateReport;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

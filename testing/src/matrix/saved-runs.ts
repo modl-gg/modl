@@ -3,7 +3,7 @@ import { basename, join } from "node:path";
 import { z } from "zod";
 import { REPORT_RETENTION_MS } from "../lib/retention";
 import { readJson, stageAndRename, writeJson, writeText } from "../lib/util";
-import { SUITE_SUMMARY, type SuiteResult } from "../scenarios/suite-summary";
+import { SUITE_SUMMARY, type SuiteResult } from "../scenarios/framework/suite-summary";
 import type { PlannedScenario } from "./plan";
 import { jobsWithoutOutcome, markdown, type MatrixRun } from "./report";
 

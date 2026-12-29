@@ -1,6 +1,6 @@
-import gg.modl.build.ModuleHost
-import gg.modl.build.VendoredComponent
-import gg.modl.build.VerifyVersionLine
+import gg.modl.build.jar.ModuleHost
+import gg.modl.build.license.VendoredComponent
+import gg.modl.build.version.VerifyVersionLine
 
 plugins {
     id("modl.minecraft-module")

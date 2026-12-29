@@ -1,9 +1,9 @@
-import type { TestBot } from "../lib/bots/bot";
-import { PlayerCommands } from "../lib/contract";
-import { HttpStatus, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
-import type { Profile, SessionOutcome } from "../lib/instance";
+import type { TestBot } from "../lib/bot/bot";
+import { PlayerCommands } from "../lib/contract/contract";
+import { HttpStatus, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/panel/http";
+import type { Profile, SessionOutcome } from "../lib/panel/instance";
 import { normalizeUuid, offlineUuid, sleep } from "../lib/util";
-import type { ScenarioContext } from "./framework";
+import type { ScenarioContext } from "./framework/framework";
 
 const DEFAULT_RETRY_AFTER_SECONDS = 5;
 const REQUEST_TIMEOUT_MS = 60_000;

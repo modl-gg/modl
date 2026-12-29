@@ -3,11 +3,12 @@ package gg.modl.backend.player.repository;
 import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_IPS;
 
-import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.Upserts;
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
 import gg.modl.backend.database.jooq.tables.records.PlayerIpsRecord;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
+import gg.modl.backend.player.address.IpGeo;
 import gg.modl.backend.player.data.PlayerSessions;
 import java.time.Instant;
 import java.util.HashMap;

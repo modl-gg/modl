@@ -3,12 +3,12 @@ package gg.modl.minecraft.core.selfupdate;
 import gg.modl.minecraft.core.embedded.EmbeddedServerException;
 import gg.modl.minecraft.core.embedded.ReleaseSource;
 import gg.modl.minecraft.core.util.Throwables;
-import gg.modl.update.PluginUpdateProblem;
-import gg.modl.update.PluginUpdateReport;
-import gg.modl.update.PluginUpdateStatus;
-import gg.modl.update.PluginUpdateTarget;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.plugin.PluginUpdateProblem;
+import gg.modl.update.plugin.PluginUpdateReport;
+import gg.modl.update.plugin.PluginUpdateStatus;
+import gg.modl.update.plugin.PluginUpdateTarget;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.version.ReleaseVersion;
 
 import java.io.IOException;
 import java.nio.file.Path;

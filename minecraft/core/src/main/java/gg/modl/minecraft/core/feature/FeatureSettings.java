@@ -1,8 +1,8 @@
 package gg.modl.minecraft.core.feature;
 
-import gg.modl.minecraft.replay.settings.ReplayAnticheatName;
-import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
 import gg.modl.proto.modl.v1.ReplaySettings;
+import gg.modl.replay.settings.ReplayAnticheatName;
+import gg.modl.replay.settings.ReplayNumberSetting;
 import lombok.Value;
 
 @Value

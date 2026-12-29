@@ -1,13 +1,13 @@
 package gg.modl.backend.update.check;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.instance.ProjectLinks;
 import gg.modl.backend.update.compat.PluginTargets;
 import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.state.InstanceStateRepository;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.version.ReleaseVersion;
+import gg.modl.update.release.SignedRelease;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;

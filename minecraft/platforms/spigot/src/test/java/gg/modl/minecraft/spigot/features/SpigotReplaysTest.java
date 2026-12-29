@@ -1,7 +1,7 @@
 package gg.modl.minecraft.spigot.features;
 
 import com.github.retrooper.packetevents.protocol.potion.PotionType;
-import gg.modl.minecraft.replay.recording.RecordingSeed;
+import gg.modl.replay.recording.RecordingSeed;
 import org.bukkit.WeatherType;
 import org.bukkit.World;
 import org.bukkit.entity.Player;

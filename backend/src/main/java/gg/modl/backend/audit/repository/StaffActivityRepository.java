@@ -1,6 +1,6 @@
 package gg.modl.backend.audit.repository;
 
-import gg.modl.backend.player.repository.PunishmentRecord;
+import gg.modl.backend.punishment.repository.PunishmentRecord;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;

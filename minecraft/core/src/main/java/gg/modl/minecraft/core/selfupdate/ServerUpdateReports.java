@@ -4,10 +4,10 @@ import gg.modl.proto.modl.v1.ServerUpdateProblem;
 import gg.modl.proto.modl.v1.ServerUpdateReport;
 import gg.modl.proto.modl.v1.ServerUpdateRequirement;
 import gg.modl.proto.modl.v1.ServerUpdateStatus;
-import gg.modl.update.PluginUpdateProblem;
-import gg.modl.update.PluginUpdateReport;
-import gg.modl.update.PluginUpdateStatus;
-import gg.modl.update.UnmetRequirement;
+import gg.modl.update.plugin.PluginUpdateProblem;
+import gg.modl.update.plugin.PluginUpdateReport;
+import gg.modl.update.plugin.PluginUpdateStatus;
+import gg.modl.update.plugin.UnmetRequirement;
 
 final class ServerUpdateReports {
     private ServerUpdateReports() {

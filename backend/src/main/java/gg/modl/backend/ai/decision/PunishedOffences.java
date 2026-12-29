@@ -1,6 +1,6 @@
 package gg.modl.backend.ai.decision;
 
-import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.punishment.repository.PunishmentRepository;
 import java.time.Duration;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;

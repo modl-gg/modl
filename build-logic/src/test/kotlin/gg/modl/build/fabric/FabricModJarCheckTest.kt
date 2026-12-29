@@ -1,8 +1,8 @@
 package gg.modl.build.fabric
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.PluginRelocations
-import gg.modl.build.TestJars
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.PluginRelocations
+import gg.modl.build.jar.TestJars
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.PacketEventsSupport

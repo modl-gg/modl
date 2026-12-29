@@ -3,13 +3,13 @@ package gg.modl.backend.knowledgebase.repository;
 import static gg.modl.backend.database.jooq.Tables.KNOWLEDGEBASE_CATEGORIES;
 
 import gg.modl.backend.content.ContentRows;
-import gg.modl.backend.database.ColumnLookups;
-import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.InsertIfAbsent;
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
 import gg.modl.backend.database.jooq.Indexes;
 import gg.modl.backend.database.jooq.tables.records.KnowledgebaseCategoriesRecord;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
 import java.util.Collection;
 import java.util.LinkedHashMap;

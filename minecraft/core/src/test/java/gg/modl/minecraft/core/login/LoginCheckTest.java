@@ -11,10 +11,10 @@ import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.integration.mojang.WebPlayer;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
-import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.sync.SyncService;
 import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.Test;
 

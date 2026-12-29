@@ -4,8 +4,8 @@ import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.impl.commands.staff.ProfileMenuOpener;
-import gg.modl.minecraft.core.impl.menus.inspect.InspectMenu;
+import gg.modl.minecraft.core.command.staff.ProfileMenuOpener;
+import gg.modl.minecraft.core.menu.inspect.InspectMenu;
 import gg.modl.minecraft.core.util.Throwables;
 import lombok.RequiredArgsConstructor;
 

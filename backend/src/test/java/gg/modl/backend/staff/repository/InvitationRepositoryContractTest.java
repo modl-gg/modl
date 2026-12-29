@@ -4,8 +4,8 @@ import static gg.modl.backend.database.jooq.Tables.INVITATIONS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import gg.modl.backend.database.DuplicateRowException;
-import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.database.failure.DuplicateRowException;
+import gg.modl.backend.database.failure.ValueTooLongException;
 import gg.modl.backend.staff.data.Invitation;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;

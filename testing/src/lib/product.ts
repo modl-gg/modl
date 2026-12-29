@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import type { ModLoaderId } from "./mod-targets";
+import type { ModLoaderId } from "./server/mod-targets";
 import { DIST_DIR, LITEBANS_FIXTURE_JAR, LITEBANS_FIXTURE_SOURCES, ROOT_GRADLE_PROPERTIES, VERSION_CATALOG } from "./paths";
 import { settings } from "./settings";
 import { escapeRegExp, newestModification } from "./util";

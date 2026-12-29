@@ -1,7 +1,7 @@
 package gg.modl.backend.update;
 
 import gg.modl.backend.instance.ProjectLinks;
-import gg.modl.update.ReleaseLayout;
+import gg.modl.update.release.ReleaseLayout;
 import java.net.URI;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;

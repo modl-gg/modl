@@ -1,6 +1,6 @@
 package gg.modl.backend.hostedimport.job;
 
-import gg.modl.backend.database.ConstraintViolations;
+import gg.modl.backend.database.failure.ConstraintViolations;
 import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;

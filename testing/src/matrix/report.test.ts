@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { suiteCounts, type SuiteResult } from "../scenarios/suite-summary";
+import { suiteCounts, type SuiteResult } from "../scenarios/framework/suite-summary";
 import { jobOutcome, matrixJob, matrixRun, suiteSummary as summary } from "./matrix-fixtures";
 import { inconclusiveResults, jobFailed, jobTimeoutMs, markdown, notCoveredNotice, notProvenResults, outcomeCounts, type JobOutcome } from "./report";
 

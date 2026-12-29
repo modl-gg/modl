@@ -1,6 +1,6 @@
 package gg.modl.build.linkage
 
-import gg.modl.build.ClassPaths
+import gg.modl.build.jar.ClassPaths
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile

@@ -2,8 +2,8 @@ package gg.modl.minecraft.core.connection;
 
 import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.plugin.PluginInfo;
-import gg.modl.update.CompatibilityHeaders;
-import gg.modl.update.PluginServerRole;
+import gg.modl.update.plugin.PluginServerRole;
+import gg.modl.update.version.CompatibilityHeaders;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Value;

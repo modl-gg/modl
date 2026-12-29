@@ -4,11 +4,11 @@ import static gg.modl.backend.database.jooq.Tables.IP_LOOKUPS;
 
 import gg.modl.backend.content.CappedText;
 import gg.modl.backend.database.InClauseChunks;
-import gg.modl.backend.database.StorableText;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.Upserts;
 import gg.modl.backend.database.jooq.tables.records.IpLookupsRecord;
+import gg.modl.backend.database.text.StorableText;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.iplookup.model.IpFacts;
 import gg.modl.backend.iplookup.model.IpLookup;
 import gg.modl.backend.iplookup.model.IpLookupProvider;

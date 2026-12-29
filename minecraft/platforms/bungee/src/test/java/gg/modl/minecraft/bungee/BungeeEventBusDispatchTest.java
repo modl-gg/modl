@@ -1,15 +1,15 @@
 package gg.modl.minecraft.bungee;
 
-import gg.modl.minecraft.core.AsyncCommandExecutor;
 import gg.modl.minecraft.core.boot.LoginEntrance;
 import gg.modl.minecraft.core.cache.PlayerConnection;
+import gg.modl.minecraft.core.chat.ChatCommandLogService;
 import gg.modl.minecraft.core.chat.ChatSender;
 import gg.modl.minecraft.core.chat.ChatService;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
+import gg.modl.minecraft.core.command.AsyncCommandExecutor;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.login.LoginAttempt;
 import gg.modl.minecraft.core.login.LoginVerdict;
-import gg.modl.minecraft.core.service.ChatCommandLogService;
 import gg.modl.minecraft.core.session.PlayerSessionService;
 import gg.modl.minecraft.core.session.ServerSwitchService;
 import gg.modl.minecraft.core.text.ChatText;

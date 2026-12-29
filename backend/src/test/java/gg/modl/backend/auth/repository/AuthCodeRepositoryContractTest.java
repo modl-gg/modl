@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.auth.data.AuthCode;
-import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.database.failure.ValueTooLongException;
 import gg.modl.backend.database.jooq.tables.records.AuthCodesRecord;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeConditions;
 import gg.modl.backend.support.sql.DialectTarget;

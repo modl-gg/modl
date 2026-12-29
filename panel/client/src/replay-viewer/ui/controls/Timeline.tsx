@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ReplayMarker } from '../../engine/ReplayPlayer';
+import type { ReplayMarker } from '../../engine/replay-player';
 import { GUI_COLORS } from '../gui/colors';
 import { BUTTON_HEIGHT } from '../gui/GuiButton';
 import { GuiCanvas, useGuiEnvironment } from '../gui/GuiCanvas';

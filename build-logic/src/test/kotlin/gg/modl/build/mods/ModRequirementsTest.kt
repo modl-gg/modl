@@ -49,7 +49,7 @@ class ModRequirementsTest {
     @Test
     fun theFileHoldsEveryLoadersRepositoryTargets() {
         ModLoader.entries.forEach { loader ->
-            val targets = ModTargets.parse(loader, PLATFORMS.resolve(loader.id).resolve(ModLoader.TARGETS_FILE_NAME).readText(), SCHEMA)
+            val targets = ModTargets.parse(loader, MODS.resolve(loader.id).resolve(ModLoader.TARGETS_FILE_NAME).readText(), SCHEMA)
 
             val servers = ModRequirements.of(targets, loader.id) { "1" }.map(PluginRequirement::server).distinct()
 
@@ -61,7 +61,7 @@ class ModRequirementsTest {
         ModTargetSpec(ModLoader.FABRIC, minecraft, java, support, breaks)
 
     private companion object {
-        val PLATFORMS = File(System.getProperty("modl.platformsDirectory"))
-        val SCHEMA: String = PLATFORMS.resolve("targets.schema.json").readText()
+        val MODS = File(System.getProperty("modl.modsDirectory"))
+        val SCHEMA: String = MODS.resolve("targets.schema.json").readText()
     }
 }

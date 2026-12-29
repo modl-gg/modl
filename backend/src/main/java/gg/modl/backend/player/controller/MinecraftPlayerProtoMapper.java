@@ -12,15 +12,12 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptiona
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
-import gg.modl.backend.player.data.punishment.PunishmentDataView;
+import gg.modl.backend.player.address.LinkedAccountsResult;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
-import gg.modl.backend.player.dto.response.LinkedAccountsResult;
 import gg.modl.backend.player.dto.response.LoginCheckResult;
 import gg.modl.backend.player.dto.response.OnlinePlayerView;
 import gg.modl.backend.player.dto.response.OnlinePlayersResult;
 import gg.modl.backend.player.dto.response.PaginatedNotesResult;
-import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
-import gg.modl.backend.player.dto.response.PardonResult;
 import gg.modl.backend.player.dto.response.PendingStatWipeView;
 import gg.modl.backend.player.dto.response.PlayerAccountView;
 import gg.modl.backend.player.dto.response.PlayerFetchResult;
@@ -29,10 +26,15 @@ import gg.modl.backend.player.dto.response.PlayerLookupResult;
 import gg.modl.backend.player.dto.response.PlayerLookupView;
 import gg.modl.backend.player.dto.response.PlayerNoteView;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
-import gg.modl.backend.player.dto.response.PunishmentStanding;
-import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.service.PlayerNotificationProto;
-import gg.modl.backend.player.service.SimplePunishmentProto;
+import gg.modl.backend.player.notification.PlayerNotificationProto;
+import gg.modl.backend.punishment.controller.MuteChannelProtos;
+import gg.modl.backend.punishment.controller.PunishmentEntryProto;
+import gg.modl.backend.punishment.data.PunishmentDataView;
+import gg.modl.backend.punishment.dto.response.PaginatedPunishmentsResult;
+import gg.modl.backend.punishment.dto.response.PardonResult;
+import gg.modl.backend.punishment.dto.response.PunishmentStanding;
+import gg.modl.backend.punishment.dto.response.PunishmentView;
+import gg.modl.backend.punishment.view.SimplePunishmentProto;
 import gg.modl.backend.ticket.controller.MinecraftTicketProtoMapper;
 import gg.modl.proto.modl.v1.Account;
 import gg.modl.proto.modl.v1.IPEntry;
@@ -103,7 +105,7 @@ public final class MinecraftPlayerProtoMapper {
         return response.build();
     }
 
-    static PlayerProfileResponse toPlayerProfileResponse(PlayerAccountView profile) {
+    public static PlayerProfileResponse toPlayerProfileResponse(PlayerAccountView profile) {
         PlayerProfileResponse.Builder response = PlayerProfileResponse.newBuilder()
             .setStatus(200)
             .setProfile(toAccount(profile));
@@ -160,7 +162,7 @@ public final class MinecraftPlayerProtoMapper {
         return response.build();
     }
 
-    static PaginatedPunishmentsResponse toPaginatedPunishmentsResponse(PaginatedPunishmentsResult.Found found) {
+    public static PaginatedPunishmentsResponse toPaginatedPunishmentsResponse(PaginatedPunishmentsResult.Found found) {
         PaginatedPunishmentsResponse.Builder response = PaginatedPunishmentsResponse.newBuilder()
             .setStatus(200)
             .setTotalCount(found.totalCount())

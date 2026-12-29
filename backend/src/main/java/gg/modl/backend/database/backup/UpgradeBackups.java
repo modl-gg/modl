@@ -6,7 +6,7 @@ import gg.modl.backend.backup.BackupSeries;
 import gg.modl.backend.backup.BackupSeries.WrittenBackup;
 import gg.modl.backend.database.DataDirectoryProperties;
 import gg.modl.backend.database.sql.BackupSource;
-import gg.modl.update.ArtifactFiles;
+import gg.modl.update.release.ArtifactFiles;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;

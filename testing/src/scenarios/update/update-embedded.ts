@@ -1,0 +1,135 @@
+import { ConsolePatterns, UpdateEnums, UpdateMessages } from "../../lib/contract/contract";
+import { jsonString } from "../../lib/panel/http";
+import { releaseVersion } from "../../lib/release-fixtures";
+import { COVERAGE, defineScenario, type ScenarioContext } from "../framework/framework";
+import { serverReloads } from "../framework/applicability";
+import { panelHostFirst } from "./server-update-support";
+import {
+  awaitConsole,
+  awaitRolledBack,
+  awaitRunning,
+  expectDataIntact,
+  expectRolledBackWithRestore,
+  expectSessionKept,
+  installOffered,
+  needsUpdateFixture,
+  offer,
+  RESTART_TIMEOUT_MS,
+  RUNS_BY_HAND,
+  seedBan,
+  UPDATE_STEP,
+  updateFile,
+  updateStatus,
+  withUpdateLab,
+} from "./update-support";
+
+async function reloadOrRestart(t: ScenarioContext, host: string): Promise<void> {
+  if (t.topology !== "standalone" || !serverReloads(t)) {
+    await t.restart(host);
+    return;
+  }
+  t.quitAllBots();
+  const log = t.env.log(host);
+  const since = await log.mark();
+  await t.sendReload(host);
+  await log.waitFor(ConsolePatterns.bukkitReloadComplete, { since, timeoutMs: RESTART_TIMEOUT_MS, requireRunning: true });
+  await t.env.waitForReload(host, since);
+}
+
+export const updateEmbedded = defineScenario({
+  name: "update-embedded",
+  description: "Update now swaps a patch of the built-in panel in place; another line is offered together with the servers",
+  topologies: ["standalone", "network"],
+  coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
+  unsupportedBy: needsUpdateFixture,
+  async run(t: ScenarioContext) {
+    const host = t.coreServer;
+    await withUpdateLab(t, panelHostFirst(t), async (lab) => {
+      await t.step("another line is offered together with the servers", async () => {
+        const release = await offer(t, lab.mirror, "minor");
+        t.check("the servers move with the panel", jsonString(release, "installAvailability") === UpdateEnums.withServers, release);
+        t.check("the deployment is embedded", jsonString(await updateStatus(t), "deployment") === UpdateEnums.embedded);
+      });
+
+      const banned = await t.step("a ban is written before the update", async () => seedBan(t));
+      const online = await t.step("a player is online", async () => t.bot(t.playerName("Stay")));
+
+      await t.step(
+        "the patch replaces the panel in place",
+        async () => {
+          const since = await t.env.log(host).mark();
+          await installOffered(t, lab.mirror, "patch");
+          await awaitRunning(t, "patch");
+          await awaitConsole(t, host, UpdateMessages.restarted, since);
+          t.check("the player stayed online", online.connected);
+          const boots = await t.env.log(host).find(ConsolePatterns.pluginBooted, since);
+          t.check("the plugin did not start again", boots.length === 0, boots.map((line) => line.text));
+          t.check("the commit is recorded", updateFile(t, "committed")?.includes(releaseVersion("patch")) === true);
+        },
+        UPDATE_STEP,
+      );
+
+      await t.step(
+        "the plugin keeps working with the same port and key",
+        async () => {
+          await expectSessionKept(t);
+          await expectDataIntact(t, banned);
+          await seedBan(t);
+        },
+        UPDATE_STEP,
+      );
+
+      await t.step(
+        "a later reload or restart keeps the patch",
+        async () => {
+          await reloadOrRestart(t, host);
+          await awaitRunning(t, "patch");
+        },
+        UPDATE_STEP,
+      );
+    });
+  },
+});
+
+export const updateEmbeddedRollback = defineScenario({
+  name: "update-embedded-rollback",
+  description: "a broken payload returns the built-in panel to the packed version with its data and without a stuck lock",
+  topologies: ["standalone"],
+  coverage: COVERAGE.everywhere,
+  outsideTiers: RUNS_BY_HAND,
+  unsupportedBy: needsUpdateFixture,
+  async run(t: ScenarioContext) {
+    const host = t.coreServer;
+    await withUpdateLab(t, panelHostFirst(t), async (lab) => {
+      const banned = await t.step("a ban is written before the update", async () => seedBan(t));
+      const since = await t.env.log(host).mark();
+
+      await t.step(
+        "the broken payload is rolled back to the packed one",
+        async () => {
+          await installOffered(t, lab.mirror, "broken");
+          const settled = await awaitRolledBack(t);
+          expectRolledBackWithRestore(t, settled);
+          await awaitConsole(t, host, UpdateMessages.returning, since);
+          await awaitConsole(t, host, UpdateMessages.restarted, since);
+          t.check("nothing is pending", updateFile(t, "pending") === null);
+        },
+        UPDATE_STEP,
+      );
+
+      await t.step("the data is intact", async () => expectDataIntact(t, banned), UPDATE_STEP);
+
+      await t.step(
+        "no lock is stuck",
+        async () => {
+          const waits = await t.env.log(host).find(ConsolePatterns.databaseLockWait, since);
+          t.check("no start waited for the database lock", waits.length === 0, waits.map((line) => line.text));
+          await t.restart(host);
+          await awaitRunning(t, "base");
+        },
+        UPDATE_STEP,
+      );
+    });
+  },
+});

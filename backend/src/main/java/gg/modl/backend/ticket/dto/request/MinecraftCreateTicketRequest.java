@@ -2,7 +2,7 @@ package gg.modl.backend.ticket.dto.request;
 
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
-import gg.modl.minecraft.replay.settings.ReplayAnticheatName;
+import gg.modl.replay.settings.ReplayAnticheatName;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;

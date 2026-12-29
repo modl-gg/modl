@@ -1,6 +1,6 @@
 package gg.modl.backend.database.sql;
 
-import gg.modl.backend.database.InFlightUnits;
+import gg.modl.backend.database.unit.InFlightUnits;
 import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.SmartLifecycle;

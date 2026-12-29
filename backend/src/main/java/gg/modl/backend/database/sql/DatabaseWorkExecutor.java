@@ -1,10 +1,10 @@
 package gg.modl.backend.database.sql;
 
-import gg.modl.backend.database.DatabaseBusyException;
-import gg.modl.backend.database.DatabaseUnavailableException;
-import gg.modl.backend.database.DatabaseUnavailableException.Reason;
-import gg.modl.backend.database.InFlightUnits;
-import gg.modl.backend.database.ReportExecutor;
+import gg.modl.backend.database.failure.DatabaseBusyException;
+import gg.modl.backend.database.failure.DatabaseUnavailableException;
+import gg.modl.backend.database.failure.DatabaseUnavailableException.Reason;
+import gg.modl.backend.database.unit.InFlightUnits;
+import gg.modl.backend.database.unit.ReportExecutor;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;

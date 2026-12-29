@@ -1,6 +1,6 @@
 package gg.modl.backend.voice.service;
 
-import gg.modl.backend.ticket.service.TicketEvidenceService;
+import gg.modl.backend.ticket.media.TicketEvidenceService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;

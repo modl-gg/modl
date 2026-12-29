@@ -1,7 +1,7 @@
 package gg.modl.backend.voice.service;
 
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.authorization.PanelPrincipalPermissions;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.log.service.AuditActors;

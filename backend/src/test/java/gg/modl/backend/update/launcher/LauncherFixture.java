@@ -1,13 +1,13 @@
 package gg.modl.backend.update.launcher;
 
-import gg.modl.update.ArtifactKind;
-import gg.modl.update.KeyRevocations;
-import gg.modl.update.ReleaseTrust;
-import gg.modl.update.ReleaseVersion;
 import gg.modl.update.TestReleases;
-import gg.modl.update.TransactionKind;
-import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdateTransaction;
+import gg.modl.update.release.ArtifactKind;
+import gg.modl.update.release.KeyRevocations;
+import gg.modl.update.state.ReleaseTrust;
+import gg.modl.update.state.TransactionKind;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.state.UpdateTransaction;
+import gg.modl.update.version.ReleaseVersion;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;

@@ -4,9 +4,9 @@ import static gg.modl.backend.database.jooq.Tables.TRANSCRIPTION_JOBS;
 
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.InsertIfAbsent;
-import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.Indexes;
 import gg.modl.backend.database.jooq.tables.records.TranscriptionJobsRecord;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.transcription.usage.TranscriptionLane;
 import java.math.BigDecimal;
 import java.time.Instant;

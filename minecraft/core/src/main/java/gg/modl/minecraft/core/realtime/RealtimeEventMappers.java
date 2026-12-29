@@ -1,8 +1,8 @@
 package gg.modl.minecraft.core.realtime;
 
 import gg.modl.minecraft.api.http.response.SyncResponse;
-import gg.modl.minecraft.core.impl.http.proto.SyncProtoMapper;
-import gg.modl.minecraft.core.service.sync.MuteChannelChange;
+import gg.modl.minecraft.core.http.proto.SyncProtoMapper;
+import gg.modl.minecraft.core.sync.MuteChannelChange;
 import gg.modl.proto.modl.v1.PlayerNotificationPushEvent;
 import gg.modl.proto.modl.v1.PunishmentPushEvent;
 import gg.modl.proto.modl.v1.Staff2faPushEvent;

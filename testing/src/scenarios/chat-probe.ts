@@ -1,6 +1,6 @@
-import type { TestBot } from "../lib/bots/bot";
-import { PlayerNotices } from "../lib/contract";
-import type { ScenarioContext } from "./framework";
+import type { TestBot } from "../lib/bot/bot";
+import { PlayerNotices } from "../lib/contract/contract";
+import type { ScenarioContext } from "./framework/framework";
 
 export type ChatOutcome = "delivered" | "refused" | "unanswered";
 

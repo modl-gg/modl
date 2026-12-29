@@ -1,9 +1,9 @@
 package gg.modl.backend.settings.service;
 
-import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.JsonColumns;
-import gg.modl.backend.database.StaleClientVersionException;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
+import gg.modl.backend.database.failure.StaleClientVersionException;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.repository.SettingsRepository;
 import gg.modl.backend.settings.repository.SettingsRow;
@@ -54,7 +54,7 @@ public class SettingsDocumentService {
         requireVersion(getRawState(type.id()), clientVersion);
     }
 
-    <T> T inOneUnit(Supplier<T> writes) {
+    public <T> T inOneUnit(Supplier<T> writes) {
         return unitOfWork.write(writes);
     }
 

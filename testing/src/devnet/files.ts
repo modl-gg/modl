@@ -3,10 +3,10 @@ import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { z } from "zod";
 import { artifactPath, type ArtifactId } from "../lib/artifacts";
-import { patchYamlFile, renderVelocityToml, writeProperties, type ProxyBackend } from "../lib/config-files";
+import { patchYamlFile, renderVelocityToml, writeProperties, type ProxyBackend } from "../lib/server/config-files";
 import { readJarEntry } from "../lib/jar";
-import { replaceSharedFiles } from "../lib/shared-files";
-import { memberConnectionPatches, remoteConnectionPatches, serverFeaturesPatches } from "../lib/topologies/modl-config";
+import { replaceSharedFiles } from "../lib/docker/shared-files";
+import { memberConnectionPatches, remoteConnectionPatches, serverFeaturesPatches } from "../lib/topology/modl-config";
 import {
   connectionFile,
   embeddedServerDir,
@@ -14,8 +14,8 @@ import {
   writeConnection,
   writeModlConfig,
   writeServerFeatures,
-} from "../lib/topologies/server-files";
-import type { PluginResources } from "../lib/topologies/types";
+} from "../lib/topology/server-files";
+import type { PluginResources } from "../lib/topology/types";
 import { writeText } from "../lib/util";
 import { BACKEND_NAMES, devServerDir, MINECRAFT_PORT, type BackendName, type DevServerName } from "./layout";
 

@@ -1,6 +1,6 @@
 package gg.modl.backend.hostedimport.job;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.hostedimport.model.ImportJob;
 import gg.modl.backend.hostedimport.model.ImportStatus;
 import gg.modl.backend.instance.InstanceService;

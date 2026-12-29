@@ -23,8 +23,8 @@ import static gg.modl.backend.database.jooq.Tables.VOICE_CLIP_SPEAKERS;
 import static gg.modl.backend.support.sql.SqlTestDatabase.START;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import gg.modl.backend.database.ConstraintViolations;
 import gg.modl.backend.database.DatabaseDialect;
+import gg.modl.backend.database.failure.ConstraintViolations;
 import gg.modl.backend.database.jooq.DefaultSchema;
 import gg.modl.backend.database.jooq.Tables;
 import gg.modl.backend.support.sql.DialectTarget;

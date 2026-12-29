@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.boot;
 
 import gg.modl.minecraft.core.connection.BackendEndpoint;
-import gg.modl.minecraft.core.connection.EmbeddedSettings;
+import gg.modl.minecraft.core.connection.config.EmbeddedSettings;
 import gg.modl.minecraft.core.embedded.EmbeddedBackendAssembly;
 import gg.modl.minecraft.core.embedded.EmbeddedServerException;
 import gg.modl.minecraft.core.embedded.EmbeddedServerHandle;

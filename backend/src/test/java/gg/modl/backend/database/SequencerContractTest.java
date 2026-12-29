@@ -13,6 +13,7 @@ import gg.modl.backend.database.jooq.tables.records.AuditLogsRecord;
 import gg.modl.backend.database.jooq.tables.records.ChatLogsRecord;
 import gg.modl.backend.database.jooq.tables.records.VoiceLogsRecord;
 import gg.modl.backend.database.sql.SqlDatabaseProperties;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;

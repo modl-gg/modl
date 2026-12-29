@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.protobuf.Struct;
 import com.google.protobuf.Value;
-import gg.modl.backend.player.dto.response.AppealInfoView;
+import gg.modl.backend.punishment.dto.response.AppealInfoView;
 import gg.modl.proto.modl.v1.PublicPunishmentAppealInfoResponse;
 import java.util.LinkedHashMap;
 import java.util.List;

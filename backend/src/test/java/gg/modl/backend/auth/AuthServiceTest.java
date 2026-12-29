@@ -19,7 +19,7 @@ import gg.modl.backend.auth.data.AuthCode;
 import gg.modl.backend.auth.repository.AuthCodeRepository;
 import gg.modl.backend.auth.signin.CredentialAttempts;
 import gg.modl.backend.auth.signin.SignInClient;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.email.EmailHTMLTemplate;
 import gg.modl.backend.email.EmailService;
 import gg.modl.backend.infrastructure.exception.TooManyRequestsException;

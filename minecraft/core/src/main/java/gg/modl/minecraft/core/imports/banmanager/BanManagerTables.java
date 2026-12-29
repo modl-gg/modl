@@ -1,6 +1,6 @@
 package gg.modl.minecraft.core.imports.banmanager;
 
-import gg.modl.minecraft.core.imports.support.ConfigFile;
+import gg.modl.minecraft.core.imports.source.ConfigFile;
 import lombok.Value;
 
 import java.util.Arrays;

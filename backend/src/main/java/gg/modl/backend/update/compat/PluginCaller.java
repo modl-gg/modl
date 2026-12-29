@@ -3,9 +3,9 @@ package gg.modl.backend.update.compat;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.proto.modl.v1.ServerRole;
-import gg.modl.update.CompatibilityHeaders;
-import gg.modl.update.PluginServerRole;
-import gg.modl.update.PluginUpdateReport;
+import gg.modl.update.plugin.PluginServerRole;
+import gg.modl.update.plugin.PluginUpdateReport;
+import gg.modl.update.version.CompatibilityHeaders;
 import jakarta.servlet.http.HttpServletRequest;
 import org.jspecify.annotations.Nullable;
 

@@ -3,7 +3,7 @@ package gg.modl.backend.livemoderation.repository;
 import static gg.modl.backend.database.jooq.Tables.LIVE_WATCH;
 import static gg.modl.backend.database.jooq.Tables.LIVE_WATCH_ADDS;
 
-import gg.modl.backend.database.ExpiringRows;
+import gg.modl.backend.database.expiry.ExpiringRows;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { REPO_ROOT } from "../lib/paths";
-import { SETTINGS_EDITS, SETTINGS_WITHOUT_AN_EDIT } from "./flows-settings";
+import { SETTINGS_EDITS, SETTINGS_WITHOUT_AN_EDIT } from "./flows/flows-settings";
 import { SETTINGS_PAGES } from "./screens";
 
-const SETTINGS_ACCESS = join(REPO_ROOT, "panel", "client", "src", "lib", "settings-access.ts");
+const SETTINGS_ACCESS = join(REPO_ROOT, "panel", "client", "src", "features", "settings", "settings-access.ts");
 const PAGE_LIST = /SETTINGS_PAGE_IDS = \[([^\]]*)\] as const/;
 const PAGE_ID = /'([^']+)'/g;
 

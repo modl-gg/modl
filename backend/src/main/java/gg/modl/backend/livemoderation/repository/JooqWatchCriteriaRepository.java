@@ -4,7 +4,7 @@ import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 
-import gg.modl.backend.player.data.punishment.ResolvedCategory;
+import gg.modl.backend.punishment.data.ResolvedCategory;
 import gg.modl.backend.ticket.data.TicketCategory;
 import java.time.Instant;
 import java.util.Arrays;

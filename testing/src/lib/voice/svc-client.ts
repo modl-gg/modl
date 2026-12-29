@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import type { PluginChannelLink } from "../bots/bot";
+import type { PluginChannelLink } from "../bot/bot";
 import type { Logger } from "../log";
 import { errorMessage } from "../util";
 import { becomes, HeardLog, playFrames, type HeardPacket, type VoiceClient } from "./client";

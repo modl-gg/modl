@@ -1,6 +1,6 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.update.HostLocks;
+import gg.modl.update.host.HostLocks;
 
 import javax.management.JMException;
 import javax.management.MBeanServer;

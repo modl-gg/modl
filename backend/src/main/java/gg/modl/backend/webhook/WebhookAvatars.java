@@ -2,8 +2,8 @@ package gg.modl.backend.webhook;
 
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.instance.PublicUrls;
-import gg.modl.backend.settings.data.WebhookSettings;
 import gg.modl.backend.settings.service.GeneralSettingsService;
+import gg.modl.backend.webhook.settings.WebhookSettings;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

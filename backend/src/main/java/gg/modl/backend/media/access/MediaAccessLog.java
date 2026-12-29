@@ -1,7 +1,7 @@
 package gg.modl.backend.media.access;
 
 import gg.modl.backend.database.EntityIds;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.log.service.AuditActors;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;

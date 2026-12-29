@@ -1,6 +1,6 @@
 package gg.modl.minecraft.core.selfupdate;
 
-import gg.modl.update.ArtifactKind;
+import gg.modl.update.release.ArtifactKind;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;

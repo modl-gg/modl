@@ -3,7 +3,7 @@ package gg.modl.backend.storage.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.database.failure.ValueTooLongException;
 import gg.modl.backend.storage.StorageContractFixture;
 import gg.modl.backend.storage.UploadOrigin;
 import gg.modl.backend.support.sql.DialectTarget;

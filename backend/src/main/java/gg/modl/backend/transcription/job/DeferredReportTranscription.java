@@ -1,12 +1,12 @@
 package gg.modl.backend.transcription.job;
 
+import gg.modl.backend.ai.settings.ReportTranscriptionMode;
 import gg.modl.backend.infrastructure.authorization.PanelPrincipalPermissions;
 import gg.modl.backend.infrastructure.authorization.PlayerViewWithPermissionPolicy;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.ReportTranscriptionMode;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;

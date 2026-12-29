@@ -2,8 +2,8 @@ package gg.modl.minecraft.core.support;
 
 import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.selfupdate.UpdateSite;
-import gg.modl.update.ArtifactKind;
-import gg.modl.update.PluginRequirements;
+import gg.modl.update.plugin.PluginRequirements;
+import gg.modl.update.release.ArtifactKind;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;

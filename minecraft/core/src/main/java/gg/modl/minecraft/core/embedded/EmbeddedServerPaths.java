@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.embedded;
 
+import gg.modl.minecraft.core.embedded.payload.EmbeddedPayloadLayout;
 import lombok.Value;
 
 import java.nio.file.Path;

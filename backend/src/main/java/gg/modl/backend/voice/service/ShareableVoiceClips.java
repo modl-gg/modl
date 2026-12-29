@@ -2,7 +2,7 @@ package gg.modl.backend.voice.service;
 
 import static gg.modl.backend.database.jooq.Tables.VOICE_CLIPS;
 
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.share.MediaShareExpiry;

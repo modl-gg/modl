@@ -1,10 +1,10 @@
 package gg.modl.backend.media.access;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.retention.service.RetentionTask;
+import gg.modl.backend.retention.settings.DataRetentionSettingsService;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.service.DataRetentionSettingsService;
 import java.time.Duration;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;

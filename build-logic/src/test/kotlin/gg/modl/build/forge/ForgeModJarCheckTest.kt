@@ -1,7 +1,7 @@
 package gg.modl.build.forge
 
-import gg.modl.build.PluginJarContents
-import gg.modl.build.TestJars
+import gg.modl.build.jar.PluginJarContents
+import gg.modl.build.jar.TestJars
 import gg.modl.build.mods.ForgeFamilyExpectations
 import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModLoader

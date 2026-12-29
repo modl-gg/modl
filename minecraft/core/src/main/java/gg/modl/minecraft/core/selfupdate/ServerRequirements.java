@@ -1,9 +1,9 @@
 package gg.modl.minecraft.core.selfupdate;
 
-import gg.modl.update.PluginRequirements;
-import gg.modl.update.PluginUpdateProblem;
-import gg.modl.update.SignedRelease;
-import gg.modl.update.UnmetRequirement;
+import gg.modl.update.plugin.PluginRequirements;
+import gg.modl.update.plugin.PluginUpdateProblem;
+import gg.modl.update.plugin.UnmetRequirement;
+import gg.modl.update.release.SignedRelease;
 
 import java.io.IOException;
 import java.nio.file.Path;

@@ -1,12 +1,12 @@
 package gg.modl.backend.livemoderation.outcome;
 
 import gg.modl.backend.ai.service.AiAnalysisWriter;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.livemoderation.repository.AutomodEpisodeRepository;
+import gg.modl.backend.ticket.content.TicketMessages;
 import gg.modl.backend.ticket.service.ReportCloser;
-import gg.modl.backend.ticket.service.TicketMessages;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

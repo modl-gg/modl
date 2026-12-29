@@ -4,13 +4,13 @@ import static gg.modl.backend.database.jooq.Tables.AUTH_CODES;
 
 import gg.modl.backend.auth.data.AuthCode;
 import gg.modl.backend.auth.data.AuthCodePurpose;
-import gg.modl.backend.database.ColumnLookups;
 import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.InsertIfAbsent;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitFrame;
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.jooq.tables.records.AuthCodesRecord;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitFrame;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeConditions;
 import java.time.Clock;
 import java.time.Instant;

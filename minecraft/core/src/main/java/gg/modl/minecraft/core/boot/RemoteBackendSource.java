@@ -4,7 +4,7 @@ import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.connection.BackendEndpointResolver;
 import gg.modl.minecraft.core.connection.PanelLocations;
 import gg.modl.minecraft.core.connection.PlainHttpNotice;
-import gg.modl.minecraft.core.connection.RemoteSettings;
+import gg.modl.minecraft.core.connection.config.RemoteSettings;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.jspecify.annotations.Nullable;
 

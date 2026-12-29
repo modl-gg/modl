@@ -1,7 +1,7 @@
 package gg.modl.build.forgefamily
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.VerifyDistributionJar
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.VerifyDistributionJar
 import gg.modl.build.mods.ForgeFamilyExpectations
 import gg.modl.build.mods.ForgeFamilyRequirements
 import gg.modl.build.mods.ModAdapter

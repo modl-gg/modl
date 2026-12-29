@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ReplayPlayerInfo } from '../../engine/ReplayPlayer';
+import type { ReplayPlayerInfo } from '../../engine/replay-player';
 import { GUI_COLORS } from '../gui/colors';
 import { useDrawnValue } from '../gui/drawn-value';
 import { GuiCanvas, useGuiEnvironment } from '../gui/GuiCanvas';

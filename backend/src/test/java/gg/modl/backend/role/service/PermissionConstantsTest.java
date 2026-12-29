@@ -3,9 +3,9 @@ package gg.modl.backend.role.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import gg.modl.backend.punishment.type.PunishmentTypeService;
 import gg.modl.backend.role.data.Permission;
 import gg.modl.backend.role.repository.StaffRoleRepository;
-import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.repository.StaffRepository;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;

@@ -1,5 +1,8 @@
 package gg.modl.minecraft.core.connection;
 
+import gg.modl.minecraft.core.connection.config.ConnectionConfigException;
+import gg.modl.minecraft.core.connection.config.EmbeddedSettings;
+import gg.modl.minecraft.core.connection.config.RemoteSettings;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import org.junit.jupiter.api.Test;
 

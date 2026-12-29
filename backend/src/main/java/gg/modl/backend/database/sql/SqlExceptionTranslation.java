@@ -1,6 +1,6 @@
 package gg.modl.backend.database.sql;
 
-import gg.modl.backend.database.ConstraintViolations;
+import gg.modl.backend.database.failure.ConstraintViolations;
 import org.jooq.ExecuteContext;
 import org.jooq.ExecuteListener;
 

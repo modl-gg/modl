@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { PANEL_JAVA_VERSION } from "./java-runtime";
+import { PANEL_JAVA_VERSION } from "./server/java-runtime";
 import { ROOT_GRADLE_PROPERTIES } from "./paths";
 import { gradleProperty, serverJavaVersion } from "./product";
 

@@ -5,7 +5,7 @@ import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
 import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.Topic;
-import gg.modl.update.PluginUpdateReport;
+import gg.modl.update.plugin.PluginUpdateReport;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;

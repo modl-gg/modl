@@ -1,7 +1,7 @@
-import type { BlockState } from './BlockState.ts';
-import type { DimensionInfo, ReplaySection, WorldDimension } from './ReplayModel.ts';
-import { BIOME_CELLS, SECTION_LIGHT_BYTES } from './ReplayLimits.ts';
-import { SECTION_VOLUME, type SectionStates } from './WorldLayout.ts';
+import type { BlockState } from './block-state.ts';
+import type { DimensionInfo, ReplaySection, WorldDimension } from './replay-model.ts';
+import { BIOME_CELLS, SECTION_LIGHT_BYTES } from './replay-limits.ts';
+import { SECTION_VOLUME, type SectionStates } from './world-layout.ts';
 
 export type JsonRecord = Readonly<Record<string, unknown>>;
 

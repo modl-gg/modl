@@ -15,10 +15,10 @@ enum class ModLoader(
         get() = if (hasCommonModule) listOf(COMMON_MODULE) else emptyList()
 
     val directory: String
-        get() = "$PLATFORMS_DIRECTORY/$id"
+        get() = "$MODS_DIRECTORY/$id"
 
     val path: String
-        get() = "$PLATFORMS_PATH:$id"
+        get() = "$MODS_PATH:$id"
 
     val targetsFile: String
         get() = "$directory/$TARGETS_FILE_NAME"
@@ -39,10 +39,10 @@ enum class ModLoader(
         Regex("(?m)^${Regex.escape(targetCatalogPrefix)}([0-9]+(?:-[0-9]+)+)\\s*=").findAll(catalog).map { it.groupValues[1] }.toSet()
 
     companion object {
-        const val PLATFORMS_DIRECTORY = "minecraft/platforms"
-        const val PLATFORMS_PATH = ":minecraft:platforms"
+        const val MODS_DIRECTORY = "minecraft/mods"
+        const val MODS_PATH = ":minecraft:mods"
         const val TARGETS_FILE_NAME = "targets.json"
-        const val SCHEMA_FILE = "$PLATFORMS_DIRECTORY/targets.schema.json"
+        const val SCHEMA_FILE = "$MODS_DIRECTORY/targets.schema.json"
         const val SKIP_PROPERTY = "modl.skipMods"
         const val LICENSE = "AGPL-3.0-only"
         const val ADAPTER_PROJECT_PREFIX = "v"
@@ -51,6 +51,6 @@ enum class ModLoader(
 
         fun of(project: String): ModLoader =
             entries.firstOrNull { project.startsWith("${it.path}:") }
-                ?: throw IllegalArgumentException("$project is not a mod loader project under $PLATFORMS_PATH")
+                ?: throw IllegalArgumentException("$project is not a mod loader project under $MODS_PATH")
     }
 }

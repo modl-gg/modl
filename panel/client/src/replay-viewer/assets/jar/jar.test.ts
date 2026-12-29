@@ -2,15 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { deflateRawSync } from 'node:zlib';
-import { AssetLoadError } from '../AssetLibrary.ts';
-import { assetPath, sourceJars } from './AssetSelection.ts';
-import { packFiles, unpackFiles } from './FileBundle.ts';
+import { AssetLoadError } from '../asset-library.ts';
+import { assetPath, sourceJars } from './asset-selection.ts';
+import { packFiles, unpackFiles } from './file-bundle.ts';
 import { crc32 } from '../../../lib/crc32.ts';
-import { JarReader } from './JarReader.ts';
-import { loadBundles } from './loadBundles.ts';
-import { MANIFEST_URL, trustedObjectUrl } from './mojangVersions.ts';
-import { Zip64ArchiveError, readEndRecord } from './ZipDirectory.ts';
-import { parseVersion } from '../../format/MinecraftVersion.ts';
+import { JarReader } from './jar-reader.ts';
+import { loadBundles } from './load-bundles.ts';
+import { MANIFEST_URL, trustedObjectUrl } from './mojang-versions.ts';
+import { Zip64ArchiveError, readEndRecord } from './zip-directory.ts';
+import { parseVersion } from '../../format/minecraft-version.ts';
 
 function zip(entries: readonly { name: string; data: Uint8Array; corrupt?: boolean }[]): Uint8Array {
   const locals: Buffer[] = [];

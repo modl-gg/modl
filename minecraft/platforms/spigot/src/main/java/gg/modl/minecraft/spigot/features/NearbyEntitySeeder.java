@@ -2,7 +2,7 @@ package gg.modl.minecraft.spigot.features;
 
 import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.minecraft.replay.recording.RecordingSeed;
+import gg.modl.replay.recording.RecordingSeed;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;

@@ -1,18 +1,18 @@
 package gg.modl.backend.storage.service;
 
-import gg.modl.backend.database.ConcurrentUpdateException;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.instance.InstanceContext;
-import gg.modl.backend.player.data.punishment.UploadedEvidenceItem;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
-import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PlayerDataUtils;
-import gg.modl.backend.player.service.PunishmentEvidenceService;
+import gg.modl.backend.punishment.data.UploadedEvidenceItem;
+import gg.modl.backend.punishment.service.PunishmentEvidenceService;
+import gg.modl.backend.punishment.view.IssuerNameResolver;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;

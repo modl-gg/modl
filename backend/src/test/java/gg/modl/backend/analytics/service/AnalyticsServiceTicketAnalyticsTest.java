@@ -10,10 +10,10 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.analytics.repository.AnalyticsRepository;
 import gg.modl.backend.analytics.repository.CategoryResolution;
-import gg.modl.backend.player.repository.PunishmentRepository;
-import gg.modl.backend.player.service.IssuerNameResolver;
+import gg.modl.backend.punishment.repository.PunishmentRepository;
+import gg.modl.backend.punishment.type.PunishmentTypeService;
+import gg.modl.backend.punishment.view.IssuerNameResolver;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.support.TestServers;
 import java.time.Clock;
 import java.time.Instant;

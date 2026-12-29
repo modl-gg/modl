@@ -1,5 +1,9 @@
 package gg.modl.minecraft.core.connection;
 
+import gg.modl.minecraft.core.connection.config.ConnectionConfig;
+import gg.modl.minecraft.core.connection.config.ConnectionConfigException;
+import gg.modl.minecraft.core.connection.config.ConnectionMode;
+import gg.modl.minecraft.core.connection.config.ConnectionYaml;
 import java.util.Set;
 
 public final class GamePortGuard {

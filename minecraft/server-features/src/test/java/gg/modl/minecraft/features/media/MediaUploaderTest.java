@@ -10,7 +10,7 @@ import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.media.MediaUploadGrant;
 import gg.modl.minecraft.core.media.MediaUploadKind;
 import gg.modl.minecraft.core.selfupdate.SelfUpdate;
-import gg.modl.update.PluginServerRole;
+import gg.modl.update.plugin.PluginServerRole;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

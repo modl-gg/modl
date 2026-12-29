@@ -6,7 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import gg.modl.backend.audit.data.AuditLog;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.support.ImmediateUnitOfWork;
 import java.util.ArrayList;
 import java.util.List;

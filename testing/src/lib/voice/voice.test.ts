@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { constants, createDecipheriv, generateKeyPairSync, publicEncrypt } from "node:crypto";
 import test from "node:test";
-import { lineOf, lineTopologies } from "../lines";
-import { DEFAULT_LINE, LINE_NAMES, TOPOLOGY_NAMES, VOICE_HOSTS, type LineName, type TopologyName, type UpOptions, type VoiceHost } from "../state";
+import { lineOf, lineTopologies } from "../server/lines";
+import { DEFAULT_LINE, LINE_NAMES, TOPOLOGY_NAMES, VOICE_HOSTS, type LineName, type TopologyName, type UpOptions, type VoiceHost } from "../environment/state";
 import { nativeMuteMissing, versionAtLeast, voiceEnvironment, voiceHostUnavailable, voicePluginVersion, voiceProxyArtifacts, voiceServerArtifacts } from "./hosts";
 import { configEncryption, encryptAudio, parseConnection, PlasmoClient, PlasmoTcpType, playerAudioBody, playerOfSourceInfo, PROXIMITY_ACTIVATION_ID, udpDatagram, unwrapAesKey } from "./plasmo-client";
 import { opusSample, splitLengthPrefixed, VOICE_SAMPLE_NAMES } from "./samples";
 import { clientDatagram, decryptSvc, encryptSvc, micBody, parseSecret, readServerDatagram, requestSecretPayload, SvcClient, svcChannel, svcVoiceAddress, SvcPacketType, SVC_PROTOCOL_VERSION, SVC_SECRET_CHANNEL, SVC_UNREAD_CLIENT_CHANNELS } from "./svc-client";
-import type { PluginChannelLink } from "../bots/bot";
+import type { PluginChannelLink } from "../bot/bot";
 import { createLogger } from "../log";
 import { nameUuid, offlineUuid, uuidText } from "../util";
 import { ByteReader, ByteWriter, uuidBytes } from "./wire";

@@ -1,8 +1,7 @@
 package gg.modl.backend.media.share;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
-import gg.modl.backend.media.share.MediaShareRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

@@ -3,9 +3,9 @@ package gg.modl.backend.media.share;
 import static gg.modl.backend.database.jooq.Tables.MEDIA_SHARES;
 
 import gg.modl.backend.database.InClauseChunks;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.jooq.tables.records.MediaSharesRecord;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitFrame;
 import gg.modl.backend.media.MediaKind;
 import java.time.Instant;
 import java.util.Collection;

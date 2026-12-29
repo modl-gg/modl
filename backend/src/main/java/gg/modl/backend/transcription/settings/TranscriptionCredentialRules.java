@@ -4,7 +4,7 @@ import static gg.modl.backend.database.jooq.Tables.VOICE_TRANSCRIPTS;
 
 import gg.modl.backend.ai.connection.AiCredentialRules;
 import gg.modl.backend.ai.protocol.GeminiGenerateContentClient;
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.transcription.provider.TranscriptionProtocol;
 import gg.modl.backend.transcription.provider.TranscriptionProviderDefinition;

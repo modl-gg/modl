@@ -27,7 +27,7 @@ await test("imports that carry values are found, type imports are not", () => {
 
 await test("the dataset key covers every library file the dataset is written with", () => {
   const imported = DATASET_WRITERS.flatMap((file) => libImports(readFileSync(join(SOURCE_DIR, file), "utf8")));
-  assert.ok(imported.includes("lib/minecraft-api.ts"));
+  assert.ok(imported.includes("lib/panel/minecraft-api.ts"));
   assert.deepEqual(imported.filter((file) => !DATASET_SOURCES.includes(file) && !Object.hasOwn(DATASET_NEUTRAL_SOURCES, file)), []);
 });
 

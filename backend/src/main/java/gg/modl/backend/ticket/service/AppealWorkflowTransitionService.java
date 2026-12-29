@@ -1,15 +1,18 @@
 package gg.modl.backend.ticket.service;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
-import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.punishment.repository.PunishmentRepository;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.ticket.content.TicketMessages;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.dto.request.AddReplyRequest;
+import gg.modl.backend.ticket.notification.TicketNotificationService;
+import gg.modl.backend.ticket.notification.TicketPanelInvalidation;
 import gg.modl.backend.ticket.repository.TicketHeaderPatch;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Clock;

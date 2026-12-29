@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import gg.modl.backend.database.ConcurrentUpdateException;
-import gg.modl.backend.database.DuplicateRowException;
-import gg.modl.backend.database.ReferenceViolationException;
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
+import gg.modl.backend.database.failure.DuplicateRowException;
+import gg.modl.backend.database.failure.ReferenceViolationException;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.List;

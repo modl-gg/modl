@@ -1,8 +1,8 @@
 package gg.modl.backend.webhook;
 
 import gg.modl.backend.instance.InstanceContext;
-import gg.modl.backend.settings.data.WebhookSettings;
-import gg.modl.backend.settings.service.WebhookSettingsService;
+import gg.modl.backend.webhook.settings.WebhookSettings;
+import gg.modl.backend.webhook.settings.WebhookSettingsService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

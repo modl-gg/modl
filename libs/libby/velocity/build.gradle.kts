@@ -1,5 +1,5 @@
-import gg.modl.build.ModlJavaExtension
-import gg.modl.build.ModuleHost
+import gg.modl.build.jar.ModuleHost
+import gg.modl.build.jvm.ModlJavaExtension
 
 plugins {
     id("modl.libby-module")

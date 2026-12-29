@@ -1,7 +1,6 @@
 package gg.modl.backend.replay.service;
 
 import gg.modl.backend.hostedimport.LegacyReplays;
-import gg.modl.minecraft.replay.format.ReplayFileWriter;
 import gg.modl.proto.modl.v1.ReplayChat;
 import gg.modl.proto.modl.v1.ReplayChatKind;
 import gg.modl.proto.modl.v1.ReplayEnd;
@@ -10,6 +9,7 @@ import gg.modl.proto.modl.v1.ReplayEventBatch;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import gg.modl.proto.modl.v1.ReplayHeader;
 import gg.modl.proto.modl.v1.ReplayWorldTime;
+import gg.modl.replay.format.ReplayFileWriter;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

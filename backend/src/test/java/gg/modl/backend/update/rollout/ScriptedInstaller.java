@@ -7,7 +7,7 @@ import gg.modl.backend.update.install.InstallProblem;
 import gg.modl.backend.update.install.InstallStage;
 import gg.modl.backend.update.install.InstallState;
 import gg.modl.backend.update.install.UpdateInstaller;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.SignedRelease;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;

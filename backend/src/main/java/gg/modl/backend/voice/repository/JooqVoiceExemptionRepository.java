@@ -3,7 +3,7 @@ package gg.modl.backend.voice.repository;
 import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 
 import gg.modl.backend.database.InClauseChunks;
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import java.time.Instant;
 import java.util.Collection;

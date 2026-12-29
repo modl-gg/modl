@@ -1,7 +1,7 @@
 package gg.modl.backend.infrastructure.filter;
 
-import gg.modl.backend.database.DatabaseBusyException;
-import gg.modl.backend.database.DatabaseUnavailableException;
+import gg.modl.backend.database.failure.DatabaseBusyException;
+import gg.modl.backend.database.failure.DatabaseUnavailableException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

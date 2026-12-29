@@ -4,8 +4,8 @@ import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.guard.UpgradeDecision.Action;
 import gg.modl.backend.update.guard.UpgradeDecision.Refuse;
 import gg.modl.backend.update.guard.UpgradeDecision.RollBack;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.UpdateTransaction;
+import gg.modl.update.state.UpdateTransaction;
+import gg.modl.update.version.ReleaseVersion;
 import java.nio.file.Path;
 
 public final class UpdateWayBack {

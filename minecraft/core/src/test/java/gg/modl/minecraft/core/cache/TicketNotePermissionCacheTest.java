@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.cache;
 
 import gg.modl.minecraft.core.mute.MuteLedgers;
-import gg.modl.minecraft.core.util.Permissions;
+import gg.modl.minecraft.core.staff.Permissions;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;

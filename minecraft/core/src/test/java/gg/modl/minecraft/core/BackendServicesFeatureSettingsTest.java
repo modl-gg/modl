@@ -2,10 +2,10 @@ package gg.modl.minecraft.core;
 
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.boot.TestBackendSessions;
+import gg.modl.minecraft.core.chat.ChatMessageCache;
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
 import gg.modl.minecraft.core.network.VoiceCaptureHandler;
-import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.voice.ProxyVoice;
 import gg.modl.minecraft.core.voice.VoiceAttachment;

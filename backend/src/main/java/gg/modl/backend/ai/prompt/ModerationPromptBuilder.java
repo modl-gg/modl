@@ -3,7 +3,7 @@ package gg.modl.backend.ai.prompt;
 import gg.modl.backend.ai.analysis.EvidenceLine;
 import gg.modl.backend.ai.analysis.ReportEvidence;
 import gg.modl.backend.ai.analysis.SpeakerHandles;
-import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
+import gg.modl.backend.ai.settings.AIModerationSettings.AIPunishmentConfig;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;

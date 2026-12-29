@@ -1,6 +1,6 @@
 package gg.modl.backend.serverkey.service;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.serverkey.ServerKeyRevokedEvent;
 import gg.modl.backend.serverkey.repository.ServerKeyRepository;

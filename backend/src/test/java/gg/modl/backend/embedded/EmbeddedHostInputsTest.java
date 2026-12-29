@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.update.deployment.DeploymentDetector;
 import gg.modl.backend.update.deployment.DeploymentProfile;
-import gg.modl.update.EmbeddedHostContract;
 import gg.modl.update.SurfaceFixtures;
-import gg.modl.update.TransactionKind;
-import gg.modl.update.UpdateEligibility.HostKind;
+import gg.modl.update.host.EmbeddedHostContract;
+import gg.modl.update.release.UpdateEligibility.HostKind;
+import gg.modl.update.state.TransactionKind;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

@@ -1,12 +1,12 @@
 import { mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { cancellable, cancellationError } from "../lib/cancellation";
-import { Environment } from "../lib/environment";
-import { down, up } from "../lib/lifecycle";
+import { Environment } from "../lib/environment/environment";
+import { down, up } from "../lib/environment/lifecycle";
 import type { Logger } from "../lib/log";
 import { productVersion } from "../lib/product";
-import { readState } from "../lib/state";
-import { upOptions } from "../lib/up-request";
+import { readState } from "../lib/environment/state";
+import { upOptions } from "../lib/environment/up-request";
 import { errorMessage, removePath } from "../lib/util";
 import { VIDEOS } from "./catalog";
 import { Composer } from "./composer";

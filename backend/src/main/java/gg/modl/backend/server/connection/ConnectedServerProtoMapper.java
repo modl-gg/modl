@@ -1,7 +1,6 @@
 package gg.modl.backend.server.connection;
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
-import gg.modl.backend.infrastructure.proto.ServerCompatibilityProto;
 import gg.modl.proto.modl.v1.ConnectedServersResponse;
 import java.util.List;
 

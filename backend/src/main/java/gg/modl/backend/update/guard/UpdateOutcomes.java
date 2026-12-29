@@ -1,6 +1,6 @@
 package gg.modl.backend.update.guard;
 
-import gg.modl.update.UpdateTransaction;
+import gg.modl.update.state.UpdateTransaction;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;

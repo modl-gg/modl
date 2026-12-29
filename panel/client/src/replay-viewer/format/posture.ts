@@ -1,5 +1,5 @@
-import { atLeast, type MinecraftVersion } from './MinecraftVersion.ts';
-import type { EntityFlags, EntityMetadataData, PoseName } from './ReplayModel.ts';
+import { atLeast, type MinecraftVersion } from './minecraft-version.ts';
+import type { EntityFlags, EntityMetadataData, PoseName } from './replay-model.ts';
 
 const NO_FLAGS: EntityFlags = { onFire: false, sneaking: false, sprinting: false, swimming: false, invisible: false, glowing: false, gliding: false };
 

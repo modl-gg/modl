@@ -1,20 +1,20 @@
 package gg.modl.backend.player.controller;
 
-import gg.modl.backend.player.dto.request.AddModificationRequest;
-import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
-import gg.modl.backend.player.dto.request.ReportReplyRequest;
-import gg.modl.backend.player.dto.response.LinkedAccountResponse;
-import gg.modl.backend.player.dto.response.PunishmentPreviewView;
-import gg.modl.backend.player.service.AccountLinkingService;
-import gg.modl.backend.player.service.IssuerNameResolver;
-import gg.modl.backend.player.dto.response.LinkedBanView;
+import gg.modl.backend.punishment.dto.request.AddModificationRequest;
+import gg.modl.backend.punishment.dto.request.CreatePunishmentRequest;
+import gg.modl.backend.punishment.dto.request.ReportReplyRequest;
+import gg.modl.backend.player.address.LinkedAccountResponse;
+import gg.modl.backend.punishment.dto.response.PunishmentPreviewView;
+import gg.modl.backend.player.address.AccountLinkingService;
+import gg.modl.backend.punishment.view.IssuerNameResolver;
+import gg.modl.backend.punishment.dto.response.LinkedBanView;
 import gg.modl.backend.player.service.PlayerService;
-import gg.modl.backend.player.service.PunishmentEvidenceService;
-import gg.modl.backend.player.service.PunishmentIssuer;
-import gg.modl.backend.player.service.PunishmentLifecycleService;
-import gg.modl.backend.player.service.PunishmentModificationAuthorizer;
-import gg.modl.backend.player.service.PunishmentMutationService;
-import gg.modl.backend.player.service.PunishmentQueryService;
+import gg.modl.backend.punishment.service.PunishmentEvidenceService;
+import gg.modl.backend.punishment.view.PunishmentIssuer;
+import gg.modl.backend.punishment.service.PunishmentLifecycleService;
+import gg.modl.backend.punishment.service.PunishmentModificationAuthorizer;
+import gg.modl.backend.punishment.service.PunishmentMutationService;
+import gg.modl.backend.punishment.service.PunishmentQueryService;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.replay.service.PlayerReplayListingService;
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
@@ -52,6 +52,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import gg.modl.backend.punishment.controller.PunishmentPreviewProtoMapper;
 
 @RestController
 @RequestMapping(RESTMappingV1.PANEL_PLAYERS)

@@ -5,7 +5,7 @@ import gg.modl.backend.status.StatusFact;
 import gg.modl.backend.status.StatusItem;
 import gg.modl.backend.update.api.UpdateStatus;
 import gg.modl.backend.update.api.UpdateStatusService;
-import gg.modl.update.FailedUpdate;
+import gg.modl.update.state.FailedUpdate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;

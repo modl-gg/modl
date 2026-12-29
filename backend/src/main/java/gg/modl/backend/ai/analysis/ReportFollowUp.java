@@ -1,13 +1,13 @@
 package gg.modl.backend.ai.analysis;
 
 import gg.modl.backend.ai.service.AITicketAnalysisService;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
-import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.media.TicketMediaRepository;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.transcription.job.ReportTranscriptionTrigger;
 import java.util.List;

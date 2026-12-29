@@ -4,9 +4,9 @@ import gg.modl.minecraft.api.http.response.PunishmentCreateResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.command.ChatTextActor;
+import gg.modl.minecraft.core.command.CommandUtil;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
-import gg.modl.minecraft.core.util.CommandUtil;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.command.CommandActor;
 

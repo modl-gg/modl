@@ -1,16 +1,16 @@
 import { useCallback, useMemo, useSyncExternalStore, type Dispatch } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { IconAction } from '@/components/ui/icon-action';
-import { Label } from '@/components/ui/label';
-import { Slider } from '@/components/ui/slider';
-import { Textarea } from '@/components/ui/textarea';
-import { useSubmitReplayLabels } from '@/hooks/data/replays';
-import { toast } from '@/hooks/use-toast';
-import { REPLAY_LABEL_LIMITS } from '@/lib/limits';
+import { Button } from '@/components/ui/Button';
+import { IconAction } from '@/components/ui/IconAction';
+import { Label } from '@/components/ui/Label';
+import { Slider } from '@/components/ui/Slider';
+import { Textarea } from '@/components/ui/Textarea';
+import { useSubmitReplayLabels } from '@/features/replay/replays';
+import { toast } from '@/components/ui/use-toast';
+import { REPLAY_LABEL_LIMITS } from '@/features/settings/limits';
 import { cn } from '@/lib/utils';
-import type { ReplayPlayer } from '../../engine/ReplayPlayer';
+import type { ReplayPlayer } from '../../engine/replay-player';
 import { formatClock } from '../hud/game-text';
 import { SHORTCUT_EXEMPT_MARKER } from '../stage/shortcuts';
 import {

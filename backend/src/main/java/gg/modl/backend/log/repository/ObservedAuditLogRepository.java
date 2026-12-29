@@ -1,7 +1,7 @@
 package gg.modl.backend.log.repository;
 
 import gg.modl.backend.audit.data.AuditLog;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;

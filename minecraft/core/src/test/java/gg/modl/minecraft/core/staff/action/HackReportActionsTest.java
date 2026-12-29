@@ -5,12 +5,12 @@ import gg.modl.minecraft.api.http.request.CreateTicketRequest;
 import gg.modl.minecraft.api.http.response.CreateTicketResponse;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.TestHttpClients;
-import gg.modl.minecraft.core.service.ReplayCaptureResult;
-import gg.modl.minecraft.core.service.ReplayRecordingResult;
-import gg.modl.minecraft.core.service.ReplayService;
-import gg.modl.minecraft.core.service.TicketService;
+import gg.modl.minecraft.core.replay.ReplayCaptureResult;
+import gg.modl.minecraft.core.replay.ReplayRecordingResult;
+import gg.modl.minecraft.core.replay.ReplayService;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.TestPluginServices;
+import gg.modl.minecraft.core.ticket.TicketService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 

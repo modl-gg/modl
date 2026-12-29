@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.database.StaleClientVersionException;
+import gg.modl.backend.database.failure.StaleClientVersionException;
 import gg.modl.backend.homepage.data.FooterLink;
 import gg.modl.backend.homepage.data.FooterLinkKind;
 import gg.modl.backend.homepage.data.HomepageCardAction;

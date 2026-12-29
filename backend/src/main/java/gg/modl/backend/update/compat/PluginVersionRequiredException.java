@@ -1,7 +1,7 @@
 package gg.modl.backend.update.compat;
 
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
-import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.version.CompatibilityHeaders;
 import org.springframework.http.HttpStatus;
 
 public class PluginVersionRequiredException extends BaseApplicationException {

@@ -5,7 +5,7 @@ import gg.modl.backend.maintenance.MaintenanceKind;
 import gg.modl.backend.maintenance.MaintenanceLease;
 import gg.modl.backend.maintenance.MaintenanceOperations;
 import gg.modl.backend.update.UpdateErrors;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.SignedRelease;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.util.Optional;

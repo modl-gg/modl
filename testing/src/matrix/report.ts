@@ -1,5 +1,5 @@
 import { relative } from "node:path";
-import { isFlaky, SUITE_SUMMARY, type SuiteResult, type SuiteSummary } from "../scenarios/suite-summary";
+import { isFlaky, SUITE_SUMMARY, type SuiteResult, type SuiteSummary } from "../scenarios/framework/suite-summary";
 import { LOAD_TIER, type MatrixJob, type MatrixTier } from "./plan";
 import type { CarriedPass } from "./saved-runs";
 import type { Capacity } from "./schedule";

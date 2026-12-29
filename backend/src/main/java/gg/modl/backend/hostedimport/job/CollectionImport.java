@@ -10,7 +10,7 @@ import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.ImportTally;
-import gg.modl.backend.migration.service.ImportUnits;
+import gg.modl.backend.imports.service.ImportUnits;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;

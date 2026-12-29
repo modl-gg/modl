@@ -15,7 +15,7 @@ import gg.modl.backend.update.install.UpdateAudit;
 import gg.modl.backend.update.install.UpdateInstaller;
 import gg.modl.backend.update.state.InstanceStateRepository;
 import gg.modl.backend.update.state.StoredRollout;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.SignedRelease;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
-import { suiteCounts, type SuiteResult } from "../scenarios/suite-summary";
+import { suiteCounts, type SuiteResult } from "../scenarios/framework/suite-summary";
 import { jobOutcome, matrixJob } from "./matrix-fixtures";
 import type { MatrixJob } from "./plan";
 import { jobFailed, notProvenResults, type JobOutcome } from "./report";

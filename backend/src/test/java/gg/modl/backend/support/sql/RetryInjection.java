@@ -1,7 +1,7 @@
 package gg.modl.backend.support.sql;
 
-import gg.modl.backend.database.ConcurrentUpdateException;
-import gg.modl.backend.database.WriteAttemptHook;
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 

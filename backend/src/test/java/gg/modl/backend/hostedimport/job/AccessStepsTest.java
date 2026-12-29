@@ -7,8 +7,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.database.ConstraintViolations;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.failure.ConstraintViolations;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.hostedimport.HostedArchiveFixture;
 import gg.modl.backend.hostedimport.ImportTestContexts;
 import gg.modl.backend.hostedimport.archive.HostedArchive;

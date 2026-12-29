@@ -1,6 +1,6 @@
 package gg.modl.backend.livemoderation.outcome;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.livemoderation.repository.LiveOutcomeRepository;
 import gg.modl.backend.livemoderation.repository.OutcomeCounts;
 import java.time.Clock;

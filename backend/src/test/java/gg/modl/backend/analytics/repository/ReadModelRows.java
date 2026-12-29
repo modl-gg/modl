@@ -9,7 +9,7 @@ import gg.modl.backend.database.jooq.tables.records.PunishmentsRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketRepliesRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketsRecord;
 import gg.modl.backend.database.Sequencer;
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.punishment.data.PunishmentIssuerKind;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;

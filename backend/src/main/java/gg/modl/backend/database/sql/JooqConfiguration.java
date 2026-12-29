@@ -1,8 +1,8 @@
 package gg.modl.backend.database.sql;
 
-import gg.modl.backend.database.ConstraintViolations;
 import gg.modl.backend.database.DatabaseDialect;
-import gg.modl.backend.database.DiskFullNotice;
+import gg.modl.backend.database.failure.ConstraintViolations;
+import gg.modl.backend.database.failure.DiskFullNotice;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import java.sql.Connection;
 import java.time.Clock;

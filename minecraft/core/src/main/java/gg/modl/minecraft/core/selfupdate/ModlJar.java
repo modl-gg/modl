@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.selfupdate;
 
 import gg.modl.minecraft.core.PluginJarLayout;
-import gg.modl.update.PluginRequirements;
+import gg.modl.update.plugin.PluginRequirements;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

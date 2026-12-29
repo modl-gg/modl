@@ -1,29 +1,29 @@
 proto/proto/modl/v1/punishment.proto repeated google.protobuf.Struct modifications = 9;
 proto/proto/modl/v1/punishment.proto repeated google.protobuf.Struct notes = 10;
 proto/proto/modl/v1/punishment.proto repeated google.protobuf.Struct evidence = 11;
-backend/src/main/java/gg/modl/backend/player/controller/PunishmentEntryProto.java static Struct legacyModification(
-backend/src/main/java/gg/modl/backend/player/controller/PunishmentEntryProto.java static Struct legacyNote(
-backend/src/main/java/gg/modl/backend/player/controller/PunishmentEntryProto.java static Struct legacyEvidence(
-backend/src/main/java/gg/modl/backend/player/controller/MinecraftPunishmentProtoMapper.java .addModifications(PunishmentEntryProto.legacyModification(modification))
-backend/src/main/java/gg/modl/backend/player/controller/MinecraftPunishmentProtoMapper.java .addNotes(PunishmentEntryProto.legacyNote(note))
-backend/src/main/java/gg/modl/backend/player/controller/MinecraftPunishmentProtoMapper.java .addEvidence(PunishmentEntryProto.legacyEvidence(evidence))
-backend/src/test/java/gg/modl/backend/player/controller/PunishmentEntryWireTest.java void theDetailKeepsTheReleasedStructShape()
-backend/src/test/java/gg/modl/backend/minecraft/MinecraftPunishmentV3ControllerTest.java void v3DetailCarriesTypedEntriesBesideTheLegacyStructs()
-minecraft/core/src/main/java/gg/modl/minecraft/core/impl/http/proto/PunishmentProtoMapper.java private static <T, E> List<T> detailEntries(
-minecraft/core/src/main/java/gg/modl/minecraft/core/impl/http/proto/PunishmentProtoMapper.java static Modification toDetailModification(
-minecraft/core/src/main/java/gg/modl/minecraft/core/impl/http/proto/PunishmentProtoMapper.java static Note toDetailNote(
-minecraft/core/src/main/java/gg/modl/minecraft/core/impl/http/proto/PunishmentProtoMapper.java static Evidence toDetailEvidence(
-minecraft/core/src/test/java/gg/modl/minecraft/core/impl/http/proto/PunishmentProtoMapperTest.java void aDetailFromAnOlderBackendIsReadFromItsStructs()
-minecraft/core/src/test/java/gg/modl/minecraft/core/impl/http/proto/PunishmentProtoMapperTest.java void theTypedEntriesWinOverTheStructsWhenTheBackendSendsBoth()
-minecraft/core/src/test/java/gg/modl/minecraft/core/impl/http/proto/PunishmentDetailModificationMappingTest.java
-libs/update-protocol/src/main/java/gg/modl/update/Rc1ReaderFields.java
-libs/update-protocol/src/main/java/gg/modl/update/ReleaseManifestWriter.java Rc1ReaderFields.
-libs/update-protocol/src/main/java/gg/modl/update/ReleaseManifestWriter.java json.put("channel", ReleaseManifest.channelOf(version));
-libs/update-protocol/src/test/java/gg/modl/update/Rc1ReaderConformanceTest.java
+backend/src/main/java/gg/modl/backend/punishment/controller/PunishmentEntryProto.java static Struct legacyModification(
+backend/src/main/java/gg/modl/backend/punishment/controller/PunishmentEntryProto.java static Struct legacyNote(
+backend/src/main/java/gg/modl/backend/punishment/controller/PunishmentEntryProto.java static Struct legacyEvidence(
+backend/src/main/java/gg/modl/backend/punishment/controller/MinecraftPunishmentProtoMapper.java .addModifications(PunishmentEntryProto.legacyModification(modification))
+backend/src/main/java/gg/modl/backend/punishment/controller/MinecraftPunishmentProtoMapper.java .addNotes(PunishmentEntryProto.legacyNote(note))
+backend/src/main/java/gg/modl/backend/punishment/controller/MinecraftPunishmentProtoMapper.java .addEvidence(PunishmentEntryProto.legacyEvidence(evidence))
+backend/src/test/java/gg/modl/backend/punishment/controller/PunishmentEntryWireTest.java void theDetailKeepsTheReleasedStructShape()
+backend/src/test/java/gg/modl/backend/punishment/controller/MinecraftPunishmentV3ControllerTest.java void v3DetailCarriesTypedEntriesBesideTheLegacyStructs()
+minecraft/core/src/main/java/gg/modl/minecraft/core/http/proto/PunishmentProtoMapper.java private static <T, E> List<T> detailEntries(
+minecraft/core/src/main/java/gg/modl/minecraft/core/http/proto/PunishmentProtoMapper.java static Modification toDetailModification(
+minecraft/core/src/main/java/gg/modl/minecraft/core/http/proto/PunishmentProtoMapper.java static Note toDetailNote(
+minecraft/core/src/main/java/gg/modl/minecraft/core/http/proto/PunishmentProtoMapper.java static Evidence toDetailEvidence(
+minecraft/core/src/test/java/gg/modl/minecraft/core/http/proto/PunishmentProtoMapperTest.java void aDetailFromAnOlderBackendIsReadFromItsStructs()
+minecraft/core/src/test/java/gg/modl/minecraft/core/http/proto/PunishmentProtoMapperTest.java void theTypedEntriesWinOverTheStructsWhenTheBackendSendsBoth()
+minecraft/core/src/test/java/gg/modl/minecraft/core/http/proto/PunishmentDetailModificationMappingTest.java
+libs/update-protocol/src/main/java/gg/modl/update/release/Rc1ReaderFields.java
+libs/update-protocol/src/main/java/gg/modl/update/release/ReleaseManifestWriter.java Rc1ReaderFields.
+libs/update-protocol/src/main/java/gg/modl/update/release/ReleaseManifestWriter.java json.put("channel", ReleaseManifest.channelOf(version));
+libs/update-protocol/src/test/java/gg/modl/update/release/Rc1ReaderConformanceTest.java
 libs/update-protocol/src/test/resources/gg/modl/update/rc1/update-protocol-3.0.0-rc.1.jar
 libs/update-protocol/src/test/resources/gg/modl/update/rc1/modl-release-3.0.0-rc.1.json
 .gitignore !libs/update-protocol/src/test/resources/gg/modl/update/rc1/*.jar
-libs/update-protocol/src/tool/java/gg/modl/update/ReleaseEnvelopeTool.java LEGACY_PAIR_ROLE = ReleaseKeyRole.RECOVERY;
+libs/update-protocol/src/tool/java/gg/modl/update/release/ReleaseEnvelopeTool.java LEGACY_PAIR_ROLE = ReleaseKeyRole.RECOVERY;
 releases/README.md (so rc.1 still reads the release)
 releases/README.md rc1-compat.txt
 backend/src/main/java/gg/modl/backend/network/CoreModeration.java int mostPages
@@ -35,13 +35,13 @@ backend/src/test/java/gg/modl/backend/network/NetworkHubTest.java void aMemberTh
 minecraft/core/src/main/java/gg/modl/minecraft/core/network/link/ModerationStateSender.java if (!pagesAccepted.getAsBoolean())
 minecraft/core/src/main/java/gg/modl/minecraft/core/network/link/ModerationStateProtos.java static ModerationStateEvent unpaged(
 minecraft/core/src/test/java/gg/modl/minecraft/core/network/link/ModerationStateSenderTest.java void aHubThatReadsNoPagesGetsTheFirstOnesAndTheConsoleSaysSoOnce()
-testing/src/lib/contract.ts moderationStateClipped:
-testing/src/lib/console-policy.ts ConsolePatterns.moderationStateClipped
+testing/src/lib/contract/contract.ts moderationStateClipped:
+testing/src/lib/console/console-policy.ts ConsolePatterns.moderationStateClipped
 backend/src/main/java/gg/modl/backend/ai/usage/ChatUsageHistory.java
 backend/src/main/java/gg/modl/backend/ai/usage/AiRuntimeState.java ChatUsageHistory::read
 backend/src/main/java/gg/modl/backend/ai/capability/UsageLedger.java interface EarlierFormat
 backend/src/test/java/gg/modl/backend/ai/usage/ChatUsageLedgerTest.java countsInTheEarlierFormatAreKept
 backend/src/main/java/gg/modl/backend/staff/service/UnicodeAssigneeKeys.java
 backend/src/test/java/gg/modl/backend/staff/service/UnicodeAssigneeKeysContractTest.java
-panel/client/src/lib/token-link.ts || readSearchParam(search, TOKEN_PARAM)
-panel/client/src/lib/token-link.test.ts only an invitation link may carry its token in the query
+panel/client/src/lib/navigation/token-link.ts || readSearchParam(search, TOKEN_PARAM)
+panel/client/src/lib/navigation/token-link.test.ts only an invitation link may carry its token in the query

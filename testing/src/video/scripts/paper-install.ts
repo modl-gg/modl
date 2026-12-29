@@ -5,7 +5,7 @@ import { folderScene } from "../scenes/files";
 import { indexes, recordReveal } from "../scenes/play";
 import type { Segment } from "../studio/segment";
 import { SetupWizard, type WizardCue } from "../panel/setup-wizard";
-import { ConsolePatterns } from "../../lib/contract";
+import { ConsolePatterns } from "../../lib/contract/contract";
 import { BOOT_LINE, PLATFORM_START, claimAndComplete, panelHostBoot, publishPanel, pluginJars, setupCode } from "./stage";
 
 const LABELS = {

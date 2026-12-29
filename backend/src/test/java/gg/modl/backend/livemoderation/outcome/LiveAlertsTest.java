@@ -10,9 +10,9 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.livemoderation.settings.LiveAlertKind;
-import gg.modl.backend.player.dto.response.StaffNoticeView;
-import gg.modl.backend.player.service.StaffNotices;
-import gg.modl.backend.player.service.SyncProtoFactory;
+import gg.modl.backend.player.sync.StaffNoticeView;
+import gg.modl.backend.player.sync.StaffNotices;
+import gg.modl.backend.player.sync.SyncProtoFactory;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.proto.modl.v1.SyncStaffNotification;

@@ -1,7 +1,7 @@
 package gg.modl.build.fabric
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.TestJars
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.TestJars
 import gg.modl.build.mods.PacketEventsSupport
 import gg.modl.build.requirements.PluginRequirement
 import gg.modl.build.requirements.PluginRequirementsCheck

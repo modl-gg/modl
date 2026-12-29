@@ -13,17 +13,17 @@ import java.util.Locale;
 import java.util.UUID;
 import org.jooq.TableRecord;
 
-final class KernelRows {
-    static final Instant NOW = SqlTestDatabase.START;
+public final class KernelRows {
+    public static final Instant NOW = SqlTestDatabase.START;
 
     private KernelRows() {
     }
 
-    static SettingsRecord settings(String type) {
+    public static SettingsRecord settings(String type) {
         return new SettingsRecord(type, "{}", 0L, NOW);
     }
 
-    static StaffRecord staff(String id, String email, String username) {
+    public static StaffRecord staff(String id, String email, String username) {
         StaffRecord staff = new StaffRecord();
         staff.setId(id);
         staff.setEmail(email);
@@ -34,7 +34,7 @@ final class KernelRows {
         return staff;
     }
 
-    static PlayersRecord player(String id) {
+    public static PlayersRecord player(String id) {
         PlayersRecord player = new PlayersRecord();
         player.setId(id);
         player.setMinecraftUuid(UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8)).toString());
@@ -44,7 +44,7 @@ final class KernelRows {
         return player;
     }
 
-    static TicketsRecord ticket(String id) {
+    public static TicketsRecord ticket(String id) {
         TicketsRecord ticket = new TicketsRecord();
         ticket.setId(id);
         ticket.setType("support");
@@ -55,7 +55,7 @@ final class KernelRows {
         return ticket;
     }
 
-    static PunishmentsRecord punishment(String id, String playerId) {
+    public static PunishmentsRecord punishment(String id, String playerId) {
         PunishmentsRecord punishment = new PunishmentsRecord();
         punishment.setId(id);
         punishment.setPlayerId(playerId);
@@ -66,7 +66,7 @@ final class KernelRows {
         return punishment;
     }
 
-    static void insert(SqlTestDatabase database, TableRecord<?>... rows) {
+    public static void insert(SqlTestDatabase database, TableRecord<?>... rows) {
         insertAll(database, List.of(rows));
     }
 

@@ -2,7 +2,7 @@ package gg.modl.minecraft.spigot.features;
 
 import gg.modl.minecraft.features.media.LocalMediaFiles;
 import gg.modl.minecraft.features.media.MediaFileLimits;
-import gg.modl.minecraft.replay.recording.ReplayOutput;
+import gg.modl.replay.recording.ReplayOutput;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;

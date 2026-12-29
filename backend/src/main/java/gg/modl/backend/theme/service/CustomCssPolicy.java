@@ -1,6 +1,6 @@
 package gg.modl.backend.theme.service;
 
-import gg.modl.backend.database.StorableText;
+import gg.modl.backend.database.text.StorableText;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.theme.data.CustomStylesheet;
 import java.util.List;

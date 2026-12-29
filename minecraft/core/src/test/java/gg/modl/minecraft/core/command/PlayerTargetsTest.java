@@ -2,12 +2,12 @@ package gg.modl.minecraft.core.command;
 
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.TestHttpClients;
+import gg.modl.minecraft.core.http.ApiFailures;
 import gg.modl.minecraft.core.player.PlayerLookupService;
 import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.staff.action.StaffActionFixture;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
-import gg.modl.minecraft.core.util.ApiFailures;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

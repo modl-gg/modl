@@ -3,8 +3,10 @@ package gg.modl.backend.player.repository;
 import gg.modl.backend.database.ChildRows;
 import gg.modl.backend.database.InsertIfAbsent;
 import gg.modl.backend.database.Upserts;
+import gg.modl.backend.player.notification.NotificationExpiry;
+import gg.modl.backend.punishment.repository.JooqPlayerPunishmentLock;
+import gg.modl.backend.punishment.repository.JooqPunishmentRepository;
 import gg.modl.backend.support.sql.SqlTestDatabase;
-import gg.modl.backend.ticket.config.NotificationExpiry;
 import org.jooq.DSLContext;
 
 public record PlayerRepositories(

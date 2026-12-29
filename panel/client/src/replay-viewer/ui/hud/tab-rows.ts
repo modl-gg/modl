@@ -1,5 +1,5 @@
-import type { ReplayPlayerInfo } from '../../engine/ReplayPlayer';
-import { type SkinSource, skinKey } from '../../format/ReplayModel.ts';
+import type { ReplayPlayerInfo } from '../../engine/replay-player';
+import { type SkinSource, skinKey } from '../../format/replay-model.ts';
 import { sameList } from '../gui/same-list.ts';
 
 export const ROW_HEIGHT = 9;

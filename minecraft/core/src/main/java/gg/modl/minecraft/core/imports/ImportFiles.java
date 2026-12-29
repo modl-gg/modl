@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.imports;
 
+import gg.modl.minecraft.core.imports.source.FileTrees;
 import gg.modl.minecraft.core.imports.source.ImportProblem;
-import gg.modl.minecraft.core.imports.support.FileTrees;
 import gg.modl.minecraft.core.util.OwnerOnlyFiles;
 import gg.modl.minecraft.core.util.PluginLogger;
 

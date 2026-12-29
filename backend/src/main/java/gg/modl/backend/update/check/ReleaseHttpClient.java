@@ -2,7 +2,7 @@ package gg.modl.backend.update.check;
 
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateProperties;
-import gg.modl.update.ArtifactFiles;
+import gg.modl.update.release.ArtifactFiles;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;

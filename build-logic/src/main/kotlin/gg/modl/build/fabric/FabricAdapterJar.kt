@@ -1,6 +1,6 @@
 package gg.modl.build.fabric
 
-import gg.modl.build.ArchiveEntries
+import gg.modl.build.jar.ArchiveEntries
 import gg.modl.build.mods.MinecraftRelease
 import org.gradle.api.GradleException
 import java.io.File

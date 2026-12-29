@@ -44,6 +44,6 @@ abstract class WriteReleaseEnvelope : JavaExec() {
     )
 
     companion object {
-        const val MAIN_CLASS = "gg.modl.update.ReleaseEnvelopeTool"
+        const val MAIN_CLASS = "gg.modl.update.release.ReleaseEnvelopeTool"
     }
 }

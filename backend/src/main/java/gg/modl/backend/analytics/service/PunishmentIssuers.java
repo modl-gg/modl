@@ -1,7 +1,7 @@
 package gg.modl.backend.analytics.service;
 
-import gg.modl.backend.player.repository.IssuerCount;
-import gg.modl.backend.player.service.IssuerAttribution;
+import gg.modl.backend.punishment.repository.IssuerCount;
+import gg.modl.backend.punishment.view.IssuerAttribution;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -1,6 +1,6 @@
 package gg.modl.backend.infrastructure.scheduling;
 
-import gg.modl.backend.database.DatabaseUnavailableException;
+import gg.modl.backend.database.failure.DatabaseUnavailableException;
 import gg.modl.backend.database.sql.DatabaseWorkExecutor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

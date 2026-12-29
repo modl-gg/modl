@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
-import gg.modl.backend.player.service.MinecraftModification;
+import gg.modl.backend.punishment.service.MinecraftModification;
 import gg.modl.backend.role.service.RoleAuthorization.PerformerAuthority;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;

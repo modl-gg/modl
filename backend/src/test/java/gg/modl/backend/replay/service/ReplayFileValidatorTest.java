@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.hostedimport.LegacyReplays;
-import gg.modl.minecraft.replay.format.ReplayFileFormat;
+import gg.modl.replay.format.ReplayFileFormat;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;

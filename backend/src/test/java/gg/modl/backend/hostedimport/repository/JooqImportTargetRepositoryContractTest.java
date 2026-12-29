@@ -5,7 +5,6 @@ import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.database.InClauseChunks;
-import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.InvitationsRecord;
 import gg.modl.backend.database.jooq.tables.records.KnowledgebaseCategoriesRecord;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
@@ -13,6 +12,7 @@ import gg.modl.backend.database.jooq.tables.records.PunishmentsRecord;
 import gg.modl.backend.database.jooq.tables.records.StaffRecord;
 import gg.modl.backend.database.jooq.tables.records.StaffRolesRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketsRecord;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.data.StarterArticles;
 import gg.modl.backend.knowledgebase.data.StarterArticles.StarterArticle;

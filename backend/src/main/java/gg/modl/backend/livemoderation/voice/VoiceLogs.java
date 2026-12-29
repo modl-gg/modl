@@ -2,8 +2,8 @@ package gg.modl.backend.livemoderation.voice;
 
 import gg.modl.backend.content.CappedText;
 import gg.modl.backend.database.Sequencer;
-import gg.modl.backend.database.StorableText;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.text.StorableText;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.log.repository.VoiceLogKind;

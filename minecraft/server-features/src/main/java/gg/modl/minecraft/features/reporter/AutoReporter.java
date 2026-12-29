@@ -4,7 +4,7 @@ import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.features.config.ServerFeaturesConfig;
 import gg.modl.minecraft.features.reporter.detection.DetectionSource;
 import gg.modl.minecraft.features.reporter.detection.ViolationTracker;
-import gg.modl.minecraft.core.service.ReplayService;
+import gg.modl.minecraft.core.replay.ReplayService;
 import gg.modl.minecraft.core.util.PluginLogger;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;

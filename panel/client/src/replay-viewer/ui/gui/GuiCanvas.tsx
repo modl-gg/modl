@@ -1,5 +1,5 @@
 import { createContext, use, useLayoutEffect, useRef, type CSSProperties } from 'react';
-import type { AssetLibrary } from '../../assets/AssetLibrary';
+import type { AssetLibrary } from '../../assets/asset-library';
 import { cn } from '@/lib/utils';
 import { GuiPainter } from './painter';
 

@@ -17,8 +17,8 @@ import gg.modl.minecraft.core.realtime.RealtimeEndNotice;
 import gg.modl.minecraft.core.realtime.RealtimeTopics;
 import gg.modl.minecraft.core.realtime.SyncPushHandler;
 import gg.modl.minecraft.core.selfupdate.SelfUpdateChannel;
-import gg.modl.minecraft.core.service.sync.SyncService;
-import gg.modl.minecraft.core.service.sync.SyncServiceContext;
+import gg.modl.minecraft.core.sync.SyncService;
+import gg.modl.minecraft.core.sync.SyncServiceContext;
 import gg.modl.minecraft.core.session.PlayerSessionService;
 import gg.modl.minecraft.core.session.SessionRecorder;
 import gg.modl.minecraft.core.session.ServerSwitchService;
@@ -29,6 +29,7 @@ import gg.modl.proto.modl.v1.Topic;
 import lombok.AccessLevel;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
+import gg.modl.minecraft.core.http.HttpManager;
 
 import java.util.Collections;
 import java.util.Set;

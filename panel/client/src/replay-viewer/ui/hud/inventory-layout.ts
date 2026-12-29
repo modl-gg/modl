@@ -1,4 +1,4 @@
-import type { ItemStackView, ReplayPlayerInfo } from '../../engine/ReplayPlayer';
+import type { ItemStackView, ReplayPlayerInfo } from '../../engine/replay-player';
 import { sameList } from '../gui/same-list.ts';
 
 export const INVENTORY_WIDTH = 176;

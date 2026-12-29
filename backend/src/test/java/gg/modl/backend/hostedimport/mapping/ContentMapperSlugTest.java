@@ -3,7 +3,7 @@ package gg.modl.backend.hostedimport.mapping;
 import static gg.modl.backend.database.jooq.Tables.KNOWLEDGEBASE_ARTICLES;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.hostedimport.HostedArchiveFixture;
 import gg.modl.backend.hostedimport.ImportTestContexts;
 import gg.modl.backend.hostedimport.archive.ArchiveDocument;

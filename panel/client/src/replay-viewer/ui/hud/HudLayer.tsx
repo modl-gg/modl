@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import type { ReplayPlayer, ReplayPlayerInfo } from '../../engine/ReplayPlayer';
+import type { ReplayPlayer, ReplayPlayerInfo } from '../../engine/replay-player';
 import { GuiCanvas, useGuiEnvironment } from '../gui/GuiCanvas';
 import type { GuiPainter } from '../gui/painter';
 import { TICK_MS } from '../stage/shortcuts';

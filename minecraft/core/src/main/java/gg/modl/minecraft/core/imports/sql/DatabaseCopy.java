@@ -1,6 +1,6 @@
 package gg.modl.minecraft.core.imports.sql;
 
-import gg.modl.minecraft.core.imports.support.FileTrees;
+import gg.modl.minecraft.core.imports.source.FileTrees;
 import gg.modl.minecraft.core.util.OwnerOnlyFiles;
 
 import java.io.IOException;

@@ -12,7 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.upload.MediaConfirmation;

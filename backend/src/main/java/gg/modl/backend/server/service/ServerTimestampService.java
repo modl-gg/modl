@@ -1,6 +1,6 @@
 package gg.modl.backend.server.service;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.instance.repository.InstanceRepository;
 import gg.modl.backend.realtime.dispatch.RealtimeEventDispatcher;

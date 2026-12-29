@@ -3,8 +3,8 @@ package gg.modl.backend.analytics.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.analytics.service.PunishmentAnalytics.StaffPunishment;
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
-import gg.modl.backend.player.repository.IssuerCount;
+import gg.modl.backend.punishment.data.PunishmentIssuerKind;
+import gg.modl.backend.punishment.repository.IssuerCount;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

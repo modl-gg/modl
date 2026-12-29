@@ -83,6 +83,6 @@ abstract class WriteReleaseManifest : JavaExec() {
         value.orNull ?: throw GradleException("$name needs -P$property: $meaning")
 
     companion object {
-        const val MAIN_CLASS = "gg.modl.update.ReleaseManifestTool"
+        const val MAIN_CLASS = "gg.modl.update.release.ReleaseManifestTool"
     }
 }

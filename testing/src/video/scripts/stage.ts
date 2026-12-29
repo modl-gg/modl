@@ -1,12 +1,12 @@
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { runDocker } from "../../lib/docker";
-import type { Environment } from "../../lib/environment";
-import { ConsolePatterns, Endpoints, RECORD_EVERY_PLAYER } from "../../lib/contract";
-import { jsonArray, jsonField, jsonString } from "../../lib/http";
-import { HARNESS_OWNER_PASSWORD } from "../../lib/sign-in";
+import { runDocker } from "../../lib/docker/docker";
+import type { Environment } from "../../lib/environment/environment";
+import { ConsolePatterns, Endpoints, RECORD_EVERY_PLAYER } from "../../lib/contract/contract";
+import { jsonArray, jsonField, jsonString } from "../../lib/panel/http";
+import { HARNESS_OWNER_PASSWORD } from "../../lib/panel/sign-in";
 import { sleep } from "../../lib/util";
-import { CONTAINER_PORTS } from "../../lib/topologies/compose";
+import { CONTAINER_PORTS } from "../../lib/topology/compose";
 import type { TeaserContext, VideoContext } from "../definition";
 import type { ConsolePick } from "../scenes/console";
 import type { FolderEntry } from "../scenes/files";

@@ -1,8 +1,8 @@
 package gg.modl.minecraft.core.command;
 
-import gg.modl.minecraft.core.impl.commands.staff.HistoryCommand;
-import gg.modl.minecraft.core.impl.commands.staff.punishments.BanCommand;
-import gg.modl.minecraft.core.impl.commands.staff.punishments.UnbanCommand;
+import gg.modl.minecraft.core.command.punishment.BanCommand;
+import gg.modl.minecraft.core.command.punishment.UnbanCommand;
+import gg.modl.minecraft.core.command.staff.HistoryCommand;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

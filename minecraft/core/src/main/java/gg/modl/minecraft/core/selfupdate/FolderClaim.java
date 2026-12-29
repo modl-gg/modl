@@ -1,9 +1,9 @@
 package gg.modl.minecraft.core.selfupdate;
 
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.update.HostLocks;
-import gg.modl.update.PluginUpdateProblem;
-import gg.modl.update.UpdateFiles;
+import gg.modl.update.host.HostLocks;
+import gg.modl.update.plugin.PluginUpdateProblem;
+import gg.modl.update.state.UpdateFiles;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;

@@ -1,9 +1,9 @@
 package gg.modl.build.requirements
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.ClassPaths
-import gg.modl.build.ModuleHost
-import gg.modl.build.TestJars
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.ClassPaths
+import gg.modl.build.jar.ModuleHost
+import gg.modl.build.jar.TestJars
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

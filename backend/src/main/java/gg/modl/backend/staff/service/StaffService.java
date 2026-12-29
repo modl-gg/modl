@@ -1,7 +1,7 @@
 package gg.modl.backend.staff.service;
 
 import gg.modl.backend.auth.AccountOffboarding;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ServiceUnavailableException;
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.PanelActionAuditor;

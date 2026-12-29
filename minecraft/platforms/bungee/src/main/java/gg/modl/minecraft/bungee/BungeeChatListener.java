@@ -1,12 +1,12 @@
 package gg.modl.minecraft.bungee;
 
-import gg.modl.minecraft.core.AsyncCommandExecutor;
+import gg.modl.minecraft.core.chat.ChatCommandLogService;
 import gg.modl.minecraft.core.chat.ChatSender;
 import gg.modl.minecraft.core.chat.ChatService;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
+import gg.modl.minecraft.core.command.AsyncCommandExecutor;
 import gg.modl.minecraft.core.command.ConnectedPlayers;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.service.ChatCommandLogService;
 import gg.modl.minecraft.core.text.ChatText;
 import lombok.RequiredArgsConstructor;
 import net.md_5.bungee.api.ProxyServer;

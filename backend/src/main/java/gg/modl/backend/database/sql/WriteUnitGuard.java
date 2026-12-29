@@ -1,6 +1,6 @@
 package gg.modl.backend.database.sql;
 
-import gg.modl.backend.database.UnitFrame;
+import gg.modl.backend.database.unit.UnitFrame;
 import org.jooq.DDLQuery;
 import org.jooq.Delete;
 import org.jooq.ExecuteContext;

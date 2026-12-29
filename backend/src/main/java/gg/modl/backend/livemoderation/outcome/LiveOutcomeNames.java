@@ -1,7 +1,7 @@
 package gg.modl.backend.livemoderation.outcome;
 
 import gg.modl.backend.instance.InstanceContext;
-import gg.modl.backend.settings.service.PunishmentTypeService;
+import gg.modl.backend.punishment.type.PunishmentTypeService;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 

@@ -1,7 +1,7 @@
 package gg.modl.backend.update.install;
 
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.backup.UpgradeBackups;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.maintenance.MaintenanceOperations;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateProperties;
@@ -10,9 +10,9 @@ import gg.modl.backend.update.deployment.LauncherProtocol.Capability;
 import gg.modl.backend.update.install.InstanceRestart.Mode;
 import gg.modl.backend.update.launcher.UpdateRestart;
 import gg.modl.backend.update.state.InstanceStateRepository;
-import gg.modl.update.EmbeddedHostContract;
-import gg.modl.update.ReleaseTrust;
-import gg.modl.update.UpdateFiles;
+import gg.modl.update.host.EmbeddedHostContract;
+import gg.modl.update.state.ReleaseTrust;
+import gg.modl.update.state.UpdateFiles;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.concurrent.CompletionStage;

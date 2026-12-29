@@ -47,7 +47,7 @@ class AdapterFamiliesTest {
 
     @Test
     fun everyFamilyFolderInTheRepositoryIsAKnownFamily() {
-        val folders = File(System.getProperty("modl.platformsDirectory")).listFiles().orEmpty()
+        val folders = File(System.getProperty("modl.modsDirectory")).listFiles().orEmpty()
             .mapNotNull { File(it, "families").listFiles() }
             .flatMap { it.filter(File::isDirectory).map(File::getName) }
             .toSortedSet()

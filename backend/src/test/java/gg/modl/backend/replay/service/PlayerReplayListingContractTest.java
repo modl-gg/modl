@@ -18,7 +18,7 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.ticket.TicketHarness;
-import gg.modl.backend.ticket.repository.JooqTicketMediaRepository;
+import gg.modl.backend.ticket.media.JooqTicketMediaRepository;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Instant;

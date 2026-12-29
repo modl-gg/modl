@@ -16,9 +16,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.jooq.Tables;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitFrame;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.instance.setup.SetupCodeService;
 import gg.modl.backend.server.data.Server;

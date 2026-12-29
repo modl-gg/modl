@@ -1,4 +1,4 @@
-import type { ChatLine, ChatSegment } from '../../engine/ReplayPlayer';
+import type { ChatLine, ChatSegment } from '../../engine/replay-player';
 
 export const CHAT_WIDTH = 320;
 export const CHAT_LINE_HEIGHT = 9;

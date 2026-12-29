@@ -42,7 +42,7 @@ class ModTargetsTest {
         val target = ModTargets.parse(ModLoader.NEOFORGE, targets(entry("1.21.11", 21, SUPPORTED)), SCHEMA).single()
 
         assertEquals("v1_21_11", target.projectName)
-        assertEquals(":minecraft:platforms:neoforge:v1_21_11", target.projectPath)
+        assertEquals(":minecraft:mods:neoforge:v1_21_11", target.projectPath)
         assertEquals("1-21-11", target.catalogKey)
         assertEquals(PacketEventsSupport.SUPPORTED, target.packetEvents)
     }
@@ -112,7 +112,7 @@ class ModTargetsTest {
 
     @Test
     fun aRefusalNamesTheLoadersTargetsFile() {
-        assertRefused(targets(entry("1.21", 21, SUPPORTED).replace("\"1.21\"", "\"1.21.x\"")), "minecraft/platforms/neoforge/targets.json")
+        assertRefused(targets(entry("1.21", 21, SUPPORTED).replace("\"1.21\"", "\"1.21.x\"")), "minecraft/mods/neoforge/targets.json")
     }
 
     private fun assertRefused(json: String, fragment: String) {
@@ -126,7 +126,7 @@ class ModTargetsTest {
 
     private fun Map<*, *>.path(vararg keys: String): Map<*, *> = keys.fold(this) { node, key -> node[key] as Map<*, *> }
 
-    private fun repositoryTargets(loader: ModLoader): String = PLATFORMS.resolve(loader.id).resolve(ModLoader.TARGETS_FILE_NAME).readText()
+    private fun repositoryTargets(loader: ModLoader): String = MODS.resolve(loader.id).resolve(ModLoader.TARGETS_FILE_NAME).readText()
 
     private fun entry(minecraft: String, java: Int, packetEvents: String, proxyForwarding: String = SUPPORTED): String =
         """{"minecraft":"$minecraft","java":$java,"packetEvents":$packetEvents,"proxyForwarding":$proxyForwarding}"""
@@ -135,7 +135,7 @@ class ModTargetsTest {
 
     private companion object {
         const val SUPPORTED = """{"support":"supported"}"""
-        val PLATFORMS = File(System.getProperty("modl.platformsDirectory"))
-        val SCHEMA: String = PLATFORMS.resolve("targets.schema.json").readText()
+        val MODS = File(System.getProperty("modl.modsDirectory"))
+        val SCHEMA: String = MODS.resolve("targets.schema.json").readText()
     }
 }

@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.selfupdate;
 
 import gg.modl.minecraft.core.PluginConfiguration;
-import gg.modl.minecraft.core.connection.ConnectionConfig;
+import gg.modl.minecraft.core.connection.config.ConnectionConfig;
 import gg.modl.minecraft.core.embedded.ForwardedSwitches;
 import gg.modl.minecraft.core.embedded.ReleaseSource;
 import gg.modl.minecraft.core.util.PluginLogger;

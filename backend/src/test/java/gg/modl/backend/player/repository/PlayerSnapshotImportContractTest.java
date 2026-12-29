@@ -6,14 +6,14 @@ import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 import static gg.modl.backend.player.repository.PlayerFixtures.NOW;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.punishment.data.PunishmentIssuerKind;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.data.UsernameEntry;
-import gg.modl.backend.player.data.punishment.Punishment;
-import gg.modl.backend.player.data.punishment.ResolvedCategory;
+import gg.modl.backend.punishment.data.Punishment;
+import gg.modl.backend.punishment.data.ResolvedCategory;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;

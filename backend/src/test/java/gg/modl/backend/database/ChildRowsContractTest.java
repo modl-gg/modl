@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import gg.modl.backend.database.jooq.tables.records.PlayerNotesRecord;
 import gg.modl.backend.database.jooq.tables.records.PunishmentModificationsRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketRepliesRecord;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;

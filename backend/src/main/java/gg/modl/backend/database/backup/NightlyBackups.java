@@ -8,7 +8,7 @@ import gg.modl.backend.backup.BackupSeries.WrittenBackup;
 import gg.modl.backend.backup.NightlyBackupSchedule;
 import gg.modl.backend.database.DataDirectoryProperties;
 import gg.modl.backend.database.DatabaseDialect;
-import gg.modl.backend.database.DatabaseUnavailableException;
+import gg.modl.backend.database.failure.DatabaseUnavailableException;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.infrastructure.util.FailureDescriptions;

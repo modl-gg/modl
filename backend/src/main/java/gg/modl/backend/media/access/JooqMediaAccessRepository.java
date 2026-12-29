@@ -4,8 +4,8 @@ import static gg.modl.backend.database.jooq.Tables.MEDIA_ACCESS;
 
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.Keyset;
-import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.MediaAccessRecord;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.media.MediaKind;
 import java.time.Instant;
 import java.util.List;

@@ -10,7 +10,7 @@ import gg.modl.minecraft.core.command.RequiresPlayerView;
 import gg.modl.minecraft.core.command.Staff2faGated;
 import gg.modl.minecraft.core.command.StaffNo2fa;
 import gg.modl.minecraft.core.command.StaffOnly;
-import gg.modl.minecraft.core.service.ChatMessageCache;
+import gg.modl.minecraft.core.chat.ChatMessageCache;
 import gg.modl.minecraft.core.staff.action.StaffRequirement;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakePlatform;

@@ -1,6 +1,6 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.minecraft.core.connection.EmbeddedSettings;
+import gg.modl.minecraft.core.connection.config.EmbeddedSettings;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;

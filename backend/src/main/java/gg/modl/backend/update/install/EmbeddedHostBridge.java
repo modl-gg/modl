@@ -1,6 +1,6 @@
 package gg.modl.backend.update.install;
 
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.SignedRelease;
 import java.io.IOException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;

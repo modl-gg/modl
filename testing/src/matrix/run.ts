@@ -1,10 +1,10 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { createWriteStream } from "node:fs";
 import { join } from "node:path";
-import { HARNESS_SLOT } from "../lib/host-slot";
+import { HARNESS_SLOT } from "../lib/docker/host-slot";
 import type { Logger } from "../lib/log";
 import { HARNESS_LANE, HARNESS_ROOT } from "../lib/paths";
-import type { ScenarioTimings } from "../lib/scenario-timings";
+import type { ScenarioTimings } from "./scenario-timings";
 import { errorMessage } from "../lib/util";
 import type { MatrixJob } from "./plan";
 import { jobTimeoutMs, minutes, outcomeCounts, parseSummary, stopReason, type JobOutcome, type JobRun } from "./report";

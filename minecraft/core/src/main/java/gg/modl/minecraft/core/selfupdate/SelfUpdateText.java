@@ -1,9 +1,9 @@
 package gg.modl.minecraft.core.selfupdate;
 
 import gg.modl.minecraft.core.connection.PanelLocations;
-import gg.modl.update.PluginUpdate;
-import gg.modl.update.PluginUpdateReport;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.plugin.PluginUpdate;
+import gg.modl.update.plugin.PluginUpdateReport;
+import gg.modl.update.version.ReleaseVersion;
 
 import java.nio.file.Path;
 

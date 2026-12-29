@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { ReplayPlayerInfo } from '../../engine/ReplayPlayer';
+import type { ReplayPlayerInfo } from '../../engine/replay-player';
 import { inventoryContents, sameInventoryContents, TOOLTIP_OFFSET, tooltipContentLeft } from './inventory-layout.ts';
 
 function holder(overrides: Partial<ReplayPlayerInfo>): ReplayPlayerInfo {

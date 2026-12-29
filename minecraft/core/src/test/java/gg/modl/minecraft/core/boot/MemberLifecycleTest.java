@@ -7,14 +7,14 @@ import gg.modl.minecraft.core.connection.BackendClientIdentity;
 import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.connection.BackendEndpointResolver;
 import gg.modl.minecraft.core.connection.PlainHttpNotice;
-import gg.modl.minecraft.core.connection.RemoteSettings;
+import gg.modl.minecraft.core.connection.config.RemoteSettings;
 import gg.modl.minecraft.core.member.MemberSession;
 import gg.modl.minecraft.core.member.MemberSessionListener;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.support.RecordingSelfUpdate;
-import gg.modl.update.PluginServerRole;
-import gg.modl.update.VersionCompatibility;
+import gg.modl.update.plugin.PluginServerRole;
+import gg.modl.update.version.VersionCompatibility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 

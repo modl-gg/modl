@@ -1,5 +1,5 @@
-import { lineNamed } from "../lib/lines";
-import type { ModLoaderId } from "../lib/mod-targets";
+import { lineNamed } from "../lib/server/lines";
+import type { ModLoaderId } from "../lib/server/mod-targets";
 import { requireEmbeddedArchive, requireModJar, requirePluginJar, requireServerJar } from "../lib/product";
 import { errorMessage } from "../lib/util";
 import { scenarioByName } from "../scenarios/index";

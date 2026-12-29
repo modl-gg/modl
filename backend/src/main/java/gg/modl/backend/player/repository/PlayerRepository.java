@@ -1,8 +1,14 @@
 package gg.modl.backend.player.repository;
 
+import gg.modl.backend.player.address.AddressShare;
+import gg.modl.backend.player.address.AddressSharers;
+import gg.modl.backend.player.address.IpGeo;
+import gg.modl.backend.player.address.IpHistoryKey;
+import gg.modl.backend.player.address.IpPruneBatch;
+import gg.modl.backend.player.address.LinkCandidate;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
-import gg.modl.backend.player.data.PlayerNotification;
+import gg.modl.backend.player.notification.PlayerNotification;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;

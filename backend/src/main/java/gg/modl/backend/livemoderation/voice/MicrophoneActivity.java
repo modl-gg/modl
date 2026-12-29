@@ -3,8 +3,8 @@ package gg.modl.backend.livemoderation.voice;
 import static gg.modl.backend.database.jooq.Tables.VOICE_LOGS;
 
 import gg.modl.backend.content.CappedText;
-import gg.modl.backend.database.StorableText;
-import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.text.StorableText;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.livemoderation.LiveModerationFailures;

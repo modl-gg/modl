@@ -1,7 +1,7 @@
 package gg.modl.backend.hostedimport.job;
 
-import gg.modl.backend.database.ConstraintViolations;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.failure.ConstraintViolations;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.ImportTally;
 import gg.modl.backend.hostedimport.model.IssueLog;

@@ -1,12 +1,12 @@
-import { apiFetch } from '@/lib/api';
+import { apiFetch } from '@/api/api-fetch';
 import { readStream } from '@/lib/read-stream';
-import { AssetLoadError } from '../../assets/AssetLibrary';
-import { loadAssets, type LoadedAssets } from '../../assets/loadAssets';
-import { loadPreparedReplay } from '../../engine/loadPreparedReplay';
-import type { PreparedReplay } from '../../engine/PreparedReplay';
-import { type MinecraftVersion, minecraftVersion } from '../../format/MinecraftVersion';
-import { MAX_COMPRESSED_BYTES } from '../../format/ReplayLimits';
-import { ReplayFormatError } from '../../format/ReplayModel';
+import { AssetLoadError } from '../../assets/asset-library';
+import { loadAssets, type LoadedAssets } from '../../assets/load-assets';
+import { loadPreparedReplay } from '../../engine/load-prepared-replay';
+import type { PreparedReplay } from '../../engine/prepared-replay';
+import { type MinecraftVersion, minecraftVersion } from '../../format/minecraft-version';
+import { MAX_COMPRESSED_BYTES } from '../../format/replay-limits';
+import { ReplayFormatError } from '../../format/replay-model';
 
 export type LoadFailure = 'replay_missing' | 'replay_unreadable' | 'assets_unreachable' | 'unsupported_version' | 'assets_corrupt' | 'failed';
 

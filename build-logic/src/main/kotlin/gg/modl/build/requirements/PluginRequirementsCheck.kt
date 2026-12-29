@@ -1,6 +1,6 @@
 package gg.modl.build.requirements
 
-import gg.modl.build.ArchiveEntries
+import gg.modl.build.jar.ArchiveEntries
 
 object PluginRequirementsCheck {
     fun problems(jar: ArchiveEntries, demandedBy: (ArchiveEntries) -> List<PluginRequirement>): List<String> {

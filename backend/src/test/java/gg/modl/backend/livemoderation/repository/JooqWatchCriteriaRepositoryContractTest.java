@@ -4,11 +4,11 @@ import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.repository.LoginUpdate;
 import gg.modl.backend.player.repository.PlayerRepositories;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.Presence;
+import gg.modl.backend.punishment.data.ResolvedCategory;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;

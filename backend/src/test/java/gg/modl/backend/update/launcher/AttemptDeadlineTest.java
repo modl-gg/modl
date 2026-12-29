@@ -2,13 +2,13 @@ package gg.modl.backend.update.launcher;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.update.AttemptClock;
-import gg.modl.update.CommittedUpdate;
-import gg.modl.update.Heartbeat;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.TransactionKind;
-import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdateTransaction;
+import gg.modl.update.state.AttemptClock;
+import gg.modl.update.state.CommittedUpdate;
+import gg.modl.update.state.Heartbeat;
+import gg.modl.update.state.TransactionKind;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.state.UpdateTransaction;
+import gg.modl.update.version.ReleaseVersion;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;

@@ -1,9 +1,9 @@
 package gg.modl.backend.log.repository;
 
-import gg.modl.backend.database.ColumnLookups;
 import gg.modl.backend.database.InClauseChunks;
-import gg.modl.backend.database.UnitFrame;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.unit.UnitFrame;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.retention.repository.SequencerIdRetention;
 import java.time.Instant;
 import java.util.Collection;

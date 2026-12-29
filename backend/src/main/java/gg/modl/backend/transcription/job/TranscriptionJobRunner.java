@@ -8,7 +8,7 @@ import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.protocol.AiCallFailedException;
 import gg.modl.backend.database.EntityIds;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.transcription.audio.AudioDecodeException;
 import gg.modl.backend.transcription.audio.AudioFormatException;

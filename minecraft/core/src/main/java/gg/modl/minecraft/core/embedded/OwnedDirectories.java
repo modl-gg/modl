@@ -1,9 +1,9 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.update.ArtifactKind;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.UpdateFiles;
+import gg.modl.update.release.ArtifactKind;
+import gg.modl.update.state.UpdateFiles;
+import gg.modl.update.version.ReleaseVersion;
 
 import java.io.IOException;
 import java.nio.file.DirectoryIteratorException;
@@ -20,7 +20,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
-final class OwnedDirectories {
+public final class OwnedDirectories {
     static final List<String> PARTIAL_SUFFIXES = Collections.unmodifiableList(Arrays.asList(".part", ".partial",
             ReleaseArtifacts.ENVELOPE_PARTIAL_SUFFIX));
     static final long PARTIAL_GRACE_MILLIS = TimeUnit.MINUTES.toMillis(10);
@@ -40,12 +40,12 @@ final class OwnedDirectories {
         this.logger = logger;
     }
 
-    static OwnedDirectories forPaths(EmbeddedServerPaths paths, UpdateFiles files, Supplier<Set<ReleaseVersion>> held,
+    public static OwnedDirectories forPaths(EmbeddedServerPaths paths, UpdateFiles files, Supplier<Set<ReleaseVersion>> held,
                                      PluginLogger logger) {
         return new OwnedDirectories(paths.getServerDirectory(), paths.getLibraryDirectory(), files, held, logger);
     }
 
-    Path libraryDirectory() {
+    public Path libraryDirectory() {
         return libraryDirectory;
     }
 
@@ -72,7 +72,7 @@ final class OwnedDirectories {
         return names;
     }
 
-    void removeStaleLibraries(Set<String> expectedFileNames) throws IOException {
+    public void removeStaleLibraries(Set<String> expectedFileNames) throws IOException {
         if (!Files.isDirectory(libraryDirectory) || !held.get().isEmpty()) return;
         try (DirectoryStream<Path> libraries = Files.newDirectoryStream(libraryDirectory)) {
             for (Path library : libraries) {

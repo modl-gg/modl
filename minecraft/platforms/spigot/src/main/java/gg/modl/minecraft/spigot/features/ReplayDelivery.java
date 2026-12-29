@@ -1,10 +1,10 @@
 package gg.modl.minecraft.spigot.features;
 
-import gg.modl.minecraft.core.service.ReplayCaptureResult;
+import gg.modl.minecraft.core.replay.ReplayCaptureResult;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.reporter.ModlBackendReplayUploader;
-import gg.modl.minecraft.replay.recording.CapturedReplay;
-import gg.modl.minecraft.replay.recording.ReplayCapture;
+import gg.modl.replay.recording.CapturedReplay;
+import gg.modl.replay.recording.ReplayCapture;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;

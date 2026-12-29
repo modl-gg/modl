@@ -2,9 +2,9 @@ package gg.modl.backend.log.repository;
 
 import static gg.modl.backend.database.jooq.Tables.VOICE_LOGS;
 
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.jooq.tables.records.VoiceLogsRecord;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitOfWork;
 import java.time.Instant;
 import java.util.List;
 import org.jooq.DSLContext;

@@ -2,8 +2,8 @@ package gg.modl.backend.support.sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.backend.database.ConcurrentUpdateException;
-import gg.modl.backend.database.WriteAttemptHook;
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;

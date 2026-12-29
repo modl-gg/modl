@@ -12,9 +12,9 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.WebhookSettings;
-import gg.modl.backend.settings.service.WebhookSettingsService;
 import gg.modl.backend.support.MutableClock;
+import gg.modl.backend.webhook.settings.WebhookSettings;
+import gg.modl.backend.webhook.settings.WebhookSettingsService;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;

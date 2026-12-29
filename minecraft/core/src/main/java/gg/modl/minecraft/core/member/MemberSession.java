@@ -2,8 +2,8 @@ package gg.modl.minecraft.core.member;
 
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.StartupResponse;
-import gg.modl.minecraft.core.HttpManager;
 import gg.modl.minecraft.core.connection.BackendConnections;
+import gg.modl.minecraft.core.http.HttpManager;
 import lombok.AccessLevel;
 import lombok.Getter;
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { jsonField } from "../lib/http";
+import { jsonField } from "../lib/panel/http";
 
 export const JSON_OBJECT = z.record(z.string(), z.unknown());
 

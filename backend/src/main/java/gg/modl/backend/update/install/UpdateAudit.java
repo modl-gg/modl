@@ -1,6 +1,6 @@
 package gg.modl.backend.update.install;
 
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.version.ReleaseVersion;
 import org.jspecify.annotations.Nullable;
 
 @FunctionalInterface

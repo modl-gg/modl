@@ -2,7 +2,7 @@ plugins {
     id("modl.java")
 }
 
-group = "gg.modl.minecraft.replay"
+group = "gg.modl.replay"
 
 dependencies {
     compileOnly(project(":proto")) { isTransitive = false }

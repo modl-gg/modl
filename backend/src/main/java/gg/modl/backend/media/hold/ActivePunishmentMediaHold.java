@@ -1,9 +1,9 @@
 package gg.modl.backend.media.hold;
 
 import gg.modl.backend.media.MediaKind;
-import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.punishment.repository.PunishmentRepository;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.media.TicketMediaRepository;
 import java.time.Clock;
 import java.util.Collection;
 import java.util.List;

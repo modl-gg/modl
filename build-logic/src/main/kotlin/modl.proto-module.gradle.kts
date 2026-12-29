@@ -1,10 +1,10 @@
-import gg.modl.build.JavaStrictness
-import gg.modl.build.ModlJavaExtension
-import gg.modl.build.library
+import gg.modl.build.jvm.JavaStrictness
+import gg.modl.build.jvm.ModlJavaExtension
 import gg.modl.build.proto.ModlProtoExtension
 import gg.modl.build.proto.ProtoAudiences
 import gg.modl.build.proto.SelectGeneratedProtoSources
-import gg.modl.build.versionCatalog
+import gg.modl.build.version.library
+import gg.modl.build.version.versionCatalog
 
 plugins {
     id("modl.java")

@@ -3,8 +3,7 @@ package gg.modl.backend.knowledgebase.service;
 import static gg.modl.backend.database.jooq.Tables.KNOWLEDGEBASE_CATEGORIES;
 
 import gg.modl.backend.database.EntityIds;
-import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.infrastructure.validation.RequiredText;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticleRepository;

@@ -1,4 +1,4 @@
-import gg.modl.build.ModuleHost
+import gg.modl.build.jar.ModuleHost
 
 plugins {
     id("modl.cirrus-module")

@@ -1,5 +1,5 @@
 import type { Locator, Page } from "playwright-core";
-import { localeLookup } from "../../lib/panel-locale";
+import { localeLookup } from "../../lib/panel/panel-locale";
 import type { Hands, Narrator } from "../studio/pointer";
 import type { SpokenClip } from "../studio/segment";
 

@@ -2,7 +2,7 @@ package gg.modl.minecraft.features.reporter;
 
 import gg.modl.minecraft.api.TextCut;
 import gg.modl.minecraft.api.http.request.TicketLimits;
-import gg.modl.minecraft.core.report.AnticheatReportLayout;
+import gg.modl.minecraft.core.ticket.AnticheatReportLayout;
 import gg.modl.minecraft.features.reporter.detection.DetectionSource;
 import gg.modl.minecraft.features.reporter.detection.ViolationRecord;
 

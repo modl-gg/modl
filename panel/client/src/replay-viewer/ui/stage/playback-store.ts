@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import type { PlaybackState, ReplayPlayer, ReplayPlayerInfo } from '../../engine/ReplayPlayer';
+import type { PlaybackState, ReplayPlayer, ReplayPlayerInfo } from '../../engine/replay-player';
 
 export interface PlaybackSnapshot {
   readonly state: PlaybackState;

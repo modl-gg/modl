@@ -1,8 +1,8 @@
 package gg.modl.backend.voice.service;
 
-import gg.modl.backend.database.DatabaseBusyException;
-import gg.modl.backend.database.DatabaseUnavailableException;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.failure.DatabaseBusyException;
+import gg.modl.backend.database.failure.DatabaseUnavailableException;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;

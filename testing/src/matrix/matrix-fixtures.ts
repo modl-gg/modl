@@ -1,4 +1,4 @@
-import { suiteVerdict, type SuiteResult, type SuiteSummary } from "../scenarios/suite-summary";
+import { suiteVerdict, type SuiteResult, type SuiteSummary } from "../scenarios/framework/suite-summary";
 import type { MatrixJob } from "./plan";
 import type { JobOutcome, MatrixRun } from "./report";
 

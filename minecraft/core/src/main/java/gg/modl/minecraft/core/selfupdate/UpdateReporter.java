@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.selfupdate;
 
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.update.PluginUpdateReport;
+import gg.modl.update.plugin.PluginUpdateReport;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;

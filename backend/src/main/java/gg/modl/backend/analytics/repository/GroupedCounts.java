@@ -1,6 +1,5 @@
 package gg.modl.backend.analytics.repository;
 
-import gg.modl.backend.database.TimeBuckets;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;

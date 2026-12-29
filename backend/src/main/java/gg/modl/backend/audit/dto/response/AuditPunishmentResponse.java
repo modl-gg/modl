@@ -1,6 +1,6 @@
 package gg.modl.backend.audit.dto.response;
 
-import gg.modl.backend.player.data.punishment.PunishmentPhase;
+import gg.modl.backend.punishment.data.PunishmentPhase;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;

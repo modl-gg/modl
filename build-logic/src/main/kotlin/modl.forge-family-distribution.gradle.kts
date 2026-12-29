@@ -1,13 +1,13 @@
-import gg.modl.build.DistributionJarLayout
-import gg.modl.build.ModlArtifacts
-import gg.modl.build.PluginJarContents
-import gg.modl.build.ShadedLibrary
-import gg.modl.build.VerifyArchiveSize
-import gg.modl.build.WriteEmbeddedPayloadPin
-import gg.modl.build.library
+import gg.modl.build.jar.DistributionJarLayout
+import gg.modl.build.dependency.ModlArtifacts
+import gg.modl.build.jar.PluginJarContents
+import gg.modl.build.jar.ShadedLibrary
+import gg.modl.build.jar.VerifyArchiveSize
+import gg.modl.build.payload.WriteEmbeddedPayloadPin
+import gg.modl.build.version.library
 import gg.modl.build.forgefamily.ForgeFamilyLoader
 import gg.modl.build.forgefamily.VerifyForgeFamilyMod
-import gg.modl.build.modlArtifact
+import gg.modl.build.dependency.modlArtifact
 import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModRequirements
@@ -18,8 +18,8 @@ import gg.modl.build.mods.ModsTomlDependency
 import gg.modl.build.mods.VoiceChatPluginCheck
 import gg.modl.build.mods.WriteModsToml
 import gg.modl.build.requirements.WritePluginRequirements
-import gg.modl.build.version
-import gg.modl.build.versionCatalog
+import gg.modl.build.version.version
+import gg.modl.build.version.versionCatalog
 
 plugins {
     id("modl.java")

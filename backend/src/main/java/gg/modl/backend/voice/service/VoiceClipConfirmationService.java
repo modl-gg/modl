@@ -1,6 +1,6 @@
 package gg.modl.backend.voice.service;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.media.upload.ClaimedUploadConfirmer;
 import gg.modl.backend.media.upload.ClaimedUploads;
 import gg.modl.backend.media.upload.MediaConfirmation;

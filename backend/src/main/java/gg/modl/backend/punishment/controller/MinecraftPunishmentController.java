@@ -1,0 +1,372 @@
+package gg.modl.backend.punishment.controller;
+
+import gg.modl.backend.infrastructure.authorization.MemberAccessible;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.infrastructure.rest.RESTMappingV1;
+import gg.modl.backend.infrastructure.rest.RequestUtil;
+import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.infrastructure.validation.RegExpConstants;
+import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
+import gg.modl.backend.punishment.data.PunishmentOperationResult;
+import gg.modl.backend.punishment.data.PunishmentOperationStatus;
+import gg.modl.backend.punishment.dto.request.CreateUploadTokenRequest;
+import gg.modl.backend.punishment.dto.request.MinecraftCreatePunishmentRequest;
+import gg.modl.backend.punishment.dto.response.PunishmentPreviewView;
+import gg.modl.backend.punishment.dto.response.PunishmentView;
+import gg.modl.backend.punishment.service.MinecraftPunishmentActions;
+import gg.modl.backend.punishment.service.PunishmentLifecycleService;
+import gg.modl.backend.punishment.service.PunishmentQueryService;
+import gg.modl.backend.punishment.service.StatWipeAcknowledgements;
+import gg.modl.backend.role.service.MinecraftIssuer;
+import gg.modl.backend.server.data.Server;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping(RESTMappingV1.MINECRAFT_PUNISHMENTS)
+@RequiredArgsConstructor
+@Validated
+public class MinecraftPunishmentController {
+    private static final String PUNISHMENT_NOT_FOUND = "Punishment not found";
+
+    private final PunishmentQueryService punishmentQueryService;
+    private final PunishmentLifecycleService punishmentLifecycleService;
+    private final StatWipeAcknowledgements statWipeAcknowledgements;
+    private final MinecraftPunishmentActions punishmentActions;
+
+    @PostMapping("/create")
+    public ResponseEntity<?> createPunishment(
+        @RequestBody @Valid MinecraftCreatePunishmentRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        punishmentLifecycleService.createMinecraftPunishment(server, request);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/dynamic")
+    public ResponseEntity<Map<String, Object>> createPunishmentDynamic(
+        @RequestBody @Valid MinecraftCreatePunishmentRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        String punishmentId = punishmentLifecycleService.createMinecraftPunishment(server, request);
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "message", "Punishment created",
+            "punishmentId", punishmentId
+        ));
+    }
+
+    @GetMapping("/{punishmentId}")
+    public ResponseEntity<Map<String, Object>> getPunishmentById(
+        @PathVariable String punishmentId,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        PunishmentView punishment = punishmentQueryService.getMinecraftPunishmentById(server, punishmentId)
+            .orElseThrow(() -> new ResourceNotFoundException(PUNISHMENT_NOT_FOUND));
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "punishment", punishment
+        ));
+    }
+
+    @PostMapping("/{punishmentId}/upload-token")
+    public ResponseEntity<Map<String, Object>> createUploadToken(
+        @PathVariable String punishmentId,
+        @RequestBody @Valid CreateUploadTokenRequest body,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        String token = punishmentActions.createEvidenceUploadToken(server, punishmentId, body.issuerName(),
+            MinecraftIssuer.of(body.issuerId(), body.console()))
+            .orElseThrow(() -> new ResourceNotFoundException(PUNISHMENT_NOT_FOUND));
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "token", token
+        ));
+    }
+
+    @GetMapping("/recent")
+    public ResponseEntity<Map<String, Object>> getRecentPunishments(
+        @RequestParam(defaultValue = "48") @Min(1) @Max(RequestValidationLimits.RECENT_PUNISHMENTS_MAX_HOURS) int hours,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "punishments", punishmentQueryService.getRecentPunishments(server, hours)
+        ));
+    }
+
+    @GetMapping("/preview")
+    public ResponseEntity<PunishmentPreviewView> previewPunishment(
+        @RequestParam String playerUuid,
+        @RequestParam int typeOrdinal,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        return ResponseEntity.ok(punishmentQueryService.previewPunishment(server, playerUuid, typeOrdinal));
+    }
+
+    @PostMapping("/acknowledge")
+    public ResponseEntity<Map<String, Object>> acknowledgePunishment(
+        @RequestBody @Valid AcknowledgeRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        PunishmentOperationResult result = punishmentLifecycleService.acknowledgePunishment(
+            server,
+            UuidUtils.requireCanonical(request.playerUuid()),
+            request.punishmentId(),
+            request.success()
+        ).requireApplicable();
+
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "message", result.message()
+        ));
+    }
+
+    @PostMapping("/{punishmentId}/pardon")
+    public ResponseEntity<Map<String, Object>> pardonPunishment(
+        @PathVariable String punishmentId,
+        @RequestBody @Valid PardonRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        PunishmentOperationResult result = punishmentActions.pardon(
+            server,
+            punishmentId,
+            request.issuerName(),
+            MinecraftIssuer.of(request.issuerId(), request.console()),
+            request.reason(),
+            request.expectedType()
+        ).requireApplicable();
+
+        boolean pardoned = result.status() == PunishmentOperationStatus.SUCCESS;
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "success", pardoned,
+            "pardonedCount", pardoned ? 1 : 0,
+            "message", result.message()
+        ));
+    }
+
+    @PostMapping("/{punishmentId}/note")
+    public ResponseEntity<Map<String, Object>> addNote(
+        @PathVariable String punishmentId,
+        @RequestBody @Valid AddNoteRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        PunishmentOperationResult result = punishmentActions.addNote(
+            server,
+            punishmentId,
+            request.note(),
+            request.issuerName(),
+            MinecraftIssuer.of(request.issuerId(), request.console())
+        ).requireApplicable();
+
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "success", result.success(),
+            "message", result.message()
+        ));
+    }
+
+    @PostMapping("/{punishmentId}/evidence")
+    public ResponseEntity<Map<String, Object>> addEvidence(
+        @PathVariable String punishmentId,
+        @RequestBody @Valid AddEvidenceRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        PunishmentOperationResult result = punishmentActions.addEvidence(
+            server,
+            punishmentId,
+            request.evidenceUrl(),
+            request.issuerName(),
+            MinecraftIssuer.of(request.issuerId(), request.console())
+        ).requireApplicable();
+
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "success", result.success(),
+            "message", result.message()
+        ));
+    }
+
+    @PostMapping("/{punishmentId}/duration")
+    public ResponseEntity<Map<String, Object>> changeDuration(
+        @PathVariable String punishmentId,
+        @RequestBody @Valid ChangeDurationRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        PunishmentOperationResult result = punishmentActions.changeDuration(
+            server,
+            punishmentId,
+            request.newDuration(),
+            request.issuerName(),
+            MinecraftIssuer.of(request.issuerId(), request.console())
+        ).requireApplicable();
+
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "success", result.success(),
+            "message", result.message()
+        ));
+    }
+
+    @PostMapping("/{punishmentId}/toggle")
+    public ResponseEntity<Map<String, Object>> toggleOption(
+        @PathVariable String punishmentId,
+        @RequestBody @Valid ToggleOptionRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        PunishmentOperationResult result = punishmentActions.toggleOption(
+            server,
+            punishmentId,
+            request.option(),
+            request.enabled(),
+            request.issuerName(),
+            MinecraftIssuer.of(request.issuerId(), request.console())
+        ).requireApplicable();
+
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "success", result.success(),
+            "message", result.message()
+        ));
+    }
+
+    @PostMapping("/{punishmentId}/stat-wipe-acknowledge")
+    @MemberAccessible
+    public ResponseEntity<Map<String, Object>> acknowledgeStatWipe(
+        @PathVariable String punishmentId,
+        @RequestBody @Valid StatWipeAcknowledgeRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        PunishmentOperationResult result = statWipeAcknowledgements.acknowledge(server, punishmentId,
+            RequestUtil.requireMinecraftCredential(httpRequest), request.serverName(), request.success()).requireApplicable();
+
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "success", result.status() == PunishmentOperationStatus.SUCCESS,
+            "message", result.message()
+        ));
+    }
+
+    @PostMapping("/{punishmentId}/tickets")
+    public ResponseEntity<Map<String, Object>> modifyPunishmentTickets(
+        @PathVariable String punishmentId,
+        @RequestBody @Valid ModifyTicketsRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        PunishmentOperationResult result = punishmentActions.modifyTickets(
+            server,
+            punishmentId,
+            request.addTicketIds(),
+            request.removeTicketIds(),
+            request.modifyAssociatedTickets(),
+            request.issuerName(),
+            MinecraftIssuer.of(request.issuerId(), request.console())
+        ).requireApplicable();
+
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "success", result.success(),
+            "message", result.message()
+        ));
+    }
+
+    public record AcknowledgeRequest(
+        @NotBlank @Size(max = RequestValidationLimits.ID_MAX_LENGTH) String punishmentId,
+        @NotBlank @Pattern(regexp = RegExpConstants.UUID) String playerUuid,
+        boolean success
+    ) {
+    }
+
+    public record PardonRequest(
+        @Size(max = RequestValidationLimits.PLAYER_ISSUER_NAME_MAX_LENGTH) String issuerName,
+        @Size(max = RequestValidationLimits.PLAYER_ISSUER_ID_MAX_LENGTH) String issuerId,
+        @Nullable Boolean console,
+        @Size(max = RequestValidationLimits.PLAYER_MODIFICATION_REASON_MAX_LENGTH) String reason,
+        @Size(max = RequestValidationLimits.PUNISHMENT_TYPE_NAME_MAX_LENGTH) String expectedType
+    ) {
+    }
+
+    public record AddNoteRequest(
+        @Size(max = RequestValidationLimits.PLAYER_ISSUER_NAME_MAX_LENGTH) String issuerName,
+        @Size(max = RequestValidationLimits.PLAYER_ISSUER_ID_MAX_LENGTH) String issuerId,
+        @Nullable Boolean console,
+        @NotBlank @Size(max = RequestValidationLimits.PLAYER_NOTE_TEXT_MAX_LENGTH) String note
+    ) {
+    }
+
+    public record AddEvidenceRequest(
+        @Size(max = RequestValidationLimits.PLAYER_ISSUER_NAME_MAX_LENGTH) String issuerName,
+        @Size(max = RequestValidationLimits.PLAYER_ISSUER_ID_MAX_LENGTH) String issuerId,
+        @Nullable Boolean console,
+        @NotBlank @Size(max = RequestValidationLimits.EVIDENCE_URL_MAX_LENGTH) String evidenceUrl
+    ) {
+    }
+
+    public record ChangeDurationRequest(
+        @Size(max = RequestValidationLimits.PLAYER_ISSUER_NAME_MAX_LENGTH) String issuerName,
+        @Size(max = RequestValidationLimits.PLAYER_ISSUER_ID_MAX_LENGTH) String issuerId,
+        @Nullable Boolean console,
+        @NotNull @Min(0) @Max(RequestValidationLimits.PUNISHMENT_DURATION_MAX_MS) Long newDuration
+    ) {
+    }
+
+    public record ToggleOptionRequest(
+        @Size(max = RequestValidationLimits.PLAYER_ISSUER_NAME_MAX_LENGTH) String issuerName,
+        @Size(max = RequestValidationLimits.PLAYER_ISSUER_ID_MAX_LENGTH) String issuerId,
+        @Nullable Boolean console,
+        @NotBlank @Size(max = RequestValidationLimits.PLAYER_MODIFICATION_TYPE_MAX_LENGTH) String option,
+        boolean enabled
+    ) {
+    }
+
+    public record StatWipeAcknowledgeRequest(
+        @NotBlank @Size(max = RequestValidationLimits.ID_MAX_LENGTH) String punishmentId,
+        @Size(max = RequestValidationLimits.LOG_SERVER_NAME_MAX_LENGTH) String serverName,
+        boolean success
+    ) {
+    }
+
+    public record ModifyTicketsRequest(
+        @Size(max = RequestValidationLimits.PLAYER_ISSUER_NAME_MAX_LENGTH) String issuerName,
+        @Size(max = RequestValidationLimits.PLAYER_ISSUER_ID_MAX_LENGTH) String issuerId,
+        @Nullable Boolean console,
+        @Size(max = RequestValidationLimits.PLAYER_PUNISHMENT_TICKETS_MAX_ENTRIES) List<@Size(max = RequestValidationLimits.ID_MAX_LENGTH) String> addTicketIds,
+        @Size(max = RequestValidationLimits.PLAYER_PUNISHMENT_TICKETS_MAX_ENTRIES) List<@Size(max = RequestValidationLimits.ID_MAX_LENGTH) String> removeTicketIds,
+        boolean modifyAssociatedTickets
+    ) {
+    }
+}

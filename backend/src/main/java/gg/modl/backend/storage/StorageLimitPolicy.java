@@ -1,6 +1,6 @@
 package gg.modl.backend.storage;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.ratelimit.BucketSpec;
 import gg.modl.backend.infrastructure.util.ByteFormatUtil;

@@ -1,6 +1,6 @@
 package gg.modl.minecraft.core.voice;
 
-import gg.modl.update.JvmRegistry;
+import gg.modl.update.host.JvmRegistry;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;

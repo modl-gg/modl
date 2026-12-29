@@ -1,7 +1,7 @@
 package gg.modl.build.fabric
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.VerifyDistributionJar
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.VerifyDistributionJar
 import gg.modl.build.requirements.PluginRequirement
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty

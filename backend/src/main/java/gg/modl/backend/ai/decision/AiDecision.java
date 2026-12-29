@@ -1,6 +1,6 @@
 package gg.modl.backend.ai.decision;
 
-import gg.modl.backend.player.service.JudgementOutcome;
+import gg.modl.backend.punishment.service.JudgementOutcome;
 
 public enum AiDecision {
     APPLIED(true),

@@ -2,7 +2,7 @@ package gg.modl.backend.update.check;
 
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.update.install.UpdatePlanner;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.SignedRelease;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

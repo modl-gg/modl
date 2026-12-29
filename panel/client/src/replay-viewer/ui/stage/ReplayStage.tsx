@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AssetLibrary } from '../../assets/AssetLibrary';
-import type { CameraMode, ReplayPlayer, ReplayPlayerInfo } from '../../engine/ReplayPlayer';
+import type { AssetLibrary } from '../../assets/asset-library';
+import type { CameraMode, ReplayPlayer, ReplayPlayerInfo } from '../../engine/replay-player';
 import { ControlStrip, stripLayout, type StripActions } from '../controls/ControlStrip';
 import { timeLabelWidth } from '../controls/timeline-math';
 import { GuiEnvironmentProvider } from '../gui/GuiCanvas';

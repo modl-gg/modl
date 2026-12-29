@@ -4,8 +4,8 @@ import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.network.Freeze;
 import gg.modl.minecraft.core.network.ModerationChange;
 import gg.modl.minecraft.core.network.NetworkAvailability;
+import gg.modl.minecraft.core.staff.Permissions;
 import gg.modl.minecraft.core.staff.StaffCommandUtil.StaffDisplay;
-import gg.modl.minecraft.core.util.Permissions;
 import lombok.RequiredArgsConstructor;
 
 import java.util.UUID;

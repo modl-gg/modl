@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
@@ -19,12 +19,12 @@ import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
-import gg.modl.backend.player.data.punishment.PunishmentOperationResult;
-import gg.modl.backend.player.data.punishment.PunishmentOperationStatus;
+import gg.modl.backend.punishment.data.PunishmentOperationResult;
+import gg.modl.backend.punishment.data.PunishmentOperationStatus;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
-import gg.modl.backend.player.service.IssuerNameResolver;
-import gg.modl.backend.player.service.PunishmentEvidenceService;
+import gg.modl.backend.punishment.view.IssuerNameResolver;
+import gg.modl.backend.punishment.service.PunishmentEvidenceService;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.repository.StaffRepository;

@@ -1,15 +1,15 @@
 package gg.modl.backend.staff.service;
 
-import gg.modl.backend.database.ConcurrentUpdateException;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.data.StaffNameKey;
 import gg.modl.backend.staff.repository.StaffRepository;
+import gg.modl.backend.ticket.notification.TicketPanelInvalidation;
 import gg.modl.backend.ticket.repository.TicketRepository;
-import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
 import java.util.Comparator;
 import java.util.List;

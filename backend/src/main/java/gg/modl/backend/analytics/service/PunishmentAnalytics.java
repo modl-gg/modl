@@ -1,6 +1,6 @@
 package gg.modl.backend.analytics.service;
 
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.punishment.data.PunishmentIssuerKind;
 import java.util.List;
 
 public record PunishmentAnalytics(

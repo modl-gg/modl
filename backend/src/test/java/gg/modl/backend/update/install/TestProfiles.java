@@ -2,8 +2,8 @@ package gg.modl.backend.update.install;
 
 import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.deployment.LauncherProtocol;
-import gg.modl.update.EmbeddedHostContract;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.host.EmbeddedHostContract;
+import gg.modl.update.version.ReleaseVersion;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Map;

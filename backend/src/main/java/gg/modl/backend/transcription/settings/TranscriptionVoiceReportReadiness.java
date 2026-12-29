@@ -1,9 +1,9 @@
 package gg.modl.backend.transcription.settings;
 
 import gg.modl.backend.ai.model.AiConnections;
+import gg.modl.backend.ai.settings.VoiceReportReadiness;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
 import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
-import gg.modl.backend.settings.service.VoiceReportReadiness;
 import gg.modl.backend.transcription.provider.TranscriptionCapabilities;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

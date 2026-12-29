@@ -1,7 +1,7 @@
-import type { Environment } from "../lib/environment";
+import type { Environment } from "../lib/environment/environment";
 import type { Ffmpeg } from "./ffmpeg";
 import type { Logger } from "../lib/log";
-import type { TopologyName, VoicePlugin } from "../lib/state";
+import type { TopologyName, VoicePlugin } from "../lib/environment/state";
 import type { StepLabel } from "./labels";
 import type { VideoProfile } from "./studio/profile";
 import type { Segment, SpokenClip } from "./studio/segment";

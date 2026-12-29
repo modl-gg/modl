@@ -1,6 +1,6 @@
 package gg.modl.backend.webhook;
 
-import gg.modl.backend.settings.data.WebhookSettings;
+import gg.modl.backend.webhook.settings.WebhookSettings;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

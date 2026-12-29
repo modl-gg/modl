@@ -1,4 +1,4 @@
-import type { ReplayLabelInput } from '@/lib/replay-api';
+import type { ReplayLabelInput } from '@/features/replay/replay-api';
 
 export const VERDICTS = ['legit', 'cheating', 'unsure'] as const;
 export type Verdict = (typeof VERDICTS)[number];

@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.proto.modl.v1.ServerRole;
-import gg.modl.update.VersionCompatibility;
+import gg.modl.update.version.VersionCompatibility;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;

@@ -16,7 +16,7 @@ import gg.modl.minecraft.core.locale.PunishmentMessageContext;
 import gg.modl.minecraft.core.mute.MuteLedger;
 import gg.modl.minecraft.core.login.LoginMessages;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
-import gg.modl.minecraft.core.service.sync.SyncService;
+import gg.modl.minecraft.core.sync.SyncService;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.Java8Collections;

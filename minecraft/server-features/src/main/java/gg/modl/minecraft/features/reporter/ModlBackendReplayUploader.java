@@ -4,7 +4,7 @@ import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.replay.ReplayUploadKind;
 import gg.modl.minecraft.core.replay.ReplayUploadRequest;
 import gg.modl.minecraft.features.media.MediaUploader;
-import gg.modl.minecraft.replay.format.ReplayLimits;
+import gg.modl.replay.format.ReplayLimits;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;

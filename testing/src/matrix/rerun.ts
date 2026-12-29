@@ -1,4 +1,4 @@
-import { settleRetry, suiteVerdict, worthRetrying, type SuiteResult } from "../scenarios/suite-summary";
+import { settleRetry, suiteVerdict, worthRetrying, type SuiteResult } from "../scenarios/framework/suite-summary";
 import type { MatrixJob } from "./plan";
 import { stopReason, type JobOutcome } from "./report";
 

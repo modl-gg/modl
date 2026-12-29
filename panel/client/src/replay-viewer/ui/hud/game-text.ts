@@ -1,5 +1,5 @@
-import type { AssetLibrary } from '../../assets/AssetLibrary';
-import type { EffectView } from '../../engine/ReplayPlayer';
+import type { AssetLibrary } from '../../assets/asset-library';
+import type { EffectView } from '../../engine/replay-player';
 import type { HeartKind } from './hud-layout';
 
 const NAMESPACE = 'minecraft';

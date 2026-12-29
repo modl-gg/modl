@@ -3,7 +3,7 @@ package gg.modl.backend.embedded;
 import gg.modl.backend.BackendApplication;
 import gg.modl.backend.infrastructure.util.FailureDescriptions;
 import gg.modl.backend.update.deployment.DeploymentDetector;
-import gg.modl.update.EmbeddedHostContract;
+import gg.modl.update.host.EmbeddedHostContract;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;

@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import gg.modl.backend.analytics.service.PlayerActivitySummary;
 import gg.modl.backend.analytics.service.PunishmentAnalytics;
 import gg.modl.backend.analytics.service.TicketAnalytics;
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.punishment.data.PunishmentIssuerKind;
 import gg.modl.proto.modl.v1.PlayerActivityResponse;
 import gg.modl.proto.modl.v1.PunishmentAnalyticsResponse;
 import gg.modl.proto.modl.v1.TicketAnalyticsResponse;

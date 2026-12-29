@@ -4,9 +4,9 @@ import static gg.modl.backend.database.jooq.Tables.VOICE_TRANSCRIPTS;
 
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.JsonColumns;
-import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.Upserts;
 import gg.modl.backend.database.jooq.tables.records.VoiceTranscriptsRecord;
+import gg.modl.backend.database.text.TextLimits;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;

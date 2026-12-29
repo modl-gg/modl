@@ -6,9 +6,9 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.CommandOriginPolicy;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.staff.PermissionUtil;
-import gg.modl.minecraft.core.util.Permissions;
+import gg.modl.minecraft.core.staff.Permissions;
+import gg.modl.minecraft.core.staff.Staff2faService;
 import lombok.RequiredArgsConstructor;
 
 import java.util.Optional;

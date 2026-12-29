@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.network;
 
-import gg.modl.minecraft.core.service.ReplayCaptureResult;
-import gg.modl.minecraft.core.service.ReplayRecordingResult;
+import gg.modl.minecraft.core.replay.ReplayCaptureResult;
+import gg.modl.minecraft.core.replay.ReplayRecordingResult;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;

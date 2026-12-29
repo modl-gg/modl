@@ -5,6 +5,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import gg.modl.backend.ai.settings.PanelAiSettingsController;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.livemoderation.controller.PanelLiveModerationController;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;

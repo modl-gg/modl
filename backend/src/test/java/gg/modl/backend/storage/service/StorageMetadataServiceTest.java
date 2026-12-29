@@ -4,7 +4,7 @@ import static gg.modl.backend.database.jooq.Tables.STORAGE_FILES;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.database.failure.ValueTooLongException;
 import gg.modl.backend.storage.StorageContractFixture;
 import gg.modl.backend.storage.repository.StorageFile;
 import gg.modl.backend.support.sql.DialectTarget;

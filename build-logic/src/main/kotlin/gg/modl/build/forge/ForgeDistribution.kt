@@ -1,10 +1,9 @@
 package gg.modl.build.forge
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.ClassPaths
-import gg.modl.build.ModlArtifacts
-import gg.modl.build.ModuleHost
-import gg.modl.build.library
+import gg.modl.build.dependency.ModlArtifacts
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.ClassPaths
+import gg.modl.build.jar.ModuleHost
 import gg.modl.build.mods.ForgeFamilyExpectations
 import gg.modl.build.mods.ForgeFamilyJarCheck
 import gg.modl.build.mods.ForgeFamilyMod
@@ -12,6 +11,7 @@ import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlDialect
+import gg.modl.build.version.library
 import org.gradle.api.artifacts.VersionCatalog
 
 object ForgeDistribution : ForgeFamilyMod, ForgeFamilyJarCheck {

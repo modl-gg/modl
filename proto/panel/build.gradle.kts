@@ -1,4 +1,4 @@
-import gg.modl.build.ModuleHost
+import gg.modl.build.jar.ModuleHost
 import gg.modl.build.proto.ProtoAudience
 
 plugins {

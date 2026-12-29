@@ -7,7 +7,7 @@ import gg.modl.backend.auth.repository.StaffTotpRepository;
 import gg.modl.backend.auth.repository.WebAuthnCredentialRepository;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.auth.settings.SignInSettingsService;
-import gg.modl.backend.database.UnitFrame;
+import gg.modl.backend.database.unit.UnitFrame;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

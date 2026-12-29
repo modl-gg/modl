@@ -1,7 +1,7 @@
 package gg.modl.build.neoforge
 
-import gg.modl.build.ArchiveEntries
-import gg.modl.build.ClassPaths
+import gg.modl.build.jar.ArchiveEntries
+import gg.modl.build.jar.ClassPaths
 import gg.modl.build.linkage.ClassFile
 import gg.modl.build.mods.ForgeFamilyExpectations
 import gg.modl.build.mods.ModAdapter

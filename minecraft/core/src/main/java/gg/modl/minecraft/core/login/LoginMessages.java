@@ -2,9 +2,9 @@ package gg.modl.minecraft.core.login;
 
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.core.boot.CoreState;
+import gg.modl.minecraft.core.http.ApiFailures;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
-import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.util.Throwables;
 
 import java.io.InterruptedIOException;

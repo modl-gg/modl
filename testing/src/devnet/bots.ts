@@ -1,6 +1,6 @@
-import { TestBot, type BotTarget } from "../lib/bots/bot";
+import { TestBot, type BotTarget } from "../lib/bot/bot";
 import type { Logger } from "../lib/log";
-import { botVersion, PAPER_LINES } from "../lib/lines";
+import { botVersion, PAPER_LINES } from "../lib/server/lines";
 import { settings } from "../lib/settings";
 import { errorMessage, sleep } from "../lib/util";
 import { z } from "zod";

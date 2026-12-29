@@ -2,8 +2,8 @@ package gg.modl.backend.log.service;
 
 import gg.modl.backend.audit.data.AuditLevel;
 import gg.modl.backend.audit.data.AuditLog;
-import gg.modl.backend.database.StorableText;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.text.StorableText;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.log.dto.response.SystemLogResponse;
 import gg.modl.backend.log.repository.AuditLogRepository;
 import gg.modl.backend.server.data.Server;

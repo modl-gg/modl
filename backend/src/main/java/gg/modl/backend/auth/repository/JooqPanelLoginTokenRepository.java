@@ -3,10 +3,10 @@ package gg.modl.backend.auth.repository;
 import static gg.modl.backend.database.jooq.Tables.PANEL_LOGIN_TOKENS;
 
 import gg.modl.backend.auth.link.PanelLoginToken;
-import gg.modl.backend.database.ColumnLookups;
-import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.jooq.tables.records.PanelLoginTokensRecord;
+import gg.modl.backend.database.text.ColumnLookups;
+import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import java.time.Instant;
 import java.util.Optional;

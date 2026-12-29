@@ -3,8 +3,8 @@ package gg.modl.backend.databasemove.repository;
 import static gg.modl.backend.database.jooq.Tables.DATABASE_DEPARTURE;
 import static gg.modl.backend.database.sql.DepartureMarks.ROW_ID;
 
-import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.sql.DatabaseDeparture;
+import gg.modl.backend.database.text.TextLimits;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Repository;

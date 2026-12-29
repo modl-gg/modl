@@ -2,15 +2,15 @@ package gg.modl.minecraft.core.selfupdate;
 
 import gg.modl.minecraft.core.boot.StartupFailure;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.update.PluginStart;
-import gg.modl.update.PluginUpdate;
-import gg.modl.update.PluginUpdateProblem;
-import gg.modl.update.PluginUpdateReport;
-import gg.modl.update.PluginUpdateStage;
-import gg.modl.update.PluginUpdateStatus;
-import gg.modl.update.PluginUpdateTarget;
-import gg.modl.update.RefusedPluginVersion;
-import gg.modl.update.ReleaseVersion;
+import gg.modl.update.plugin.PluginStart;
+import gg.modl.update.plugin.PluginUpdate;
+import gg.modl.update.plugin.PluginUpdateProblem;
+import gg.modl.update.plugin.PluginUpdateReport;
+import gg.modl.update.plugin.PluginUpdateStage;
+import gg.modl.update.plugin.PluginUpdateStatus;
+import gg.modl.update.plugin.PluginUpdateTarget;
+import gg.modl.update.plugin.RefusedPluginVersion;
+import gg.modl.update.version.ReleaseVersion;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;

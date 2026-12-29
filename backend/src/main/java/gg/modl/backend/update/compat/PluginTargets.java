@@ -1,7 +1,7 @@
 package gg.modl.backend.update.compat;
 
 import gg.modl.backend.update.ReleaseBuild;
-import gg.modl.update.PluginUpdateTarget;
+import gg.modl.update.plugin.PluginUpdateTarget;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 

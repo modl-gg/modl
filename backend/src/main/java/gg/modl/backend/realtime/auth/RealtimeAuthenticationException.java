@@ -2,7 +2,7 @@ package gg.modl.backend.realtime.auth;
 
 import gg.modl.proto.modl.v1.ErrorCode;
 import gg.modl.proto.modl.v1.RealtimeCloseCode;
-import gg.modl.update.CompatibilityHeaders;
+import gg.modl.update.version.CompatibilityHeaders;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;

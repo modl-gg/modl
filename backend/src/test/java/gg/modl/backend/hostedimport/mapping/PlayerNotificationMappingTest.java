@@ -8,7 +8,7 @@ import gg.modl.backend.hostedimport.archive.ArchiveDocument;
 import gg.modl.backend.hostedimport.archive.ExtendedJsonDecoder;
 import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.hostedimport.model.IssueEntry;
-import gg.modl.backend.player.data.PlayerNotification;
+import gg.modl.backend.player.notification.PlayerNotification;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;

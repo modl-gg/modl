@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { CameraMode, LightingMode, PlaybackState, ReplayMarker } from '../../engine/ReplayPlayer';
+import type { CameraMode, LightingMode, PlaybackState, ReplayMarker } from '../../engine/replay-player';
 import { BUTTON_HEIGHT, GuiButton } from '../gui/GuiButton';
 import { useGuiEnvironment } from '../gui/GuiCanvas';
 import type { GuiScaleChoice } from '../gui/gui-scale';

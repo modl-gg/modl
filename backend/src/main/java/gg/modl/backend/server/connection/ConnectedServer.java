@@ -6,7 +6,7 @@ import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.update.compat.PluginCompatibilityPolicy;
 import gg.modl.backend.update.compat.RefusedServers.RefusedServer;
 import gg.modl.proto.modl.v1.ServerRole;
-import gg.modl.update.VersionCompatibility;
+import gg.modl.update.version.VersionCompatibility;
 import java.time.Instant;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;

@@ -1,6 +1,6 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.update.AttemptClock;
+import gg.modl.update.state.AttemptClock;
 
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;

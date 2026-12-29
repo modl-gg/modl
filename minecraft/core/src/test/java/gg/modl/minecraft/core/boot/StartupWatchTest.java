@@ -3,7 +3,7 @@ package gg.modl.minecraft.core.boot;
 import gg.modl.minecraft.core.embedded.EmbeddedServerException;
 import gg.modl.minecraft.core.embedded.StartupProgress;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
-import gg.modl.update.AttemptClock;
+import gg.modl.update.state.AttemptClock;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Paths;

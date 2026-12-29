@@ -2,13 +2,13 @@ import { createPrivateKey, createPublicKey, createHash, generateKeyPairSync, sig
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, posix } from "node:path";
 import { readJarEntry } from "./jar";
-import { runInJdkContainer } from "./jdk-container";
+import { runInJdkContainer } from "./docker/jdk-container";
 import type { Logger } from "./log";
-import { MOD_LOADERS, type ModLoaderId } from "./mod-targets";
+import { MOD_LOADERS, type ModLoaderId } from "./server/mod-targets";
 import { GRADLE_WRAPPER, REPO_ROOT, SOURCE_DIR, UPDATE_FIXTURE_DIR } from "./paths";
 import { runProcess } from "./process";
 import { productVersion, requireModJar, requirePluginJar, requireServerJar } from "./product";
-import { replaceSharedFile } from "./shared-files";
+import { replaceSharedFile } from "./docker/shared-files";
 import { filesBelow, readTextFile, removePath, sha256OfFile, sourceDigest, writeText } from "./util";
 
 export const RELEASE_NAMES = ["base", "patch", "broken", "broken-plugin", "minor", "broken-minor"] as const;

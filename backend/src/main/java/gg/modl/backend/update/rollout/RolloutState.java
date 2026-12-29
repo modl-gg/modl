@@ -1,9 +1,9 @@
 package gg.modl.backend.update.rollout;
 
 import gg.modl.backend.update.state.StoredRollout;
-import gg.modl.update.PluginUpdateTarget;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.SignedRelease;
+import gg.modl.update.plugin.PluginUpdateTarget;
+import gg.modl.update.release.SignedRelease;
+import gg.modl.update.version.ReleaseVersion;
 import org.jspecify.annotations.Nullable;
 
 record RolloutState(@Nullable StoredRollout stored, @Nullable SignedRelease release, long attempt) {

@@ -1,6 +1,6 @@
 package gg.modl.backend.storage;
 
-import gg.modl.minecraft.replay.format.ReplayLimits;
+import gg.modl.replay.format.ReplayLimits;
 import gg.modl.voice.format.VoiceLimits;
 import java.util.Arrays;
 import java.util.List;

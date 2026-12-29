@@ -5,11 +5,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.auth.LoginLinkRevocation;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.player.repository.PlayerRepository;
-import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.PlayerService;
+import gg.modl.backend.punishment.repository.PunishmentRepository;
 import gg.modl.backend.role.service.EffectiveStaffRoles;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RankLocks;

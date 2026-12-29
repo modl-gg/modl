@@ -1,11 +1,11 @@
-import gg.modl.build.JavaStrictness
-import gg.modl.build.LintArguments
-import gg.modl.build.ModlJavaExtension
-import gg.modl.build.ModuleHost
-import gg.modl.build.ThirdPartyData
-import gg.modl.build.VendoredComponent
-import gg.modl.build.library
-import gg.modl.build.versionCatalog
+import gg.modl.build.jar.ModuleHost
+import gg.modl.build.jvm.JavaStrictness
+import gg.modl.build.jvm.LintArguments
+import gg.modl.build.jvm.ModlJavaExtension
+import gg.modl.build.license.ThirdPartyData
+import gg.modl.build.license.VendoredComponent
+import gg.modl.build.version.library
+import gg.modl.build.version.versionCatalog
 import net.ltgt.gradle.errorprone.CheckSeverity
 import net.ltgt.gradle.errorprone.errorprone
 

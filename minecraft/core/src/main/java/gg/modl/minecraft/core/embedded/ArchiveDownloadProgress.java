@@ -1,6 +1,8 @@
 package gg.modl.minecraft.core.embedded;
 
 import com.alessiodp.libby.download.TransferListener;
+import gg.modl.minecraft.core.embedded.payload.DownloadProgress;
+import gg.modl.minecraft.core.embedded.payload.Megabytes;
 import gg.modl.minecraft.core.util.PluginLogger;
 
 import java.util.concurrent.CancellationException;

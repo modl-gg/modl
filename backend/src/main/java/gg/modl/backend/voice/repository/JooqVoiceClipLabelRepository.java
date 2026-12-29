@@ -2,9 +2,9 @@ package gg.modl.backend.voice.repository;
 
 import static gg.modl.backend.database.jooq.Tables.VOICE_CLIP_LABELS;
 
-import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.Upserts;
 import gg.modl.backend.database.jooq.tables.records.VoiceClipLabelsRecord;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.voice.data.VoiceClipLabel;
 import gg.modl.backend.voice.data.VoiceLabelVerdict;
 import java.util.Collection;

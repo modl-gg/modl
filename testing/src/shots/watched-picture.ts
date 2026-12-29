@@ -1,4 +1,4 @@
-import { HttpStatus } from "../lib/http";
+import { HttpStatus } from "../lib/panel/http";
 
 const MAX_CHANGES = 3;
 const BLOCKED_REQUEST = "ERR_BLOCKED_BY_CLIENT";

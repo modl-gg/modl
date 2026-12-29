@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { z } from "zod";
-import { HttpStatus, type HttpResult, type SessionCredentials } from "../lib/http";
+import { HttpStatus, type HttpResult, type SessionCredentials } from "../lib/panel/http";
 import type { Logger } from "../lib/log";
 import { REPO_ROOT, SOURCE_DIR } from "../lib/paths";
 import { productVersion } from "../lib/product";
@@ -19,31 +19,31 @@ export const DATASET_SOURCES: readonly string[] = [
   "seed/dataset.ts",
   "shots/automod.ts",
   "shots/dataset.ts",
-  "lib/ai-contract.ts",
-  "lib/ai-stub.ts",
-  "lib/instance.ts",
-  "lib/live-contract.ts",
-  "lib/minecraft-api.ts",
-  "lib/setup-choices.ts",
+  "lib/ai/ai-contract.ts",
+  "lib/ai/ai-stub.ts",
+  "lib/panel/instance.ts",
+  "lib/ai/live-contract.ts",
+  "lib/panel/minecraft-api.ts",
+  "lib/panel/setup-choices.ts",
   "lib/stored-zip.ts",
-  "lib/voice-clip-fixture.ts",
-  "lib/voice-evidence-settings.ts",
+  "lib/voice/voice-clip-fixture.ts",
+  "lib/voice/voice-evidence-settings.ts",
 ];
 export const DATASET_NEUTRAL_SOURCES: Readonly<Record<string, string>> = {
-  "lib/contract.ts": "the dataset takes only request paths from it",
-  "lib/http.ts": "sends requests and reads answers",
+  "lib/contract/contract.ts": "the dataset takes only request paths from it",
+  "lib/panel/http.ts": "sends requests and reads answers",
   "lib/util.ts": "waits and other helpers",
 };
 const PRODUCT_SOURCES = [
   "backend/src/main/java/gg/modl/backend/server/service/ServerProvisioningService.java",
-  "backend/src/main/java/gg/modl/backend/settings/data/AIModerationSettings.java",
-  "backend/src/main/java/gg/modl/backend/settings/data/DefaultPunishmentTypes.java",
-  "backend/src/main/java/gg/modl/backend/settings/data/DefaultQuickResponses.java",
-  "backend/src/main/java/gg/modl/backend/settings/data/DefaultTicketForms.java",
-  "backend/src/main/java/gg/modl/backend/settings/data/DefaultTicketLabels.java",
-  "backend/src/main/java/gg/modl/backend/settings/data/StaffPosition.java",
-  "backend/src/main/java/gg/modl/backend/settings/service/PunishmentTypeCatalog.java",
-  "backend/src/main/java/gg/modl/backend/settings/service/PunishmentTypeEditor.java",
+  "backend/src/main/java/gg/modl/backend/ai/settings/AIModerationSettings.java",
+  "backend/src/main/java/gg/modl/backend/punishment/type/DefaultPunishmentTypes.java",
+  "backend/src/main/java/gg/modl/backend/ticket/settings/DefaultQuickResponses.java",
+  "backend/src/main/java/gg/modl/backend/ticket/settings/DefaultTicketForms.java",
+  "backend/src/main/java/gg/modl/backend/ticket/settings/DefaultTicketLabels.java",
+  "backend/src/main/java/gg/modl/backend/ticket/settings/StaffPosition.java",
+  "backend/src/main/java/gg/modl/backend/punishment/type/PunishmentTypeCatalog.java",
+  "backend/src/main/java/gg/modl/backend/punishment/type/PunishmentTypeEditor.java",
   "backend/src/main/java/gg/modl/backend/role/service/RoleService.java",
   "backend/src/main/java/gg/modl/backend/role/service/PermissionService.java",
   "backend/src/main/java/gg/modl/backend/knowledgebase/data/StarterArticles.java",

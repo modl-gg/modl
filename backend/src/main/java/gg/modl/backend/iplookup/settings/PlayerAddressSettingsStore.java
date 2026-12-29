@@ -1,6 +1,6 @@
 package gg.modl.backend.iplookup.settings;
 
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.service.CachedSettingsDocument;
 import gg.modl.backend.settings.service.SettingsCodec;

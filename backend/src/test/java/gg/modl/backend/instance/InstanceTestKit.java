@@ -2,15 +2,15 @@ package gg.modl.backend.instance;
 
 import static org.mockito.Mockito.mock;
 
-import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.database.WriteAttemptHook;
+import gg.modl.backend.database.unit.UnitOfWork;
+import gg.modl.backend.database.unit.WriteAttemptHook;
 import gg.modl.backend.instance.repository.JooqInstanceRepository;
 import gg.modl.backend.instance.repository.JooqInstanceSecretsRepository;
+import gg.modl.backend.punishment.type.PunishmentTypeCatalog;
 import gg.modl.backend.realtime.dispatch.RealtimeEventDispatcher;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.server.service.ServerTimestampService;
 import gg.modl.backend.settings.repository.JooqSettingsRepository;
-import gg.modl.backend.settings.service.PunishmentTypeCatalog;
 import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.sql.DialectTarget;

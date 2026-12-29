@@ -3,8 +3,8 @@ package gg.modl.backend.instance.repository;
 import static gg.modl.backend.database.jooq.Tables.INSTANCE_SECRETS;
 
 import gg.modl.backend.database.InsertIfAbsent;
-import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.InstanceSecretsRecord;
+import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeConditions;
 import gg.modl.backend.instance.InstanceSecrets;
 import gg.modl.backend.instance.setup.IssuedSetupCode;

@@ -1,6 +1,6 @@
 import type { Locator, Page } from "playwright-core";
-import { ConsoleCommands, ConsolePatterns, REPLAY_CAPTURE_FAILED, replayCaptured } from "../../lib/contract";
-import type { Environment } from "../../lib/environment";
+import { ConsoleCommands, ConsolePatterns, REPLAY_CAPTURE_FAILED, replayCaptured } from "../../lib/contract/contract";
+import type { Environment } from "../../lib/environment/environment";
 import { sleep } from "../../lib/util";
 
 const VIEWER_TIMEOUT_MS = 120_000;

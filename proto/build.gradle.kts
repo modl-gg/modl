@@ -1,4 +1,4 @@
-import gg.modl.build.VendoredComponent
+import gg.modl.build.license.VendoredComponent
 import gg.modl.build.proto.ProtoAudience
 import gg.modl.build.proto.ProtoAudiences
 import gg.modl.build.proto.VerifyProtoAudiences

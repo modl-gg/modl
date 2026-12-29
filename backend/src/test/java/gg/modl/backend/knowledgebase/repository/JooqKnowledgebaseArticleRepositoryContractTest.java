@@ -6,8 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
-import gg.modl.backend.database.ConcurrentUpdateException;
-import gg.modl.backend.database.ReferenceViolationException;
+import gg.modl.backend.database.failure.ConcurrentUpdateException;
+import gg.modl.backend.database.failure.ReferenceViolationException;
 import gg.modl.backend.database.jooq.tables.records.KnowledgebaseCategoriesRecord;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.support.sql.DialectTarget;

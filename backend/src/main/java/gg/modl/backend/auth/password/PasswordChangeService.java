@@ -8,7 +8,7 @@ import gg.modl.backend.auth.signin.CredentialProof;
 import gg.modl.backend.auth.signin.Reauthentication;
 import gg.modl.backend.auth.signin.SensitiveOperation;
 import gg.modl.backend.auth.signin.SignInClient;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;

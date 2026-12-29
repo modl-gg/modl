@@ -1,6 +1,6 @@
 package gg.modl.backend.database.sql;
 
-import gg.modl.backend.database.ExpiredRowSweeper;
+import gg.modl.backend.database.expiry.ExpiredRowSweeper;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import org.springframework.scheduling.annotation.Scheduled;
 

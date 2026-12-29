@@ -12,7 +12,7 @@ import gg.modl.backend.storage.UploadOrigin;
 import gg.modl.backend.storage.repository.StorageFile;
 import gg.modl.backend.storage.repository.StorageFileRepository;
 import gg.modl.backend.storage.service.StorageKeyUtils;
-import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.unit.UnitOfWork;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;

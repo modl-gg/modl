@@ -4,6 +4,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestam
 
 import gg.modl.backend.ai.capability.CapabilityEnvironment;
 import gg.modl.backend.ai.capability.CapabilityLane;
+import gg.modl.backend.ai.settings.AiSettingsProtoMapper;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.screening.probe.ScreeningProbeResult;
 import gg.modl.backend.screening.settings.ScreenUsageLimits;
@@ -13,7 +14,6 @@ import gg.modl.backend.screening.settings.ScreeningLimitsWrite;
 import gg.modl.backend.screening.settings.ScreeningSettingsView;
 import gg.modl.backend.screening.usage.ScreeningHealthView;
 import gg.modl.backend.settings.controller.AcknowledgementProtoMapper;
-import gg.modl.backend.settings.controller.AiSettingsProtoMapper;
 import gg.modl.proto.modl.v1.AiConnectionDraft;
 import gg.modl.proto.modl.v1.SaveScreeningConnectionRequest;
 import gg.modl.proto.modl.v1.ScreeningConnectionInfo;

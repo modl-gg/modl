@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { runBotAction } from "./lib/bots/actions";
-import { serveBotDaemon } from "./lib/bots/daemon-server";
-import { BotPool, entryTarget } from "./lib/bots/pool";
+import { runBotAction } from "./lib/bot/actions";
+import { serveBotDaemon } from "./lib/bot/daemon-server";
+import { BotPool, entryTarget } from "./lib/bot/pool";
 import { createLogger } from "./lib/log";
 import { BOT_DAEMON_FILE } from "./lib/paths";
-import { requireState } from "./lib/state";
+import { requireState } from "./lib/environment/state";
 
 const IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000;
 const logger = createLogger("botd");

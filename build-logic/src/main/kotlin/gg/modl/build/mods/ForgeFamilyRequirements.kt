@@ -1,6 +1,6 @@
 package gg.modl.build.mods
 
-import gg.modl.build.ArchiveEntries
+import gg.modl.build.jar.ArchiveEntries
 import gg.modl.build.requirements.PluginRequirement
 
 object ForgeFamilyRequirements {

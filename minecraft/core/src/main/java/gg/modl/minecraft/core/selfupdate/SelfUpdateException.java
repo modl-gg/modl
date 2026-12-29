@@ -1,9 +1,9 @@
 package gg.modl.minecraft.core.selfupdate;
 
-import gg.modl.update.PluginUpdateProblem;
-import gg.modl.update.PluginUpdateReport;
-import gg.modl.update.ReleaseVersion;
-import gg.modl.update.UnmetRequirement;
+import gg.modl.update.plugin.PluginUpdateProblem;
+import gg.modl.update.plugin.PluginUpdateReport;
+import gg.modl.update.plugin.UnmetRequirement;
+import gg.modl.update.version.ReleaseVersion;
 import org.jspecify.annotations.Nullable;
 
 public final class SelfUpdateException extends Exception {

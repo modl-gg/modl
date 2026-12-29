@@ -1,6 +1,6 @@
 package gg.modl.backend.update.install;
 
-import gg.modl.update.SignedRelease;
+import gg.modl.update.release.SignedRelease;
 
 final class JarUpdateHost implements UpdateHost {
     private final Runnable restart;
